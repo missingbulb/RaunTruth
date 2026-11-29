@@ -12,7 +12,6 @@ import { pressDrive, pickRecent } from "./drive_open.mjs";
 import { pw, launch, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
-import { orMissed } from "./page_until.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const folder = (id) => `https://drive.google.com/drive/folders/${id}`;
@@ -30,8 +29,6 @@ w.studies.rootedAt("fixture", fixture.id);
 const drive = w.drive;
 let listedFrom = 0;
 const listed = () => drive.calls.slice(listedFrom).filter((c) => c.kind === "list").map((c) => c.parent);
-// resolves at the next folder the dialog lists
-const nextListing = () => drive.next((c) => c.kind === "list");
 // one device's page, taken to each study's address in turn
 const device = w.device(), page = await device.opens("fixture", { until: "title" });
 const visit = (study) => device.visits(`/web/${study ?? ""}`, { in: page, until: "title" });
@@ -41,11 +38,7 @@ const visit = (study) => device.visits(`/web/${study ?? ""}`, { in: page, until:
 const opensOn = async (study) => {
   await visit(study);
   listedFrom = drive.calls.length;
-  const listing = nextListing();
   await pressDrive(page);
-  await page.waitForFunction(() => $("#remote-dlg").open);
-  // the dialog has opened on something: a folder it lists, or the link in its field
-  await Promise.race([listing, orMissed(page.waitForFunction(() => window.$ && $("#remote-link")?.checkVisibility() && $("#remote-link").value))]);
   const link = (await page.isVisible("#remote-link")) ? await page.inputValue("#remote-link") : listed().length ? folder(listed().at(-1)) : "";
   await page.click("#remote-dlg button[value=close]");
   return link;
@@ -54,7 +47,7 @@ const paste = async (study, link) => {
   await visit(study);
   await pressDrive(page);
   await page.fill("#remote-link", link); await page.click("#remote-go");
-  await page.waitForFunction(() => !$("#remote-msg").textContent.includes("Reading"));
+  check(!(await page.textContent("#remote-msg")).includes("Reading"), "the link pasted is read");
   await page.click("#remote-dlg button[value=close]");
 };
 
