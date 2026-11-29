@@ -5,7 +5,7 @@
 // areas' map floating over the view while tagging, the stack flattened under it, req/shell/ground-truth/tagging: annotating opens the walk once the model is drawn; an area opening from above, turning in 3D, its handles kept in depth from above, a
 // tip dropped on a vessel attached there, a right-click on the image drawing a missed vessel, its junctions judged one at
 // a time and picked on the view, the Missed step and the widths, Area done, Ctrl or the Model label showing the model alone, Back to image and Back to task, a file of
-// the earlier three steps read; req/vascular/truth/marks: an area done blacked out of the stack while tagging, under the Show menu's Cut out what is done; req/vascular/model/ground-truth: Submit
+// the earlier three steps read; req/vascular/truth/marks: an area done stays in the stack, the Show menu offering no cut out; req/vascular/model/ground-truth: Submit
 // last, its export carrying every verdict. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/vessel_tasks_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
@@ -85,10 +85,10 @@ try {
 
   const view = () => page.evaluate(() => { const v = window.shellForTests.viewer.three; return { rot: v.S.rot.map((r) => [...r]), clip: v.S.clip && [...v.S.clip], held: !!v.S.held,
     mode: window.vascular.model().view, show: !$("#vm-show").hidden, focus: $("#vm-focus").hidden ? null : $("#vm-focus").textContent.trim(), big: $("#vm-focus").classList.contains("big"),
-    cut: { on: $("#m-cut").checked, off: $("#m-cut").disabled }, open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null }; });
+    open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null }; });
   // req/shell/ground-truth/tagging: Execute while annotating opens the walk on the first area, alone in view
   let t = await tasks(), v = await view();
-  check(t.focused && t.area === 0 && !!v.clip && v.show === false && v.open === "a0" && v.mode === "overlay" && !v.cut.off, `drawn, annotating opens the walk on the first area, alone in view: ${JSON.stringify({ focused: t.focused, clip: v.clip, show: v.show, open: v.open })}`);
+  check(t.focused && t.area === 0 && !!v.clip && v.show === false && v.open === "a0" && v.mode === "overlay", `drawn, annotating opens the walk on the first area, alone in view: ${JSON.stringify({ focused: t.focused, clip: v.clip, show: v.show, open: v.open })}`);
   check(await page.evaluate(() => window.vascular.model().handles) === true, "the model's points have handles on the main view");
 
   // the tasks are the stack's areas, a row each, 4 × 4 at first, the choice of how many first in the box
@@ -411,17 +411,13 @@ try {
   check((await mini()).shown, "the map of the areas shows over the whole stack too");
   const gl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
   if (gl) {
-    const cut = await brightness();
+    const done = await brightness();
     await page.keyboard.press("Control+z");
-    const lit = await brightness();
+    const before = await brightness();
     await page.keyboard.press("Control+y");
-    check(cut < lit, `an area done is cut out of the stack: brightness ${lit.toFixed(2)} → ${cut.toFixed(2)}`);
-    await page.click("#vm-show summary"); await page.click("#m-cut"); await page.click("#vm-show summary");
-    const whole = await brightness();
-    check(Math.abs(whole - lit) < 1e-6, `the Show menu's Cut out what is done off: the stack whole: brightness ${whole.toFixed(2)}`);
-    await page.click("#vm-show summary"); await page.click("#m-cut"); await page.click("#vm-show summary");
-    check(Math.abs((await brightness()) - cut) < 1e-6, "and on again, cut out again");
-  } else console.log(`not checked in this ${ENGINE}: the area cut out of the 3D view, which needs the WebGL2 it lacks`);
+    check(Math.abs(done - before) < 1e-6, `an area done stays in the stack: brightness ${before.toFixed(2)} → ${done.toFixed(2)}`);
+  } else console.log(`not checked in this ${ENGINE}: the stack in the 3D view, which needs the WebGL2 it lacks`);
+  check(await page.evaluate(() => !/Cut out/i.test($("#vm-show").textContent)), "the Show menu offers no Cut out what is done");
   await page.click("#vm-focus");
   v = await view(); t = await tasks();
   check(t.focused && !!v.clip && v.focus === "Back to image" && t.area === 1, "Back to task returns to the area");

@@ -112,10 +112,12 @@ export function dataMode(ctx) {
       await Promise.all(roots.map(async (id) => {
         try { const n = nodes.get(id), r = await remote.name(id); if (n && r) n.name = r; } catch { /* keeps "Study folder" */ }
       }));
-      // the root's own folders that no listed folder is, to add (the root listed holds them all)
+      // the Data folder's own folders that no listed folder is, to add (the Data folder listed holds them all); the root's others,
+      // such as its Literature folder, are not the study's images
       unlisted = [];
-      if (top && !roots.includes(top)) {
-        try { unlisted = (await remote.all(top)).filter((f) => f.folder && !roots.includes(f.id) && !isTruth(f.id)).map((f) => ({ id: f.id, name: f.name })); } catch (e) { console.warn("the root's folders were not listed:", e); }
+      const data = s?.data || null;
+      if (data && !roots.includes(data)) {
+        try { unlisted = (await remote.all(data)).filter((f) => f.folder && !roots.includes(f.id) && !isTruth(f.id)).map((f) => ({ id: f.id, name: f.name })); } catch (e) { console.warn("the Data folder's folders were not listed:", e); }
         if (of !== epoch) return;
       }
       await checkAccess();

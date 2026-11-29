@@ -38,7 +38,6 @@ def folder(path):
     Image.fromarray(np.zeros((20, 20, 3), np.uint8)).save(path / 'sub' / 'c.png')
 
 
-@pytest.mark.flaky(issue=1080, engines=['firefox', 'webkit'])
 def test_data_management(answers, tmp_path):
     root = tmp_path / 'drive'
     folder(root)

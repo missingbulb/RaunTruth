@@ -117,6 +117,18 @@ try {
   await page.evaluate(() => { $("#vm-show").open = false; });
   t = await toggles();
   check((await mode()) === "widths" && t.legend.endsWith("3D 2D*") && t.menu.endsWith("3D 2D*"), `2D clicked in the Show menu shows 2D, the legend's 3D | 2D too: ${await mode()} ${JSON.stringify(t)}`);
+  // in 2D a plain drag pans, Panning shown on without being pressed, and it is a view's drag: no Escape hint
+  {
+    const pan = () => page.evaluate(() => $("#v3-pan")?.getAttribute("aria-pressed") === "true");
+    const pivot = () => page.evaluate(() => JSON.stringify(window.shellForTests.viewer.three.S.pivot));
+    const b = await page.locator("#v3-stage").boundingBox(), mid = [b.x + b.width / 2, b.y + b.height / 2];
+    const before = await pivot();
+    await page.mouse.move(...mid); await page.mouse.down(); await page.mouse.move(mid[0] + 60, mid[1] + 40, { steps: 6 });
+    const hint = await page.evaluate(() => !!$("#drag-hint")?.checkVisibility());
+    await page.mouse.up();
+    check(await pan() && (await pivot()) !== before && !hint, `in 2D Panning is on by itself and a drag pans the view, with no Escape hint: ${JSON.stringify({ pan: await pan(), before, after: await pivot(), hint })}`);
+    await page.click("#v3-reset");
+  }
   await page.keyboard.down("4");
   const inverse4 = await mode(), ring4 = await ring("swap");
   await page.keyboard.up("4");

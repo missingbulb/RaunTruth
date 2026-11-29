@@ -119,6 +119,11 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   edges and the optional ones inward, and let variable content (text, a gauge, a slider) take the
   space left, so nothing optional moves, hides or squeezes an anchored item. (row-indicators-edges)
 
+- **Planning a change that would put explanatory text on the page** (a hint, a subtitle, a line
+  saying what a control does or where something came from) - put each line to the owner as its
+  own approval question first, and add none they did not approve; a tooltip is not such text.
+  (ui-text-approved)
+
 ## The page's version history
 
 - **Changing what a user of the NoR Finder page sees** — tell it in a `Version-history:` line of
@@ -130,7 +135,7 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 
 - **Building or changing a study's ground-truth controls** (what its page shows in Setup, Develop or Analyze,
   where annotating is open) — load the `designing-ground-truth-tasks` skill first: the tasks in the left bar, one
-  item at a time, area by area, what is done cut out of the image. (designing-ground-truth-tasks)
+  item at a time, area by area, the area framed. (designing-ground-truth-tasks)
 
 ## The shell's states
 

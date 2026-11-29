@@ -140,8 +140,7 @@
 .card.task .reset-lines { display: block; margin: 6px auto 0; font-size: 12px; }
 
 /* the image while the study makes ground truth: a candidate waiting is a thin white outline with the cross of its
-   length and width, the current one has a yellow ring; what is done is cut out; the area being
-   checked for missed NoRs is framed */
+   length and width, the current one has a yellow ring; the area being checked for missed NoRs is framed */
 #overlay.gt .num, #overlay.gt .red, #overlay.gt .lines line.r, #overlay.gt .added text { display: none; }
 #overlay.gt g[data-i] path { stroke: #fff; stroke-width: 1px; stroke-opacity: .8; stroke-dasharray: none; }
 #overlay.gt g[data-i] .lines { display: none; }
@@ -149,9 +148,7 @@
 #overlay.gt g.yes path, #overlay.gt g.no path, #overlay.gt .added.yes, #overlay.gt .added.no { display: none; }
 /* the Show menu's rows for the tasks' markings */
 #overlay.gt.no-gt-pass g.pass.todo, #overlay.gt.no-gt-added .added-marks,
-#overlay.gt.no-gt-cut .done-mask, #overlay.gt.no-gt-frame .area-frame { display: none; }
-/* the cut-outs' edges unsmoothed, so neighbouring areas join with no seam */
-#overlay #done-mask-clip polygon { shape-rendering: crispEdges; }
+#overlay.gt.no-gt-frame .area-frame { display: none; }
 #overlay .area-frame { fill: none; stroke: #ffd400; stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
 #overlay.gt .ring { stroke: #ffd400; stroke-opacity: 1; stroke-width: 2; }
 /* a curated ground truth's NoRs, in the added NoRs' yellow, none of the image's own colours (req/shell/ground-truth/view) */

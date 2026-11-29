@@ -226,7 +226,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   ground-truth tasks name them. Outside ground truth: Finalists and those the user rejected, each with
   its own line width and colour, the candidate numbers and the measuring lines. While the
   study makes ground truth, the tasks' own markings (`req/nor/truth/marks`): Finalists
-  (each waiting one's outline and cross), Added NoRs, Cut out what is done, and Frame the area, all on
+  (each waiting one's outline and cross), Added NoRs and Frame the area, all on
   at first. Test: `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 
@@ -291,11 +291,11 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   bottom left while they act, the study listening to no key itself; and, changed by the owner on
   2026-11-24, the legend holds one view alone, the one that changes the whole image: NoRs, on 1, which shows and hides
   the NoRs drawn over the image, the finalists and the added ones together, its row filled blue while they show. The
-  Show menu's other ground-truth rows (Cut out what is done, Frame the area) are in the menu only, with no key and no
+  Show menu's other ground-truth row (Frame the area) is in the menu only, with no key and no
   row in the legend. Test: `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 
-- `req/nor/truth/marks` While the study makes ground truth, what is reviewed is cut out of the image.
+- `req/nor/truth/marks` While the study makes ground truth, the tasks' own markings replace those of what was found.
   <details>
 
   Set by the owner on 2026-11-03. The markings that look at what was found (pink and blue, numbers,
@@ -304,14 +304,12 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   one has a yellow ring. Changed by the owner on 2026-11-24, the outline at 30% having been "much too subtle": the
   outline is 80% opaque at the same one-pixel width, and the cross of the candidate's length and width measurements is
   drawn over it in white, with no number or other glyph and without the red line; an added NoR waiting shows its
-  cross too. Once the user decides a candidate, up or down, its area (the rectangle
-  around its pixels, two pixels wider each way) is removed from the image. The area being worked on
-  (`req/nor/truth/order`) is framed in yellow. Changed by the owner on 2026-11-04: once an area is
-  done, every candidate in it decided and it checked for missed NoRs, the whole area is removed.
-  The Show menu switches each of these markings (`req/nor/show-menu`). The ring, the frame and what is removed
-  show only while tagging (`req/shell/ground-truth/tagging`; owner, 2026-11-07), the image otherwise whole.
-  Where the image is removed, it shows black. Changed by the owner on 2026-11-19: no picture shows behind it, and
-  the page fetches none. Test: `studies/nor/tests/test_truth_tasks_page.py`.
+  cross too. Once the user decides a candidate, up or down, its outline goes. The area being worked on
+  (`req/nor/truth/order`) is framed in yellow. The Show menu switches each of these markings
+  (`req/nor/show-menu`). The ring and the frame show only while tagging (`req/shell/ground-truth/tagging`; owner,
+  2026-11-07). Changed by the owner on 2026-11-29: nothing decided or done is cut out of the image any more (the cut
+  out of 2026-11-04, each decided candidate and each area done blacked out, is gone), so the page fetches no picture
+  for it. Test: `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/nor/truth/order` The candidates come area by area, so the review fills the image one area after another.

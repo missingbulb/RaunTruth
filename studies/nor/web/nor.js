@@ -16,7 +16,7 @@ export function mount(shell) {
   const CARDS = "nor-cards-v3"; // the cards' options: {pass: {...}}, only what the user changed
   // while the study makes ground truth its tasks are in the left bar, one candidate at a time, and the image is the only view
   const TRUTH = shell.makesTruth;
-  // the tagger tags now: the walk's item is ringed, its area framed and what is done cut out only then
+  // the tagger tags now: the walk's item is ringed and its area framed only then
   // (req/shell/ground-truth/tagging)
   const tagging = () => TRUTH && shell.tasks.tagging();
   // the image cut into the shell's areas, each task's candidates taken area by area so the review fills one area after another
@@ -36,7 +36,7 @@ export function mount(shell) {
   const BY_YOU = "rejected by you";
   // the gt keys switch the markings of the ground-truth tasks (req/nor/truth/marks)
   const SHOW_DEFAULTS = { pass: true, fails: true, nums: true, lines: true, passW: 1, passC: "#ff69c8", failW: 1, failC: "#008cff",
-    gtPass: true, gtAdded: true, gtCut: true, gtFrame: true };
+    gtPass: true, gtAdded: true, gtFrame: true };
   // the cards open with everything needed to check and adjust lengths
   const CARD_DEFAULTS = { pad: 4, align: true, borders: true, bars: true, lenImg: true, lenCard: false, adjust: true };
 
@@ -110,7 +110,7 @@ export function mount(shell) {
     st.checked = m.checked; st.areas = areasChecked();
     if (isAdded(st.sel) && !candOf(st.sel)) st.sel = null;
     for (const c of st.order) if (JSON.stringify(was.get(c.i)) !== JSON.stringify(st.edits.get(c.i)) && c.lineEl) drawLines(c);
-    drawAdded(); drawReveal();
+    drawAdded();
     if (st.meta) render();
   }
   shell.gt.on(sync, shell.signal);
@@ -660,7 +660,7 @@ export function mount(shell) {
 
   // ---------- the ground-truth tasks: in the left bar, one item at a time, area by area ----------
   // The finalists, the image's areas checked for missed NoRs, then Submit. The open task shows its
-  // current item; a verdict moves on to the next with none. What is done is cut out of the image.
+  // current item; a verdict moves on to the next with none.
   const TASKS = ["pass", "missed", "submit"];
   const areaCount = () => AREAS.count() ** 2;
   const verdictOf = (c) => (c.added ? st.added.find((a) => a.id === c.id)?.verdict : st.forced.get(c.i));
@@ -759,16 +759,6 @@ export function mount(shell) {
     if (!go) return;
     shell.viewer.frame([x, y, x + w, y + h], 0.6);
   }
-  // What is done, cut out of the image by the viewer: the rectangle around each decided candidate's pixels, two pixels
-  // wider each way, and each area done.
-  function drawReveal() {
-    if (!TRUTH || !st.W) return;
-    const holes = [], w = walk();
-    for (const c of st.order) if (st.forced.get(c.i)) holes.push([c.bb[0] - 2, c.bb[1] - 2, c.bb[2] - c.bb[0] + 4, c.bb[3] - c.bb[1] + 4]);
-    for (const c of addedCands()) if (verdictOf(c)) { const r = radiusOf(c); holes.push([c.cx - r, c.cy - r, 2 * r, 2 * r]); }
-    for (const a of st.areas) if (areaDone(a, w)) holes.push(areaRect(a));
-    shell.viewer.doneMask(holes.map(([x, y, width, height]) => [[x, y], [x + width, y], [x + width, y + height], [x, y + height]]));
-  }
   // the keys (req/nor/truth/keys, req/shell/image/keys), wired by the shell from study.json's actions: it presses the
   // open item's buttons itself; the one view the image's bottom left offers, the NoRs over it shown or
   // not, is switched here, and the states the keys wait on told as they change
@@ -819,7 +809,6 @@ export function mount(shell) {
     $("#task-card").replaceChildren(...(fresh ? [fresh] : []));
     if (was && fresh && was.dataset.i !== fresh.dataset.i) slideIn(was, fresh, st.taskDir || 1);
     st.taskDir = 0;
-    drawReveal();
     drawAreaMap(ready);
     tellKeys();
   }
@@ -853,14 +842,14 @@ export function mount(shell) {
     shell.tasks.list([{ key: "pass", name: "Finalists" },
       { key: "missed", name: "Areas", title: "The image's areas, each checked for NoRs the finder missed" }],
     { submit, pick: (t) => { if (st.meta) goTask(t); }, tagging: (on) => {
-      for (const id of ["#show-gt-cut", "#show-gt-frame"]) $(id).disabled = !on;
+      $("#show-gt-frame").disabled = !on;
       tellKeys();
       if (!st.meta || !st.passes) return;
       // started, the walk opens where it is, its area framed and brought into view; stopped, the image is as viewed
       renderTasks(); placeRing(); frameArea(on && st.area != null);
       if (on && st.sel != null && candOf(st.sel)) bringIntoView(candOf(st.sel));
     } });
-    for (const id of ["#show-gt-cut", "#show-gt-frame"]) $(id).disabled = true;
+    $("#show-gt-frame").disabled = true;
     shell.tasks.row("missed").querySelector(".task-body").append($("#nor-tasks .missed-slot"), $("#area-check"));
   }
 
@@ -913,7 +902,7 @@ export function mount(shell) {
     const s = st.show, o = $("#overlay");
     // while the study makes ground truth the menu switches the tasks' own markings
     if (TRUTH) {
-      for (const [k, cls] of [["gtPass", "no-gt-pass"], ["gtAdded", "no-gt-added"], ["gtCut", "no-gt-cut"], ["gtFrame", "no-gt-frame"]]) o.classList.toggle(cls, !s[k]);
+      for (const [k, cls] of [["gtPass", "no-gt-pass"], ["gtAdded", "no-gt-added"], ["gtFrame", "no-gt-frame"]]) o.classList.toggle(cls, !s[k]);
       return;
     }
     for (const [k, cls] of [["pass", "no-pass"], ["fails", "no-fails"], ["nums", "no-nums"], ["lines", "no-lines"]]) o.classList.toggle(cls, !s[k]);
@@ -922,7 +911,7 @@ export function mount(shell) {
   {
     for (const e of document.querySelectorAll("#show-menu .for-gt")) e.hidden = !TRUTH;
     for (const e of document.querySelectorAll("#show-menu .for-view")) e.hidden = TRUTH;
-    const bind = { "show-gt-pass": "gtPass", "show-gt-added": "gtAdded", "show-gt-cut": "gtCut", "show-gt-frame": "gtFrame", "show-pass": "pass", "show-fails": "fails", "show-nums": "nums", "show-lines": "lines", "pass-w": "passW", "pass-c": "passC", "fail-w": "failW", "fail-c": "failC" };
+    const bind = { "show-gt-pass": "gtPass", "show-gt-added": "gtAdded", "show-gt-frame": "gtFrame", "show-pass": "pass", "show-fails": "fails", "show-nums": "nums", "show-lines": "lines", "pass-w": "passW", "pass-c": "passC", "fail-w": "failW", "fail-c": "failC" };
     for (const [id, k] of Object.entries(bind)) {
       const inp = $("#" + id);
       inp.type === "checkbox" ? (inp.checked = st.show[k]) : (inp.value = st.show[k]);
