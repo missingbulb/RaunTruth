@@ -1330,6 +1330,33 @@ nobody has decided: what the page does there is not a requirement yet.
   study's `req/vascular/truth/keys`; the shell's Undo and Redo, `web-tests/test_gt_history_page.py`.
   </details>
 
+- `req/shell/image/layers` What is drawn over the image is in layers of three kinds, bottom to top tools, model and edit, which the shell alone shows or hides, the same in the 2D and 3D viewers.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §1, phase B): the image-space
+  layers are image, tools, model, edit glyphs; the shell owns their order and their show and hide, in the 2D and 3D
+  viewers alike, and a study draws only into the layers it is handed. Every layer names its kind, and a layer asked
+  for without one, or with another, is refused with an error naming the three: there is no default kind.
+  - **tools**: what helps to look at the image and is not the model: the Edit History window's ring, the summary's
+    mask, the study owner's areas, the walk's area frame. Always shown.
+  - **model**: what the model is: outlines, marks, labels, the regions a model holds. Shown unless the user has
+    turned the model off (the Show menu's toggle).
+  - **edit**: what is there only to edit the model: handles, corner dots, the line being drawn. Shown only in edit
+    mode (`req/shell/analysis/modes`), and never while the model is off.
+
+  In the 2D viewer each kind is a group of the overlay, in that order whichever is asked for first, and a layer is a
+  group inside its kind's, a study's drawing kept in its own. The 3D viewer's canvas painter registers a pass per
+  kind and is called for each pass the shell shows, in the same order, after its frame is set; it reads no mode
+  itself. What each study puts where: the fixture's counted pixels and marks are model, its selected mark's ring
+  edit; Shelves' book outlines model, the current book's corner dots and the book being drawn edit; NoR's candidates,
+  added NoRs, a shown ground truth and the selection ring model, its area frame tools, and on the image nothing edit,
+  its line handles being on its cards; Vascular's vessels, widths, dense and damaged regions and the hovered width
+  model, its points, the line being drawn and the task's item edit, its area frame, axes and slice note tools.
+  **Tentative**: the walk's area frame is a tool, not an edit glyph as the design's table has it, so that it still
+  says where the walk is with the model turned off. **Tentative**: NoR's selection ring is model, since it marks a
+  candidate in view mode too. Test: `web-tests/test_image_layers_page.py`.
+  </details>
+
 - `req/shell/image/menu` Right-clicking the image opens the study's menu for that point; the shell opens, places and closes it.
   <details>
 

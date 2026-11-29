@@ -197,8 +197,9 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: null, zoom: 2, fileName: "", sha: "", source: null, heap: 0, files: 0,
   ready: false, readyInfo: null, held: null, kept: null, busySince: 0, peeked: false, peek: null };
 // What the shell's controls are drawn from (page_state.js): image, the image open ({name, source, W, H, um, umY,
-// info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null; and the viewer's own fields.
-const page = pageState({ image: null, opening: null });
+// info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
+// modelShown, whether the user has the model drawn over the image (req/shell/image/layers); and the viewer's own fields.
+const page = pageState({ image: null, opening: null, modelShown: true });
 // what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
 // what it measures, which stay
 const SHELL_STATE = new Set(Object.keys(st)), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
@@ -1682,8 +1683,11 @@ async function mountNow(id, read) {
   }
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
   menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
-  $("#show-markings")?.addEventListener("change", (e) => $("#overlay").classList.toggle("no-markings", !e.target.checked));
-  if ($("#show-markings")) $("#show-markings").disabled = !runs();
+  if ($("#show-markings")) {
+    $("#show-markings").checked = page.get("modelShown");
+    $("#show-markings").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
+    $("#show-markings").disabled = !runs();
+  }
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
   view = viewers[manifest.viewer] ||= VIEWERS[manifest.viewer](shell);
@@ -1750,7 +1754,7 @@ function leaveStudy() {
   // tagging ends while the study's panels are still there for it to put away
   tasks.tagging(false);
   lifetime.abort(); lifetime = new AbortController(); truthShown = false;
-  menus.clear(); $("#overlay").classList.remove("no-markings");
+  menus.clear();
   truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left();
   for (const n of mounted.splice(0)) n.remove();
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;

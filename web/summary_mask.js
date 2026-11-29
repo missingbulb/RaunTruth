@@ -63,7 +63,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
   function draw() {
     const v = viewer(); if (!v) return;
     // the layer only while there is something to draw on it: a page with no mask is as it was
-    v.overlay?.querySelector(':scope > g[data-layer="summary-mask"]')?.remove();
+    v.overlay?.querySelector('g[data-layer="summary-mask"]')?.remove();
     over3d?.replaceChildren();
     drawAreas(v);
     const live = lasso?.pts;
@@ -81,7 +81,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
       over3d.append(marks);
       return;
     }
-    const g = v.layer("summary-mask"), d = (p) => "M" + p.map((q) => q.join(" ")).join("L") + "Z";
+    const g = v.layer("summary-mask", "tools"), d = (p) => "M" + p.map((q) => q.join(" ")).join("L") + "Z";
     const marks = svgEl("g", { class: "mask-marks" });
     if (mask.length && complex(mask)) marks.append(svgEl("path", { class: "fill", d: mask.map(d).join(""), "fill-rule": "evenodd" }));
     for (const p of mask) marks.append(svgEl("path", { class: "edge under", d: d(p) }), svgEl("path", { class: "edge", d: d(p) }));
@@ -91,7 +91,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
 
   // the study owner's areas, whether the summary shows or not: damaged ones darkened, the area of interest outlined
   function drawAreas(v) {
-    v.overlay?.querySelector(':scope > g[data-layer="study-areas"]')?.remove();
+    v.overlay?.querySelector('g[data-layer="study-areas"]')?.remove();
     if (!image() || (!owned.damaged.length && !owned.interest.length)) return;
     const shapes = (path) => {
       const g = svgEl("g", { class: "study-areas" });
@@ -107,7 +107,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
       over3d.prepend(shapes(path));
       return;
     }
-    v.layer("study-areas").append(shapes((p) => "M" + p.map((q) => q.join(" ")).join("L") + "Z"));
+    v.layer("study-areas", "tools").append(shapes((p) => "M" + p.map((q) => q.join(" ")).join("L") + "Z"));
   }
 
   // ---------- Add mask: the whole image in view, from straight above on a stack, then a lasso by dragging ----------
@@ -186,7 +186,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
     // a lasso for one of the study owner's areas: done(points) once it is drawn
     lassoFor: (done, hint) => start(done, hint),
     // the study left, or the summary came or went
-    left() { end(); key = null; mask = []; mine = false; owned = { damaged: [], interest: [] }; controls(); viewer()?.overlay?.querySelector(':scope > g[data-layer="study-areas"]')?.remove(); over3d?.remove(); over3d = null; },
+    left() { end(); key = null; mask = []; mine = false; owned = { damaged: [], interest: [] }; controls(); viewer()?.overlay?.querySelector('g[data-layer="study-areas"]')?.remove(); over3d?.remove(); over3d = null; },
     redraw: () => { controls(); draw(); },
     // a stored key that is a summary mask: the study it is kept for and the image's name, else null
     keyOf(k) { const m = /^([a-z0-9-]+)-mask-v1:(.*)$/.exec(k); return m && { study: m[1], image: m[2] }; },

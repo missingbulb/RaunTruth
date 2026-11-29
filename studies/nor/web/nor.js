@@ -190,8 +190,10 @@ export function mount(shell) {
   }
 
   const el = shell.svg;
-  // the study's own drawing over the image, a layer of the shell's overlay kept above the shell's other layers
-  const drawing = () => { const g = shell.viewer.layer("nor"); g.parentNode.append(g); return g; };
+  // the study's own drawing over the image (req/shell/image/layers): the model, its candidates, added NoRs and the selection
+  // ring; and apart, a tool, the walk's area frame
+  const drawing = () => shell.viewer.layer("nor", "model");
+  const framing = () => shell.viewer.layer("nor-area", "tools");
 
   function buildOverlay() {
     const svg = drawing(); svg.replaceChildren();
@@ -747,11 +749,10 @@ export function mount(shell) {
     let f = $("#overlay").querySelector(".area-frame");
     const on = tagging() && st.area != null && !!st.W;
     if (!on) { if (f) f.style.display = "none"; return; }
-    const svg = drawing();
-    if (!f) { f = el("rect", { class: "area-frame" }); svg.append(f); }
+    if (!f) { f = el("rect", { class: "area-frame" }); framing().append(f); }
     const [x, y, w, h] = areaRect(st.area);
     for (const [k, v] of Object.entries({ x, y, width: w, height: h })) f.setAttribute(k, v);
-    f.style.display = ""; svg.append(f);
+    f.style.display = "";
     if (!go) return;
     shell.viewer.frame([x, y, x + w, y + h], 0.6);
   }

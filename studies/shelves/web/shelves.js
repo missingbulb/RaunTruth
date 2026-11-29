@@ -246,18 +246,22 @@ export function mount(shell) {
   });
 
   // ---------- drawing on the photo ----------
-  const layer = () => shell.viewer.layer("bs");
+  // the books' outlines are the model; the current book's corners and the book being drawn are edit glyphs
+  // (req/shell/image/layers)
+  const layer = () => shell.viewer.layer("bs", "model");
+  const glyphs = () => shell.viewer.layer("bs-edit", "edit");
   const el = shell.svg;
   function drawBoxes() {
-    const g = layer(), pts = (b) => b.corners.map((p) => p.join(",")).join(" ");
+    const g = layer(), e = glyphs(), pts = (b) => b.corners.map((p) => p.join(",")).join(" ");
     g.replaceChildren(...books.map((b) => {
       b = live(b);
       const k = el("g", { class: `bs-book ${b.view}${b.id === curId && (tagging() || !truth()) ? " current" : ""}${b.verdict ? " done" : ""}` });
       k.append(el("polygon", { class: "under", points: pts(b) }), el("polygon", { class: "over", points: pts(b) }));
       return k;
     }));
-    if (curId && byId(curId) && tagging()) g.append(...cur().corners.map((p, i) => el("circle", { class: "bs-corner", cx: p[0], cy: p[1], r: 7 / st.zoom, "data-corner": i })));
-    if (drawing?.pts.length) g.append(el("polyline", { class: "bs-book current", points: drawing.pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: "#ffd400" }));
+    e.replaceChildren();
+    if (curId && byId(curId) && tagging()) e.append(...cur().corners.map((p, i) => el("circle", { class: "bs-corner", cx: p[0], cy: p[1], r: 7 / st.zoom, "data-corner": i })));
+    if (drawing?.pts.length) e.append(el("polyline", { class: "bs-book current", points: drawing.pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: "#ffd400" }));
     // what is approved, cut out of the photo by the viewer while the tagger tags
     if (truth()) shell.viewer.doneMask?.(books.filter((b) => b.verdict === "right").map((b) => b.corners));
   }
@@ -581,7 +585,7 @@ export function mount(shell) {
       openedFields.clear(); focusTo = null;
       opened = true; found = false; books = []; raw = null; curId = null; drag = null; drawing = null; selectFor = null; asked = null; pending = null; reads.clear();
       $("#bs-export").disabled = true;
-      shell.viewer.layer("bs").replaceChildren(); draw();
+      layer().replaceChildren(); glyphs().replaceChildren(); draw();
     },
     starting,
     result(action, meta) { if (action === "run") ran(meta); },

@@ -199,7 +199,11 @@ const depthTint = (palette, z) => hex(palette((z - V.S.z0) / Math.max(V.S.z1 - V
 const shade = (hex, f) => `rgb(${[1, 3, 5].map((k) => Math.round(parseInt(hex.slice(k, k + 2), 16) * f)).join(',')})`;
 
 const alone = () => mode === 'side' || mode === 'model' || mode === 'wside' || mode === 'wmodel';
+// The canvas is painted in the shell's layers (req/shell/image/layers): draw() sets the frame, and the shell then calls
+// each pass whose kind it shows, tools, model and edit in that order. pen: the frame's canvas, null where it paints none
+let pen = null;
 function draw() {
+  pen = null;
   if (!V || !model || !V.meta || !cv.clientWidth) return;
   const dpr = window.devicePixelRatio || 1;
   cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
@@ -211,22 +215,30 @@ function draw() {
     wcv.width = wcv.clientWidth * dpr; wcv.height = wcv.clientHeight * dpr;
     const w = wcv.getContext('2d'); w.scale(dpr, dpr); look.draw(w);
   }
-  if (mode !== 'image') drawModel(c);
-  marks(c);
+  pen = c;
+}
+// tools: the area being checked, the axes over the model alone and a model of another stack's depth, said
+function toolsPass() {
+  if (!pen) return;
+  const c = pen;
+  areaFrame(c);
   if (alone()) V.axes(c, view.vp, view.W, view.H);
   if (slices() !== model.slices) {
     c.font = '12px "IBM Plex Mono", monospace'; c.fillStyle = '#e8b04a';
     c.fillText(`model has ${model.slices} slices, stack has ${slices()}`, 10, 26);
   }
 }
+const modelPass = () => { if (pen && mode !== 'image') drawModel(pen); };
+// edit: the points to drag, the line being drawn and the task's item
+function editPass() {
+  if (!pen) return;
+  if (mode !== 'image') drawGlyphs(pen);
+  taskMarks(pen);
+}
 function drawModel(c) {
   const dpr = window.devicePixelRatio || 1;
-  const { pts } = view, deg = Mo.degrees(model), seen = Mo.degrees(model, visible);
-  const all = Mo.degrees(model, Mo.live), cand = Mo.degrees(model, (s) => s.state === 'candidate');
+  const { pts } = view;
   const hot = new Set(isCandidate(hover) ? Mo.piece(model, hover.segment) : hover?.segment != null ? [hover.segment] : []);
-  const colour = () => (mode === 'overlay' ? overlay() : SURE);
-  // a tube runs smoothly through its curve points, so only its ends are marked
-  const tubes = alone() && showWidths;
   // far segments first, so nearer vessels draw over the ones they pass in front of
   const order = model.segments.map((s, i) => i).filter((i) => view.curves.has(i) && shown(model.segments[i]));
   order.sort((i, j) => (pts.get(model.segments[j].a)[2] + pts.get(model.segments[j].b)[2]) - (pts.get(model.segments[i].a)[2] + pts.get(model.segments[i].b)[2]));
@@ -273,6 +285,21 @@ function drawModel(c) {
   const outline = (q) => { c.beginPath(); q.forEach((p, k) => (k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
   for (const a of view.areas) { outline(a); c.fillStyle = hatching(c); c.fill(); c.strokeStyle = EXCLUDED; c.lineWidth = 1.2; c.stroke(); }
   c.globalAlpha = 1;
+  const w = hover && (hover.node == null || pts.has(hover.node)) && hoverRadius(hover);
+  if (w) {
+    const [x, y] = screenOf(hover), t = `⌀ ${(2 * w).toFixed(1)} µm`;
+    c.font = '11px "IBM Plex Mono", monospace'; c.fillStyle = 'rgba(0,0,0,.6)';
+    c.fillRect(x + 8, y - 22, c.measureText(t).width + 8, 16); c.fillStyle = '#fff'; c.fillText(t, x + 12, y - 10);
+  }
+}
+// The edit glyphs: the points to drag, the line of a missed vessel being drawn and the rubber band of a connection
+function drawGlyphs(c) {
+  const { pts } = view, deg = Mo.degrees(model), seen = Mo.degrees(model, visible);
+  const all = Mo.degrees(model, Mo.live), cand = Mo.degrees(model, (s) => s.state === 'candidate');
+  const colour = () => (mode === 'overlay' ? overlay() : SURE);
+  // a tube runs smoothly through its curve points, so only its ends are marked
+  const tubes = alone() && showWidths;
+  c.globalAlpha = 1; c.setLineDash([]);
   // the handles: none in the opening view, and only the one being dragged while it moves
   for (const n of model.nodes.values()) {
     if (moving != null ? n.id !== moving : !handles()) continue;
@@ -291,12 +318,6 @@ function drawModel(c) {
       c.arc(p[0], p[1], hot ? 4.5 : (v === 1 ? 2.2 : 1.6) * (mode === 'overlay' ? .7 : 1), 0, 2 * Math.PI); c.fillStyle = hot ? '#fff' : colour(); c.fill();
     }
   }
-  const w = hover && (hover.node == null || pts.has(hover.node)) && hoverRadius(hover);
-  if (w) {
-    const [x, y] = screenOf(hover), t = `⌀ ${(2 * w).toFixed(1)} µm`;
-    c.font = '11px "IBM Plex Mono", monospace'; c.fillStyle = 'rgba(0,0,0,.6)';
-    c.fillRect(x + 8, y - 22, c.measureText(t).width + 8, 16); c.fillStyle = '#fff'; c.fillText(t, x + 12, y - 10);
-  }
   const end = drawEnd();
   if (end) {
     c.setLineDash([5, 4]); c.strokeStyle = '#fff'; c.lineWidth = 1.5;
@@ -308,10 +329,14 @@ function drawModel(c) {
     c.beginPath(); c.moveTo(...rubber.from); c.lineTo(...rubber.to); c.stroke(); c.setLineDash([]);
   }
 }
-// The current task's item, its line or its ring, and the area being checked, framed at the stack's middle depth
-function marks(c) {
+// a mark of the tasks' over any signal: white over a dark rim
+function marker(c) {
   c.globalAlpha = 1; c.setLineDash([]); c.lineCap = 'round'; c.lineJoin = 'round';
-  const stroke = (path, w) => { for (const [s, lw] of [[RIM, w + 3], [MARK, w]]) { c.strokeStyle = s; c.lineWidth = lw; path(); c.stroke(); } };
+  return (path, w) => { for (const [s, lw] of [[RIM, w + 3], [MARK, w]]) { c.strokeStyle = s; c.lineWidth = lw; path(); c.stroke(); } };
+}
+// The current task's item, its line or its ring
+function taskMarks(c) {
+  const stroke = marker(c);
   // in the widths step, in any view, its selected vessel is the item
   const item = widthStep ? (look.selected() && { segments: look.selected().segs }) : task;
   if (item?.segments) for (const i of item.segments) {
@@ -326,6 +351,10 @@ function marks(c) {
       stroke(() => { c.beginPath(); c.arc(p[0], p[1], Math.max(9, 2 * rr), 0, 2 * Math.PI); }, 2);
     }
   }
+}
+// The area being checked, framed at the stack's middle depth, while the whole stack shows
+function areaFrame(c) {
+  const stroke = marker(c);
   if (area && !focused) {
     const q = [[area.x0, area.y0], [area.x1, area.y0], [area.x1, area.y1], [area.x0, area.y1]].map(([x, y]) => V.M.xf(view.vp, toWorld({ x, y, z: (model.slices - 1) / 2 })));
     if (q.every((v) => v[3] > 0)) {
@@ -907,6 +936,7 @@ export function init(view, signal, makesTruth, actions, gts, status) {
     return [(v[0] / v[3] + 1) / 2 * el.clientWidth, (1 - v[1] / v[3]) / 2 * el.clientHeight]; };
   look = widthsLook({ V, get canvas() { return wCanvas(); }, model: () => model, act: (action) => act(action), ids, plane, msg: (t) => msg(t), chose: () => widthPicked(), selecting: () => widthStep });
   V.onDraw(draw, signal);
+  V.paint('tools', toolsPass, signal); V.paint('model', modelPass, signal); V.paint('edit', editPass, signal);
   V.controls(cv, grab, clicked);
   V.controls(wcv, null, (e) => look.click(e));
   wcv.addEventListener('pointermove', (e) => { if (look.on && !e.buttons) look.move(e); });
