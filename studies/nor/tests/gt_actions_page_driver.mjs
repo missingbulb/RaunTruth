@@ -394,12 +394,12 @@ try {
     window.heldStill = null; return at;
   }, c.i, { polling: "raf" })).jsonValue();
   const choose = async (label) => { await page.mouse.click(...(await atNow()), { button: "right" }); await page.click(`#point-menu .item:text-is("${label}")`); await settle(page); };
-  const at = await atNow();
-  let items = await menuAt(at);
+  const clickedAt = await atNow();
+  let items = await menuAt(clickedAt);
   // what was under the pointer, for a failure to say why
-  const under = () => page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? `${e.tagName}#${e.id}.${e.getAttribute("class") || ""} in ${e.closest("[id]")?.id}` : "nothing"; }, at);
+  const under = () => page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? `${e.tagName}#${e.id}.${e.getAttribute("class") || ""} in ${e.closest("[id]")?.id}` : "nothing"; }, clickedAt);
   mustHold(items.join() === `Add a NoR Here,Approve #${no},Reject #${no},No missed NoRs here`, "in edit mode a right-click on an undecided finalist offers its verdicts and its area's check",
-    items.join() === `Add a NoR Here,Approve #${no},Reject #${no},No missed NoRs here` ? items : { items, at, under: await under() });
+    items.join() === `Add a NoR Here,Approve #${no},Reject #${no},No missed NoRs here` ? items : { items, at: clickedAt, under: await under() });
   await page.keyboard.press("Escape");
   await choose(`Approve #${no}`);
   mustHold((await rows(page))[0] === `Approved #${no}` && await unsaved(page) === n0 + 1 && await page.evaluate((i) => st.forced.get(i) === "in", c.i), "Approve is the card's thumbs up: one GT action", [await rows(page), await unsaved(page)]);
