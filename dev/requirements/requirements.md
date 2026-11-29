@@ -854,6 +854,19 @@ nobody has decided: what the page does there is not a requirement yet.
   marked here. Tests: `web-tests/test_study_index_page.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
+- `req/shell/extractions/migration` The move to one model per image is proposed image by image, from a listing of the extractions folder, and never made by the page or the proposal itself.
+  <details>
+
+  Set by the owner on 2026-11-29 (the owner's calls on today's per-person files, `docs/future-directions/analysis-modes/README.md`):
+  the renames are proposed per image and the owner decides each one. `dev/tools/extractions/propose_models.py`, given the
+  extractions folder's listing as JSON (the folder's entries and each subfolder's, as the page's store lists a folder),
+  prints for each image's subfolder which file becomes its `model.json`: the newest person's file (`x_<key>.json` or
+  `gt_<email>.json`, by Drive's `modifiedTime`), else the newest batch run's; every other file is kept as an earlier
+  file; a subfolder that has a model already, or holds no extraction, has nothing to do. `--json` gives the same as JSON.
+  It reaches no store: the renames themselves are the owner's, one image at a time. Until an image is migrated the page reads
+  its files as before (`req/shell/extractions/model`). Test: `web-tests/test_model_migration.py`.
+  </details>
+
 - `req/shell/extractions/model` Each image's subfolder holds one model, `model.json`, the same file for everyone, which every Upload adds to; the files of before it stay readable as earlier files.
   <details>
 
@@ -863,7 +876,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/extractions/save-safe`). Who made each edit is in its history, its people and sessions
   (`req/shell/ground-truth/history-file`), not in the file's name. The files of before it, a person's `x_<key>.json` (and
   `gt_<email>.json`) and a batch run's `run_<algorithm>__<version>.json`, are not written by Upload any more, and the page
-  goes on reading them as before, so nothing breaks until the owner has migrated each image. Load's dialog lists the model first, labelled Model with its marks ("Model · GT"),
+  goes on reading them as before, so nothing breaks until the owner has migrated each image
+  (`req/shell/extractions/migration`). Load's dialog lists the model first, labelled Model with its marks ("Model · GT"),
   then every file of before it folded under "Earlier files (n)", each labelled as before and opened read-only as before; an
   image with no model yet is listed as before (`req/shell/extractions/list`). Tentative: the fold's words "Earlier files"; the
   model is listed to someone who is not a member too, as it names no one in its label; and the offer of the person's own
