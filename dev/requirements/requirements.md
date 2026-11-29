@@ -1304,7 +1304,8 @@ nobody has decided: what the page does there is not a requirement yet.
   actions, and each one its tasks make is offered on the image as well, in edit mode (`req/shell/analysis/modes`),
   performing that same GT action, one row of Edit History: no edit is reached only from a task. The menu is the shell's
   (`req/shell/image/menu`) where the study draws in the 2D viewer, Vascular's own in its 3D view. Each study says
-  which items it offers: Shelves' `req/shelves/truth/menu`. Test: `studies/shelves/tests/test_shelves_page.py`.
+  which items it offers: Shelves' `req/shelves/truth/menu` and NoR's `req/nor/truth/menu`. Test:
+  `studies/shelves/tests/test_shelves_page.py`, `studies/nor/tests/test_gt_actions_page.py`.
   </details>
 
 - `req/shell/image/file-info` The image's name unfolds what the file says about the image, and nothing it does not say; its tags in the study show over that.
