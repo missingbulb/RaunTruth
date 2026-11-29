@@ -15,6 +15,7 @@ import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
+import { readHistory } from "../../../web/truth_actions.js";
 
 const [answers, image] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -223,10 +224,10 @@ try {
   // Save Draft stores the image's draft on the device; a page opened with it there: Load draft brings it all back with no Find Candidates
   const kept = await read(page);
   let draft = await saveDraft(page);
-  const [rec] = draft.stored;
+  const [rec] = draft.stored, recActions = userActions(await readHistory(rec.log));
   mustHold(draft.stored.length === 1 && rec.study === "nor" && rec.name === draft.name && rec.sha256 === draft.doc.image.sha256 && JSON.stringify(rec.model) === JSON.stringify(draft.doc)
-    && userActions(rec.log) === draft.actions && draft.actions > 0,
-    `Save Draft stores the image's draft on the device: the page's document of the work and its ${draft.actions} GT actions`, { stored: draft.stored.map((r) => [r.study, r.name, userActions(r.log)]), actions: draft.actions });
+    && recActions === draft.actions && rec.count === draft.actions && draft.actions > 0,
+    `Save Draft stores the image's draft on the device: the page's document of the work and its ${draft.actions} GT actions`, { stored: draft.stored.map((r) => [r.study, r.name, r.count]), actions: recActions });
   await dev.close();
   ({ dev, page } = await openWithDraft(draft.stored));
   mustHold((await read(page)).forced.length === 0 && await page.evaluate(() => !st.meta), "a draft is offered and not loaded unasked: no candidate is shown before it", await read(page));
@@ -250,6 +251,15 @@ try {
   const saved = await page.evaluate(() => ({ finder: st.meta.finder, places: [...nor.model().cands, ...nor.model().deleted].map((c) => `${Math.round(c.x)},${Math.round(c.y)}`).sort() }));
   mustHold(draft.stored.length === 1 && JSON.stringify(draft.stored[0].model) === JSON.stringify(draft.doc) && draft.stored[0].model.finder === saved.finder,
     `Save Draft again replaces the device's draft with the work on ${saved.finder}'s candidates`, draft.stored.map((r) => r.model.finder));
+  // a session that does nothing but approve is a change worth saving: each approval is unsaved until Save Draft (req/shell/ground-truth/save-draft)
+  const undecided = await page.evaluate(() => nor.model().cands.filter((c) => !c.approved).slice(0, 3).map((c) => c.i));
+  for (const i of undecided) await page.evaluate((i) => nor.decide(i, "approve"), i);
+  await settle(page);
+  mustHold(undecided.length === 3 && await unsaved(page) === 3 && !(await page.isDisabled("#gt-save-draft")) && (await rows(page))[0] === "Approved 3 candidates",
+    "approving three candidates and nothing else leaves three unsaved actions, and Save Draft on", { undecided, unsaved: await unsaved(page), rows: (await rows(page)).slice(0, 2) });
+  for (let k = 0; k < 3; k++) await page.click("#gt-undo");
+  await settle(page);
+  mustHold(await unsaved(page) === 0, "undone, nothing is unsaved again", await unsaved(page));
   await dev.close();
   const other = ["tl", "rf"].find((k) => k !== saved.finder);
   ({ dev, page } = await openWithDraft(draft.stored, true, other));

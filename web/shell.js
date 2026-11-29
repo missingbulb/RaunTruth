@@ -1740,7 +1740,7 @@ const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, no
   // offline there is nothing to ask the store
   submission: () => (document.documentElement.classList.contains("offline") ? Promise.resolve(null)
     : ownFile()), readSubmission: (id) => truth.read(id),
-  version: () => ({ site: VERSION || null, code: studyCode }), drawn: () => drawAnnotate(),
+  version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => drawAnnotate(),
   // where the work on show now comes from, which the Analysis box says
   took: (from) => { if (annotating && (route === "local" || route === "stored")) { route = from; drawAnnotate(); } } });
 // The study on show leaves: its panels, stylesheet, drawing, listeners and state go, and its Python's late
@@ -1828,7 +1828,7 @@ const batchRunner = {
     });
     button.click();
     try { await ended; } finally { stop.abort(); runFailed = null; }
-    return { ...(await gtSession.fileDoc()), created: new Date().toISOString(), image: { name, sha256: st.sha, ...remote.cite(source) } };
+    return { ...(await gtSession.fileDoc({ named: false })), created: new Date().toISOString(), image: { name, sha256: st.sha, ...remote.cite(source) } };
   },
 };
 // what Study Setup's script (setup.js) builds Data Management from (req/setup/data): the shell's sign-in, store, place, viewer

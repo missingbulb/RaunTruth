@@ -254,4 +254,45 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     oldLoads: (await ta.check(fx, old.actions, stored)).replay };
 }
 
+// 19. a history of version 2 (req/shell/ground-truth/history-file): each author once, the actions in sessions, timed from
+// each session's start, the whole deflated; read back to the same actions, and a version-1 history read too
+{
+  const inflate = async (h) => JSON.parse(new TextDecoder().decode(await new Response(new Blob([Uint8Array.from(atob(h.deflate), (c) => c.charCodeAt(0))]).stream()
+    .pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()));
+  let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "a@x.org";
+  const now = () => new Date(t += 1400).toISOString(), author = () => who;
+  const first = ta.actionLog(fx, { now, author }); first.open({ name: "a.png" }, "fixture"); first.ran(runOf(TWO));
+  first.act({ type: "check", on: true });
+  const h1 = await ta.writeHistory(first.actions), p1 = await inflate(h1);
+  const back = await ta.readHistory(h1);
+  // another person, the next day, goes on from what was saved
+  t += 86400000; who = "b@y.org";
+  const second = ta.actionLog(fx, { now, author }); second.load(back);
+  second.act({ type: "move-mark", mark: "m1", to: [11, 11] });
+  const h2 = await ta.writeHistory(second.actions), p2 = await inflate(h2), back2 = await ta.readHistory(h2);
+  // signed out: the stable unknown, never an email made up
+  who = null;
+  const third = ta.actionLog(fx, { now, author }); third.load(back2); third.act({ type: "check", on: false });
+  const p3 = await inflate(await ta.writeHistory(third.actions));
+  const anon = await inflate(await ta.writeHistory(second.actions, { named: false }));
+  // version 1, as a file and as a draft's log kept it, is read; an odd time is kept as it was
+  const v1 = { format: "rauntruth-gt-history/1", replay: "verified", actions: await ta.pack(first.actions.map(({ by, session, ...a }) => a)) };
+  const odd = await ta.readHistory(await ta.writeHistory([{ type: "open", at: "then" }, { type: "check", at: "2026-11-17T10:00:00Z", on: true }]));
+  out.v2 = {
+    format: h1.format, keys: Object.keys(h1).sort(), people: p1.people, sessions: p1.sessions.map((s) => ({ by: s.by, from: s.from, parent: s.parent, actions: s.actions.map(([sec, type]) => [sec, type]) })),
+    fields: p1.sessions[0].actions[2][2], runPlain: Array.isArray(p1.sessions[0].actions[1][2].output.spots),
+    same: same(back, first.actions), byKept: back.every((a) => a.by === "a@x.org"),
+    people2: p2.people, sessions2: p2.sessions.map((s) => ({ by: s.by, n: s.actions.length, parent: s.parent })),
+    parentHex: /^[0-9a-f]{64}$/.test(p2.sessions[1].parent ?? ""), firstUnchanged: same(p2.sessions[0], p1.sessions[0]),
+    replays: same(ta.replay(fx, back2).model, second.model), by2: back2.map((a) => a.by ?? null),
+    people3: p3.people, sessions3: p3.sessions.map((s) => s.by), parentsChain: p3.sessions[1].parent === p2.sessions[1].parent,
+    unknownRead: (await ta.readHistory(await ta.writeHistory(third.actions))).at(-1).by ?? null,
+    anon: anon.people,
+    v1: same((await ta.readHistory(v1)).map(({ by, session, ...a }) => a), first.actions.map(({ by, session, ...a }) => a)),
+    v1Draft: (await ta.readHistory(v1.actions)).length, v1Rewritten: (await ta.writeHistory(await ta.readHistory(v1))).format,
+    v1Check: (await ta.check(fx, v1, fx.document(first.model))).replay, v2Check: (await ta.check(fx, h2, fx.document(second.model))).replay,
+    odd: odd.map((a) => a.at), none: (await ta.readHistory({ format: "something/9", actions: [] })).length,
+  };
+}
+
 console.log(JSON.stringify(out));

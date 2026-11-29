@@ -1,7 +1,11 @@
 // The GT action log: an image's ground truth as an ordered list of GT actions, replayed by the study's pure functions
 // (start, run, document, load), undone and redone one at a time. No page, no clock of its own.
 
-export const HISTORY_FORMAT = "rauntruth-gt-history/1";
+// a history as it is written (req/shell/ground-truth/history-file); one of the format before it is still read
+export const HISTORY_FORMAT = "rauntruth-gt-history/2";
+const HISTORY_V1 = "rauntruth-gt-history/1";
+// whom an action is by when nobody was signed in, or the file names nobody
+export const UNKNOWN = "unknown";
 export const SHELL_KEYS = ["history", "created", "tagger", "image", "accepted", "base"];
 
 // the version a run action records, {site, code}: the site's version and the study's algorithm code hash, either null where
@@ -33,11 +37,54 @@ const toBase64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i +=
 const fromBase64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 const isPacked = (o) => o && typeof o === "object" && typeof o.deflate === "string";
 
+const deflated = async (value) => toBase64(await through(new TextEncoder().encode(JSON.stringify(value)), new CompressionStream("deflate")));
+const inflated = async (text) => JSON.parse(new TextDecoder().decode(await through(fromBase64(text), new DecompressionStream("deflate"))));
+const hex = async (text) => [...new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+
 export const pack = (actions) => Promise.all(actions.map(async (a) => (a.type !== "run" || isPacked(a.output) ? a
   : { ...a, output: { deflate: toBase64(await through(new TextEncoder().encode(JSON.stringify(a.output)), new CompressionStream("deflate"))) } })));
 
 export const unpack = (actions) => Promise.all(actions.map(async (a) => (a.type !== "run" || !isPacked(a.output) ? a
   : { ...a, output: JSON.parse(new TextDecoder().decode(await through(fromBase64(a.output.deflate), new DecompressionStream("deflate")))) })));
+
+// A history of version 2 is {format, deflate}, the deflated JSON of {people, sessions}. Each author is written once, in
+// `people`; a session is a run of actions by one of them, {by: their index, from: when it began, parent: the hash of the
+// sessions before it (null for the first), actions: [[seconds since from, type, fields]]}. An action's time that is not
+// a whole ISO time is kept as the string it was. In memory an action carries `by` (absent when unknown) and `session`
+// (when its session began); named false writes every author as unknown.
+const OWN = new Set(["at", "type", "by", "session"]);
+const offset = (from, at) => {
+  const t0 = Date.parse(from), t = Date.parse(at);
+  return Number.isFinite(t0) && Number.isFinite(t) && new Date(t).toISOString() === at ? (t - t0) / 1000 : at;
+};
+export async function writeHistory(actions, { named = true } = {}) {
+  const people = [], sessions = [];
+  let parent = null, last = null;
+  for (const a of actions) {
+    const who = (named && a.by) || UNKNOWN, key = a.session ?? null;
+    if (!last || last.who !== who || last.key !== key) {
+      if (last) parent = await hex(canonical([parent, { by: last.who, from: last.s.from, actions: last.s.actions }]));
+      if (!people.includes(who)) people.push(who);
+      last = { who, key, s: { by: people.indexOf(who), from: key ?? a.at, parent, actions: [] } };
+      sessions.push(last.s);
+    }
+    const fields = Object.fromEntries(Object.entries(a).filter(([k, v]) => !OWN.has(k) && v !== undefined));
+    last.s.actions.push([offset(last.s.from, a.at), a.type, fields]);
+  }
+  return { format: HISTORY_FORMAT, deflate: await deflated({ people, sessions }) };
+}
+
+// the actions a stored history holds, plain: a history of version 2, one of version 1 ({format, actions}), or a draft's
+// log from before it (its packed actions); none for anything else
+export async function readHistory(h) {
+  if (Array.isArray(h)) return unpack(h);
+  if (h?.format === HISTORY_V1 && Array.isArray(h.actions)) return unpack(h.actions);
+  if (h?.format !== HISTORY_FORMAT || typeof h.deflate !== "string") return [];
+  const { people, sessions } = await inflated(h.deflate);
+  return sessions.flatMap((s) => s.actions.map(([t, type, fields]) => ({ ...fields, type,
+    at: typeof t === "number" ? new Date(Date.parse(s.from) + Math.round(t * 1000)).toISOString() : t,
+    ...(people[s.by] && people[s.by] !== UNKNOWN ? { by: people[s.by] } : {}), session: s.from })));
+}
 
 const isSkip = (r) => r && typeof r === "object" && Object.hasOwn(r, "skip");
 const isUser = (a) => a.type !== "open" && a.type !== "run" && a.type !== "base";
@@ -81,12 +128,13 @@ export function leftOut(study, actions, i) {
   try { return replay(study, actions, i + 1).model?.dropped ?? []; } catch { return []; }
 }
 
-export async function check(study, actions, stored, { now = () => new Date().toISOString() } = {}) {
+// history: a stored history as readHistory takes it, or the actions themselves
+export async function check(study, history, stored, { now = () => new Date().toISOString() } = {}) {
   const asBase = () => ({ type: "base", at: now(), model: bare(stored), from: { tagger: stored.tagger, created: stored.created } });
-  if (!actions?.length) return { replay: "none", actions: [asBase()] };
-  let plain = actions, error;
+  let plain = [], error;
+  try { plain = await readHistory(history); } catch (e) { error = String(e); }
+  if (!plain.length) return error ? { replay: "mismatch", actions: [asBase()], error } : { replay: "none", actions: [asBase()] };
   try {
-    plain = await unpack(actions);
     const { model } = replay(study, plain);
     if (model && await sha256(study.document(model)) === await sha256(stored)) return { replay: "verified", actions: plain };
   } catch (e) { error = String(e); }
@@ -95,8 +143,9 @@ export async function check(study, actions, stored, { now = () => new Date().toI
 
 const EVERY = 25;
 
-export function actionLog(study, { now = () => new Date().toISOString() } = {}) {
-  let actions = [], undone = [], cur = initial();
+// author(): the email of whoever acts now, null while nobody is signed in
+export function actionLog(study, { now = () => new Date().toISOString(), author = () => null } = {}) {
+  let actions = [], undone = [], cur = initial(), session = null;
   const snaps = new Map();
 
   const snap = () => { if (actions.length % EVERY === 0) snaps.set(actions.length, copy(cur)); };
@@ -109,7 +158,9 @@ export function actionLog(study, { now = () => new Date().toISOString() } = {}) 
   };
   // a snapshot of a state still on the redo list stays valid; one a new action diverges from does not
   const diverge = () => { undone = []; for (const k of [...snaps.keys()]) if (k > actions.length) snaps.delete(k); };
-  const reset = (list) => { actions = list; undone = []; snaps.clear(); rebuild(); };
+  const reset = (list) => { actions = list; undone = []; session = null; snaps.clear(); rebuild(); };
+  // a new action: by whoever acts now, in the session that began with the first action since the log was last loaded
+  const stamped = (a) => { session ??= a.at; const by = author(); return { ...a, ...(by ? { by } : {}), session }; };
   const firstRoot = () => actions.findIndex((a) => a.type === "run" || a.type === "base");
   const lastBaseAt = () => actions.findLastIndex((x) => x.type === "base");
   const floor = () => Math.max(firstRoot(), lastBaseAt());
@@ -125,9 +176,9 @@ export function actionLog(study, { now = () => new Date().toISOString() } = {}) 
     get count() { return actions.filter((a, i) => isUser(a) && i > cur.dead).length; },
     get canUndo() { return floor() >= 0 && actions.length - 1 > floor(); },
     get canRedo() { return undone.length > 0; },
-    open(image, studyId) { reset([{ type: "open", at: now(), image, study: studyId }]); },
+    open(image, studyId) { reset([]); append(stamped({ type: "open", at: now(), image, study: studyId })); },
     ran({ algorithm, output, version }) {
-      const entry = { type: "run", at: now(), algorithm, output, ...(version ? { version } : {}) };
+      const entry = stamped({ type: "run", at: now(), algorithm, output, ...(version ? { version } : {}) });
       if (actions.length && actions[actions.length - 1].type === "run") { actions.pop(); rebuild(); }
       diverge();
       append(entry);
@@ -135,7 +186,7 @@ export function actionLog(study, { now = () => new Date().toISOString() } = {}) 
     act(action) {
       if (cur.model === null) throw new Error("a GT action needs a run or a base first");
       if (action.at !== undefined && typeof action.at !== "string") throw new Error("a GT action's `at` is its time: name a place otherwise");
-      const a = { ...action, at: action.at ?? now() };
+      const a = stamped({ ...action, at: action.at ?? now() });
       const r = study.run(cur.model, a);
       if (isSkip(r)) return { skip: r.skip };
       diverge();

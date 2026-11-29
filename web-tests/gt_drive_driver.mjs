@@ -11,6 +11,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { personFile } from "../web/truth_folders.js";
+import { readHistory } from "../web/truth_actions.js";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -140,7 +141,7 @@ await check(file?.name === await personFile("tester@example.com"), "the person's
 const gtDoc = JSON.parse(file.bytes.toString());
 await check(gtDoc.tagger === "tester@example.com" && !Number.isNaN(Date.parse(gtDoc.created)) && gtDoc.image.sha256 === createHash("sha256").update(png.bytes).digest("hex") && gtDoc.labels.length === 1,
   "the file names who made it, when it was made and the image's SHA-256, and holds the study's marks", gtDoc);
-const run = gtDoc.history?.actions?.find((a) => a.type === "run");
+const run = (await readHistory(gtDoc.history)).find((a) => a.type === "run");
 await check(run?.version?.site === (await page.evaluate(() => $("#site-version").title.replace(/^version /, ""))) && run.version.code === "standin0",
   "its run records the site's version and the code version the worker reported", run?.version);
 msg = await submit();

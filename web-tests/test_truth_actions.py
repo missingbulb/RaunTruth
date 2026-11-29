@@ -150,6 +150,28 @@ def test_a_run_lists_what_it_could_not_carry_over_from_the_log_alone(out):
     assert d['afterRun'] == [] and d['onBase'] == [] and d['outOfRange'] == []
 
 
+def test_a_history_of_version_2_names_each_author_once_and_times_its_sessions(out):
+    v = out['v2']
+    assert v['format'] == 'rauntruth-gt-history/2' and v['keys'] == ['deflate', 'format']
+    # one person, one session from its first action, each action's time the seconds since then, a run's output plain inside
+    assert v['people'] == ['a@x.org']
+    assert v['sessions'] == [{'by': 0, 'from': '2026-11-29T10:00:01.400Z', 'parent': None,
+                              'actions': [[0, 'open'], [1.4, 'run'], [2.8, 'check']]}]
+    assert v['fields'] == {'on': True} and v['runPlain']
+    assert v['same'] and v['byKept']
+    # a second person's session after it: written once in people, the first session left as it was, a parent hash naming it
+    assert v['people2'] == ['a@x.org', 'b@y.org'] and v['firstUnchanged'] and v['parentHex']
+    assert v['sessions2'] == [{'by': 0, 'n': 3, 'parent': None}, {'by': 1, 'n': 1, 'parent': v['sessions2'][1]['parent']}]
+    assert v['replays'] and v['by2'] == ['a@x.org'] * 3 + ['b@y.org']
+    # signed out: one stable unknown entry, never an email; read back, it names nobody
+    assert v['people3'] == ['a@x.org', 'b@y.org', 'unknown'] and v['sessions3'] == [0, 1, 2] and v['parentsChain']
+    assert v['unknownRead'] is None and v['anon'] == ['unknown']
+    # version 1 is still read, from a file and from a draft, and written again as version 2
+    assert v['v1'] and v['v1Draft'] == 3 and v['v1Rewritten'] == 'rauntruth-gt-history/2'
+    assert v['v1Check'] == 'verified' and v['v2Check'] == 'verified'
+    assert v['odd'] == ['then', '2026-11-17T10:00:00Z'] and v['none'] == 0
+
+
 def test_a_run_records_the_version_that_made_it_and_an_old_file_says_unknown(out):
     v = out['version']
     assert v['recorded'] == {'site': '0.11121.154', 'code': 'c0de' * 16} and v['kept'] == v['recorded']

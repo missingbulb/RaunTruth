@@ -3,7 +3,7 @@
 // is offered back by Load draft. The study reaches it as shell.gt. The log itself, and what replays it, are
 // truth_actions.js; the drafts' storage is truth_drafts.js; the Edit History window is edit_history.js.
 "use strict";
-import { actionLog, check, pack, bare, HISTORY_FORMAT } from "./truth_actions.js";
+import { actionLog, check, writeHistory, bare } from "./truth_actions.js";
 import { editHistory } from "./edit_history.js";
 import { work } from "./pending.js";
 
@@ -20,9 +20,10 @@ const stamp = (iso) => { const d = new Date(iso); return `${d.getDate()} ${MONTH
 // (add(spec)); drafts: truth_drafts.js's store; status and notice: the page's say; confirmBox: its question to the user;
 // viewer(): the viewer, which rings an item; remoteLabel(): the remote store's name; readJSON and writeJSON: the shell's storage;
 // submission(): the person's own extraction of the image open in the remote store, {id, modified} or null, looked up as the
-// image opens; readSubmission(id): its file, parsed; version(): {site, code} of the page and the study's code, which a run records
+// image opens; readSubmission(id): its file, parsed; version(): {site, code} of the page and the study's code, which a run records; author(): the email of who is
+// signed in, null while nobody is, whom each new action is by
 export function truthHistory({ $, drafts, keys, dragging, status, notice, confirmBox = (t) => confirm(t), image, studyId, makesTruth, viewer, remoteLabel, readJSON, writeJSON,
-  submission = async () => null, readSubmission = async () => { throw new Error("no store"); }, version = () => null, drawn = () => {}, took = () => {} }) {
+  submission = async () => null, readSubmission = async () => { throw new Error("no store"); }, version = () => null, author = () => null, drawn = () => {}, took = () => {} }) {
   let module = null, log = null, replayState = "verified";
   // what the device's draft of the image open held when last seen, the saved time of the one this visit loaded or saved,
   // and the actions in force then
@@ -39,6 +40,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   const notify = (model, why) => { for (const l of [...listeners]) l.fn(model, why); };
   const active = () => (log ? log.actions : []);
   const userCount = (list) => list.filter(isUser).length;
+  // how many actions a draft holds: as it says, or for one kept before it said, counted in its log
+  const heldBy = (record) => record.count ?? (Array.isArray(record.log) ? userCount(record.log) : 0);
   // the actions in force that differ from those last saved or loaded: those saved and no longer in force, and those in force
   // and not saved, only the tagger's own counted
   const unsaved = () => {
@@ -68,7 +71,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     $("#gt-load-submission").hidden = !sent;
     if (sent) $("#gt-load-submission").textContent = `Load your Analysis File${filed.modified ? ` · saved ${stamp(filed.modified)}` : ""}`;
     offer.hidden = !offered;
-    offer.textContent = offered ? `Load draft · saved ${clock(stored.saved)}, ${nameOfCount(userCount(stored.log))}` : "";
+    offer.textContent = offered ? `Load draft · saved ${clock(stored.saved)}, ${nameOfCount(heldBy(stored))}` : "";
     $("#gt-load-legacy").hidden = !earlier;
     if (earlier) $("#gt-load-legacy").title = `${old.said ? `${nameOfCount(old.said)}, ` : ""}${old.from}`;
     editWindow?.paint(); drawn();
@@ -86,14 +89,14 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     let existing;
     try { existing = await drafts.get(studyId(), img.sha256); } catch (e) { return fail(e); }
     if (ask && existing && existing.saved !== lastSaved
-      && !confirmBox(`Replace the draft saved at ${clock(existing.saved)}, with ${nameOfCount(userCount(existing.log))}?`)) return false;
+      && !confirmBox(`Replace the draft saved at ${clock(existing.saved)}, with ${nameOfCount(heldBy(existing))}?`)) return false;
     const record = { study: studyId(), sha256: img.sha256, name: img.name, saved: new Date().toISOString(),
-      log: await pack(active()), model: module.document(log.model), replay: replayState };
+      log: await writeHistory(active()), count: userCount(active()), model: module.document(log.model), replay: replayState };
     try { await drafts.put(record); } catch (e) { return fail(e); }
     stored = record; markSaved(record.saved);
     keepOld();
     paint();
-    status(`Draft saved: ${nameOfCount(userCount(record.log))}.`);
+    status(`Draft saved: ${nameOfCount(record.count)}.`);
     return true;
   });
 
@@ -132,8 +135,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     const { id, modified } = filed;
     let doc;
     try { doc = await readSubmission(id); } catch (e) { notice(`Your Analysis File could not be read: ${e?.message || e}`); return false; }
-    const h = doc?.history;
-    const taken = await take({ log: h?.format === HISTORY_FORMAT && Array.isArray(h.actions) ? h.actions : [], model: doc, saved: modified }, "Your Analysis File");
+    const taken = await take({ log: doc?.history, model: doc, saved: modified }, "Your Analysis File");
     if (taken) { filed = null; paint(); took("stored"); }
     return taken;
   });
@@ -161,7 +163,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     // the controls and the window drawn again, as the role or the image changed what shows
     paint,
     mount(m) {
-      module = m; log = m ? actionLog(m) : null; replayState = "verified";
+      module = m; log = m ? actionLog(m, { author }) : null; replayState = "verified";
       stored = null; lastSaved = null; savedSigs = []; old = null; oldTaken = false; filed = null;
       paint();
     },
@@ -201,14 +203,13 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     },
     // the draft this device holds of the image open, {saved, count} (its time and how many actions it holds), or null; known
     // once the look for it has ended (the page's `data-gt-lookup`)
-    draft: () => (stored ? { saved: stored.saved, count: userCount(stored.log) } : null),
+    draft: () => (stored ? { saved: stored.saved, count: heldBy(stored) } : null),
     // the draft taken as the image's, as Continue local annotation work does
     async loadDraft() { return stored ? load(stored) : false; },
     // a ground-truth document of the store taken as the image's, its history replayed where it holds one: what: how the status line names it
     async loadDocument(doc, what) {
       if (!module || !log || !mayReplace(`the ${what.toLowerCase()}`)) return false;
-      const h = doc?.history;
-      return take({ log: h?.format === HISTORY_FORMAT && Array.isArray(h.actions) ? h.actions : [], model: doc, saved: doc?.created || new Date().toISOString() }, what);
+      return take({ log: doc?.history, model: doc, saved: doc?.created || new Date().toISOString() }, what);
     },
     // the session as it stands, to carry over the study mounting again on the same image (req/shell/analysis/modes): its
     // log's actions, what of them was last saved and the old store on offer; carryOn(record) takes it back as it was
@@ -232,10 +233,11 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     unsaved,
     // whether the study keeps its ground truth as GT actions
     on: () => !!log,
-    // the file the person saves or exports: the study's document of the model, and the log that made it
-    async fileDoc() {
-      const doc = module.document(log.model), { replay } = await check(module, active(), doc);
-      return { ...doc, history: { format: HISTORY_FORMAT, replay, actions: await pack(active()) } };
+    // the file the person saves or exports: the study's document of the model, and the log that made it; named false, as
+    // a batch run's file is, names no one as the author of an action
+    async fileDoc({ named = true } = {}) {
+      const doc = module.document(log.model), { replay } = await check(module, active(), doc), { format, deflate } = await writeHistory(active(), { named });
+      return { ...doc, history: { format, replay, deflate } };
     },
     api: {
       act(action) {

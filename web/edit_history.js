@@ -57,7 +57,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
     const classes = (i) => [i > cur ? "undone" : "", i === cur ? "here" : "", i <= floor ? "floor" : "", i < dead && seq[i].type !== "open" ? "dead" : "", skipped.has(i) ? "skipped" : ""].filter(Boolean);
     const one = (i, extra = {}) => {
       const a = seq[i];
-      const row = { kind: "row", i, a, cls: classes(i), when: clock(a.at), at: a.at, go: i + 1 > floor ? i + 1 : null, dot: i === cur };
+      const row = { kind: "row", i, a, cls: classes(i), when: clock(a.at), at: a.at, by: a.by, go: i + 1 > floor ? i + 1 : null, dot: i === cur };
       if (a.type === "open") { row.what = "Image opened"; row.go = null; }
       else if (a.type === "run") {
         const d = text(a, 1), n = left(seq, i).length;
@@ -93,7 +93,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
       const [a, b] = it.group, key = `${seq[a].type}@${seq[a].at}`, n = b - a + 1;
       const first = clock(seq[a].at), last = clock(seq[b].at);
       const head = { kind: "row", key, group: true, open: unfolded.has(key), i: b, a: seq[b], cls: ["group", ...(b === cur ? ["here"] : [])], dot: b === cur && !unfolded.has(key),
-        what: text(seq[b], n), when: first === last ? first : `${first}–${last}`, at: seq[b].at, go: b + 1 };
+        what: text(seq[b], n), when: first === last ? first : `${first}–${last}`, at: seq[b].at, by: seq[b].by, go: b + 1 };
       if (head.open) { head.cls = ["group"]; flat.push(head); for (let k = b; k >= a; k--) flat.push(one(k, { cls: ["member", ...(k === cur ? ["here"] : [])], dot: k === cur })); }
       else flat.push(head);
     }
@@ -121,6 +121,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
     const dot = document.createElement("span"); dot.className = "dot"; dot.textContent = r.dot ? "●" : "";
     const what = document.createElement("span"); what.className = "what"; what.textContent = r.what;
     const when = document.createElement("span"); when.className = "when"; when.textContent = r.when;
+    if (r.by) when.title = `by ${r.by}`;
     if (r.group) {
       const chev = document.createElement("button");
       chev.type = "button"; chev.className = "eh-fold"; chev.dataset.key = r.key; chev.setAttribute("aria-expanded", String(r.open));

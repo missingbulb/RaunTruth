@@ -1042,10 +1042,22 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-17. Save and Export write the study's document of the model and add
-  `history: {format: "rauntruth-gt-history/1", replay, actions}`: the actions still in force, in order, each with its
-  time, the runs with their outputs deflated; what was undone is not written. A reader that knows only the study's own
-  fields is not disturbed, and the shell takes `history` off before it hands a file to a study. A file without
-  `history` loads as a base, with no history. Test: `web-tests/test_gt_history_page.py`.
+  `history`: the actions still in force, in order, each with its time; what was undone is not written. A reader that
+  knows only the study's own fields is not disturbed, and the shell takes `history` off before it hands a file to a
+  study. A file without `history` loads as a base, with no history. Changed by the owner on 2026-11-29
+  (`docs/future-directions/analysis-modes/README.md` §6): the history names who made each action and is deflated
+  whole, `history: {format: "rauntruth-gt-history/2", replay, deflate}`, `deflate` the base64 of the deflated JSON
+  `{people, sessions}`. `people` lists each author's email once; a session is
+  `{by: index into people, from: ISO start, parent, actions: [[seconds since from, type, fields]]}`, `parent` the SHA-256
+  of the sessions before it (null for the first). A new action is by the person signed in; signed out it is by
+  `unknown`, never an email the page made up, and a batch run's file names everyone `unknown`
+  (`req/setup/batch`). A session begins at the first action after the log is loaded, and a new author begins a new one.
+  A history of format `rauntruth-gt-history/1` (`{format, replay, actions}`, its runs' outputs deflated one by one), in a
+  file or a draft, is still read, and written as version 2 at its next save; a draft keeps its log in the same form as
+  the file. Tentative: `format` and `replay` stay outside the deflated part, so a reader tells the format before it
+  inflates anything; an action whose time is not a whole ISO time keeps it as the string it was, in place of the
+  seconds; Edit History names who made an action in the tooltip on its time. Tests: `web-tests/test_truth_actions.py`,
+  `web-tests/test_gt_history_page.py`.
   </details>
 
 - `req/shell/ground-truth/history-replay` The model and its log are both kept; replaying the log must give the stored model, and where it does not the stored model wins.
@@ -1095,7 +1107,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-17. The log and its model live in the page while the tagger works, so they can try
-  things without touching what is saved. Save Draft writes the log and the model to this device (IndexedDB database
+  things without touching what is saved. Save Draft writes the log, as a file's `history` holds it
+  (`req/shell/ground-truth/history-file`), and the model to this device (IndexedDB database
   `gt-drafts`, one record per study and image SHA-256), replacing the image's draft; Save saves the draft too. Actions
   not yet saved are counted beside Undo ("· 6 unsaved", shown signed in or out: nothing is kept on this device until Save Draft, set by the owner on 2026-11-23), and leaving the page with any asks first. A write that fails is
   said, never swallowed. Manage storage lists a draft under its image and deletes it (`req/shell/storage/manage`).
