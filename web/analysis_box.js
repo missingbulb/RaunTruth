@@ -22,7 +22,9 @@ export function analysisBox(shell) {
     writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
-    heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges() });
+    heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges(),
+    // Update Model has something to send only where the model differs from the store's copy (owner, 2026-11-29)
+    changed: () => !shell.gtSession.on() || shell.gtSession.differsFromStore() });
 
   const algorithms = algorithmChoice({ $, outline, status, repo: REPO });
 
@@ -158,7 +160,7 @@ export function analysisBox(shell) {
   // study, its panels and Python as they are; refused, the model stays on view as it was
   async function editRead(v) {
     shell.study.dropTruth?.();
-    if (!(await shell.gtSession.loadDocument(v.doc, v.from === "file" ? "The file" : "Analysis File"))) {
+    if (!(await shell.gtSession.loadDocument(v.doc, v.from === "file" ? "The file" : "Analysis File", { fromStore: v.from === "stored" }))) {
       if (shell.viewing === v) shell.study.showTruth?.(withoutHistory(v.doc));
       return;
     }

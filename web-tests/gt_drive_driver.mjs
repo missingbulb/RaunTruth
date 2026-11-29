@@ -142,6 +142,9 @@ await check(gtDoc.tagger === "tester@example.com" && !Number.isNaN(Date.parse(gt
 const run = (await readHistory(gtDoc.history)).find((a) => a.type === "run");
 await check(run?.version?.site === (await page.evaluate(() => $("#site-version").title.replace(/^version /, ""))) && run.version.code === "standin0",
   "its run records the site's version and the code version the worker reported", run?.version);
+// Update Model sends only a model that differs from the store's copy (owner, 2026-11-29): a mark added to send again
+await check(await page.evaluate(() => $("#gt-submit").disabled), "just uploaded, Update Model is off: the store has the model in hand");
+await page.click("#fx-add");
 msg = await submit();
 await check(/^Uploaded/.test(msg) && !writes.some(([w, n]) => w === "folder" && n === sub) && JSON.stringify(writes.slice(-1)) === JSON.stringify([["replace", file.name]]) && keptForever.includes(file.name),
   "saving again replaces the model, keeping the old version, and writes nothing else", writes);

@@ -28,6 +28,11 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   // what the device's draft of the image open held when last seen, the saved time of the one this visit loaded or saved,
   // and the actions in force then
   let stored = null, lastSaved = null, savedSigs = [], opening = 0;
+  // the model as the store holds it, its actions' signatures, once loaded from the store or uploaded there; null where
+  // the store's copy is not known to be the one in hand (req/shell/extractions/save)
+  let storeSigs = null;
+  const asStore = () => { storeSigs = active().map(sig); };
+  const differsFromStore = () => { const now = active().map(sig); return !storeSigs || now.length !== storeSigs.length || now.some((x, k) => x !== storeSigs[k]); };
   // an old store the study hands over (api.legacy): {model, count, from, forget}, and whether the log holds it as its base now
   let old = null, oldTaken = false;
   // the person's own extraction in the remote store, as the image's opening found it: {id, modified}
@@ -210,7 +215,9 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       paint();
     }),
     // the person's extraction has just landed in the remote store: nothing there is older than the work, so it is not offered
-    submitted() { filed = null; paint(); },
+    submitted() { filed = null; asStore(); paint(); },
+    // whether the model in hand differs from the store's copy, so that Update Model has something to send
+    differsFromStore,
     // whether the image open may be left: actions not yet saved are asked about first
     leaving(what) {
       const n = makesTruth() ? unsaved() : 0;
@@ -222,9 +229,11 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     // the draft taken as the image's, as Continue local annotation work does
     async loadDraft() { return stored ? load(stored) : false; },
     // a ground-truth document of the store taken as the image's, its history replayed where it holds one: what: how the status line names it
-    async loadDocument(doc, what) {
+    async loadDocument(doc, what, { fromStore = false } = {}) {
       if (!module || !log || !mayReplace(`the ${what.toLowerCase()}`)) return false;
-      return take({ log: doc?.history, model: doc, saved: doc?.created || new Date().toISOString() }, what);
+      const taken = await take({ log: doc?.history, model: doc, saved: doc?.created || new Date().toISOString() }, what);
+      if (taken) { storeSigs = null; if (fromStore) asStore(); paint(); }
+      return taken;
     },
     // a newer model of the store taken as the image's, the replay checked, and the actions of this session it lacks replayed
     // on it (req/shell/extractions/save-safe): those whose target is gone are skipped, as a replay skips them, and only they
@@ -233,7 +242,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       if (!module || !log) return null;
       const { replay, actions } = await check(module, doc?.history, doc);
       try { log.load([...actions, ...tail]); } catch (e) { notice(`The newer model could not be loaded: ${e?.message || e}`); return null; }
-      replayState = replay; lastSaved = doc?.created ?? null; savedSigs = actions.map(sig); oldTaken = false; filed = null;
+      replayState = replay; lastSaved = doc?.created ?? null; savedSigs = actions.map(sig); storeSigs = actions.map(sig); oldTaken = false; filed = null;
       const skipped = tail.filter((_, k) => log.skipped.has(actions.length + k)).length;
       mutated("load");
       return { replayed: tail.length, skipped };
