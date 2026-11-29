@@ -63,9 +63,9 @@ async function open(stage, more = {}) {
   const page = await device.opens("nor", { until: "none" });
   await page.waitForFunction(() => !!document.querySelector("#find") && document.querySelector("#status").textContent.startsWith("Ready"));
   await openFromDrive(page, image);
-  await page.waitForFunction(() => !document.querySelector("#find").disabled);
+  mustHold(await page.evaluate(() => !document.querySelector("#find").disabled), "the image opened, Find is on");
   await annotateIfAsked(page, "#find");
-  await page.waitForFunction(() => st.passes && $("#busy").hidden);
+  mustHold(await page.evaluate(() => st.passes && $("#busy").hidden), "the analysis started runs to its end");
   await page.evaluate(() => { $("#notice").hidden = true; });
   return page;
 }

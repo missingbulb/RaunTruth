@@ -66,7 +66,7 @@ try {
   check(algos.run && algos.last === "vm-run", "Execute ends the box, off until a stack is open");
 
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
-  await page.waitForFunction(() => !$("#vm-run").disabled);
+  check(await page.evaluate(() => !$("#vm-run").disabled), "the stack opened, Run is on");
   await page.evaluate(() => { $("#notice").hidden = true; });
   const before = await page.evaluate(() => ({ model: !$("#vm-review").hidden, tasks: !$("#vm-tasks").hidden,
     modes: [...document.querySelectorAll("#model-mode button")].filter((b) => !b.disabled).map((b) => b.dataset.v),
@@ -75,7 +75,7 @@ try {
   check(!before.switch && !before.items, "while the study makes ground truth there is no item view and no switch to one");
 
   await fromScratch(page, "#vm-run");
-  await page.waitForFunction(() => !$("#vm-review").hidden);
+  check(await page.evaluate(() => !$("#vm-review").hidden), "the run's review shows");
   const ran = await doc();
   check(ran.algorithm === ALGORITHMS[0].name && ran.asked?.algorithm === ALGORITHMS[0].key && ran.asked.z_step === 1 && ran.asked.source === model.source,
     `Execute runs the study's default algorithm on the stack, with the spacing shown: ${JSON.stringify(ran.asked)}`);

@@ -76,10 +76,10 @@ try {
   page = await device.opens("vascular");
   page.setDefaultTimeout(15000);
   await openFromDrive(page, stack(model.source));
-  await page.waitForFunction(() => !$("#vm-run").disabled);
+  check(await page.evaluate(() => !$("#vm-run").disabled), "the stack opened, Run is on");
   await fromScratch(page, "#vm-run");
   await page.evaluate(() => { $("#notice").hidden = true; });
-  await page.waitForFunction(() => window.vascular.tasks().focused);
+  check(await page.evaluate(() => window.vascular.tasks().focused), "an analysis started, the tasks hold the focus");
   // a click on the image where nothing is, so no button keeps the focus: Space presses a focused one (req/vascular/truth/keys)
   const [vx, vy] = await page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(); return [r.left + 6, r.top + 6]; });
   await page.mouse.click(vx, vy);
