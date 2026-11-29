@@ -1423,7 +1423,8 @@ nobody has decided: what the page does there is not a requirement yet.
   an image is open, and opens as one is. Summary waits until the image carries a model, and opens as it does. A
   waiting box is folded to its title alone, dimmed, and does nothing when pressed; folded, any box shows its title and
   nothing else, its header's links and icons included. Between those a box stays as the user left it: a click on a
-  folded one, anywhere on it, opens it, a click on an open one's title folds it, and a drawer opening or folding
+  folded one, anywhere on it, opens it, a click on an open one's header row, but for the
+  controls in it, folds it, and a drawer opening or folding
   slides, the ones below sliding to their new places (none where animations are off). Another image, or Unload, starts
   over. Test: `web-tests/test_left_bar_page.py`.
   </details>

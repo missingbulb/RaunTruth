@@ -1262,8 +1262,9 @@ function foldable() {
   document.querySelectorAll(".box.foldable > .sec-head h2").forEach((h) => {
     h.tabIndex = 0; h.setAttribute("role", "button");
     const box = h.closest(".box"), flip = () => { if (!box.classList.contains("waits")) slide(() => box.classList.toggle("folded")); };
-    // folded, the whole drawer opens it; open, only its title folds it
-    box.onclick = (e) => { if (box.classList.contains("folded") || h.contains(e.target)) flip(); };
+    // folded, the whole drawer opens it; open, its header row folds it, but for the controls in that row
+    const head = h.closest(".sec-head"), control = (t) => head.contains(t.closest("button, a, input, select, summary, .pop"));
+    box.onclick = (e) => { if (box.classList.contains("folded") || (head.contains(e.target) && !control(e.target))) flip(); };
     h.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
   });
   unfoldFirst();
