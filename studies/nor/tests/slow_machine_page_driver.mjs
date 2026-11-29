@@ -91,7 +91,7 @@ const answered = (page, action) => page.evaluate((a) => new Promise((ok) => {
   };
   hook();
 }), action);
-const free = (page, id) => page.waitForFunction((id) => !$(id).classList.contains("working") && !$(id).disabled, id);
+const free = async (page, id) => mustHold(await page.evaluate((id) => !$(id).classList.contains("working") && !$(id).disabled, id), `${id} is free`);
 // a box folded with the steps (req/shell/tools/ruler), opened by its title as the user would
 const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b); if (e.classList.contains("folded")) e.querySelector(".sec-head h2").click(); }, box); await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")); };
 
@@ -155,7 +155,7 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   // the stand-in's third run answers out of memory, which the page warns of
   await expecting(/MemoryError/, async () => {
     await fromScratch(page, "#find");
-    for (let k = 0; k < 2; k++) { await unfold(page, "#analysis-box"); await page.click("#find"); await page.waitForFunction(() => !$("#find").classList.contains("working"), null, { timeout: 4 * LATE + 2000 }); }
+    for (let k = 0; k < 2; k++) { await unfold(page, "#analysis-box"); await page.click("#find"); mustHold(await page.evaluate(() => !$("#find").classList.contains("working")), "Find Candidates lets go once Python fails"); }
   });
   const oom = await page.evaluate(() => $("#memory-dlg").open && $("#memory-never").hidden && $("#memory-why").textContent);
   mustHold(oom && /ran out of memory/.test(oom), `running out of memory shows it, whatever the user chose: "${oom}"`);
