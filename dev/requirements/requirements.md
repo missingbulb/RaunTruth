@@ -1403,6 +1403,23 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_box_page.py`.
   </details>
 
+- `req/shell/image/model-key` Key 1, the shell's in every study with a model, shows or hides the model over the image, so the user sees the original.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §1): the model layer is drawn
+  while a model is loaded and Show has it on, and key **1** toggles it. The key is the shell's own action
+  (`req/shell/image/keys`), listed first in the keys legend as Model, filled blue while the model shows, whenever the image
+  carries a model, in view mode and edit mode alike; it hides the model and edit layers together and leaves the
+  tools (`req/shell/image/layers`). The Show menu's first item is the same toggle, Model, in the 2D and the 3D viewer,
+  ticked while the model shows; key, legend row and menu item draw from one state. No study declares an action on 1:
+  NoR's NoRs on 1 is folded into it, and Vascular's model-alone view leaves 1, its 2, 3 and 4 kept as they were.
+  **Tentative**: the Show menu's 3D view that shows the model with no stack under it reads Model alone, so that it is
+  not confused with the Model toggle, and is reached from the menu alone. **Tentative**: the model's being turned off
+  stays for the visit, across Enter Edit Mode, another image and another study, and the page opens with it on. Test:
+  `web-tests/test_image_layers_page.py`; in 3D, `studies/vascular/tests/test_vessel_keys_page.py`; NoR's,
+  `studies/nor/tests/test_truth_tasks_page.py`.
+  </details>
+
 - `req/shell/image/open` The page reads and shows the image itself, the same way in every study; no study's code and no Python stands between a file and its view.
   <details>
 
@@ -1476,8 +1493,9 @@ nobody has decided: what the page does there is not a requirement yet.
   should be from the viewer. Moreover - the contents of 'Show' should be uniform by viewer. The controls that each study
   adds for the showing/editing of the model should be a second button, and it too should be in the shell, and each
   study should just supply the controls it wants rendered inside that dropdown button." Show is the viewer's own menu,
-  holding the same items in every study that uses that viewer: in the 2D viewer Markings (what the study draws over the
-  image, on or off) and Frame the area (the ground-truth walk's, `req/shell/ground-truth/area-map`); in the 3D viewer
+  holding the same items in every study that uses that viewer: first in both, Model (the model over the image, on or
+  off, on key 1, `req/shell/image/model-key`; it was Markings in the 2D viewer until the same day); then in the 2D
+  viewer Frame the area (the ground-truth walk's, `req/shell/ground-truth/area-map`); in the 3D viewer
   Model alone, No markings and Side by side, and 3D or 2D. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
   controls a study declares in its `study.json` (`model`: toggles, a row of choices, a slider, a colour, each with its

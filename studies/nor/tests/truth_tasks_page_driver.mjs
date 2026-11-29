@@ -208,7 +208,7 @@ mustHold(await shown(page, "#show") && await shown(page, "#model"), "the Show an
 const rowsOf = (menu) => page.$$eval(`${menu} .pop label`, (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
 await page.click("#show summary");
 const shows = await rowsOf("#show");
-mustHold(JSON.stringify(shows) === JSON.stringify(["Markings", "Frame the area"]), "Show's rows: Markings, Frame the area", shows);
+mustHold(JSON.stringify(shows) === JSON.stringify(["Model", "Frame the area"]), "Show's rows: Model, Frame the area", shows);
 await page.click("#show summary");
 await page.click("#model summary");
 const rows = await rowsOf("#model");
@@ -364,7 +364,7 @@ const chip = (sel) => page.$eval(sel, (b) => b.offsetParent ? b.querySelector(":
 // the legend's rows while tagging: the one view of the whole image, the NoRs over it shown or not, on 1; the Show menu's other rows
 // have no row and no key; the buttons' keys on the buttons
 const shownOn = (sel) => page.evaluate((s) => { const b = document.querySelector(s); return !!b && !b.disabled && b.checkVisibility(); }, sel);
-const expectRows = async () => "NoRs 1";
+const expectRows = async () => "Model 1";
 const KEYS = ["KeyF", "KeyJ", "Space", "Backspace", "KeyS", "KeyR", "Digit1", "Digit2", "Digit3", "Digit4"].map((code) => ({ code }));
 const verdictNow = (i) => page.evaluate((i) => st.forced.get(i) || null, i);
 let took;
@@ -372,7 +372,7 @@ await page.evaluate(() => document.activeElement?.blur());
 await page.evaluate((k) => nor.goTo(k), first.key);
 const chips = { up: await chip("#task-card .verdict .up"), down: await chip("#task-card .verdict .down"), skip: await chip("#task-skip"), back: await chip("#task-back") };
 mustHold(chips.up === "F" && chips.down === "J" && chips.skip === "S" && (chips.back === "⌫" || !(await shownOn("#task-back"))), "each button shows its key: F on the thumbs up, J on the thumbs down, S on Skip, ⌫ on Back", chips);
-mustHold(await legendRows(page) === await expectRows(), "tagging a candidate, the legend lists NoRs alone, on 1, with F, J and S on their buttons", await legendRows(page));
+mustHold(await legendRows(page) === await expectRows(), "tagging a candidate, the legend lists the shell's Model alone, on 1, with F, J and S on their buttons", await legendRows(page));
 const heard = await studyTakes(page, KEYS);
 mustHold(heard.took.length === 0, "the study takes no shortcut key itself: the shell is the only one wiring them", heard);
 s = await now();
@@ -429,21 +429,20 @@ took = await key("Space");
 s2 = await now();
 mustHold(okChip === "Space" && took && await page.evaluate((a) => st.areas.has(a), A2) && s2.cur === await nextOpen("a:" + A2),
   "Space is No missed NoRs here, the area checked and the walk on", { okChip, s2 });
-// 1 shows and hides the NoRs over the image, the finalists and the added ones together, its legend row filled blue while it is
-// held and while they show; 2, 3 and 4 switch nothing
-const norsShown = () => page.evaluate(() => ({ pass: $("#show-gt-pass").checked, added: $("#show-gt-added").checked, off: $("#overlay").classList.contains("no-gt-pass") && $("#overlay").classList.contains("no-gt-added"),
-  frame: $("#show-gt-frame").checked }));
-await page.keyboard.down("Digit1");
-const heldRow = (await legend(page))[0], hid = await norsShown();
-await page.keyboard.up("Digit1");
-const offRow = (await legend(page))[0];
-mustHold(!hid.pass && !hid.added && hid.off && heldRow.lit && !offRow.lit, "1 hides the NoRs, finalists and added alike: its row blue while 1 is held, grey once let go", { hid, heldRow, offRow });
+// 1 is the shell's Model (req/shell/image/model-key): it hides the whole model over the image, the finalists and the added
+// NoRs among it, the Model menu's own rows left as they are and the area's frame, a tool, still shown; 2, 3 and 4 switch nothing
+const norsShown = () => page.evaluate(() => { const shows = (sel) => !!document.querySelector(sel)?.checkVisibility();
+  return { model: [...document.querySelectorAll('#overlay g[data-kind="model"]')].map((g) => getComputedStyle(g).display).join(), pass: $("#show-gt-pass").checked, added: $("#show-gt-added").checked,
+    frame: shows("#overlay .area-frame"), framed: $("#show-gt-frame").checked }; });
+await page.keyboard.press("Digit1");
+const offRow = (await legend(page))[0], hid = await norsShown();
+mustHold(hid.model === "none" && hid.pass && hid.added && hid.frame && !offRow.lit, "1 hides the NoRs with the whole model, its row grey, the frame of the area still shown", { hid, offRow });
 for (const k of ["Digit2", "Digit3", "Digit4"]) await page.keyboard.press(k);
 const others = await norsShown();
-mustHold(others.frame && !others.pass && !others.added, "2, 3 and 4 switch nothing: framing the area has no key", others);
-await page.click("#key-show-nors");
+mustHold(others.framed && others.model === "none", "2, 3 and 4 switch nothing: framing the area has no key", others);
+await page.click("#model-key");
 const back = await norsShown();
-mustHold(back.pass && back.added && !back.off && (await legend(page))[0].lit, "clicking its row shows the NoRs again, its row blue", back);
+mustHold(back.model !== "none" && back.pass && back.added && (await legend(page))[0].lit, "clicking its row shows the NoRs again, its row blue", back);
 await page.close();
 
 // ---- a Review study: the summary and its mask, the Show menu's viewing rows, no tasks and no item view ----

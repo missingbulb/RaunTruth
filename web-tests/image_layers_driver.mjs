@@ -1,12 +1,14 @@
-// Drives the image's layers (req/shell/image/layers) in headless Chromium on the fixture study, against the stand-in Google
+// Drives the image's layers (req/shell/image/layers, req/shell/image/model-key) in headless Chromium on the fixture study, against the stand-in Google
 // of stand_in_drive.mjs: the overlay's three kinds in their order, each study layer inside its kind's, a layer asked for with
-// no kind or another refused, and which kinds show in view mode, in edit mode and with the model turned off.
+// no kind or another refused, and which kinds show in view mode, in edit mode and with the model turned off, by the Show
+// menu or by key 1 (req/shell/image/model-key).
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_layers_driver.mjs ANSWERS STUDIES ROOT
 import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
 import { until } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
+import { legend } from "./keys_legend.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir });
@@ -34,17 +36,31 @@ await check(await shownKinds(page) === "tools model", "in view mode the tools an
 
 // the Show menu's toggle turns the model off: the tools stay
 await page.click("#show summary");
-await page.click("#show-markings");
+await page.click("#show-model");
 await check(await shownKinds(page) === "tools", "with the model turned off, only the tools show", await kinds(page));
-await page.click("#show-markings");
+await page.click("#show-model");
 await page.click("#show summary");
 await check(await shownKinds(page) === "tools model", "turned on again, the model shows", await kinds(page));
 
-// edit mode: the edit glyphs show, the selected mark's ring among them; the model off hides them too
+// key 1, the shell's (req/shell/image/model-key): the same toggle, its row first in the legend, blue while the model shows
+const ticked = () => page.evaluate(() => $("#show-model").checked);
+let rows = await legend(page);
+await check(rows[0]?.label === "Model" && rows[0].key === "1" && rows[0].lit, "with a model on the image, the keys legend's first row is Model, on 1, blue", rows);
+await page.keyboard.press("Digit1");
+rows = await legend(page);
+await check(await shownKinds(page) === "tools" && !rows[0].lit && !(await ticked()), "1 hides the model, its row grey and the Show menu's Model unticked", { kinds: await kinds(page), rows });
+await page.keyboard.press("Numpad1");
+await check(await shownKinds(page) === "tools model" && (await legend(page))[0].lit && await ticked(), "1 on the number pad shows it again, row and menu with it", await kinds(page));
+await page.click("#model-key");
+await check(await shownKinds(page) === "tools" && !(await ticked()), "clicking the Model row does what 1 does", await kinds(page));
+
+// edit mode: the model off stays off, its edit glyphs with it; 1 shows both, the selected mark's ring among the glyphs
 await page.click("#edit-mode");
 await until(page, () => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && !!window.fixture.model());
 await until(page, () => !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask'));
-await check(await shownKinds(page) === "tools model edit", "in edit mode the edit glyphs show over the model", await kinds(page));
+await check(await shownKinds(page) === "tools" && !(await ticked()), "entering edit mode keeps the model off, the edit glyphs hidden with it", await kinds(page));
+await page.keyboard.press("Digit1");
+await check(await shownKinds(page) === "tools model edit", "in edit mode, with the model on, the edit glyphs show over it", await kinds(page));
 await page.click("#fx-add");
 const center = await until(page, () => { const c = document.querySelector('#fx-marks circle'); if (!c) return null; const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
 await page.mouse.click(...center);
@@ -52,7 +68,7 @@ k = await kinds(page);
 await check(k.find((x) => x.kind === "edit").layers.includes("fx-edit") && await page.evaluate(() => !!document.querySelector('#overlay g[data-kind="edit"] [data-selected]')),
   "the selected mark's ring is the fixture's edit glyph", k);
 await page.click("#show summary");
-await page.click("#show-markings");
+await page.click("#show-model");
 await check(await shownKinds(page) === "tools", "in edit mode too, the model turned off hides the model and its edit glyphs", await kinds(page));
 
 await done();

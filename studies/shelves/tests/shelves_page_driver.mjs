@@ -293,9 +293,9 @@ try {
     return e.defaultPrevented;
   }, spec);
   const ENTER = { key: "Enter", code: "Enter" };
-  // req/shell/image/keys: the legend lists the view's states alone, of which the study has none
+  // req/shell/image/keys: the legend lists the view's states alone, of which the study has none: only the shell's Model (req/shell/image/model-key)
   await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
-  check(await legendRows(page) === "", "a book open, the legend stays empty, each key on its button", await legendRows(page));
+  check(await legendRows(page) === "Model 1", "a book open, the legend lists only the shell's Model, each key on its button", await legendRows(page));
   const KEYS = [{ code: "Enter" }, { code: "ArrowLeft", altKey: true }, { code: "ArrowRight", altKey: true }, { code: "ArrowUp", ctrlKey: true }, { code: "Backspace", ctrlKey: true }];
   const heard = await studyTakes(page, KEYS);
   check(heard.listeners >= 1 && heard.took.length === 0, "the study takes no shortcut key itself: the shell is the only one wiring them", heard);

@@ -135,9 +135,9 @@ try {
   check(repeatKept && stillOn, "a held key that acted keeps its repeats from the page, pressing once", { repeatKept, stillOn });
 
   // clicking a row does what its key does
-  await page.click(".keys-legend .key-chip");
+  await page.click("#key-ruler");
   check(await ruler(), "clicking the Ruler row presses Ruler");
-  await page.click(".keys-legend .key-chip");
+  await page.click("#key-ruler");
 
   // a control off takes its row away
   await page.evaluate(() => { $("#ruler-btn").disabled = true; });

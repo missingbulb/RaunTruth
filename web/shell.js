@@ -1683,10 +1683,11 @@ async function mountNow(id, read) {
   }
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
   menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
-  if ($("#show-markings")) {
-    $("#show-markings").checked = page.get("modelShown");
-    $("#show-markings").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
-    $("#show-markings").disabled = !runs();
+  // the model on or off (req/shell/image/model-key): the menu's toggle and key 1 draw from the page's state
+  if ($("#show-model")) {
+    $("#show-model").checked = page.get("modelShown");
+    $("#show-model").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
+    $("#show-model").disabled = !runs();
   }
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
@@ -1737,6 +1738,11 @@ const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox(
   get manifest() { return manifest; }, get view() { return view; } });
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const keys = actions($("#image-view").appendChild(Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" })));
+// key 1, the shell's in every study: the model over the image on or off, so the user sees the original (req/shell/image/model-key)
+keys.add({ id: "model-key", label: "Model", title: "Press 1 to hide the model and see the original image, again to show it", keys: ["Digit1", "Numpad1"],
+  kind: "toggle", legend: true, active: () => !!manifest && !!page.get("image") && hasModel(), on: () => page.get("modelShown"),
+  handler: (phase) => { if (phase !== "up") page.set({ modelShown: !page.get("modelShown") }); } }, null, { first: true });
+page.watch("modelShown", (on) => { if ($("#show-model")) $("#show-model").checked = on; keys.refresh(); });
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, remoteLabel: () => remote.label, readJSON, writeJSON,

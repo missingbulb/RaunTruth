@@ -661,7 +661,7 @@ export function reveal(p) {
   V.S.pivot = toWorld(p); V.S.clip = null; V.redraw();
 }
 // One area of the ground-truth tasks alone in the main view, a box in µm: opening from straight above, the lines over
-// the stack with a handle on every point, turning freely. Holding 1 shows the model alone. null shows the whole stack
+// the stack with a handle on every point, turning freely. null shows the whole stack
 // again, in the mode chosen for it.
 export function focusArea(b) {
   if (!model || !V) return;
@@ -704,9 +704,9 @@ export function tagging(on) {
   if (!tagOn && widthStep) { widthStep = false; look.setBox(null); if (FLAT.has(mode)) { kept = base(); show(); } }
   refreshMask(true); V?.redraw(); tellKeys();
 }
-// The view is four toggles, each on a number and the same in the Show menu and the keys legend: Model (alone), No
-// markings (bare) and Side by side over what the view's content is, at most one of them on, and 3D | 2D (swap), from
-// straight above in the stack's own pixels. A click keeps a toggle on or off; a held number flips it over what is
+// The view is four toggles in the Show menu: Model alone, No markings (bare) and Side by side over what the view's
+// content is, at most one of them on, and 3D | 2D (swap), from straight above in the stack's own pixels; the last three
+// are on 2, 3 and 4 and in the keys legend too, 1 being the shell's Model (req/shell/image/model-key). A click keeps a toggle on or off; a held number flips it over what is
 // kept while held, numbers held together in the order pressed. Each step's view opens with none on: 2D in an area's
 // widths step, else 3D.
 const CONTENT = { alone: 'model', bare: 'bare', side: 'side' };
@@ -896,7 +896,6 @@ export const inspect = () => ({ model: model && Mo.toJSON(model), points: view &
 // ---------- the keys: the study's declared actions (study.json), its part of them the handlers and the states ----------
 // what each action does; the shell hears the keys (req/shell/image/keys)
 const HANDLERS = {
-  model: (phase) => peekKey('alone', phase),
   outlines: (phase) => peekKey('bare', phase),
   side: (phase) => peekKey('side', phase),
   swap: (phase) => peekKey('swap', phase),

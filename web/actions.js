@@ -46,7 +46,7 @@ export function actions(legend) {
       return spec.kind === "toggle" && !!c && (c.getAttribute("aria-pressed") === "true" || !!c.checked);
     };
     a.label = html("button", { type: "button", className: "key-chip", textContent: spec.label, title: spec.title || "" });
-    a.label.id = order === Infinity ? spec.id : `key-${spec.id}`;
+    a.label.id = Number.isFinite(order) ? `key-${spec.id}` : spec.id;
     a.label.onclick = () => { act(a, "click"); paint(); };
     a.hint = html("span", { className: "key-hint", textContent: spec.hint || hintOf(spec.keys) });
     a.row = html("div", { className: "key-row" }); a.row.append(a.label, a.hint);
@@ -107,8 +107,8 @@ export function actions(legend) {
   });
 
   return {
-    // a viewer's own action, its handler with it, below every study's, until signal ends it
-    add: (spec, signal) => add(spec, Infinity, signal),
+    // a viewer's own action, its handler with it, below every study's, or with first above them, until signal ends it
+    add: (spec, signal, { first = false } = {}) => add(spec, first ? -Infinity : Infinity, signal),
     // a study's declared actions, until signal (the study's) ends them
     mount(declared, signal) {
       handlers = {}; state = {};

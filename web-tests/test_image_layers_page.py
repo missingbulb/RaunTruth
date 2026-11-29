@@ -1,5 +1,5 @@
-"""req/shell/image/layers: the image's layers by kind, their order and which of them show, on the fixture study in headless
-Chromium against a stand-in Google (image_layers_driver.mjs)."""
+"""req/shell/image/layers, req/shell/image/model-key: the image's layers by kind, their order and which of them show, key 1
+included, on the fixture study in headless Chromium against a stand-in Google (image_layers_driver.mjs)."""
 import pytest
 
 from test_gt_drive_page import folder

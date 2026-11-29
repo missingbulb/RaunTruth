@@ -757,17 +757,10 @@ export function mount(shell) {
     shell.viewer.frame([x, y, x + w, y + h], 0.6);
   }
   // the keys (req/nor/truth/keys, req/shell/image/keys), wired by the shell from study.json's actions: it presses the
-  // open item's buttons itself; the one view the image's bottom left offers, the NoRs over it shown or
-  // not, is switched here, and the states the keys wait on told as they change
-  shell.actions.handle({ "show-nors": (phase) => {
-    if (phase === "up") return;
-    const on = !(st.show.gtPass || st.show.gtAdded);
-    for (const id of ["#show-gt-pass", "#show-gt-added"]) { const b = $(id); if (b.checked !== on) { b.checked = on; b.oninput(); } }
-  } });
+  // open item's buttons itself, and the states the keys wait on are told as they change; showing the NoRs over the
+  // image is the shell's key 1 (req/shell/image/model-key)
   function tellKeys() {
-    const v = st.show || {};
-    shell.actions.report({ tagging: tagging(), step: !!st.cur, views: TRUTH && !!st.meta,
-      gtNors: v.gtPass || v.gtAdded });
+    shell.actions.report({ tagging: tagging(), step: !!st.cur });
   }
   function renderTasks() {
     if (!TRUTH) return;
