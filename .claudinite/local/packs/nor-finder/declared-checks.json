@@ -159,6 +159,20 @@
     ]
   },
   {
+    "id": "popups-placed-in-one-file",
+    "on_fail": "block",
+    "failureMessage": "a popup placed by its own sums or by CSS anchor positioning misses the shell's placement, and opens past the window's edge where its sums did not foresee",
+    "fix": "register it with popup() from web/placement.js, a study's through shell.popup, and give it an anchor, a side and an alignment",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!placement\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
+    "matchLines": [
+      {
+        "match": "/\\bstyle\\.(left|top|right|bottom)\\s*=.*\\b(innerWidth|innerHeight|clientX|clientY|getBoundingClientRect)\\b|\\bposition-(area|try|try-fallbacks|anchor)\\s*:/",
+        "what": "places a popup outside web/placement.js: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
+  },
+  {
     "id": "literature-summaries-only",
     "on_fail": "block",
     "failureMessage": "a study's literature folder holds only Markdown; a PDF, a figure, a crop or supplementary code copies the publisher's material into a public repository",
