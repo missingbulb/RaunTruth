@@ -77,3 +77,10 @@
   can be unticked, only its tools fold away.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-fable-5-2
+
+## 2026-11-29 · reworded · what is done is no longer cut out of the image
+- **Source:** the owner: "Drop the 'Cut out what is done' from the show menu. I don't need that
+  feature any longer", then choosing to remove it from both Vascular and NoR.
+- **Reason:** the skill and its rule prescribed the cut-out for every study; both studies dropped
+  it, so a new study would have re-added it.
+- **Actor:** @missingbulb (owner).

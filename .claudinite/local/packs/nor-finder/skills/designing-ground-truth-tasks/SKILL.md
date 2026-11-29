@@ -1,6 +1,6 @@
 ---
 name: designing-ground-truth-tasks
-description: How a study's page lets a person make ground truth - the left bar's tasks, one item at a time, area by area, what is done cut out of the image. Use when building or changing any study's ground-truth controls (Setup, Develop or Analyze, where annotating is open), or reviewing them.
+description: How a study's page lets a person make ground truth - the left bar's tasks, one item at a time, area by area, the area framed. Use when building or changing any study's ground-truth controls (Setup, Develop or Analyze, where annotating is open), or reviewing them.
 metadata:
   body: guidelines
   usage:
@@ -23,8 +23,8 @@ reference build: `req/nor/truth/tasks`, `req/nor/truth/order` and `req/nor/truth
   mode, the walk of the tasks, and there is no Start or Stop: the study is mounted afresh in the mode, so
   `shell.makesTruth` is fixed for a mount, hears the mode through its tasks' `tagging` hook and asks
   `tasks.tagging()`, and may be told it before it has a model, the first one (a run, a draft, an
-  annotation loaded) being the walk's start. The ring, the frame and the cut-out, and the Show menu's
-  rows for them, are the mode's alone.
+  annotation loaded) being the walk's start. The ring and the frame, and the Show menu's rows for
+  them, are the mode's alone.
 - **Statistics are for viewing, and sit beside the tasks.** The Summary box shows whenever the image
   carries a model, annotation mode included (`req/shell/left-bar/shells`), beside the tasks box; draw
   nothing of the statistics on the image that is noise to the walk, a summary mask aside, which follows
@@ -36,8 +36,8 @@ reference build: `req/nor/truth/tasks`, `req/nor/truth/order` and `req/nor/truth
 - **The display markings give way to the tasks' own.** Colour codes, numbers, reasons and
   measuring lines are noise here. An item waiting for review is a faint thin outline; the current
   one has a ring in a colour the data does not carry. The Show menu above the image stays, its rows
-  switching the tasks' markings under the tasks' names (Finalists, Rejected, Cut out what is
-  done, Frame the area), so viewing and tagging speak one vocabulary.
+  switching the tasks' markings under the tasks' names (Finalists, Rejected, Frame the
+  area), so viewing and tagging speak one vocabulary.
 - **What belongs to the statistics leaves with them.** A summary mask, or anything else drawn for
   the summary, is neither drawn nor warned about while the summary is hidden.
 
@@ -81,9 +81,8 @@ reference build: `req/nor/truth/tasks`, `req/nor/truth/order` and `req/nor/truth
   current item's row is the open one, and clicking a row goes to its next item along the walk.
 - **Frame the area the walk is in** on the image, zooming in when it is small there as the walk
   enters it. The grid itself is never drawn.
-- **Cut what is done out of the image.** A decided item's own rectangle (approved or rejected
-  alike) is removed as it is decided, and once an area is done, every item decided and it checked,
-  the whole area goes, black where it was.
+- **Leave the image whole as work is done.** A decided item's outline goes, and nothing is cut or
+  blacked out of the image: the owner dropped that for NoR and Vascular, not needing it.
 - **The area's check is its last step**: let the person add what the algorithm missed there,
   each added item a step of its own, and a "No missed … here" button checks the area. The
   missed-items task is done when every area is checked and every added item decided.
