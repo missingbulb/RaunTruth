@@ -355,6 +355,7 @@ button.tool[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 
 .menu .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .menu .seg button:disabled { opacity: .45; }
 .menu .col { display: flex; flex-direction: column; gap: 8px; }
+.menu .opt[hidden], .menu .col[hidden] { display: none; }
 .menu .pop [hidden], #model[hidden] { display: none; }
 .menu .pop output { min-width: 9ch; font-size: 12px; color: var(--dim); }
 /* each view shows only its own tools */

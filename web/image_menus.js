@@ -64,16 +64,22 @@ function control(x) {
   return label;
 }
 
-// The two menus filled for the study on show: viewer, the viewer it names; model, its declared controls; annotating:
-// whether the person annotates rather than views, for a control the study shows in one of the two alone
+// The two menus filled for the study on show: viewer, the viewer it names; model, its declared controls, every one drawn
+// once; annotating: whether the person annotates rather than views, for a control the study shows in one of the two alone,
+// which mode(annotating) follows as the mode changes
 export function imageMenus($) {
-  return {
+  const api = {
     draw({ viewer, model = [], annotating = false }) {
       $("#show-pop").replaceChildren(...(SHOW[viewer] || []).map(control));
-      const own = model.filter((x) => !x.shows || (x.shows === "annotating") === annotating);
-      $("#model-pop").replaceChildren(...own.map(control));
-      $("#model").hidden = !own.length;
+      $("#model-pop").replaceChildren(...model.map((x) => { const c = control(x); if (x.shows) c.dataset.shows = x.shows; return c; }));
+      api.mode(annotating);
+    },
+    mode(annotating) {
+      const all = [...$("#model-pop").children];
+      for (const c of all) if (c.dataset.shows) c.hidden = (c.dataset.shows === "annotating") !== !!annotating;
+      $("#model").hidden = !all.some((c) => !c.hidden);
     },
     clear() { $("#show-pop").replaceChildren(); $("#model-pop").replaceChildren(); $("#model").hidden = true; for (const m of [$("#show"), $("#model")]) m.open = false; },
   };
+  return api;
 }
