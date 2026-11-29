@@ -308,7 +308,7 @@ nobody has decided: what the page does there is not a requirement yet.
   once Load Original has opened it, never on its preview, whose pixels are not the image's; Clear takes it off. The
   page keeps it in the study file and its study index (`req/shell/data/index`). Opened by anyone, the image shows the
   area outlined, whether or not the summary shows, and its summary's mask starts as the area. A viewer may draw their
-  own mask in its place; while the summary counts a mask of the viewer's own, a warning line at the bottom of the view
+  own mask in its place; while the summary counts a mask of the viewer's own, a warning line on top of the summary
   says so, and Clear mask, named "Use the study's area" then, puts the study's area back. Tentative: an image with no
   area of interest counts the whole image, with no warning, until the viewer draws a mask of their own, which is
   warned of. Test: `web-tests/test_study_index_page.py`.
@@ -371,7 +371,8 @@ nobody has decided: what the page does there is not a requirement yet.
   the folders the study's images come from, by id, under `folders`; a study file naming none has the data folder its
   root names, else the root itself, as its one listed folder. A study owner adds a folder there, or takes one out, as
   an act of its own: Data Management's tree shows each listed folder with Remove from study, and under it the folders
-  of the root no listed folder holds, each with Add to study; a folder elsewhere in Drive is added by pasting its link,
+  of the Data folder no listed folder holds, each with Add to study, never the root's other folders (its Literature
+  folder among them); a folder elsewhere in Drive is added by pasting its link,
   and the page says so when that folder is not shared as "Anyone with the link", which a viewer needs to read it. An
   image added to a listed folder in Drive changes nothing in the study file. An image is in the study while it is in a
   listed folder, a folder under one included. A folder beside an image of its name, a `.vsi`'s `_<name>_` folder
@@ -698,7 +699,8 @@ nobody has decided: what the page does there is not a requirement yet.
   does what it was for, never "press again". In the token's last ten minutes such a click renews it too, the read
   going on at once with the token it still has. Google is asked once however many reads the click starts. A read
   with no click behind it opens nothing and, with the token run out, fails saying to click again; so does one whose
-  click Google's window answered with no token. Test: `web-tests/test_drive_renewal_page.py`.
+  click Google's window answered with no token. Offline, no click asks Google: its window could show only the
+  browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
 
 - `req/shell/drive/stacks` The Drive dialog tells a 3D stack from a flat image, and shows a stack in 3D once opened.
@@ -1097,7 +1099,7 @@ nobody has decided: what the page does there is not a requirement yet.
   menu's rows for them are off out of it. Set by the owner on 2026-11-10, what is cut out can be the viewer's: a study
   gives it the shapes its tagger has decided, and the viewer cuts them out of the image while the tagger tags, black
   where it is cut out, and gives the image back whole out of the mode; changed by the owner on 2026-11-19, no picture
-  shows behind it. A study hears the mode through its tasks' `tagging` hook, which runs when the mode begins, which
+  shows behind it; since 2026-11-29 NoR and Vascular cut nothing out (owner), Shelves still does. A study hears the mode through its tasks' `tagging` hook, which runs when the mode begins, which
   may be before it has a model, and `tasks.tagging()`. Test: `web-tests/test_gt_drive_page.py`,
   `studies/nor/tests/test_truth_tasks_page.py`, `studies/vascular/tests/test_vessel_tasks_page.py`,
   `studies/shelves/tests/test_shelves_page.py`.
@@ -1447,7 +1449,8 @@ nobody has decided: what the page does there is not a requirement yet.
   an image is open, and opens as one is. Summary waits until the image carries a model, and opens as it does. A
   waiting box is folded to its title alone, dimmed, and does nothing when pressed; folded, any box shows its title and
   nothing else, its header's links and icons included. Between those a box stays as the user left it: a click on a
-  folded one, anywhere on it, opens it, a click on an open one's title folds it, and a drawer opening or folding
+  folded one, anywhere on it, opens it, a click on an open one's header row, but for the
+  controls in it, folds it, and a drawer opening or folding
   slides, the ones below sliding to their new places (none where animations are off). Another image, or Unload, starts
   over. Test: `web-tests/test_left_bar_page.py`.
   </details>
@@ -2420,7 +2423,7 @@ nobody has decided: what the page does there is not a requirement yet.
   pans instead of turning. Holding shift turns it on until shift is let go, which returns it to the state
   the label holds. That state lives only while the page is open: it is never stored or restored (owner,
   2026-11-05). Panning is the bottom row of the image's keys legend (`req/shell/image/keys`, owner, 2026-11-16). The toolbar's right holds, beside Zoom, one icon button, its tooltip "Reset view to top", that puts
-  the view back to looking straight down; no menu of other views (owner, 2026-11-08), and the 2D view's Zoom, which zooms the 3D view (owner,
+  the view back to looking straight down, at the zoom the stack loaded at (owner, 2026-11-29); no menu of other views (owner, 2026-11-08), and the 2D view's Zoom, which zooms the 3D view (owner,
   2026-11-04) and its Ruler, measuring on the top slice shown (`req/shell/tools/ruler`, owner, 2026-11-15); the 2D view's other tools step aside. Brightest shows the brightest point along each
   ray, Surface a lit surface where the signal crosses a level, and colour by depth paints by the
   depth of that point so crossings at different depths read apart: the study's `view` sets the render

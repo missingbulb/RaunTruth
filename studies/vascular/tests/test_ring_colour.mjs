@@ -1,7 +1,8 @@
 // The ring Edit History draws round an action's item (study.json's groundTruth.ring, else the shell's yellow) is in a
 // colour neither the stack nor the model's marks carry: measured against every depth palette along its depth, the
-// channels' own colours and each colour the model and the widths are drawn in but the model's lines, which share the
-// ring's green (req/vascular/model/correct, owner 2026-11-28) and are themselves apart from the stack.
+// channels' own colours and each colour the model and the widths are drawn in but the model's lines over a channel in
+// its own colour, which share the ring's green (req/vascular/model/correct, owner 2026-11-28) and are themselves apart
+// from the stack.
 // Run: node tests/test_ring_colour.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -38,3 +39,16 @@ console.log(`ok the ring's colour is apart from all ${carried.length} colours th
 const lines = stack.map(([what, c]) => [cos(rgb(OVERLAY), c), what]).sort((a, b) => b[0] - a[0]);
 assert.ok(lines[0][0] < APART, `the model's lines are too near ${lines[0][1]}: ${lines[0][0].toFixed(3)}`);
 console.log(`ok the model's lines are apart from all ${stack.length} colours of the stack: nearest ${lines[0][1]}, ${lines[0][0].toFixed(3)}`);
+// over a channel coloured by depth, the lines take that palette's own colour, apart from every colour of the palette
+// and from the marks drawn with them over the stack (req/vascular/model/view, owner 2026-11-29)
+const byPalette = /const OVERLAY_BY_PALETTE = (\{[^}]*\})/.exec(fs.readFileSync(new URL('../web/model_view.js', here), 'utf8'))?.[1];
+assert.ok(byPalette, 'the model view names a colour for its lines over each depth palette');
+const perPalette = JSON.parse(byPalette.replace(/(\w+):/g, '"$1":').replace(/'/g, '"'));
+assert.deepEqual(Object.keys(perPalette).sort(), Object.keys(PALETTES).sort(), 'one line colour for each depth palette');
+const MARKS_WITH_LINES = ['#ffb020', '#b8b8b8', '#ffffff'];
+for (const [key, hex] of Object.entries(perPalette)) {
+  const own = Math.max(...Array.from({ length: 101 }, (_, k) => cos(rgb(hex), paletteAt(key, k / 100))));
+  const marks = Math.max(...MARKS_WITH_LINES.map((m) => cos(rgb(hex), rgb(m))));
+  assert.ok(own < APART && marks < APART, `${PALETTES[key].name}'s line colour ${hex} is too near its palette (${own.toFixed(3)}) or the marks (${marks.toFixed(3)})`);
+  console.log(`ok over ${PALETTES[key].name} the lines are ${hex}: nearest its palette ${own.toFixed(3)}, the marks ${marks.toFixed(3)}`);
+}

@@ -13,6 +13,7 @@
 //   node web-tests/account_driver.mjs [SHOTS]
 import { isDeepStrictEqual as same } from "node:util";
 import { unsettled } from "./page_acts.mjs";
+import { held as heldBack } from "./held.mjs";
 import path from "node:path";
 
 import { cutShort } from "./page_errors.mjs";
@@ -200,7 +201,18 @@ try {
   // device B: its own theme and left bar
   let b = await device(w.device().keeps({ "nor-tips-closed": JSON.stringify(["sign-in"]), "nor-theme": "dark", "nor-bars-v1": JSON.stringify({ left: 400 }) }));
   check(await b.page.evaluate(() => document.documentElement.dataset.theme) === "dark", "a second device starts in its own theme");
-  await signInVia(b.page);
+  // signing in there, the account's details held at Google: the page counts reading them as its work
+  const details = heldBack();
+  google.holdAccount = () => details.hold();
+  await b.page.click("#user-menu summary");
+  await b.page.click("#sign-in");
+  await b.page.waitForSelector("#guide-dlg[open]");
+  await unsettled(b.page).click("#guide-go");
+  await details.asked;
+  const reading = await b.page.evaluate(() => [...shellForTests.work.doing]);
+  check(reading.some((w) => /account/.test(w)), "the account's details on their way count as the page's work", reading);
+  google.holdAccount = () => null; details.release();
+  await b.page.waitForFunction(() => !document.querySelector("#sign-out").hidden);
   check(await shows(b.page, () => document.documentElement.dataset.theme === "light"), "signing in there brings the user's theme at once");
   check(await local(b.page, "nor-tips-closed") === JSON.stringify(["recent-files"]), "and the tips they closed elsewhere");
   check(await b.page.evaluate(() => document.documentElement.dataset.motion === "off" && !document.querySelector("#motion").checked),

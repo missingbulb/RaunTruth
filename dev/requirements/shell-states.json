@@ -581,13 +581,13 @@
                     {"name": "Folders", "select": "#data-body", "req": "req/shell/data/mode",
                       "children": [
                         {"name": "Folder tree", "select": "#data-tree", "req": "req/shell/data/mode"},
-                        {"name": "Not in the study", "select": "#data-unlisted", "req": "req/shell/data/folders", "unwalked": "shows only while the study's root holds a folder no listed folder is, and the walked study lists its root",
+                        {"name": "Not in the study", "select": "#data-unlisted", "req": "req/shell/data/folders", "unwalked": "shows only while the study's Data folder holds a folder no listed folder is, and the walked study lists its Data folder",
                           "rule": [
                             {"is": "hidden", "approval": "tentative"}
                           ],
                           "children": [
                             {"name": "Not in the study's title", "select": "#data-unlisted-title", "req": "req/shell/data/folders"},
-                            {"name": "The root's other folders", "select": "#data-unlisted-list", "req": "req/shell/data/folders"}
+                            {"name": "The Data folder's other folders", "select": "#data-unlisted-list", "req": "req/shell/data/folders"}
                           ]
                         },
                         {"name": "Add a folder", "select": "#data-add-row", "req": "req/shell/data/folders",

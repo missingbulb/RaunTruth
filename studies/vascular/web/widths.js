@@ -234,13 +234,12 @@ export function widthsLook(ctx) {
     timer = setTimeout(() => { if (hover) { lens = { v: hover.v.n, k: hover.k, at: [x, y] }; V.redraw(); } }, REST_MS); // timed here: a study loads no shell module; the lens opens once the pointer has rested
     V.redraw();
   }
-  // a press on a vessel selects it as it is let go, whatever the pointer did between; it sets nothing
-  const still = { move() {}, up() {}, cancel() {} };
-  function grab(e) {
-    if (e.button !== 0 || !ctx.selecting()) return still;
+  // a click on a vessel selects it; it sets nothing, and a drag is the view's
+  function click(e) {
+    if (e.button !== 0 || !ctx.selecting()) return;
     const h = under(...at(e));
-    if (!h) return still;
-    return { move() {}, up() { if (chosen !== h.v.n) { chosen = h.v.n; ctx.chose(); } V.redraw(); }, cancel() {} };
+    if (h && chosen !== h.v.n) { chosen = h.v.n; ctx.chose(); }
+    V.redraw();
   }
   // the selected vessel a step narrower (-1) or wider (1), from its width, else its
   // estimate, else, for a vessel the person drew, the median of the area's other widths; or its estimate again
@@ -269,7 +268,7 @@ export function widthsLook(ctx) {
     display(on, alone = false) { shown = !!on && !!box; bare = alone; if (!shown) { hover = null; lens = null; clearTimeout(timer); } V.redraw(); },
     // the selected vessel: its number, segments, width in µm and what that width is
     selected() { const v = box && selected(); if (!v) return null; const s = shape(v); return { n: v.n, segs: v.segs, um: s.um, kind: s.kind, drawn: v.drawn }; },
-    draw, grab, move, nudge, reset,
+    draw, click, move, nudge, reset,
     leave() { hover = null; clearTimeout(timer); if (lens) { lens = null; V.redraw(); } },
     inspect() {
       if (!box || !shown) return null;

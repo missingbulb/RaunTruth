@@ -59,5 +59,5 @@ truth (`web/tasks.js`; `req/vascular/truth/tasks`, `req/vascular/truth/order`, `
 `tests/test_model_page.py` (Review: views and cards), `tests/test_vessel_tasks_page.py` (Develop: Execute
 and the tasks), `tests/test_vessel_gt_actions_page.py` (the GT actions in the page), all against the stand-in worker in `tests/stand_in.mjs`, and
 `tests/test_extract_bridge.py` (the real Python in Pyodide). The model's format and edits are
-`web/model.js` (`web/coverage.js` the review's tube and what the tasks cut out of the stack), pinned
+`web/model.js` (`web/coverage.js` the review's tube), pinned
 by `tests/test_model_js.py` (with `tests/test_gt_actions.mjs`: the ids and the GT actions) and, against the Python fit, `tests/test_vessel_model_curve.py`.

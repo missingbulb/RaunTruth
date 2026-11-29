@@ -243,13 +243,22 @@ function missedCard() {
   return card;
 }
 
-// a vessel's width card: straightened, its brightness across it, the width at half height beside the algorithm's
+// a vessel's width as read from the stack, kept; and the width the card records now: the one at half height, else the
+// algorithm's, stepped by the person; null where neither is known
 const widths = new Map();
-function widthCard(m, v) {
-  const card = el('div', 'task-card'), P = V.pixels(), px = boxPx();
-  card.dataset.key = v.key;
-  const key = `${v.key}:${v.path.map((p) => `${p.x},${p.y},${p.z}`).join(';')}`;
+function widthNow(m, v) {
+  const P = V.pixels(), key = `${v.key}:${v.path.map((p) => `${p.x},${p.y},${p.z}`).join(';')}`;
   const w = P && (widths.get(key) ?? (widths.set(key, widthOf(P, m, v)), widths.get(key)));
+  const base = w ? w.measured ?? v.width ?? null : null;
+  return { w, base, now: base != null ? Math.max(STEP_UM, base + st.adjust) : null };
+}
+// the width now set from a rim dragged on the view, in the card's steps from where it started
+function widthTo(base, um) { st.adjust = Math.round((um - base) / STEP_UM) * STEP_UM; show(false); }
+// a vessel's width card: straightened, its brightness across it, the width at half height beside the algorithm's
+function widthCard(m, v) {
+  const card = el('div', 'task-card'), px = boxPx();
+  card.dataset.key = v.key;
+  const { w, base, now } = widthNow(m, v);
   if (!w) { card.append(el('p', 'note', 'The stack is not loaded yet.')); return card; }
   // the strip, true to scale, as wide as the box
   const strip = document.createElement('canvas'); strip.className = 'strip';
@@ -259,7 +268,6 @@ function widthCard(m, v) {
   w.strip.values.forEach((x, i) => { const g = Math.round(Math.min(Math.max((x - lo) / (hi - lo), 0), 1) * 255); img.data.set([g, g, g, 255], 4 * i); });
   c.putImageData(img, 0, 0);
   strip.style.width = px + 'px'; strip.style.height = Math.max(36, Math.min(140, Math.round(px * w.strip.h / w.strip.w))) + 'px';
-  const base = w.measured ?? v.width ?? null, now = base != null ? Math.max(STEP_UM, base + st.adjust) : null;
   card.append(strip, profile(w, now, px, v.width));
   const facts = el('p', 'facts');
   const said = v.said && v.said.um ? ` · said ${umText(v.said.um)}` : v.said?.how === 'unclear' ? " · said can't tell" : '';
@@ -394,7 +402,10 @@ function show(moved) {
   st.dir = 0;
   const box = open ? areaBox(m, st.area) : null;
   if (!on) { MV.mark(null, null); if (MV.focusedArea()) MV.focusArea(null); keys?.report({ tagging: on, area: open }); heard(); return; }
-  MV.mark(item ? (step === 'junctions' ? { node: item.id } : { segments: item.segments }) : null, box);
+  // a vessel's width is drawn as its two rims, which a drag sets
+  const rims = step === 'vessels' && item ? widthNow(m, item) : null;
+  MV.mark(item ? (step === 'junctions' ? { node: item.id } : { segments: item.segments,
+    ...(rims?.now != null ? { width: { um: rims.now, set: (um) => widthTo(rims.base, um) } } : {}) }) : null, box);
   // the area alone in the main view, or the whole stack once it is left
   const focus = st.focused && box, f = MV.focusedArea();
   if (focus && (moved || !f || JSON.stringify(f.box) !== JSON.stringify(box))) MV.focusArea(box);
