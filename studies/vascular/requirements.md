@@ -390,7 +390,8 @@ owner's decisions on the stacks and the vessel model, are
   that line, the **half-height width**, written beside the algorithm's, which is drawn too, dotted in another colour; the width the
   buttons record is named with where it starts and how far it was stepped. Where the two differ by more than 15% it says
   so; where the profile has a second peak inside its window it says that, draws no edges, and the width starts from
-  the algorithm's. The main view draws the vessel whole. Agree (F) records the half-height width; − and + step it
+  the algorithm's. The main view draws the vessel whole, with its two rims at the width the buttons record; dragging either rim moves
+  both, mirrored about the vessel's line, setting that width in the same 0.25 µm steps (owner, 2026-11-29). Agree (F) records the half-height width; − and + step it
   0.25 µm narrower or wider and Agree then records that; Not a vessel (J) declines it, or deletes one the person
   drew; Can't tell (Q) records that; ⌫ puts back the algorithm's width. Widths are values in µm, never classes. Each
   vessel's `width` in the file is `{um, how, on}`: `how` is `measured` (Agree on the half-height width), `nudge` (stepped

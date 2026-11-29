@@ -318,6 +318,7 @@ function marks(c) {
     const line = view.curves.get(i); if (!line) continue;
     stroke(() => { c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); }, 2);
   }
+  for (const l of taskRims() ?? []) stroke(() => { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); }, 1.5);
   if (!widthStep && task?.node != null) {
     const p = view.pts.get(task.node), n = model.nodes.get(task.node);
     if (p) {
@@ -334,6 +335,52 @@ function marks(c) {
       c.setLineDash([]);
     }
   }
+}
+
+// The current vessel's width on screen, where the task gives one: its two rims, each its line moved out half the width
+// across it, and the screen pixels to a µm at its first point
+function taskScale() {
+  const i = task?.segments?.[0], n = i != null && model.nodes.get(model.segments[i]?.a);
+  if (!n || !view) return null;
+  const at = (p) => { const v = V.M.xf(view.vp, toWorld(p)); return v[3] > 0 ? [(v[0] / v[3] + 1) / 2 * view.W, (1 - v[1] / v[3]) / 2 * view.H] : null; };
+  const o = at(n), x = at({ ...n, x: n.x + 1 }), y = at({ ...n, y: n.y + 1 });
+  return o && x && y ? (Math.hypot(x[0] - o[0], x[1] - o[1]) + Math.hypot(y[0] - o[0], y[1] - o[1])) / 2 : null;
+}
+function taskRims() {
+  const k = task?.width && taskScale();
+  if (!k) return null;
+  const half = task.width.um / 2 * k;
+  return [-1, 1].flatMap((side) => task.segments.map((i) => view.curves.get(i)).filter((l) => l?.length > 1).map((l) => l.map((q, j) => {
+    const a = l[Math.max(j - 1, 0)], b = l[Math.min(j + 1, l.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [q[0] - (b[1] - a[1]) / L * half * side, q[1] + (b[0] - a[0]) / L * half * side];
+  })));
+}
+// screen distance from (x, y) to a polyline
+function toLine(l, x, y) {
+  let bd = Infinity;
+  for (let k = 0; k < l.length - 1; k++) {
+    const a = l[k], b = l[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1;
+    const u = Math.min(Math.max(((x - a[0]) * dx + (y - a[1]) * dy) / L, 0), 1);
+    bd = Math.min(bd, Math.hypot(a[0] + u * dx - x, a[1] + u * dy - y));
+  }
+  return bd;
+}
+// a press on one of the current vessel's rims drags it, the other mirroring it about the vessel's line: the width is
+// twice the pointer's distance from that line, set as the task's width now
+function rimGrab(e) {
+  if (e.button !== 0 || e.shiftKey || V.panning || !task?.width) return null;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, rims = taskRims();
+  if (!rims?.some((l) => toLine(l, x, y) < PICK_SEGMENT_PX)) return null;
+  const was = task.width.um, set = task.width.set;
+  return {
+    move(ev) {
+      const k = taskScale(), px = ev.clientX - r.left, py = ev.clientY - r.top;
+      const d = Math.min(...task.segments.map((i) => view.curves.get(i)).filter((l) => l?.length > 1).map((l) => toLine(l, px, py)));
+      if (k && Number.isFinite(d)) set(2 * d / k);
+    },
+    up() {},
+    cancel() { set(was); },
+  };
 }
 
 // what is under the pointer: {node: id} or {segment: i, t} (t along the segment, from its first point); never the
@@ -410,6 +457,8 @@ function handed(m, why) {
 }
 
 function grab(e) {
+  const rim = model && rimGrab(e);
+  if (rim) return rim;
   if (look?.on) return null;
   // the widths step in another view: a drag only turns and pans it
   if (widthStep) return null;
@@ -570,7 +619,7 @@ export function frame(ids, marginUm = 10) {
 }
 
 // ---------- the ground-truth tasks' marks ----------
-// The current task's item, marked on the view: {segments: [i]} or {node: id}, or null; and the area being
+// The current task's item, marked on the view: {segments: [i], width?: {um, set(um)}} or {node: id}, or null; and the area being
 // checked, a box in µm, or null. fn(h) hears an item picked on the view ({segment} or {node}) and says whether it
 // took it.
 export function mark(item, box) { task = item; area = box; V?.redraw(); }
