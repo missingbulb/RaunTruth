@@ -1,7 +1,7 @@
 // The page's shell: it runs the study the address names (/<id>, the default at the bare address), and knows
 // none of them; the header's switcher offers the ones the build lists and swaps one in without a reload. What it gives a study, as shell in mount(shell): loading images (from the
 // computer or the remote store), Python (the study's own, run in worker.js), the viewer the study asks for,
-// the page's state its controls are drawn from (page: get, set, watch(key, fn, {signal})), the status line and the busy screen, the steps whose button shines (step(key, done) for the study's own), the algorithm chosen among the study's own (algorithm: ready, key, title, on(fn)), the switch to its item view (views), the ground-truth tasks listed in the left bar (tasks), the keys of the actions its study.json declares (actions: handle, report) and the boxes' titles (boxDone(box, summary) once a box's task is done), a Markdown outline as HTML (outline(text)), an SVG element to draw over the image with (svg(tag, attrs)), every drag the study makes (drag, so Escape cancels it: req/shell/drag/escape), notices, the user's saved settings, downloads and ground-truth
+// the page's state its controls are drawn from (page: get, set, watch(key, fn, {signal})), the status line and the busy screen, the steps whose button shines (step(key, done) for the study's own), the algorithm chosen among the study's own (algorithm: ready, key, title, on(fn)), the ground-truth tasks listed in the left bar (tasks), the keys of the actions its study.json declares (actions: handle, report) and the boxes' titles (boxDone(box, summary) once a box's task is done), a Markdown outline as HTML (outline(text)), an SVG element to draw over the image with (svg(tag, attrs)), every drag the study makes (drag, so Escape cancels it: req/shell/drag/escape), notices, the user's saved settings, downloads and ground-truth
 // submission; and around them the theme, the left bar, foldable boxes, the resources dialog (storage, memory,
 // network and CPU) and the version history. The page is the shell of two addresses: the study's own, and Study Setup
 // (setup.html, which loads setup.js, which attaches Data Management, data_mode.js, to the shell); the shell lends setup.js
@@ -12,8 +12,7 @@
 // meta, bytes, echo) for each call; error() when Python failed; settled() a promise for the study's own
 // work still running, holds(message) while a result is not the last of its kind, and idle() once a held
 // button is free again; painter, a preview
-// painter for an image's bytes as they arrive; showImage() when the shell brings the image back into
-// view; stored(key), what one of the study's browser keys holds, for the Storage tab:
+// painter for an image's bytes as they arrive; stored(key), what one of the study's browser keys holds, for the Storage tab:
 // {group: "settings", what} or {group: "images", image, what}, null for a key not its own; memory(), the
 // study's own large holdings for the Memory tab, [{name, what, size}]; and the viewer's hooks (viewer2d.js).
 // A listener a study adds outside its own panels takes shell.signal, which ends it when the study leaves.
@@ -207,7 +206,7 @@ const page = pageState({ image: null, opening: null, modelShown: true, imageView
 const SHELL_STATE = new Set(Object.keys(st)), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
 // what a study leaving puts back as the page loaded: the parts of the page an image or a study changes, the holds
 // offline puts on a control kept
-const asStarted = asLoaded(["#busy", "#notice", "#load", "#switch"].map((s) => $(s)), holdOwns);
+const asStarted = asLoaded(["#busy", "#notice", "#load"].map((s) => $(s)), holdOwns);
 // and what is out of view read again, which putting a class back forgets
 function restoreLoaded() {
   const out = [...document.querySelectorAll(".offscreen")];
@@ -437,7 +436,6 @@ function editing(on) {
   menus.mode(makesTruth());
   tasks.tagging(makesTruth());
   if (makesTruth()) { gtSession.edited(); if (st.source?.kind === "local") notice(LOCAL_GT(remote)); }
-  if (makesTruth() && views.now !== "image") views.show("image"); else views.draw();
   makeSteps(true); truth.draw();
   showBoxes(); gtSession.paint(); keys.refresh();
 }
@@ -499,33 +497,6 @@ function setupNote(manage) {
   note.textContent = says; note.hidden = !says;
 }
 
-// ---------- the image and the item view ----------
-// A study with an item view gets the switch between it and the image (req/shell/views/second), on once the study
-// has counted its items: count(total), null until it has any; on(fn) hears the view now shown, "image" or "items".
-// While the study makes ground truth there is none, its tasks being in the left bar.
-const itemsView = () => { const v = $("#items-view"); return v && !makesTruth() && !truthShown ? v : null; };
-const views = {
-  now: "image", total: null, heard: [],
-  show(v) {
-    views.now = v; $("#tip").hidden = true;
-    $("#image-view").hidden = v !== "image"; if ($("#items-view")) $("#items-view").hidden = v !== "items" || !itemsView();
-    $("#view").dataset.view = v; views.draw();
-    for (const fn of views.heard) fn(v);
-  },
-  on(fn) { views.heard.push(fn); lifetime.signal.addEventListener("abort", () => views.heard.splice(views.heard.indexOf(fn), 1)); },
-  count(total) { views.total = total ?? null; views.draw(); },
-  draw() {
-    const b = $("#switch");
-    b.disabled = views.total === null; b.hidden = !itemsView() || b.disabled;
-    b.querySelector(".name").textContent = views.now === "items" ? "Image" : "Items";
-    b.querySelector(".count").textContent = views.now === "items" || views.total === null ? "" : String(views.total);
-  },
-  mount() {
-    slow($("#switch"));
-    views.total = null; views.show("image");
-  },
-};
-$("#switch").onclick = () => views.show(views.now === "image" ? "items" : "image");
 // The study's steps, in order, in one state that the shining button is drawn from (req/shell/steps):
 // [{key, name, button, done}]. Load image and Save are the shell's, the study's own come from its
 // study.json; the step to do now is the first not done.
@@ -1201,9 +1172,9 @@ function saveFile(name, text, type) {
 }
 // the shell's icons, by name, as SVG markup: done, part, todo
 const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
-const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel } = analysisBox({ $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, get manifest() { return manifest; }, get steps() { return steps; },
-  get view() { return view; }, get truthShown() { return truthShown; }, set truthShown(v) { truthShown = v; }, get memberIds() { return memberIds; },
+  get view() { return view; }, get memberIds() { return memberIds; },
   get listedReady() { return listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
   set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; }, get storeRows() { return storeRows; },
   set storeRows(v) { storeRows = v; }, get annotating() { return annotating; }, set annotating(v) { annotating = v; }, get study() { return study; },
@@ -1212,7 +1183,6 @@ const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawD
   get editBase() { return editBase; }, set editBase(v) { editBase = v; }, get studyTables() { return studyTables; } });
 // whether the open image shows an Analysis File of the store read-only (req/shell/annotate/choice), which takes the place of the
 // Items view
-let truthShown = false;
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; mine, the user's own file there or null, once a listing read it; a save, or another opening, lets it go
 let storeRows = new Map(), listing = 0, listedFor = null;
@@ -1248,7 +1218,7 @@ function pageNow() {
     ["Python", st.ready ? "ready" : st.worker ? "loading" : "not started"],
     ["Steps", steps.map((p) => p.name + (p.done ? " (done)" : "")).join(" → ") || "none"],
     ["Image", im ? `from ${from(im.source)}, ${im.W} × ${im.H} px, ${im.channels?.length ?? "?"} channel(s), ${im.Z} slice(s)` : page.get("opening") ? "opening" : "none open"],
-    ["View", `${views.now}, ${manifest?.viewer || "no viewer"}`],
+    ["View", manifest?.viewer || "no viewer"],
     ["Online", navigator.onLine ? "yes" : "no"],
     ["Signed in", $("#sign-out").hidden ? "no" : "yes"],
     ["Window", `${innerWidth} × ${innerHeight}, pixel ratio ${devicePixelRatio}`],
@@ -1385,8 +1355,8 @@ function toolbarMenus() {
   }
 }
 page.watch("image", toolbarMenus);
-// the image back in view, from whichever of the study's views is on show
-function showImage() { study.showImage?.(); view.minimapView(); }
+// the image back in view
+function showImage() { view.minimapView(); }
 
 // ---------- the left bar and theme ----------
 // the left bar takes the width it is dragged to, never narrower than its narrowest; a double click puts it back.
@@ -1721,7 +1691,6 @@ async function mountNow(id, read) {
   view = viewers[manifest.viewer] ||= VIEWERS[manifest.viewer](shell);
   for (const v of new Set(Object.values(viewers))) v.active?.(v === view);
   view.channels(manifest.channels);
-  views.mount();
   algorithms.mount(manifest, base, lifetime.signal);
   keys.mount(manifest.actions, lifetime.signal);
   gtSession.mount(manifest.groundTruth?.actions ? await import(base + manifest.groundTruth.actions) : null);
@@ -1761,7 +1730,7 @@ function showBoxes() {
 }
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
 const viewers = {};
-const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, views, drawEdges,
+const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges,
   get manifest() { return manifest; }, get view() { return view; } });
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const keys = actions($("#image-view").appendChild(Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" })));
@@ -1814,7 +1783,7 @@ function leaveStudy() {
   for (const asked of pyCalls) asked.left = true;
   // tagging ends while the study's panels are still there for it to put away
   tasks.tagging(false);
-  lifetime.abort(); lifetime = new AbortController(); truthShown = false;
+  lifetime.abort(); lifetime = new AbortController();
   menus.clear();
   truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left();
   for (const n of mounted.splice(0)) n.remove();
@@ -1827,7 +1796,6 @@ function leaveStudy() {
   for (const k of SHELL_STATE) if (!PYTHON_STATE.includes(k)) st[k] = ST_LOADED[k];
   for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(Object.assign(new Error("the study left"), { cancelled: true })));
   busy(false); $("#notice").hidden = true; $("#tip").hidden = true;
-  $("#image-view").hidden = false; delete $("#view").dataset.view; $("#switch").hidden = true; views.now = "image";
   tasks.leave(); gtSession.leave(); remoteLeft(); area.current(null);
   restoreLoaded();
 }
@@ -1839,7 +1807,6 @@ const shell = {
   work: { during: work.during, counting: work.counting },
   // a stack shows as its slices flattened, with no 3D view (req/setup/image)
   flatOnly: SETUP,
-  views: { show: (v) => views.show(v), on: (fn) => views.on(fn), count: (total) => views.count(total), get now() { return views.now; } },
   tasks, algorithm: algorithms.api,
   // the walk's current area, which key 4 frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
   // new current area, framed, or current(null) for none; framed, whether it is framed now
@@ -1904,7 +1871,7 @@ const batchRunner = {
 export const lent = {
   batchRunner, stageAllows, setStage, readStage, saveFile, calls,
   $, esc, sizeText, still, status, remote, account: signIn, place, working, sha256, savedImage, folderPreviews, throttle,
-  page, views, summaryMasks, st, drawBoxes, loadOriginal, minimapView: () => view?.minimapView(),
+  page, summaryMasks, st, drawBoxes, loadOriginal, minimapView: () => view?.minimapView(),
   studyId: () => manifest?.id ?? null,
   // the image itself, by its id, is open
   originalOpen: (id) => !!st.source && st.source.id === id && st.source.kind !== "preview" && !!page.get("image"),

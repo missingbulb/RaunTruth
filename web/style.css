@@ -320,9 +320,7 @@ button.link:disabled { color: var(--dim); }
 .toolbar .group { display: flex; gap: 10px; align-items: center; }
 .toolbar .grow { flex: 1; }
 button.big { padding: 6px 18px; font-size: 14px; font-weight: 600; background: var(--accent); border-color: var(--accent); color: #fff; }
-#image-view, #items-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-#image-view[hidden], #items-view[hidden] { display: none; }
-#items-view { overflow-y: auto; padding: var(--pad); }
+#image-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 /* zoom: one rounded segmented control */
 .zoom { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--panel); }
 .zoom button { border: 0; border-radius: 0; background: transparent; width: 32px; font-size: 16px; line-height: 1; padding: 5px 0; }
@@ -358,14 +356,10 @@ button.tool[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 
 .menu .opt[hidden], .menu .col[hidden] { display: none; }
 .menu .pop [hidden], #model[hidden] { display: none; }
 .menu .pop output { min-width: 9ch; font-size: 12px; color: var(--dim); }
-/* each view shows only its own tools */
-#view[data-view=image] .for-items, #view[data-view=items] .for-image { display: none; }
 /* a published study shows what it finds: the steps that serve making ground truth go */
 [data-stage=Public] .unpublished { display: none !important; }
 /* nothing that makes ground truth but while the user annotates (req/shell/annotate/choice) */
 :root:not([data-annotating]) .unpublished { display: none !important; }
-#switch .count { opacity: .7; font-weight: 400; }
-#switch .count:empty { display: none; }
 /* a card whose task is still open */
 .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
 .tabs button { border: 0; border-radius: 0; background: transparent; padding: 5px 14px; }
@@ -1045,7 +1039,7 @@ html:not(.offline) #welcome-offline { display: none; }
 #image-dlg::backdrop { background: #0007; }
 #image-dlg:not([open]) { visibility: hidden; inset: 0 auto auto -300vw; margin: 0; pointer-events: none; }
 /* the image flat and its tools alone (req/setup/image) */
-#image-dlg :is(#left, #gutter-left, #switch, #history-btn, #gt-undo, #gt-redo) { display: none !important; }
+#image-dlg :is(#left, #gutter-left, #history-btn, #gt-undo, #gt-redo) { display: none !important; }
 #image-dlg h2 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 #image-dlg #layout { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); transition: none; } #image-dlg #view { grid-column: 1; margin: 0; }
 #image-dlg #areas { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; align-items: center; }
@@ -1128,7 +1122,7 @@ html:not(.offline) #welcome-offline { display: none; }
 .pic.none { background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px); }
 
 /* in the mode the left bar keeps the Image box; the study's own panels and the steps step aside */
-:root[data-mode=data] [data-study-panel], :root[data-mode=data] .study-box, :root[data-mode=data] #switch { display: none !important; }
+:root[data-mode=data] [data-study-panel], :root[data-mode=data] .study-box { display: none !important; }
 :root:not([data-sel]) #folder-box, :root[data-sel=folder] #image-box { display: none !important; }
 :root:not([data-mode=data]) #tags-box { display: none !important; }
 /* the Tags box and Study images: a tag as a chip, its × taking it off; a folder's tags on its images dimmed */

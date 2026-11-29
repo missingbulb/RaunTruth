@@ -2836,8 +2836,12 @@ nobody has decided: what the page does there is not a requirement yet.
   2026-11-20). Test: `web-tests/test_viewer3d_page.py`, and the vascular study's `req/vascular/model/correct`.
   </details>
 
-- `req/shell/views/second` A study's item view shows what was found, behind the shell's Items switch; there is none while ground truth is made.
+- `req/shell/views/second` Removed by the owner on 2026-11-29: there is no item view and no Items switch; what was found shows on the image alone.
   <details>
+
+  Removed by the owner on 2026-11-29: the Items mode goes, the toolbar's switch, the shell's `views` and the studies'
+  `views` slot with it; a study shows what it found on the image, its Analysis Tasks and its Summary. What follows is
+  the item view as it was set, kept for the record.
 
   Set by the owner on 2026-11-02. A study with an item view (`#items-view` in its `views` slot) gets
   the shell's switch at the toolbar's left. The cards are small viewers of what was found; the switch reads

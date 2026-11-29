@@ -647,18 +647,6 @@ export function lookAt(id) {
   if (mode !== 'overlay' && !focused) keep(BASE3D);
   msg('Showing this junction from the side. Top, Tilted, Side or Front shows the whole stack again.');
 }
-// Points of the model from straight above, the stack cut down to the box around them, so a vessel
-// is seen on its own.
-export function frame(ids, marginUm = 10) {
-  const ps = ids.map((k) => model.nodes.get(k)), um = marginUm;
-  const lo = toWorld({ x: Math.min(...ps.map((p) => p.x)) - um, y: Math.max(...ps.map((p) => p.y)) + um, z: 0 });
-  const hi = toWorld({ x: Math.max(...ps.map((p) => p.x)) + um, y: Math.min(...ps.map((p) => p.y)) - um, z: 0 });
-  const h = Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2;
-  Object.assign(V.S, { rot: V.facing(0, 0), clip: [lo[0], lo[1], hi[0], hi[1]], pivot: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0], dist: Math.max(.15, h * 5) });
-  if (mode !== 'overlay') keep(BASE3D);
-  V.redraw();
-}
-
 // ---------- the ground-truth tasks' marks ----------
 // The current task's item, marked on the view: {segments: [i], width?: {um, set(um)}} or {node: id}, or null; and the area being
 // checked, a box in µm, or null. fn(h) hears an item picked on the view ({segment} or {node}) and says whether it

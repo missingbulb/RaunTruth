@@ -74,7 +74,6 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
 // ---- a GT study: the tasks in the left bar, the image alone in the main area ----
 let page = await open();
 mustHold(await shown(page, "#tasks-box") && await shown(page, "#summary-box"), "Ground Truth Tasks is in the left bar, beside Summary, the image carrying a model");
-mustHold(!(await shown(page, "#switch")), "no view switch over the image");
 // req/shell/study/article: the study's article, a link in the header that opens apart from the page
 const article = await page.$eval("#article-link", (a) => ({ shown: a.getClientRects().length > 0, href: a.href, target: a.target, rel: a.rel, text: a.textContent.trim() }));
 mustHold(article.shown && article.href === "https://docs.google.com/document/d/1bv3iQPHhjCzYWPgaxIca8qeHcz1cdgII0L1uc7PhdbU/edit?tab=t.0" && article.target === "_blank" && /noopener/.test(article.rel) && article.text === "Article",
@@ -468,8 +467,8 @@ await page.close();
 // ---- a Review study: the summary and its mask, the Show menu's viewing rows, no tasks and no item view ----
 page = await open("Review", { article: null });
 mustHold(!(await shown(page, "#article-link")), "a study naming no article shows no link to one");
-mustHold(await shown(page, "#summary-box") && !(await shown(page, "#tasks-box")) && !(await shown(page, "#switch")) && await shown(page, "#show") && await shown(page, "#model"),
-  "a Review study has its summary and its Show and Model menus, no tasks and no switch to an item view");
+mustHold(await shown(page, "#summary-box") && !(await shown(page, "#tasks-box")) && await shown(page, "#show") && await shown(page, "#model"),
+  "a Review study has its summary and its Show and Model menus, no tasks");
 mustHold(await page.evaluate(() => !!document.querySelector("#overlay .mask-marks .edge")), "the summary's mask is drawn with the summary");
 await page.click("#model summary");
 const vrows = await page.$$eval("#model .pop label", (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));

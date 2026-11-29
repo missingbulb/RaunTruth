@@ -7,7 +7,7 @@
 // it is undone, saved and submitted with the rest.
 import * as Mo from './model.js';
 import * as MV from './model_view.js';
-import { build, junctionPicture, junctionArms, vesselPicture } from './items.js';
+import { build, junctionPicture, junctionArms, vesselPicture } from './item_pictures.js';
 import { umText } from './widths.js';
 import { widthOf } from './width_card.js';
 import { STEP, STEPS_BEFORE, hundredths, within } from './gt_actions.js';

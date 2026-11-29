@@ -18,33 +18,6 @@
 </template>
 <template data-slot="over-image">
 </template>
-<template data-slot="views">
-    <div id="items-view" hidden>
-      <div class="items-bar">
-        <div class="seg" id="item-kind">
-          <button type="button" data-v="junctions" aria-pressed="true">Junctions <span class="count"></span></button>
-          <button type="button" data-v="vessels" aria-pressed="false">Vessels <span class="count"></span></button>
-        </div>
-        <select id="item-filter" aria-label="Which items">
-          <option value="all" data-for="junctions vessels">All</option>
-          <option value="review" data-for="junctions vessels">Worth a look</option>
-          <option value="declined" data-for="vessels">Declined</option>
-        </select>
-        <select id="item-sort" aria-label="Order">
-          <option value="file" data-for="junctions vessels">In file order</option>
-          <option value="short" data-for="vessels">Shortest first</option>
-          <option value="wide" data-for="vessels">Widest first</option>
-          <option value="branches" data-for="junctions">Most branches first</option>
-          <option value="crowd" data-for="junctions">Most crowded first</option>
-        </select>
-        <span class="dim" id="items-note"></span>
-      </div>
-      <div class="items-scroll">
-        <p class="hint" id="items-empty">Execute the algorithm, or load a vessel model, to see it item by item: a card for each junction and each vessel.</p>
-        <div class="cards" id="item-list"></div>
-      </div>
-    </div>
-</template>
 <template data-slot="body">
 <div id="ctx" class="pop" role="menu" hidden></div>
 </template>

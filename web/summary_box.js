@@ -6,7 +6,7 @@ import { summaryDownload } from "./summary_download.js";
 import { summaryMask } from "./summary_mask.js";
 
 export function summaryBox(shell) {
-  const { $, st, page, waits, saveFile, drag, readJSON, writeJSON, views, drawEdges } = shell;
+  const { $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges } = shell;
   // whether the Summary box shows its summary, and whether it did when the mask was last drawn
   const summaryShows = () => !$("#summary-box").hidden && !waits($("#summary-box"));
   let summaryShown = false;
@@ -14,7 +14,7 @@ export function summaryBox(shell) {
   const summaryCsv = summaryDownload({ button: $("#summary-dl"), saveFile, image: () => st.fileName, study: () => shell.manifest?.title });
   // the summary's mask (req/shell/summary/mask): lassoed on the image, kept per study and image, read by the study
   const summaryMasks = summaryMask({ $, viewer: () => shell.view, image: () => page.get("image"), fileName: () => st.fileName, study: () => shell.manifest,
-    shows: () => summaryShows(), drag, readJSON, writeJSON, views, restated: drawEdges });
+    shows: () => summaryShows(), drag, readJSON, writeJSON, restated: drawEdges });
   // the mask drawn again: where the box began or stopped showing its summary, and whatever it showed
   const summaryFollows = () => { if (summaryShown !== summaryShows()) { summaryShown = summaryShows(); summaryMasks.redraw(); } };
   const summaryRedrawn = () => { summaryShown = summaryShows(); summaryMasks.redraw(); };

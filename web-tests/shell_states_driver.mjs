@@ -96,14 +96,6 @@ const ACTIONS = {
     if (started || !oneRun(study)) await page.click(first.button);
     await page.waitForFunction((k) => shellForTests.steps.find((p) => p.key === k)?.done, first.key, { timeout: 60000 });
   },
-  async items(page) {
-    await page.click("#switch");
-    await page.waitForFunction(() => document.querySelector("#view").dataset.view === "items");
-  },
-  async image(page) {
-    await page.click("#switch");
-    await page.waitForFunction(() => document.querySelector("#view").dataset.view === "image");
-  },
   // annotation mode (req/shell/annotate/choice): the study opens afresh on the same image in it
   async scratch(page, first, files, study) { await fromScratch(page, first?.button, { run: oneRun(study) }); },
   async local(page, first) {

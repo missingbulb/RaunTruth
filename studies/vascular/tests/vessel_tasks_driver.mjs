@@ -69,10 +69,8 @@ try {
   await page.waitForFunction(() => !$("#run").disabled);
   await page.evaluate(() => { $("#notice").hidden = true; });
   const before = await page.evaluate(() => ({ model: !$("#vm-review").hidden, tasks: !$("#vm-tasks").hidden,
-    modes: [...document.querySelectorAll("#model-mode button")].filter((b) => !b.disabled).map((b) => b.dataset.v),
-    switch: !$("#switch").hidden, items: !!$("#items-view") && !$("#items-view").hidden }));
+    modes: [...document.querySelectorAll("#model-mode button")].filter((b) => !b.disabled).map((b) => b.dataset.v) }));
   check(!before.model && !before.tasks && before.modes.join() === "", `a stack opens with no model until Execute: ${JSON.stringify(before)}`);
-  check(!before.switch && !before.items, "while the study makes ground truth there is no item view and no switch to one");
 
   await fromScratch(page, "#run");
   await page.waitForFunction(() => !$("#vm-review").hidden);

@@ -69,12 +69,10 @@ export function mount(shell) {
     task(m);
     drawMask(); drawMarks(m);
     if (!m) {
-      shell.views.count(null);
-      $("#fx-result").textContent = $("#fx-sum").textContent = $("#fx-item").textContent = "Nothing counted yet."; shell.summary.set(null);
+      $("#fx-result").textContent = $("#fx-sum").textContent = "Nothing counted yet."; shell.summary.set(null);
       return;
     }
-    $("#fx-result").textContent = $("#fx-sum").textContent = $("#fx-item").textContent = `${m.count} pixels ${shell.algorithm.title} the threshold`;
-    shell.views.count(1);
+    $("#fx-result").textContent = $("#fx-sum").textContent = `${m.count} pixels ${shell.algorithm.title} the threshold`;
     shell.summary.set({ over: "the whole image", rows: [
       { measurement: "Pixels above the threshold", unit: "pixels", value: m.count },
       { measurement: "Threshold", unit: "grey level", value: m.threshold }] });

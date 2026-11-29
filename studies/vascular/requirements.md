@@ -18,8 +18,12 @@ owner's decisions on the stacks and the vessel model, are
   `files.drive` in the study's `study.json`, under `req/shell/drive/dialog`'s rule.
   </details>
 
-- `req/vascular/model/cards` Items shows each junction and vessel of the model as a card, outside a ground-truth stage.
+- `req/vascular/model/cards` Removed by the owner on 2026-11-29 with the shell's item view (`req/shell/views/second`): no card shows each junction and vessel of the model.
   <details>
+
+  Removed by the owner on 2026-11-29: the item cards go with the Items mode. Looking at a junction from the side stays,
+  from the Junctions task's cogwheel (`req/vascular/truth/tasks`), and the tasks' cards keep their pictures of a
+  junction or a vessel. What follows is the cards as they were, kept for the record.
 
   A card for each junction (three or more live branches) and each vessel (junction or tip to the
   next): the stack around it flattened over the slices shown, the rest of the model thin in green

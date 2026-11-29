@@ -1,9 +1,8 @@
 // The vascular study's page: the stack in the shell's 3D viewer; Processing runs an extraction algorithm in the page's
 // Python and opens the vessel model it draws over the stack or beside it, to correct (model_view.js); while the study
-// makes ground truth its tasks are in the left bar (tasks.js), and outside it the model's junctions and vessels are
-// cards (items.js). The corrected model is sent as ground truth.
+// makes ground truth its tasks are in the left bar (tasks.js). The corrected model is sent as ground truth.
 import * as MV from "./model_view.js";
-import * as items from "./items.js";
+import * as pictures from "./item_pictures.js";
 import * as tasks from "./tasks.js";
 import * as summary from "./summary_view.js";
 import { order } from "./channel_order.js";
@@ -17,8 +16,7 @@ export function mount(shell) {
   MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), () => shell.page.get("modelShown"));
   shell.page.watch("modelShown", MV.markingsChanged, { signal: shell.signal });
   shell.signal.addEventListener("abort", () => MV.leave());
-  shell.views.on((v) => { items.visibleNow(v === "items"); if (v === "image") V.redraw(); });
-  items.init(V, () => shell.views.show("image"), shell.views.count);
+  pictures.init(V);
   // the summary and its mask show only while the study does not make ground truth
   summary.init(V, shell, () => (truth() ? null : MV.current()));
   tasks.init(V, shell.tasks, () => { steps(); summary.changed(); }, submit, shell.actions, (map) => shell.viewer.areaMap(map), shell.area);

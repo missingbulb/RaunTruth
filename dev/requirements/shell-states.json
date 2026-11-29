@@ -6,13 +6,11 @@
     "signedIn": [false, true],
     "image": ["none", "local", "preview", "original"],
     "counted": [false, true],
-    "view": ["image", "items"],
     "selected": ["nothing", "folder", "image"],
     "online": [true, false],
     "stack": [false, true],
     "fromComputer": [false, true],
     "hasSteps": [false, true],
-    "itemView": [false, true],
     "notice": [false, true],
     "imageFits": [true, false],
     "imageLarge": [false, true],
@@ -52,8 +50,8 @@
     {"root": "Setup, Annotator", "actions": ["load", "scratch", "count"]},
     {"root": "Analyze, Annotator", "actions": ["load", "scratch", "count"]},
     {"root": "Review, signed out", "actions": ["load", "count"]},
-    {"root": "Review, Annotator", "actions": ["load", "count", "items"]},
-    {"root": "Public, signed in", "actions": ["load", "count", "items"]},
+    {"root": "Review, Annotator", "actions": ["load", "count"]},
+    {"root": "Public, signed in", "actions": ["load", "count"]},
     {"root": "Develop, Annotator", "actions": ["load", "offline", "online"]},
     {"root": "Develop, Study owner", "actions": ["data", "folder", "preview", "original", "offline"]},
     {"root": "Develop, Study owner", "actions": ["data", "folder", "offline", "online"]},
@@ -403,29 +401,14 @@
         {"name": "Left bar gutter", "select": "#gutter-left", "req": "req/shell/left-bar/width"},
         {"name": "Main view", "select": "#view", "req": "req/shell/image/minimap",
           "children": [
-            {"name": "Tasks/Items switch", "select": "#switch", "control": true, "req": "req/shell/views/second",
-              "rule": [
-                {"when": {"itemView": [false]}, "is": "hidden"},
-                {"when": {"makesTruth": [true]}, "is": "hidden"},
-                {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
-                {"when": {"route": ["drive"], "annotating": [false]}, "is": "hidden", "req": "req/shell/annotate/choice"},
-                {"when": {"counted": [false]}, "is": "hidden"}
-              ]
-            },
-            {"name": "Show", "select": "#show", "req": "req/shell/image/toolbar",
-              "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"}
-              ]
-            },
+            {"name": "Show", "select": "#show", "req": "req/shell/image/toolbar"},
             {"name": "Model", "select": "#model", "req": "req/shell/image/toolbar",
               "rule": [
-                {"when": {"declaresModel": [false]}, "is": "hidden"},
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"}
+                {"when": {"declaresModel": [false]}, "is": "hidden"}
               ]
             },
             {"name": "Ruler", "select": "#ruler-btn", "control": true, "req": "req/shell/tools/ruler",
               "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
                 {"when": {"image": ["none"]}, "is": "disabled", "req": "req/shell/image/idle"}
               ]
             },
@@ -445,21 +428,15 @@
             },
             {"name": "Zoom out", "select": "#zoom-out", "control": true, "req": "req/shell/image/minimap",
               "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
                 {"when": {"image": ["none"]}, "is": "disabled"}
               ]
             },
             {"name": "Zoom in", "select": "#zoom-in", "control": true, "req": "req/shell/image/minimap",
               "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
                 {"when": {"image": ["none"]}, "is": "disabled"}
               ]
             },
-            {"name": "Zoom", "select": "#zoom-label", "req": "req/shell/image/minimap",
-              "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"}
-              ]
-            },
+            {"name": "Zoom", "select": "#zoom-label", "req": "req/shell/image/minimap"},
             {"name": "Lasso hint", "select": "#lasso-hint", "req": "req/shell/summary/mask", "steady": "shows only while a mask is being lassoed, which no path does",
               "rule": [
                 {"is": "hidden"}
@@ -480,9 +457,8 @@
                 {"name": "Busy's time", "select": "#busy-time", "req": "req/shell/waiting/visible"}
               ]
             },
-            {"name": "Image view", "select": "#image-view", "req": "req/shell/views/second",
+            {"name": "Image view", "select": "#image-view", "req": "req/shell/image/open",
               "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden"},
                 {"when": {"selected": ["folder"]}, "is": "hidden", "req": "req/shell/data/folder", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"}
               ],
               "children": [

@@ -18,7 +18,7 @@ import { unsavedOver, lastBy } from "./truth_actions.js";
 export const OUTBOX = "nor-gt-outbox";
 
 export function analysisBox(shell) {
-  const { $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+  const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
     writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
@@ -41,11 +41,6 @@ export function analysisBox(shell) {
     return doc;
   }
 
-  function showingTruth(on) {
-    shell.truthShown = on;
-    if (on) views.show("image");
-    views.draw();
-  }
   // Whether the user may read the study's root, as the studies' list last said: the list shows who made each extraction to them, and to
   // someone who is not one only the marked, by algorithm version or by hand (req/shell/extractions/outsiders). Not known counts as not.
   const isMember = () => !!shell.manifest && signIn.signedIn() && !!shell.memberIds?.includes(shell.manifest.id);
@@ -120,7 +115,7 @@ export function analysisBox(shell) {
   function showRead(doc, label, id, from) {
     const counts = shell.study.showTruth ? shell.study.showTruth(withoutHistory(doc)) : "";
     shell.viewing = { label, doc, id, counts, from };
-    showingTruth(true); showBoxes(); drawAnnotate();
+    showBoxes(); drawAnnotate();
     log.add(`Loaded ${label}, read-only`);
   }
   // Open file (req/shell/analysis/from-file): an analysis file from this computer, read-only, refused where it names another image
@@ -169,7 +164,6 @@ export function analysisBox(shell) {
     }
     if (shell.viewing !== v || shell.annotating) return;
     shell.viewing = null; shell.editBase = v.id; shell.route = v.from;
-    shell.truthShown = false;
     log.add(`Entered edit mode on ${v.label}`);
     editing(true); drawAnnotate();
   }

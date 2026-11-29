@@ -51,8 +51,7 @@ Processing, Summary and Ground Truth Tasks boxes, and the toolbar's left with ho
 (`req/shell/image/toolbar`). `web/vascular.js` mounts Processing, the vessel model over or beside the stack
 (`web/model_view.js`, drawing through the 3D viewer's `three`, whose Colour by depth it follows; `req/vascular/model/view`,
 `req/vascular/model/correct`), the Ground Truth Tasks while the study makes ground
-truth (`web/tasks.js`; `req/vascular/truth/tasks`, `req/vascular/truth/order`, `req/vascular/truth/marks`), the item cards outside it (`web/items.js`,
-`req/vascular/model/cards`), Summary's eight numbers over a lassoed mask (`web/summary_view.js`, the numbers `web/summary.js`; `req/vascular/summary/metrics`, `req/vascular/summary/mask`) and Submit Ground Truth (`req/vascular/model/ground-truth`). Every edit is a GT action of the shell's log
+truth (`web/tasks.js`; `req/vascular/truth/tasks`, `req/vascular/truth/order`, `req/vascular/truth/marks`; the pictures on its cards `web/item_pictures.js`), Summary's eight numbers over a lassoed mask (`web/summary_view.js`, the numbers `web/summary.js`; `req/vascular/summary/metrics`, `req/vascular/summary/mask`) and Submit Ground Truth (`req/vascular/model/ground-truth`). Every edit is a GT action of the shell's log
 (`shell.gt`): `web/gt_actions.js` holds the pure functions the shell replays (the items it reads are `web/model_items.js`),
 `web/model_view.js` draws whatever model the shell hands it, and the edits kept before the log under `mv-model:` are
 `web/old_edits.js`, offered once through `shell.gt.legacy`. Tests:

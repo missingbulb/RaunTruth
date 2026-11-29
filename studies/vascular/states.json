@@ -36,11 +36,7 @@
               {"name": "The item's card", "select": "#task-card", "req": "req/vascular/truth/tasks"}
             ]
           },
-          {"name": "The step's button", "select": "#area-ok", "control": true, "req": "req/vascular/truth/tasks",
-            "rule": [
-              {"is": "disabled", "approval": "tentative"}
-            ]
-          },
+          {"name": "The step's button", "select": "#area-ok", "control": true, "req": "req/vascular/truth/tasks"},
           {"name": "Drawing's note", "select": "#draw-note", "req": "req/vascular/model/correct", "steady": "says something only while a vessel is being drawn, which no path does",
             "rule": [
               {"is": "hidden", "approval": "tentative"}
@@ -60,25 +56,6 @@
         "rule": [{"when": {"counted": [false]}, "is": "hidden", "approval": "tentative"}]},
       {"name": "Side by side's key", "select": "#key-side", "made": "by the shell, from the study's actions", "control": true, "req": "req/vascular/model/view",
         "rule": [{"when": {"counted": [false]}, "is": "hidden", "approval": "tentative"}]}
-    ]},
-    {"under": "Main view", "after": "Image view", "tree": [
-      {"name": "Item view", "select": "#items-view", "req": "req/shell/views/second",
-        "rule": [
-          {"when": {"view": ["image"]}, "is": "hidden"}
-        ],
-        "children": [
-          {"name": "Junctions or vessels", "select": "#item-kind", "req": "req/vascular/model/cards"},
-          {"name": "Which items", "select": "#item-filter", "control": true, "req": "req/vascular/model/cards"},
-          {"name": "Order", "select": "#item-sort", "control": true, "req": "req/vascular/model/cards"},
-          {"name": "Items' note", "select": "#items-note", "req": "req/vascular/model/cards"},
-          {"name": "No items yet", "select": "#items-empty", "req": "req/vascular/model/cards", "steady": "shows only before Execute, when the item view cannot be opened",
-            "rule": [
-              {"is": "hidden"}
-            ]
-          },
-          {"name": "Item cards", "select": "#item-list", "req": "req/vascular/model/cards"}
-        ]
-      }
     ]}
   ],
   "samples": "tests/state_samples.py",
@@ -166,32 +143,6 @@
           "about": "over the stack seen from above, the map outlines no part in view"
         }
       ]
-    },
-    "Show": {
-      "rule": [
-        {
-          "when": {
-            "view": [
-              "items"
-            ]
-          },
-          "is": "hidden",
-          "req": "req/shell/views/second"
-        }
-      ]
-    },
-    "Model": {
-      "rule": [
-        {
-          "when": {
-            "view": [
-              "items"
-            ]
-          },
-          "is": "hidden",
-          "req": "req/shell/views/second"
-        }
-      ]
     }
   },
   "roots": {
@@ -199,7 +150,7 @@
     "Develop, Annotator": {"stage": "Develop", "signedIn": true, "maySave": true}
   },
   "paths": [
-    {"root": "Public, signed out", "actions": ["load", "stack", "count", "items", "image"]},
+    {"root": "Public, signed out", "actions": ["load", "stack", "count"]},
     {"root": "Develop, Annotator", "actions": ["stack", "scratch", "count"]}
   ]
 }

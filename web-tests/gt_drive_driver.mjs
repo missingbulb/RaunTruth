@@ -213,7 +213,7 @@ const downloads = [];
 page.on("request", (q) => { const u = new URL(q.url()); if (u.searchParams.get("alt") === "media") downloads.push(decodeURIComponent(u.pathname.split("/").pop())); });
 await openPng(page);
 await page.waitForFunction(() => document.querySelector("#annotate-load")?.checkVisibility());
-const beforeGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden, items: !$("#switch").hidden }));
+const beforeGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden }));
 await check(!beforeGt.processing, "before choosing an annotation, Processing is not shown: only starting from scratch shows it", beforeGt);
 await page.click("#annotate-load");
 await check(downloads.every((d) => d === png.id || d === settings.id), "before a row is chosen, only the image and the root's study file (which holds the study index and the marks) are downloaded: the two listings alone offer it", downloads);
@@ -224,9 +224,9 @@ await page.click("#load-go");
 const summed = await page.textContent("#annotate-say"), shown = await page.textContent("#fx-result");
 await check(/GT/.test(summed) && !/@/.test(summed) && /pixels counted/.test(summed), "its line says it is the GT one, with the study's counts and no name", summed);
 await check(/^Ground truth: \d+ pixels/.test(shown) && await page.evaluate(() => !document.querySelector("#busy") || $("#busy").hidden), "the study shows the final result, with nothing run", shown);
-// ground truth loaded or the algorithm run, never both: Processing is not shown, nor the Items switch
-const afterGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden, items: !$("#switch").hidden, view: $("#view").dataset.view }));
-await check(!afterGt.processing && !afterGt.items && afterGt.view === "image", "with an extraction loaded, Processing and the Items switch are gone, the image in view", afterGt);
+// ground truth loaded or the algorithm run, never both: Processing is not shown
+const afterGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden, image: !$("#image-view").hidden }));
+await check(!afterGt.processing && afterGt.image, "with an extraction loaded, Processing is gone, the image in view", afterGt);
 await page.context().close();
 
 // a study whose folder still has its name of before: Ground Truth says the name it has in the store
