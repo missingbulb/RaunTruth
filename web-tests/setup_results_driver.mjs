@@ -9,7 +9,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
-import { personFile, runFile } from "../web/truth_folders.js";
+import { personFile } from "../web/truth_folders.js";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -20,7 +20,7 @@ const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootD
 const subOf = (name) => w.of(GT.extractions).folder(`${name.replace(/\.[^.]*$/, "")}__${shaOf(name).slice(0, 8)}`, { bySite: true });
 const body = (name, extra, count) => Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", image: { name, sha256: shaOf(name) }, labels: [{ threshold: 100, count }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true, ...extra }));
 // img1's official extraction is a batch run's of the algorithm `above` (it names no tagger and begins with that run); img2's is y's own; img3 has no official mark
-const run1 = subOf("img1.png").holds({ name: runFile("above", "abcdef01"),
+const run1 = subOf("img1.png").holds({ name: "run_above__abcdef01.json",
   bytes: body("img1.png", { history: { format: "rauntruth-gt-history/1", actions: [{ type: "run", algorithm: { key: "above", params: { threshold: 128 } }, version: { site: "1.0", code: "abcdef0123456789" }, output: {} }] } }, 7) }, { bySite: true });
 const own2 = subOf("img2.png").holds({ name: await personFile(Y), bytes: body("img2.png", { tagger: Y }, 5) }, { bySite: true });
 const own3 = subOf("img3.png").holds({ name: await personFile(Y), bytes: body("img3.png", { tagger: Y }, 9) }, { bySite: true });

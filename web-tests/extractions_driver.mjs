@@ -15,7 +15,7 @@ import { until, idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { fromScratch } from "./annotating.mjs";
-import { personFile, MODEL } from "../web/truth_folders.js";
+import { personFile } from "../web/truth_folders.js";
 import * as ta from "../web/truth_actions.js";
 import * as fx from "../studies/fixture/web/gt_actions.js";
 
@@ -82,10 +82,10 @@ await check(await page.evaluate(() => document.documentElement.hasAttribute("dat
 await page.click("#fx-add");
 const w0 = writes.length;
 await check(/^Uploaded/.test(await saved(page)), "Save after Edit this annotation lands");
-const model = () => drive.files.find((f) => f.parent === sub.id && f.name === MODEL);
+const model = () => drive.files.find((f) => f.parent === GT.extractions && f.name === `${subName(image)}.json`);
 await check(!!model() && bodyOf(model()).base === yael.id && bodyOf(model()).tagger === ME && bodyOf(model()).marks.length === 3,
   "the edited one is written as the image's model, recording the other's file as its base", model() && bodyOf(model()));
-await check(Buffer.compare(yael.bytes, yaelBytes) === 0 && JSON.stringify(writes.slice(w0)) === JSON.stringify([["create", MODEL]]) && Buffer.compare(batch.bytes, Buffer.from(doc(null, [[30, 30]]))) === 0
+await check(Buffer.compare(yael.bytes, yaelBytes) === 0 && JSON.stringify(writes.slice(w0)) === JSON.stringify([["create", `${subName(image)}.json`]]) && Buffer.compare(batch.bytes, Buffer.from(doc(null, [[30, 30]]))) === 0
   && bodyOf(mine).marks.length === 1, "the other's file, the user's own of before and the run's are unchanged, and the model alone was written", writes.slice(w0));
 await page.click("#annotate-clear");
 await page.waitForFunction(() => !$("#annotate-load").hidden && !$("#annotate-load").disabled);
@@ -95,7 +95,7 @@ await check(JSON.stringify(await rows(page)) === JSON.stringify(["Model", "Earli
 await page.click("#load-cancel");
 await page.context().close();
 
-// ---- Save twice on an image of no extraction: one file in the image's own subfolder, two revisions
+// ---- Save twice on an image of no extraction: one file in the extractions folder, two revisions (req/shell/extractions/layout)
 page = await open(true, { email: ME });
 await opened(page, second);
 await fromScratch(page, "#run");
@@ -105,12 +105,11 @@ await check(/^Uploaded/.test(await saved(page)), "Save on an image with no extra
 await page.click("#fx-add");
 const marksNow = await page.evaluate(() => window.fixture.model().marks.length);
 await check(/^Uploaded/.test(await saved(page)), "and again");
-const folder = drive.files.find((f) => f.folder && f.name === subName(second) && f.parent === GT.extractions);
-const files = drive.files.filter((f) => f.parent === folder?.id);
-await check(files.length === 1 && files[0].name === MODEL, "one file `model.json` in the image's subfolder `<stem>__<sha8>`", files.map((f) => f.name));
+const files = drive.files.filter((f) => f.parent === GT.extractions && f.name.startsWith(subName(second)));
+await check(files.length === 1 && files[0].name === `${subName(second)}.json` && !files[0].folder, "one file `<stem>__<sha8>.json` in the extractions folder, and no subfolder", files.map((f) => f.name));
 await check(files[0].revisions.length + 1 === 2 && keptForever.includes(files[0].name) && bodyOf(files[0]).marks.length === marksNow,
   "saved twice, it has two revisions, the old one kept, and holds the later", { revisions: files[0].revisions.length + 1 });
-await check(JSON.stringify(writes.slice(before).map(([w]) => w)) === JSON.stringify(["folder", "create", "replace"]), "and Save wrote the subfolder, the file and its replacement, nothing else", writes.slice(before));
+await check(JSON.stringify(writes.slice(before).map(([w]) => w)) === JSON.stringify(["create", "replace"]), "and Save wrote the file and its replacement, nothing else", writes.slice(before));
 await page.context().close();
 
 // ---- the model moves ahead after it is loaded: the save writes nothing, replays this session's edits on the newer model, and

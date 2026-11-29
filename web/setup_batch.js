@@ -1,6 +1,6 @@
 // The images selected and what is done to them together (req/setup/batch): on Study Setup's Images, each image of the folder on show
-// has a checkbox, and a selection shows a bar of actions. Run analysis gives each selected image an Analysis File in the study's
-// Analysis folder, made by the study's default algorithm and named for it and the study's code version (truth_folders.js runFile),
+// has a checkbox, and a selection shows a bar of actions. Run analysis gives each selected image a run record in the Runs folder of
+// the study's Analysis folder, made by the study's default algorithm and named for it and the study's code version (truth_folders.js runFile),
 // and the image's model where it has none, leaving one there alone unless Replace models is ticked; an image that already has the
 // run's file is not run again, so a run stopped for any reason goes on from where it was. The run itself is the shell's
 // (shell.js batchRunner): the study's first step, pressed as the main app's user presses it. Hide and Request GT are Data
@@ -97,10 +97,11 @@ export function setupBatch({ $, runner, remote, account, reader, writer, place, 
         if (stop.signal.aborted) break;
         if (!im.sha) throw new Error(`The store does not say ${im.name}'s SHA-256, which its Analysis File is kept under.`);
         const image = { name: im.name, sha256: im.sha };
-        const listed = await tf.files(reader, extractions, image), had = listed.find((f) => f.name === tf.runFile(algorithm, version));
+        const listed = await tf.files(reader, extractions, image), had = listed.find((f) => f.run?.algorithm === algorithm && f.run?.version === version);
         const replace = over.checked, model = listed.some((f) => f.model);
         if (had) {
-          // the run's own file is the record of it: the image's model is written from it where it has none, or the owner replaces it
+          // the run's own record, or its file of before in the image's subfolder: the image's model is written from it where it has
+          // none, or the owner replaces it
           const wrote = (!model || replace) && !(await tf.putModel({ reader, writer, folder: extractions, image, doc: JSON.parse(await reader.text(had.id)), over: replace })).kept;
           reached.push({ sha: im.sha, name: im.name, file: had.id }); found.push({ name: im.name, text: wrote ? "already had one · its model written from it" : "already had one" }); skipped++; draw(); continue;
         }

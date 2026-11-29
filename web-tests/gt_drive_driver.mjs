@@ -1,8 +1,8 @@
 // Drives the fixture study's extractions in headless Chromium, against the stand-in Google of stand_in_drive.mjs
 // serving ROOT, the study's root, set up from Data Management. Checks req/shell/ground-truth/setup (Set up makes the
 // Extractions folder, shares it by link and writes the study file), req/shell/data/roles (who may save: where the store lets
-// the user write the extractions folder), req/shell/annotate/no-save, req/shell/extractions/save (Save writes the person's file into
-// the image's subfolder, and saving again replaces it keeping the old version), req/shell/ground-truth/clear (the Edit History
+// the user write the extractions folder), req/shell/annotate/no-save, req/shell/extractions/save (Save writes the image's model into
+// the extractions folder, and saving again replaces it keeping the old version), req/shell/ground-truth/clear (the Edit History
 // window's), req/shell/extractions/marks-shown, req/shell/extractions/list and req/shell/data/folder's Needs GT (a marker in the
 // extractions folder, shown GT wanted in the Drive dialog). Exits 1 on a failed check, 2 when it cannot run.
 import { createHash } from "node:crypto";
@@ -10,7 +10,6 @@ import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
 import { orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
-import { MODEL } from "../web/truth_folders.js";
 import { readHistory } from "../web/truth_actions.js";
 import { aspect } from "./setup_page.mjs";
 
@@ -134,10 +133,9 @@ await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
 await check(msg.before.includes(png.name) && /Analysis Files/.test(msg.before) && !/adding to/.test(msg.before),
   "before the first upload the dialog says where the analysis goes and of which image, and names nothing it replaces", msg.before);
 await check(/^Uploaded/.test(msg.status) && msg.status.includes(png.name), "once the dialog is closed the status line still says it was uploaded", msg.status);
-const folder = FILES.find((f) => f.folder && f.name === sub);
-await check(!!folder && folder.parent === EXT, "Save makes the image's subfolder in the extractions folder", sub);
-const file = FILES.find((f) => f.parent === folder.id);
-await check(file?.name === MODEL, "the file is the image's model, named the same whoever saves it", file?.name);
+await check(!FILES.some((f) => f.folder && f.name === sub), "Save makes no subfolder of the image's", sub);
+const file = FILES.find((f) => f.parent === EXT && f.name === `${sub}.json`);
+await check(!!file, "the file is the image's model in the extractions folder, `<stem>__<sha8>.json`, named the same whoever saves it", FILES.filter((f) => f.parent === EXT).map((f) => f.name));
 const gtDoc = JSON.parse(file.bytes.toString());
 await check(gtDoc.tagger === "tester@example.com" && !Number.isNaN(Date.parse(gtDoc.created)) && gtDoc.image.sha256 === createHash("sha256").update(png.bytes).digest("hex") && gtDoc.labels.length === 1,
   "the file names who made it, when it was made and the image's SHA-256, and holds the study's marks", gtDoc);
@@ -145,7 +143,7 @@ const run = (await readHistory(gtDoc.history)).find((a) => a.type === "run");
 await check(run?.version?.site === (await page.evaluate(() => $("#site-version").title.replace(/^version /, ""))) && run.version.code === "standin0",
   "its run records the site's version and the code version the worker reported", run?.version);
 msg = await submit();
-await check(/^Uploaded/.test(msg) && writes.filter(([w, n]) => w === "folder" && n === sub).length === 1 && JSON.stringify(writes.slice(-1)) === JSON.stringify([["replace", file.name]]) && keptForever.includes(file.name),
+await check(/^Uploaded/.test(msg) && !writes.some(([w, n]) => w === "folder" && n === sub) && JSON.stringify(writes.slice(-1)) === JSON.stringify([["replace", file.name]]) && keptForever.includes(file.name),
   "saving again replaces the model, keeping the old version, and writes nothing else", writes);
 await check(/adding to the one there/.test(msg.before), "before uploading again the dialog says it adds to the model there", msg.before);
 

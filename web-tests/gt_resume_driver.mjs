@@ -8,7 +8,6 @@ import { standIn } from "./stand_in_drive.mjs";
 import { until } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { fromScratch } from "./annotating.mjs";
-import { MODEL } from "../web/truth_folders.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
@@ -59,7 +58,7 @@ const submit = async (page) => {
 };
 const offer = (page) => page.evaluate(() => ({ shown: !$("#gt-load-submission").hidden && !$("#gt-offers").hidden, text: $("#gt-load-submission").textContent.trim(), draft: !$("#gt-load-draft").hidden,
   above: $("#gt-offers").nextElementSibling?.id }));
-const submitted = () => FILES.find((f) => f.parent === FILES.find((g) => g.folder && g.name === sub && g.parent === GT.extractions)?.id);
+const submitted = () => FILES.find((f) => f.parent === GT.extractions && f.name === `${sub}.json`);
 const rows = (page) => page.evaluate(() => [...document.querySelectorAll("#eh-list li")].map((li) => ({ text: li.textContent.trim(), cls: li.className })));
 const undoAll = async (page) => { while (!(await page.isDisabled("#gt-undo"))) await page.click("#gt-undo"); };
 
@@ -73,20 +72,19 @@ await moved(page, "m1", 20, 14); await moved(page, "m2", -16, 10);
 const edited = await marks(page);
 await submit(page);
 const file = submitted();
-await check(!!file && file.name === MODEL, "the image's model is in the image's subfolder of the extractions folder", file?.name);
+await check(!!file && !FILES.some((f) => f.folder && f.name === sub), "the image's model is `<stem>__<sha8>.json` in the extractions folder, with no subfolder", file?.name);
 await check(!(await offer(page)).shown, "a submission made in this visit withdraws its offer");
 await page.context().close();
 const original = JSON.parse(file.bytes.toString());
 
-// device B: another browser holds no draft of the image, but the submission is offered, from two listings
+// device B: another browser holds no draft of the image, but the submission is offered, from the one request
 page = await open(true);
 seen = await tagger(page);
-const subFolder = FILES.find((f) => f.folder && f.name === sub && f.parent === GT.extractions);
 let o = await offer(page);
 await check(o.shown && !o.draft && o.above === "gt-list" && /^Load the model · saved \d{1,2} [A-Z][a-z]{2}, \d\d:\d\d$/.test(o.text),
   "another device is offered the image's model above Start GT tagging, with when it was submitted, and no draft of its own", o);
-await check(JSON.stringify(seen.lists) === JSON.stringify([GT.extractions, subFolder.id]) && seen.reads.length === 0,
-  "the image's opening made two listings, the extractions folder then the image's subfolder, each once, and downloaded no file", seen);
+await check(JSON.stringify(seen.lists) === JSON.stringify([GT.extractions]) && seen.reads.length === 0,
+  "the image's opening asked the extractions folder once, which found the model, listed nothing more and downloaded no file", seen);
 await check((await marks(page)) !== edited && !(await page.evaluate(() => $("#analysis-box").classList.contains("folded"))), "nothing of it is loaded unasked, and the box is open with the image");
 seen.lists.length = 0; seen.reads.length = 0;
 await page.click("#gt-load-submission");
@@ -99,14 +97,14 @@ await page.click("#gt-undo"); await page.click("#gt-undo");
 await check(await page.isDisabled("#gt-undo") && (await marks(page)) !== edited, "Undo works down to the algorithm's run");
 await page.click("#gt-redo"); await page.click("#gt-redo");
 await check((await marks(page)) === edited, "and Redo brings it back");
-// nothing is kept between openings: the same image again is two listings again
+// nothing is kept between openings: the same image again is asked for again
 await page.evaluate(() => $("#unload").click());
 await page.waitForFunction(() => !st.img);
 seen.lists.length = 0; seen.reads.length = 0;
 await openImage(page, seen);
 await fromScratch(page, "#run");
 await until(page, () => document.documentElement.dataset.gtLookup === "done");
-await check(JSON.stringify(seen.lists) === JSON.stringify([GT.extractions, subFolder.id]) && seen.reads.length === 0 && (await offer(page)).shown, "opened again, the image is listed again, each folder once: nothing is cached", seen);
+await check(JSON.stringify(seen.lists) === JSON.stringify([GT.extractions]) && seen.reads.length === 0 && (await offer(page)).shown, "opened again, the image is asked for again, once: nothing is cached", seen);
 // loading over actions not yet made saved asks first
 await counted(page);
 await moved(page, "m1", 12, 12);
@@ -155,13 +153,15 @@ await check(await page.evaluate(() => $("#gt-load-submission").hidden) && JSON.s
 await check(list.some((r) => /Earlier history, not replayable/.test(r.text)), "its earlier history is set aside in the window", list);
 await page.context().close();
 
-// another tagger's file is not offered, and nobody but one annotating is looked up for
-file.name = "gt_someone@else.org.json"; file.bytes = Buffer.from(JSON.stringify(original));
+// an image not migrated yet: another tagger's file of before, in the image's subfolder, is not offered, and nobody but one
+// annotating is looked up for
+const subFolder = drive.w.of(GT.extractions).folder(sub, { bySite: true });
+file.name = "gt_someone@else.org.json"; file.parent = subFolder.id; file.bytes = Buffer.from(JSON.stringify(original));
 page = await open(true);
 seen = await tagger(page);
 await check(!(await offer(page)).shown && JSON.stringify(listed(seen)) === JSON.stringify([GT.extractions, subFolder.id]) && seen.reads.length === 0, "another tagger's file is not the tagger's: no offer, and still no file read", { lists: seen.lists, reads: seen.reads });
 await page.context().close();
-file.name = MODEL;
+file.name = "model.json";
 page = await open(true);
 seen = watch(page);
 await page.click("#load-remote");

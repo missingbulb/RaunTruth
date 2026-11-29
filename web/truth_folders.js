@@ -28,9 +28,11 @@ export async function personKey(email) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email.toLowerCase()));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
 }
-// a person's file in the image's subfolder of before, and a batch run's there: the algorithm's key and the version that ran it
+// a person's file in the image's subfolder of before
 export const personFile = async (email) => `x_${await personKey(email)}.json`;
-export const runFile = (algorithm, version) => `run_${algorithm}__${version}.json`;
+// a batch run's record of the image in the Runs folder: the algorithm's key and the version that ran it
+export const runFile = (image, algorithm, version) => `${analysisName(image.name, image.sha256)}.${algorithm}__${version}.json`;
+// a person's file of before, a batch run's there and an older person's; a run record's name after the image's
 const PERSON = /^x_([0-9a-f]{16})\.json$/, RUN = /^run_(.+?)__(.+)\.json$/, OLDER = /^gt_(.+@.+)\.json$/, RECORD = /^(.+?)__(.+)\.json$/;
 
 // the folder the study's extractions are in, from its root's study file (study_root.js read), null while it has none
@@ -130,13 +132,10 @@ export function markNeeded({ writer, folder, image }) {
   return writer.create(folder, neededName(image.name, image.sha256), new Blob([], { type: "text/plain" }));
 }
 
-// the subfolder for the image in folder, made when it has none: its id
-async function ensure(reader, writer, folder, image) {
-  return (await lookup(reader, folder, image)).sub ?? (await writer.folder(folder, analysisName(image.name, image.sha256)));
-}
-
 const json = (doc) => new Blob([JSON.stringify(doc, null, 1)], { type: "application/json" });
-const modelIn = async (reader, sub) => (await reader.all(sub)).find((f) => !f.folder && f.name === MODEL) || null;
+// the entry of that name in folder, or null: one request
+const one = async (reader, folder, name, isFolder = false) => (await reader.named(folder, [name])).find((f) => f.name === name && !!f.folder === isFolder) || null;
+const modelIn = (reader, folder, image) => one(reader, folder, modelFile(image));
 // what a document's history is, to tell whether the model on the store is still the one a page last loaded or saved
 export const historyKey = (doc) => canonical(doc?.history ?? null);
 // how many times the model's listing may move between the read and the write before the save gives way to it
@@ -144,40 +143,40 @@ const TRIES = 3;
 
 // The document written as the image's model in folder (req/shell/extractions/save-safe), never over newer work: the model there
 // is read first, and written over only where it is the one this page last loaded or saved (known, its historyKey, or null)
-// or where doc's history holds every session of its; its listing is read again just before the write, and a model that moved
+// or where doc's history holds every session of its; it is asked for again just before the write, and a model that moved
 // meanwhile is judged again. The store offers no write conditional on a file's content, so this narrows the race and does not
 // close it. {id, key} once written, key the historyKey of doc; {moved: {doc, id, modified}}, the model there, where it is not.
 export async function saveModel({ reader, writer, folder, image, doc, known = null }) {
-  const sub = await ensure(reader, writer, folder, image);
-  let there = await modelIn(reader, sub);
+  let there = await modelIn(reader, folder, image);
   for (let k = 0; ; k++) {
     if (there) {
       const theirs = JSON.parse(await reader.text(there.id));
       if (historyKey(theirs) !== known && !(await extendsHistory(theirs?.history, doc.history))) return { moved: { doc: theirs, id: there.id, modified: there.modified } };
     }
-    const now = await modelIn(reader, sub);
+    const now = await modelIn(reader, folder, image);
     if (now?.id === there?.id && now?.modified === there?.modified) break;
     if (k + 1 >= TRIES) return { moved: { doc: now ? JSON.parse(await reader.text(now.id)) : null, id: now?.id ?? null, modified: now?.modified ?? null } };
     there = now;
   }
-  const r = there ? await writer.replace(there.id, json(doc), { keepForever: true }) : await writer.create(sub, MODEL, json(doc));
+  const r = there ? await writer.replace(there.id, json(doc), { keepForever: true }) : await writer.create(folder, modelFile(image), json(doc));
   return { id: r?.id ?? r, key: historyKey(doc) };
 }
 
 // A batch run's document written as the image's model in folder where it has none, or over the one there where over is set
-// (req/setup/batch), keeping the store's old revision: {id, kept}, kept true where a model was there and left alone
+// (req/setup/batch), keeping the store's old revision: {id, kept}, kept true where a model was there and left alone. An image
+// not migrated yet has its subfolder's model.json as its model; overriding it writes the model in folder, which then wins.
 export async function putModel({ reader, writer, folder, image, doc, over = false }) {
-  const sub = await ensure(reader, writer, folder, image), there = await modelIn(reader, sub);
-  if (there && !over) return { id: there.id, kept: true };
-  const r = there ? await writer.replace(there.id, json(doc), { keepForever: true }) : await writer.create(sub, MODEL, json(doc));
+  const at = await lookup(reader, folder, image), there = at.model?.id ?? null;
+  const had = there ?? (at.sub ? (await one(reader, at.sub, MODEL))?.id ?? null : null);
+  if (had && !over) return { id: had, kept: true };
+  const r = there ? await writer.replace(there, json(doc), { keepForever: true }) : await writer.create(folder, modelFile(image), json(doc));
   return { id: r?.id ?? r, kept: false };
 }
 
-// the batch run's document written as its extraction of the image in folder, the file runFile(algorithm, version) names, replacing
-// a file of that name; the file's id
+// the batch run's document written as its record of the image in folder's Runs folder, made the first time, the file
+// runFile(image, algorithm, version) names, replacing a file of that name; the file's id
 export async function saveRun({ reader, writer, folder, image, algorithm, version, doc }) {
-  const sub = await ensure(reader, writer, folder, image), name = runFile(algorithm, version);
-  const blob = new Blob([JSON.stringify(doc, null, 1)], { type: "application/json" });
-  const there = (await reader.all(sub)).find((f) => !f.folder && f.name === name);
-  return there ? writer.replace(there.id, blob) : writer.create(sub, name, blob);
+  const runs = (await one(reader, folder, RUNS, true))?.id ?? (await writer.folder(folder, RUNS)), name = runFile(image, algorithm, version);
+  const there = await one(reader, runs, name);
+  return there ? writer.replace(there.id, json(doc)) : writer.create(runs, name, json(doc));
 }

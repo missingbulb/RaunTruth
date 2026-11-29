@@ -853,6 +853,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `Earlier/` is where the owner moves the files of before by hand as they migrate (`req/shell/extractions/migration`),
   which the page never moves, writes or reads.
 
+  Upload writes the image's model there (`req/shell/extractions/model`), by the safe save as before
+  (`req/shell/extractions/save-safe`), and makes no subfolder. A batch run writes its record in `Runs`, which the first
+  record written makes, with the folder-making call Set up already uses, and writes the image's model where it has none
+  (`req/setup/batch`). An image not migrated yet whose subfolder holds a `model.json` has a model: a batch run leaves it
+  alone unless Replace models is ticked, which writes the model in the extractions folder, the subfolder's left as it
+  is; and the next Upload writes the model in the extractions folder, which then wins. The Needs GT marker,
+  `<stem>__<sha8>.needs_gt`, stays in the extractions folder, which Data Management and the image's tags read
+  (`req/shell/data/folder`).
+
   As an image opens, the one request asking the store whether it has Analysis Files (`req/shell/extractions/list`) asks
   the extractions folder for three names at once: the image's model, its subfolder of before and `Runs`. Load is on where
   the image has a model or a subfolder. Load's press lists the subfolder, where there is one, and the Runs folder, where
@@ -865,8 +874,9 @@ nobody has decided: what the page does there is not a requirement yet.
   `Runs` as an image (`req/shell/extractions/marks-shown`, `req/shell/data/folder`). Tentative: an image whose only file
   is a record in `Runs` has Load off, as a batch run writes the model beside its record; and a file moved to `Earlier/` is
   listed nowhere, so a GT or official mark naming one shows in no row of Load's dialog, though the lab still reads it by its
-  id (`lab/fetch.py`). Tests:
-  `web-tests/test_truth_folders.py`, `web-tests/test_annotate_mode_page.py`.
+  id (`lab/fetch.py`). Tests: `web-tests/test_truth_folders.py`, `web-tests/test_annotate_mode_page.py`,
+  `web-tests/test_extractions_page.py`, `web-tests/test_gt_drive_page.py`, `web-tests/test_gt_resume_page.py`,
+  `web-tests/test_setup_page.py`.
   </details>
 
 - `req/shell/extractions/list` An image opening asks the store once whether it has Analysis Files, so Load is on only where it has; Load's press lists them; its dialog labels each: mine, then marked (GT, official), then others folded; one loaded opens read-only with Edit this analysis.
@@ -931,8 +941,12 @@ nobody has decided: what the page does there is not a requirement yet.
   its files as before (`req/shell/extractions/model`). Test: `web-tests/test_model_migration.py`.
   </details>
 
-- `req/shell/extractions/model` Each image's subfolder holds one model, `model.json`, the same file for everyone, which every Upload adds to; the files of before it stay readable as earlier files.
+- `req/shell/extractions/model` Each image has one model, `<stem>__<sha8>.json` in the extractions folder, the same file for everyone, which every Upload adds to; the files of before it stay readable as earlier files.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/extractions/layout`): the model is `<stem>__<sha8>.json` in the
+  extractions folder itself, not `model.json` in the image's subfolder; a subfolder's `model.json` is the image's model
+  only until it has one in the extractions folder, then an earlier file. What follows is the requirement before it.
 
   Set by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`). Upload writes the image's
   model, `model.json`, in its subfolder `<stem>__<sha8>` of the extractions folder, whoever uploads it: it creates the file the
@@ -1007,11 +1021,11 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`, and the owner's call of
-  that day on a save that finds Drive moved ahead). Before it writes, Upload lists the image's subfolder and reads the model
-  there, if any, with the time Drive last changed it (`modifiedTime`, which the listing already asks for). It writes only
+  that day on a save that finds Drive moved ahead). Before it writes, Upload asks the extractions folder for the image's
+  model by its name (`req/shell/extractions/layout`) and reads it, if any, with the time Drive last changed it (`modifiedTime`, which the listing already asks for). It writes only
   where that model's history is the one this page last loaded or saved for the image, or where the history being saved holds
   every session of it: its last session has the same parent hash, author and start, and its actions begin ours (by the
-  session hashes of `req/shell/ground-truth/history-file`). It then lists the subfolder again just before the write: a
+  session hashes of `req/shell/ground-truth/history-file`). It then asks for the model again just before the write: a
   model that changed meanwhile is read and judged again. Drive offers no write conditional on a file's content, so this
   narrows the race and does not close it. Where Drive moved ahead, nothing is written: the newer model is taken as the
   image's, the edits of this session that it lacks replayed on top of it in order (the image's opening and any base set
@@ -1240,8 +1254,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_truth_actions.py`.
   </details>
 
-- `req/shell/ground-truth/layout` The folder holds one subfolder per image, and in it the image's model beside the files of before it.
+- `req/shell/ground-truth/layout` The folder holds each image's model and, in `Runs`, its batch runs' records; the subfolder per image of before is still read.
   <details>
+
+  Changed by the owner on 2026-11-29: the layout is `req/shell/extractions/layout`'s, with no subfolder per image; what
+  follows is the layout of before, still read until the owner has migrated it.
 
   Changed by the owner on 2026-11-29: the subfolder holds the image's one model, `model.json`, which every save writes
   (`req/shell/extractions/model`); the per-person and batch-run files below are what it held before, still read.
@@ -2824,6 +2841,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/batch` On Study Setup the owner selects images of a folder and acts on the selection: runs the study's analysis on them, hides them, or requests their ground truth.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/extractions/layout`): the run's record is
+  `Runs/<stem>__<sha8>.<algorithm>__<code version>.json` in the Analysis folder, the Runs folder made by the first one
+  written, and the model it writes where the image has none is `<stem>__<sha8>.json` beside `Runs`. An image whose
+  subfolder of before holds `model.json`, or a `run_<algorithm>__<code version>.json` of the same run, counts as having
+  its model, or that run, as it did. Mark official marks the record's id, as before.
 
   Changed by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`, and the owner's call of
   that day on batch runs): Run analysis also writes the run's document as the image's model (`req/shell/extractions/model`)

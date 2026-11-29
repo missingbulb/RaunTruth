@@ -141,8 +141,7 @@ const draftBefore = recs[0].saved;
 await check((await label(page)).text === "· 1 unsaved", "one action is unsaved before Save", await label(page));
 const msg = await submit(page);
 await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
-const subFolder = FILES.find((f) => f.folder && f.name === sub && f.parent === GT.extractions);
-const file = FILES.filter((f) => f.parent === subFolder?.id).at(-1);
+const file = FILES.find((f) => f.parent === GT.extractions && f.name === `${sub}.json`);
 const doc = JSON.parse(file.bytes.toString());
 await check(Array.isArray(doc.labels) && doc.history?.format === "rauntruth-gt-history/2" && doc.history.replay === "verified" && typeof doc.history.deflate === "string" && !("actions" in doc.history),
   "the file is the study's document with a history of version 2, deflated whole, its replay verified", { keys: Object.keys(doc), history: doc.history && { format: doc.history.format, replay: doc.history.replay } });

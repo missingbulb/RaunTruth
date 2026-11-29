@@ -37,14 +37,14 @@ const doc = (who, created, n = 1) => ({ format: "norfinder-ground-truth/2", crea
   image: { name: "slide3_s2.tif", sha256: "a1b2c3d4" + "0".repeat(56) }, labels: Array(n).fill({ label: 1 }) });
 const IMG = { name: "slide3_s2.tif", sha256: "a1b2c3d4" + "0".repeat(56) };
 
-out.names = { sub: tf.analysisName(IMG.name, IMG.sha256), model: tf.modelFile(IMG), file: await tf.personFile("Jane@Lab.org"), run: tf.runFile("count", "1.2.3") };
+out.names = { sub: tf.analysisName(IMG.name, IMG.sha256), model: tf.modelFile(IMG), file: await tf.personFile("Jane@Lab.org"), run: tf.runFile(IMG, "count", "1.2.3") };
 out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD" }), none: tf.folderOf(null), unset: tf.folderOf({ data: "D" }) };
 
 // a listing passes over what is no extraction, and reads a batch run's name as its algorithm and version
 {
   const d = memoryDrive(), sub = d.add({ parent: "EXT", name: tf.analysisName(IMG.name, IMG.sha256), folder: true });
   d.add({ parent: sub.id, name: await tf.personFile("new@x.org"), body: "{}" });
-  d.add({ parent: sub.id, name: tf.runFile("find_nodes", "0.11121.154+ab12"), body: "{}" });
+  d.add({ parent: sub.id, name: "run_find_nodes__0.11121.154+ab12.json", body: "{}" });
   d.add({ parent: sub.id, name: "notes.txt", body: "not an extraction" });
   d.add({ parent: sub.id, name: "x_nested.json", folder: true });
   const listed = await tf.files(d.reader, "EXT", IMG);
@@ -81,7 +81,7 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
 
 // the list: mine, then marked, then the others, each labelled; a member sees who made each, an outsider only the marked
 {
-  const f = (id, by, run) => ({ id, name: by ? "x_" + by + ".json" : tf.runFile(run[0], run[1]), modified: `2026-11-05T10:0${id.length}:00Z`, by, run: run ? { algorithm: run[0], version: run[1] } : null });
+  const f = (id, by, run) => ({ id, name: by ? "x_" + by + ".json" : tf.runFile(IMG, run[0], run[1]), modified: `2026-11-05T10:0${id.length}:00Z`, by, run: run ? { algorithm: run[0], version: run[1] } : null });
   const files = [f("A", await key("jane@lab.org")), f("B", await key("yael@lab.org")), f("C", null, ["count", "1.2"]), f("D", await key("dan@lab.org")), f("E", null, ["count", "1.3"])];
   const marks = { gt: { file: "B" }, official: { file: "C" } };
   const view = (r) => r.map((x) => [x.label, x.group, x.marks]);
@@ -124,7 +124,7 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
   d.reader.text = async (id) => (reads.push(id), text(id));
   const put = (doc, known) => tf.saveModel({ reader: d.reader, writer: d.writer, folder: "EXT", image: IMG, doc, known });
   const first = await put(await docOf(), null);
-  const model = () => d.files.find((f) => f.name === tf.MODEL);
+  const model = () => d.files.find((f) => f.name === tf.modelFile(IMG));
   // the same session goes on, and is saved again over what it saved
   log.act({ type: "check", on: true });
   const second = await put(await docOf(), first.key);
@@ -138,30 +138,43 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
   who = "jane@lab.org"; log.act({ type: "check", on: false });
   const w2 = d.writes.length, moved = await put(await docOf(), second.key);
   // a write landing between the read and the write is seen by the second read
-  const raced = memoryDrive(); let listed = 0;
-  const all = raced.reader.all;
-  raced.reader.all = async (p) => {
-    if (p !== "EXT" && ++listed === 2) await raced.writer.create(p, tf.MODEL, new Blob([JSON.stringify({ history: await ta.writeHistory(theirs.actions) })]));
-    return all(p);
+  const raced = memoryDrive(); let asked = 0;
+  const named = raced.reader.named;
+  raced.reader.named = async (p, names) => {
+    if (++asked === 2) await raced.writer.create(p, tf.modelFile(IMG), new Blob([JSON.stringify({ history: await ta.writeHistory(theirs.actions) })]));
+    return named(p, names);
   };
   const race = await tf.saveModel({ reader: raced.reader, writer: raced.writer, folder: "EXT", image: IMG, doc: await docOf(), known: null });
   // a batch run's model: written where there is none, left alone where there is one, unless the owner overrides it
   const b = memoryDrive(), runDoc = (n) => ({ count: n, history: { format: ta.HISTORY_FORMAT, deflate: "" } });
   const putRun = (n, over) => tf.putModel({ reader: b.reader, writer: b.writer, folder: "EXT", image: IMG, doc: runDoc(n), over });
   const made = await putRun(1, false), kept = await putRun(2, false), over = await putRun(3, true);
+  // an image not migrated yet: the model.json of its subfolder of before is its model, left alone unless the owner overrides it
+  const o = memoryDrive(), oldSub = o.add({ parent: "EXT", name: tf.analysisName(IMG.name, IMG.sha256), folder: true });
+  const oldModel = o.add({ parent: oldSub.id, name: tf.MODEL, body: "{}" });
+  const putOld = (n, over) => tf.putModel({ reader: o.reader, writer: o.writer, folder: "EXT", image: IMG, doc: runDoc(n), over });
+  const oldKept = await putOld(1, false), oldOver = await putOld(2, true);
+  // a batch run's record: in the Runs folder, made the first time a run is written, named for the image, the algorithm and the version
+  const r = memoryDrive(), putRec = (n, version) => tf.saveRun({ reader: r.reader, writer: r.writer, folder: "EXT", image: IMG, algorithm: "count", version, doc: runDoc(n) });
+  const rec1 = await putRec(1, "1.2"), rec2 = await putRec(2, "1.2"), rec3 = await putRec(3, "1.3");
+  const runsFolder = r.files.find((f) => f.folder && f.name === tf.RUNS);
   // the list: the model first, then the older files as earlier ones; the person's own is the model where there is one
-  const sub = d.files.find((f) => f.folder && f.name === tf.analysisName(IMG.name, IMG.sha256));
+  const sub = d.add({ parent: "EXT", name: tf.analysisName(IMG.name, IMG.sha256), folder: true });
   d.add({ parent: sub.id, name: JANE, body: "{}" });
-  d.add({ parent: sub.id, name: tf.runFile("count", "1.2"), body: "{}" });
+  d.add({ parent: sub.id, name: "run_count__1.2.json", body: "{}" });
   const files = await tf.files(d.reader, "EXT", IMG), key = await tf.personKey("jane@lab.org");
   const view = (r) => r.map((x) => [x.label, x.group, x.marks]);
   out.model = {
-    name: tf.MODEL, firstWrites: d.writes.slice(0, 2), secondWrite: d.writes[2], written: [first.id === model().id, second.id === model().id],
+    name: tf.modelFile(IMG), parent: model().parent, firstWrites: d.writes.slice(0, 1), secondWrite: d.writes[1], written: [first.id === model().id, second.id === model().id],
     bob: { wrote: d.writes.slice(w1), id: bobs.id === model().id },
     moved: { wrote: d.writes.slice(w2), by: moved.moved && (await ta.lastBy(moved.moved.doc.history)).by, id: moved.moved?.id === model().id, modified: moved.moved?.modified === model().modified },
     race: { moved: !!race.moved, writes: raced.writes.map(([w, n]) => [w, n]) },
-    batch: { made: made.kept, kept: kept.kept, over: over.kept, body: JSON.parse(b.files.find((f) => f.name === tf.MODEL).body).count, writes: b.writes },
-    entry: files.find((f) => f.name === tf.MODEL)?.model ?? null,
+    batch: { made: made.kept, kept: kept.kept, over: over.kept, body: JSON.parse(b.files.find((f) => f.name === tf.modelFile(IMG)).body).count, writes: b.writes,
+      old: { kept: [oldKept.kept, oldKept.id === oldModel.id], over: oldOver.kept, writes: o.writes, untouched: oldModel.body === "{}",
+        flat: JSON.parse(o.files.find((f) => f.name === tf.modelFile(IMG) && f.parent === "EXT")?.body ?? "null")?.count ?? null } },
+    run: { writes: r.writes, ids: [rec1.id === rec2.id, rec1.id !== rec3.id], parents: [...new Set(r.files.filter((f) => !f.folder).map((f) => f.parent))], runs: runsFolder?.id,
+      runsIn: runsFolder?.parent, body: JSON.parse(r.files.find((f) => f.id === rec1.id).body).count },
+    entry: files.find((f) => f.name === tf.modelFile(IMG))?.model ?? null,
     rows: view(tf.rows({ files, marks: { gt: { file: files.find((f) => f.name === JANE).id } }, key, member: true })),
     outsider: view(tf.rows({ files, marks: {}, key: null, member: false })),
     own: (await tf.own(d.reader, "EXT", IMG, "jane@lab.org"))?.name ?? null,

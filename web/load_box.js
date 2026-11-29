@@ -122,7 +122,7 @@ export function loadBox(shell) {
     writeJSON(RECENT, [...mine, ...rest.filter((r) => r.study !== study)]);
     showRecent();
   }
-  // the SHA-256 of an image the recents list, which names its ground truth's subfolder
+  // the SHA-256 of an image the recents list, which names its Analysis Files
   function noteSha(id, sha) {
     const all = readJSON(RECENT, []), r = all.find((x) => x.id === id && x.study === shell.manifest.id);
     if (r && r.sha !== sha) { r.sha = sha; writeJSON(RECENT, all); }

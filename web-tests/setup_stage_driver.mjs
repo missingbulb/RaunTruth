@@ -157,5 +157,5 @@ await page.click("#gt-send");
 await page.waitForFunction(() => /^Uploaded/.test($("#gt-msg").textContent));
 const said = await text(page, "#gt-msg");
 await check(/after the freeze, not counted/.test(said), "the main app's Save still works after the freeze and says it is after the freeze, not counted", said);
-await check(drive.writes.slice(before).some((w) => w[0] === "create" && w[1] === "model.json"), "and the extraction is written", drive.writes.slice(before));
+await check(drive.writes.slice(before).some((w) => w[0] === "create" && /__[0-9a-f]{8}\.json$/.test(w[1])), "and the extraction is written", drive.writes.slice(before));
 await done(0);
