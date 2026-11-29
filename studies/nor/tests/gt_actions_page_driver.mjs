@@ -353,7 +353,7 @@ try {
   await dev3.close();
 
   // req/nor/truth/menu: in edit mode a candidate's verdicts and its area's check from the right-click menu, each the GT
-  // action its card or #area-ok makes, one row of Edit History; in view mode none of them
+  // action its card or #area-ok makes, one row of Edit History; in view mode none of them, and no edit at all
   const dev4 = newDevice();
   page = await open(dev4, false);
   await fromScratch(page, "#run", { edit: false });
@@ -370,7 +370,8 @@ try {
   let c = await spot();
   mustHold(!!c, "a finalist to right-click on the image");
   const viewItems = await menuAt(c.at);
-  mustHold(!viewItems.some((x) => /^(Approve|Reject|Undecide) #|No missed NoRs here/.test(x)), "in view mode a right-click on a candidate offers none of its verdicts, nor its area's check", viewItems);
+  // nor any other edit (req/nor/candidates/add-missed): no Add a NoR Here, so the page opens no menu of its own
+  mustHold(!viewItems.length && await page.evaluate(() => $("#point-menu").hidden), "in view mode a right-click on a candidate offers none of its verdicts, nor its area's check, nor Add a NoR Here: the page opens no menu", viewItems);
   await page.keyboard.press("Escape");
   await page.click("#edit-mode");
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && st.passes && $("#busy").hidden && !document.querySelector("button.working"));

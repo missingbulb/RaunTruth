@@ -364,8 +364,10 @@ async function mask(page) {
   mustHold(!(await page.$("#summary table")) && hists.length >= 3 && hists.every((h) => h.said && h.where && h.axis),
     `each histogram names its mean, draws it where it falls and has a count axis, and no table repeats them (${JSON.stringify(hists)})`);
   mustHold(csvAt.every(Boolean), `Download Summary is an icon on the Summary box's header (${csvAt})`);
+  // a stage with no edit mode offers no edit: a right-click adds no NoR (req/nor/candidates/add-missed)
   await page.mouse.click(...(await (async () => { const m = await middle(page); return [m.sx, m.sy]; })()), { button: "right" });
-  await page.click('#point-menu [role="menuitem"]');
+  mustHold(await page.isHidden("#point-menu"), "a Review study's right-click opens no menu: Add a NoR Here is an edit, and it has no edit mode");
+  await page.keyboard.press("Escape");
   await mask(page);
   const gt = await page.evaluate(() => nor.document());
   mustHold(gt.candidates.every((c) => !c.approved) && gt.added.every((a) => !a.approved) && !("mask" in gt), "the ground truth ignores the mask");

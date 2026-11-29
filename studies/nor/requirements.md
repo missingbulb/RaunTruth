@@ -10,8 +10,13 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 [`studies/nor/algorithm/nor_finder.py`](algorithm/nor_finder.py), tested by
 [`studies/nor/tests/test_algorithm.py`](tests/test_algorithm.py).
 
-- `req/nor/candidates/add-missed` Right-clicking the image adds a NoR the finder missed.
+- `req/nor/candidates/add-missed` In edit mode, right-clicking the image adds a NoR the finder missed.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/image/edits`): adding a NoR is an edit, so Add a NoR Here and Remove
+  Added NoR are offered in edit mode alone. In view mode, and in a stage with no edit mode (Review, Public), a
+  right-click on the image offers nothing of the study's and leaves the browser's own menu. Test:
+  `studies/nor/tests/test_gt_actions_page.py`, `studies/nor/tests/test_ground_truth_page.py`.
 
   Right-clicking the image offers "Add a NoR Here" (the shell's menu, `req/shell/image/menu`): a NoR the finder proposed nothing for. It is not
   drawn as a mask; it gets measuring lines (level, centred where clicked, as long and wide as the
@@ -328,7 +333,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   thumb pressed again does). A right-click anywhere in an area not yet checked offers No missed NoRs here, the same
   check-area action as the area's own button, while no NoR added there waits for a verdict, as that button waits. A
   verdict or a check on the walk's own step moves the walk on, as the card and the button do; on another, the walk
-  stays where it is. In view mode the menu offers none of them. Each is one GT action, one row of Edit History. Test:
+  stays where it is. In view mode the page offers no menu at all, Add a NoR Here included
+  (`req/nor/candidates/add-missed`). Each is one GT action, one row of Edit History. Test:
   `studies/nor/tests/test_gt_actions_page.py`.
   </details>
 

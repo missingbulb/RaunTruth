@@ -293,11 +293,11 @@ export function mount(shell) {
     svg.append(g);
     renderTasks();
   }
-  // right-clicking the image offers to add a NoR there, or to remove the added one under the pointer; in edit mode the
-  // verdicts on the candidate under it and its area's check too, each the GT action its card or #area-ok makes
-  // (req/nor/truth/menu)
+  // in edit mode alone (req/shell/image/edits), right-clicking the image offers to add a NoR there, or to remove the added
+  // one under the pointer, and the verdicts on the candidate under it and its area's check, each the GT action its card or
+  // #area-ok makes (req/nor/truth/menu)
   function menuAt(e) {
-    if (!st.img) return [];
+    if (!st.img || !truth()) return [];
     const [x, y] = shell.viewer.toImage(e);
     if (x < 0 || y < 0 || x > st.W || y > st.H) return [];
     const k = addedCands().findIndex((c) => Math.hypot(c.cx - x, c.cy - y) <= radiusOf(c));
