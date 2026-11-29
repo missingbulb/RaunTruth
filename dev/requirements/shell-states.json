@@ -202,6 +202,7 @@
                   "rule": [
                     {"when": {"annotating": [true]}, "is": "shown"},
                     {"when": {"route": ["drive"], "hasModel": [true]}, "is": "shown", "approval": "tentative", "about": "a model shown read-only unloads too"},
+                    {"when": {"counted": [true]}, "is": "shown", "req": "req/shell/analysis/modes", "about": "the model Start made, in view mode where the stage does not annotate"},
                     {"is": "hidden"}
                   ]
                 },
@@ -255,19 +256,23 @@
                             {"is": "shown", "approval": "undecided", "about": "on where the store holds an Analysis File of the image, off where it holds none, which no state says"}
                           ]
                         },
-                        {"name": "Start", "select": "#annotate-scratch", "control": true, "req": "req/shell/annotate/choice"}
+                        {"name": "Start", "select": "#annotate-scratch", "control": true, "req": "req/shell/annotate/choice"},
+                        {"name": "Open file", "select": "#annotate-file", "control": true, "req": "req/shell/analysis/from-file",
+                          "rule": [
+                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "approval": "tentative", "about": "beside Open saved analysis, there where it is"}
+                          ]
+                        },
+                        {"name": "Analysis file chooser", "select": "#annotate-file-input", "control": true, "req": "req/shell/analysis/from-file", "steady": "the input behind Open file, never shown itself",
+                          "rule": [
+                            {"is": "hidden"}
+                          ]
+                        }
                       ]
                     },
                     {"name": "Where the analysis comes from", "select": "#annotate-say", "req": "req/shell/annotate/choice",
                       "rule": [
                         {"when": {"route": ["drive"]}, "is": "shown"},
                         {"when": {"annotating": [true], "route": ["local"]}, "is": "shown"},
-                        {"is": "hidden"}
-                      ]
-                    },
-                    {"name": "Edit this analysis", "select": "#annotate-edit", "control": true, "req": "req/shell/annotate/choice",
-                      "rule": [
-                        {"when": {"route": ["drive"], "annotating": [false]}, "is": "shown"},
                         {"is": "hidden"}
                       ]
                     }
@@ -371,6 +376,15 @@
                 {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
                 {"when": {"route": ["drive"], "annotating": [false]}, "is": "hidden", "req": "req/shell/annotate/choice"},
                 {"when": {"counted": [false]}, "is": "hidden"}
+              ]
+            },
+            {"name": "Enter Edit Mode / Back to View Mode", "select": "#edit-mode", "control": true, "req": "req/shell/analysis/modes",
+              "rule": [
+                {"when": {"keepsLog": [false]}, "is": "hidden"},
+                {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
+                {"when": {"annotating": [true]}, "is": "shown"},
+                {"when": {"route": ["drive"]}, "is": "shown"},
+                {"is": "hidden", "approval": "tentative", "about": "a model Start made in a stage that annotates is in view mode too; no path here stops there"}
               ]
             },
             {"name": "Show", "select": "#show", "req": "req/shell/image/toolbar",

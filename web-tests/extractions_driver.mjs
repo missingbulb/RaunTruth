@@ -72,8 +72,9 @@ await check(/^count 0\.1\.2/.test(run), "a batch run is named by its algorithm a
 await page.click(`#annotate-list button[data-key="${yael.id}"]`);
 await page.click("#load-go");
 await check(/^Showing/.test((await page.textContent("#annotate-say")).trim()), "the other's annotation is shown");
-await page.click("#annotate-edit");
-await check(await page.evaluate(() => document.documentElement.hasAttribute("data-annotating") && window.fixture?.model()?.marks.length === 2 && document.querySelector("#busy").hidden), "Edit this annotation enters annotation mode on its two marks");
+await page.click("#edit-mode");
+await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && window.fixture?.model()?.marks.length === 2);
+await check(await page.evaluate(() => document.documentElement.hasAttribute("data-annotating") && window.fixture?.model()?.marks.length === 2 && document.querySelector("#busy").hidden), "Enter Edit Mode enters annotation mode on its two marks");
 await page.click("#fx-add");
 const w0 = writes.length;
 await check(/^Uploaded/.test(await saved(page)), "Save after Edit this annotation lands");

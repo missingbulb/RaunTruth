@@ -94,17 +94,62 @@ export function analysisBox(shell) {
     let got;
     try { got = await row.read(); } catch (e) { return status(`The Analysis File could not be read: ${e.message || e}`, true); }
     if (mine !== shell.listing || shell.annotating || !st.img) return;
-    const { history: _, ...plain } = got.doc;
-    const counts = shell.study.showTruth ? shell.study.showTruth(plain) : "";
-    shell.viewing = { label: got.label, doc: got.doc, id: got.id, counts };
-    showingTruth(true); showBoxes(); drawAnnotate();
-    log.add(`Loaded ${got.label}, read-only`);
+    showRead(got.doc, got.label, got.id, "stored");
   }
+  // an analysis document drawn read-only, in view mode (req/shell/analysis/modes): label names it, id is its file in the
+  // store or null, from: where it came from, "stored" | "file"
+  function showRead(doc, label, id, from) {
+    const { history: _, ...plain } = doc;
+    const counts = shell.study.showTruth ? shell.study.showTruth(plain) : "";
+    shell.viewing = { label, doc, id, counts, from };
+    showingTruth(true); showBoxes(); drawAnnotate();
+    log.add(`Loaded ${label}, read-only`);
+  }
+  // Open file (req/shell/analysis/from-file): an analysis file from this computer, read-only, refused where it names another image
+  async function openFile(file) {
+    if (!file || !st.img || shell.annotating) return;
+    let doc;
+    try { doc = JSON.parse(await file.text()); } catch (e) { return status(`${file.name} is not an analysis file: ${e.message || e}`, true); }
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) return status(`${file.name} is not an analysis file.`, true);
+    const of = doc.image?.sha256;
+    if (of && of !== st.sha) return status(`${file.name} is the analysis of another image${doc.image.name ? `, ${doc.image.name}` : ""}: nothing was loaded.`, true);
+    showRead(doc, file.name, null, "file");
+  }
+  $("#annotate-file").onclick = () => $("#annotate-file-input").click();
+  $("#annotate-file-input").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; openFile(f); };
   // annotation mode entered: the study mounted again on the same image, in it; then() runs once the image is open
   function enterAnnotating(how, then) {
     if (!st.img || shell.annotating) return;
     shell.annotating = true; shell.route = how; shell.resume = { then };
-    log.add(`Chose to analyse ${how === "scratch" ? "from the start" : how === "local" ? "from this device's work" : "from an Analysis File of the store"}`);
+    log.add(`Chose to analyse ${how === "scratch" ? "from the start" : how === "local" ? "from this device's work" : how === "file" ? "from a file of this computer" : "from an Analysis File of the store"}`);
+    restudyHeld();
+  }
+  // the session carried into the study mounted afresh; a model the algorithm made has it run again, pressed for the user, so
+  // the study holds what only the run gives it (outlines, its done steps), the carried actions replayed onto the run by id.
+  // Tentative: once the study's edit glyphs are a layer the shell turns on and off, the mode changes in place instead
+  async function carry(was) {
+    if (!(await shell.gtSession.carryOn(was)) || shell.route !== "scratch" || !runsFirst()) return;
+    await algorithms.api.ready; algorithms.api.choose(algorithms.api.default);
+    pressWhenAble($("#run"));
+  }
+  // Enter Edit Mode and Back to View Mode (req/shell/analysis/modes): the model on view taken into edit mode, or the edited
+  // model back to view mode, the study mounted again on the same image either way and the model carried over whole, its
+  // history with it; leaving edit mode keeps what was unsaved as the device's draft
+  async function toggleEdit() {
+    if (!st.img || !stageAllows("annotate")) return;
+    if (!shell.annotating) {
+      const v = shell.viewing;
+      if (v) { shell.editBase = v.id; return enterAnnotating(v.from, () => shell.gtSession.loadDocument(v.doc, v.from === "file" ? "The file" : "Analysis File")); }
+      if (shell.analysisNow() !== "view") return;
+      const was = await shell.gtSession.carried();
+      shell.annotating = true; shell.resume = { then: () => carry(was) };
+      log.add("Entered edit mode");
+      return restudyHeld();
+    }
+    if (shell.gtSession.unsaved()) await shell.gtSession.save({ ask: false });
+    const was = await shell.gtSession.carried();
+    shell.annotating = false; shell.resume = { then: () => carry(was) };
+    log.add("Back to view mode");
     restudyHeld();
   }
   // Start (req/shell/analysis/start): the analysis started with the study's default algorithm, Run algorithm pressed for the
@@ -125,7 +170,6 @@ export function analysisBox(shell) {
       await algorithms.api.ready; algorithms.api.choose(algorithms.api.default);
       pressWhenAble($("#run"));
     };
-    if (stageAllows("annotate")) return enterAnnotating("scratch", run);
     shell.route = "scratch"; log.add("Started an analysis");
     showBoxes(); drawAnnotate(); run();
   }
@@ -142,7 +186,6 @@ export function analysisBox(shell) {
     local: () => enterAnnotating("local", () => shell.gtSession.loadDraft()),
     load: () => { signIn.renew(); if (!shell.storeList?.rows) listAnnotations(); },
     pick: (key) => viewAnnotation(key),
-    edit: () => { const v = shell.viewing; if (v) { shell.editBase = v.id; enterAnnotating("stored", () => shell.gtSession.loadDocument(v.doc, "Analysis File")); } },
     clear: () => clearAnnotations() });
   // the boxes that follow whether an image is open
   page.watch("image", () => { showBoxes(); drawAnnotate(); });
@@ -151,15 +194,17 @@ export function analysisBox(shell) {
     document.documentElement.toggleAttribute("data-annotating", !!shell.manifest && makesTruth());
     const loads = !!shell.manifest && stageAllows("annotate");
     const shown = !!shell.manifest && (loads || runsFirst()) && !!page.get("image") && !data.on;
-    const says = { local: "From the work kept on this device.", stored: `From ${remote.short}'s Analysis File${shell.viewing ? `: ${shell.viewing.label}` : ""}.` };
+    const says = { local: "From the work kept on this device.", stored: `From ${remote.short}'s Analysis File${shell.viewing ? `: ${shell.viewing.label}` : ""}.`,
+      file: `From the file${shell.viewing ? ` ${shell.viewing.label}` : ""}.` };
     choice.draw({ shown, annotating: shell.annotating, loads, say: says[shell.route] || "", draft: shown && loads && !shell.annotating ? shell.gtSession.draft() : null,
-      list: shell.storeList, why: shown && loads ? listHeld() : "", asks: !signIn.signedIn(), viewing: shell.viewing && `Showing ${shell.viewing.label}, read-only${shell.viewing.counts ? `: ${shell.viewing.counts}` : "."}` });
-    drawSteps();
+      list: shell.storeList, why: shown && loads ? listHeld() : "", asks: !signIn.signedIn(), viewing: shell.viewing && `Showing ${shell.viewing.label}, read-only${shell.viewing.counts ? `: ${shell.viewing.counts}` : "."}`,
+      model: shown && shell.analysisNow() === "view" });
+    drawSteps(); shell.drawMode();
   }
   // Unload analysis (req/shell/annotate/clear): the model off the image, the page back to just after it loaded; this
   // device's draft and the store untouched, what was never saved lost once the user agrees
   function clearAnnotations() {
-    if (!st.img || !(shell.annotating || shell.viewing)) return;
+    if (!st.img || shell.analysisNow() === "none") return;
     const n = shell.annotating ? shell.gtSession.unsaved() : 0;
     if (n && !confirm(`Unload the analysis of ${st.fileName}? Your ${n} unsaved action${n === 1 ? "" : "s"} will be lost. The draft kept on this device stays; ${remote.label} is not touched.`)) return;
     shell.annotating = false; shell.route = null; shell.viewing = null; shell.storeList = null; shell.editBase = null;
@@ -287,5 +332,6 @@ export function analysisBox(shell) {
   }
   $("#gt-close").onclick = () => $("#gt-dlg").close();
 
+  $("#edit-mode").onclick = () => toggleEdit();
   return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth };
 }

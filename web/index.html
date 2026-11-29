@@ -84,10 +84,9 @@
       <div id="annotate-box" hidden>
         <div id="annotate-choices">
           <button id="annotate-local" type="button" class="primary" hidden>Continue</button>
-          <div class="pair"><button id="annotate-scratch" type="button" class="primary">Start</button><button id="annotate-load" type="button" disabled autocomplete="off">Open saved analysis</button></div>
+          <div class="pair"><button id="annotate-scratch" type="button" class="primary">Start</button><button id="annotate-load" type="button" disabled autocomplete="off">Open saved analysis</button><button id="annotate-file" type="button" title="Open an analysis file of this image from this computer">Open file</button><input id="annotate-file-input" type="file" accept=".json,application/json" hidden></div>
         </div>
         <p id="annotate-say" class="hint" role="status" data-fold hidden></p>
-        <button id="annotate-edit" type="button" hidden>Edit this analysis</button>
       </div>
       <div class="study-box" id="processing-box" hidden>
         <button id="run" class="primary" type="button" disabled autocomplete="off">Run algorithm</button>
@@ -119,6 +118,7 @@
   <main id="view">
     <div class="toolbar">
       <button id="switch" class="big" type="button" hidden disabled autocomplete="off"><span class="name"></span> <span class="count"></span></button>
+      <button id="edit-mode" class="for-image mode" type="button" hidden title="Edit mode: the model's handles, its edits, undo and the tasks">Enter Edit Mode</button>
       <details class="menu for-image" id="show"><summary>Show</summary><div class="pop" id="show-pop"></div></details>
       <details class="menu for-image" id="model" hidden><summary>Model</summary><div class="pop" id="model-pop"></div></details>
       <slot-here data-slot-for="toolbar"></slot-here>

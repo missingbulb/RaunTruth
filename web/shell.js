@@ -417,6 +417,21 @@ let viewing = null, storeList = null;
 // the extraction the annotation being made was edited from, its file's id, which Save records (req/shell/extractions/list)
 let editBase = null;
 const makesTruth = () => !!manifest && stageAllows("annotate") && annotating;
+// The analysis's mode (req/shell/analysis/modes): "none", no model on the image; "view", a model drawn on it; "edit", the model
+// being edited. The page state holds it, and the toolbar's Enter Edit Mode / Back to View Mode is drawn from it.
+function analysisNow() {
+  if (!manifest || !page.get("image")) return "none";
+  if (makesTruth()) return "edit";
+  // an analysis Start began has its model on the way: it may be edited from the image alone before the run answers
+  return viewing || (gtSession.on() && (gtSession.api.model() || (route === "scratch" && runsFirst()))) ? "view" : "none";
+}
+function drawMode() { if (manifest) page.set({ analysis: analysisNow() }); }
+page.watch("analysis", (a) => {
+  const b = $("#edit-mode");
+  b.hidden = !a || a === "none" || !manifest || !stageAllows("annotate") || !gtSession.on() || data.on;
+  b.textContent = a === "edit" ? "Back to View Mode" : "Enter Edit Mode";
+  b.classList.toggle("on", a === "edit");
+});
 // whether the store lets this user save ground truth to the study, as far as last read
 const maySave = () => signIn.signedIn() && storeRoles.tagger;
 const mayManage = () => signIn.signedIn() && storeRoles.manager && remote.ready;
@@ -771,7 +786,7 @@ function imageOpened(m) {
   const resumed = resume; resume = null;
   if (!resumed) { annotating = false; route = null; editBase = null; }
   viewing = null; storeList = null; storeRows = new Map(); listing++;
-  if (resumed) tasks.tagging(true);
+  if (resumed && annotating) tasks.tagging(true);
   showBoxes();
   if (!resumed) { listedFor = null; wantList(); }
   // a draft of the image on this device is offered with the tasks, Load draft in view (req/shell/ground-truth/draft-offer)
@@ -1170,7 +1185,7 @@ function saveFile(name, text, type) {
 // the shell's icons, by name, as SVG markup: done, part, todo
 const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
 const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth } = analysisBox({ $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, page, makesTruth, drawSteps, notice, readJSON,
-  writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, drawEdges, get manifest() { return manifest; }, get steps() { return steps; },
+  writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get truthShown() { return truthShown; }, set truthShown(v) { truthShown = v; }, get memberIds() { return memberIds; },
   get listedReady() { return listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
   set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; }, get storeRows() { return storeRows; },
@@ -1708,7 +1723,7 @@ function showBoxes() {
   $("#summary-box").hidden = !filled("#summary-box");
   $("#analysis-box").hidden = !(runs() || filled("#tasks-box") || runsFirst() || stageAllows("annotate"));
   drawDownloads();
-  drawBoxes(); drawSteps();
+  drawBoxes(); drawSteps(); drawMode();
   summaryFollows();
 }
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }

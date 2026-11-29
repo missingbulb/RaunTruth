@@ -1320,14 +1320,13 @@ html:not(.offline) #welcome-offline { display: none; }
 /* the Analysis box's choice, Start and Load side by side, and the Start and Load dialogs (req/shell/annotate/choice) */
 #annotate-box[hidden], #annotate-choices[hidden] { display: none; }
 #annotate-choices { display: flex; flex-direction: column; gap: 6px; }
-#annotate-choices > button, #annotate-edit { width: 100%; }
+#annotate-choices > button { width: 100%; }
 #annotate-choices .pair { display: flex; gap: 6px; }
 #annotate-choices .pair > button { flex: 1 1 auto; min-width: 0; padding-inline: 8px; white-space: nowrap; }
 /* the kept work's button says when and how much on one line, cut short where the bar is narrow */
 #annotate-local { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline: 8px; }
 #annotate-choices .pair > button[hidden] { display: none; }
 #annotate-say { margin: 8px 0 0; }
-#annotate-edit { margin-top: 8px; }
 #annotate-list { display: flex; flex-direction: column; gap: 4px; margin: 0; max-height: 50vh; overflow: auto; }
 #annotate-list .item { display: flex; justify-content: space-between; gap: 8px; text-align: left; }
 #annotate-list .item[aria-selected=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -1395,3 +1394,5 @@ dialog:not([open])::backdrop { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   [data-fold], #gt-tasks .task-body, dialog, dialog::backdrop, #edit-history { transition: none; }
 }
+/* the toolbar's mode button (req/shell/analysis/modes): Enter Edit Mode, and in edit mode Back to View Mode, lit */
+#edit-mode.on { border-color: var(--accent); color: var(--accent); }

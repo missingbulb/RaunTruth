@@ -209,6 +209,16 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       const h = doc?.history;
       return take({ log: h?.format === HISTORY_FORMAT && Array.isArray(h.actions) ? h.actions : [], model: doc, saved: doc?.created || new Date().toISOString() }, what);
     },
+    // the session as it stands, to carry over the study mounting again on the same image (req/shell/analysis/modes): its
+    // log's actions, what of them was last saved and the old store on offer; carryOn(record) takes it back as it was
+    async carried() { return { actions: [...active()], replay: replayState, saved: lastSaved, savedSigs: [...savedSigs], old, oldTaken }; },
+    async carryOn(record) {
+      if (!module || !log) return false;
+      try { log.load(record.actions); } catch (e) { notice(`The analysis could not be carried over: ${e?.message || e}`); return false; }
+      replayState = record.replay; lastSaved = record.saved; savedSigs = record.savedSigs; old = record.old; oldTaken = record.oldTaken;
+      mutated("load");
+      return true;
+    },
     // the device's draft of the image open let go, as Clear all annotations does
     async discard() {
       const img = image();
@@ -260,7 +270,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       // document, count: how many edits it holds, from: what to call it, forget(): removes the old store, which the shell calls
       // once a draft holds it}, or {actions, from, forget} where the store is the GT actions it implies; null withdraws the offer
       legacy(offer) {
-        if (!log) return;
+        // taken already, by this mount of the study or the one before it in the same session, it stays taken
+        if (!log || oldTaken) return;
         const from = String(offer?.from ?? "an earlier store");
         old = offer?.actions?.length ? { actions: offer.actions, said: offer.actions.length, count: 0, from, forget: offer.forget }
           : offer?.model ? { model: offer.model, said: offer.count ?? 1, count: offer.count ?? 1, from, forget: offer.forget } : null;

@@ -116,8 +116,44 @@ nobody has decided: what the page does there is not a requirement yet.
   follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
   </details>
 
+- `req/shell/analysis/from-file` Open file, beside Start and Open saved analysis, draws an analysis file of the image open from this computer in view mode.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`): loading a model from Drive, from
+  this computer, or making one with the algorithm are peers at the start of the Analysis box. Open file asks for a JSON
+  file (one Download Analysis saved, say) and draws it as an Analysis File of the store is drawn, read-only, the line
+  under the choices naming the file; Enter Edit Mode then edits it with its history. A file naming another image (its
+  `image.sha256`) is refused, the status line saying so, and nothing is loaded; one that is not JSON is refused too.
+  **Tentative**: the button's label, Open file. Test: `web-tests/test_annotate_mode_page.py`.
+  </details>
+
+- `req/shell/analysis/modes` An analysis is in none, view or edit mode, held in the page state; Enter Edit Mode in the toolbar takes the model on view into edit mode, and Back to View Mode back.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`). Having a model on the image is
+  one thing, editing it another. **None**: no model on the image. **View**: a model drawn on the image, from Start,
+  Continue or an opened Analysis File; Summary and Unload analysis show, and no tool for editing does. **Edit**: the
+  model being edited; it is annotation mode as `req/shell/annotate/choice` describes it (the tasks, Undo, Redo, Edit
+  History, Save Draft, Upload and the study's tools), and the root carries `data-annotating`. The page state's
+  `analysis` holds which. In a stage that lets its users annotate, the image's toolbar carries one button drawn from
+  that state: **Enter Edit Mode** while a model is on view, **Back to View Mode**, lit, while it is edited, and nothing
+  with no model; a study keeping no GT actions has none. Either press mounts the study again on the same image and
+  carries the model over whole, its history and what of it was saved with it. Back to View Mode keeps any unsaved
+  actions as this device's draft first (**Tentative**: so that leaving edit mode loses nothing). **Tentative**: an
+  analysis Start began counts as a model on view from Start on, so that, as Bookshelf Reader's spec allows, it can be
+  edited from the image alone before the run answers; and where the model is the algorithm's, the run is pressed again
+  for the user once the study is mounted afresh, the carried actions replaying onto it by id, since a study holds what
+  only its run gives it (NoR's outlines, the steps done). That re-run goes once the study's edit glyphs are a layer
+  the shell turns on and off, and the mode changes in place (`docs/future-directions/analysis-modes/README.md`). The toolbar's
+  button takes the place of the Analysis box's Edit this analysis. Test: `web-tests/test_annotate_mode_page.py`.
+  </details>
+
 - `req/shell/analysis/start` Start starts the analysis with the study's default algorithm, with no dialog and no choice of algorithm on the page.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/analysis/modes`): Start enters no annotation mode in any stage; the
+  model it makes is in view mode, and Enter Edit Mode takes it on. Where what follows says Start enters annotation
+  mode, it now leaves the model in view mode, the runner shown.
 
   Changed by the owner on 2026-11-29 (`req/shell/processing/runner`): the runner is the shell's one Run algorithm button,
   which runs every step of the algorithm in order, so Start presses it for every study, one step or several; a study
@@ -171,8 +207,9 @@ nobody has decided: what the page does there is not a requirement yet.
   and is the only way that shows the algorithm runner; and beside it **Load**, on only where the image has an Analysis
   File to load (`req/shell/extractions/list`), which opens the Load Analysis dialog: the image's Analysis Files, one to
   choose, and Cancel and Load. The one loaded shows read-only, as the study's final results with no tool and no
-  algorithm run (`req/shell/ground-truth/view`), a line saying which is shown, with **Edit this analysis**, which
-  enters annotation mode with it as the base. Annotation mode is the page an annotator had, for the one image: the
+  algorithm run (`req/shell/ground-truth/view`), a line saying which is shown; the toolbar's **Enter Edit Mode**
+  (`req/shell/analysis/modes`, which took the place of Edit this analysis on 2026-11-29) enters annotation mode with it
+  as the base. Annotation mode is the page an annotator had, for the one image: the
   study opens afresh on it, Analysis Tasks, Undo, Redo, Save Draft, Upload and every tool show, the study's
   postprocessing shows, and the walk of the tasks is open from the first model on
   (`req/shell/ground-truth/tagging`); the root carries `data-annotating`. Nothing of it shows outside the mode. Opening

@@ -117,7 +117,7 @@ const ACTIONS = {
     await page.waitForFunction(() => /^Showing/.test(document.querySelector("#annotate-say").textContent.trim()));
   },
   async edit(page) {
-    await page.click("#annotate-edit");
+    await page.click("#edit-mode");
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.fixture?.model()?.marks.length === 2 && document.querySelector("#busy").hidden);
   },
   // a mark added and the draft kept on this device

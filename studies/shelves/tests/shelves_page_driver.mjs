@@ -73,10 +73,12 @@ onmessage = ({ data: m }) => {
   if (m.type === "study") postMessage({ type: "ready", info: {} });
   else if (m.type === "open") postMessage({ type: "held" });
   else if (m.type === "reply") { const w = waiting; waiting = null; if (m.error) w.no(new Error(m.error)); else w.ok(m); }
+  // one call at a time, as Python takes them: a run sent while another is under way waits for it
   else if (m.type === "call" && m.action === "run")
-    run(m).then((meta) => postMessage({ type: "result", action: "run", meta, bytes: null, echo: m.echo }),
+    turn = turn.then(() => run(m)).then((meta) => postMessage({ type: "result", action: "run", meta, bytes: null, echo: m.echo }),
       (e) => postMessage({ type: "error", text: String(e.message || e) }));
-};`;
+};
+let turn = Promise.resolve();`;
 const { origin, server } = await serveSite({
   "/web/worker.js": WORKER,
   "/web/vendor/wheels.json": "[]",
@@ -112,8 +114,10 @@ async function open(role, seed = {}, finder = {}, drafts = [], first = null, { b
     const held = []; window.releaseRuns = () => { hold = false; for (const go of held.splice(0)) go(); };
     window.Worker = class extends W {
       constructor(u, o) { super(u, o); this.python = /worker\.js/.test(String(u)); if (this.python) window.pyStarted++; }
+      // held, every message waits in order behind the first call, so the image's closing and opening again stay where they were sent
       postMessage(m, t) {
-        if (m?.type === "call") { window.pyCalls.push(m.action); if (hold) return void held.push(() => super.postMessage(m, t)); }
+        if (m?.type === "call") window.pyCalls.push(m.action);
+        if (hold && this.python && (m?.type === "call" || held.length)) return void held.push(() => super.postMessage(m, t));
         return super.postMessage(m, t);
       }
       terminate() { if (this.python) window.pyEnded++; return super.terminate(); }
@@ -131,6 +135,9 @@ async function open(role, seed = {}, finder = {}, drafts = [], first = null, { b
     await page.waitForFunction(() => !!$("#annotate-scratch")?.checkVisibility() && $("#busy").hidden);
     await unsettled(page).click("#annotate-scratch");
     await page.waitForFunction(() => pyCalls.length === 1 && !!$("#processing-box")?.checkVisibility());
+    // edit mode entered while the run is held: the study comes in again and runs again, held too (req/shell/analysis/modes)
+    await unsettled(page).click("#edit-mode");
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && pyCalls.length === 2);
   } else await fromScratch(page, "#run");
   return page;
 }
@@ -238,11 +245,12 @@ try {
   check(await python(page) === "2,2" && (await books(page)).length === 3, "the next Find books starts Python again, and shuts it down once done", await python(page));
   await page.context().close();
   page = await open("tagger", { ...KEPT, "nor-unload-python": "true" });
-  await page.waitForFunction(() => pyEnded === 1);
-  const turned = await page.evaluate(() => tess.reads);
+  // Start's run, and the run again as edit mode opens (req/shell/analysis/modes), each shut down as it ends
+  await page.waitForFunction(() => pyStarted > 0 && pyEnded === pyStarted && $("#busy").hidden);
+  const turned = await page.evaluate(() => tess.reads), ranBefore = await python(page);
   await page.click('.bs-item [data-do="flip"]');
   await page.waitForFunction((n) => tess.reads > n && $("#status").textContent === "Book read again.", turned);
-  check(await python(page) === "1,1", "with Python shut down, a book flipped while tagging is read again, starting no Python", await python(page));
+  check(await python(page) === ranBefore, "with Python shut down, a book flipped while tagging is read again, starting no Python", { ranBefore, after: await python(page) });
   await page.context().close();
 
   // a draft is brought back by Load draft (req/shell/ground-truth/draft-offer)

@@ -4,14 +4,13 @@
 "use strict";
 
 // $: the page's selector; the handlers: start(), local(), load() the Load dialog opened, pick(key) a file of the list
-// loaded, edit(), clear()
-export function annotateChoice({ $, remote, start, local, load, pick, edit, clear }) {
+// loaded, clear()
+export function annotateChoice({ $, remote, start, local, load, pick, clear }) {
   const dlg = $("#load-dlg"), list = $("#annotate-list"), go = $("#load-go");
   let chosen = null;
   $("#annotate-scratch").onclick = () => start();
   $("#annotate-local").onclick = () => local();
   $("#annotate-load").onclick = () => { chosen = null; load(); dlg.showModal(); };
-  $("#annotate-edit").onclick = () => edit();
   $("#annotate-clear").onclick = () => clear();
   $("#load-cancel").onclick = () => dlg.close();
   const choose = (key) => {
@@ -42,7 +41,7 @@ export function annotateChoice({ $, remote, start, local, load, pick, edit, clea
       $("#annotate-scratch").classList.toggle("primary", !v.draft);
       $("#annotate-scratch").textContent = v.draft ? "Start over" : "Start";
       const l = v.list, rows = l?.rows || [], load = $("#annotate-load");
-      load.hidden = !v.loads;
+      load.hidden = !v.loads; $("#annotate-file").hidden = !v.loads;
       load.disabled = !(rows.length || l?.sub || (v.asks && !v.why && !l?.rows));
       title(load, rows.length || l?.sub ? `Open one of this image's Analysis Files from ${remote.short}`
         : l?.busy ? "Looking for Analysis Files of this image…" : l?.failed || (l?.rows ? `No Analysis File of this image on ${remote.short} yet.` : v.why || ""));
@@ -66,8 +65,7 @@ export function annotateChoice({ $, remote, start, local, load, pick, edit, clea
       // annotating with nothing to say of where the analysis came from, the part has nothing to show
       $("#annotate-box").hidden = !v.shown || (v.annotating && !say);
       $("#annotate-say").hidden = !say; $("#annotate-say").textContent = say || "";
-      $("#annotate-edit").hidden = v.annotating || !v.viewing;
-      $("#annotate-clear").hidden = !v.annotating && !v.viewing;
+      $("#annotate-clear").hidden = !v.annotating && !v.model;
     },
   };
 }
