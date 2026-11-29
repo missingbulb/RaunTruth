@@ -378,7 +378,15 @@ try {
   c = await spot();
   const no = await page.evaluate((i) => nor.numOf(nor.candOf(i)), c.i), n0 = await unsaved(page);
   // where the candidate is on the screen now: the walk may have framed another area since
-  const atNow = () => page.evaluate((i) => { const r = document.querySelector(`#overlay g[data-i="${i}"]`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, c.i);
+  // read once it holds still: framing the next area scrolls smoothly, which no animation reports, so the place is read
+  // when three frames running put it in the same spot
+  const atNow = async () => (await page.waitForFunction((i) => {
+    const r = document.querySelector(`#overlay g[data-i="${i}"]`).getBoundingClientRect(), at = [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
+    const w = (window.heldStill ||= { at: null, n: 0 });
+    w.n = w.at && w.at.join() === at.join() ? w.n + 1 : 0; w.at = at;
+    if (w.n < 3) return false;
+    window.heldStill = null; return at;
+  }, c.i, { polling: "raf" })).jsonValue();
   const choose = async (label) => { await page.mouse.click(...(await atNow()), { button: "right" }); await page.click(`#point-menu .item:text-is("${label}")`); await settle(page); };
   let items = await menuAt(await atNow());
   mustHold(items.join() === `Add a NoR Here,Approve #${no},Reject #${no},No missed NoRs here`, "in edit mode a right-click on an undecided finalist offers its verdicts and its area's check", items);
