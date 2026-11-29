@@ -3,7 +3,7 @@
 // Ground Truth Tasks takes Summary's place and the image is the only view (req/nor/truth/tasks,
 // req/shell/views/second); the tasks are one walk through the image's areas, with Back and Skip
 // (req/nor/truth/order); the image marks what is reviewed, under a task-named Show menu (req/nor/truth/marks,
-// req/nor/show-menu); while tagging a key gives each button's answer (req/nor/truth/keys); the summary's mask
+// req/nor/show-menu, req/shell/image/toolbar); while tagging a key gives each button's answer (req/nor/truth/keys); the summary's mask
 // waits for the summary (req/nor/summary/mask); in a Review study the summary is back. Prints what it saw; exits 1
 // on a failure, 2 when it cannot run.
 //   node tests/truth_tasks_page_driver.mjs ANSWERS IMAGE
@@ -61,11 +61,11 @@ async function open(stage, more = {}) {
   await keepStudyKeyListeners(ctx);
   ctx.on("request", (q) => { if (q.resourceType() === "image" && !q.url().startsWith(origin) && /^https?:/.test(q.url())) pictures.push(q.url()); });
   const page = await device.opens("nor", { until: "none" });
-  await page.waitForFunction(() => !!document.querySelector("#find") && document.querySelector("#status").textContent.startsWith("Ready"));
+  await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
   await openFromDrive(page, image);
-  mustHold(await page.evaluate(() => !document.querySelector("#find").disabled), "the image opened, Find is on");
-  await annotateIfAsked(page, "#find");
-  mustHold(await page.evaluate(() => st.passes && $("#busy").hidden), "the analysis started runs to its end");
+  await page.waitForFunction(() => !document.querySelector("#run").disabled);
+  await annotateIfAsked(page, "#run");
+  await page.waitForFunction(() => st.passes && $("#busy").hidden);
   await page.evaluate(() => { $("#notice").hidden = true; });
   return page;
 }
@@ -202,12 +202,25 @@ mustHold(same(await frame(), rectOf(first.a)), "the area the walk is in is frame
 // req/nor/summary/mask: the mask shows with the summary, which shows beside the tasks while the image carries a model
 mustHold(await page.evaluate(() => st.mask.length === 1 && !!document.querySelector("#overlay .mask-marks")), "the summary's mask is kept and drawn, the summary showing beside the tasks");
 
-// req/nor/show-menu: the Show menu above the image, its rows named for the tasks' markings
-mustHold(await shown(page, "#show-menu"), "the Show menu is above the image");
-await page.click("#show-menu summary");
-const rows = await page.$$eval("#show-menu .pop label", (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
-mustHold(JSON.stringify(rows) === JSON.stringify(["Finalists", "Added NoRs", "Frame the area"]), "its rows: Finalists, Added NoRs, Frame the area", rows);
-const toggle = (label) => page.locator("#show-menu .pop label:visible", { hasText: label }).locator("input").click();
+// req/nor/show-menu, req/shell/image/toolbar: above the image the viewer's Show, with the walk's frame, and the Model
+// menu, its rows named for the tasks' markings
+mustHold(await shown(page, "#show") && await shown(page, "#model"), "the Show and Model menus are above the image");
+const rowsOf = (menu) => page.$$eval(`${menu} .pop label`, (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
+await page.click("#show summary");
+const shows = await rowsOf("#show");
+mustHold(JSON.stringify(shows) === JSON.stringify(["Markings", "Frame the area"]), "Show's rows: Markings, Frame the area", shows);
+await page.click("#show summary");
+await page.click("#model summary");
+const rows = await rowsOf("#model");
+mustHold(JSON.stringify(rows) === JSON.stringify(["Finalists", "Added NoRs"]), "Model's rows: Finalists, Added NoRs", rows);
+await page.click("#model summary");
+// a row clicked as a person clicks it, its menu opened first and closed after
+const toggle = async (label) => {
+  const menu = label === "Frame the area" ? "#show" : "#model";
+  await page.click(`${menu} summary`);
+  await page.locator(`${menu} .pop label:visible`, { hasText: label }).locator("input").click();
+  await page.click(`${menu} summary`);
+};
 const hidden = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].every((e) => getComputedStyle(e).display === "none"), sel);
 await toggle("Frame the area");
 mustHold(!(await frame()), "Frame the area off: no frame");
@@ -216,7 +229,6 @@ await toggle("Finalists");
 mustHold(await hidden(`#overlay g.pass.todo[data-i="${second.key.slice(2)}"]`), "Finalists off: no outline on a waiting finalist");
 await toggle("Finalists");
 mustHold(!(await hidden(`#overlay g.pass.todo[data-i="${second.key.slice(2)}"]`)) && await page.evaluate(() => JSON.parse(localStorage.getItem("nor-show-v1")).gtPass === true), "and back on, remembered");
-await page.click("#show-menu summary");
 
 // a verdict moves on along the walk, and cuts nothing out of the image
 const i0 = +first.key.slice(2);
@@ -437,10 +449,10 @@ await page.close();
 // ---- a Review study: the summary and its mask, the Show menu's viewing rows, no tasks and no item view ----
 page = await open("Review", { article: null });
 mustHold(!(await shown(page, "#article-link")), "a study naming no article shows no link to one");
-mustHold(await shown(page, "#summary-box") && !(await shown(page, "#tasks-box")) && !(await shown(page, "#switch")) && await shown(page, "#show-menu"),
-  "a Review study has its summary and its Show menu, no tasks and no switch to an item view");
+mustHold(await shown(page, "#summary-box") && !(await shown(page, "#tasks-box")) && !(await shown(page, "#switch")) && await shown(page, "#show") && await shown(page, "#model"),
+  "a Review study has its summary and its Show and Model menus, no tasks and no switch to an item view");
 mustHold(await page.evaluate(() => !!document.querySelector("#overlay .mask-marks .edge")), "the summary's mask is drawn with the summary");
-await page.click("#show-menu summary");
-const vrows = await page.$$eval("#show-menu .pop label", (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
+await page.click("#model summary");
+const vrows = await page.$$eval("#model .pop label", (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
 mustHold(JSON.stringify(vrows) === JSON.stringify(["Finalists", "Rejected by you", "candidate numbers", "measuring lines"]), "its rows: Finalists and the ones rejected by you, then the numbers and lines", vrows);
 await done(0);

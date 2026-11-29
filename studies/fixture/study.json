@@ -11,10 +11,13 @@
     {
       "key": "count",
       "name": "Count",
-      "button": "#fx-count"
+      "action": "run"
     }
   ],
   "viewer": "image2d",
+  "model": [
+    {"kind": "toggle", "key": "fx-show-marks", "label": "Marks", "on": true}
+  ],
   "python": {
     "paths": [
       "algorithm/"

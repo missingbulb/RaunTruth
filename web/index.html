@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rauntruth.com app</title>
-<meta name="version" id="site-version" title="version 0.11129.174">
+<meta name="version" id="site-version" title="version 0.11129.175">
 <meta name="description" content="Image studies that run in your browser: find, count and measure in microscopy images, then review every result. Online or offline.">
 <link rel="icon" id="favicon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -90,7 +90,7 @@
         <button id="annotate-edit" type="button" hidden>Edit this analysis</button>
       </div>
       <div class="study-box" id="processing-box" hidden>
-        <slot-here data-slot-for="processing"></slot-here>
+        <button id="run" class="primary" type="button" disabled autocomplete="off">Run algorithm</button>
         <details id="algorithm-pick" class="fold" hidden>
           <summary>How the analysis works</summary>
           <p id="algorithm-stamp" class="hint" hidden></p>
@@ -119,6 +119,8 @@
   <main id="view">
     <div class="toolbar">
       <button id="switch" class="big" type="button" hidden disabled autocomplete="off"><span class="name"></span> <span class="count"></span></button>
+      <details class="menu for-image" id="show"><summary>Show</summary><div class="pop" id="show-pop"></div></details>
+      <details class="menu for-image" id="model" hidden><summary>Model</summary><div class="pop" id="model-pop"></div></details>
       <slot-here data-slot-for="toolbar"></slot-here>
       <span class="grow"></span>
       <button id="ruler-btn" class="for-image tool" type="button" aria-pressed="false" disabled autocomplete="off" title="Ruler: drag across the image to measure a distance. Click again to clear it." aria-label="Ruler"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></g></svg></button>

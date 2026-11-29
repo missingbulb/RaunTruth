@@ -259,16 +259,23 @@ export function viewer(shell) {
     }
     // the part of the image in view, outlined
     function view() {
-      if (!st.W || box.hidden) return;
+      $("#minimap-view").hidden = !!own;
+      if (!st.W || box.hidden || own) return;
       const sc = $("#scroller"), k = cv.clientWidth / (st.W * st.zoom), v = $("#minimap-view");
       const w = Math.min(cv.clientWidth, sc.clientWidth * k), h = Math.min(cv.clientHeight, sc.clientHeight * k);
       Object.assign(v.style, { left: sc.scrollLeft * k + "px", top: sc.scrollTop * k + "px", width: w + "px", height: h + "px" });
     }
-    function draw(base) {
-      const w = 400; cv.width = w; cv.height = Math.max(1, Math.round((w * st.H) / st.W));
-      const c = cv.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(base, 0, 0, cv.width, cv.height);
+    // the picture under the areas: the image, or one the viewer on show makes of its own (the 3D view's stack from above)
+    let base = null, own = null;
+    function draw(b) {
+      if (b) base = b;
+      const pic = own || base;
+      if (!pic?.width || !pic.height) return;
+      const w = own ? own.width : 400; cv.width = w; cv.height = own ? own.height : Math.max(1, Math.round((w * pic.height) / pic.width));
+      const c = cv.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(pic, 0, 0, cv.width, cv.height);
       view();
     }
+    function picture(c) { if (c === own) return; own = c; draw(); }
     const pop = hoverPop(btn, $("#minimap-pop"), () => {
       range.value = Math.round(page.get("minimapOpacity") * 100); $("#minimap-opacity-text").textContent = range.value + "%";
     });
@@ -300,7 +307,7 @@ export function viewer(shell) {
     range.addEventListener("input", () => page.set({ minimapOpacity: +range.value / 100 }));
     $("#scroller").addEventListener("scroll", view);
     addEventListener("resize", place);
-    return { draw, view, place, areas };
+    return { draw, view, place, areas, picture };
   })();
 
   // zoom keeps the image point under `at` (a pointer event) where it is; without one, the middle of the view
@@ -533,6 +540,8 @@ export function viewer(shell) {
     // the areas the study's ground truth is walked through, shown on the minimap while the user tags: {n, state(a), now,
     // pick(a)}, null for none
     areaMap(map) { minimap.areas(map); },
+    // the minimap's picture in place of the image, null for the image again
+    minimapPicture(c) { minimap.picture(c); },
     draw, setZoom, fit, frame: frameBox, focus, ring, inView, toImage, layer, channelList: () => chans.map(({ name, colour }) => ({ name, colour })), minimapView: () => minimap.place(), preview, clear, shown, picture,
     get overlay() { return $("#overlay"); }, get scroller() { return $("#scroller"); },
   };

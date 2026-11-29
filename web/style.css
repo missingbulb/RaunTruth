@@ -348,6 +348,17 @@ button.tool[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 
 .menu .opt input[type=range] { width: 80px; }
 .menu .opt input[type=color] { width: 26px; height: 22px; padding: 0 2px; }
 .menu .pop label.num input { width: 58px; padding: 2px 6px; }
+/* a row of choices in a menu, one pressed (req/shell/image/toolbar) */
+.menu .seg { display: flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
+.menu .seg button { flex: 1; border: 0; border-radius: 0; border-right: 1px solid var(--line); background: transparent; padding: 5px 10px; font-size: 13px; white-space: nowrap; }
+.menu .seg button:last-child { border-right: 0; }
+.menu .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.menu .seg button:disabled { opacity: .45; }
+.menu .col { display: flex; flex-direction: column; gap: 8px; }
+.menu .pop [hidden], #model[hidden] { display: none; }
+.menu .pop output { min-width: 9ch; font-size: 12px; color: var(--dim); }
+/* Markings off: what the study draws over the image goes, the shell's own marks stay */
+#overlay.no-markings > :not([data-layer="ring"], [data-layer="summary-mask"], [data-layer="study-areas"], .done-mask) { display: none; }
 /* each view shows only its own tools */
 #view[data-view=image] .for-items, #view[data-view=items] .for-image { display: none; }
 /* a published study shows what it finds: the steps that serve making ground truth go */
@@ -723,6 +734,8 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #gt-counters > .done .tick::after { content: " ✓"; color: var(--yes); font-weight: 700; }
 .toolbar .tool > kbd.key-on { display: none; }
 #processing-box[hidden], #tasks-box[hidden] { display: none; }
+/* the runner (req/shell/processing/runner): Run algorithm across the box */
+#run { width: 100%; font-weight: 600; }
 /* folding wins over any box's own layout for its parts */
 .box.foldable.folded > :not(.sec-head) { display: none !important; }
 .box.foldable.folded > .sec-head > :not(h2) { display: none; }
@@ -860,7 +873,6 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 #v3-stage.measuring > canvas { cursor: crosshair; }
 #v3-hud { pointer-events: none; }
 #v3-tools[hidden] { display: none; }
-#view[data-v3] #minimap, #view[data-v3] #minimap-btn { display: none; }
 /* the slices' row: the channels' row with the depth's start and end on a plain track, and the spacing in the colour's place */
 .channel.v3-slices .levels::before { background: var(--line); }
 .channel.v3-slices .v3-spin { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); overflow: hidden; }
@@ -1067,6 +1079,9 @@ html:not(.offline) #welcome-offline { display: none; }
 .net-bar { width: min(320px, 80%); height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; position: relative; }
 .net-bar::after { content: ""; position: absolute; inset: 0 60% 0 0; border-radius: 3px; background: var(--accent); animation: net-bar 1.2s ease-in-out infinite alternate; }
 @keyframes net-bar { to { inset: 0 0 0 60%; } }
+/* a wait on the person: no bar, the button that ends it; in a line of the left bar, as compact as the line */
+.net-wait.held button { margin-top: 2px; }
+.gt-access .net-wait { padding: 6px 0; align-items: flex-start; text-align: left; }
 #open-setup { display: flex; align-items: center; gap: 8px; } #open-setup[hidden] { display: none; }
 #open-setup .new-page { margin-left: auto; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
 .data-head { display: flex; align-items: baseline; gap: 8px; padding: 0 4px 8px; } .data-head h2 { font-size: 14px; margin: 0; flex: 1; }

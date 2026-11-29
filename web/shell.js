@@ -22,6 +22,7 @@ import { drag, dragging } from "./drag.js";
 import { viewer as viewer2d, MINIMAP, closesOnLeave } from "./viewer2d.js";
 import { every, within, after } from "./pacing.js";
 import { work } from "./pending.js";
+import { imageMenus } from "./image_menus.js";
 import { viewer3d } from "./viewer3d.js";
 import { pageState } from "./page_state.js";
 import { account, SIGNED_IN, SIGNED_IN_LABEL } from "./account.js";
@@ -149,22 +150,37 @@ const place = studyPlace(remote, () => manifest);
 // what the store lets the signed-in user write in the study on show (req/shell/data/roles), read as the study comes in
 let storeRoles = { manager: false, tagger: false };
 // While the sign-in's token has run out, or the store does not answer, they are the ones it last gave this user here,
-// marked as such: stale until the next renewal reads them again, failed when it was asked and did not say
+// marked as such: stale until the next renewal reads them again, failed when it was asked and did not say. While Study Setup
+// waits for them in place of its folders, its note is the page's waiting control, saying what is checked
 async function readRoles() {
   if (setupOffline()) return { manager: false, tagger: false };
   const name = "roles:" + manifest.id, last = () => signIn.learned(name) || { manager: false, tagger: false };
   if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
+  const slot = SETUP && !setupLive && signIn.signedIn()
+    ? calls.fill($("#setup-note"), "store", "", { says: `Checking with ${remote.label} whether this account may write this study's folder…` }) : null;
+  if (slot) $("#setup-note").hidden = false;
   try {
     const got = await place.roles();
     signIn.learn(name, got);
+    slot?.done();
     return got;
   } catch (e) {
     console.warn("roles not read:", e);
+    slot?.failed(e);
     return { ...last(), failed: true };
   }
 }
+// whether the roles held are the store's answer to this sign-in, not a guess kept from before
+const rolesHeard = () => !storeRoles.stale && !storeRoles.failed;
+// a sign-in run out, renewed in the person's click, the roles then read again (signIn's changed)
+function renewSignIn(e) {
+  const b = e.currentTarget; b.disabled = true; b.classList.add("working");
+  signIn.forRead().catch(() => null).then((t) => { if (!t) { b.disabled = false; b.classList.remove("working"); } });
+}
 const truth = truthTagger({ account: signIn, remote, place,
-  image: () => (st.img ? { name: st.fileName, sha256: st.sha, source: st.source } : null), on: () => !!manifest && makesTruth(), may: () => maySave() });
+  image: () => (st.img ? { name: st.fileName, sha256: st.sha, source: st.source } : null), on: () => !!manifest && makesTruth(),
+  may: () => (maySave() ? true : !signIn.signedIn() || rolesHeard() ? false : storeRoles.stale ? null : undefined),
+  awaiting: (el, says) => calls.awaiting(el, says, { label: "Renew sign-in", run: renewSignIn }) });
 
 function readJSON(key, fallback = {}) {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
@@ -407,7 +423,8 @@ const mayManage = () => signIn.signedIn() && storeRoles.manager && remote.ready;
 // the user's access, or the study's roots, changed: what they may do shows again, the annotation mode kept
 function showAccess() {
   if (!manifest) return;
-  const manage = mayManage() && !setupOffline();
+  // Study Setup shows its folders on the store's answer alone, never on one kept from before the sign-in ran out
+  const manage = mayManage() && !setupOffline() && (!SETUP || setupLive || !storeRoles.stale);
   const link = $("#open-setup");
   link.hidden = !manage;
   // Study Setup opens in a page of its own, and says so; leaving it stays in this one
@@ -421,22 +438,14 @@ function showAccess() {
   wantList();
   drawAnnotate();
 }
-// Study Setup, entered from the avatar's menu by those the store lets write the study's root (req/setup/page): the click renews a token
-// run out, as the store's reads do. It opens in a page of its own: the link's own doing while the token lasts; with the token run out
-// the page is opened empty within the click and sent to Study Setup once the sign-in has answered, so that it reads with the new token.
-// Leaving it waits for the sign-in's answer
+// Study Setup, entered from the avatar's menu by those the store lets write the study's root (req/setup/page), opens in a page of its
+// own, the link's own doing: a click may open one window, so a sign-in run out is renewed there, by its Renew sign-in. Leaving it
+// waits for the sign-in's answer
 $("#open-setup").onclick = (e) => {
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  if (!SETUP) {
-    $("#user-menu").open = false;
-    if (signIn.token()) { signIn.forRead().catch(() => {}); return; }
-    e.preventDefault();
-    const tab = window.open("", "_blank"), to = new URL($("#open-setup").getAttribute("href"), location.href).href;
-    const send = () => { if (!tab) return location.assign(to); tab.opener = null; tab.location.replace(to); };
-    signIn.forRead().then(send, send);
-    return;
-  }
-  e.preventDefault(); $("#user-menu").open = false;
+  $("#user-menu").open = false;
+  if (!SETUP) return;
+  e.preventDefault();
   const go = () => location.assign($("#open-setup").href);
   signIn.forRead().then(go, go);
 };
@@ -447,8 +456,15 @@ const setupOffline = () => SETUP && !setupLive && document.documentElement.class
 // what Study Setup says in place of its folders, to whom it is not for or while it cannot reach the store
 function setupNote(manage) {
   const note = $("#setup-note");
+  // no verdict on the account but the store's: with the sign-in run out it is asked once the person renews it, in their click
+  if (!manage && !setupOffline() && signIn.signedIn() && storeRoles.stale) {
+    note.hidden = false;
+    return calls.awaiting(note, `Checking whether this account may write this study's folder in ${remote.short} waits for your sign-in, which has run out, to be renewed.`,
+      { label: "Renew sign-in", run: renewSignIn });
+  }
   const says = setupOffline() ? "Study Setup needs the internet: you are offline."
     : manage ? "" : !signIn.signedIn() ? `Study Setup is for those who may write this study's folder in ${remote.short}: sign in with an account that may.`
+    : storeRoles.failed ? `${remote.label} did not answer whether this account may write this study's folder. Reload the page to ask again.`
     : `Study Setup is for those who may write this study's folder in ${remote.short}, and this account may not.`;
   note.textContent = says; note.hidden = !says;
 }
@@ -486,7 +502,7 @@ $("#switch").onclick = () => views.show(views.now === "image" ? "items" : "image
 let steps = [], shone = [];
 const stepsWatch = new MutationObserver(() => drawSteps());
 function makeSteps() {
-  steps = [{ key: "load", name: "Load image", button: loadButton() }, ...manifest.phases,
+  steps = [{ key: "load", name: "Load image", button: loadButton() }, ...manifest.phases.map((p) => (p.action ? { ...p, button: "#run" } : p)),
     ...(makesTruth() ? [{ key: "submit", name: "Upload", button: "#gt-submit" }] : [])]
     .map((p) => ({ ...p, done: false }));
   // a step's button shines only while it can be pressed
@@ -554,12 +570,35 @@ async function holding(btn, action) {
     hold.disconnect(); btn.classList.remove("working"); btn.disabled = false; study.idle?.();
   }
 }
+// The study's algorithm run (req/shell/processing/runner): each step its study.json names a Python action for, in order,
+// with the default algorithm, each waiting for the one before it to answer; the study's code may add to a call's
+// arguments (starting(action)), and hears each answer in its result hook as ever
+const runs = () => !!manifest?.phases.some((p) => p.action);
+const menus = imageMenus($);
+async function runAlgorithm() {
+  await algorithms.api.ready;
+  const algorithm = algorithms.api.key;
+  if (!algorithm) return status("The study names no default algorithm, so nothing ran.", true);
+  for (const p of manifest.phases.filter((x) => x.action)) {
+    studyBusy(true, manifest.progress?.[p.action] || `${p.name}…`);
+    const args = { ...((await study.starting?.(p.action)) || {}), algorithm };
+    const answered = taken(until(`result:${p.action}`));
+    call(p.action, args);
+    // a step that fails ends the run: the page has said why, on the status line, as for any of Python's errors
+    try { await answered; } catch { return; }
+  }
+}
+// Run algorithm waits for an image, and for a study with an algorithm to run
+function drawRun() { const b = $("#run"); if (!b.classList.contains("working")) b.disabled = !runs() || !page.get("image"); }
+$("#run").onclick = () => runAlgorithm();
 // once only: the shell's own buttons outlive a study, so a study slowing one again on its next mount would hold
 // it from inside its own hold, and the click would do nothing
 const slow = (btn) => {
   if (btn.onclick?.slow) return;
   const act = btn.onclick; btn.onclick = Object.assign((e) => working(btn, () => act.call(btn, e)), { slow: true });
 };
+slow($("#run"));
+page.watch("image", drawRun);
 
 // ---------- Python ----------
 async function start() {
@@ -1613,6 +1652,10 @@ async function mountNow(id, read) {
       $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes); mounted.push(...nodes);
     }
   }
+  // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
+  menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
+  $("#show-markings")?.addEventListener("change", (e) => $("#overlay").classList.toggle("no-markings", !e.target.checked));
+  if ($("#show-markings")) $("#show-markings").disabled = !runs();
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
   view = viewers[manifest.viewer] ||= VIEWERS[manifest.viewer](shell);
@@ -1641,16 +1684,17 @@ async function mountNow(id, read) {
 // What the study fills of the left bar's boxes (req/shell/left-bar/shells): in the Analysis box its processing, from Start on, and
 // its Analysis Tasks, while the user annotates; the Summary box, which waits until the image carries a model. A box the study
 // puts nothing in is not shown.
-const STUDY_BOXES = { processing: "#processing-box", tasks: "#tasks-box", summary: "#summary-box" };
+const STUDY_BOXES = { tasks: "#tasks-box", summary: "#summary-box" };
 // whether the image open carries a model: the log's, one a store's Analysis File shows, or, for a study keeping no GT actions, always
 const hasModel = () => !!viewing || !gtSession.on() || !!gtSession.api.model();
 function showBoxes() {
   if (!manifest) return;
   const filled = (sel) => !!$(sel).querySelector("[data-study-panel]");
-  $("#processing-box").hidden = !filled("#processing-box") || !page.get("image") || route !== "scratch";
+  $("#processing-box").hidden = !runs() || !page.get("image") || route !== "scratch";
+  drawRun();
   $("#tasks-box").hidden = !filled("#tasks-box") || !makesTruth();
   $("#summary-box").hidden = !filled("#summary-box");
-  $("#analysis-box").hidden = !(filled("#processing-box") || filled("#tasks-box") || runsFirst() || stageAllows("annotate"));
+  $("#analysis-box").hidden = !(runs() || filled("#tasks-box") || runsFirst() || stageAllows("annotate"));
   drawDownloads();
   drawBoxes(); drawSteps();
   summaryFollows();
@@ -1678,6 +1722,7 @@ function leaveStudy() {
   // tagging ends while the study's panels are still there for it to put away
   tasks.tagging(false);
   lifetime.abort(); lifetime = new AbortController(); truthShown = false;
+  menus.clear(); $("#overlay").classList.remove("no-markings");
   truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left();
   for (const n of mounted.splice(0)) n.remove();
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;
@@ -1728,14 +1773,14 @@ const offlineCopy = offline({ $, esc, sizeText, remote, throttled, throttle, sto
 // document that makes, as a person's extraction would be, with no person's name on it. The rest of a batch is Study Setup's.
 const batchRunner = {
   // whether the study can be run over its images: it keeps GT actions and has a first step to press
-  get able() { return !!manifest && gtSession.on() && !!manifest.phases?.[0]?.button; },
+  get able() { return !!manifest && gtSession.on() && runs(); },
   // the study's algorithms, once listed
   list: async () => { await algorithms.api.ready; return algorithms.api.list; },
   // Python started, and the study's code version as a run records it, null where Python did not tell
   async version() { await pythonReady(); return studyCode; },
   // the document of the study's first step run on the image `source` names, with algorithm chosen; signal ends the wait
   async run(source, algorithm, signal) {
-    const step = manifest.phases[0], button = $(step.button);
+    const step = manifest.phases.find((p) => p.action), button = $("#run");
     let name = source.name, bytes;
     const kept = await savedImage(source.id);
     if (kept) ({ name, bytes } = kept);

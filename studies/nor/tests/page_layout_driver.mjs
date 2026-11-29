@@ -11,6 +11,7 @@ import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
+import { idle } from "../../../web-tests/page_until.mjs";
 
 const [answers, image] = process.argv.slice(2);
 
@@ -46,12 +47,14 @@ async function found(width, stage) {
     .keeps({ "nor-bars-v1": JSON.stringify({ left: 200, right: 200 }) });
   const ctx = await device.context();
   const page = await device.opens("nor", { until: "none" });
-  await page.waitForFunction(() => !!document.querySelector("#find") && document.querySelector("#status").textContent.startsWith("Ready"));
+  await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
   await openFromDrive(page, image);
-  if (await page.evaluate(() => document.querySelector("#find").disabled)) mustHold(false, "the image opened, Find is on");
-  await annotateIfAsked(page, "#find");
-  await page.click("#find");
-  if (!(await page.evaluate(() => st.passes && $("#busy").hidden))) mustHold(false, "Find runs to its end");
+  await page.waitForFunction(() => !document.querySelector("#run").disabled);
+  await annotateIfAsked(page, "#run");
+  await page.click("#run");
+  await page.waitForFunction(() => st.passes && $("#busy").hidden);
+  // and what the run set off drawn: the cards, and the ground truth's walk, which a click before them would be lost to
+  await idle(page);
   return { device, page };
 }
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
