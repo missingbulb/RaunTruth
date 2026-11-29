@@ -30,16 +30,16 @@ const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootD
 const runFiles = () => FILES.filter((f) => !f.folder && /^run_/.test(f.name));
 const study = () => JSON.parse(FILES.find((f) => f.parent === ROOT && f.name === "rauntruth-study.json").bytes.toString());
 const said = (p) => p.evaluate(() => document.querySelector("#batch-msg").textContent);
-const finished = (p, re) => p.waitForFunction((s) => new RegExp(s).test(document.querySelector("#batch-msg").textContent) && !document.querySelector("#batch-run").textContent.startsWith("Stop"), re.source)
-  .catch(async (e) => { throw new Error(`${String(e.message).split("\n")[0]}; the bar said: ${await said(p)} / ${await p.evaluate(() => document.querySelector("#batch-run").outerHTML + document.querySelector("#batch-bar").hidden)}`); });
+const finished = async (p, re) => check(await p.evaluate((s) => new RegExp(s).test(document.querySelector("#batch-msg").textContent) && !document.querySelector("#batch-run").textContent.startsWith("Stop"), re.source),
+  `the run ends saying ${re}`, { said: await said(p), run: await p.evaluate(() => document.querySelector("#batch-run").outerHTML + document.querySelector("#batch-bar").hidden) });
 const clock = (ctx) => ctx.addInitScript(() => { const now = Date.now.bind(Date); window.skew = 0; Date.now = () => now() + window.skew; });
 const folder = async (p) => {
   await p.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
   await p.click("#data-tree .tree-folder .name");
-  await p.waitForFunction(() => document.querySelectorAll("#folder-items .cell").length === 3 && /of 3 selected/.test(document.querySelector("#batch-for").textContent));
+  await check(await p.evaluate(() => document.querySelectorAll("#folder-items .cell").length === 3 && /of 3 selected/.test(document.querySelector("#batch-for").textContent)), "the folder's three images listed");
 };
 const pick = (n) => `#folder-items .cell:has(.name:text-is("${n}")) .pick`;
-const selected = (p, n) => p.waitForFunction((k) => document.querySelector("#batch-for").textContent.startsWith(`${k} of 3 selected`), n);
+const selected = async (p, n) => check((await p.textContent("#batch-for")).startsWith(`${n} of 3 selected`), `${n} of 3 selected`, await p.textContent("#batch-for"));
 const status = (p) => p.textContent("#status");
 
 // the folder chosen: a checkbox on each image, nothing selected, no bar of actions, no algorithm to choose, no aspect of its own
@@ -101,7 +101,7 @@ await check(drive.writes.length === wrote, "a rerun writes nothing: the images d
 // Mark official: each image the run reached, in one write; then Undo takes the marks off, in one
 const before = drive.writes.length;
 await page.click("#batch-official");
-await page.waitForFunction(() => /^Marked 3 images official/.test(document.querySelector("#batch-msg").textContent));
+await check(/^Marked 3 images official/.test(await said(page)), "Mark official says it marked the three", await said(page));
 const official = () => Object.fromEntries(Object.entries(study().marks || {}).map(([sha, m]) => [sha, m.official?.file]));
 await check(names.every((n) => official()[shaOf(n)] === made.find((f) => FILES.find((g) => g.id === f.parent).name.startsWith(n.replace(/\.[^.]*$/, "") + "__")).id),
   "each image's official mark names its run's file", official());
@@ -110,8 +110,7 @@ await check(drive.writes.length === before + 1, "... in one write", drive.writes
 await check(/^Marked 3 images official in the study\./.test(await status(page)), "and the status line says so", await status(page));
 await check((await page.textContent("#batch-official")) === "Official ✓ · Undo", "the button then offers to undo it", await page.textContent("#batch-official"));
 await page.click("#batch-official");
-await page.waitForFunction(() => document.querySelector("#batch-official").textContent === "Mark official");
-await check(names.every((n) => !official()[shaOf(n)]) && drive.writes.length === before + 2, "Undo takes the three marks off, in one write", { marks: official(), writes: drive.writes.slice(before) });
+await check(await page.textContent("#batch-official") === "Mark official" && names.every((n) => !official()[shaOf(n)]) && drive.writes.length === before + 2, "Undo takes the three marks off, in one write", { marks: official(), writes: drive.writes.slice(before) });
 await page.context().close();
 
 // the token runs out after the first: the run is held, the next click goes on with the other two
@@ -142,23 +141,21 @@ const markers = () => FILES.filter((f) => f.parent === GT.extractions && /\.need
 await page.click(pick("img1.png")); await page.click(pick("img3.png"));
 await selected(page, 2);
 await page.click("#batch-gt");
-await page.waitForFunction(() => /^Requested ground truth for 2 images\./.test(document.querySelector("#status").textContent));
-await check(markers().length === 2 && markers().every((m) => /^img[13]__/.test(m)), "Request GT marks each selected image as needing ground truth", markers());
-await page.waitForFunction(() => document.querySelectorAll('#folder-items .mark-gt[aria-pressed="true"]').length === 2);
+await check(/^Requested ground truth for 2 images\./.test(await status(page)) && markers().length === 2 && markers().every((m) => /^img[13]__/.test(m)), "Request GT marks each selected image as needing ground truth", markers());
+await check(await page.evaluate(() => document.querySelectorAll('#folder-items .mark-gt[aria-pressed="true"]').length === 2), "two images' buttons pressed");
 const requested = await page.evaluate(() => [...document.querySelectorAll("#folder-items .cell")].map((c) => `${c.querySelector(".name").textContent}: ${c.querySelector(".mark-gt").textContent}`));
 await check(requested.join("|") === "img1.png: GT requested|img2.png: Request GT|img3.png: GT requested", "their buttons read GT requested, the other's Request GT", requested);
 
 // Hide: each selected image tagged hidden, and hidden a tag that hides
-await page.waitForFunction(() => document.querySelector("#batch-for").textContent.startsWith("0 of 3 selected"));
+await selected(page, 0);
 await page.click(pick("img2.png"));
 await selected(page, 1);
 await page.click("#batch-hide");
-await page.waitForFunction(() => /^Hid 1 image from the study\./.test(document.querySelector("#status").textContent));
+await check(/^Hid 1 image from the study\./.test(await status(page)), "Hide says it hid the image", await status(page));
 const kept = study(), img2 = FILES.find((f) => f.name === "img2.png").id;
 await check((kept.hide || []).includes("hidden") && (kept.tags?.images?.[img2]?.tags || []).includes("hidden") && Object.keys(kept.tags?.images || {}).length === 1,
   "Hide tags the selected image hidden, and hidden becomes a tag that hides", { hide: kept.hide, tags: kept.tags });
-// the folder is drawn again after the write
-await page.waitForFunction(() => document.querySelectorAll("#folder-items .cell .pick").length === 3 && document.querySelector("#batch-for").textContent.startsWith("0 of 3 selected"));
+await check(await page.evaluate(() => document.querySelectorAll("#folder-items .cell .pick").length === 3 && document.querySelector("#batch-for").textContent.startsWith("0 of 3 selected")), "the folder is drawn again after the write, nothing selected");
 const cellTags = await page.evaluate(() => document.querySelector("#folder-items .cell:nth-of-type(2) .tags").textContent);
 await check(/hidden/.test(cellTags), "its cell shows the tag, once the folder is drawn again", cellTags);
 await done(0);

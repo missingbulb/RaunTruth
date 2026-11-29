@@ -5,6 +5,7 @@
 "use strict";
 import { actionLog, check, pack, bare, HISTORY_FORMAT } from "./truth_actions.js";
 import { editHistory } from "./edit_history.js";
+import { work } from "./pending.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const clock = (iso) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -78,7 +79,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
 
   const mutated = (why) => { paint(); notify(log.model, why); };
 
-  async function save({ ask = true } = {}) {
+  const save = work.counting("the draft's save", async ({ ask = true } = {}) => {
     const img = image();
     if (!module || !log || !img?.sha256 || log.model === null) return false;
     const fail = (e) => { notice(`The draft could not be saved: ${e?.message || e}`); return false; };
@@ -94,7 +95,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     paint();
     status(`Draft saved: ${nameOfCount(userCount(record.log))}.`);
     return true;
-  }
+  });
 
   // the old store is let go once a draft holds its base
   function keepOld() {
@@ -105,7 +106,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   }
 
   // a stored log and model taken as the image's, the replay checked; what: how the status line names it
-  async function take(record, what) {
+  const take = work.counting("the stored history's replay", async (record, what) => {
     const { replay, actions, error } = await check(module, record.log, record.model);
     try { log.load(actions); } catch (e) { notice(`${what} could not be loaded: ${e?.message || e}`); return false; }
     replayState = replay; markSaved(record.saved); oldTaken = false;
@@ -114,7 +115,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
         : `${what} loaded as a base: its history did not replay to what was saved${error ? ` (${error})` : ""}.`, replay === "mismatch");
     mutated("load");
     return true;
-  }
+  });
   // whether what is in the log may be replaced, unsaved actions being asked about first
   const mayReplace = (what) => unsaved() === 0 || confirmBox(`Loading ${what} replaces your ${unsaved()} unsaved action${unsaved() === 1 ? "" : "s"}. Load it?`);
 
@@ -126,7 +127,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   }
 
   // the person's own extraction, read now, the one download
-  async function loadSubmission() {
+  const loadSubmission = work.counting("the Analysis File's load", async () => {
     if (!module || !log || !filed || !mayReplace("your Analysis File")) return false;
     const { id, modified } = filed;
     let doc;
@@ -135,7 +136,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     const taken = await take({ log: h?.format === HISTORY_FORMAT && Array.isArray(h.actions) ? h.actions : [], model: doc, saved: modified }, "Your Analysis File");
     if (taken) { filed = null; paint(); took("stored"); }
     return taken;
-  }
+  });
 
   // what Clear all history goes back to: the run it keeps, or the base that stands in for one
   const rootName = () => {
@@ -144,7 +145,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     return root.from?.earlier ? "the earlier edits" : root.from?.note ? root.from.note : "the stored ground truth";
   };
 
-  async function clearAll() {
+  const clearAll = work.counting("the history's clearing", async () => {
     const img = image();
     if (!log || !img) return;
     const goes = rootName();
@@ -154,7 +155,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     stored = null; replayState = "verified"; markSaved(null);
     status(`History cleared: back to ${goes}.`);
     mutated("clear");
-  }
+  });
 
   const session = {
     // the controls and the window drawn again, as the role or the image changed what shows
@@ -167,7 +168,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     leave() { delete document.documentElement.dataset.gtLookup; module = null; log = null; stored = null; lastSaved = null; savedSigs = []; old = null; oldTaken = false; filed = null; listeners.clear(); paint(); },
     // the image is open: the log starts with it, and a draft of it on this device is looked up, and for a tagger their own
     // submission in the remote store (req/shell/ground-truth/draft-offer); true when either is to offer
-    async opened() {
+    opened: work.counting("the look for the image's draft", async () => {
       const mine = ++opening, img = image();
       filed = null;
       if (!module || !img) { stored = null; lookup("done"); paint(); return false; }
@@ -190,7 +191,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       lookup("done");
       paint();
       return !!stored || !!filed;
-    },
+    }),
     // the person's extraction has just landed in the remote store: nothing there is older than the work, so it is not offered
     submitted() { filed = null; paint(); },
     // whether the image open may be left: actions not yet saved are asked about first

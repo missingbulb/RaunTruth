@@ -41,7 +41,7 @@ await (await device.context()).addInitScript(() => {
 });
 const page = await device.opens("fixture");
 await page.setInputFiles("#file", image);
-await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 
 // a press at `from` dragged to `to`, Escape while it is held, then a little more motion and the release
 // and, while it is held, the label at the page's bottom center that says Escape cancels it (req/shell/drag/hint)

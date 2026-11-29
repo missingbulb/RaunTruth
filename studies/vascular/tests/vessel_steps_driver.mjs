@@ -79,7 +79,7 @@ try {
   await page.waitForFunction(() => !$("#run").disabled);
   await fromScratch(page, "#run");
   await page.evaluate(() => { $("#notice").hidden = true; });
-  await page.waitForFunction(() => window.vascular.tasks().focused);
+  check(await page.evaluate(() => window.vascular.tasks().focused), "an analysis started, the tasks hold the focus");
   // a click on the image where nothing is, so no button keeps the focus: Space presses a focused one (req/vascular/truth/keys)
   const [vx, vy] = await page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(); return [r.left + 6, r.top + 6]; });
   await page.mouse.click(vx, vy);
@@ -157,11 +157,13 @@ try {
     const ends = await page.evaluate(([a, b]) => { const P = window.vascular.model().points, r = $("#mcv").getBoundingClientRect();
       return [P[a], P[b]].map(([x, y]) => [r.left + x, r.top + y]); }, [node([110, 40]), node([150, 15])]);
     const [a, b] = ends, L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = L / Math.hypot(40, 25), n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
-    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], out = (um) => [mid[0] + n[0] * um / 2 * k, mid[1] + n[1] * um / 2 * k];
-    const from = wc.measured;
-    await page.mouse.move(...out(from)); await page.mouse.down(); await page.mouse.move(...out(from + 2), { steps: 4 }); await page.mouse.up(); await frames();
-    const said = await page.textContent("#w-um");
-    check(/\+ 2\.00\)$|\+ 1\.75\)$|\+ 2\.25\)$/.test(said), `a rim dragged 1 µm out widens the width the card records by 2 µm: ${said} from ${from}`);
+    // a pointer lands on whole pixels (Firefox reports no fraction of one), so the drag ends on one, and the width it
+    // stands for is the one the card is to record: twice its distance from the vessel's line
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], out = (um) => [mid[0] + n[0] * um / 2 * k, mid[1] + n[1] * um / 2 * k].map(Math.round);
+    const from = wc.measured, end = out(from + 2), meant = 2 * ((end[0] - mid[0]) * n[0] + (end[1] - mid[1]) * n[1]) / k - from;
+    await page.mouse.move(...out(from)); await page.mouse.down(); await page.mouse.move(...end, { steps: 4 }); await page.mouse.up(); await frames();
+    const said = await page.textContent("#w-um"), plus = +said.match(/\+ ([\d.]+)\)$/)?.[1];
+    check(Math.abs(meant - 2) < 0.4 && Math.abs(plus - meant) <= 0.25, `a rim dragged 1 µm out widens the width the card records by 2 µm: ${said} from ${from}, the drag meaning ${meant.toFixed(2)}`);
     await page.click("#w-reset");
   }
   // in the walk's order, each by its middle top to bottom: the upper branch F, the 5 µm vessel + and F, the lower branch

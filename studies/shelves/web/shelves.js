@@ -12,7 +12,6 @@ const TESSERACT = CDN + "tesseract.js@7.0.0/dist/", CORE = CDN + "tesseract.js-c
 const MODEL_FILES = CDN + "@gutenye/ocr-models@1.4.2/assets/";
 // the reader that reads a book again while it is tagged: the algorithm's own, never a choice on the page
 const READER = "lines";
-const SVG = "http://www.w3.org/2000/svg";
 
 // the engines, from pinned builds
 function engines() {
@@ -221,7 +220,7 @@ export function mount(shell) {
   }
   // one book read again while it is tagged, the photo left in view: at the turn the tagger set; a later reading of
   // the same book replaces one still under way. The answer that lands is one GT action, carrying it
-  async function reread(id) {
+  const reread = shell.work.counting("the book read again", async (id) => {
     const u = readOf(id), gen = ++u.gen, how = READER;
     u.reading = true; draw(); shell.status("Reading the book again…");
     try {
@@ -244,11 +243,11 @@ export function mount(shell) {
       if (!same(read)) act(read);
       shell.status("Book read again.");
     } finally { if (gen === u.gen) { u.reading = false; draw(); } }
-  }
+  });
 
   // ---------- drawing on the photo ----------
   const layer = () => shell.viewer.layer("bs");
-  const el = (tag, attrs) => { const n = document.createElementNS(SVG, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+  const el = shell.svg;
   function drawBoxes() {
     const g = layer(), pts = (b) => b.corners.map((p) => p.join(",")).join(" ");
     g.replaceChildren(...books.map((b) => {

@@ -51,7 +51,7 @@ const shot = async (name, sel) => { if (shots) await page.locator(sel).screensho
 const loadImage = async (file = image) => {
   await page.evaluate(() => { document.querySelector("#status").textContent = ""; });
   await page.setInputFiles("#file", file);
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+  await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 };
 const box = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, sel);
 const visible = async (sel) => !!(await box(sel));
@@ -264,7 +264,7 @@ await page.focus("#unload");
 // each time the keyboard leaves Load while the study starts over
 await page.evaluate(() => { window.leftLoad = 0; document.querySelector("#load-main").addEventListener("blur", () => { window.leftLoad++; }); });
 await page.keyboard.press("Enter");
-await page.waitForFunction(() => document.querySelector("#file-box").hidden && document.querySelector("#fx-result") && document.querySelector("#status").textContent.startsWith("Ready"));
+await mustHold(await page.evaluate(() => document.querySelector("#file-box").hidden && !!document.querySelector("#fx-result") && document.querySelector("#status").textContent.startsWith("Ready")), "Enter on Unload unloads the image", await page.textContent("#status"));
 const clear = await page.evaluate(() => ({ stage: document.querySelector("#stage").hidden, empty: !document.querySelector("#empty").hidden,
   minimap: !!document.querySelector("#minimap").offsetParent, unload: !!document.querySelector("#unload").offsetParent, img: !!st.img,
   shine: document.querySelector("#load-main").classList.contains("shine"), done: document.querySelector("#load").classList.contains("done"),

@@ -25,7 +25,7 @@ web/shelves.js           the page: Find books (one run), Read titles, the titles
 web/gt_actions.js        the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: each book has an id (b1, b2, … the finder's, u1, u2, … the tagger's), never shown
 web/old_draft.js         the draft kept before Edit History, offered once through shell.gt.legacy
 web/reading.js           the page's engines: the services the run asks for, and the tagger's three readers
-web/words/names.txt      Hebrew Wikipedia titles' words the readings are spelled by after the subtitle list (CC BY-SA 4.0, lab/shelves_words.py)
+web/words/names.txt      Hebrew Wikipedia titles' words the readings are spelled by after the subtitle list (CC BY-SA 4.0, names.py)
 web/tessdata/            Tesseract's Hebrew and English (4.0.0_best_int, from @tesseract.js-data/*@1.0.0, MIT): served by the site, pinned
 data/sources.json        the owner's photos on Drive, each with its SHA-256, which `python3 lab/fetch.py shelves` fetches
 tests/                   test_books.py, test_score.py, test_fields.py, test_versions.py (fast), test_reading.py, test_spelling.py, test_find_bridge.py, test_shelves_page.py, test_gt_actions.py (full)

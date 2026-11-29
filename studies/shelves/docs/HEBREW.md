@@ -63,7 +63,7 @@ cut-offs below were chosen on those same photos.
 
 **Chosen (the owner, 2026-11-10):** the subtitle list from jsDelivr at a pinned commit, kept offline with the
 study's Python; then the words of Hebrew Wikipedia's titles in at least 3 articles that it lacks (38,538, 490 KB),
-which the lab writes from the 2026-11-01 dump (`lab/shelves_words.py`, pinned by SHA-256) and the site serves. All of it on
+which `names.py` writes from the 2026-11-01 dump (pinned by SHA-256) and the site serves. All of it on
 the page's own path, words read whole, `tesseract` / `lines`:
 
 | | the look-alike speller alone | + final letters, ו/י | + names list, runs parted |

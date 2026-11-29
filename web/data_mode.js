@@ -506,7 +506,7 @@ export function dataMode(ctx) {
   }
 
   // keep: the image chosen in the folder, which stays chosen while the folder is read again
-  async function chooseFolder(n, keep = null) {
+  const chooseFolder = work.counting("the folder's listing", async (n, keep = null) => {
     if (ctx.setup?.busy()) return ctx.status("A run is under way: choose a folder or image once it is over.");
     ctx.setup?.folderGone();
     if (!keep) ctx.setup?.chose(null);
@@ -541,7 +541,7 @@ export function dataMode(ctx) {
     $("#update-previews").title = !todo ? `Every TIFF has an up-to-date preview; ${remote.label} pictures the photos` : n.access !== "write" ? ACCESS[n.access || "unknown"][1] : `Make the ${todo} missing or out-of-date previews`;
     drawItems(n, all, pv);
     ctx.setup?.folderShown({ id: n.id, name: n.name, images: all.map((s) => ({ id: s.f.id, name: s.f.name, sha: s.f.sha, folder: n.id })) });
-  }
+  });
 
   // an image's own tags, then those its folders give it, as its tile shows them
   function tileChips(folderId, fileId) {
@@ -596,7 +596,7 @@ export function dataMode(ctx) {
   const relist = (n) => chooseFolder(n, chosen?.kind === "image" && chosen.folder === n.id ? chosen : null);
 
   // ---------- the folder's actions ----------
-  async function markTruth(n, s, b) {
+  const markTruth = work.counting("the ground-truth request", async (n, s, b) => {
     if (!editable()) return;
     b.disabled = true;
     try {
@@ -605,7 +605,7 @@ export function dataMode(ctx) {
       else throw new Error("Someone else marked it; whoever adds its ground truth drops the marker.");
       await relist(n);
     } catch (e) { msg($("#folder-msg"), e.message || String(e), true); b.disabled = false; }
-  }
+  });
   // ground truth requested for each of the images given that has none and no request, a file each
   async function requestTruth(images) {
     const n = nodes.get(gridOf);

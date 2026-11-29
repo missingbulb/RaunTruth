@@ -10,7 +10,6 @@ export function mount(shell) {
   const { $, status, busy, until, readJSON, writeJSON } = shell, st = shell.state;
   // a listener outside the study's own panels lasts only while the study is on show
   const here = { signal: shell.signal };
-  const SVGNS = "http://www.w3.org/2000/svg";
   const OLD_FILTERS = "nor-filter-settings-v1"; // what the page's filters were set to, when it had them
   const SHOW = "nor-show-v1"; // the image view's Show menu
   const CARDS = "nor-cards-v3"; // the cards' options: {pass: {...}}, only what the user changed
@@ -190,16 +189,12 @@ export function mount(shell) {
     recordRun(); render();
   }
 
-  const el = (tag, attrs = {}) => {
-    const e = document.createElementNS(SVGNS, tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-    return e;
-  };
+  const el = shell.svg;
+  // the study's own drawing over the image, a layer of the shell's overlay kept above the shell's other layers
+  const drawing = () => { const g = shell.viewer.layer("nor"); g.parentNode.append(g); return g; };
 
   function buildOverlay() {
-    // its own drawing goes; the shell's layers (the summary's mask) stay
-    const svg = $("#overlay"); for (const n of [...svg.children]) if (!n.matches?.("g[data-layer]")) n.remove();
-    svg.setAttribute("viewBox", `0 0 ${st.W} ${st.H}`);
+    const svg = drawing(); svg.replaceChildren();
     const frag = document.createDocumentFragment();
     for (const c of st.order) {
       const g = el("g", { "data-i": c.i });
@@ -274,10 +269,10 @@ export function mount(shell) {
   const radiusOf = (c) => Math.max(MISSING_RADIUS, dist(c.lines.length) / 2 + 4);
   // on the image: the lines, and until the user decides, the circle, glowing
   function drawAdded() {
-    const svg = $("#overlay"); svg.querySelector(".added-marks")?.remove();
+    $("#overlay").querySelector(".added-marks")?.remove();
     gtButton();
     if (!st.W) return;
-    svg.setAttribute("viewBox", `0 0 ${st.W} ${st.H}`);
+    const svg = drawing();
     const g = el("g", { class: "added-marks" });
     for (const c of addedCands()) {
       const v = st.added[c.k].verdict, a = el("g", { "data-i": c.i, class: "added" + (TRUTH ? " " + reviewed(v) : "") });
@@ -749,9 +744,10 @@ export function mount(shell) {
   }
   // the area the walk is in, framed on the image; brought into view, filling much of it
   function frameArea(go) {
-    const svg = $("#overlay"); let f = svg.querySelector(".area-frame");
+    let f = $("#overlay").querySelector(".area-frame");
     const on = tagging() && st.area != null && !!st.W;
     if (!on) { if (f) f.style.display = "none"; return; }
+    const svg = drawing();
     if (!f) { f = el("rect", { class: "area-frame" }); svg.append(f); }
     const [x, y, w, h] = areaRect(st.area);
     for (const [k, v] of Object.entries({ x, y, width: w, height: h })) f.setAttribute(k, v);
@@ -975,10 +971,8 @@ export function mount(shell) {
     // file, and none of the tasks' marks (no areas, no rejected candidates, nothing blacked out). A /3 file's NoRs are its approved
     // candidates and added NoRs; a /2 file's, its labels marked right, and what it judged not NoRs
     showTruth(doc) {
-      const svg = $("#overlay");
-      svg.querySelector(".truth-marks")?.remove();
-      svg.setAttribute("viewBox", `0 0 ${st.W} ${st.H}`);
-      const g = el("g", { class: "truth-marks" });
+      $("#overlay").querySelector(".truth-marks")?.remove();
+      const svg = drawing(), g = el("g", { class: "truth-marks" });
       let nors, added, not = null;
       if (doc.format === N.FORMAT) {
         const m = N.load(doc);

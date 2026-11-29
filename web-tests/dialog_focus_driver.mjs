@@ -32,9 +32,9 @@ for (const [item, dlg, close, what] of [
 ]) {
   await page.click("#user-menu summary");
   await page.click(item);
-  await page.waitForFunction((d) => document.querySelector(d).open, dlg);
+  await mustHold(await page.evaluate((d) => document.querySelector(d).open, dlg), `${what}: the item opens its dialog`);
   await close();
-  await page.waitForFunction((d) => !document.querySelector(d).open, dlg);
+  await mustHold(await page.evaluate((d) => !document.querySelector(d).open, dlg), `${what}: the dialog shuts`);
   await settle();
   const f = await focus();
   await mustHold(f === "user-menu summary", `${what}: the avatar menu's button has the keyboard`, f);
@@ -43,7 +43,7 @@ for (const [item, dlg, close, what] of [
 // ---- a dialog opened from a button that stays ----
 await page.focus("#sb-version");
 await page.keyboard.press("Enter");
-await page.waitForFunction(() => $("#history-dlg").open);
+await mustHold(await page.evaluate(() => $("#history-dlg").open), "Enter on the version opens Version history");
 await page.keyboard.press("Escape");
 await settle();
 { const f = await focus(); await mustHold(f === "sb-version", "Version history closed by Esc: the button that opened it has the keyboard", f); }
@@ -51,10 +51,10 @@ await settle();
 // ---- a menu closed by Esc ----
 await page.focus("#user-menu summary");
 await page.keyboard.press("Enter");
-await page.waitForFunction(() => $("#user-menu").open);
+await mustHold(await page.evaluate(() => $("#user-menu").open), "Enter on the avatar opens its menu");
 await page.focus("#open-settings");
 await page.keyboard.press("Escape");
-await page.waitForFunction(() => !$("#user-menu").open);
+await mustHold(await page.evaluate(() => !$("#user-menu").open), "Esc closes the menu");
 await settle();
 { const f = await focus(); await mustHold(f === "user-menu summary", "the avatar menu closed by Esc: its button has the keyboard", f); }
 
@@ -90,7 +90,7 @@ await settle();
 // in an open dialog, the control with the keyboard disabled: the next control of the dialog, never one the dialog holds off
 await page.click("#user-menu summary");
 await page.click("#open-settings");
-await page.waitForFunction(() => $("#settings-dlg").open);
+await mustHold(await page.evaluate(() => $("#settings-dlg").open), "Settings opens");
 await page.focus("#settings-cancel");
 await page.evaluate(() => { $("#settings-cancel").disabled = true; });
 await settle();
@@ -98,7 +98,7 @@ await settle();
   await mustHold(ok && inside, "a control of an open dialog disabled with the keyboard on it: another of the dialog's has it", await focus()); }
 await page.evaluate(() => { $("#settings-cancel").disabled = false; });
 await page.keyboard.press("Escape");
-await page.waitForFunction(() => !$("#settings-dlg").open);
+await mustHold(await page.evaluate(() => !$("#settings-dlg").open), "Esc closes Settings");
 await settle();
 
 // the contrast: a click on nothing that takes the keyboard leaves it on the body, and a later redraw does not take it back

@@ -15,7 +15,7 @@ const { w, root, drive, SUB, studyFile, open, check, done } = await standIn({ an
 studyFile({ folders: [SUB] });
 const rows = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(sel + " li")].map((li) => [...li.children].map((c) => c.textContent)), sel);
 const listings = (id) => drive.calls.filter((c) => c.kind === "list" && c.parent === id).length;
-const literature = async (page) => { await page.click('#setup-rail button[data-aspect="literature"]'); await page.waitForFunction(() => !document.querySelector("#literature-papers").hasAttribute("aria-busy")); await idle(page); };
+const literature = (page) => page.click('#setup-rail button[data-aspect="literature"]');
 
 // no Literature folder in the root
 let page = await open(true, { setup: true, scale: shots ? 2 : 1 });

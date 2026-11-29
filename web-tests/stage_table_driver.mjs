@@ -43,10 +43,8 @@ for (const [k, stage] of TABLE.stages.entries()) {
     await check(await here(page, a.control.selector) === want(action), `${stage}: ${action} is ${want(action) ? "open" : "closed"}: ${a.control.selector} is ${want(action) ? "there" : "not there"}`);
   }
   await openFromStudy(page, image);
-  await page.waitForFunction(() => st.fileName === "img1.png" && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent));
-  // where annotating is open the choice of how to start waits for the lookup of the image's annotations; where it is closed there is nothing to wait for
-  if (want("annotate")) await page.waitForSelector("#annotate-load", { state: "visible" });
-  else await page.waitForFunction(() => document.querySelector("#busy").hidden);
+  await check(await page.evaluate(() => st.fileName === "img1.png" && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent) && document.querySelector("#busy").hidden),
+    `${stage}: the study's image opens`);
   for (const [action, a] of where("main").filter(([, x]) => x.control.after)) {
     await check(await here(page, a.control.selector) === want(action), `${stage}: ${action} is ${want(action) ? "open" : "closed"}: ${a.control.selector} is ${want(action) ? "there" : "not there"}`);
   }
@@ -59,12 +57,12 @@ for (const [k, stage] of TABLE.stages.entries()) {
   await check(await here(page, "#data-col"), `${stage}: Study Setup opens whatever the stage, its stage, sharing and people there`);
   await check(await here(page, "#stage-box"), `${stage}: the stage box shows`);
   await page.click("#data-tree .tree-folder .name");
-  await page.waitForFunction(() => document.querySelectorAll("#folder-items .cell").length === 3 && /of 3 selected/.test(document.querySelector("#batch-for").textContent));
+  await check(await page.evaluate(() => document.querySelectorAll("#folder-items .cell").length === 3 && /of 3 selected/.test(document.querySelector("#batch-for").textContent)), `${stage}: the folder's three images listed, all selected`);
   const holds = async (a, action) => check((await aspectOf(page, a.control.selector), await here(page, a.control.selector)) === want(action), `${stage}: ${action} is ${want(action) ? "open" : "closed"}: ${a.control.selector} is ${want(action) ? "there" : "not there"}`);
   for (const [action, a] of where("setup").filter(([, x]) => !x.control.after)) await holds(a, action);
   await aspect(page, "images");
   await page.click('#folder-items .cell:has(.name:text-is("img1.png")) .name');
-  await page.waitForFunction(() => document.querySelectorAll("#marks-list .mark-row").length === 1);
+  await check(await page.evaluate(() => document.querySelectorAll("#marks-list .mark-row").length === 1), `${stage}: the image chosen shows its mark`);
   for (const [action, a] of where("setup").filter(([, x]) => x.control.after)) await holds(a, action);
   // the tree's own way of taking a folder out of the study, a data action too
   await check(await here(page, "#data-tree .unlist") === want("setup-data"), `${stage}: setup-data: a folder's remove button follows it`);
