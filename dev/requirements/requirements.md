@@ -694,7 +694,8 @@ nobody has decided: what the page does there is not a requirement yet.
   does what it was for, never "press again". In the token's last ten minutes such a click renews it too, the read
   going on at once with the token it still has. Google is asked once however many reads the click starts. A read
   with no click behind it opens nothing and, with the token run out, fails saying to click again; so does one whose
-  click Google's window answered with no token. Test: `web-tests/test_drive_renewal_page.py`.
+  click Google's window answered with no token. Offline, no click asks Google: its window could show only the
+  browser's offline page (owner, 2026-11-29). Test: `web-tests/test_drive_renewal_page.py`.
   </details>
 
 - `req/shell/drive/stacks` The Drive dialog tells a 3D stack from a flat image, and shows a stack in 3D once opened.

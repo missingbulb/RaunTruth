@@ -104,5 +104,16 @@ async function click(page) {
   await ctx.close();
 }
 
+{
+  // offline, Google's window could show only the browser's offline page: a click that would renew asks Google nothing
+  const { ctx, page } = await session(-3600e3);
+  await ctx.setOffline(true);
+  await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
+  const { asked } = await expecting(/Failed to fetch|NetworkError|Load failed|DISCONNECTED|not synced|not read/i, () => click(page), { maybe: true });
+  check(asked.length === 0, "offline, with the token run out, a click that reads Drive opens no Google window", asked);
+  await ctx.setOffline(false);
+  await ctx.close();
+}
+
 await browser.close(); server.close();
 process.exit(failed ? 1 : 0);
