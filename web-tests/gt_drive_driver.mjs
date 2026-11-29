@@ -184,7 +184,7 @@ await check(tag === "yours: saved", "and so does the image selector's list of re
 
 // Data Management counts it, and a GT mark in the study file (what Study Setup writes) shows
 await dataManagement(page);
-await orMissed(page.waitForFunction(() => /1 image has an extraction/.test($("#gt-box").textContent), null, { timeout: 5000 }));
+await orMissed(page.waitForFunction(() => /1 image has an Analysis File/.test($("#gt-box").textContent), null, { timeout: 5000 }));
 await check(/1 image has an Analysis File/.test(await page.textContent("#gt-box")), "the Analysis Files box counts it", await page.textContent("#gt-box"));
 await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
 await page.click("#data-tree .tree-folder .name");

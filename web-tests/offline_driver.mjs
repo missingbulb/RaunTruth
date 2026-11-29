@@ -21,7 +21,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pressDrive, pickRecent } from "./drive_open.mjs";
-import { until, orMissed } from "./page_until.mjs";
+import { until, orMissed, idle } from "./page_until.mjs";
 import { greyPng } from "./png_fixture.mjs";
 import { held } from "./held.mjs";
 import { pw, launch, expecting, check } from "./harness.mjs";
@@ -250,9 +250,12 @@ try {
     await page.click("#who-avatar");
     check(!(await page.$eval("#user-menu", (m) => m.open)), "a click on the menu's avatar closes it");
     // a click on it opens nothing
-    const popup = orMissed(page.waitForEvent("popup", { timeout: 1500 }));
+    const popups = [], heard = (p) => popups.push(p);
+    page.on("popup", heard);
     await page.evaluate(() => document.querySelector("#study-request").click());
-    check(!(await popup), "offline, Submit New Study Request opens nothing");
+    await idle(page);
+    page.off("popup", heard);
+    check(!popups.length, "offline, Submit New Study Request opens nothing");
     await shot(page, "offline-page");
 
     // the addresses the site redirects online lead where it would: the app's with no slash, a study's with one

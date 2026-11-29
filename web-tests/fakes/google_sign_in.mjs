@@ -12,7 +12,8 @@
 //     record of a sign-in (its nor-google-sign-in key) to seed
 //   google.asked, google.scriptLoads, google.calls, google.settings   what the page asked for ("METHOD url" for each
 //     call), and the app folders' files ({id, owner, name, parents, body}, a test may change one's body)
-//   google.next()                                              resolves at the page's next call to Google's APIs
+//   google.next()                                              resolves at the page's next call to Google's APIs, or
+//                                                              as a write to the app folder lands
 //   google.answersAs({ email, name, picture });                who Google's window signs in next, picture the address
 //                                                              of theirs, or null for none
 //   google.savedSettings(email, { key: "value" });            the settings file the user's app folder holds, as
@@ -84,6 +85,8 @@ function makeSignIn() {
     settings: [], waiting: [],
     next: () => new Promise((ok) => google.waiting.push(ok)),
     heard(call) { google.calls.push(call); for (const ok of google.waiting.splice(0)) ok(call); },
+    // a write held by google.hold lands later than it was heard: whoever waits is told of that too
+    landed() { for (const ok of google.waiting.splice(0)) ok(null); },
     tokens: new Map(),
     issue: () => `fake-token-${++n}`,
     signedIn({ email = google.account.email, name = google.account.name, scopes = SCOPES, token = google.issue(), until = anHourOn() } = {}) {
@@ -147,9 +150,10 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
       const { metadata, bytes } = multipart(req);
       const f = { id: `appdatafile${String(google.settings.length + 1).padStart(8, "0")}`, owner: who.email, name: metadata.name, parents: metadata.parents, body: bytes.toString("utf8") };
       google.settings.push(f);
+      google.landed();
       return json(route, 200, { id: f.id });
     }
-    if (method === "PATCH") { file.body = req.postData() || ""; return json(route, 200, { id: file.id }); }
+    if (method === "PATCH") { file.body = req.postData() || ""; google.landed(); return json(route, 200, { id: file.id }); }
     if (u.searchParams.get("alt") === "media") return route.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: file.body });
     return json(route, 200, { id: file.id, name: file.name });
   });
