@@ -1,5 +1,5 @@
 """req/shell/extractions/file, req/shell/extractions/save, req/shell/extractions/list, req/shell/extractions/outsiders, req/shell/data/folder (Needs GT),
-req/shell/extractions/model, req/shell/extractions/save-safe, req/setup/batch (its model):
+req/shell/extractions/model, req/shell/extractions/layout, req/shell/extractions/save-safe, req/setup/batch (its model):
 the study's extractions folder (web/truth_folders.js, under Node by truth_folders_driver.mjs against an in-memory Drive). The
 in-memory Drive stands in for Google's, so these cases cannot catch Drive refusing a write the page sends; the page tests against
 the stand-in Drive do."""
@@ -23,7 +23,7 @@ def out():
 def test_an_image_has_a_subfolder_and_a_person_or_a_run_a_file(out):
     # the image's stem with its SHA's first 8 hex; the first 16 hex of the SHA-256 of the person's lower-cased email, so a
     # listing of the link-shared folder names no one; a run's algorithm and version
-    assert out['names'] == {'sub': 'slide3_s2__a1b2c3d4', 'file': 'x_f0ef16d2c36001ad.json', 'run': 'run_count__1.2.3.json'}
+    assert out['names'] == {'sub': 'slide3_s2__a1b2c3d4', 'model': 'slide3_s2__a1b2c3d4.json', 'file': 'x_f0ef16d2c36001ad.json', 'run': 'run_count__1.2.3.json'}
 
 
 def test_a_study_names_one_extractions_folder_never_a_guess(out):
@@ -45,13 +45,13 @@ def test_a_file_of_the_older_name_is_that_persons_until_they_have_an_x_file(out)
     assert o['both'] == [x] and o['ownBoth'] == x and o['inSub'] == [x]
 
 
-def test_a_persons_own_extraction_is_found_from_two_listings_and_nothing_is_read(out):
+def test_a_persons_own_extraction_is_found_from_one_request_and_one_listing_and_nothing_is_read(out):
     o = out['own']
     # another person's file is not theirs; an image with no subfolder has none
     assert o['nobody'] is None
     assert o['mine'] == {'name': 'x_f0ef16d2c36001ad.json', 'hasId': True, 'hasTime': True}
-    # the extractions folder, then the image's subfolder
-    assert o['listed'] == ['EXT', o['subId']]
+    # the extractions folder asked for the image's names, then the image's subfolder of before listed
+    assert o['asked'] == ['EXT'] and o['listed'] == [o['subId']]
     assert o['reads'] == []
 
 
@@ -121,3 +121,38 @@ def test_the_list_holds_the_model_first_then_the_older_files_as_earlier_ones(out
     assert m['outsider'] == [['Model', 'model', []]]
     # the offer of the person's own file is the model, once the image has one
     assert m['own'] == 'model.json'
+
+
+def test_one_request_finds_the_images_model_its_subfolder_of_before_and_the_runs_folder(out):
+    # req/shell/extractions/layout: the three names asked for at once in the extractions folder, nothing listed
+    L = out['layout']
+    assert L['found'] == {'model': L['flat'], 'sub': L['sub'], 'runs': L['runs'], 'calls': {'asked': ['EXT'], 'listed': []}}
+    # what it found spares its request: the subfolder and the Runs folder are listed, nothing else
+    assert L['after']['calls'] == {'asked': ['EXT'], 'listed': [L['sub'], L['runs']]}
+
+
+def test_a_model_in_the_extractions_folder_wins_over_the_subfolders_and_every_other_file_is_an_earlier_one(out):
+    L = out['layout']
+    assert L['after']['model'] == [L['flat']]
+    # the subfolder's model.json, the person's file and both runs' records, the image's own alone, read-only as earlier files
+    assert L['after']['rows'] == [['Model', 'model', []], ['Yours', 'earlier', []], ['by hand · GT', 'earlier', ['gt']],
+                                  ['count 1.2', 'earlier', []], ['count 1.1', 'earlier', []]]
+
+
+def test_until_the_image_is_migrated_its_subfolders_model_json_is_its_model(out):
+    L = out['layout']
+    assert L['before']['model'] == L['old'] and L['before']['run'] == {'algorithm': 'count', 'version': '1.2'}
+    assert L['before']['rows'][0] == ['Model', 'model', []] and len(L['before']['rows']) == 4
+    assert L['before']['calls'] == {'asked': ['EXT'], 'listed': [L['sub'], L['runs']]}
+
+
+def test_the_persons_own_is_the_model_found_with_no_listing(out):
+    L = out['layout']
+    assert L['own'] == {'id': L['flat'], 'calls': {'asked': [], 'listed': []}}
+
+
+def test_the_folders_one_listing_says_which_images_have_a_model_or_a_subfolder_never_the_runs_or_earlier_folder(out):
+    L = out['layout']
+    assert L['held'] == {'image': {'held': True}, 'other': {'needed': L['held']['other']['needed']}, 'runs': None, 'earlier': None}
+    # an image migrated: its model alone, held, found with no listing at all
+    assert L['lone'] == {'held': {'held': True}, 'files': [['slide3_s2__a1b2c3d4.json', True]], 'listed': []}

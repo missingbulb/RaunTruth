@@ -45,7 +45,7 @@ import { truthTagger, LOCAL_GT } from "./truth_tagger.js";
 import { truthHistory } from "./truth_history.js";
 import { truthDrafts } from "./truth_drafts.js";
 import { isHidden } from "./tags.js";
-import { subfolderName, marksOf } from "./truth_folders.js";
+import { analysisName, marksOf } from "./truth_folders.js";
 import { studyPlace } from "./study_root.js";
 import { openImage, inOrder } from "./image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
@@ -927,7 +927,7 @@ const noteSaved = (sha) => {
   if (!l.has(sha)) writeJSON(GT_SAVED, { ...all, [manifest.id]: [...l, sha] });
 };
 function standing(map, marks, name, sha) {
-  const g = { needed: map.get(subfolderName(name, sha))?.needed || null, marks: marksOf(marks, sha), saved: savedHere().has(sha) };
+  const g = { needed: map.get(analysisName(name, sha))?.needed || null, marks: marksOf(marks, sha), saved: savedHere().has(sha) };
   return g.needed || g.saved || g.marks.gt || g.marks.official ? g : null;
 }
 // an image's tag, [text, title, state], from its standing: yours (saved, GT, official), what another's marked, else GT wanted
@@ -1211,7 +1211,7 @@ const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawD
 // whether the open image shows an Analysis File of the store read-only (req/shell/annotate/choice), which takes the place of the
 // Items view
 let truthShown = false;
-// listedFor: what the store has said of the image open, by its SHA-256: sub, its subfolder's id or null for none, once its
+// listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; mine, the user's own file there or null, once a listing read it; a save, or another opening, lets it go
 let storeRows = new Map(), listing = 0, listedFor = null;
 // the tables a study offers beside the analysis (req/shell/extractions/save): [{key, label, suffix, head(), rows()}], read as one is saved

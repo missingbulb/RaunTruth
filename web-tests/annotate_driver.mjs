@@ -53,7 +53,7 @@ const holds = (ctx) => ctx.addInitScript(() => {
 // how many times the store was asked to list the folder
 const listings = (id) => drive.calls.filter((c) => c.kind === "list" && c.parent === id).length;
 // how many times the store was asked whether the extractions folder holds a subfolder of that name: the one request an image's opening makes
-const askedStore = () => drive.calls.filter((c) => c.kind === "list" && c.parent === GT.extractions && c.named === subName).length;
+const askedStore = () => drive.calls.filter((c) => c.kind === "list" && c.parent === GT.extractions && !!c.names?.includes(subName)).length;
 const annotating = (page) => page.evaluate(() => document.documentElement.hasAttribute("data-annotating"));
 const model = (page) => page.evaluate(() => window.fixture?.model() ?? null);
 // the analysis's mode in the page state (req/shell/analysis/modes), and what the toolbar's mode button reads, "" where it is not shown

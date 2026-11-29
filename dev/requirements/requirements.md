@@ -844,8 +844,37 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_python_files.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
+- `req/shell/extractions/layout` The extractions folder holds each image's model as `<stem>__<sha8>.json` and its batch runs' records in `Runs`; the layout of before, one subfolder per image, is still read until the owner has migrated it.
+  <details>
+
+  Set by the owner on 2026-11-29: with one model per image the per-image subfolder goes. In the study's extractions
+  (Analysis) folder, `<stem>__<sha8>.json` is the image's model, its stem and the first 8 hex of its SHA-256 as the
+  subfolder's name was built; `Runs/<stem>__<sha8>.<algorithm>__<version>.json` is a batch run's record of the image; and
+  `Earlier/` is where the owner moves the files of before by hand as they migrate (`req/shell/extractions/migration`),
+  which the page never moves, writes or reads.
+
+  As an image opens, the one request asking the store whether it has Analysis Files (`req/shell/extractions/list`) asks
+  the extractions folder for three names at once: the image's model, its subfolder of before and `Runs`. Load is on where
+  the image has a model or a subfolder. Load's press lists the subfolder, where there is one, and the Runs folder, where
+  there is one, and no file is read: the model leads as Model, and everything else, the subfolder's `model.json`, its
+  `x_` and `gt_` files, its `run_` files and the image's records in `Runs`, follows as earlier files, read-only
+  (`req/shell/extractions/model`). A model in the extractions folder wins over a subfolder's `model.json`; with none,
+  the subfolder's `model.json` is the image's model, as before. Starting to annotate offers the model as found at the
+  opening, with no further request; only an image with a subfolder and no model in the extractions folder lists the
+  subfolder for it. The folder's one listing says which images have a model or a subfolder of before, never counting
+  `Runs` as an image (`req/shell/extractions/marks-shown`, `req/shell/data/folder`). Tentative: an image whose only file
+  is a record in `Runs` has Load off, as a batch run writes the model beside its record; and a file moved to `Earlier/` is
+  listed nowhere, so a GT or official mark naming one shows in no row of Load's dialog, though the lab still reads it by its
+  id (`lab/fetch.py`). Tests:
+  `web-tests/test_truth_folders.py`, `web-tests/test_annotate_mode_page.py`.
+  </details>
+
 - `req/shell/extractions/list` An image opening asks the store once whether it has Analysis Files, so Load is on only where it has; Load's press lists them; its dialog labels each: mine, then marked (GT, official), then others folded; one loaded opens read-only with Edit this analysis.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/extractions/layout`): the one request as an image opens asks the extractions
+  folder for the image's model, its subfolder of before and `Runs` by name, and Load's press lists the subfolder and `Runs`
+  where they are. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-25, who allowed one request as an image opens: as an image from the store opens, signed
   in and online, the page asks the store once, in one request, whether the extractions folder holds the image's

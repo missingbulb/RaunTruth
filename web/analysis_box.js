@@ -51,11 +51,11 @@ export function analysisBox(shell) {
   const isMember = () => !!shell.manifest && signIn.signedIn() && !!shell.memberIds?.includes(shell.manifest.id);
   // The extractions of the image open that the store holds (req/shell/extractions/list), mine, then the marked, then the others, each
   // {key, label, detail, group, read() -> {doc, label}}; and the user's own file among them, null for none
-  async function storeAnnotations(fresh, sub) {
+  async function storeAnnotations(fresh, found) {
     const img = { name: st.fileName, sha256: st.sha };
     if (!remote.owns(st.source) || !st.sha) return { rows: [], mine: null };
     if (signIn.signedIn()) await shell.listedReady;
-    const { rows, mine } = await truth.list(img, { member: isMember(), fresh, sub });
+    const { rows, mine } = await truth.list(img, { member: isMember(), fresh, found });
     return { mine, rows: rows.map(rowOf) };
   }
   function rowOf(r) {
@@ -64,27 +64,27 @@ export function analysisBox(shell) {
         label: r.group === "model" ? `the model${r.label.slice("Model".length)}` : r.mine ? "your Analysis File" : `the Analysis File ${r.label}` }) });
   }
 
-  // Load's press: the image's subfolder listed, the study file read again for its marks
+  // Load's press: the image's Analysis Files listed, the study file read again for its marks
   async function listAnnotations() {
-    const mine = ++shell.listing, sha = st.sha, sub = shell.listedFor?.sha === sha ? shell.listedFor.sub : null;
+    const mine = ++shell.listing, sha = st.sha, found = shell.listedFor?.sha === sha ? shell.listedFor.found : null;
     shell.storeList = { busy: true }; drawAnnotate();
     let rows, own;
-    try { ({ rows, mine: own } = await storeAnnotations(true, sub)); } catch (e) {
+    try { ({ rows, mine: own } = await storeAnnotations(true, found)); } catch (e) {
       console.warn("the Analysis Files were not listed:", e);
       if (mine === shell.listing) { shell.storeList = { failed: `The Analysis Files of this image could not be listed: ${e.message || e}` }; drawAnnotate(); }
       return;
     }
     if (mine !== shell.listing) return;
-    shell.listedFor = { sha, sub, mine: own };
+    shell.listedFor = { sha, found, mine: own };
     shell.storeRows = new Map(rows.map((r) => [r.key, r]));
     shell.storeList = { rows }; drawAnnotate();
   }
-  // the user's own Analysis File of the image open, or null: from what a listing read, else one listing of the subfolder its opening found
+  // the user's own Analysis File of the image open, or null: from what a listing read, else from what its opening found
   function ownFile() {
     const l = shell.listedFor;
     if (l?.sha !== st.sha) return truth.mine();
-    if (l.mine !== undefined || !l.sub) return Promise.resolve(l.mine ?? null);
-    return truth.mineIn(l.sub).then((m) => { l.mine = m; return m; });
+    if (l.mine !== undefined || !l.found) return Promise.resolve(l.mine ?? null);
+    return truth.mineIn(l.found).then((m) => { l.mine = m; return m; });
   }
   // why the store cannot be asked for the image's Analysis Files, "" where it can
   const listHeld = () => (!remote.owns(st.source) ? `Only an image from ${remote.label} has Analysis Files there.`
@@ -95,15 +95,15 @@ export function analysisBox(shell) {
     if (!shell.manifest || !stageAllows("annotate") || data.on || !st.img || !st.sha || shell.annotating || shell.storeList || listHeld() || !signIn.signedIn()) return;
     const mine = ++shell.listing, sha = st.sha;
     shell.storeList = { busy: true }; drawAnnotate();
-    let sub;
-    try { sub = await truth.holds({ name: st.fileName, sha256: sha }); } catch (e) {
+    let found;
+    try { found = await truth.holds({ name: st.fileName, sha256: sha }); } catch (e) {
       console.warn("the store was not asked for the image's Analysis Files:", e);
       if (mine === shell.listing) { shell.storeList = { failed: `The Analysis Files of this image could not be looked up: ${e.message || e}` }; drawAnnotate(); }
       return;
     }
     if (mine !== shell.listing) return;
-    shell.listedFor = { sha, sub };
-    shell.storeList = sub ? { sub } : { rows: [] }; drawAnnotate();
+    shell.listedFor = { sha, found };
+    shell.storeList = found ? { found } : { rows: [] }; drawAnnotate();
   }
   // a stored annotation drawn read-only through the study's showTruth, its final results alone
   async function viewAnnotation(key) {
