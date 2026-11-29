@@ -674,11 +674,20 @@ try {
   check(await page.evaluate(() => $("#point-menu").hidden), "in view mode a right-click on a book offers none of its edits");
   await page.mouse.dblclick(...(await at(r3)));
   check(await editor(page) === null && await unsaved(page) === 0, "and a double-click opens no text to edit");
-  // the study comes in again on the same photo and runs again for the user (req/shell/analysis/modes)
+  // the mode changes in place (req/shell/analysis/modes): the study on show stays, its panels the same nodes, and Python is
+  // asked nothing; the page is never held for a study coming in again
+  const inPlace = () => page.evaluate(() => ({ calls: pyCalls.length, panel: document.querySelector("[data-study-panel]") === window.studyPanel, held: window.heldSeen,
+    books: document.querySelectorAll('#overlay g[data-layer="bs"] g.bs-book').length, status: $("#status").textContent }));
+  await page.evaluate(() => {
+    window.studyPanel = document.querySelector("[data-study-panel]"); window.heldSeen = false;
+    new MutationObserver(() => { if (document.documentElement.hasAttribute("data-held")) window.heldSeen = true; }).observe(document.documentElement, { attributes: true });
+  });
   await page.click("#edit-mode");
-  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && $("#busy").hidden
-    && pyCalls.length === 2 && !!$(".bs-item"));
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!$(".bs-item"));
   await idle(page);
+  let still = await inPlace();
+  check(still.calls === 1 && still.panel && !still.held && still.books === 3 && still.status.startsWith("Titles read"),
+    "Enter Edit Mode changes the mode in place: no Python call, the study not mounted again, its books and what its run said kept", still);
   await page.evaluate(() => { if ($("#history-btn").getAttribute("aria-pressed") === "true") $("#history-btn").click(); });
   await framesOf(page);
   drawnText = await labels(page);
@@ -717,6 +726,12 @@ try {
   await choose(r3, "Delete this book");
   await idle(page);
   check(await unsaved(page) >= 5 && (await labels(page)).length === 2, "Flip and Delete are there as before, the text going with the book", await labels(page));
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && shellForTests.page.get("analysis") === "view");
+  await idle(page);
+  still = await inPlace();
+  check(still.calls === 1 && still.panel && !still.held && still.books === 2 && await unsaved(page) === 0 && (await storedDrafts(page)).length === 1,
+    "Back to View Mode changes it in place too, the edits kept as the device's draft and on view", still);
   await page.context().close();
 } catch (e) { failed = true; console.error(e); }
 await browser.close(); server.close();
