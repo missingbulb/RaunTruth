@@ -90,7 +90,13 @@ await page.context().close();
 
 // a viewer's Load: the index's images, grouped by folder, the listed folders' order kept
 page = await open(false);
+// what the page counts as its work the moment the dialog opens with its list not drawn yet: the listing itself
+await page.evaluate(() => new MutationObserver((_, o) => {
+  if (!$("#remote-dlg").open) return;
+  window.listingWhile = [...shellForTests.work.doing]; o.disconnect();
+}).observe($("#remote-dlg"), { attributes: true, attributeFilter: ["open"] }));
 await page.click("#load-remote");
+check((await page.evaluate(() => window.listingWhile || [])).length > 0, "the dialog's listing counts as the page's work from its opening", await page.evaluate(() => window.listingWhile));
 const listed = await page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent : e.querySelector(".name").textContent)));
 await check(JSON.stringify(listed) === JSON.stringify(["# Data", "acme.png", "# Data / sub", "beta.png", "# Elsewhere", "delta.png"]), "Load study images lists the index's images, a group per folder", listed);
 const dialog = await page.evaluate(() => ({ title: document.querySelector("#remote-title").textContent, path: document.querySelector("#remote-path").checkVisibility() ? document.querySelector("#remote-path").textContent : "" }));
