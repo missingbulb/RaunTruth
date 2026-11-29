@@ -70,7 +70,7 @@ def test_full_and_defective_spellings_are_one_word():
 
 def test_the_page_keeps_offline_the_word_list_it_fetches():
     """WORDS.list in reading.js is the address the page fetches; study.json's web.offline keeps that same address
-    with the study's Python, lab/shelves_words.py reads it from there, and the lab's native services read the same
+    with the study's Python, names.py reads it from there, and the lab's native services read the same
     list (study.json's services.words)."""
     script = f'import {{ WORDS }} from {json.dumps("file://" + os.path.abspath(READING_JS))}; console.log(WORDS.list);'
     fetched = run_driver(None, node_args=['--input-type=module', '-e', script], timeout=60).stdout.strip()

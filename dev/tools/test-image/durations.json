@@ -72,7 +72,7 @@
 "lab/tests/test_lab.py::test_the_mutation_sweep_task_stops_clean_when_the_study_is_frozen": 0.3,
 "lab/tests/test_lab.py::test_the_stamp_step_names_the_commit_that_holds_the_files_and_waits_for_there_to_be_one": 0.2,
 "lab/tests/test_mutate.py::test_a_null_mutant_is_reproducible_and_each_slot_has_its_nulls": 0.0,
-"lab/tests/test_shelves_words.py::test_the_names_file_is_the_tools_own_output": 0.0,
+"studies/shelves/tests/test_names.py::test_the_names_file_is_the_tools_own_output": 0.0,
 "studies/nor/tests/test_algorithm.py::test_the_answer_keeps_only_the_stick_like_filter_on": 0.4,
 "studies/nor/tests/test_drive_dialog.py::test_select_then_open_and_thumbnails_without_reading_drive": 3.2,
 "studies/nor/tests/test_featureless.py::test_a_finder_finds_nothing_where_there_is_nothing[blank-tl]": 0.0,
