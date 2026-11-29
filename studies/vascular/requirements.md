@@ -132,8 +132,12 @@ owner's decisions on the stacks and the vessel model, are
   written `rejected` rather than `accepted`. Test: `studies/vascular/tests/test_gt_actions.mjs`.
   </details>
 
-- `req/vascular/model/run` Processing picks an extraction algorithm, says how it works and how well, and Execute draws the vessel model in the browser.
+- `req/vascular/model/run` Processing says how the default extraction algorithm works and how well, and the shell's Run algorithm draws the vessel model in the browser.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/processing/runner`): Execute and the model's message line under it are
+  gone; the shell's one Run algorithm button runs the algorithm with the stack's file and its spacing, and what the
+  model view has to say is on the status line. Where Execute is named below, Run algorithm stands in its place.
 
   Set by the owner on 2026-11-04, as NoR's Processing box. The box lists the extraction lab's
   versions (`studies/vascular/algorithm/`, its `VERSIONS`), the default first; How the algorithm
