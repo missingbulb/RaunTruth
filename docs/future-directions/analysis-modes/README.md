@@ -198,7 +198,12 @@ Today each action carries a full ISO time and nothing about its author. The hist
 4. The page reads the revision again just before writing, to narrow the window between steps 1 and 3. Drive has no
    conditional write for file content, so this narrows the race without closing it.
 
-## Phases, one pull request each
+## Phases, landed in one pull request
+
+Built so far:
+- **A** is built.
+- **B1** is built: the modes, the toolbar's mode button, and Open file.
+- **B2** (the image-space layers, keys 1 and 5) and **D** (history v2, final) are under way.
 
 | | Phase | Needs |
 |---|---|---|
