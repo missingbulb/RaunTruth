@@ -101,8 +101,8 @@ async function load(page, name = "shelf.png", png = PNG) {
 // has no annotating to start; seed: browser keys and drafts: the ground-truth drafts it keeps before the page opens
 // first(ctx): what the device's context is given before the page opens; before(page): what the test does with the photo open,
 // before Start runs the algorithm; hold: the algorithm's call held until the test lets it go (window.releaseRuns());
-// start: false leaves the photo open with no analysis started
-async function open(role, seed = {}, finder = {}, drafts = [], first = null, { before = null, hold = false, start = true } = {}) {
+// start: false leaves the photo open with no analysis started; edit: false leaves the model Start made in view mode
+async function open(role, seed = {}, finder = {}, drafts = [], first = null, { before = null, hold = false, start = true, edit = true } = {}) {
   tagger.savedSettings(null);
   const device = w.device().signedInAs(tagger).withEditHistoryShown().withStudy("shelves", role === "viewer" ? { stage: "Public" } : {}).keeps(seed).keepsDrafts(drafts).with({ acceptDownloads: true });
   const ctx = await device.context();
@@ -139,7 +139,7 @@ async function open(role, seed = {}, finder = {}, drafts = [], first = null, { b
     // edit mode entered while the run is held: the study comes in again and runs again, held too (req/shell/analysis/modes)
     await unsettled(page).click("#edit-mode");
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && pyCalls.length === 2);
-  } else await fromScratch(page, "#run");
+  } else await fromScratch(page, "#run", { edit });
   return page;
 }
 const saved = async (page, click) => { const [d] = await Promise.all([page.waitForEvent("download"), page.click(click)]); return { name: d.suggestedFilename(), doc: JSON.parse(fs.readFileSync(await d.path(), "utf8")) }; };
@@ -646,6 +646,34 @@ try {
     "Load earlier edits makes it the base: the books it held, one of them decided", [await rowsOf(page), await history(page)]);
   await page.click("#gt-save-draft");
   check(await page.evaluate((k) => $("#gt-unsaved").hidden && localStorage.getItem(k) === null, key), "Save Draft keeps the base, and only then forgets the old key");
+  await page.context().close();
+
+  // req/shelves/books/text: each book's text drawn over it on the photo, in the model layer, on an opaque backing, along
+  // a tall spine; in view mode and in edit mode alike, and key 1 hides it with the outlines (req/shell/image/model-key)
+  page = await open("tagger", KEPT, {}, [], null, { edit: false });
+  await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && shellForTests.page.get("analysis") === "view" && $("#busy").hidden);
+  const labels = (page) => page.$$eval('#overlay > g[data-kind="model"] g[data-layer="bs"] g.bs-label', (gs) => gs.map((g) => {
+    const r = g.querySelector("rect"), s = r && getComputedStyle(r), t = g.querySelector("text");
+    return { lines: [...g.querySelectorAll("text")].map((x) => x.textContent), angle: +(/rotate\((-?[\d.]+)/.exec(g.getAttribute("transform"))?.[1] ?? NaN),
+      back: s?.fill, opaque: !!s && +s.fillOpacity === 1 && +s.opacity === 1, ink: t && getComputedStyle(t).fill,
+      shown: getComputedStyle(g.closest("#overlay > g[data-kind]")).display !== "none" };
+  }));
+  let drawnText = await labels(page);
+  check(drawnText.length === 3 && drawnText.map((l) => l.lines[0]).join() === "Title 240x35,Title 260x40,Title 180x180" && drawnText.every((l) => l.shown && l.opaque && l.back && l.ink !== l.back),
+    "in view mode each book's text is drawn over it, on an opaque backing, in the model layer", drawnText);
+  check(drawnText.map((l) => l.angle).join() === "-90,-90,0", "a tall spine's text runs along it, as it was read; the cover's across it", drawnText.map((l) => l.angle));
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("Digit1");
+  check((await labels(page)).every((l) => !l.shown), "key 1 hides the text with the outlines, to show the photo", await labels(page));
+  await page.keyboard.press("Digit1");
+  check((await labels(page)).every((l) => l.shown), "and shows it again");
+  // the study comes in again on the same photo and runs again for the user (req/shell/analysis/modes)
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && $("#busy").hidden
+    && pyCalls.length === 2 && !!$(".bs-item"));
+  await idle(page);
+  drawnText = await labels(page);
+  check(drawnText.length === 3 && drawnText.every((l) => l.shown), "in edit mode the text is drawn too", drawnText);
   await page.context().close();
 } catch (e) { failed = true; console.error(e); }
 await browser.close(); server.close();

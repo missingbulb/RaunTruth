@@ -72,6 +72,22 @@ read for a title matcher; matching the titles is not part of it.
   `studies/shelves/tests/test_books.py`, `web-tests/test_image_open.py`.
   </details>
 
+- `req/shelves/books/text` Each book's text is drawn over it on the photo, on an opaque backing, as part of the model: in view and edit mode, and key 1 hides it.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the model layer draws each
+  book's read fields over its spine or cover, the title first, in bold, then the author, publisher, volume and library
+  mark, each a line, as many of them as stay legible in the book's box (a line at least a fortieth of the book's length
+  high). The text runs along the book the way it was read: a tall spine read at a quarter turn has its text along the
+  spine, a cover read upright across it, and none is drawn upside down. It sits on a backing that hides the photo under
+  it, its light ink on a dark colour chosen once per photo against the photo's own colours (`req/shell/image/layers`; the
+  research-project pack's annotation-colour rule): of three dark hues, the first whose hue fewer than one in twenty of
+  the photo's lit pixels carry, within the cosine of 0.9 Edit History's ring is kept apart by. A line wider in its font
+  than its backing is pressed to fit it. The text is model, so it shows wherever the outlines do and key 1 hides both
+  (`req/shell/image/model-key`); it takes no pointer, so a click on it is the book's. Test:
+  `studies/shelves/tests/test_book_text.py`, `studies/shelves/tests/test_shelves_page.py`.
+  </details>
+
 - `req/shelves/books/versions` Find books runs the study's default finder, text-guided (R9); precise (R8) and edge-only (R5) stay in its list for a batch run and the lab.
   <details>
 

@@ -6,6 +6,7 @@ import { clockwise, shape, inPlace, nextAdded, blank, FIELDS, final, run as chan
 import { oldDraft } from "./old_draft.js";
 import { homography, straighten as cut } from "./straighten.js";
 import { label as fieldsOf } from "./fields.js";
+import { lines as textOf, placement, backing } from "./book_text.js";
 
 const CDN = "https://cdn.jsdelivr.net/npm/";
 const TESSERACT = CDN + "tesseract.js@7.0.0/dist/", CORE = CDN + "tesseract.js-core@7.0.0", ORT = CDN + "onnxruntime-web@1.31.1/dist/";
@@ -257,8 +258,11 @@ export function mount(shell) {
       b = live(b);
       const k = el("g", { class: `bs-book ${b.view}${b.id === curId && (tagging() || !truth()) ? " current" : ""}${b.verdict ? " done" : ""}` });
       k.append(el("polygon", { class: "under", points: pts(b) }), el("polygon", { class: "over", points: pts(b) }));
+      const t = bookText(b);
+      if (t) k.append(t);
       return k;
     }));
+    fitText(g);
     e.replaceChildren();
     if (curId && byId(curId) && tagging()) e.append(...cur().corners.map((p, i) => el("circle", { class: "bs-corner", cx: p[0], cy: p[1], r: 7 / st.zoom, "data-corner": i })));
     if (drawing?.pts.length) e.append(el("polyline", { class: "bs-book current", points: drawing.pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: "#ffd400" }));
@@ -266,6 +270,46 @@ export function mount(shell) {
     if (truth()) shell.viewer.doneMask?.(books.filter((b) => b.verdict === "right").map((b) => b.corners));
   }
   function draw(rebuild = true) { drawBoxes(); list(); tasks(rebuild); }
+
+  // each book's text over it (req/shelves/books/text): its lines on a backing, along the book as its text runs, in the
+  // backing and ink picked once for the photo against its own colours
+  let tint = null, tintOf;
+  function tinted() {
+    const im = st.plain ?? null;
+    if (tint && tintOf === im) return tint;
+    let data = new Uint8ClampedArray(0);
+    if (im) {
+      const c = new OffscreenCanvas(64, 64), g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(im, 0, 0, 64, 64);
+      data = g.getImageData(0, 0, 64, 64).data;
+    }
+    tintOf = im;
+    return (tint = backing(data));
+  }
+  function bookText(b) {
+    const texts = textOf(b);
+    if (!texts.length) return null;
+    const p = placement(b.corners, b.turn, texts), { back, ink } = tinted();
+    const g = el("g", { class: "bs-label", transform: `translate(${p.at[0]} ${p.at[1]}) rotate(${p.angle})` });
+    g.append(el("rect", { x: -p.width / 2, y: -p.height / 2, width: p.width, height: p.height, rx: p.size * 0.2, fill: back }));
+    p.lines.forEach((line, i) => {
+      const t = el("text", { y: (i - (p.lines.length - 1) / 2) * p.step, "font-size": p.size, fill: ink, ...(i ? {} : { class: "first" }), "data-room": p.width - p.size * 0.3 });
+      t.textContent = line;
+      g.append(t);
+    });
+    return g;
+  }
+  // a line longer than its backing, the font's letters wider than the layout took them to be, pressed to fit it
+  const lengths = new Map();
+  function fitText(g) {
+    for (const t of g.querySelectorAll(".bs-label text")) {
+      const key = `${t.getAttribute("font-size")}|${t.getAttribute("class")}|${t.textContent}`;
+      // a layer not shown has no length to measure: measured once it is
+      if (!lengths.has(key)) { const n = t.getComputedTextLength(); if (n > 0) lengths.set(key, n); }
+      const room = +t.dataset.room;
+      if (lengths.get(key) > room) { t.setAttribute("textLength", room); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+    }
+  }
 
   // the summary's mask (req/shell/summary/mask): a book counts when any part of its box lies inside it
   const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
