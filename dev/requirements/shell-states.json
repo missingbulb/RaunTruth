@@ -706,6 +706,7 @@
                       ],
                       "children": [
                         {"name": "Run analysis", "select": "#batch-run", "control": true, "req": "req/setup/batch"},
+                        {"name": "Replace models", "select": "#batch-over", "control": true, "req": "req/setup/batch"},
                         {"name": "Hide the selected", "select": "#batch-hide", "control": true, "req": "req/setup/batch"},
                         {"name": "Request GT for the selected", "select": "#batch-gt", "control": true, "req": "req/setup/batch"},
                         {"name": "Mark official", "select": "#batch-official", "control": true, "req": "req/setup/batch"}

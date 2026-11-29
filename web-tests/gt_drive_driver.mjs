@@ -10,7 +10,7 @@ import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
 import { orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
-import { personFile } from "../web/truth_folders.js";
+import { MODEL } from "../web/truth_folders.js";
 import { readHistory } from "../web/truth_actions.js";
 import { aspect } from "./setup_page.mjs";
 
@@ -131,13 +131,13 @@ const submit = async () => {
 let msg = await submit();
 const sub = subOf(png);
 await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
-await check(msg.before.includes(png.name) && /Analysis Files/.test(msg.before) && !/replaces/.test(msg.before),
+await check(msg.before.includes(png.name) && /Analysis Files/.test(msg.before) && !/adding to/.test(msg.before),
   "before the first upload the dialog says where the analysis goes and of which image, and names nothing it replaces", msg.before);
 await check(/^Uploaded/.test(msg.status) && msg.status.includes(png.name), "once the dialog is closed the status line still says it was uploaded", msg.status);
 const folder = FILES.find((f) => f.folder && f.name === sub);
 await check(!!folder && folder.parent === EXT, "Save makes the image's subfolder in the extractions folder", sub);
 const file = FILES.find((f) => f.parent === folder.id);
-await check(file?.name === await personFile("tester@example.com"), "the person's file is named for their email's hash", file?.name);
+await check(file?.name === MODEL, "the file is the image's model, named the same whoever saves it", file?.name);
 const gtDoc = JSON.parse(file.bytes.toString());
 await check(gtDoc.tagger === "tester@example.com" && !Number.isNaN(Date.parse(gtDoc.created)) && gtDoc.image.sha256 === createHash("sha256").update(png.bytes).digest("hex") && gtDoc.labels.length === 1,
   "the file names who made it, when it was made and the image's SHA-256, and holds the study's marks", gtDoc);
@@ -146,8 +146,8 @@ await check(run?.version?.site === (await page.evaluate(() => $("#site-version")
   "its run records the site's version and the code version the worker reported", run?.version);
 msg = await submit();
 await check(/^Uploaded/.test(msg) && writes.filter(([w, n]) => w === "folder" && n === sub).length === 1 && JSON.stringify(writes.slice(-1)) === JSON.stringify([["replace", file.name]]) && keptForever.includes(file.name),
-  "saving again replaces the person's own file, keeping the old version, and writes nothing else", writes);
-await check(/replaces/.test(msg.before), "before uploading again the dialog says it replaces the person's earlier Analysis File", msg.before);
+  "saving again replaces the model, keeping the old version, and writes nothing else", writes);
+await check(/adding to the one there/.test(msg.before), "before uploading again the dialog says it adds to the model there", msg.before);
 
 // Clear all history, at the Edit History window's foot: asks first, naming the image, then forgets the draft Submit kept
 let asked = null;
@@ -220,7 +220,7 @@ await check(!beforeGt.processing, "before choosing an annotation, Processing is 
 await page.click("#annotate-load");
 await check(downloads.every((d) => d === png.id || d === settings.id), "before a row is chosen, only the image and the root's study file (which holds the study index and the marks) are downloaded: the two listings alone offer it", downloads);
 const rows = await page.evaluate(() => [...document.querySelectorAll("#annotate-list button[data-key]")].map((b) => b.textContent));
-await check(rows.length === 1 && /^by hand · GT/.test(rows[0]) && !/@/.test(rows[0]), "signed out, the list holds the marked extraction alone, by hand, with no name", rows);
+await check(rows.length === 1 && /^Model · GT/.test(rows[0]) && !/@/.test(rows[0]), "signed out, the list holds the model, marked GT, with no name", rows);
 await page.click(`#annotate-list button[data-key="${file.id}"]`);
 await page.click("#load-go");
 const summed = await page.textContent("#annotate-say"), shown = await page.textContent("#fx-result");

@@ -86,6 +86,31 @@ export async function readHistory(h) {
     ...(people[s.by] && people[s.by] !== UNKNOWN ? { by: people[s.by] } : {}), session: s.from })));
 }
 
+// the sessions a stored history holds as version 2 writes them, each with its author's email in place of an index
+async function sessionsOf(h) {
+  const { people, sessions } = await inflated((await writeHistory(await readHistory(h))).deflate);
+  return sessions.map((s) => ({ ...s, by: people[s.by] }));
+}
+// Whether history `ours` holds every session of history `theirs`, its last one perhaps grown since (req/shell/extractions/save-safe):
+// their last session has the same parent hash, author and start in ours, and its actions begin ours. A history with no
+// session is held by none.
+export async function extendsHistory(theirs, ours) {
+  const a = await sessionsOf(theirs), b = await sessionsOf(ours), n = a.length - 1, x = a[n], y = b[n];
+  return n >= 0 && !!y && x.parent === y.parent && x.by === y.by && x.from === y.from && x.actions.length <= y.actions.length
+    && canonical(x.actions) === canonical(y.actions.slice(0, x.actions.length));
+}
+// the actions of history `ours` that history `theirs` lacks, to replay on theirs: the image's opening and any base set aside,
+// for theirs holds the model they stood for
+export async function unsavedOver(theirs, ours) {
+  const held = new Set((await readHistory(theirs)).map(canonical));
+  return (await readHistory(ours)).filter((a) => a.type !== "open" && a.type !== "base" && !held.has(canonical(a)));
+}
+// who made the last action of a stored history, and when: {by, at}, by null where it names nobody
+export async function lastBy(h) {
+  const a = (await readHistory(h)).at(-1);
+  return a ? { by: a.by ?? null, at: a.at ?? null } : { by: null, at: null };
+}
+
 const isSkip = (r) => r && typeof r === "object" && Object.hasOwn(r, "skip");
 const isUser = (a) => a.type !== "open" && a.type !== "run" && a.type !== "base";
 const initial = () => ({ model: null, prev: null, carried: [], skipped: new Map(), dead: -1 });

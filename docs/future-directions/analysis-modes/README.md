@@ -233,6 +233,18 @@ How far to trust these numbers:
 4. The page reads the revision again just before writing, to narrow the window between steps 1 and 3. Drive has no
    conditional write for file content, so this narrows the race without closing it.
 
+**Built (phase E).** The specs are `req/shell/extractions/model`, `req/shell/extractions/save-safe`,
+`req/shell/analysis/others-model`, `req/shell/extractions/migration` and the change to `req/setup/batch`. As built:
+- The file is `model.json`. Its revision is Drive's `modifiedTime`, which the listing already asks for; no new kind of
+  call was added.
+- Besides the prefix rule, the page writes where the model on Drive is the one it last loaded or saved, so that undoing
+  an edit already uploaded still saves.
+- The edits replayed are those of ours that the newer history lacks, the image's opening and any base set aside.
+- A save waiting on the device that finds Drive moved ahead is dropped from the outbox unwritten. The device's draft keeps
+  it, and Continue then Upload replays it.
+- Load lists the earlier files under "Earlier files". The offer as annotating starts names the model ("Load the model").
+- A batch run's override is a Replace models checkbox in the selection's bar.
+
 ## Phases, landed in one pull request
 
 Built so far:
@@ -241,6 +253,8 @@ Built so far:
   `req/shell/analysis/modes`: edit mode is offered from Start on, and the algorithm runs again after each remount until
   the mode changes in place.
 - **B2** (the image-space layers, keys 1 and 5) and **D** (history v2, final) are under way.
+- **E** is built: one model per image, the safe save, someone else's model, batch runs and the migration proposal. The
+  renames on Drive are the owner's, image by image.
 
 | | Phase | Needs |
 |---|---|---|

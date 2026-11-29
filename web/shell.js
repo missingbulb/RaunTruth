@@ -1186,7 +1186,7 @@ function saveFile(name, text, type) {
 }
 // the shell's icons, by name, as SVG markup: done, part, todo
 const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
-const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth } = analysisBox({ $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, page, makesTruth, drawSteps, notice, readJSON,
+const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel } = analysisBox({ $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get truthShown() { return truthShown; }, set truthShown(v) { truthShown = v; }, get memberIds() { return memberIds; },
   get listedReady() { return listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
@@ -1279,14 +1279,14 @@ function drawBoxes() {
   drawEdges();
 }
 // Each box's left edge says its state (req/shell/left-bar/edges): Image green for an image of the study's store, red for one
-// from this computer; Analysis green for a final model (req/shell/ground-truth/final), the one on view or being edited,
-// orange for one that is not; Summary red where the area it counts is not the study's, green otherwise; none where there is
-// nothing to say
+// from this computer; Analysis red in edit mode on a model another person saved last (req/shell/analysis/others-model), else
+// green for a final model (req/shell/ground-truth/final), the one on view or being edited, orange for one that is not; Summary
+// red where the area it counts is not the study's, green otherwise; none where there is nothing to say
 function drawEdges() {
   if (!manifest) return;
   const im = page.get("image"), model = !!im && (!!viewing || (gtSession.on() && !!gtSession.api.model()));
   const edge = { "image-box": !im ? null : remote.owns(st.source) ? "green" : "red",
-    "analysis-box": !model ? null : gtSession.final(viewing?.doc) ? "green" : "orange",
+    "analysis-box": !model ? null : annotating && othersModel() ? "red" : gtSession.final(viewing?.doc) ? "green" : "orange",
     "summary-box": !model || $("#summary-box").hidden ? null : !$("#mask-warning").hidden ? "red" : "green" };
   for (const b of boxes()) { const e = edge[b.id]; if (e) b.dataset.edge = e; else delete b.dataset.edge; }
 }
@@ -1762,7 +1762,7 @@ const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, no
   image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => manifest?.id,
   // offline there is nothing to ask the store
   submission: () => (document.documentElement.classList.contains("offline") ? Promise.resolve(null)
-    : ownFile()), readSubmission: (id) => truth.read(id),
+    : ownFile()), readSubmission: (id) => readStored(id),
   version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => { drawAnnotate(); drawEdges(); },
   // where the work on show now comes from, which the Analysis box says
   took: (from) => { if (annotating && (route === "local" || route === "stored")) { route = from; drawAnnotate(); } } });

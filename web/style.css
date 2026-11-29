@@ -1195,6 +1195,8 @@ html:not(.offline) #welcome-offline { display: none; }
 #batch-select { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font-size: 13px; color: var(--dim); }
 #batch-select[hidden], #batch-bar[hidden], #batch-results[hidden] { display: none; }
 #batch-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
+.batch-over { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+.batch-over[hidden] { display: none; }
 #batch-results { margin: 0 0 8px; padding-left: 20px; font-size: 13px; }
 #folder-items .cell .tags .tag-chip { font-size: 11px; padding: 0 6px; }
 .tag-chip.inherited .from { color: var(--dim); font-size: 11px; }

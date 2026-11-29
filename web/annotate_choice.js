@@ -52,10 +52,11 @@ export function annotateChoice({ $, remote, start, local, load, pick, clear }) {
         if (r.detail) b.append(text("span", r.detail, "dim"));
         return b;
       };
-      // mine, then the marked, then the others folded away (req/shell/extractions/list)
-      const others = rows.filter((r) => r.group === "other"), first = rows.filter((r) => r.group !== "other");
+      // mine, then the marked, then the others folded away (req/shell/extractions/list); where the image has a model, it alone,
+      // and every file of before it folded away as an earlier one (req/shell/extractions/model)
+      const folded = (r) => r.group === "other" || r.group === "earlier", others = rows.filter(folded), first = rows.filter((r) => !folded(r));
       const fold = Object.assign(document.createElement("details"), { className: "others" });
-      fold.append(text("summary", `Others (${others.length})`), ...others.map(button));
+      fold.append(text("summary", `${others.some((r) => r.group === "earlier") ? "Earlier files" : "Others"} (${others.length})`), ...others.map(button));
       if (!rows.some((r) => r.key === chosen)) chosen = null;
       list.replaceChildren(...(l?.busy ? [text("p", "Looking for Analysis Files of this image…", "hint")]
         : l?.failed ? [text("p", l.failed, "hint")]

@@ -1,4 +1,5 @@
-"""req/shell/extractions/file, req/shell/extractions/save, req/shell/extractions/list, req/shell/extractions/outsiders, req/shell/data/folder (Needs GT):
+"""req/shell/extractions/file, req/shell/extractions/save, req/shell/extractions/list, req/shell/extractions/outsiders, req/shell/data/folder (Needs GT),
+req/shell/extractions/model, req/shell/extractions/save-safe, req/setup/batch (its model):
 the study's extractions folder (web/truth_folders.js, under Node by truth_folders_driver.mjs against an in-memory Drive). The
 in-memory Drive stands in for Google's, so these cases cannot catch Drive refusing a write the page sends; the page tests against
 the stand-in Drive do."""
@@ -27,16 +28,6 @@ def test_an_image_has_a_subfolder_and_a_person_or_a_run_a_file(out):
 
 def test_a_study_names_one_extractions_folder_never_a_guess(out):
     assert out['folder'] == {'named': 'EXTRACTIONS01', 'none': None, 'unset': None}
-
-
-def test_saving_again_replaces_only_the_persons_own_file_and_keeps_the_old_version(out):
-    s = out['save']
-    assert s['subfolders'] == 1
-    # no stamp on the subfolder, no second call: the file is all Save writes
-    assert s['writes'] == [['folder', 'slide3_s2__a1b2c3d4'], ['create', 'x_f0ef16d2c36001ad.json'],
-                           ['replace', 'x_f0ef16d2c36001ad.json', True], ['create', 'x_bd86fb7bd2ecc74e.json']]
-    assert s['files'] == [['x_f0ef16d2c36001ad.json', 'f0ef16d2c36001ad', None], ['x_bd86fb7bd2ecc74e.json', 'bd86fb7bd2ecc74e', None]]
-    assert s['janeBody'] == 2
 
 
 def test_a_listing_passes_over_what_is_no_extraction_and_reads_a_runs_name(out):
@@ -95,3 +86,38 @@ def test_needing_ground_truth_is_a_marker_in_the_extractions_folder_named_as_the
     assert n['b'] == {'held': True, 'needed': n['bId']}
     # two images of one name: only the one marked
     assert n['d1'] == {'needed': n['d1Id']} and n['d2'] is None
+
+
+def test_an_image_has_one_model_that_every_save_adds_to(out):
+    # req/shell/extractions/model: one file, the same for everyone, created once, then replaced keeping Drive's old revision
+    m = out['model']
+    assert m['name'] == 'model.json'
+    assert m['firstWrites'] == [['folder', 'slide3_s2__a1b2c3d4'], ['create', 'model.json']]
+    assert m['secondWrite'] == ['replace', 'model.json', True] and m['written'] == [True, True]
+    # another person who loaded it adds a session of their own: their history holds the file's, so it is written
+    assert m['bob'] == {'wrote': [['replace', 'model.json', True]], 'id': True}
+
+
+def test_a_save_that_finds_drive_moved_ahead_writes_nothing_and_hands_back_the_newer_model(out):
+    # req/shell/extractions/save-safe
+    m = out['model']
+    assert m['moved'] == {'wrote': [], 'by': 'bob@lab.org', 'id': True, 'modified': True}
+    # a model written between the first read and the write is seen by the second read: nothing is written over it
+    assert m['race']['moved'] and m['race']['writes'] == [['folder', 'slide3_s2__a1b2c3d4'], ['create', 'model.json']]
+
+
+def test_a_batch_run_writes_the_model_only_where_there_is_none_unless_told_to_override(out):
+    # req/setup/batch
+    b = out['model']['batch']
+    assert [b['made'], b['kept'], b['over']] == [False, True, False] and b['body'] == 3
+    assert b['writes'] == [['folder', 'slide3_s2__a1b2c3d4'], ['create', 'model.json'], ['replace', 'model.json', True]]
+
+
+def test_the_list_holds_the_model_first_then_the_older_files_as_earlier_ones(out):
+    # req/shell/extractions/model: the older files stay readable, so nothing breaks before the owner migrates
+    m = out['model']
+    assert m['entry'] is True
+    assert m['rows'] == [['Model', 'model', []], ['Yours · GT', 'earlier', ['gt']], ['count 1.2', 'earlier', []]]
+    assert m['outsider'] == [['Model', 'model', []]]
+    # the offer of the person's own file is the model, once the image has one
+    assert m['own'] == 'model.json'

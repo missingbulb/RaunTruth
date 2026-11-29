@@ -1,7 +1,8 @@
 // The images selected and what is done to them together (req/setup/batch): on Study Setup's Images, each image of the folder on show
 // has a checkbox, and a selection shows a bar of actions. Run analysis gives each selected image an Analysis File in the study's
-// Analysis folder, made by the study's default algorithm and named for it and the study's code version (truth_folders.js runFile); an
-// image that already has one is skipped, so a run stopped for any reason goes on from where it was. The run itself is the shell's
+// Analysis folder, made by the study's default algorithm and named for it and the study's code version (truth_folders.js runFile),
+// and the image's model where it has none, leaving one there alone unless Replace models is ticked; an image that already has the
+// run's file is not run again, so a run stopped for any reason goes on from where it was. The run itself is the shell's
 // (shell.js batchRunner): the study's first step, pressed as the main app's user presses it. Hide and Request GT are Data
 // Management's, asked of it for the selection.
 "use strict";
@@ -17,7 +18,7 @@ import { holdOwns } from "./offline.js";
 // allows(action): what the study's stage opens; measured(doc): the study's measures of an Analysis File's document, [{title, value}]
 export function setupBatch({ $, runner, remote, account, reader, writer, place, data, status, calls, allows, measured }) {
   const bar = $("#batch-bar"), go = $("#batch-run"), all = $("#batch-all"), official = $("#batch-official"), msg = $("#batch-msg"), items = $("#folder-items");
-  const hide = $("#batch-hide"), request = $("#batch-gt"), list = $("#batch-results");
+  const hide = $("#batch-hide"), request = $("#batch-gt"), list = $("#batch-results"), over = $("#batch-over");
   // the bar and the list as the page loaded, put back when the study leaves
   const asStarted = asLoaded([bar, list, $("#batch-select"), msg], holdOwns);
   // the folder on show, {id, name, images: [{id, name, sha, folder}]}; the ids of the images selected; the run under way (its abort);
@@ -47,7 +48,7 @@ export function setupBatch({ $, runner, remote, account, reader, writer, place, 
     all.checked = n > 0 && chosen.size === n; all.indeterminate = chosen.size > 0 && chosen.size < n; all.disabled = busy || !n;
     bar.hidden = !folder || !(chosen.size || running || reached.length);
     const runs = runner.able && !!algorithm && setUp, edits = allows("setup-data");
-    go.hidden = !runs;
+    go.hidden = !runs; over.closest("label").hidden = !runs; over.disabled = busy;
     go.textContent = running ? "Stop" : "Run analysis";
     go.disabled = (!running && !chosen.size) || acting;
     go.title = running ? "Stop after the image being run" : "Run the study's analysis on each selected image";
@@ -96,14 +97,22 @@ export function setupBatch({ $, runner, remote, account, reader, writer, place, 
         if (stop.signal.aborted) break;
         if (!im.sha) throw new Error(`The store does not say ${im.name}'s SHA-256, which its Analysis File is kept under.`);
         const image = { name: im.name, sha256: im.sha };
-        const had = (await tf.files(reader, extractions, image)).find((f) => f.name === tf.runFile(algorithm, version));
-        if (had) { reached.push({ sha: im.sha, name: im.name, file: had.id }); found.push({ name: im.name, text: "already had one" }); skipped++; draw(); continue; }
+        const listed = await tf.files(reader, extractions, image), had = listed.find((f) => f.name === tf.runFile(algorithm, version));
+        const replace = over.checked, model = listed.some((f) => f.model);
+        if (had) {
+          // the run's own file is the record of it: the image's model is written from it where it has none, or the owner replaces it
+          const wrote = (!model || replace) && !(await tf.putModel({ reader, writer, folder: extractions, image, doc: JSON.parse(await reader.text(had.id)), over: replace })).kept;
+          reached.push({ sha: im.sha, name: im.name, file: had.id }); found.push({ name: im.name, text: wrote ? "already had one · its model written from it" : "already had one" }); skipped++; draw(); continue;
+        }
         if (!account.token()) throw new Error("Your sign-in has run out: click again to renew it");
         say(`Running ${k + 1} of ${images.length}: ${im.name}…`);
         status(`Running the analysis: ${im.name}, ${k + 1} of ${images.length}…`);
         const doc = await runner.run(remote.source(im.id, { name: im.name, folder: im.folder }), algorithm, stop.signal);
         const saved = await tf.saveRun({ reader, writer, folder: extractions, image, algorithm, version, doc });
-        reached.push({ sha: im.sha, name: im.name, file: saved.id }); found.push({ name: im.name, text: resultOf(doc) }); made++; draw();
+        reached.push({ sha: im.sha, name: im.name, file: saved.id }); made++;
+        // a model not written for a run that was, the next run writes from the run's file
+        const { kept } = await tf.putModel({ reader, writer, folder: extractions, image, doc, over: replace });
+        found.push({ name: im.name, text: resultOf(doc) + (kept ? " · its model kept" : "") }); draw();
       }
       const them = reached.length === 1 ? "it" : "them";
       say(`${stop.signal.aborted ? "Stopped" : "Done"}: ${ran()}.${reached.length ? ` Mark ${them} official to see ${them} in Results.` : ""}`);
@@ -161,6 +170,6 @@ export function setupBatch({ $, runner, remote, account, reader, writer, place, 
     },
     // the stage changed: what it opens of the actions
     stageChanged: () => draw(),
-    leave() { running?.abort(); running = null; folder = null; chosen = new Set(); reached = []; marked = false; found = []; algorithm = null; listing = null; setUp = false; acting = false; shownId = null; asStarted(); },
+    leave() { over.checked = false; running?.abort(); running = null; folder = null; chosen = new Set(); reached = []; marked = false; found = []; algorithm = null; listing = null; setUp = false; acting = false; shownId = null; asStarted(); },
   };
 }

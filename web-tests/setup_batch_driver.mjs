@@ -1,8 +1,9 @@
 // Drives req/setup/batch in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving ROOT
 // (three images) and the stand-in worker answering from ANSWERS: the owner on Study Setup selects images of a folder and acts on the
-// selection. Run analysis gives each an Analysis File at the default algorithm's version, a rerun writes none, a token run out holds
-// the run until the next click, and Mark official marks each image the run reached, Undo taking the marks off; Hide tags them hidden
-// and Request GT marks each as needing ground truth.
+// selection. Run analysis gives each an Analysis File at the default algorithm's version and the image's model where it has none,
+// leaving one there alone unless Replace models is ticked; a rerun writes none, a token run out holds the run until the next click,
+// and Mark official marks each image the run reached, Undo taking the marks off; Hide tags them hidden and Request GT marks each as
+// needing ground truth.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_batch_driver.mjs ANSWERS STUDIES ROOT
 import fs from "node:fs";
@@ -17,7 +18,7 @@ const [answers, studies, rootDir] = process.argv.slice(2);
 // armed: the first run file Drive takes is the last the token lasts for: before Drive's next listing is answered the clock is put on
 // and Google's window cannot open without a click to renew it
 let armed = false, expiring = false, page = null;
-const { drive, google, ROOT, FILES, GT, open, check, done } = await standIn({ answers, studies, rootDir,
+const { w, drive, google, ROOT, FILES, GT, open, check, done } = await standIn({ answers, studies, rootDir,
   uploaded: (f) => { if (armed && /^run_/.test(f.name)) { armed = false; expiring = true; } } });
 drive.hold = async (call) => {
   if (!expiring || call.kind !== "list") return;
@@ -29,6 +30,8 @@ drive.hold = async (call) => {
 const names = fs.readdirSync(rootDir).filter((n) => n.endsWith(".png")).sort();
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
 const runFiles = () => FILES.filter((f) => !f.folder && /^run_/.test(f.name));
+const subOf = (n) => `${n.replace(/\.[^.]*$/, "")}__${shaOf(n).slice(0, 8)}`;
+const modelOf = (n) => FILES.find((f) => f.name === "model.json" && FILES.find((g) => g.id === f.parent)?.name === subOf(n));
 const study = () => JSON.parse(FILES.find((f) => f.parent === ROOT && f.name === "rauntruth-study.json").bytes.toString());
 const said = (p) => p.evaluate(() => document.querySelector("#batch-msg").textContent);
 const finished = async (p, re) => check(await p.evaluate((s) => new RegExp(s).test(document.querySelector("#batch-msg").textContent) && !document.querySelector("#batch-run").textContent.startsWith("Stop"), re.source),
@@ -58,6 +61,7 @@ await check(!(await page.evaluate(() => document.querySelector("#batch-bar").hid
 await page.click("#batch-run");
 await finished(page, /^Done: 1 image run\./);
 await check(runFiles().length === 1 && FILES.find((g) => g.id === runFiles()[0].parent).name.startsWith("img2__"), "one image selected, one Analysis File: that image's", runFiles().map((f) => f.name));
+await check(!!modelOf("img2.png") && Buffer.compare(modelOf("img2.png").bytes, runFiles()[0].bytes) === 0, "and the image, which had no model, has the run's as its model", FILES.map((f) => f.name));
 const listed = await page.evaluate(() => [...document.querySelectorAll("#batch-results li")].map((l) => l.textContent));
 await check(listed.length === 1 && /^img2\.png/.test(listed[0]) && /Pixels counted: \d+/.test(listed[0]), "the run's result is listed for the image, the study's measure read from the run", listed);
 await check(/Mark it official to see it in Results/.test(await said(page)), "and the bar says to mark it official to see it in Results", await said(page));
@@ -73,7 +77,9 @@ await check(drive.calls.length === asked, "... from what the page knows, asking 
 await page.click("#results-to-images");
 await check(await page.evaluate(() => document.querySelector("#setup-aspect").dataset.aspect === "images" && !document.querySelector("#batch-bar").hidden), "and its link goes back to the images, the selection as it was");
 
-// the three selected and run: an Analysis File each, named for the default algorithm and the version; the one done is skipped
+// the three selected and run: an Analysis File each, named for the default algorithm and the version; the one done is skipped;
+// img1, whose model someone made by hand, keeps it
+const byHand = w.of(GT.extractions).folder(subOf("img1.png"), { bySite: true }).holds({ name: "model.json", bytes: Buffer.from('{"by":"hand"}') }, { bySite: true });
 await page.click("#batch-all");
 await selected(page, 3);
 await check(await page.evaluate(() => [...document.querySelectorAll("#folder-items .pick")].every((b) => b.checked)), "Select all selects them, their checkboxes ticked");
@@ -92,6 +98,8 @@ await check(/^Done: 2 images run, 1 image already had it/.test(await said(page))
 const rows = await page.evaluate(() => [...document.querySelectorAll("#batch-results li")].map((l) => l.textContent));
 await check(rows.length === 3 && rows.filter((r) => /already had one/.test(r)).length === 1 && rows.filter((r) => /Pixels counted: \d+/.test(r)).length === 2,
   "each image the run reached is listed: its result, or that it already had one", rows);
+await check(byHand.bytes.toString() === '{"by":"hand"}' && !!modelOf("img3.png") && rows.filter((r) => /^img1\.png .*· its model kept$/.test(r)).length === 1,
+  "the model made by hand is left alone, and its row says so; the image with none gets the run's", rows);
 
 // again: every image already has one at that version, so nothing is written
 const wrote = drive.writes.length;
@@ -112,6 +120,17 @@ await check(/^Marked 3 images official in the study\./.test(await status(page)),
 await check((await page.textContent("#batch-official")) === "Official ✓ · Undo", "the button then offers to undo it", await page.textContent("#batch-official"));
 await page.click("#batch-official");
 await check(await page.textContent("#batch-official") === "Mark official" && names.every((n) => !official()[shaOf(n)]) && drive.writes.length === before + 2, "Undo takes the three marks off, in one write", { marks: official(), writes: drive.writes.slice(before) });
+// Replace models ticked: img1's model is the run's, read from the run's own file, nothing run again
+await check(await page.evaluate(() => !document.querySelector("#batch-over").checked), "Replace models is off until the owner ticks it");
+await page.click("#batch-all");
+await page.click(pick("img1.png"));
+await page.check("#batch-over");
+const over = drive.writes.length;
+await page.click("#batch-run");
+await finished(page, /^Done: 0 images run, 1 image already had it/);
+const img1Run = runFiles().find((f) => FILES.find((g) => g.id === f.parent).name === subOf("img1.png"));
+await check(JSON.stringify(drive.writes.slice(over)) === JSON.stringify([["replace", "model.json"]]) && Buffer.compare(byHand.bytes, img1Run.bytes) === 0,
+  "ticked, the run writes img1's model over, from its run's file, and writes nothing else", drive.writes.slice(over));
 await page.context().close();
 
 // the token runs out after the first: the run is held, the next click goes on with the other two
