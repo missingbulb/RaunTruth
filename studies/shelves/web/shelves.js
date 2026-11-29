@@ -108,9 +108,14 @@ export function mount(shell) {
   const live = (b) => (b && drag?.id === b.id ? { ...b, corners: drag.corners } : b);
   const cur = () => live(byId(curId));
   const noneMissed = () => !!shell.gt.model()?.noneMissed;
-  // one task: every book, found or added, decided, and none left missed
-  if (truth()) shell.tasks.list([{ key: "books", name: "Books", title: "Every book on the photo, each checked, the missed ones added" }], { submit, pick: () => { if (!curId) next(null); else draw(); },
-    tagging: (on) => { if (!on) { commitTitle(); draw(); } else if (curId) show(curId); else next(); } });
+  // one task: every book, found or added, decided, and none left missed. The mode changes in place (req/shell/analysis/modes):
+  // edit mode opens the walk where it is, with the old draft on offer; view mode lets the book open go and lists the titles
+  shell.tasks.list([{ key: "books", name: "Books", title: "Every book on the photo, each checked, the missed ones added" }], { submit, pick: () => { if (!curId) next(null); else draw(); },
+    tagging: (on) => {
+      if (!on) { commitTitle(); if (!truth()) curId = null; draw(); return; }
+      if (shell.gt.model()) legacy();
+      if (curId) show(curId); else next();
+    } });
   // the page's engines: what the study's algorithm asks for while it runs, and the tagger's readers beside it
   const enginesNow = () => (ocr ||= engineSet(engines()));
   let tagReader = null, served = null;
@@ -330,12 +335,12 @@ export function mount(shell) {
   }
   shell.mask.on(() => list(), shell.signal);
 
-  // the titles, outside ground truth: what the summary counts and the matcher is sent, inside the mask
+  // the titles: what the summary counts and the matcher is sent, inside the mask, in view and edit mode alike
   function list() {
-    if (truth()) return;
     const shown = books.filter(inMask), masked = shell.mask.polygons().length > 0;
     $("#bs-count").textContent = found ? `${shown.length} book${shown.length === 1 ? "" : "s"}${masked ? " inside the mask" : ""}: ${shown.filter((b) => b.view === "spine").length} spines, ${shown.filter((b) => b.view === "cover").length} covers.` : "";
-    $("#bs-export").disabled = !shown.length;
+    // the matcher's file is the finder's, not the ground truth's
+    $("#bs-export").disabled = truth() || !shown.length;
     // the summary as the shell's Download Summary saves it (req/shell/summary/download): the counts, then each book's text
     shell.summary.set(found ? { over: masked ? `a mask of ${shell.mask.polygons().length} area${shell.mask.polygons().length === 1 ? "" : "s"}, books partly inside counted` : "the whole photo", rows: [
       { measurement: "Books", unit: "count", value: shown.length },
@@ -402,7 +407,7 @@ export function mount(shell) {
     next();
   }
   function tasks(rebuild = true) {
-    if (!truth()) return;
+    if (!truth()) { shell.actions.report({ tagging: false, book: false, drawing: false }); return; }
     const all = books, decided = all.length - open().length, m = shell.gt.model(), whole = !!m && final(m);
     shell.tasks.count("books", decided, all.length, whole);
     if (rebuild) {
