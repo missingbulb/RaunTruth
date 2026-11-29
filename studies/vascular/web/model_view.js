@@ -7,8 +7,7 @@
 // The review narrows the stack to what the model accounts for: Detected keeps only the signal around
 // the model's vessels, to check and measure them; Missed keeps only the signal away from them, to find
 // vessels the extractor did not draw, which can then be drawn in a click at a time. While the owner tags ground
-// truth, what they have decided is cut out of the stack, as the Show menu says, and the current task's item and area
-// are marked on the view.
+// truth, the current task's item and area are marked on the view.
 import * as Mo from './model.js';
 import { coverage } from './coverage.js';
 import { widthsLook } from './widths.js';
@@ -36,8 +35,6 @@ const SURE = '#ffffff', SURE_ALPHA = .8, UNSURE = '#9db8ff', UNSURE_ALPHA = .4, 
 const TUBE_SHADES = [.5, .7, .85, 1], TUBE_MIN_PX = 1;
 // The current task's item and area: white over a dark rim, which reads over any signal and any depth colour.
 const MARK = '#ffffff', RIM = 'rgba(0,0,0,.7)';
-// an area done, cut out of the stack, kept with one of these steps (tasks.js): its own, or the last of the earlier three
-const DONE_STEPS = ['area', 'junctions'];
 // The points are handles to drag, shown only once the view is zoomed this far in from the whole stack,
 // so the opening picture is the vessels alone.
 const HANDLES_ZOOM = 2;
@@ -53,9 +50,9 @@ let model = null;
 // "wmodel" (the model alone)
 let mode = 'image', hover = null, rubber = null, showWidths = true;
 let review = 'all', reach = .5, maskKey = null, maskTimer = null, drawing = null, moving = null;
-// makingTruth: the study makes ground truth; tagOn: the owner tags it now; cutOn: what is done is cut out while they
-// do; task: the task's item, {segments} or {node}; area: the task's area, a box in µm
-let makingTruth = false, tagOn = false, cutOn = true, task = null, area = null, picked = null;
+// makingTruth: the study makes ground truth; tagOn: the owner tags it now; task: the task's item, {segments} or
+// {node}; area: the task's area, a box in µm
+let makingTruth = false, tagOn = false, task = null, area = null, picked = null;
 // focused: the main view shows one area of the ground-truth tasks alone, {box}: opening from straight above with every
 // point a handle, turning freely; null for the whole stack. kept: the view toggles as clicked, {content, flat};
 // outside: the whole stack's, back once the area is left; held: the toggles whose number is held, in the order pressed
@@ -254,7 +251,7 @@ function drawModel(c) {
       const line = view.curves.get(i), lit = hot.has(i);
       c.strokeStyle = lit ? '#fff' : overlay();
       // over the stack the lines stay thin and let the signal under them show through, a low-confidence
-      // one fainter still, and one the owner has decided faint over the stack cut out under it
+      // one fainter still, and one the owner has decided faint
       c.globalAlpha = (lit ? 1 : (unsure(i) ? .35 : makingTruth && Mo.decided(model.segments[i]) ? .3 : .7) * damageFade([i])) * nearness(line);
       c.lineWidth = lit ? 3 : 1.1;
       c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); c.stroke();
@@ -670,9 +667,9 @@ export const resetWidth = () => widthStep && look.reset();
 // the flat view dropped at once, the camera left to the caller
 function dropFlat() { look?.display(false); if (!widthStep) look?.setBox(null); flatSaved = null; if (FLAT.has(mode)) mode = 'overlay'; }
 const field = () => ({ x0: 0, y0: 0, x1: model.size_px[0] * model.um_per_px, y1: model.size_px[1] * model.um_per_px });
-// the owner tags ground truth now or not: only while they do is what is done cut out, and the Show menu's row for it on
+// the owner tags ground truth now or not
 export function tagging(on) {
-  tagOn = !!on; $('m-cut').disabled = !tagOn;
+  tagOn = !!on;
   if (!tagOn && widthStep) { widthStep = false; look.setBox(null); if (FLAT.has(mode)) { kept = base(); show(); } }
   refreshMask(true); V?.redraw(); tellKeys();
 }
@@ -720,30 +717,20 @@ function setReview(r) {
   $('reach-row').hidden = r === 'all';
   refreshMask(true); tellKeys();
 }
-// What the owner has decided, cut out of the whole stack while they tag ground truth and the Show menu says so: each
-// area done; null while nothing is.
-function cutOut(m) {
-  if (!makingTruth || !tagOn || !cutOn || focused) return null;
-  const boxes = (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2 && (!g.step || DONE_STEPS.includes(g.step)))
-    .map((g) => ({ x0: g.x[0], x1: g.x[1], y0: g.y[0], y1: g.y[1] }));
-  return boxes.length ? { points: [], boxes } : null;
-}
 // Detected keeps the stack inside the tubes of the model's vessels still to decide; Missed keeps it outside every
-// vessel shown and what is cut out; Everything keeps all but what is cut out. The mask follows the model, the
+// vessel shown; Everything keeps all of it. The mask follows the model, the
 // vessels shown, the reach and the slice spacing, recomputed a moment after the last change so a run of edits
 // paints it once.
 function refreshMask(now) {
   clearTimeout(maskTimer);
   if (!V?.meta) return;
-  const cut = model && cutOut(model);
-  if (!model || (review === 'all' && !cut)) { maskKey = null; return V.setMask(null); }
-  const key = [model, reach, V.S.zs, review, !!focused, tagOn, cutOn];
+  if (!model || review === 'all') { maskKey = null; return V.setMask(null); }
+  const key = [model, reach, V.S.zs, review, !!focused, tagOn];
   if (maskKey && key.every((v, k) => v === maskKey.key[k])) return V.setMask(maskKey.mask, maskKey.side);
   maskTimer = setTimeout(() => { // timed here: a study loads no shell module; a run of edits recomputes the mask once
-    const o = { zStepUm: V.S.zs, reachOfWidth: reach }, extra = { points: cut?.points, boxes: cut?.boxes };
+    const o = { zStepUm: V.S.zs, reachOfWidth: reach };
     const [side, mask] = review === 'detected' ? ['inside', coverage(model, V.meta.shape, { ...o, which: visible })]
-      : review === 'missed' ? ['outside', coverage(model, V.meta.shape, { ...o, which: visible, ...extra })]
-      : ['outside', coverage(model, V.meta.shape, { ...o, which: () => false, ...extra })];
+      : ['outside', coverage(model, V.meta.shape, { ...o, which: visible })];
     maskKey = { key, mask, side }; V.setMask(mask, side);
   }, now ? 0 : 150);
 }
@@ -886,7 +873,7 @@ let keys = null;
 // each view toggle's state, as shown now, its key held or not; 3D | 2D as its two halves, the one shown filled
 function tellKeys() {
   const v = kept && shown3(), on = { alone: v?.content === 'model', bare: v?.content === 'bare', side: v?.content === 'side', swap: !!v?.flat };
-  keys?.report({ model: !!model, focused: !!focused, look: widthStep, cut: cutOn, ...on, truthTagging: makingTruth && tagOn });
+  keys?.report({ model: !!model, focused: !!focused, look: widthStep, ...on, truthTagging: makingTruth && tagOn });
   const c = $('key-swap');
   if (c && !c.querySelector('span')) {
     c.textContent = ''; c.setAttribute('aria-label', '2D');
@@ -899,12 +886,10 @@ function tellKeys() {
 }
 
 // view: the shell's 3D view; signal ends the listeners outside the study's own panels when the study leaves;
-// makesTruth: the study makes ground truth, so what is decided is cut out of the stack; actions: the shell's keys;
+// makesTruth: the study makes ground truth; actions: the shell's keys;
 // gts: the shell's GT actions (shell.gt)
 export function init(view, signal, makesTruth, actions, gts) {
-  V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = !!makesTruth; tagOn = false; cutOn = true;
-  $('m-cut-row').hidden = !makingTruth; $('m-cut').checked = true; $('m-cut').disabled = true;
-  $('m-cut').onchange = (e) => { cutOn = e.target.checked; refreshMask(true); tellKeys(); };
+  V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = !!makesTruth; tagOn = false;
   model = null; mode = 'image'; task = null; area = null; picked = null;
   focused = null; kept = outside = BASE3D; held.length = 0;
   cv = document.createElement('canvas'); cv.id = 'mcv';

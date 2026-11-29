@@ -196,8 +196,7 @@ owner's decisions on the stacks and the vessel model, are
   with a blue border when holding it turns its view off. In 2D, Model is the model alone from straight above, and a
   plain drag pans it, Panning shown on without being pressed (owner, 2026-11-29). With
   nothing toggled the step's own view shows: 3D on the whole stack and in an area, 2D in an area's widths step;
-  each opens with nothing toggled, and the whole stack's toggles are back once an area is left. Cut out what is done has no key: its Show menu row switches it
-  while tagging on the whole stack (`req/vascular/truth/marks`). A digit is read by its place, on the number row or the number pad, never while typing in a field or with a menu or dialog open,
+  each opens with nothing toggled, and the whole stack's toggles are back once an area is left. A digit is read by its place, on the number row or the number pad, never while typing in a field or with a menu or dialog open,
   never with Ctrl, Alt or ⌘. Vessel widths, Detected and Missed have no key. While an area of the
   Analysis Tasks is open, a Back to image button takes the Show menu's place (`req/vascular/truth/tasks`). Changed by the owner on 2026-11-07, the low-confidence
   vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
@@ -300,15 +299,13 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_keys_page.py`.
   </details>
 
-- `req/vascular/truth/marks` While tagging, an area done is cut out of the stack, blacked out through every slice.
+- `req/vascular/truth/marks` While tagging, the current area is framed and its item marked; nothing done is cut out of the stack.
   <details>
 
-  Changed by the owner on 2026-11-07: an area done is blacked
-  out of the 3D stack in the whole-image view, so what is left to review stands out and the work shows as it is done.
-  Inside an area nothing is cut out, since the work there needs the signal it judges. It is a progress mark for
-  tagging, not for viewing (owner, 2026-11-07): the Show menu's Cut out what is done switches it, and out of tagging
-  (`req/shell/ground-truth/tagging`) nothing is cut out and the row is off. The current area is framed
-  on the whole image, and the current junction is drawn white over a dark rim, which reads over any signal. Test:
+  Changed by the owner on 2026-11-29, in place of the cut out of 2026-11-07 (an area done blacked out of the stack in
+  the whole-image view, switched by the Show menu's Cut out what is done): the owner no longer needs it, so the stack
+  is always whole and the Show menu has no such row. The current area is framed on the whole image, and the current
+  junction is drawn white over a dark rim, which reads over any signal. Test:
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
