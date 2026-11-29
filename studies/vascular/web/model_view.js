@@ -50,9 +50,9 @@ let model = null;
 // "wmodel" (the model alone)
 let mode = 'image', hover = null, rubber = null, showWidths = true;
 let review = 'all', reach = .5, maskKey = null, maskTimer = null, drawing = null, moving = null;
-// makingTruth: the study makes ground truth; tagOn: the owner tags it now; task: the task's item, {segments} or
+// makingTruth(): whether the study makes ground truth now; tagOn: the owner tags it now; task: the task's item, {segments} or
 // {node}; area: the task's area, a box in µm
-let makingTruth = false, tagOn = false, task = null, area = null, picked = null, answers = null;
+let makingTruth = () => false, tagOn = false, task = null, area = null, picked = null, answers = null;
 // focused: the main view shows one area of the ground-truth tasks alone, {box}: opening from straight above with every
 // point a handle, turning freely; null for the whole stack. kept: the view toggles as clicked, {content, flat};
 // outside: the whole stack's, back once the area is left; held: the toggles whose number is held, in the order pressed
@@ -264,7 +264,7 @@ function drawModel(c) {
       c.strokeStyle = lit ? '#fff' : overlay();
       // over the stack the lines stay thin and let the signal under them show through, a low-confidence
       // one fainter still, and one the owner has decided faint
-      c.globalAlpha = (lit ? 1 : (unsure(i) ? .35 : makingTruth && Mo.decided(model.segments[i]) ? .3 : .7) * damageFade([i])) * nearness(line);
+      c.globalAlpha = (lit ? 1 : (unsure(i) ? .35 : makingTruth() && Mo.decided(model.segments[i]) ? .3 : .7) * damageFade([i])) * nearness(line);
       c.lineWidth = lit ? 3 : 1.1;
       c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); c.stroke();
       const r = showWidths && view.widths.get(i);
@@ -547,7 +547,7 @@ function grab(e) {
           if (to && !(to.segment != null && to.segment === h.segment)) act({ type: 'connect', from: ref(h), to: ref(to) });
           V.redraw();
         } else if (h) openMenu(h, ev.clientX, ev.clientY);
-        else if (makingTruth && focused && !drawing) offerDrawing(ev);
+        else if (makingTruth() && focused && !drawing) offerDrawing(ev);
       },
       cancel() { rubber = null; cv.classList.remove('connecting'); V.redraw(); },
     };
@@ -561,7 +561,7 @@ function clicked(e) {
   if (!model || (mode === 'image' && !focused) || widthStep || look.on) return;
   if (drawing) return drawClick(e);
   // while the study makes ground truth a junction picked on the view is the current task's
-  const at = makingTruth && picked && focused && pick(e);
+  const at = makingTruth() && picked && focused && pick(e);
   if (at?.node != null && picked(at, e)) return;
   const h = pick(e, true);
   if (isCandidate(h)) return openMenu(h, e.clientX, e.clientY);
@@ -603,7 +603,7 @@ function openMenu(h, x, y) {
   opt('Wrong junction: these vessels cross, split them', d >= 3, junction, () => act({ type: 'split-junction', node: h.node, zScale }));
   opt('Remove this point: its two lines become one', d === 2, seg ? onPoint : 'Only on a point between two lines', () => act({ type: 'remove-bend', node: h.node }));
   opt(d === 1 ? 'Delete this tip and its segment' : 'Delete this point and its segments', !seg, onPoint, () => act({ type: 'delete-node', node: h.node }));
-  if (makingTruth && tagOn && answers) items.push(...answers(h));
+  if (makingTruth() && tagOn && answers) items.push(...answers(h));
   showMenu(items, x, y);
   hover = h; V.redraw();
 }
@@ -905,7 +905,7 @@ let keys = null;
 // each view toggle's state, as shown now, its key held or not; 3D | 2D as its two halves, the one shown filled
 function tellKeys() {
   const v = kept && shown3(), on = { alone: v?.content === 'model', bare: v?.content === 'bare', side: v?.content === 'side', swap: !!v?.flat };
-  keys?.report({ model: !!model, focused: !!focused, look: widthStep, ...on, truthTagging: makingTruth && tagOn });
+  keys?.report({ model: !!model, focused: !!focused, look: widthStep, ...on, truthTagging: makingTruth() && tagOn });
   const c = $('key-swap');
   if (c && !c.querySelector('span')) {
     c.textContent = ''; c.setAttribute('aria-label', '2D');
@@ -918,11 +918,11 @@ function tellKeys() {
 }
 
 // view: the shell's 3D view; signal ends the listeners outside the study's own panels when the study leaves;
-// makesTruth: the study makes ground truth; actions: the shell's keys;
+// makesTruth(): whether the study makes ground truth now; actions: the shell's keys;
 // gts: the shell's GT actions (shell.gt)
 export function init(view, signal, makesTruth, actions, gts, status) {
   say = status;
-  V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = !!makesTruth; tagOn = false;
+  V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = makesTruth; tagOn = false;
   model = null; mode = 'image'; task = null; area = null; picked = null; answers = null;
   focused = null; kept = outside = BASE3D; held.length = 0;
   cv = document.createElement('canvas'); cv.id = 'mcv';
