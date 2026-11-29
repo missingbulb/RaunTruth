@@ -213,6 +213,37 @@
                     {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative"}
                   ]
                 },
+                {"name": "The mode row", "select": "#mode-row", "req": "req/shell/analysis/modes", "about": "the row of the mode button, Edit History, Undo and Redo; there while the mode button is",
+                  "rule": [
+                    {"when": {"annotating": [true]}, "is": "shown"},
+                    {"when": {"route": ["drive"]}, "is": "shown"},
+                    {"is": "hidden", "approval": "tentative"}
+                  ],
+                  "children": [
+                    {"name": "Enter Edit Mode / Back to View Mode", "select": "#edit-mode", "control": true, "req": "req/shell/analysis/modes",
+                      "rule": [
+                        {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"}
+                      ]
+                    },
+                    {"name": "Edit History button", "select": "#history-btn", "control": true, "req": "req/shell/ground-truth/history",
+                      "rule": [
+                        {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "only someone annotating has a log to show"}
+                      ]
+                    },
+                    {"name": "Undo a GT action", "select": "#gt-undo", "control": true, "req": "req/shell/ground-truth/history",
+                      "rule": [
+                        {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
+                        {"when": {"edited": [false]}, "is": "disabled", "approval": "tentative", "about": "nothing is made to undo until a mark is added, or a draft of one loaded"}
+                      ]
+                    },
+                    {"name": "Redo a GT action", "select": "#gt-redo", "control": true, "req": "req/shell/ground-truth/history",
+                      "rule": [
+                        {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
+                        {"is": "disabled", "approval": "tentative", "about": "no path makes a GT action"}
+                      ]
+                    }
+                  ]
+                },
                 {"name": "Tasks' progress", "select": "#gt-strip", "req": "req/shell/ground-truth/tasks",
                   "rule": [
                     {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "the strip is there while the tasks are listed"}
@@ -381,15 +412,6 @@
                 {"when": {"counted": [false]}, "is": "hidden"}
               ]
             },
-            {"name": "Enter Edit Mode / Back to View Mode", "select": "#edit-mode", "control": true, "req": "req/shell/analysis/modes",
-              "rule": [
-                {"when": {"keepsLog": [false]}, "is": "hidden"},
-                {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
-                {"when": {"annotating": [true]}, "is": "shown"},
-                {"when": {"route": ["drive"]}, "is": "shown"},
-                {"is": "hidden", "approval": "tentative", "about": "a model Start made in a stage that annotates is in view mode too; no path here stops there"}
-              ]
-            },
             {"name": "Show", "select": "#show", "req": "req/shell/image/toolbar",
               "rule": [
                 {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"}
@@ -410,26 +432,6 @@
             {"name": "Minimap button", "select": "#minimap-btn", "control": true, "req": "req/shell/image/minimap", "steady": "hidden unless a study hands the minimap its areas",
               "rule": [
                 {"is": "hidden", "approval": "tentative", "about": "shown only while a study hands the minimap the areas of its walk"}
-              ]
-            },
-            {"name": "Edit History button", "select": "#history-btn", "control": true, "req": "req/shell/ground-truth/history",
-              "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
-                {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "only someone annotating has a log to show"}
-              ]
-            },
-            {"name": "Undo a GT action", "select": "#gt-undo", "control": true, "req": "req/shell/ground-truth/history",
-              "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
-                {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
-                {"when": {"edited": [false]}, "is": "disabled", "approval": "tentative", "about": "nothing is made to undo until a mark is added, or a draft of one loaded"}
-              ]
-            },
-            {"name": "Redo a GT action", "select": "#gt-redo", "control": true, "req": "req/shell/ground-truth/history",
-              "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
-                {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
-                {"is": "disabled", "approval": "tentative", "about": "no path makes a GT action"}
               ]
             },
             {"name": "Reset view group", "select": "#v3-tools", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d",

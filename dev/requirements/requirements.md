@@ -146,6 +146,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/analysis/modes` An analysis is in none, view or edit mode, held in the page state; Enter Edit Mode in the toolbar takes the model on view into edit mode, and Back to View Mode back.
   <details>
 
+  Changed by the owner on 2026-11-29: the mode button is in the Analysis box, across it under its header, with Edit
+  History, Undo and Redo beside it, not in the image's toolbar. Where what follows says the toolbar, read the Analysis
+  box. Test: `web-tests/test_annotate_mode_page.py`.
+
   Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`). Having a model on the image is
   one thing, editing it another. **None**: no model on the image. **View**: a model drawn on the image, from Start,
   Continue or an opened Analysis File; Summary and Unload analysis show, and no tool for editing does. **Edit**: the
@@ -1180,6 +1184,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/ground-truth/history` A tagger's ground truth is an ordered log of GT actions, undone and redone one at a time down to the algorithm's run.
   <details>
 
+  Changed by the owner on 2026-11-29: Edit History's switch, Undo and Redo are in the Analysis box, in the row of its
+  mode button (`req/shell/analysis/modes`), no longer in the image's toolbar. Test:
+  `web-tests/test_gt_history_page.py`, `web-tests/test_annotate_mode_page.py`.
+
   Changed by the owner on 2026-11-24: Edit History's switch is not a checkbox in the left bar but a button among the
   toolbar's tools, after the minimap's, a small numbered list, pressed while the window shows, as the minimap's button
   is; it shows while the user annotates a study that keeps GT actions.
@@ -1782,6 +1790,11 @@ nobody has decided: what the page does there is not a requirement yet.
   model's own, a file shown read-only and a model in view mode included, no longer what the tasks last said. Changed on
   2026-11-29 (phase E): red in edit mode on a model another person saved last, over green or orange. Test:
   `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_extractions_page.py`.
+  Set by the owner on 2026-11-29, after the release: nothing said why a box had its colour or what would change it.
+  Hovering a box's title says both, for each colour: Image red, opened from this computer so nothing uploads, and
+  opening it from the store saves to the study; Analysis orange, not final until its tasks are done, red, another
+  person saved it last, green, final; Summary red, an area the user drew is counted and the mask's button counts the
+  study's again. A tooltip, so not page text for approval (`ui-text-approved`). Test: `web-tests/test_left_bar_page.py`.
   </details>
 
 - `req/shell/left-bar/folding` The left bar's three boxes are always there; one waits, folded to its title and inert, until the stage before it is done, and opens as that ends.

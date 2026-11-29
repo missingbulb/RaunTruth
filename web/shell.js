@@ -1301,7 +1301,17 @@ function drawEdges() {
   const edge = { "image-box": !im ? null : remote.owns(st.source) ? "green" : "red",
     "analysis-box": !model ? null : annotating && othersModel() ? "red" : gtSession.final(viewing?.doc) ? "green" : "orange",
     "summary-box": !model || $("#summary-box").hidden ? null : !$("#mask-warning").hidden ? "red" : "green" };
-  for (const b of boxes()) { const e = edge[b.id]; if (e) b.dataset.edge = e; else delete b.dataset.edge; }
+  // why each edge has its colour, and what changes it, on the box's title (a tooltip)
+  const why = {
+    "image-box": { green: `An image of the study's ${remote.label}.`, red: `Opened from this computer, not from the study's ${remote.label}: work on it cannot be uploaded to the study. Open the image from ${remote.label} to save to the study.` },
+    "analysis-box": { green: "The model is final: every task the study asks for is done.", orange: "The model is not final yet: finish its tasks (Enter Edit Mode, then the Analysis Tasks) to make it final.",
+      red: "Another person saved this model last: you are editing over their work. Upload yours to make it your own, or leave edit mode." },
+    "summary-box": { green: "The summary counts the study's area.", red: `The summary counts an area you drew, not the study's area: ${$("#mask-clear").textContent || "Clear mask"} counts it again.` } };
+  for (const b of boxes()) {
+    const e = edge[b.id], h = b.querySelector(":scope > .sec-head h2");
+    if (e) b.dataset.edge = e; else delete b.dataset.edge;
+    if (e && why[b.id]?.[e]) h.title = why[b.id][e]; else h.removeAttribute("title");
+  }
 }
 function unfoldFirst() { boxes().forEach((b) => b.classList.toggle("folded", waits(b))); drawBoxes(); }
 // an image just in: the Load box folds, but for a preview, Load Original being what comes next, and a study with no step after it

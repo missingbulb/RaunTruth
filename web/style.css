@@ -1399,3 +1399,7 @@ dialog:not([open])::backdrop { opacity: 0; }
 }
 /* the toolbar's mode button (req/shell/analysis/modes): Enter Edit Mode, and in edit mode Back to View Mode, lit */
 #edit-mode.on { border-color: var(--accent); color: var(--accent); }
+/* the Analysis box's mode button (req/shell/analysis/modes), across the box under its header */
+#mode-row:not(:has(> #edit-mode:not([hidden]))) { display: none; }
+#mode-row { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+#edit-mode { flex: 1; min-width: 0; }
