@@ -204,6 +204,23 @@ const page = pageState({ image: null, opening: null, modelShown: true });
 // what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
 // what it measures, which stay
 const SHELL_STATE = new Set(Object.keys(st)), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
+// the shell's own popups, placed as every popup is (req/shell/popups/placement): the switcher's list from its caret, the
+// avatar's menu over the avatar, the list of recent images as wide as its selector, the tip by the pointer, and every
+// other menu under its button, before the page as it loaded is taken
+{
+  const study = $("#study-menu"), user = $("#user-menu"), card = $("#user-menu > .pop");
+  popup($("#study-menu > .pop"), { gap: 8, anchor: () => {
+    const c = study.querySelector(".caret").getBoundingClientRect(), s = study.querySelector("summary").getBoundingClientRect();
+    return { left: c.left, right: c.right, top: s.top, bottom: s.bottom };
+  } });
+  popup(card, { side: "over", align: "end", anchor: () => {
+    const d = user.getBoundingClientRect(), p = getComputedStyle(card), x = parseFloat(p.paddingRight) + 1, y = parseFloat(p.paddingTop) + 1;
+    return { left: d.left - x, right: d.right + x, top: d.top - y, bottom: d.bottom + y };
+  } });
+  popup($("#image-menu > .pop"), { anchor: $("#image-menu"), width: true, gap: 6 });
+  popup($("#tip"), { gap: 14 });
+  menusIn(document);
+}
 // what a study leaving puts back as the page loaded: the parts of the page an image or a study changes, the holds
 // offline puts on a control kept
 const asStarted = asLoaded(["#busy", "#notice", "#load", "#switch"].map((s) => $(s)), holdOwns);
@@ -391,23 +408,6 @@ async function fillStageLines(stage, id) {
   };
   $("#stage-gates").replaceChildren(...gates(stage, facts).map((t) => item(t)));
   $("#stage-actions").replaceChildren(...stageLines(stage, { save: maySave(), manage: mayManage() }, facts).map(([action, text]) => item(text, action)));
-}
-// the shell's own popups, placed as every popup is (req/shell/popups/placement): the switcher's list from its caret, the
-// avatar's menu over the avatar, the list of recent images as wide as its selector, the tip by the pointer, and every
-// other menu under its button
-{
-  const study = $("#study-menu"), user = $("#user-menu"), card = $("#user-menu > .pop");
-  popup($("#study-menu > .pop"), { gap: 8, anchor: () => {
-    const c = study.querySelector(".caret").getBoundingClientRect(), s = study.querySelector("summary").getBoundingClientRect();
-    return { left: c.left, right: c.right, top: s.top, bottom: s.bottom };
-  } });
-  popup(card, { side: "over", align: "end", anchor: () => {
-    const d = user.getBoundingClientRect(), p = getComputedStyle(card), x = parseFloat(p.paddingRight) + 1, y = parseFloat(p.paddingTop) + 1;
-    return { left: d.left - x, right: d.right + x, top: d.top - y, bottom: d.bottom + y };
-  } });
-  popup($("#image-menu > .pop"), { anchor: $("#image-menu"), width: true, gap: 6 });
-  popup($("#tip"), { gap: 14 });
-  menusIn(document);
 }
 // a [data-help] element's help, while it is hovered or has the keyboard's focus: in the tip box beside it, or above it in
 // the status bar

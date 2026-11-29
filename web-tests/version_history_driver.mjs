@@ -13,6 +13,7 @@ import { watchReads, readsDone } from "./page_reads.mjs";
 import { pw, launch, expecting, mustHold } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
+import { frames } from "./page_frames.mjs";
 
 const [shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -89,7 +90,9 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#histo
   });
   const at = await aim();
   await mustHold(at.arrow, "its arrow points at the middle of the version box", at);
+  // placed again as the window resizes, by the next frame
   await page.setViewportSize({ width: 900, height: 700 });
+  await frames(page);
   const after = await aim();
   await mustHold(after.arrow && after.above && after.over && after.inside, "and both follow the box when the window is resized", after);
   await page.setViewportSize({ width: 1400, height: 900 });

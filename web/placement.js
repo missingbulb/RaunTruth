@@ -43,11 +43,22 @@ function across(lo, hi, size, view, align) {
 }
 const clamp = (x, size, view) => Math.max(MARGIN, Math.min(x, view - MARGIN - size));
 
+const PLACED = ["position", "inset", "left", "top", "margin", "width", "max-width", "max-height", "overflow", "visibility", "--anchor-x", "--anchor-y"];
+// an element anchor, or a function of one, which can leave the page while the popup is open
+const follows = (s) => s.anchor instanceof Element || typeof s.anchor === "function";
+
 function place(pop, s) {
-  const a = rectOf(s.anchor);
   if (pop.isConnected) s.joined = true;
-  if (!a || !pop.isConnected || !pop.checkVisibility()) return;
-  const st = pop.style, scroll = [pop.scrollLeft, pop.scrollTop];
+  // closed, it keeps nothing of where it was last open
+  if (!pop.isConnected || !pop.checkVisibility()) {
+    if (pop.style.position) { for (const k of PLACED) pop.style.removeProperty(k); pop.dataset.side = s.side; }
+    return;
+  }
+  const a = rectOf(s.anchor), st = pop.style, scroll = [pop.scrollLeft, pop.scrollTop];
+  // what it is about not shown: neither is it, till that is back
+  if (s.anchor instanceof Element) watchAround(s.anchor);
+  if (!a) { if (follows(s)) st.visibility = "hidden"; return; }
+  st.visibility = "";
   const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
   Object.assign(st, { position: "fixed", inset: "auto", left: "0px", top: "0px", margin: "0px", width: s.width ? `${a.width}px` : "", maxWidth: "", maxHeight: "", overflow: "" });
   // its width as it is at the window's left, kept wherever it goes: a box that shrinks to fit would wrap at the right
@@ -79,6 +90,13 @@ function place(pop, s) {
   st.setProperty("--anchor-y", `${Math.round((a.top + a.bottom) / 2 - y)}px`);
   pop.dataset.side = side;
   [pop.scrollLeft, pop.scrollTop] = scroll;
+}
+
+// an element anchor and what it sits in, watched for a change of size: a box above it folding or a list redrawn moves
+// it, and its going hides it, with no resize or scroll of the window's
+const moves = new ResizeObserver(() => everyOpen()), watched = new WeakSet();
+function watchAround(el) {
+  for (let e = el; e && !watched.has(e); e = e.parentElement) { watched.add(e); moves.observe(e); }
 }
 
 // placed in a microtask, once whatever opened or changed the popup is done, before the page is painted
