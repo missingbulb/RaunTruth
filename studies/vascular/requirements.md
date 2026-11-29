@@ -202,7 +202,7 @@ owner's decisions on the stacks and the vessel model, are
   nothing toggled the step's own view shows: 3D on the whole stack and in an area, 2D in an area's widths step;
   each opens with nothing toggled, and the whole stack's toggles are back once an area is left. A digit is read by its place, on the number row or the number pad, never while typing in a field or with a menu or dialog open,
   never with Ctrl, Alt or ⌘. Vessel widths, Detected and Missed have no key. While an area of the
-  Analysis Tasks is open, a Back to image button takes the Show menu's place (`req/vascular/truth/tasks`). Changed by the owner on 2026-11-07, the low-confidence
+  Analysis Tasks is open, the shell's key 5 shows the whole stack and again the area (`req/shell/analysis/area-key`), the Show menu kept. Changed by the owner on 2026-11-07, the low-confidence
   vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks.
   Changed by the owner on 2026-11-29: 1 is the shell's Model (`req/shell/image/model-key`), which hides the model and
   its glyphs to show the stack alone, and shows them again; Vascular declares no key on 1. 2, 3 and 4 stay as above.
@@ -378,8 +378,9 @@ owner's decisions on the stacks and the vessel model, are
 
   The model alone is the Show menu's Model alone, and 1 the shell's Model, hiding the model over the stack (owner,
   2026-11-29, `req/shell/image/model-key`); Ctrl does nothing, and 2 hides the lines over the stack
-  (`req/vascular/model/view`). At the toolbar's left, in the Show menu's place, a big Back to image button leaves the area
-  for the whole stack, where the Show menu is again; in the same place, Back to task returns to the area. Each area
+  (`req/vascular/model/view`). The shell's key 5 leaves the area for the whole stack, and pressed again returns to the
+  area alone (owner, 2026-11-29, `req/shell/analysis/area-key`, in place of the Back to image and Back to task button that
+  took the Show menu's place); the Show menu stays. Each area
   done is kept in the model's `reviewed_regions` as the area's box, with its `step`, `area`; its Missed step as a box with
   the step `missed`, its `slices_seen` and `seconds`. In a file from the three steps, an area counts done where its
   `lines`, `missed` and `junctions` boxes all cover it. Test:

@@ -116,6 +116,22 @@ nobody has decided: what the page does there is not a requirement yet.
   follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
   </details>
 
+- `req/shell/analysis/area-key` In edit mode, key 5, the shell's, switches the view between the area being worked and the whole image; it changes what is framed, never the mode.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the whole-image /
+  current-area switch is a plain view toggle on key **5**, in edit mode, the same in every study that walks its model
+  area by area; it takes the place of Vascular's Back to image / Back to task button, which is gone. The study says
+  what the current area is and how it is framed, handing the shell a way to frame it or the whole image (NoR's area
+  zoomed to and glided to, Vascular's area alone from straight above), or none; the shell owns the toggle, its key and
+  its row in the keys legend, Area, filled blue while the area is framed. The row and the key act only in edit mode
+  and only while the study has a current area. Pressed, it frames the whole image, and pressed again the area; the
+  analysis stays in edit mode, the tasks and the walk where they were. **Tentative**: each area the walk enters opens
+  framed, whatever 5 last left, as entering an area framed it before; and the Show and Model menus stay in the
+  toolbar while Vascular's area is framed, now that no button takes their place. Test: `studies/nor/tests/test_truth_tasks_page.py`,
+  `studies/vascular/tests/test_vessel_tasks_page.py`.
+  </details>
+
 - `req/shell/analysis/from-file` Open file, beside Start and Open saved analysis, draws an analysis file of the image open from this computer in view mode.
   <details>
 

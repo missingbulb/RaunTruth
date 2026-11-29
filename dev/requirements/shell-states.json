@@ -554,6 +554,14 @@
                         {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown while the image carries a model, always for a study that keeps no GT actions"}
                       ]
                     },
+                    {"name": "Area's key", "select": "#area-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/analysis/area-key", "steady": "shows only in edit mode while a walk has an area open, which the shell's test study has none of",
+                      "rule": [
+                        {"when": {"image": ["none"]}, "is": "hidden"},
+                        {"when": {"makesTruth": [false]}, "is": "hidden"},
+                        {"when": {"walksAreas": [false]}, "is": "hidden"},
+                        {"is": "shown", "approval": "undecided", "about": "only while the walk has an area open, which the states do not say"}
+                      ]
+                    },
                     {"name": "Panning", "select": "#v3-pan", "made": "by the 3D view, once a stack opens", "control": true, "req": "req/shell/viewer-3d",
                       "rule": [
                         {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/image/keys"},

@@ -194,6 +194,8 @@ export function mount(shell) {
   // ring; and apart, a tool, the walk's area frame
   const drawing = () => shell.viewer.layer("nor", "model");
   const framing = () => shell.viewer.layer("nor-area", "tools");
+  // the walk's area handed to the shell as its current area, or null
+  let areaOffered = null;
 
   function buildOverlay() {
     const svg = drawing(); svg.replaceChildren();
@@ -744,17 +746,23 @@ export function mount(shell) {
     const sc = $("#scroller"), x = c.cx * st.zoom - sc.clientWidth / 2 - sc.scrollLeft, y = c.cy * st.zoom - sc.clientHeight / 2 - sc.scrollTop;
     if (Math.abs(x) > sc.clientWidth * 0.35 || Math.abs(y) > sc.clientHeight * 0.35) focusOn(c);
   }
-  // the area the walk is in, framed on the image; brought into view, filling much of it
+  // the area the walk is in, framed on the image; brought into view, filling much of it. It is the shell's current area, which
+  // its key 5 frames or leaves for the whole image (req/shell/analysis/area-key)
   function frameArea(go) {
     let f = $("#overlay").querySelector(".area-frame");
     const on = tagging() && st.area != null && !!st.W;
-    if (!on) { if (f) f.style.display = "none"; return; }
+    if (!on) {
+      if (f) f.style.display = "none";
+      if (areaOffered != null) { areaOffered = null; shell.area.current(null); }
+      return;
+    }
     if (!f) { f = el("rect", { class: "area-frame" }); framing().append(f); }
-    const [x, y, w, h] = areaRect(st.area);
+    const [x, y, w, h] = areaRect(st.area), box = [x, y, x + w, y + h];
     for (const [k, v] of Object.entries({ x, y, width: w, height: h })) f.setAttribute(k, v);
     f.style.display = "";
+    if (go || areaOffered !== st.area) { areaOffered = st.area; shell.area.current((framed) => (framed ? shell.viewer.frame(box, 0.6) : shell.viewer.fit())); }
     if (!go) return;
-    shell.viewer.frame([x, y, x + w, y + h], 0.6);
+    shell.viewer.frame(box, 0.6);
   }
   // the keys (req/nor/truth/keys, req/shell/image/keys), wired by the shell from study.json's actions: it presses the
   // open item's buttons itself, and the states the keys wait on are told as they change; showing the NoRs over the

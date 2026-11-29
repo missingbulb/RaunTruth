@@ -20,7 +20,7 @@
 
 
 /* the open area's tools on its row, and its work under it */
-#vm-tasks[hidden], #task-now[hidden], #task-menu[hidden], #task-tools[hidden], #vm-focus[hidden] { display: none; }
+#vm-tasks[hidden], #task-now[hidden], #task-menu[hidden], #task-tools[hidden] { display: none; }
 #vm-tasks { display: flex; flex-direction: column; gap: 8px; }
 #task-now { display: flex; flex-direction: column; gap: 8px; }
 #task-now .hint, #task-now .note { margin: 0; }

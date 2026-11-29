@@ -670,16 +670,13 @@ export function focusArea(b) {
     if (!focused) return;
     focused = null; held.length = 0; kept = outside;
     Object.assign(V.S, { clip: null, held: false, rot: V.facing(0, 0), pivot: [0, 0, 0], dist: V.FIT_DIST });
-    menus(true); show(); refreshMask(true);
+    show(); refreshMask(true);
     return;
   }
   if (!focused) outside = kept;
   focused = { box: b }; held.length = 0; kept = BASE3D;
-  menus(false);
   frameFocus(); show(); refreshMask(true);
 }
-// the toolbar's Show and Model menus, which make way for Back to image while an area is in focus
-function menus(on) { for (const id of ['show', 'model']) { $(id).hidden = !on; if (!on) $(id).open = false; } }
 export const focusedArea = () => focused;
 // The open area's widths step (req/vascular/truth/widths), on or off, its view the widths; idempotent
 export function widthsStep(on) {
@@ -872,7 +869,6 @@ export function truth() {
 export function stackOpened() {
   widthStep = false; dropFlat();
   model = null; task = null; area = null; focused = null; kept = outside = BASE3D; held.length = 0;
-  menus(true);
   $('vm-review').hidden = true; msg(''); setMode('image');
   $('model-facts').textContent = 'No vessel model yet: Run algorithm draws one.';
   if (drawing) setDrawing(false);

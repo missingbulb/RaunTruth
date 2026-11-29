@@ -193,7 +193,7 @@ try {
   check((await tasks()).step === "junctions", `F keeps each doubt, then the junctions come: ${(await tasks()).step}`);
   // annotating, a junction to judge: its verdicts, Skip, Back, the views and Panning
   keys = await legendKeys(page);
-  check(keys === "1 2 3 4 shift", `tagging a junction, the keys legend lists only the views and Panning, F, J, S and W on their buttons or none: ${keys}`);
+  check(keys === "1 2 3 4 5 shift", `tagging a junction, the keys legend lists only the views, the area's and Panning, F, J, S and W on their buttons or none: ${keys}`);
   const labels = Object.fromEntries((await legend(page)).map((r) => [r.key, r.label]));
   check(labels["1"] === "Model" && labels["2"] === "No markings" && labels["3"] === "Side by side", `each row says what its key does: ${JSON.stringify(labels)}`);
   await frames(page);
@@ -253,7 +253,7 @@ try {
   check(!(await press("Space")) && same(await state(), s0), "Space does nothing while Nothing else missing is off");
   for (let k = 0; k < 40 && !(await page.evaluate(() => !$("#area-ok").disabled)); k++) await press("Period");
   keys = await legendKeys(page);
-  check(keys === "1 2 3 4 shift", `the legend still lists only the views and Panning: ${keys}`);
+  check(keys === "1 2 3 4 5 shift", `the legend still lists only the views, the area's and Panning: ${keys}`);
   // Space on a focused button presses that button, not the step's
   check(!(await press("Space", { on: "#task-skip" })) && same(await state(), s0), "Space on a focused button is that button's");
   const spaceKept = await press("Space");

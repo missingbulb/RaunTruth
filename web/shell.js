@@ -1743,6 +1743,18 @@ keys.add({ id: "model-key", label: "Model", title: "Press 1 to hide the model an
   kind: "toggle", legend: true, active: () => !!manifest && !!page.get("image") && hasModel(), on: () => page.get("modelShown"),
   handler: (phase) => { if (phase !== "up") page.set({ modelShown: !page.get("modelShown") }); } }, null, { first: true });
 page.watch("modelShown", (on) => { if ($("#show-model")) $("#show-model").checked = on; keys.refresh(); });
+// key 5, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
+// hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
+const area = (() => {
+  let frame = null, framed = true;
+  keys.add({ id: "area-key", label: "Area", title: "Press 5 for the whole image, again for the area you are working on", keys: ["Digit5", "Numpad5"],
+    kind: "toggle", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
+    handler: (phase) => { if (phase === "up" || !frame) return; framed = !framed; frame(framed); } });
+  return {
+    current(fn) { frame = fn || null; framed = true; keys.refresh(); },
+    get framed() { return framed; },
+  };
+})();
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, remoteLabel: () => remote.label, readJSON, writeJSON,
@@ -1773,7 +1785,7 @@ function leaveStudy() {
   for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(Object.assign(new Error("the study left"), { cancelled: true })));
   busy(false); $("#notice").hidden = true; $("#tip").hidden = true;
   $("#image-view").hidden = false; delete $("#view").dataset.view; $("#switch").hidden = true; views.now = "image";
-  tasks.leave(); gtSession.leave(); remoteLeft();
+  tasks.leave(); gtSession.leave(); remoteLeft(); area.current(null);
   restoreLoaded();
 }
 
@@ -1786,6 +1798,9 @@ const shell = {
   flatOnly: SETUP,
   views: { show: (v) => views.show(v), on: (fn) => views.on(fn), count: (total) => views.count(total), get now() { return views.now; } },
   tasks, algorithm: algorithms.api,
+  // the walk's current area, which key 5 frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
+  // new current area, framed, or current(null) for none; framed, whether it is framed now
+  area: { current: (fn) => area.current(fn), get framed() { return area.framed; } },
   // the study's GT actions (req/shell/ground-truth/history): act(action), ran({algorithm, output}), model(), document(), count(), on(fn(model, why), signal)
   gt: gtSession.api,
   // the study's summary for Download Summary (req/shell/summary/download): set({over, rows}), or set(null)

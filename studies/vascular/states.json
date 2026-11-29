@@ -61,15 +61,6 @@
       {"name": "Side by side's key", "select": "#key-side", "made": "by the shell, from the study's actions", "control": true, "req": "req/vascular/model/view",
         "rule": [{"when": {"counted": [false]}, "is": "hidden", "approval": "tentative"}]}
     ]},
-    {"under": "Main view", "after": "Tasks/Items switch", "tree": [
-      {"name": "Back to image", "select": "#vm-focus", "control": true, "req": "req/vascular/truth/tasks",
-        "about": "Back to image while an area is open, Back to task on the whole stack",
-        "rule": [
-          {"when": {"counted": [false]}, "is": "hidden"},
-          {"when": {"makesTruth": [false]}, "is": "hidden", "about": "the tasks are only for those who make ground truth"}
-        ]
-      }
-    ]},
     {"under": "Main view", "after": "Image view", "tree": [
       {"name": "Item view", "select": "#items-view", "req": "req/shell/views/second",
         "rule": [
@@ -186,19 +177,6 @@
           },
           "is": "hidden",
           "req": "req/shell/views/second"
-        },
-        {
-          "when": {
-            "makesTruth": [
-              true
-            ],
-            "counted": [
-              true
-            ]
-          },
-          "is": "hidden",
-          "req": "req/vascular/model/view",
-          "about": "while an area is open Back to image takes its place"
         }
       ]
     },
@@ -212,19 +190,6 @@
           },
           "is": "hidden",
           "req": "req/shell/views/second"
-        },
-        {
-          "when": {
-            "makesTruth": [
-              true
-            ],
-            "counted": [
-              true
-            ]
-          },
-          "is": "hidden",
-          "req": "req/vascular/model/view",
-          "about": "while an area is open Back to image takes its place"
         }
       ]
     }

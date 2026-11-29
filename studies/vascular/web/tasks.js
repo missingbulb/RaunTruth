@@ -20,12 +20,13 @@ const PROBES = 4;
 const MIN_PX = 160;
 
 // tools: the open area's cogwheel and Skip, for its row; work: what is done in it, under its row
-// n: the areas across the field each way, the shell's Areas menu's (req/shell/ground-truth/areas)
-let V = null, areaMap = () => {}, LEVELS = () => [], keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
+// n: the areas across the field each way, the shell's Areas menu's (req/shell/ground-truth/areas); framing: the shell's current area,
+// which its key 5 frames alone or leaves for the whole stack (req/shell/analysis/area-key)
+let V = null, framing = null, areaMap = () => {}, LEVELS = () => [], keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
 // step and key: the step and item asked, null for the first not answered; history: the items answered, for Back;
 // adjust: µm the person stepped the current width; seen, slice, since: the Missed step's slices seen, the one shown and
 // when the step opened; slab: the slices the view showed before it
-const fresh = () => ({ area: null, submit: false, focused: true, dir: 0, step: null, key: null, history: [], adjust: 0, seen: null, slice: 0, since: 0, slab: null });
+const fresh = () => ({ area: null, submit: false, dir: 0, step: null, key: null, history: [], adjust: 0, seen: null, slice: 0, since: 0, slab: null });
 const STEPS = ['doubts', 'junctions', 'missed', 'vessels'];
 const STEP_NAMES = { doubts: 'Doubts', junctions: 'Junctions', missed: 'Missed', vessels: 'Vessels' };
 const STEP_UM = .25;
@@ -92,9 +93,12 @@ const stepNow = (m, a) => st.step ?? STEPS.find((k) => !stepDone(m, a, k)) ?? 'v
 function go(to, dir = 1) {
   if (!MV.current()) return;
   st.area = to ?? st.area; st.submit = to == null;
-  st.focused = to != null; st.dir = dir; st.step = null; st.key = null; st.history = []; st.adjust = 0;
+  st.dir = dir; st.step = null; st.key = null; st.history = []; st.adjust = 0;
+  offerArea(to != null);
   show(true);
 }
+// the area open handed to the shell as its current area, each one opening alone in view; on false, none
+const offerArea = (on) => framing?.current(on ? () => show(true) : null);
 const moveOn = () => { const m = MV.current(); go(nextOpen(m, (st.area + 1) % count())); };
 // an area's row, or its square on the map: that area
 function pick(key) { const a = +String(key).slice(1); if (String(key)[0] === 'a' && a >= 0 && a < count()) go(a); }
@@ -348,14 +352,15 @@ function tagged(on) {
   if (!m) return;
   if (on) {
     const to = nextOpen(m, st.area ?? 0);
-    st.area = to ?? st.area; st.submit = to == null; st.step = null; st.key = null; st.focused = to != null;
+    st.area = to ?? st.area; st.submit = to == null; st.step = null; st.key = null;
   }
+  offerArea(on && st.area != null && !st.submit);
   show(true);
 }
 // moved: the main view turns to what the task now shows
 function show(moved) {
   const m = MV.current(), on = T.tagging();
-  $('vm-tasks').hidden = !m; $('vm-focus').hidden = !m || !on;
+  $('vm-tasks').hidden = !m;
   // rows made anew for another grid take what was on the open one with them
   $('vm-tasks').append(tools, work);
   T.list(m ? rows() : null);
@@ -406,14 +411,11 @@ function show(moved) {
   const rims = step === 'vessels' && item ? widthNow(m, item) : null;
   MV.mark(item ? (step === 'junctions' ? { node: item.id } : { segments: item.segments,
     ...(rims?.now != null ? { width: { um: rims.now, set: (um) => widthTo(rims.base, um) } } : {}) }) : null, box);
-  // the area alone in the main view, or the whole stack once it is left
-  const focus = st.focused && box, f = MV.focusedArea();
+  // the area alone in the main view, or the whole stack once it is left or key 5 shows it
+  const focus = !!framing?.framed && box, f = MV.focusedArea();
   if (focus && (moved || !f || JSON.stringify(f.box) !== JSON.stringify(box))) MV.focusArea(box);
   else if (!focus && f) MV.focusArea(null);
   MV.widthsStep(false);
-  $('vm-focus').textContent = focus ? 'Back to image' : 'Back to task';
-  $('vm-focus').title = focus ? 'The whole stack, as the Show menu sets it' : 'The task again: its area alone';
-  $('vm-focus').disabled = !box;
   keys?.report({ tagging: on, area: open });
   heard();
 }
@@ -437,11 +439,12 @@ export function open() {
 
 // view: the shell's 3D view; tasks: the shell's list of them; changed() hears every redraw of the tasks; submit() sends them;
 // actions: the shell's keys, which press the tasks' buttons while an area is open (the study's declared actions)
-// levels(): the channels' black and white points, which the Missed step stretches to each slice
-export function init(view, tasks, changed, submit, actions, levels, areas) {
+// levels(): the channels' black and white points, which the Missed step stretches to each slice; areas(map): the shell's minimap of
+// the areas; area: the shell's current area (req/shell/analysis/area-key)
+export function init(view, tasks, changed, submit, actions, levels, areas, area) {
   areaMap = areas;
   LEVELS = levels;
-  V = view; keys = actions; T = tasks; n = T.areas.count(); tools = $('task-tools'); work = $('task-now');
+  framing = area; V = view; keys = actions; T = tasks; n = T.areas.count(); tools = $('task-tools'); work = $('task-now');
   T.list([], { pick, submit, tagging: tagged });
   T.list(null); st = fresh(); items = null; heard = changed || (() => {});
   T.areas.on(setGrid);
@@ -467,7 +470,6 @@ export function init(view, tasks, changed, submit, actions, levels, areas) {
   $('task-skip').onclick = skip;
   $('task-back').onclick = back;
   $('area-ok').onclick = stepButton;
-  $('vm-focus').onclick = () => { if (st.area == null) return; st.focused = !st.focused; show(true); };
 }
 // for the study's page tests, which drive it from outside
 export const inspect = () => {
