@@ -17,7 +17,7 @@ const { open, check, done } = drive;
 const page = await open(true, { id: "nor" });
 // the person goes to another study while the finder runs
 await page.setInputFiles("#file", nor);
-await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Image loaded"));
+await check(/^Image loaded/.test(await page.textContent("#status")), "the image opens", await page.textContent("#status"));
 // the run's button pressed wherever the page has it, before the choice of how to annotate shows its box, once the study has
 // taken the image: the status says "Image loaded" a step before the study enables its button, and a press before that is lost
 const press = async () => {

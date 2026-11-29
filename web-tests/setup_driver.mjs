@@ -15,7 +15,6 @@ let page = await open(true);
 await check(await page.evaluate(() => !document.querySelector('[id^="data-"], #open-data, #folder-view, #folder-box, #tags-box, #gt-setup, #gt-box')),
   "the study's page has none of Data Management's elements in its DOM");
 await page.click("#user-menu summary");
-await page.waitForSelector("#open-setup:not([hidden])");
 const item = await page.evaluate(() => [$("#open-setup").textContent.trim(), $("#open-setup").getAttribute("href")]);
 await check(item[0] === "Study Setup…" && item[1] === "setup?study=fixture", "the avatar's menu holds Study Setup…, pointing at the setup page of this study", item);
 const here = page.url();
@@ -34,7 +33,6 @@ await page.context().close();
 {
   const main = await open(true, { prepare: (ctx) => ctx.clock.install() });
   await main.click("#user-menu summary");
-  await main.waitForSelector("#open-setup:not([hidden])");
   await main.clock.fastForward("01:05:00");
   const refused = [], said = [];
   main.context().on("response", (r) => { if (r.status() === 401) refused.push(r.url()); });

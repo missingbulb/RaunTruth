@@ -78,7 +78,7 @@ async function open(ua, seed = {}, { stubbed = true } = {}) {
 }
 const kept = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("nor-actions")) || []);
 // the report's line read and gone on from: Continue
-const goOn = async (page) => { await page.waitForFunction(() => $("#report-dlg").open); await page.click("#report-go"); };
+const goOn = async (page) => { await mustHold(await page.evaluate(() => $("#report-dlg").open), "the report's line shows"); await page.click("#report-go"); };
 const issue = async (page) => { const u = new URL(await page.evaluate(() => window.opened)); return Object.fromEntries(u.searchParams); };
 
 // the status bar's report icon: shown, at the bar's right, its look and words
@@ -92,7 +92,6 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await mustHold(icon.shown && icon.right && !icon.warns && icon.label === "Report a problem" && /GitHub issue/.test(icon.title),
     `in a supported browser the status bar's right side shows the plain report icon: "${icon.title}"`);
   await page.click("#sb-report");
-  await page.waitForFunction(() => $("#report-dlg").open);
   const says = await page.evaluate(() => ({ words: $("#report-dlg").textContent, opened: window.opened ?? null, actions: [...$("#report-dlg").querySelectorAll("button")].map((b) => b.textContent).join() }));
   await mustHold(/public/.test(says.words) && /GitHub account/.test(says.words) && says.opened === null && says.actions === "Cancel,Continue",
     "pressed, it first says the report is a public GitHub issue needing a GitHub account, with Cancel and Continue, nothing opened yet", says);
@@ -116,9 +115,9 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await page.click("#image-pick");
   await page.click("#recent .recent");
   // the image is not on this device and Drive cannot be reached: the Drive dialog opens on its folder
-  await page.waitForFunction(() => $("#remote-dlg").open);
+  await mustHold(await page.evaluate(() => $("#remote-dlg").open), "the Drive dialog opens on the image's folder");
   await page.keyboard.press("Escape");
-  await page.waitForFunction(() => !$("#remote-dlg").open);
+  await mustHold(await page.evaluate(() => !$("#remote-dlg").open), "Escape closes the Drive dialog");
   await page.click("#user-menu summary");
   await page.click("#open-settings");
   await page.click("#settings-cancel");

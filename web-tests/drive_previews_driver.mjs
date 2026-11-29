@@ -61,7 +61,7 @@ const quiet = async ({ page } = main) => {
 };
 const open = async (s = main) => {
   await pressDrive(s.page);
-  await s.page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length - 1);
+  check(await s.page.evaluate((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length - 1), "the dialog lists the folder's files");
   await quiet(s);
 };
 // each row: its name, what it holds and whether it shows a picture
@@ -140,7 +140,7 @@ try {
   }
 
   await page.click("#user-menu summary"); await page.click("#manage-storage");
-  await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
+  check(await page.evaluate(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent)), "Manage storage opens, its listing read");
   const thumbs = await page.evaluate(() => [...document.querySelectorAll("#storage-list .entry[data-kind=thumb] .what")].map((e) => e.textContent));
   check(thumbs.some((t) => /1 folder's previews/.test(t)), `Manage storage counts it with its study's thumbnails: ${thumbs}`);
 } finally {
