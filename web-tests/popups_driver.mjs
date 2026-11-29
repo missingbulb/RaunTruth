@@ -7,6 +7,7 @@ import { pw, launch, check, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { idle } from "./page_until.mjs";
+import { frames } from "./page_frames.mjs";
 
 const VIEW = { width: 640, height: 400 }, MARGIN = 8;
 // what a page holds that pops up over it
@@ -44,9 +45,9 @@ const inventory = (page) => page.evaluate(([sel, names]) => [...document.querySe
 // it (its box unfolded, what holds it shown, its dialog open), as a user's opening opens it: its box and the window's,
 // or that this page never shows it
 async function openAt(page, name, corner) {
-  return page.evaluate(async ([name, anchor, [right, bottom], VIEW]) => {
-    const pop = document.querySelector(name), frames = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
-    if (!pop) return { missing: true };
+  const there = await page.evaluate(async ([name, anchor, [right, bottom], VIEW]) => {
+    const pop = document.querySelector(name);
+    if (!pop) return false;
     const undo = [];
     for (const from of [anchor && document.querySelector(anchor), pop].filter(Boolean)) {
       for (let e = from; e && e !== document.body; e = e.parentElement) {
@@ -66,15 +67,22 @@ async function openAt(page, name, corner) {
     }
     const details = pop.closest("details");
     if (details) details.open = true; else if (pop.popover) pop.showPopover(); else pop.hidden = false;
+    undo.push(() => { if (details) details.open = false; else if (pop.popover) pop.hidePopover(); else pop.hidden = true; });
     if (!anchor) (await import("/web/placement.js")).popup(pop).at({ x: right ? VIEW.width - 2 : 2, y: bottom ? VIEW.height - 2 : 2 });
-    await frames();
-    const r = pop.getBoundingClientRect(), seen = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, side: pop.dataset.side,
-      shown: pop.checkVisibility({ visibilityProperty: true }), vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight };
-    if (details) details.open = false; else if (pop.popover) pop.hidePopover(); else pop.hidden = true;
-    for (const u of undo.reverse()) u();
-    await frames();
-    return seen;
+    window.sweepUndo = undo.reverse();
+    return true;
   }, [name, ANCHORED[name] ?? null, corner, VIEW]);
+  if (!there) return { missing: true };
+  await frames(page);
+  const seen = await page.evaluate((name) => {
+    const pop = document.querySelector(name), r = pop.getBoundingClientRect();
+    const seen = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, side: pop.dataset.side,
+      shown: pop.checkVisibility({ visibilityProperty: true }), vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight };
+    for (const u of window.sweepUndo) u();
+    return seen;
+  }, name);
+  await frames(page);
+  return seen;
 }
 
 // a visitor who chose to go on anonymously, whom the avatar's tip waits for, with animations off: a dialog that holds a
