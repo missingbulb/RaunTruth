@@ -154,6 +154,7 @@ export function analysisBox(shell) {
   // model back to view mode, the study mounted again on the same image either way and the model carried over whole, its
   // history with it; leaving edit mode keeps what was unsaved as the device's draft
   async function toggleEdit() {
+    if (!(await mayEditOver())) return;
     if (!st.img || !stageAllows("annotate")) return;
     if (!shell.annotating) {
       const v = shell.viewing;
@@ -169,6 +170,22 @@ export function analysisBox(shell) {
     shell.annotating = false; shell.resume = { then: () => carry(was) };
     log.add("Back to view mode");
     restudyHeld();
+  }
+  // Someone else's model (req/shell/analysis/others-model): the model of the store last saved by another person, as this page
+  // loaded it; whoever is not signed in counts as another
+  const othersModel = () => {
+    const k = known.get(st.sha), me = signIn.email()?.toLowerCase() ?? null;
+    return !!k?.by && k.by.toLowerCase() !== me;
+  };
+  // Entering edit mode on the store's model on view that another person saved last says so once, before going on; false where
+  // the user stays in view mode. Only a member is told who it was.
+  async function mayEditOver() {
+    const v = shell.viewing, k = known.get(st.sha);
+    if (shell.annotating || !v || !shell.storeRows?.get(v.id)?.model || !othersModel() || k.told) return true;
+    const who = isMember() ? k.by : "Another person", on = k.at ? new Date(k.at).toLocaleDateString() : "an earlier day";
+    if (!confirm(`${who} saved this model last, on ${on}. Make sure you are not working over their edits.`)) return false;
+    k.told = true;
+    return true;
   }
   // Start (req/shell/analysis/start): the analysis started with the study's default algorithm, Run algorithm pressed for the
   // user (req/shell/processing/runner)
@@ -373,5 +390,5 @@ export function analysisBox(shell) {
   $("#gt-close").onclick = () => $("#gt-dlg").close();
 
   $("#edit-mode").onclick = () => toggleEdit();
-  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored };
+  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel };
 }

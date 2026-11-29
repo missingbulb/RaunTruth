@@ -1,5 +1,5 @@
 // Drives the one store of extractions (req/shell/extractions/save, req/shell/extractions/list, req/shell/extractions/outsiders,
-// req/shell/extractions/model, req/shell/extractions/save-safe) in headless Chromium on the fixture study, against the stand-in
+// req/shell/extractions/model, req/shell/extractions/save-safe, req/shell/analysis/others-model) in headless Chromium on the fixture study, against the stand-in
 // Google of stand_in_drive.mjs serving ROOT: Save writing the image's one model and replacing it, keeping the old revision; the
 // list of an image's extractions, mine then marked then others folded, and once the image has a model, it then the earlier
 // files folded; Edit this annotation saving the model with its base, the other's file left alone; a save that finds the model
@@ -142,6 +142,35 @@ await check(/^Uploaded/.test(await saved(page)), "uploaded again, it lands");
 const merged = bodyOf(theModel), mergedActs = await ta.readHistory(merged.history);
 await check(merged.checked === true && merged.marks.length === marksNow + 1 && mergedActs.some((a) => a.by === YAEL) && mergedActs.at(-1).by === ME,
   "the model holds both: yael's session, then the user's", { checked: merged.checked, marks: merged.marks.length, by: mergedActs.map((a) => a.by ?? null) });
+await page.context().close();
+
+// ---- someone else's model (req/shell/analysis/others-model): yael saves last; entering edit mode on it says so once, the user
+// may stay in view, and in edit mode the Analysis box's edge is red until the user's own upload
+const later = new Date().toISOString(), hers = [...mergedActs, { type: "check", on: false, at: later, by: YAEL, session: later }];
+w.rewriteFile(theModel, JSON.stringify({ ...fx.document(ta.replay(fx, hers).model), created: later, tagger: YAEL, image: merged.image, history: { ...await ta.writeHistory(hers), replay: "verified" } }));
+page = await open(true, { email: ME });
+await opened(page, second);
+await page.waitForFunction(() => !$("#annotate-load").disabled);
+await page.click("#annotate-load");
+await page.waitForFunction((id) => !!document.querySelector(`#annotate-list button[data-key="${id}"]`), theModel.id);
+await page.click(`#annotate-list button[data-key="${theModel.id}"]`);
+await page.click("#load-go");
+await page.waitForFunction(() => /^Showing/.test($("#annotate-say").textContent.trim()));
+const asked = [];
+const answer = (accept) => page.once("dialog", (d) => { asked.push(d.message()); return accept ? d.accept() : d.dismiss(); });
+answer(false);
+await page.click("#edit-mode");
+await idle(page);
+const day = new Date(later).toLocaleDateString("en-US");
+await check(asked.length === 1 && asked[0] === `${YAEL} saved this model last, on ${day}. Make sure you are not working over their edits.`
+  && !(await page.evaluate(() => document.documentElement.hasAttribute("data-annotating"))), "entering edit mode on yael's model says who saved it last and when; staying, the page stays in view mode", asked);
+answer(true);
+await page.click("#edit-mode");
+await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && !!window.fixture?.model());
+await check(asked.length === 2 && await page.evaluate(() => $("#analysis-box").dataset.edge === "red"), "going on, edit mode is entered, the Analysis box's edge red", await page.evaluate(() => $("#analysis-box").dataset.edge));
+await page.click("#fx-add");
+await check(/^Uploaded/.test(await saved(page)) && await page.evaluate(() => $("#analysis-box").dataset.edge !== "red"), "once the user uploads, the model is theirs last and the edge is red no more",
+  await page.evaluate(() => $("#analysis-box").dataset.edge));
 await page.context().close();
 
 // ---- someone who is not a member, signed out: the marked extractions alone, by hand or by version, with no name

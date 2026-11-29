@@ -148,6 +148,23 @@ nobody has decided: what the page does there is not a requirement yet.
   button takes the place of the Analysis box's Edit this analysis. Test: `web-tests/test_annotate_mode_page.py`.
   </details>
 
+- `req/shell/analysis/others-model` Entering edit mode on the store's model that another person saved last says so once first, and the user may stay in view; in edit mode on it the Analysis box's edge is red.
+  <details>
+
+  Set by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`, its section 3, Someone
+  else's model). Who saved the model last is the author of its history's last action
+  (`req/shell/ground-truth/history-file`), else its `tagger`; when, its `created`. Enter Edit Mode on the model of the
+  store shown read-only (`req/shell/extractions/model`), where that author is not the signed-in user (anyone, while nobody
+  is signed in), first asks, in the page's confirm box: "yael@lab.org saved this model last, on 29/11/2026. Make sure you
+  are not working over their edits." OK goes on into edit mode; Cancel stays in view mode. It asks once per model loaded:
+  entering edit mode again on the same one goes on. Someone who is not a member (`req/shell/study/members`) is told
+  "Another person" in place of the email (`req/shell/extractions/outsiders`). A model a batch run made names no one, and
+  nothing is asked. While in edit mode on such a model the Analysis box's edge is red (`req/shell/left-bar/edges`), until
+  the user's own upload makes them its last author, or the model on Drive moved ahead and its newer author is someone else
+  (`req/shell/extractions/save-safe`). Tentative: the sentence of the question, word for word; and the date in the
+  browser's own short form. Test: `web-tests/test_extractions_page.py`.
+  </details>
+
 - `req/shell/analysis/start` Start starts the analysis with the study's default algorithm, with no dialog and no choice of algorithm on the page.
   <details>
 
@@ -1582,12 +1599,13 @@ nobody has decided: what the page does there is not a requirement yet.
   | Box | Green | Orange | Red | No colour |
   |---|---|---|---|---|
   | Image | an image of the study's store | | an image from this computer | no image |
-  | Analysis | the model is Final (`req/shell/ground-truth/final`), on view or being edited | a model that is not Final | | no model on the image |
+  | Analysis | the model is Final (`req/shell/ground-truth/final`), on view or being edited | a model that is not Final | in edit mode on a model another person saved last (`req/shell/analysis/others-model`) | no model on the image |
   | Summary | the area it counts is the study's | | the area it counts is not the study's (the mask warning shows) | no model, or no Summary |
 
   Changed on 2026-11-29 (phase D of `docs/future-directions/analysis-modes/README.md`): the Analysis edge is the
-  model's own, a file shown read-only and a model in view mode included, no longer what the tasks last said. Test:
-  `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
+  model's own, a file shown read-only and a model in view mode included, no longer what the tasks last said. Changed on
+  2026-11-29 (phase E): red in edit mode on a model another person saved last, over green or orange. Test:
+  `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_extractions_page.py`.
   </details>
 
 - `req/shell/left-bar/folding` The left bar's three boxes are always there; one waits, folded to its title and inert, until the stage before it is done, and opens as that ends.
