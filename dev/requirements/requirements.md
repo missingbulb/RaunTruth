@@ -217,7 +217,9 @@ nobody has decided: what the page does there is not a requirement yet.
   sign in (signed out), or to ask the study owner for access (signed in without it); for a sign-in without the
   per-file permission, to sign out and in again ticking its box (`req/shell/data/drive-access`); for a study that has
   set up no extractions folder, the same. Someone who may save is told nothing, the line taking no room. A sign-in that
-  ran out, or a store that did not answer, is not a reason to take Save away (`req/shell/annotate/survives`). Test:
+  ran out, or a store that did not answer, is not a reason to take Save away (`req/shell/annotate/survives`). Corrected by the owner
+  on 2026-11-29: the line gives no verdict that is not Drive's. Where the sign-in ran out before Drive said whether the user may save,
+  the line is the page's waiting control with Renew sign-in (`req/setup/loading`); where Drive did not answer, it says so. Test:
   `web-tests/test_annotate_mode_page.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
@@ -2554,8 +2556,11 @@ nobody has decided: what the page does there is not a requirement yet.
   folders are read and for an image's Analysis Files. Each goes through the page's network calls (`req/shell/status-bar/calls`),
   which gives the place to the latest call for it: an answer that arrives for a choice since replaced is dropped, and the page
   records that it was. The sharing check, the images newer than their GT and the results keep their own lines saying they are
-  being read, and are named in the status bar while they are. It adds no call and moves none. Test:
-  `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
+  being read, and are named in the status bar while they are. It adds no call and moves none. Changed by the owner on 2026-11-29: this
+  is the page's one waiting control, on Study Setup and the study's own page alike, for whatever is being checked before the page can
+  say it, a permission included: it stands in the place and says what is being done, and the answer replaces it; a default is never
+  shown first and corrected after. A wait on the person, such as a sign-in to renew, shows the same control with no bar and the button
+  that ends it. Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs` and `web-tests/setup_driver.mjs`.
   </details>
 
 - `req/setup/marks` The owner marks an extraction GT or official on Study Setup; a mark names the extraction's file, and so follows that file's latest content; an image has one GT mark and one official mark.
@@ -2576,9 +2581,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/page` Study Setup is the site page `app/setup`, opened from the avatar's menu by those Drive lets write the study's root, online only.
   <details>
 
-  Corrected after the walk of 2026-11-25: where the token has run out by the page's own record, the item opens the new page empty within
-  the click and sends it to Study Setup once the sign-in has answered, so that Study Setup reads with the renewed token; while the
-  token lasts the link opens the page itself.
+  Corrected by the owner on 2026-11-29: Study Setup says nothing of the account before Drive has answered. While Drive is asked, its
+  note is the page's waiting control (`req/setup/loading`), "Checking with Google Drive whether this account may write this study's
+  folder…"; with the sign-in run out, which Google renews only in a click, the note waits for it, its Renew sign-in button renewing
+  it and Drive then asked; the folders never show on roles kept from before. The avatar's item opens Study Setup by its link alone, a
+  click being allowed one window, which replaces the walk of 2026-11-25's opening of an empty page while the sign-in was renewed.
 
   Set by the owner on 2026-11-22. The avatar's menu of the study's own page holds Study Setup…, for someone Drive
   lets write the study's root; it opens `/app/setup?study=<id>` in a new page (a new tab), the item carrying the small
