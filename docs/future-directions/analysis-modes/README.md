@@ -43,6 +43,24 @@ The viewer draws up to four layers:
 | Model (outlines, labels, text) | a model is loaded and Show has it on; key **1** toggles it |
 | Edit glyphs (handles, corner dots, editable text, the area frame) | edit mode only |
 
+**Today the layers are barely standard** **[repo]**:
+- The 2D viewer's `layer(name)` is a named SVG group with no fixed order and no meaning.
+- NoR draws straight into the overlay; open PR #1210 moves it into a layer of its own.
+- The 3D viewer has no layers: Vascular paints its whole model, glyphs included, in one canvas through `onDraw`.
+- Hints ("Esc cancels"), the keys legend, the minimap, Edit History and a study's `over-image` slot are placed over
+  the image area each on its own terms.
+
+**The owner's call (2026-11-29): split.**
+- **In this change, phase B:** the image-space layers, image → tools → model → edit glyphs.
+  - The shell owns their order and their show/hide, in the 2D and 3D viewers alike.
+  - A study draws only into the model and edit-glyph layers it is handed.
+- **Its own pull request, right after:** the screen-space layers.
+  - One shell-owned hint line, with Esc.
+  - The indicators.
+  - Panels docked to named corners: the minimap, Edit History and a study's item card.
+  - The menus.
+  - The `over-image` slot retired, and a check that nothing is drawn over the image area outside a named layer.
+
 The analysis has one state, held in page state (`req/shell/page-state`). Every analysis control in the left bar and
 the viewer's toolbar is drawn from that state as a whole, never toggled one control at a time:
 
@@ -185,7 +203,7 @@ Today each action carries a full ISO time and nothing about its author. The hist
 | | Phase | Needs |
 |---|---|---|
 | A | Left bar: three boxes, state edges, Unload analysis on the header | nothing new; Analysis green/orange waits for D |
-| B | Analysis states `none / view / edit` in page state; the toolbar drawn from them; Load from Drive / Load from file / Start as peers; Enter Edit Mode / Back to View Mode; keys 1 and 5 | A |
+| B | The image-space layers (model, edit glyphs) in 2D and 3D; analysis states `none / view / edit` in page state; the toolbar drawn from them; Load from Drive / Load from file / Start as peers; Enter Edit Mode / Back to View Mode; keys 1 and 5 | A |
 | C | Every edit from the viewer, starting with Shelves' text on the spines and its context menu, then NoR and Vascular | B |
 | D | History v2 (people, sessions, deflate), final derived from approvals, the green/orange edge | B |
 | E | One model file per image, the additive save with replay, the "someone else's model" prompt, batch runs writing only a missing model, the per-image migration | D |
