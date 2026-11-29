@@ -15,6 +15,8 @@ import { ENGINE, SOFTWARE_3D } from "./engine.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 import { frames, viewDrawn } from "./page_frames.mjs";
 import { pw, launch, check } from "./harness.mjs";
+import { orMissed } from "./page_until.mjs";
+import { STEP } from "./deadlines.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { serveSite } from "./site_server.mjs";
@@ -265,7 +267,9 @@ try {
     const loadedZoom = await page.textContent("#zoom-label");
     const glAt = await page.locator("#v3-gl").boundingBox();
     const zoomers = { in: async () => { for (let k = 0; k < 3; k++) await page.click("#zoom-in"); },
-      out: async () => { await page.mouse.move(glAt.x + glAt.width / 2, glAt.y + glAt.height / 2); await page.mouse.wheel(0, 600); } };
+      // WebKit hands the page the wheel only after Playwright's wheel has returned: the zoom it causes is waited for
+      out: async () => { await page.mouse.move(glAt.x + glAt.width / 2, glAt.y + glAt.height / 2); await page.mouse.wheel(0, 600);
+        await orMissed(page.waitForFunction((z) => $("#zoom-label").textContent !== z, loadedZoom, { timeout: STEP })); } };
     for (const zoom of Object.values(zoomers)) {
       await zoom();
       const zoomed = await page.textContent("#zoom-label");
