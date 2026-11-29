@@ -38,7 +38,7 @@ The EMVA 1288 standard models a camera with one **overall system gain K, in DN/e
 - "The saturation capacity must not be confused with the full-well capacity… the signal is clipped to the maximum digital value 2ᵏ−1 before the physical saturation of the pixel is reached." Saturation therefore shows up as a pile-up at **2ᵏ−1 of the camera's mode**, not at 65535 (§2.4).
 - Pixel-to-pixel offset differences are **DSNU** and gain differences are **PRNU**. The standard calls "fixed pattern noise" a misleading name for them (same document, §4).
 
-Camera makers state the inverse, in **e⁻ per grey level**. Photometrics: "Signal in Electrons = (Signal in Grey Levels − Bias) × Gain". Its worked example says the Prime 95B "has a bias of ~100 and a gain of ~1.18". Bias and gain for each camera are on its Certificate of Performance ([Teledyne Photometrics Prime 95B Customer Applications Handbook](https://psirep.com/system/files/2025-02/Teledyne%20DALSA%20Prime%2095B%20Customer%20Applications%20Handbook.pdf), "Measuring Camera Bias", p. 105). The handbook does not say which readout mode that example used.
+Camera makers state the inverse, in **e⁻ per grey level**. Photometrics: "Signal in Electrons = (Signal in Grey Levels − Bias) × Gain". Its worked example says the Prime 95B "has a bias of ~100 and a gain of ~1.18". Bias and gain for each camera are on its Certificate of Performance ([Teledyne Photometrics Prime 95B Customer Applications Handbook](https://psirep.com/system/files/2025-02/Teledyne%20DALSA%20Prime%2095B%20Customer%20Applications%20Handbook.pdf), "Measuring Camera Bias", p. 105). The handbook does not say which readout mode that example used. A light-microscopy facility's page on SlideBook camera settings lists the Prime 95B's gain per mode: 12-bit Full Well 2 e⁻/ADU, Balanced 1 e⁻/ADU, Sensitivity 0.5 e⁻/ADU, and 16-bit Combined Gain 1.2 e⁻/ADU. That puts the handbook's ~1.18 in the 16-bit mode, which is this page's inference from two sources, not either source's statement ([UCL LMCB Light Microscopy, Camera information](https://ucldata.atlassian.net/wiki/spaces/LMCBLMic/pages/38012170/Camera+information)). The facility's table layout is flattened, so the pairing of values to modes was read from the page's labels (e.g. "12-bit Sensitivity 0.5e/ADU"), and it is one facility's setting list, not a Teledyne figure.
 
 ### 2.2 sCMOS vs EMCCD vs CCD, as they reach software
 
@@ -215,11 +215,13 @@ Every sixth file of the 55 in `owner-scans` (10 files, SHA-256 verified against 
 - Should NoR Finder warn when a file has many exact zeros (clipped background) or values ≤ 4095 with a pile-up at 4095 (12-bit saturation)?
 - Should NoR Finder run the pixel-size sanity check of §3 and flag implausible ratios?
 - Could NoR Finder accept a SlideBook `.sldy` folder (NumPy + YAML) through a directory picker?
+- Which of the SlideBook gain settings (Full Well, Balanced, Sensitivity, Combined Gain) did the lab use? The facility page's gain figures are not Teledyne's and should be checked against the camera's Certificate of Performance.
 - Does SlideBook record PrimeEnhance, defect correction or the readout mode in `.sld`/`.sldy` metadata?
 
 ## Growth log
 
 - **2026-10-30** — initial seed: camera model (EMVA 1288), sCMOS/EMCCD comparison, Prime 95B specs and on-camera processing, pixel size and Nyquist, a Bio-Formats metadata-mapping table for nine acquisition packages, multi-dimensional output layouts, a pitfalls table, and measured value statistics of 10 lab files.
+- **2026-11-29** — Prime 95B gain per mode added from a facility's SlideBook camera page (12-bit: 2 / 1 / 0.5 e⁻/ADU; 16-bit: 1.2). Single third-party source; gap narrowed, not closed.
 
 ## Gaps / not verified
 
@@ -229,6 +231,6 @@ Every sixth file of the 55 in `owner-scans` (10 files, SHA-256 verified against 
 - **Light-sheet** output geometry (skewed stage-scan volumes, deskew angles) was not read from a primary source beyond 3i's mention of deskewing.
 - **Export dialogs** of NIS-Elements, LAS X, cellSens, MetaMorph and SlideBook were not read. Only ZEN's export options are documented here. The 3i page's "16-bit TIFF" and "OME-TIFF" claims are marketing-level.
 - **The §4 metadata table** comes from Bio-Formats' published field lists, not from running readers on real files. Partial field mappings are counted as supported.
-- **Prime 95B gain per mode** (e⁻/ADU in 12-bit vs 16-bit) was not found. The handbook's ~1.18 example does not name its mode.
+- **Prime 95B gain per mode** (e⁻/ADU) was found only on one third-party facility page (2026-11-29, see §2), not in a Teledyne document or on the lab's own camera certificate. The handbook's ~1.18 example does not name its mode.
 - **Rolling-shutter skew and Nyquist ratios** in §2.4 and §3 are this page's own arithmetic from the cited specs, not quoted figures.
 - **The §7 measurements** cover 10 of 55 files. The other 45 were not checked.
