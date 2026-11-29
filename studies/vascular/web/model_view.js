@@ -130,6 +130,8 @@ function hatching(c) {
 }
 // points are handles, and picked, only while the owner tags ground truth: in an area of the tasks and once zoomed in
 const handles = () => tagOn && (!!focused || V.S.dist <= V.FIT_DIST / HANDLES_ZOOM);
+// whether the model is edited now: in edit mode alone (req/shell/image/edits), while the owner tags
+const editing = () => makingTruth() && tagOn;
 const pickable = handles;
 // how clearly a line is drawn while a point is dragged: whole near the point, faded away from it
 function nearness(line) {
@@ -532,7 +534,7 @@ function grab(e) {
     const x0 = e.clientX, y0 = e.clientY;
     return {
       move(ev) {
-        if (!h) return;
+        if (!h || !editing()) return;
         if (!rubber && Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_PX) return;
         const r = cv.getBoundingClientRect(), target = pick(ev);
         hover = target;
@@ -564,7 +566,7 @@ function clicked(e) {
   const at = makingTruth() && picked && focused && pick(e);
   if (at?.node != null && picked(at, e)) return;
   const h = pick(e, true);
-  if (isCandidate(h)) return openMenu(h, e.clientX, e.clientY);
+  if (isCandidate(h) && editing()) return openMenu(h, e.clientX, e.clientY);
 }
 
 // A menu of buttons at the pointer: items are [label, fn doing it], [label, null, why it does not apply here], greyed, or
@@ -591,7 +593,8 @@ function openMenu(h, x, y) {
   const d = seg ? 0 : Mo.neighbours(model, h.node).length;
   const onSeg = 'Right-click the vessel’s line, between its points';
   const onPoint = handles() ? 'Right-click one of the vessel’s points' : 'Zoom in to pick a vessel’s points';
-  const opt = (label, ok, why, fn) => items.push(ok ? [label, fn] : [label, null, why]);
+  // an edit is offered in edit mode alone; the look from the side in any mode
+  const opt = (label, ok, why, fn, edit = true) => { if (edit && !editing()) return; items.push(ok ? [label, fn] : [label, null, why]); };
   opt('Approve this vessel (A)', cand, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: ref(h).segment, verdict: 'accepted' }));
   opt('Decline this vessel (D)', cand, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: ref(h).segment, verdict: 'rejected' }));
   if (cand) { const c = model.segments[h.segment].confidence; if (c != null) items.push([`low confidence: ${c.toFixed(2)}`, null]); }
@@ -599,11 +602,11 @@ function openMenu(h, x, y) {
   opt('Split this segment here', seg, onSeg, () => splitAt(h));
   opt('Add a curve point here', seg, onSeg, () => act({ type: 'split', segment: ref(h).segment, t: h.t }));
   const junction = seg ? onPoint : 'Only where three or more vessels meet';
-  opt('Look at it from the side: crossing or split?', d >= 3, junction, () => lookAt(h.node));
+  opt('Look at it from the side: crossing or split?', d >= 3, junction, () => lookAt(h.node), false);
   opt('Wrong junction: these vessels cross, split them', d >= 3, junction, () => act({ type: 'split-junction', node: h.node, zScale }));
   opt('Remove this point: its two lines become one', d === 2, seg ? onPoint : 'Only on a point between two lines', () => act({ type: 'remove-bend', node: h.node }));
   opt(d === 1 ? 'Delete this tip and its segment' : 'Delete this point and its segments', !seg, onPoint, () => act({ type: 'delete-node', node: h.node }));
-  if (makingTruth() && tagOn && answers) items.push(...answers(h));
+  if (editing() && answers) items.push(...answers(h));
   showMenu(items, x, y);
   hover = h; V.redraw();
 }
@@ -964,7 +967,7 @@ export function init(view, signal, makesTruth, actions, gts, status) {
     if (e.key === 'Escape') closeMenu();
     if (drawing && (e.key === 'Escape' || e.key === 'Enter')) { setDrawing(false); return; }
     const k0 = e.key.toLowerCase();
-    if (!(e.ctrlKey || e.metaKey || e.altKey) && (k0 === 'a' || k0 === 'd') && isCandidate(hover)) {
+    if (!(e.ctrlKey || e.metaKey || e.altKey) && (k0 === 'a' || k0 === 'd') && editing() && isCandidate(hover)) {
       const h = hover; closeMenu(); hover = null; act({ type: 'review', segment: ref(h).segment, verdict: k0 === 'a' ? 'accepted' : 'rejected' });
     }
   }, { signal });

@@ -35,6 +35,11 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/correct` A stack's vessel model, to correct by hand over the stack or beside it.
   <details>
 
+  Changed by the owner on 2026-11-29 (`req/shell/image/edits`): the model is corrected in edit mode alone. In view mode
+  the right-click menu on a vessel or a point offers none of the edits below, only the look from the side at a
+  junction; a click on a faded vessel opens nothing, its A and D approve and decline nothing, and a right-drag connects
+  nothing. Test: `studies/vascular/tests/test_vessel_menu_page.py`. What follows holds in edit mode.
+
   Moved from the 3D MicroViewer (`studies/vascular/docs/3D-STACKS.md`, the owner's decisions of
   2026-10-03 to 10-29). The model Execute draws (`req/vascular/model/run`), or any `vessel-model/2`
   file loaded, shows as the toolbar says (`req/vascular/model/view`): white tubes in a view of its
