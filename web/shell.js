@@ -1815,7 +1815,8 @@ export const lent = {
   openBytes: (name, bytes, source) => openBytes(name, bytes, source),
 };
 // the image itself, for the preview on show: the copy kept on this device, else downloaded from the remote store
-async function loadOriginal(source) {
+function loadOriginal(source) { return work.during(loadOriginalNow(source), "the original image's opening"); }
+async function loadOriginalNow(source) {
   if (!source?.id) return;
   const kept = await savedImage(source.id);
   const opened = remote.source(source.id, { name: source.name, folder: source.folder });
