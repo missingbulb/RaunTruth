@@ -114,13 +114,14 @@ def facts(study):
     has steps of its own after Load, has an item view (req/shell/views/second),
     shows a z-stack in 3D (req/shell/viewer-3d), offers the summary's mask (req/shell/summary/mask), walks its ground
     truth by areas (req/shell/ground-truth/areas), names an article (req/shell/study/article), and has an algorithm
-    for the shell's Run algorithm to run, which Start presses (req/shell/processing/runner)."""
+    for the shell's Run algorithm to run, which Start presses (req/shell/processing/runner), and declares controls for the
+    toolbar's Model menu (req/shell/image/toolbar)."""
     d = study['study']
     view = re.search(r'<[^>]*\bid="items-view"[^>]*>', study.get('panels', ''))
     return {'fromComputer': 'local' in d['files']['from'], 'hasSteps': bool(d['phases']), 'itemView': bool(view),
             'shows3d': d.get('viewer') == 'image3d', 'masks': (d.get('summary') or {}).get('mask') is True,
             'walksAreas': 'areas' in (d.get('groundTruth') or {}), 'namesArticle': bool(d.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
-            'runs': any(ph.get('action') for ph in d['phases'])}
+            'runs': any(ph.get('action') for ph in d['phases']), 'declaresModel': bool(d.get('model'))}
 
 
 def walk(study, roots, paths):

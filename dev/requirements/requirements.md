@@ -1403,8 +1403,8 @@ nobody has decided: what the page does there is not a requirement yet.
   adds for the showing/editing of the model should be a second button, and it too should be in the shell, and each
   study should just supply the controls it wants rendered inside that dropdown button." Show is the viewer's own menu,
   holding the same items in every study that uses that viewer: in the 2D viewer Markings (what the study draws over the
-  image, on or off), Cut out what is done and Frame the area (the ground-truth walk's, `req/shell/ground-truth/area-map`);
-  in the 3D viewer Model alone, No markings and Side by side, 3D or 2D, and Cut out what is done. An item that does not
+  image, on or off) and Frame the area (the ground-truth walk's, `req/shell/ground-truth/area-map`); in the 3D viewer
+  Model alone, No markings and Side by side, and 3D or 2D. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
   controls a study declares in its `study.json` (`model`: toggles, a row of choices, a slider, a colour, each with its
   key, label and tooltip, and groups of them), drawn by the shell in one look and heard by the study's code; a study

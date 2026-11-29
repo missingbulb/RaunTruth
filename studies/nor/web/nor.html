@@ -7,24 +7,6 @@
     <div id="nor-tasks">
       <div class="missed-slot"></div><div id="area-check"><p class="hint">Right-click where the finder missed a NoR in the framed area.</p><button id="area-ok" class="primary" type="button">No missed NoRs here</button></div>
       <span id="task-tools"><button id="task-back" class="link" type="button" title="The one you were on before, to change your mind" disabled>‹ Back</button><button id="task-skip" class="link" type="button" title="The next one, leaving this one for later">Skip ›</button></span>
-      <div id="task-now"><div id="task-stage"><div id="task-card"></div></div></div>
-    </div>
-</template>
-<template data-slot="toolbar">
-      <details class="menu for-image" id="show-menu">
-        <summary>Show</summary>
-        <div class="pop">
-          <div class="opt for-view"><label><input type="checkbox" id="show-pass" checked> Finalists</label>
-            <input type="range" id="pass-w" min="0.5" max="4" step="0.5" title="Line width"><input type="color" id="pass-c" title="Colour"></div>
-          <div class="opt for-view"><label><input type="checkbox" id="show-fails" checked> Rejected by you</label>
-            <input type="range" id="fail-w" min="0.5" max="4" step="0.5" title="Line width"><input type="color" id="fail-c" title="Colour"></div>
-          <label class="for-view"><input type="checkbox" id="show-nums" checked> candidate numbers</label>
-          <label class="for-view"><input type="checkbox" id="show-lines" checked> measuring lines</label>
-          <label class="for-gt" title="The finalists waiting for your verdict, each a faint outline"><input type="checkbox" id="show-gt-pass" checked> Finalists</label>
-          <label class="for-gt" title="The NoRs you added where the finder missed one"><input type="checkbox" id="show-gt-added" checked> Added NoRs</label>
-          <label class="for-gt" title="The area you are working on, framed"><input type="checkbox" id="show-gt-frame" checked> Frame the area</label>
-        </div>
-      </details>
       <details class="menu" id="card-menu" hidden>
         <summary>Options</summary>
         <div class="pop">
@@ -37,6 +19,8 @@
           <label><input type="checkbox" id="opt-adjust"> length adjusters</label>
         </div>
       </details>
+      <div id="task-now"><div id="task-stage"><div id="task-card"></div></div></div>
+    </div>
 </template>
 <template data-slot="over-image">
     <section id="selected-box" hidden aria-label="The selected candidate">

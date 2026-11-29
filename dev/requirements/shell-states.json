@@ -27,7 +27,8 @@
     "maySave": [false, true],
     "keepsLog": [false, true],
     "edited": [false, true],
-    "runs": [false, true]
+    "runs": [false, true],
+    "declaresModel": [false, true]
   },
   "roots": {
     "Develop, signed out": {"stage": "Develop", "signedIn": false},
@@ -369,6 +370,17 @@
                 {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
                 {"when": {"route": ["drive"], "annotating": [false]}, "is": "hidden", "req": "req/shell/annotate/choice"},
                 {"when": {"counted": [false]}, "is": "hidden"}
+              ]
+            },
+            {"name": "Show", "select": "#show", "req": "req/shell/image/toolbar",
+              "rule": [
+                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"}
+              ]
+            },
+            {"name": "Model", "select": "#model", "req": "req/shell/image/toolbar",
+              "rule": [
+                {"when": {"declaresModel": [false]}, "is": "hidden"},
+                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"}
               ]
             },
             {"name": "Ruler", "select": "#ruler-btn", "control": true, "req": "req/shell/tools/ruler",

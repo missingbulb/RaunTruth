@@ -348,6 +348,17 @@ button.tool[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 
 .menu .opt input[type=range] { width: 80px; }
 .menu .opt input[type=color] { width: 26px; height: 22px; padding: 0 2px; }
 .menu .pop label.num input { width: 58px; padding: 2px 6px; }
+/* a row of choices in a menu, one pressed (req/shell/image/toolbar) */
+.menu .seg { display: flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
+.menu .seg button { flex: 1; border: 0; border-radius: 0; border-right: 1px solid var(--line); background: transparent; padding: 5px 10px; font-size: 13px; white-space: nowrap; }
+.menu .seg button:last-child { border-right: 0; }
+.menu .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.menu .seg button:disabled { opacity: .45; }
+.menu .col { display: flex; flex-direction: column; gap: 8px; }
+.menu .pop [hidden], #model[hidden] { display: none; }
+.menu .pop output { min-width: 9ch; font-size: 12px; color: var(--dim); }
+/* Markings off: what the study draws over the image goes, the shell's own marks stay */
+#overlay.no-markings > :not([data-layer="ring"], [data-layer="summary-mask"], [data-layer="study-areas"], .done-mask) { display: none; }
 /* each view shows only its own tools */
 #view[data-view=image] .for-items, #view[data-view=items] .for-image { display: none; }
 /* a published study shows what it finds: the steps that serve making ground truth go */

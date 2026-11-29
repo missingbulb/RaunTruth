@@ -21,6 +21,88 @@
     }
   ],
   "viewer": "image2d",
+  "model": [
+    {
+      "kind": "group",
+      "shows": "viewing",
+      "items": [
+        {
+          "kind": "toggle",
+          "key": "show-pass",
+          "label": "Finalists",
+          "on": true
+        },
+        {
+          "kind": "range",
+          "key": "pass-w",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "title": "Line width"
+        },
+        {
+          "kind": "colour",
+          "key": "pass-c",
+          "title": "Colour"
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "shows": "viewing",
+      "items": [
+        {
+          "kind": "toggle",
+          "key": "show-fails",
+          "label": "Rejected by you",
+          "on": true
+        },
+        {
+          "kind": "range",
+          "key": "fail-w",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "title": "Line width"
+        },
+        {
+          "kind": "colour",
+          "key": "fail-c",
+          "title": "Colour"
+        }
+      ]
+    },
+    {
+      "kind": "toggle",
+      "key": "show-nums",
+      "label": "candidate numbers",
+      "on": true,
+      "shows": "viewing"
+    },
+    {
+      "kind": "toggle",
+      "key": "show-lines",
+      "label": "measuring lines",
+      "on": true,
+      "shows": "viewing"
+    },
+    {
+      "kind": "toggle",
+      "key": "show-gt-pass",
+      "label": "Finalists",
+      "on": true,
+      "shows": "annotating",
+      "title": "The finalists waiting for your verdict, each a faint outline"
+    },
+    {
+      "kind": "toggle",
+      "key": "show-gt-added",
+      "label": "Added NoRs",
+      "on": true,
+      "shows": "annotating",
+      "title": "The NoRs you added where the finder missed one"
+    }
+  ],
   "python": {
     "paths": [
       "algorithm/"

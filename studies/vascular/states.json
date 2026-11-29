@@ -70,11 +70,6 @@
           {"when": {"counted": [false]}, "is": "hidden"},
           {"when": {"makesTruth": [false]}, "is": "hidden", "about": "the tasks are only for those who make ground truth"}
         ]
-      },
-      {"name": "Show menu", "select": "#vm-show", "req": "req/vascular/model/view",
-        "rule": [
-          {"when": {"makesTruth": [true], "counted": [true]}, "is": "hidden", "about": "while an area is open Back to image takes its place"}
-        ]
       }
     ]},
     {"under": "Main view", "after": "Image view", "tree": [
@@ -180,6 +175,58 @@
           "approval": "tentative",
           "req": "req/shell/ground-truth/area-map",
           "about": "over the stack seen from above, the map outlines no part in view"
+        }
+      ]
+    },
+    "Show": {
+      "rule": [
+        {
+          "when": {
+            "view": [
+              "items"
+            ]
+          },
+          "is": "hidden",
+          "req": "req/shell/views/second"
+        },
+        {
+          "when": {
+            "makesTruth": [
+              true
+            ],
+            "counted": [
+              true
+            ]
+          },
+          "is": "hidden",
+          "req": "req/vascular/model/view",
+          "about": "while an area is open Back to image takes its place"
+        }
+      ]
+    },
+    "Model": {
+      "rule": [
+        {
+          "when": {
+            "view": [
+              "items"
+            ]
+          },
+          "is": "hidden",
+          "req": "req/shell/views/second"
+        },
+        {
+          "when": {
+            "makesTruth": [
+              true
+            ],
+            "counted": [
+              true
+            ]
+          },
+          "is": "hidden",
+          "req": "req/vascular/model/view",
+          "about": "while an area is open Back to image takes its place"
         }
       ]
     }

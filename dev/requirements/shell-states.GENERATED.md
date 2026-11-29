@@ -90,7 +90,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● |
@@ -352,7 +353,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● |
@@ -614,7 +616,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● | ● | ◐ | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● | ● | ◐ | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● | ● | ○* | ○* | ● |
@@ -876,7 +879,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ○* | ● |
@@ -1138,7 +1142,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● |
@@ -1400,7 +1405,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● |
@@ -1662,7 +1668,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ○* |
@@ -1924,7 +1931,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ○* | ○ |
@@ -2186,7 +2194,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ○* | ○ |
@@ -2448,7 +2457,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ○* | ○* |
@@ -2710,7 +2720,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ⊘ | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ⊘ | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ⊘ | ⊘ | ⊘ | ⊘ | ⊘ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ⊘ | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ⊘ | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ⊘ | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ⊘ | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ⊘ | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ⊘ | ⊘ | ⊘ | ⊘ | ⊘ |
@@ -2972,7 +2983,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ⊘ | ⊘ | ⊘ | ⊘ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ⊘ | ⊘ | ⊘ | ⊘ |
@@ -3234,7 +3246,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ⊘ | ⊘ | ⊘ | ⊘ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ⊘ | ⊘ | ⊘ | ⊘ |
@@ -3496,7 +3509,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ⊘ | ⊘ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ⊘ | ⊘ |
@@ -3758,7 +3772,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ⊘ | ⊘ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ⊘ | ⊘ |
@@ -4020,7 +4035,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ⊘ | ⊘ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ⊘ | ⊘ |
@@ -4282,7 +4298,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● | ● | ◐ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● | ● | ◐ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● | ● | ○* |
@@ -4544,7 +4561,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● | ◐ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● | ◐ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● | ○* |
@@ -4806,7 +4824,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● |
@@ -5068,7 +5087,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ⊘ | ● | ● | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ⊘ | ○ | ○ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ⊘ | ◐ | ● | ⊘ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ⊘ | ● | ● | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ⊘ | ● | ● | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ⊘ | ● | ● | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ⊘ | ◐ | ● | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ⊘ | ○* | ○* | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ⊘ | ○* | ○* | ⊘ |
@@ -5330,7 +5350,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ○* |
@@ -5592,7 +5613,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study: Pins | ◐ | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Study: Show | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* |
@@ -5836,6 +5858,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The task now | ⋯ | ⊘ | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The task's stage | ⋯ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The task's card | ⋯ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Card menu | ⋯ | ⊘ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Drafts offered | ⋯ | ⊘ | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Load draft | ⋯ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Load earlier edits | ⋯ | ⊘ | ⊘ | ⊘ |
@@ -5856,8 +5879,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Left bar gutter | ● | ● | ● | ● |
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Show menu | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Card menu | ○ | ○ | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○ | ○ | ●* | ●* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● |
@@ -6105,6 +6128,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The task now | ⋯ | ⊘ | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The task's stage | ⋯ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The task's card | ⋯ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Card menu | ⋯ | ⊘ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Drafts offered | ⋯ | ⊘ | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Load draft | ⋯ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Load earlier edits | ⋯ | ⊘ | ⊘ | ⊘ |
@@ -6125,8 +6149,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Left bar gutter | ● | ● | ● | ● |
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Show menu | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Card menu | ○ | ○ | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○ | ○ | ●* | ●* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● |
@@ -6374,6 +6398,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The task now | ⋯ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The task's stage | ⋯ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The task's card | ⋯ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Card menu | ⋯ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Drafts offered | ⋯ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Load draft | ⋯ | ⊘ | ⊘ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Load earlier edits | ⋯ | ⊘ | ⊘ |
@@ -6394,8 +6419,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Left bar gutter | ● | ● | ● |
 | &nbsp;&nbsp;Main view | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Show menu | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Card menu | ○ | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ○* |
@@ -6657,6 +6682,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Left bar gutter | ● | ● | ● |
 | &nbsp;&nbsp;Main view | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ○* |
@@ -6914,6 +6941,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Left bar gutter | ● | ● | ● | ● |
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● |
@@ -7182,7 +7211,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Back to image | ○ | ○ | ○ | ○ | ○ | ○ |
-| &nbsp;&nbsp;&nbsp;&nbsp;Show menu | ● | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● | ○ | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ● | ● | ○ | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● | ○ | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○ | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ○* | ○* | ○ | ○* |
@@ -7460,7 +7490,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Back to image | ○ | ○ | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Show menu | ● | ● | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ● | ● | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○ | ○ | ●* | ●* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ● | ● |
@@ -7722,6 +7753,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Left bar gutter | ● | ● |
 | &nbsp;&nbsp;Main view | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* |
@@ -7972,6 +8005,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Left bar gutter | ● | ● | ● | ● |
 | &nbsp;&nbsp;Main view | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tasks/Items switch | ○ | ○ | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Show | ● | ● | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;Model | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Ruler | ◐ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Minimap button | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;Edit History button | ○* | ○* | ○* | ○* |

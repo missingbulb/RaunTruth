@@ -28,8 +28,7 @@
         "rule": [
           {"when": {"image": ["none"]}, "is": "disabled"}
         ]
-      },
-      {"name": "Study: Show", "select": "#fx-show", "req": "req/shell/image/idle"}
+      }
     ]},
     {"under": "Main view", "after": "Image view", "tree": [
       {"name": "Item view", "select": "#items-view", "req": "req/shell/views/second",

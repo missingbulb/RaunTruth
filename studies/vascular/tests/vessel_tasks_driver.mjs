@@ -84,7 +84,7 @@ try {
     "Analysis Tasks sits under the runner once a model is open");
 
   const view = () => page.evaluate(() => { const v = window.shellForTests.viewer.three; return { rot: v.S.rot.map((r) => [...r]), clip: v.S.clip && [...v.S.clip], held: !!v.S.held,
-    mode: window.vascular.model().view, show: !$("#vm-show").hidden, focus: $("#vm-focus").hidden ? null : $("#vm-focus").textContent.trim(), big: $("#vm-focus").classList.contains("big"),
+    mode: window.vascular.model().view, show: !$("#show").hidden, focus: $("#vm-focus").hidden ? null : $("#vm-focus").textContent.trim(), big: $("#vm-focus").classList.contains("big"),
     open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null }; });
   // req/shell/ground-truth/tagging: Execute while annotating opens the walk on the first area, alone in view
   let t = await tasks(), v = await view();
@@ -417,7 +417,7 @@ try {
     await page.keyboard.press("Control+y");
     check(Math.abs(done - before) < 1e-6, `an area done stays in the stack: brightness ${before.toFixed(2)} → ${done.toFixed(2)}`);
   } else console.log(`not checked in this ${ENGINE}: the stack in the 3D view, which needs the WebGL2 it lacks`);
-  check(await page.evaluate(() => !/Cut out/i.test($("#vm-show").textContent)), "the Show menu offers no Cut out what is done");
+  check(await page.evaluate(() => !/Cut out/i.test($("#show").textContent + $("#model").textContent)), "the Show menu offers no Cut out what is done");
   await page.click("#vm-focus");
   v = await view(); t = await tasks();
   check(t.focused && !!v.clip && v.focus === "Back to image" && t.area === 1, "Back to task returns to the area");

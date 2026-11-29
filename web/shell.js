@@ -22,6 +22,7 @@ import { drag, dragging } from "./drag.js";
 import { viewer as viewer2d, MINIMAP, closesOnLeave } from "./viewer2d.js";
 import { every, within, after } from "./pacing.js";
 import { work } from "./pending.js";
+import { imageMenus } from "./image_menus.js";
 import { viewer3d } from "./viewer3d.js";
 import { pageState } from "./page_state.js";
 import { account, SIGNED_IN, SIGNED_IN_LABEL } from "./account.js";
@@ -558,6 +559,7 @@ async function holding(btn, action) {
 // with the default algorithm, each waiting for the one before it to answer; the study's code may add to a call's
 // arguments (starting(action)), and hears each answer in its result hook as ever
 const runs = () => !!manifest?.phases.some((p) => p.action);
+const menus = imageMenus($);
 async function runAlgorithm() {
   await algorithms.api.ready;
   const algorithm = algorithms.api.key;
@@ -1635,6 +1637,10 @@ async function mountNow(id, read) {
       $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes); mounted.push(...nodes);
     }
   }
+  // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
+  menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
+  $("#show-markings")?.addEventListener("change", (e) => $("#overlay").classList.toggle("no-markings", !e.target.checked));
+  if ($("#show-markings")) $("#show-markings").disabled = !runs();
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
   view = viewers[manifest.viewer] ||= VIEWERS[manifest.viewer](shell);
@@ -1701,6 +1707,7 @@ function leaveStudy() {
   // tagging ends while the study's panels are still there for it to put away
   tasks.tagging(false);
   lifetime.abort(); lifetime = new AbortController(); truthShown = false;
+  menus.clear(); $("#overlay").classList.remove("no-markings");
   truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left();
   for (const n of mounted.splice(0)) n.remove();
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;

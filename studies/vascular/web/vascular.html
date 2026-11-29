@@ -20,29 +20,6 @@
 </template>
 <template data-slot="toolbar">
       <button type="button" id="vm-focus" class="big" hidden>Back to image</button>
-      <details class="menu" id="vm-show">
-        <summary>Show</summary>
-        <div class="pop">
-          <div class="seg" id="model-mode" role="group" aria-label="Views">
-            <button type="button" data-v="alone" aria-pressed="false" title="The vessel model alone; click again for the model over the stack" disabled>Model</button>
-            <button type="button" data-v="bare" aria-pressed="false" title="The picture without the lines or widths drawn over it; click again to draw them" disabled>No markings</button>
-            <button type="button" data-v="side" aria-pressed="false" title="The picture and the vessel model side by side, turning together; click again for one view" disabled>Side by side</button>
-          </div>
-          <div class="seg" id="model-dim" role="group" aria-label="3D or 2D">
-            <button type="button" data-v="3d" aria-pressed="true" title="The stack in colour in 3D" disabled>3D</button>
-            <button type="button" data-v="2d" aria-pressed="false" title="Grey from straight above in the stack's own pixels, every slice flattened, with each vessel's width" disabled>2D</button>
-          </div>
-          <label title="Draw each vessel as wide as the model says"><input type="checkbox" id="m-widths" checked> Vessel widths</label>
-          <div id="vm-review" class="col" hidden>
-            <div class="seg" id="review-mode" role="group" aria-label="Signal kept" title="The whole stack.">
-              <button type="button" data-v="all" aria-pressed="true">Everything</button>
-              <button type="button" data-v="detected" aria-pressed="false">Detected</button>
-              <button type="button" data-v="missed" aria-pressed="false">Missed</button>
-            </div>
-            <label id="reach-row" title="How far beyond the vessel wall the signal counts as the vessel's, a share of its width" hidden>Reach <input type="range" id="reach" min="0" max="200" step="5" value="50"> <output id="reach-o"></output></label>
-          </div>
-        </div>
-      </details>
 </template>
 <template data-slot="views">
     <div id="items-view" hidden>

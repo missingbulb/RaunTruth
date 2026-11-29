@@ -126,17 +126,24 @@ try {
   await page.click("#mask-clear");
   await page.waitForFunction((t) => window.vascular.summary().summary?.tissueMm3 === t, whole.s.tissueMm3);
   check(true, "Clear mask counts the whole field again");
-  // req/vascular/model/view: every choice of how the model shows is in one Show menu at the toolbar's left, as NoR's
-  // (outside a ground-truth stage the tasks' Back to image button is not shown)
-  const menu = await page.evaluate(() => { const m = $("#vm-show");
-    return { menu: !!m && m.matches(".toolbar details.menu") && m.querySelector("summary").textContent.trim(),
-      inside: ["#model-mode", "#m-widths", "#review-mode", "#reach"].filter((s) => !$(s)?.closest("#vm-show .pop")),
-      hider: !!$("#m-candidates"),
-      loose: [...document.querySelectorAll(".toolbar [data-study-panel]")].filter((e) => e.id !== "vm-show" && !e.hidden).map((e) => e.id || e.tagName) }; });
-  check(menu.menu === "Show" && !menu.inside.length && !menu.loose.length, `a Show menu holds the views, Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
+  // req/vascular/model/view, req/shell/image/toolbar: the views are in the viewer's Show, Vessel widths and Everything,
+  // Detected, Missed in the shell's Model menu, as the study declares them; no menu of the study's own (outside a
+  // ground-truth stage the tasks' Back to image button is not shown)
+  const menu = await page.evaluate(() => ({ show: $("#show summary").textContent.trim(), model: $("#model summary").textContent.trim(),
+    inShow: ["#model-mode", "#model-dim"].filter((s) => !$(s)?.closest("#show .pop")),
+    inModel: ["#m-widths", "#review-mode", "#reach"].filter((s) => !$(s)?.closest("#model .pop")),
+    hider: !!$("#m-candidates"),
+    loose: [...document.querySelectorAll(".toolbar [data-study-panel]")].filter((e) => !e.hidden).map((e) => e.id || e.tagName) }));
+  check(menu.show === "Show" && menu.model === "Model" && !menu.inShow.length && !menu.inModel.length && !menu.loose.length,
+    `Show holds the views, Model Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
   check(!menu.hider, "the low-confidence vessels always show: no option hides them");
   // a control in the menu, reached as a person reaches it: the menu opened first
-  const inMenu = async (sel) => { if (!(await page.evaluate(() => $("#vm-show").open))) await page.click("#vm-show summary"); return sel; };
+  const inMenu = async (sel) => {
+    const id = await page.evaluate((s) => $(s.split(" ")[0]).closest("details.menu").id, sel);
+    await page.evaluate((id) => { for (const m of document.querySelectorAll(".toolbar details.menu[open]")) if (m.id !== id) m.open = false; }, id);
+    if (!(await page.evaluate((id) => $("#" + id).open, id))) await page.click(`#${id} summary`);
+    return sel;
+  };
   const shown = () => page.evaluate(() => ({ pressed: window.vascular.model().view, split: $("#v3-stage").classList.contains("split"), over: !!$("#v3-stage #mcv") }));
   check(JSON.stringify(await shown()) === JSON.stringify({ pressed: "overlay", split: false, over: true }), "the model opens over the stack");
   await page.click(await inMenu('#model-mode [data-v="bare"]'));

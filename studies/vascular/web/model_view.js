@@ -641,14 +641,16 @@ export function focusArea(b) {
     if (!focused) return;
     focused = null; held.length = 0; kept = outside;
     Object.assign(V.S, { clip: null, held: false, rot: V.facing(0, 0), pivot: [0, 0, 0], dist: V.FIT_DIST });
-    $('vm-show').hidden = false; show(); refreshMask(true);
+    menus(true); show(); refreshMask(true);
     return;
   }
   if (!focused) outside = kept;
   focused = { box: b }; held.length = 0; kept = BASE3D;
-  $('vm-show').open = false; $('vm-show').hidden = true;
+  menus(false);
   frameFocus(); show(); refreshMask(true);
 }
+// the toolbar's Show and Model menus, which make way for Back to image while an area is in focus
+function menus(on) { for (const id of ['show', 'model']) { $(id).hidden = !on; if (!on) $(id).open = false; } }
 export const focusedArea = () => focused;
 // The open area's widths step (req/vascular/truth/widths), on or off, its view the widths; idempotent
 export function widthsStep(on) {
@@ -790,7 +792,7 @@ function setMode(m) {
     flatSaved = null;
   }
   const v = shown3(), on = { alone: v.content === 'model', bare: v.content === 'bare', side: v.content === 'side', '3d': !v.flat, '2d': v.flat };
-  for (const b of $('vm-show').querySelectorAll('#model-mode button, #model-dim button')) { b.setAttribute('aria-pressed', String(!!model && on[b.dataset.v])); b.disabled = !model; }
+  for (const b of document.querySelectorAll('#model-mode button, #model-dim button')) { b.setAttribute('aria-pressed', String(!!model && on[b.dataset.v])); b.disabled = !model; }
   // the model's canvas stays over the stack in every mode, for the tasks' marks; beside the widths, the widths over the
   // stack's half
   V.place(model ? cv : null, mode === 'side' || mode === 'wside');
@@ -841,7 +843,7 @@ export function truth() {
 export function stackOpened() {
   widthStep = false; dropFlat();
   model = null; task = null; area = null; focused = null; kept = outside = BASE3D; held.length = 0;
-  $('vm-show').hidden = false;
+  menus(true);
   $('vm-review').hidden = true; msg(''); setMode('image');
   $('model-facts').textContent = 'No vessel model yet: Run algorithm draws one.';
   if (drawing) setDrawing(false);

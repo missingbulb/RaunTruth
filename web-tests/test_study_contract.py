@@ -290,7 +290,7 @@ def test_the_toolbar_menus_are_the_viewers_and_the_shells():
                 items(x['items'], where)
             else:
                 assert re.fullmatch(r'[a-z][\w-]*', x.get('key', '')), f'{where}: {x} names no key'
-                assert x['kind'] == 'colour' or x.get('label') or x['kind'] == 'choice', f'{where}: {x} has no label'
+                assert x.get('label') or x.get('title'), f'{where}: {x} has no name, a label or a tooltip'
             if x['kind'] == 'choice':
                 assert x['options'] and all(o.get('value') and o.get('label') for o in x['options']), f'{where}: {x}'
     declared = 0

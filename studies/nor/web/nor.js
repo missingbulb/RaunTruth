@@ -909,11 +909,11 @@ export function mount(shell) {
     for (const [k, v] of [["--pass-c", s.passC], ["--fail-c", s.failC], ["--pass-w", s.passW + "px"], ["--fail-w", s.failW + "px"]]) o.style.setProperty(k, v);
   }
   {
-    for (const e of document.querySelectorAll("#show-menu .for-gt")) e.hidden = !TRUTH;
-    for (const e of document.querySelectorAll("#show-menu .for-view")) e.hidden = TRUTH;
     const bind = { "show-gt-pass": "gtPass", "show-gt-added": "gtAdded", "show-gt-frame": "gtFrame", "show-pass": "pass", "show-fails": "fails", "show-nums": "nums", "show-lines": "lines", "pass-w": "passW", "pass-c": "passC", "fail-w": "failW", "fail-c": "failC" };
+    // the Model menu holds the controls of viewing or of annotating, as study.json says, and Show the frame
     for (const [id, k] of Object.entries(bind)) {
       const inp = $("#" + id);
+      if (!inp) continue;
       inp.type === "checkbox" ? (inp.checked = st.show[k]) : (inp.value = st.show[k]);
       inp.oninput = () => {
         st.show[k] = inp.type === "checkbox" ? inp.checked : inp.type === "range" ? +inp.value : inp.value;
