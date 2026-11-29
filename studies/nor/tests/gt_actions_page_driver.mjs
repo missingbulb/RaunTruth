@@ -378,18 +378,28 @@ try {
   c = await spot();
   const no = await page.evaluate((i) => nor.numOf(nor.candOf(i)), c.i), n0 = await unsaved(page);
   // where the candidate is on the screen now: the walk may have framed another area since
-  // read once it holds still: framing the next area scrolls smoothly, which no animation reports, so the place is read
-  // when three frames running put it in the same spot
+  // read once it holds still and nothing covers it: framing the next area scrolls smoothly, which no animation reports,
+  // and a panel over the image (the selected candidate's card, Edit History) may lie on it, so a covered candidate is
+  // scrolled to the middle of the view, and its place is read when three frames running put it, uncovered, in one spot
   const atNow = async () => (await page.waitForFunction((i) => {
-    const r = document.querySelector(`#overlay g[data-i="${i}"]`).getBoundingClientRect(), at = [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
+    const g = document.querySelector(`#overlay g[data-i="${i}"]`), r = g.getBoundingClientRect(), at = [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
     const w = (window.heldStill ||= { at: null, n: 0 });
+    if (document.elementFromPoint(...at)?.closest("g[data-i]") !== g) {
+      const sc = document.querySelector("#scroller"), v = sc.getBoundingClientRect();
+      sc.scrollBy({ left: at[0] - (v.left + v.width / 2), top: at[1] - (v.top + v.height / 2), behavior: "instant" });
+      w.at = null; w.n = 0; return false;
+    }
     w.n = w.at && w.at.join() === at.join() ? w.n + 1 : 0; w.at = at;
     if (w.n < 3) return false;
     window.heldStill = null; return at;
   }, c.i, { polling: "raf" })).jsonValue();
   const choose = async (label) => { await page.mouse.click(...(await atNow()), { button: "right" }); await page.click(`#point-menu .item:text-is("${label}")`); await settle(page); };
-  let items = await menuAt(await atNow());
-  mustHold(items.join() === `Add a NoR Here,Approve #${no},Reject #${no},No missed NoRs here`, "in edit mode a right-click on an undecided finalist offers its verdicts and its area's check", items);
+  const at = await atNow();
+  let items = await menuAt(at);
+  // what was under the pointer, for a failure to say why
+  const under = () => page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? `${e.tagName}#${e.id}.${e.getAttribute("class") || ""} in ${e.closest("[id]")?.id}` : "nothing"; }, at);
+  mustHold(items.join() === `Add a NoR Here,Approve #${no},Reject #${no},No missed NoRs here`, "in edit mode a right-click on an undecided finalist offers its verdicts and its area's check",
+    items.join() === `Add a NoR Here,Approve #${no},Reject #${no},No missed NoRs here` ? items : { items, at, under: await under() });
   await page.keyboard.press("Escape");
   await choose(`Approve #${no}`);
   mustHold((await rows(page))[0] === `Approved #${no}` && await unsaved(page) === n0 + 1 && await page.evaluate((i) => st.forced.get(i) === "in", c.i), "Approve is the card's thumbs up: one GT action", [await rows(page), await unsaved(page)]);
