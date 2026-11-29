@@ -367,7 +367,8 @@ nobody has decided: what the page does there is not a requirement yet.
   the folders the study's images come from, by id, under `folders`; a study file naming none has the data folder its
   root names, else the root itself, as its one listed folder. A study owner adds a folder there, or takes one out, as
   an act of its own: Data Management's tree shows each listed folder with Remove from study, and under it the folders
-  of the root no listed folder holds, each with Add to study; a folder elsewhere in Drive is added by pasting its link,
+  of the Data folder no listed folder holds, each with Add to study, never the root's other folders (its Literature
+  folder among them); a folder elsewhere in Drive is added by pasting its link,
   and the page says so when that folder is not shared as "Anyone with the link", which a viewer needs to read it. An
   image added to a listed folder in Drive changes nothing in the study file. An image is in the study while it is in a
   listed folder, a folder under one included. A folder beside an image of its name, a `.vsi`'s `_<name>_` folder
