@@ -405,7 +405,7 @@ export function imageDialog(shell) {
       d.disabled = true; d.title = remote.words.unready;
     }
     // offline, a folder link opens on the folder as last listed, and anything else on the images kept here
-    const open = work.counting("the Drive dialog's listing", async () => {
+    const open = work.counting("the images dialog's listing", async () => {
       // a study's own folders: straight into the one, else a list of them
       const roots = studyFolders().length ? await place.dataFolders() : [];
       if (roots.length) {
