@@ -159,12 +159,15 @@ nobody has decided: what the page does there is not a requirement yet.
   tasks, Undo, Redo, Edit History, Save Draft, Upload, the area map, the keys and the Model menu's controls), and the
   study is told through its tasks' tagging, showing its edit glyphs only in edit mode. Back to View Mode keeps any
   unsaved actions as this device's draft first (**Tentative**: so that leaving edit mode loses nothing). Enter Edit Mode
-  on a model shown read-only (an Analysis File of the store, or a file of this computer) loads it into the session,
-  the study mounted again on the same image. **Tentative**: an analysis Start began counts as a model on view from
+  on a model shown read-only (an Analysis File of the store, or a file of this computer) loads it into the session in
+  place as well: what the study drew of it read-only goes (the study's `dropTruth`, beside its `showTruth`), the
+  document becomes the session's model, and the study is not mounted again; where the user declines to replace unsaved
+  actions, the model stays on view as it was. **Tentative**: an analysis Start began counts as a model on view from
   Start on, so that, as Bookshelf Reader's spec allows, it can be edited from the image alone before the run answers.
   The toolbar's button takes the place of the Analysis box's Edit this analysis. Test:
   `web-tests/test_annotate_mode_page.py`, and `studies/shelves/tests/test_shelves_page.py`, that a press asks Python
-  nothing and keeps the study as it is.
+  nothing and keeps the study as it is, and `studies/nor/tests/test_gt_actions_page.py`, that so does a press on a file
+  of this computer shown read-only.
   </details>
 
 - `req/shell/analysis/others-model` Entering edit mode on the store's model that another person saved last says so once first, and the user may stay in view; in edit mode on it the Analysis box's edge is red.
@@ -258,7 +261,7 @@ nobody has decided: what the page does there is not a requirement yet.
   algorithm run (`req/shell/ground-truth/view`), a line saying which is shown; the toolbar's **Enter Edit Mode**
   (`req/shell/analysis/modes`, which took the place of Edit this analysis on 2026-11-29) enters annotation mode with it
   as the base. Annotation mode is the page an annotator had, for the one image: the
-  study opens afresh on it (on the model already on view, the mode changes in place instead), Analysis Tasks, Undo, Redo, Save Draft, Upload and every tool show, the study's
+  study opens afresh on it (on a model already on view, read-only or not, the mode changes in place instead), Analysis Tasks, Undo, Redo, Save Draft, Upload and every tool show, the study's
   postprocessing shows, and the walk of the tasks is open from the first model on
   (`req/shell/ground-truth/tagging`); the root carries `data-annotating`. Nothing of it shows outside the mode. Opening
   another image leaves the mode and offers the choice again, so does Unload, and the mode is not kept across a reload.
@@ -289,8 +292,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-11-29 (`req/shell/analysis/modes`): Enter Edit Mode and Back to View Mode on the model
-  on view change the mode in place, with no study coming in again and so nothing held; Enter Edit Mode on a model shown
-  read-only still loads it with the study come in again, held as below.
+  on view change the mode in place, with no study coming in again and so nothing held, and so does Enter Edit Mode on a
+  model shown read-only.
 
   Changed after the walk of 2026-11-25: unload image holds the page the same way, until the study is back with no image,
   so the box's controls do not show for a moment as those of a study that opens from this computer.

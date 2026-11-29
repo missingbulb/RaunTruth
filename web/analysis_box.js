@@ -116,9 +116,9 @@ export function analysisBox(shell) {
   }
   // an analysis document drawn read-only, in view mode (req/shell/analysis/modes): label names it, id is its file in the
   // store or null, from: where it came from, "stored" | "file"
+  const withoutHistory = ({ history: _, ...plain }) => plain;
   function showRead(doc, label, id, from) {
-    const { history: _, ...plain } = doc;
-    const counts = shell.study.showTruth ? shell.study.showTruth(plain) : "";
+    const counts = shell.study.showTruth ? shell.study.showTruth(withoutHistory(doc)) : "";
     shell.viewing = { label, doc, id, counts, from };
     showingTruth(true); showBoxes(); drawAnnotate();
     log.add(`Loaded ${label}, read-only`);
@@ -144,13 +144,13 @@ export function analysisBox(shell) {
   }
   // Enter Edit Mode and Back to View Mode (req/shell/analysis/modes): the model on view taken into edit mode, or the edited
   // model back to view mode, in place, the study and the session kept as they are; leaving edit mode keeps what was unsaved
-  // as the device's draft. A model shown read-only is loaded into the session first, the study mounted again on the image.
+  // as the device's draft. A model shown read-only is loaded into the session first, in place too.
   async function toggleEdit() {
     if (!(await mayEditOver())) return;
     if (!st.img || !stageAllows("annotate")) return;
     if (!shell.annotating) {
       const v = shell.viewing;
-      if (v) { shell.editBase = v.id; return enterAnnotating(v.from, () => shell.gtSession.loadDocument(v.doc, v.from === "file" ? "The file" : "Analysis File")); }
+      if (v) return editRead(v);
       if (shell.analysisNow() !== "view") return;
       log.add("Entered edit mode");
       return editing(true);
@@ -158,6 +158,20 @@ export function analysisBox(shell) {
     if (shell.gtSession.unsaved()) await shell.gtSession.save({ ask: false });
     log.add("Back to view mode");
     editing(false);
+  }
+  // the model shown read-only taken into edit mode: what the study drew of it let go, its document the session's, and the
+  // study, its panels and Python as they are; refused, the model stays on view as it was
+  async function editRead(v) {
+    shell.study.dropTruth?.();
+    if (!(await shell.gtSession.loadDocument(v.doc, v.from === "file" ? "The file" : "Analysis File"))) {
+      if (shell.viewing === v) shell.study.showTruth?.(withoutHistory(v.doc));
+      return;
+    }
+    if (shell.viewing !== v || shell.annotating) return;
+    shell.viewing = null; shell.editBase = v.id; shell.route = v.from;
+    shell.truthShown = false;
+    log.add(`Entered edit mode on ${v.label}`);
+    editing(true); drawAnnotate();
   }
   // Someone else's model (req/shell/analysis/others-model): the model of the store last saved by another person, as this page
   // loaded it; whoever is not signed in counts as another

@@ -700,6 +700,8 @@ export function mount(shell) {
       const titled = books.filter((b) => b.text).length;
       return `${books.length} book${books.length === 1 ? "" : "s"}, ${titled} with a title`;
     },
+    // what showTruth drew let go, as the model shown read-only is taken into edit mode
+    dropTruth() { books = []; curId = null; draw(); },
     error() { shell.busy(false); },
     capturesPointer: () => !!drawing || drag !== null,
     pickAt(e) { return bookAt(at(e)); },

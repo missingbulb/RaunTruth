@@ -76,6 +76,8 @@ export function mount(shell) {
       steps();
       return m ? `${m.segments.length} vessel segments` : "a vessel model that could not be read";
     },
+    // what showTruth drew let go, as the model shown read-only is taken into edit mode
+    dropTruth() { MV.stackOpened(); steps(); },
     starting,
     error() { if (running) { running = null; shell.busy(false); } },
     async settled() { if (running) await shell.until("result:run"); },

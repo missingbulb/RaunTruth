@@ -10,6 +10,7 @@ import { EARLY } from "../../../web-tests/early_messages.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 
 import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
@@ -417,6 +418,33 @@ try {
   items = await menuAt(await atNow());
   mustHold(!items.includes("No missed NoRs here"), "an area checked is offered no check again", items);
   await page.keyboard.press("Escape");
+  // an analysis file of this computer, its NoRs ringed read-only, then Enter Edit Mode in place (req/shell/analysis/modes):
+  // the rings let go, the file's model the session's, the study's panel the same node, Python and the view transitions
+  // asked nothing
+  const fileDoc = await page.evaluate(() => { nor.decide(st.order.find((c) => !st.forced.has(c.i)).i, "approve"); return nor.document(); });
   await dev4.close();
+  const filePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "nor-analysis-")), "mine_analysis.json");
+  fs.writeFileSync(filePath, JSON.stringify(fileDoc));
+  const dev5 = newDevice();
+  await (await dev5.context()).addInitScript(() => {
+    const W = window.Worker; window.pySent = []; window.transitions = 0;
+    window.Worker = class extends W { postMessage(m, t) { window.pySent.push(m?.type); return super.postMessage(m, t); } };
+    const start = Document.prototype.startViewTransition;
+    if (start) Document.prototype.startViewTransition = function (change) { window.transitions++; return start.call(this, change); };
+  });
+  page = await open(dev5, false);
+  await page.setInputFiles("#annotate-file-input", filePath);
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
+  const ringed = await page.$$eval("#overlay .truth-marks circle", (c) => c.length);
+  mustHold(ringed === fileDoc.candidates.filter((c) => c.approved).length + fileDoc.added.filter((a) => a.approved).length && ringed > 0, "the file's NoRs are ringed read-only", ringed);
+  await page.evaluate(() => { window.sentBefore = pySent.length; window.panelBefore = $("#summary"); });
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!nor.model());
+  await settle(page);
+  const entered = await page.evaluate(() => ({ rings: document.querySelectorAll("#overlay .truth-marks").length, same: $("#summary") === window.panelBefore,
+    sent: pySent.slice(window.sentBefore), transitions, approved: nor.model().cands.filter((c) => c.approved).length }));
+  mustHold(!entered.rings && entered.same && !entered.sent.length && !entered.transitions && entered.approved === fileDoc.candidates.filter((c) => c.approved).length,
+    "Enter Edit Mode on it is in place: the read-only rings gone, the file's verdicts in the session, the study's panel the same, nothing asked of Python, no view transition", entered);
+  await dev5.close();
   await done(0);
 } catch (e) { console.error(e); await done(1); }

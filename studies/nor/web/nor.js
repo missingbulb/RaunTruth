@@ -1021,6 +1021,8 @@ export function mount(shell) {
       svg.append(g);
       return `${nors.length} NoR${nors.length === 1 ? "" : "s"} (${added} added by hand)${not == null ? "" : `, ${not} candidate${not === 1 ? "" : "s"} judged not NoRs`}`;
     },
+    // what showTruth drew let go, as the model shown read-only is taken into edit mode
+    dropTruth() { $("#overlay").querySelector(".truth-marks")?.remove(); },
     opened() {
       updateFind(); drawAdded();
       status(truth() ? "Image loaded. Press Find Candidates." : "Image loaded. Press Start.");

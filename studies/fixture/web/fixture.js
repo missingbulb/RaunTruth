@@ -136,6 +136,8 @@ export function mount(shell) {
       $("#fx-result").textContent = c ? `Ground truth: ${c.count} pixels above ${c.threshold}` : "Ground truth: nothing counted";
       return c ? `${c.count} pixels counted` : "nothing counted";
     },
+    // what showTruth drew let go, as the model shown read-only is taken into edit mode
+    dropTruth() { lastTruthDoc = null; $("#fx-result").textContent = "Nothing counted yet."; },
     result(action, meta, bytes) {
       shell.busy(false);
       const { W, H } = shell.state, sum = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];

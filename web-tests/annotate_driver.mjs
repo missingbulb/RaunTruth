@@ -50,6 +50,11 @@ const holds = (ctx) => ctx.addInitScript(() => {
     });
   };
 });
+// each message the page sends its Python, by type, for the checks that a mode changed in place asks it nothing
+const pyMessages = (ctx) => ctx.addInitScript(() => {
+  const W = window.Worker; window.pySent = [];
+  window.Worker = class extends W { postMessage(m, t) { window.pySent.push(m?.type); return super.postMessage(m, t); } };
+});
 // how many times the store was asked to list the folder
 const listings = (id) => drive.calls.filter((c) => c.kind === "list" && c.parent === id).length;
 // how many times the store was asked whether the extractions folder holds a subfolder of that name: the one request an image's opening makes
@@ -73,10 +78,19 @@ const ask = async (page, accept, act) => {
 const opened = async (page, file = image) => { await openFromDrive(page, file); await loaded(page, path.basename(file)); };
 // Start, then Run in its dialog: the study opens afresh on the same image in annotation mode, and its count has run
 const scratch = async (page) => { await fromScratch(page, "#run"); await until(page, () => !!window.fixture.model()); };
-const unsaved = (page) => page.evaluate(() => ($("#gt-unsaved").hidden ? "" : $("#gt-unsaved").textContent.trim()));
+// Enter Edit Mode pressed on a model shown read-only: whether the study's panel is the node it was, what the page sent its
+// Python and which holds it started meanwhile, and what the study keeps of the read-only drawing
+const inPlace = async (page) => {
+  await page.evaluate(() => { window.holdsBefore = window.holds?.length ?? 0; window.sentBefore = window.pySent?.length ?? 0; window.panelBefore = $("#fx-result"); });
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!window.fixture?.model());
+  return page.evaluate(() => ({ same: $("#fx-result") === window.panelBefore, sent: window.pySent?.slice(window.sentBefore) ?? null,
+    holds: window.holds?.slice(window.holdsBefore) ?? null, truth: window.fixture.truth() }));
+};
+const unsaved = (page) =>page.evaluate(() => ($("#gt-unsaved").hidden ? "" : $("#gt-unsaved").textContent.trim()));
 
 // ---- no role menu; a signed-in tagger gets Start and Load, the runner only from Start
-let page = await open(true, { email: OTHER, prepare: async (ctx) => { await holds(ctx); } });
+let page = await open(true, { email: OTHER, prepare: async (ctx) => { await holds(ctx); await pyMessages(ctx); } });
 await check(await page.evaluate(() => !document.querySelector("#role-menu, #role-name, header .as")), "the header has no role menu");
 await check(!(await shown(page, "#annotate-box")), "before an image loads there is nothing to choose");
 await opened(page);
@@ -131,6 +145,9 @@ await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^G
     "one of this image is drawn in view mode, the line naming the file, Enter Edit Mode offered", { result: await page.textContent("#fx-result"), say: await page.textContent("#annotate-say") });
   // the edge says whether the model on view is final, by the study's rule, in view mode as in edit mode (req/shell/ground-truth/final)
   await check((await edgeColours(page))[1] === "orange", "its count not checked, the model is not final: Analysis's edge orange", await edgeColours(page));
+  const fromFile = await inPlace(page);
+  await check(fromFile.same && fromFile.sent.length === 0 && fromFile.holds.length === 0 && fromFile.truth === null && (await model(page))?.marks.length === 1 && /^Ground truth: 5 pixels|5 pixels/.test(await page.textContent("#fx-result")),
+    "on a file of this computer, Enter Edit Mode changes the mode in place too, the file's model loaded into the session", { ...fromFile, marks: (await model(page))?.marks });
   await page.click("#annotate-clear");
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
   await page.setInputFiles("#annotate-file-input", path.join(dir, "final_analysis.json"));
@@ -143,14 +160,12 @@ await page.click("#annotate-load");
 await page.click(`#annotate-list button[data-key="${ownersFile.id}"]`);
 await page.click("#load-go");
 await page.waitForFunction(() => document.querySelector("#edit-mode").checkVisibility());
-const holdsBefore = await page.evaluate(() => window.holds.length);
-await page.click("#edit-mode");
+const changed = await inPlace(page);
 await check(await page.evaluate(() => window.fixture?.model()?.marks.length === 2) && await annotating(page) && !(await shown(page, "#run")) && await shown(page, "#tasks-box") && await shown(page, "#summary-box") && await shown(page, "#annotate-clear") && !(await shown(page, "#annotate-choices")),
   "Enter Edit Mode enters edit mode on it: the tools and Summary show, the runner does not, the choices give way", { marks: (await model(page))?.marks });
-// the study coming in afresh on the same image is held on screen: the page as it was until the image is open again
-// (req/shell/annotate/held). What the hold looks like on the way is not checked.
-const hold = await page.evaluate((n) => window.holds.slice(n).filter((h) => !h.annotatingBefore && h.annotatingAfter), holdsBefore);
-await check(hold.length === 1 && hold[0].imageAfter, "the page was held as it was while the study came in again, until the image was open in it", await page.evaluate((n) => window.holds.slice(n), holdsBefore));
+await check(changed.same && changed.sent.length === 0 && changed.holds.length === 0 && changed.truth === null,
+  "on a model shown read-only, Enter Edit Mode changes the mode in place: the study's panel is the same, Python is sent nothing, the page is not held, and the read-only drawing is let go",
+  changed);
 // loading another image asks again
 const asked = await ask(page, true, () => page.click("#fx-add").then(() => opened(page, second)));
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done");
