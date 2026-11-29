@@ -221,6 +221,18 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`, `web-tests/test_algorithm_choice_page.py`.
   </details>
 
+- `req/shell/analysis/whose` In view mode, a line under the Analysis header names the model on view: where it came from, and its last edit, by whom and when.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md` §2): once there is a model, the
+  box shows which model is loaded. The line reads where it came from, **Made by the algorithm**, **From this
+  device's draft**, **From Google Drive's model** or **From a file of this computer**, then, once anyone has edited it,
+  ` · last edit by <who>, <when>`. Who is **you** for the signed-in user, their address to a member of the study,
+  and **another person** to anyone else; when is said as Continue says it (the time alone for today). A model shown
+  read-only keeps its own line, Showing … read-only. **Tentative**: every word of the line. Test:
+  `web-tests/test_annotate_mode_page.py`.
+  </details>
+
 - `req/shell/annotate/choice` Once an image is open the Analysis box offers Start and Open saved analysis, per image, and Continue first where the device keeps work of it; only Start shows the algorithm runner.
   <details>
 

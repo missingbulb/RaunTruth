@@ -8,7 +8,7 @@ import { truthTasks } from "./truth_tasks.js";
 import { algorithmChoice } from "./algorithm_choice.js";
 import { remote } from "./drive.js";
 import { work } from "./pending.js";
-import { annotateChoice } from "./annotate_choice.js";
+import { annotateChoice, savedAt } from "./annotate_choice.js";
 import { frozen } from "./stages.js";
 import { cell as csvCell } from "./summary_download.js";
 import { historyKey } from "./truth_folders.js";
@@ -231,7 +231,12 @@ export function analysisBox(shell) {
     const shown = !!shell.manifest && (loads || runsFirst()) && !!page.get("image") && !data.on;
     const says = { local: "From the work kept on this device.", stored: `From ${remote.short}'s Analysis File${shell.viewing ? `: ${shell.viewing.label}` : ""}.`,
       file: `From the file${shell.viewing ? ` ${shell.viewing.label}` : ""}.` };
-    choice.draw({ shown, annotating: shell.annotating, loads, say: says[shell.route] || "", draft: shown && loads && !shell.annotating ? shell.gtSession.draft() : null,
+    // the model on view named (req/shell/analysis/whose): where it came from, and its last edit, by whom and when
+    const from = { scratch: "Made by the algorithm", local: "From this device's draft", stored: `From ${remote.short}'s model`, file: "From a file of this computer" }[shell.route];
+    const me = signIn.email()?.toLowerCase(), last = from && shell.gtSession.on() ? shell.gtSession.lastEdit() : null;
+    const who = (by) => (by && by.toLowerCase() === me ? "you" : by && isMember() ? by : "another person");
+    const named = from && shown && shell.analysisNow() === "view" && !shell.viewing ? `${from}${last?.at ? ` · last edit by ${who(last.by)}, ${savedAt(last.at)}` : ""}.` : null;
+    choice.draw({ shown, annotating: shell.annotating, loads, say: says[shell.route] || "", named, draft: shown && loads && !shell.annotating ? shell.gtSession.draft() : null,
       list: shell.storeList, why: shown && loads ? listHeld() : "", asks: !signIn.signedIn(), viewing: shell.viewing && `Showing ${shell.viewing.label}, read-only${shell.viewing.counts ? `: ${shell.viewing.counts}` : "."}`,
       model: shown && shell.analysisNow() === "view" });
     drawSteps(); shell.drawMode();

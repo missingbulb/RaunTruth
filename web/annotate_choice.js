@@ -3,6 +3,12 @@
 // chosen; the shell owns the mode.
 "use strict";
 
+// a moment as the Analysis box says it: the time alone for one of today, else the date too
+export function savedAt(when) {
+  const d = new Date(when), time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  return d.toDateString() === new Date().toDateString() ? `today ${time}` : `${d.toLocaleDateString()} ${time}`;
+}
+
 // $: the page's selector; the handlers: start(), local(), load() the Load dialog opened, pick(key) a file of the list
 // loaded, clear()
 export function annotateChoice({ $, remote, start, local, load, pick, clear }) {
@@ -21,11 +27,6 @@ export function annotateChoice({ $, remote, start, local, load, pick, clear }) {
   list.addEventListener("click", (e) => { const b = e.target.closest("button[data-key]"); if (b) choose(b.dataset.key); });
   list.addEventListener("dblclick", (e) => { if (e.target.closest("button[data-key]") && chosen) go.click(); });
   go.onclick = () => { const key = chosen; if (!key) return; dlg.close(); pick(key); };
-  // when a draft was saved, as its button says it: the time alone for one of today
-  const savedAt = (when) => {
-    const d = new Date(when), time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-    return d.toDateString() === new Date().toDateString() ? `today ${time}` : `${d.toLocaleDateString()} ${time}`;
-  };
   const text = (tag, t, cls) => Object.assign(document.createElement(tag), { textContent: t, ...(cls ? { className: cls } : {}) });
   // a title an offline hold may be keeping in its place
   const title = (el, t) => { if (el.dataset.onlineTitle === undefined) el.title = t; else el.dataset.onlineTitle = t; };
@@ -63,7 +64,7 @@ export function annotateChoice({ $, remote, start, local, load, pick, clear }) {
           : rows.length ? [...first.map(button), ...(others.length ? [fold] : [])] : [text("p", `No Analysis File of this image on ${remote.short} yet.`, "hint")]));
       go.disabled = !chosen;
       $("#load-dlg-msg").textContent = v.readFailed || "";
-      const say = v.annotating ? v.say : v.viewing;
+      const say = v.annotating ? v.say : v.viewing || v.named;
       // a model on the image with nothing to say of where it came from, the part has nothing to show
       $("#annotate-box").hidden = !v.shown || ((v.annotating || v.model) && !say);
       $("#annotate-say").hidden = !say; $("#annotate-say").textContent = say || "";

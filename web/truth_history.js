@@ -245,6 +245,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     redo() { if (log?.redo()) mutated("redo"); },
     save, load,
     unsaved,
+    // the last of the tagger's own actions in force, {by, at} (by null where no one is named), or null where there is none
+    lastEdit() { const a = active().filter(isUser).at(-1); return a ? { by: a.by ?? null, at: a.at ?? null } : null; },
     // whether the study keeps its ground truth as GT actions
     on: () => !!log,
     // whether the model is final, by the study's own rule (req/shell/ground-truth/final): the log's model, or, given doc, a

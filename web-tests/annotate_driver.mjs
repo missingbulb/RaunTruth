@@ -167,6 +167,9 @@ await check(!(await annotating(page)) && await analysisIs(page) === "view" && !(
   && !(await shown(page, "#gt-undo")) && !(await shown(page, "#tasks-box")) && await editMode(page) === "Enter Edit Mode" && await shown(page, "#summary-box") && await shown(page, "#annotate-clear"),
   "Start opens no dialog: it runs the study's default algorithm, with no further press, and the model is in view mode: no undo, no tasks; Summary, Unload analysis and Enter Edit Mode there",
   { result: await page.textContent("#fx-result"), analysis: await analysisIs(page), edit: await editMode(page) });
+// the line naming the model on view (req/shell/analysis/whose): where it came from, then its last edit, by whom and when
+const sayIs = (page) => page.evaluate(() => ($("#annotate-say").checkVisibility() ? $("#annotate-say").textContent.trim() : ""));
+await check(await sayIs(page) === "Made by the algorithm.", "the model Start made is named as the algorithm's, no edit yet", await sayIs(page));
 const ranMarks = (await model(page)).marks.length;
 await page.click("#edit-mode");
 await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
@@ -177,6 +180,7 @@ await page.click("#edit-mode");
 await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
 await check(await analysisIs(page) === "view" && (await model(page)).marks.length === ranMarks + 1 && !(await shown(page, "#gt-undo")) && (await storedDrafts(page)).length === 1,
   "Back to View Mode keeps the edited model on view, its edits kept as the device's draft, and the tools go", { marks: (await model(page)).marks.length, drafts: (await storedDrafts(page)).length });
+await check(/^Made by the algorithm · last edit by you, today \d\d:\d\d\.$/.test(await sayIs(page)), "and the line names its last edit, made by this user, and when", await sayIs(page));
 await page.click("#edit-mode");
 await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
 await check((await model(page)).marks.length === ranMarks + 1, "and Enter Edit Mode again carries on from it", (await model(page)).marks.length);
