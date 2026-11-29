@@ -84,7 +84,7 @@ try {
   check(!(await press("KeyR")) && !(await ruler()), "R does nothing while the Ruler button is off");
 
   await page.setInputFiles("#file", image);
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+  check(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
   let rows = await legend();
   check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Ruler R, Pins Alt+G" && rows.every((r) => r.faded && r.beside && r.corner && !r.lit),
     "the legend lists the actions that act, in the study's order, at the image's bottom left, each key faded beside its label", rows);
@@ -110,7 +110,7 @@ try {
   await page.waitForFunction(() => document.activeElement?.id === "study-search");
   check(!(await press("KeyR")) && (await ruler()), "R with a menu open does nothing");
   await page.keyboard.press("Escape");
-  await page.waitForFunction(() => !document.querySelector("details.menu").open);
+  check(await page.evaluate(() => !document.querySelector("details.menu").open), "Escape closes the menu");
   check(await press("KeyR") && !(await ruler()) && !(await legend())[0].lit, "R again lets Ruler go, its row grey again");
 
   check(!(await press("KeyG")) && !(await pins()), "G alone is not Alt+G");

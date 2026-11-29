@@ -57,7 +57,7 @@ const title = async (k) => { await page.locator("#left > .box.foldable:visible >
 const loadImage = async () => {
   await page.evaluate(() => { document.querySelector("#status").textContent = ""; });
   await page.setInputFiles("#file", image);
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded." && document.querySelector("#fx-count")?.disabled === false);
+  await mustHold(await page.evaluate(() => document.querySelector("#status").textContent === "Image loaded." && document.querySelector("#fx-count")?.disabled === false), "the image opens", await page.textContent("#status"));
 };
 const name = path.basename(image);
 
@@ -106,7 +106,7 @@ await boxes(["Image folded", "Analysis folded", "Summary folded waits"], "an ope
 await rowEnd(1);
 // Start, Run: the study's runner and its tasks are parts of the one Analysis drawer, and Summary opens with the model
 await fromScratch(page, "#fx-count");
-await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
+await mustHold(/pixels/.test(await page.textContent("#fx-result")), "the analysis runs", await page.textContent("#fx-result"));
 await boxes(["Image folded", "Analysis open", "Summary open"], "the algorithm run: Analysis stays open and Summary, the image carrying a model, opens");
 const parts = await page.evaluate(() => ({ runner: document.querySelector("#fx-count").closest(".box").id, tasks: document.querySelector("#gt-tasks").closest(".box").id,
   title: document.querySelector("#tasks-title").checkVisibility() && document.querySelector("#tasks-title").textContent.trim(), drawers: document.querySelectorAll("#left > .box.foldable").length }));
@@ -142,7 +142,7 @@ await page.keyboard.press("Escape");
 await loadImage();
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "another image starts over: Summary waits again");
 await title(0); await page.click("#unload");
-await page.waitForFunction(() => document.querySelector("#unload").hidden && [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).length === 3);
+await mustHold(await page.evaluate(() => document.querySelector("#unload").hidden && [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).length === 3), "Unload hides itself, the three drawers left");
 await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "Unload: every drawer waits again, as at first");
 
 // req/shell/left-bar/static: the bar stays open, with no chevron, no Steps label or strip, and the gutter only resizes it
