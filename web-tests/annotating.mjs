@@ -1,6 +1,6 @@
 // An analysis started the way a person does (req/shell/annotate/choice, req/shell/analysis/start): once an image has loaded,
 // the Analysis box's Start, the study's first step pressed for the user, with the study's default algorithm, and run; then,
-// where the stage lets the user annotate, Enter Edit Mode, the study opening afresh on the same image in edit mode.
+// where the stage lets the user annotate, Enter Edit Mode, the mode changing in place to edit mode.
 //   await fromScratch(page);                        returns once that run is done and the page is not busy
 //   await fromScratch(page, "#run", { run: false });   a study of several steps, whose runner Start opens without pressing
 //   await fromScratch(page, "#run", { edit: false });  the model Start made left in view mode
@@ -8,7 +8,8 @@
 //   await loadStored(page, key);                    Load, and in its dialog the Analysis File with that key, read-only
 //   await leaveAnnotating(page);                    Unload analysis, confirmed
 // Where the study has a first step's button (a selector), the wait includes it being usable again.
-// Each wait includes the hold on the page, kept while the study comes in again, being over: until then the page takes no press.
+// Each wait includes the hold on the page, kept while the study comes in again (Continue, a file loaded into edit mode), being over:
+// until then the page takes no press.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

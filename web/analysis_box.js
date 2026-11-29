@@ -2,7 +2,7 @@
 // req/shell/ground-truth/tasks): Start, Load and its dialog of the store's Analysis Files of the image,
 // one shown read-only, the Analysis Tasks, Unload analysis, the Upload dialog with the saves waiting for the network, and Download Analysis on
 // the box's header. The shell owns the mode (annotating, its route, what is on view) and hands it here with the study and the image on show,
-// the sign-in and the store, the study's steps and what mounts the study again.
+// the sign-in and the store, the study's steps, what mounts the study again and what changes the mode in place.
 "use strict";
 import { truthTasks } from "./truth_tasks.js";
 import { algorithmChoice } from "./algorithm_choice.js";
@@ -18,7 +18,7 @@ import { unsavedOver, lastBy } from "./truth_actions.js";
 export const OUTBOX = "nor-gt-outbox";
 
 export function analysisBox(shell) {
-  const { $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, page, makesTruth, drawSteps, notice, readJSON,
+  const { $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
     writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
@@ -142,17 +142,9 @@ export function analysisBox(shell) {
     log.add(`Chose to analyse ${how === "scratch" ? "from the start" : how === "local" ? "from this device's work" : how === "file" ? "from a file of this computer" : "from an Analysis File of the store"}`);
     restudyHeld();
   }
-  // the session carried into the study mounted afresh; a model the algorithm made has it run again, pressed for the user, so
-  // the study holds what only the run gives it (outlines, its done steps), the carried actions replayed onto the run by id.
-  // Tentative: once the study's edit glyphs are a layer the shell turns on and off, the mode changes in place instead
-  async function carry(was) {
-    if (!(await shell.gtSession.carryOn(was)) || shell.route !== "scratch" || !runsFirst()) return;
-    await algorithms.api.ready; algorithms.api.choose(algorithms.api.default);
-    pressWhenAble($("#run"));
-  }
   // Enter Edit Mode and Back to View Mode (req/shell/analysis/modes): the model on view taken into edit mode, or the edited
-  // model back to view mode, the study mounted again on the same image either way and the model carried over whole, its
-  // history with it; leaving edit mode keeps what was unsaved as the device's draft
+  // model back to view mode, in place, the study and the session kept as they are; leaving edit mode keeps what was unsaved
+  // as the device's draft. A model shown read-only is loaded into the session first, the study mounted again on the image.
   async function toggleEdit() {
     if (!(await mayEditOver())) return;
     if (!st.img || !stageAllows("annotate")) return;
@@ -160,16 +152,12 @@ export function analysisBox(shell) {
       const v = shell.viewing;
       if (v) { shell.editBase = v.id; return enterAnnotating(v.from, () => shell.gtSession.loadDocument(v.doc, v.from === "file" ? "The file" : "Analysis File")); }
       if (shell.analysisNow() !== "view") return;
-      const was = await shell.gtSession.carried();
-      shell.annotating = true; shell.resume = { then: () => carry(was) };
       log.add("Entered edit mode");
-      return restudyHeld();
+      return editing(true);
     }
     if (shell.gtSession.unsaved()) await shell.gtSession.save({ ask: false });
-    const was = await shell.gtSession.carried();
-    shell.annotating = false; shell.resume = { then: () => carry(was) };
     log.add("Back to view mode");
-    restudyHeld();
+    editing(false);
   }
   // Someone else's model (req/shell/analysis/others-model): the model of the store last saved by another person, as this page
   // loaded it; whoever is not signed in counts as another

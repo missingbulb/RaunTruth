@@ -409,8 +409,8 @@ stagePop.addEventListener("mouseenter", stageClose.stay);
 stagePop.addEventListener("mouseleave", stageClose.leave);
 
 // ---------- annotating (req/shell/annotate/choice) ----------
-// After an image loads the user chooses how to get annotations on it. Annotation mode is on from the choice that enters it
-// until the image goes: the study is mounted afresh in it, on the same image, as it was for a role of its own once, and
+// After an image loads the user chooses how to get annotations on it. Annotation mode is on from the choice that enters it,
+// the study mounted afresh in it on the same image, or from Enter Edit Mode, in place, until the image goes or the mode is left;
 // route says how it began: "scratch" | "local" | "stored". resume holds a choice made until the study has the image again:
 // {then()} what to do once it has.
 let annotating = false, route = null, resume = null;
@@ -428,6 +428,17 @@ function analysisNow() {
   return viewing || (gtSession.on() && (gtSession.api.model() || (route === "scratch" && runsFirst()))) ? "view" : "none";
 }
 function drawMode() { if (manifest) page.set({ analysis: analysisNow() }); }
+// Enter Edit Mode and Back to View Mode change the mode in place (req/shell/analysis/modes): annotation mode on or off over
+// the model on view, the study told through its tasks' tagging, and what the shell shows of the mode drawn again
+function editing(on) {
+  annotating = !!on;
+  menus.mode(makesTruth());
+  tasks.tagging(makesTruth());
+  if (makesTruth()) { gtSession.edited(); if (st.source?.kind === "local") notice(LOCAL_GT(remote)); }
+  if (makesTruth() && views.now !== "image") views.show("image"); else views.draw();
+  makeSteps(true); truth.draw();
+  showBoxes(); gtSession.paint(); keys.refresh();
+}
 page.watch("analysis", (a) => {
   const b = $("#edit-mode");
   b.hidden = !a || a === "none" || !manifest || !stageAllows("annotate") || !gtSession.on() || data.on;
@@ -518,10 +529,12 @@ $("#switch").onclick = () => views.show(views.now === "image" ? "items" : "image
 // study.json; the step to do now is the first not done.
 let steps = [], shone = [];
 const stepsWatch = new MutationObserver(() => drawSteps());
-function makeSteps() {
+// kept: the steps done so far stay done, as the mode changes
+function makeSteps(kept = false) {
+  const was = new Map(kept ? steps.map((p) => [p.key, p.done]) : []);
   steps = [{ key: "load", name: "Load image", button: loadButton() }, ...manifest.phases.map((p) => (p.action ? { ...p, button: "#run" } : p)),
     ...(makesTruth() ? [{ key: "submit", name: "Upload", button: "#gt-submit" }] : [])]
-    .map((p) => ({ ...p, done: false }));
+    .map((p) => ({ ...p, done: !!was.get(p.key) }));
   // a step's button shines only while it can be pressed
   stepsWatch.disconnect();
   for (const p of steps) if (p.button && $(p.button)) {
@@ -1186,7 +1199,7 @@ function saveFile(name, text, type) {
 }
 // the shell's icons, by name, as SVG markup: done, part, todo
 const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
-const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel } = analysisBox({ $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, page, makesTruth, drawSteps, notice, readJSON,
+const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel } = analysisBox({ $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get truthShown() { return truthShown; }, set truthShown(v) { truthShown = v; }, get memberIds() { return memberIds; },
   get listedReady() { return listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },

@@ -153,15 +153,18 @@ nobody has decided: what the page does there is not a requirement yet.
   History, Save Draft, Upload and the study's tools), and the root carries `data-annotating`. The page state's
   `analysis` holds which. In a stage that lets its users annotate, the image's toolbar carries one button drawn from
   that state: **Enter Edit Mode** while a model is on view, **Back to View Mode**, lit, while it is edited, and nothing
-  with no model; a study keeping no GT actions has none. Either press mounts the study again on the same image and
-  carries the model over whole, its history and what of it was saved with it. Back to View Mode keeps any unsaved
-  actions as this device's draft first (**Tentative**: so that leaving edit mode loses nothing). **Tentative**: an
-  analysis Start began counts as a model on view from Start on, so that, as Bookshelf Reader's spec allows, it can be
-  edited from the image alone before the run answers; and where the model is the algorithm's, the run is pressed again
-  for the user once the study is mounted afresh, the carried actions replaying onto it by id, since a study holds what
-  only its run gives it (NoR's outlines, the steps done). That re-run goes once the study's edit glyphs are a layer
-  the shell turns on and off, and the mode changes in place (`docs/future-directions/analysis-modes/README.md`). The toolbar's
-  button takes the place of the Analysis box's Edit this analysis. Test: `web-tests/test_annotate_mode_page.py`.
+  with no model; a study keeping no GT actions has none. Either press changes the mode in place: the study is not
+  mounted again, nothing is run again and Python is asked nothing, and the model, its history, what of it was saved and
+  what only the run gave the study (NoR's outlines, the steps done) all stay. The shell's own parts follow the mode (the
+  tasks, Undo, Redo, Edit History, Save Draft, Upload, the area map, the keys and the Model menu's controls), and the
+  study is told through its tasks' tagging, showing its edit glyphs only in edit mode. Back to View Mode keeps any
+  unsaved actions as this device's draft first (**Tentative**: so that leaving edit mode loses nothing). Enter Edit Mode
+  on a model shown read-only (an Analysis File of the store, or a file of this computer) loads it into the session,
+  the study mounted again on the same image. **Tentative**: an analysis Start began counts as a model on view from
+  Start on, so that, as Bookshelf Reader's spec allows, it can be edited from the image alone before the run answers.
+  The toolbar's button takes the place of the Analysis box's Edit this analysis. Test:
+  `web-tests/test_annotate_mode_page.py`, and `studies/shelves/tests/test_shelves_page.py`, that a press asks Python
+  nothing and keeps the study as it is.
   </details>
 
 - `req/shell/analysis/others-model` Entering edit mode on the store's model that another person saved last says so once first, and the user may stay in view; in edit mode on it the Analysis box's edge is red.
@@ -255,7 +258,7 @@ nobody has decided: what the page does there is not a requirement yet.
   algorithm run (`req/shell/ground-truth/view`), a line saying which is shown; the toolbar's **Enter Edit Mode**
   (`req/shell/analysis/modes`, which took the place of Edit this analysis on 2026-11-29) enters annotation mode with it
   as the base. Annotation mode is the page an annotator had, for the one image: the
-  study opens afresh on it, Analysis Tasks, Undo, Redo, Save Draft, Upload and every tool show, the study's
+  study opens afresh on it (on the model already on view, the mode changes in place instead), Analysis Tasks, Undo, Redo, Save Draft, Upload and every tool show, the study's
   postprocessing shows, and the walk of the tasks is open from the first model on
   (`req/shell/ground-truth/tagging`); the root carries `data-annotating`. Nothing of it shows outside the mode. Opening
   another image leaves the mode and offers the choice again, so does Unload, and the mode is not kept across a reload.
@@ -284,6 +287,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/annotate/held` While the study comes in again on the image open, the page stays on screen as it was until the image is open in it.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/analysis/modes`): Enter Edit Mode and Back to View Mode on the model
+  on view change the mode in place, with no study coming in again and so nothing held; Enter Edit Mode on a model shown
+  read-only still loads it with the study come in again, held as below.
 
   Changed after the walk of 2026-11-25: unload image holds the page the same way, until the study is back with no image,
   so the box's controls do not show for a moment as those of a study that opens from this computer.

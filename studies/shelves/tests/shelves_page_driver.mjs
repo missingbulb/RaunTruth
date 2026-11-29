@@ -136,9 +136,9 @@ async function open(role, seed = {}, finder = {}, drafts = [], first = null, { b
     await page.waitForFunction(() => !!$("#annotate-scratch")?.checkVisibility() && $("#busy").hidden);
     await unsettled(page).click("#annotate-scratch");
     await page.waitForFunction(() => pyCalls.length === 1 && !!$("#processing-box")?.checkVisibility());
-    // edit mode entered while the run is held: the study comes in again and runs again, held too (req/shell/analysis/modes)
+    // edit mode entered while the run is held: the mode changes in place, the run still on its way (req/shell/analysis/modes)
     await unsettled(page).click("#edit-mode");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && pyCalls.length === 2);
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating"));
   } else await fromScratch(page, "#run", { edit });
   return page;
 }
@@ -246,8 +246,8 @@ try {
   check(await python(page) === "2,2" && (await books(page)).length === 3, "the next Find books starts Python again, and shuts it down once done", await python(page));
   await page.context().close();
   page = await open("tagger", { ...KEPT, "nor-unload-python": "true" });
-  // Start's run, and the run again as edit mode opens (req/shell/analysis/modes), each shut down as it ends
-  await page.waitForFunction(() => pyStarted > 0 && pyEnded === pyStarted && $("#busy").hidden);
+  // Start's one run, shut down as it ends: edit mode opens in place, running nothing again (req/shell/analysis/modes)
+  await page.waitForFunction(() => pyStarted === 1 && pyEnded === 1 && $("#busy").hidden);
   const turned = await page.evaluate(() => tess.reads), ranBefore = await python(page);
   await page.click('.bs-item [data-do="flip"]');
   check(await page.evaluate((n) => tess.reads > n && $("#status").textContent === "Book read again.", turned), "the book flipped is read again");
@@ -611,7 +611,6 @@ try {
 
   // a book added before Find books has answered: the log starts from the photo alone, and Find books carries the book over
   page = await open("tagger", KEPT, {}, [], null, { hold: true });
-  await page.evaluate(() => document.activeViewTransition?.finished);
   // the run held on purpose: the clicks end as soon as they are made
   await unsettled(page).mouse.click(...(await toScreenOf(page, 350, 150)), { button: "right" });
   await unsettled(page).click('#point-menu .item:text-is("Add a book here")');

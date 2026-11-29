@@ -196,6 +196,19 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       paint();
       return !!stored || !!filed;
     }),
+    // edit mode entered in place (req/shell/analysis/modes): the person's own submission looked up, as an opening in edit
+    // mode looks it up (req/shell/ground-truth/draft-offer)
+    edited: work.counting("the look for the image's submission", async () => {
+      const mine = opening;
+      if (!module || !image()?.sha256 || filed || !makesTruth()) return;
+      const s = await submission().catch((e) => {
+        console.warn("the submission was not looked up:", e); status(`Your Analysis File of this image could not be looked up: ${e?.message || e}`, true);
+        return null;
+      });
+      if (mine !== opening || !module) return;
+      filed = s;
+      paint();
+    }),
     // the person's extraction has just landed in the remote store: nothing there is older than the work, so it is not offered
     submitted() { filed = null; paint(); },
     // whether the image open may be left: actions not yet saved are asked about first
@@ -224,16 +237,6 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       const skipped = tail.filter((_, k) => log.skipped.has(actions.length + k)).length;
       mutated("load");
       return { replayed: tail.length, skipped };
-    },
-    // the session as it stands, to carry over the study mounting again on the same image (req/shell/analysis/modes): its
-    // log's actions, what of them was last saved and the old store on offer; carryOn(record) takes it back as it was
-    async carried() { return { actions: [...active()], replay: replayState, saved: lastSaved, savedSigs: [...savedSigs], old, oldTaken }; },
-    async carryOn(record) {
-      if (!module || !log) return false;
-      try { log.load(record.actions); } catch (e) { notice(`The analysis could not be carried over: ${e?.message || e}`); return false; }
-      replayState = record.replay; lastSaved = record.saved; savedSigs = record.savedSigs; old = record.old; oldTaken = record.oldTaken;
-      mutated("load");
-      return true;
     },
     // the device's draft of the image open let go, as Clear all annotations does
     async discard() {
