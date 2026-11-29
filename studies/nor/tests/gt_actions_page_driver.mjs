@@ -234,14 +234,14 @@ try {
   const back = await read(page);
   mustHold(JSON.stringify(back) === JSON.stringify({ ...kept, count: 0 }) || JSON.stringify([back.forced, back.edits, back.added, back.areas]) === JSON.stringify([kept.forced, kept.edits, kept.added, kept.areas]),
     "Load draft brings back the votes, the lengths, the added NoRs and the checked areas", { back, kept });
-  const drawn = await page.evaluate(() => ({ groups: document.querySelectorAll("#overlay > g[data-i] .hit").length, outlines: [...document.querySelectorAll("#overlay > g[data-i] path")].filter((p) => p.getAttribute("d")).length, find: $("#find").disabled,
+  const drawn = await page.evaluate(() => ({ groups: document.querySelectorAll("#overlay g[data-layer='nor'] > g[data-i] .hit").length, outlines: [...document.querySelectorAll("#overlay g[data-layer='nor'] > g[data-i] path")].filter((p) => p.getAttribute("d")).length, find: $("#find").disabled,
     rows: [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits]) .t")].map((x) => x.textContent.trim()).slice(0, 3) }));
   mustHold(drawn.groups === total && drawn.outlines === 0 && !drawn.find, "each candidate is drawn from its box, with no outline, and Find Candidates is on", drawn);
   await settle(page);
   await page.evaluate(() => $("#find").click()); // the runner is not on show on the route from a draft: pressed as the page itself would
   await page.waitForFunction(() => st.passes && $("#busy").hidden && !document.querySelector("button.working") && !st.meta.drafted);
   const again = await read(page);
-  mustHold(JSON.stringify([again.forced, again.edits, again.added, again.areas]) === JSON.stringify([kept.forced, kept.edits, kept.added, kept.areas]) && await page.evaluate(() => [...document.querySelectorAll("#overlay > g[data-i] path")].some((p) => p.getAttribute("d"))),
+  mustHold(JSON.stringify([again.forced, again.edits, again.added, again.areas]) === JSON.stringify([kept.forced, kept.edits, kept.added, kept.areas]) && await page.evaluate(() => [...document.querySelectorAll("#overlay g[data-layer='nor'] > g[data-i] path")].some((p) => p.getAttribute("d"))),
     "Find Candidates again keeps every id by place, so the votes and lengths stay, and the outlines are drawn", { again, kept });
 
   // a draft loaded over another finder's candidates takes the page's place whole: no vote lands on a candidate that is not its own
