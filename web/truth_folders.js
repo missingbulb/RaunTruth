@@ -123,7 +123,7 @@ const TRIES = 3;
 // The document written as the image's model in folder (req/shell/extractions/save-safe), never over newer work: the model there
 // is read first, and written over only where it is the one this page last loaded or saved (known, its historyKey, or null)
 // or where doc's history holds every session of its; its listing is read again just before the write, and a model that moved
-// meanwhile is judged again. Drive offers no write conditional on a file's content, so this narrows the race and does not
+// meanwhile is judged again. The store offers no write conditional on a file's content, so this narrows the race and does not
 // close it. {id, key} once written, key the historyKey of doc; {moved: {doc, id, modified}}, the model there, where it is not.
 export async function saveModel({ reader, writer, folder, image, doc, known = null }) {
   const sub = await ensure(reader, writer, folder, image);
