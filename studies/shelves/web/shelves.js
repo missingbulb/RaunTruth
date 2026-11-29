@@ -272,7 +272,6 @@ export function mount(shell) {
     if (curId && byId(curId) && tagging()) e.append(...cur().corners.map((p, i) => el("circle", { class: "bs-corner", cx: p[0], cy: p[1], r: 7 / st.zoom, "data-corner": i })));
     if (drawing?.pts.length) e.append(el("polyline", { class: "bs-book current", points: drawing.pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: "#ffd400" }));
     // what is approved, cut out of the photo by the viewer while the tagger tags
-    if (truth()) shell.viewer.doneMask?.(books.filter((b) => b.verdict === "right").map((b) => b.corners));
   }
   function draw(rebuild = true) { drawBoxes(); list(); tasks(rebuild); }
 

@@ -309,7 +309,8 @@ read for a title matcher; matching the titles is not part of it.
   - A book not yet approved opens with its title's text box focused and all its text selected, to retype.
   - Flip alone turns the picture: no Turn 90°, and no language choice, the title's language being plain from what is
     typed; a book read again is read in Hebrew and English.
-  - The approved books are cut out of the photo while tagging (`req/shell/ground-truth/tagging`).
+  - Removed by the owner on 2026-11-29: approved books are no longer cut out of the photo while tagging; each book's text on
+    its backing (`req/shelves/books/text`) keeps it legible.
   - Each book has an id, kept in the model and in the file and never shown; a book the tagger adds has an id of its
     own kind, so that finding again never gives two books one id. The tagger's work is the shell's GT actions
     (`req/shell/ground-truth/history`): a corner's drop (one action, none while it is dragged or when Escape cancels

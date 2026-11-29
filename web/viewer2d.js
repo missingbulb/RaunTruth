@@ -237,6 +237,8 @@ export function viewer(shell) {
   // same spot, now v, expands it again; the X across the title hides it, and the toolbar's button brings it back.
   // It shows only while the walk's areas are on it.
   // Its mode and opacity are the page's state, kept for the next visit.
+  // whether the user tags now: the minimap shows the walk's areas only then
+  let tagging = false;
   const minimap = (() => {
     const box = $("#minimap"), cv = $("#minimap-canvas"), btn = $("#minimap-btn"), fold = $("#minimap-fold"), range = $("#minimap-opacity");
     const saved = { mode: "open", opacity: 1, ...shell.readJSON(MINIMAP) };
@@ -521,27 +523,8 @@ export function viewer(shell) {
       fit(); tools();
     }));
   }
-  function clear() { $("#overlay").innerHTML = ""; done = []; ringAt = null; closeMenu(); minimap.areas(null); }
+  function clear() { $("#overlay").innerHTML = ""; ringAt = null; closeMenu(); minimap.areas(null); }
 
-  // ---------- what the tagger has done, cut out of the image ----------
-  // The study gives the shapes its tagger has decided ([[x, y], ...] in image pixels); the viewer cuts them out of the
-  // image while the tagger tags, black where it is cut out. Out of tagging the image is whole.
-  let done = [], tagging = false;
-  function drawDone() {
-    const svg = $("#overlay");
-    let g = svg.querySelector(":scope > g.done-mask");
-    if (!done.length || !st.W) { g?.remove(); return; }
-    if (!g) {
-      g = make("g", { class: "done-mask" });
-      const defs = make("defs", {}), clip = make("clipPath", { id: "done-mask-clip" });
-      defs.append(clip);
-      g.append(defs, make("rect", { class: "done-bg", x: 0, y: 0, width: st.W, height: st.H, fill: "#000", "clip-path": "url(#done-mask-clip)" }));
-      svg.prepend(g);
-    }
-    g.style.display = tagging ? "" : "none";
-    g.style.pointerEvents = "none";
-    g.querySelector("clipPath").replaceChildren(...done.map((c) => make("polygon", { points: c.map((p) => p.join(",")).join(" ") })));
-  }
 
   page.watch("image", (im) => (im ? show(im) : blank()));
 
@@ -557,7 +540,7 @@ export function viewer(shell) {
     // the Ruler button taken over by another view (fn() on each press) or given back (null), this view's ruler gone
     rulerWith: (fn) => ruler.take(fn),
     // the shapes the tagger has decided, cut out of the image while they tag; and whether they tag now, from the shell
-    doneMask(shapes) { done = shapes || []; drawDone(); }, tagged(on) { tagging = !!on; drawDone(); minimap.areas(); },
+    tagged(on) { tagging = !!on; minimap.areas(); },
     // the areas the study's ground truth is walked through, shown on the minimap while the user tags: {n, state(a), now,
     // pick(a)}, null for none
     areaMap(map) { minimap.areas(map); },

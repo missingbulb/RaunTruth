@@ -423,11 +423,12 @@ try {
   check(await page.evaluate((n) => tess.reads - n, reads) === 1 && await page.evaluate(() => tess.langs.every((l) => l === "heb+eng")),
     "Flip turns the book upside down and reads it again at that turn alone, in Hebrew and English", await page.evaluate(() => tess.langs));
   await page.fill(".bs-item input", "הארי פוטר");
-  const cut = () => page.$$eval("#overlay .done-mask polygon", (p) => p.length);
-  const cutShown = () => page.evaluate(() => { const g = document.querySelector("#overlay .done-mask"); return !!g && getComputedStyle(g).display !== "none"; });
+  // nothing is blacked out of the photo: an approved book stays as the photo shows it, its text on its backing enough
+  // (owner, 2026-11-29)
+  const cut = () => page.$$eval("#overlay .done-mask, #overlay [clip-path]", (p) => p.length);
   await page.click('.bs-verdicts [data-do="right"]');
   check((await rows())[0] === "1/3 Books" && await value() === "Title 240x35", "a verdict moves on to the next book along the shelf", [await rows(), await value()]);
-  check(await cut() === 1 && await cutShown(), "the approved book is cut out of the photo while tagging", await cut());
+  check(await cut() === 0, "the approved book is not cut out of the photo while tagging", await cut());
   await page.click('.bs-tools [data-do="back"]');
   check((await rows())[0] === "1/3 Books" && await value() === "הארי פוטר" && await page.$eval('.bs-verdicts [data-do="right"]', (b) => b.getAttribute("aria-pressed")) === "true",
     "Back goes to the book left of this one, its verdict kept and shown", await rows());
@@ -435,7 +436,7 @@ try {
   await expecting(/not recorded/, () => page.click('.bs-verdicts [data-do="right"]'));
   check((await rows())[0] === "1/3 Books" && await value() === "Title 240x35", "a verdict given again there moves on to the next book still open", await value());
   await page.click('.bs-verdicts [data-do="right"]');
-  check((await rows())[0] === "2/3 Books" && await value() === "Title 180x180" && await cut() === 2, "the next verdict moves on along the shelf");
+  check((await rows())[0] === "2/3 Books" && await value() === "Title 180x180" && await cut() === 0, "the next verdict moves on along the shelf, and still nothing is cut out");
   // pressed as a hand presses it: what the press set off has run before the button comes up
   await page.hover('.bs-tools [data-do="next"]'); await page.mouse.down(); await idle(page); await page.mouse.up();
   check(await value() === "הארי פוטר", "Next goes to the next book along the shelves, round to the first", await value());
