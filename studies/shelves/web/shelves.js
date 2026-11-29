@@ -12,7 +12,6 @@ const TESSERACT = CDN + "tesseract.js@7.0.0/dist/", CORE = CDN + "tesseract.js-c
 const MODEL_FILES = CDN + "@gutenye/ocr-models@1.4.2/assets/";
 // the reader that reads a book again while it is tagged: the algorithm's own, never a choice on the page
 const READER = "lines";
-const SVG = "http://www.w3.org/2000/svg";
 
 // the engines, from pinned builds
 function engines() {
@@ -248,7 +247,7 @@ export function mount(shell) {
 
   // ---------- drawing on the photo ----------
   const layer = () => shell.viewer.layer("bs");
-  const el = (tag, attrs) => { const n = document.createElementNS(SVG, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+  const el = shell.svg;
   function drawBoxes() {
     const g = layer(), pts = (b) => b.corners.map((p) => p.join(",")).join(" ");
     g.replaceChildren(...books.map((b) => {

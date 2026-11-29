@@ -3,7 +3,7 @@ of at least TITLES of Hebrew Wikipedia's articles, from one dated dump of its ti
 most titles first. Authors, book titles and publishers are articles' titles; the subtitle list holds few names. The
 Bookshelf Reader's reading data, made here once from a dated dump rather than by its algorithm.
 
-    python3 lab/shelves_words.py
+    python3 studies/shelves/names.py
 """
 import collections
 import gzip
@@ -14,7 +14,7 @@ import re
 import sys
 import urllib.request
 
-STUDY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'studies', 'shelves')
+STUDY = os.path.dirname(os.path.abspath(__file__))
 
 DUMP = 'https://dumps.wikimedia.org/hewiki/20261101/hewiki-20261101-all-titles-in-ns0.gz'
 SHA256 = '92790b80debed2894a7c9f4e43c67e65319406b236d660154d4cf372e8a64e4c'
@@ -23,7 +23,7 @@ OUT = os.path.join(STUDY, 'web', 'words', 'names.txt')
 HEADER = f"""# Hebrew words of Hebrew Wikipedia's article titles, in {TITLES} titles or more, most titles first, less those of the
 # subtitle word list the page fetches beside this one. From {DUMP}
 # (sha256 {SHA256}); Wikipedia's text is licensed CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0/), as this
-# file is. Written by lab/shelves_words.py.
+# file is. Written by studies/shelves/names.py.
 """
 
 
