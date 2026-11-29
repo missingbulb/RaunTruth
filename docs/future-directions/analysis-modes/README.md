@@ -251,7 +251,17 @@ Built so far:
 - **A** is built.
 - **B1** is built: the modes, the toolbar's mode button, and Open file. The mode changes in place, with no remount and
   no run again. Its Tentative call is in `req/shell/analysis/modes`: edit mode is offered from Start on.
-- **B2** (the image-space layers, keys 1 and 5) and **D** (history v2, final) are under way.
+- **B2** is built: the image-space layers by kind (tools, model, edit) in 2D and 3D, key 1 for the model and key 5 for
+  the area.
+- **C** is built:
+  - Shelves draws each book's text on the photo.
+  - Every study's task edits are on the right-click menu in edit mode, but three:
+    - Vascular's width card;
+    - its "Nothing else missing";
+    - NoR's "Add a NoR Here", which still shows in view mode.
+- **D** is built: history v2 names each edit's author, and final is derived from the model.
+- **Not in this pull request:** the screen-space layers (hint line, indicators, docked panels, the check against stray
+  drawing), which follow in their own.
 - **E** is built: one model per image, the safe save, someone else's model, batch runs and the migration proposal. The
   renames on Drive are the owner's, image by image.
 
