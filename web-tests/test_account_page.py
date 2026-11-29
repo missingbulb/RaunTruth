@@ -10,6 +10,5 @@ pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-@pytest.mark.flaky(issue=1081, engines=['webkit'])
 def test_account():
     run_driver(os.path.join(HERE, 'account_driver.mjs'), timeout=90)
