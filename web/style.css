@@ -585,13 +585,8 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 .tip-bubble[data-side=top]::before { top: auto; bottom: -7px; transform: rotate(225deg); }
 .tip-bubble .x { padding: 0 6px; border: 0; background: none; color: var(--dim); font-size: 16px; line-height: 1; cursor: pointer; }
 .tip-bubble .x:hover { color: var(--text); }
-#tip, [data-help]:is(:hover, :focus-visible)::before { position: fixed; pointer-events: none; background: var(--tipbg); color: var(--text); border: 1px solid var(--line);
-  border-radius: var(--r-ctl); padding: 8px 10px; font-size: 12px; max-width: 320px; z-index: 10; white-space: pre-line; }
-/* a [data-help] element's help, while it is hovered or focused: beside it, or above it in the status bar */
-[data-help]:is(:hover, :focus-visible) { anchor-name: --help; }
-[data-help]:is(:hover, :focus-visible)::before { content: attr(data-help); width: max-content; font-weight: 400; line-height: normal; text-align: left;
-  position-anchor: --help; position-area: right span-bottom; margin-left: 8px; position-try-fallbacks: flip-inline; }
-#statusbar [data-help]:is(:hover, :focus-visible)::before { position-area: top span-right; margin: 0 0 6px; }
+#tip { position: fixed; pointer-events: none; background: var(--tipbg); color: var(--text); border: 1px solid var(--line);
+  border-radius: var(--r-ctl); padding: 8px 10px; font-size: 12px; font-weight: 400; line-height: normal; text-align: left; max-width: 320px; z-index: 10; white-space: pre-line; }
 
 @media (max-width: 1300px) {
   #layout { --lw: 260px; }

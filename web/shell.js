@@ -409,6 +409,20 @@ async function fillStageLines(stage, id) {
   popup($("#tip"), { gap: 14 });
   menusIn(document);
 }
+// a [data-help] element's help, while it is hovered or has the keyboard's focus: in the tip box beside it, or above it in
+// the status bar
+{
+  const box = $("#tip"), helped = (e) => e.target.closest?.("[data-help]");
+  const show = (e) => {
+    const el = helped(e);
+    if (!el || (e.type === "focusin" && !el.matches(":focus-visible"))) return;
+    box.textContent = el.dataset.help; box.hidden = false;
+    popup(box, el.closest("#statusbar") ? { anchor: el, side: "top", gap: 6 } : { anchor: el, side: "right", gap: 8 }).place();
+  };
+  const hide = (e) => { const el = helped(e); if (el && !el.contains(e.relatedTarget) && box.textContent === el.dataset.help) box.hidden = true; };
+  document.addEventListener("pointerover", show); document.addEventListener("focusin", show);
+  document.addEventListener("pointerout", hide); document.addEventListener("focusout", hide);
+}
 // the stages pop up beside the switcher while a study's stage label is hovered, about that study
 const stagePop = $("#stage-pop"), stageClose = closesOnLeave(stagePop, () => stagePop.matches(":hover"));
 const stageAt = popup(stagePop, { side: "right", gap: 8 });

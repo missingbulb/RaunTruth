@@ -917,7 +917,7 @@ export function mount(shell) {
     let s = `${nameOf(c)} ` + (c.added ? "added by you, " : "") + (r === null ? "finalist" : BY_YOU);
     if (c.m) s += "\n" + measures(c).slice(0, 3).map(([l, v]) => `${l}: ${fmt(v)}`).join("\n");
     t.textContent = s; t.hidden = false;
-    shell.popup(t).at({ x: e.clientX, y: e.clientY });
+    shell.popup(t, { anchor: { x: e.clientX, y: e.clientY }, gap: 14 }).place();
   }
   $("#overlay").addEventListener("mousemove", tip, here);
   $("#overlay").addEventListener("mouseleave", () => ($("#tip").hidden = true), here);
