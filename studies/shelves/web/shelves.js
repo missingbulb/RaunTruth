@@ -316,33 +316,14 @@ export function mount(shell) {
     }
   }
 
-  // the summary's mask (req/shell/summary/mask): a book counts when any part of its box lies inside it
-  const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
-  const crosses = ([a, b], [c, d]) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
-  const edgesOf = (p) => p.map((q, i) => [q, p[(i + 1) % p.length]]);
-  function inMask(b) {
-    const mask = shell.mask.polygons();
-    if (!mask.length) return true;
-    const c = b.corners, mid = [c.reduce((t, p) => t + p[0], 0) / 4, c.reduce((t, p) => t + p[1], 0) / 4];
-    const probes = [...c, mid, ...edgesOf(c).map(([p, q]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2])];
-    if (probes.some(([x, y]) => shell.mask.inside(x, y))) return true;
-    // a border of the mask crossing the box: the box lies on both sides of it, one of them inside
-    const box = edgesOf(c);
-    if (mask.some((p) => edgesOf(p).some((e) => box.some((f) => crosses(e, f))))) return true;
-    // an area of the mask wholly inside the box
-    const inBox = ([x, y]) => edgesOf(c).every(([p, q]) => side(p, q, [x, y]) === side(c[0], c[1], c[2]) || side(p, q, [x, y]) === 0);
-    return mask.some((p) => inBox(p[0]));
-  }
-  shell.mask.on(() => list(), shell.signal);
-
-  // the titles: what the summary counts and the matcher is sent, inside the mask, in view and edit mode alike
+  // the titles: what the summary counts and the matcher is sent, every book of the photo, in view and edit mode alike
   function list() {
-    const shown = books.filter(inMask), masked = shell.mask.polygons().length > 0;
-    $("#bs-count").textContent = found ? `${shown.length} book${shown.length === 1 ? "" : "s"}${masked ? " inside the mask" : ""}: ${shown.filter((b) => b.view === "spine").length} spines, ${shown.filter((b) => b.view === "cover").length} covers.` : "";
+    const shown = books;
+    $("#bs-count").textContent = found ? `${shown.length} book${shown.length === 1 ? "" : "s"}: ${shown.filter((b) => b.view === "spine").length} spines, ${shown.filter((b) => b.view === "cover").length} covers.` : "";
     // the matcher's file is the finder's, not the ground truth's
     $("#bs-export").disabled = truth() || !shown.length;
     // the summary as the shell's Download Summary saves it (req/shell/summary/download): the counts, then each book's text
-    shell.summary.set(found ? { over: masked ? `a mask of ${shell.mask.polygons().length} area${shell.mask.polygons().length === 1 ? "" : "s"}, books partly inside counted` : "the whole photo", rows: [
+    shell.summary.set(found ? { over: "the whole photo", rows: [
       { measurement: "Books", unit: "count", value: shown.length },
       { measurement: "Spines", unit: "count", value: shown.filter((b) => b.view === "spine").length },
       { measurement: "Covers", unit: "count", value: shown.filter((b) => b.view === "cover").length },
@@ -361,7 +342,7 @@ export function mount(shell) {
   };
   // what the database matcher is sent: each book's text, where it is, and how sure the reading is
   const matcherDoc = () => ({ image: st.fileName, W: st.W, H: st.H,
-    books: books.map((b, i) => ({ b, i })).filter(({ b }) => inMask(b)).map(({ b, i }) => ({ id: i + 1, view: b.view, text: b.text ?? "", fields: { ...(b.fields ?? (b.text ? { title: b.text } : {})) }, confidence: b.confidence ?? null, reader: b.reader ?? null, corners: b.corners })) });
+    books: books.map((b, i) => ({ id: i + 1, view: b.view, text: b.text ?? "", fields: { ...(b.fields ?? (b.text ? { title: b.text } : {})) }, confidence: b.confidence ?? null, reader: b.reader ?? null, corners: b.corners })) });
   // the book framed in the view, filling most of it
   function focus(b) {
     const xs = b.corners.map((p) => p[0]), ys = b.corners.map((p) => p[1]);

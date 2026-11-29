@@ -127,8 +127,8 @@ read for a title matcher; matching the titles is not part of it.
   from the top; Download for the matcher saves `<image>_books.json`: the image, its size, and per
   book an id, its view, its text (empty when nothing was read; every field joined), its fields
   (`req/shelves/read/fields`), the reader's confidence (0 to 1,
-  null when it was not read) and the reader's name, and its corners. With a summary mask on, the list and the file hold
-  only the books inside it, each keeping its number (`req/shelves/summary`). Test:
+  null when it was not read) and the reader's name, and its corners: every book of the photo, since the study takes no
+  summary mask (`req/shelves/summary`). Test:
   `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
@@ -189,8 +189,11 @@ read for a title matcher; matching the titles is not part of it.
   `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
-- `req/shelves/summary` Summary counts the books, spines and covers, and lists each one's text, over the books the mask touches.
+- `req/shelves/summary` Summary counts the books, spines and covers, and lists each one's text, over the whole photo.
   <details>
+
+  Changed by the owner on 2026-11-29: the study takes no area of interest (its `summary.mask` is false), so Summary
+  counts every book of the photo and Define Area of Interest is not offered. What follows of a mask is history.
 
   Set by the owner on 2026-11-16. Outside ground truth, once books are found, the Summary box says how many books it
   counts, how many of them spines and how many covers, above the list of their texts. A book counts when any part of
