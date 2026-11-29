@@ -12,7 +12,7 @@ const SAY = {
   view: "View only: the store lets you only view the study's Analysis folder. Ask its owner for edit access.",
   unpermitted: "No permission: you did not let this site add files for you. Sign out, then sign in again and tick that box.",
   unknown: "Your sign-in ran out. Sign in again to save.",
-  renew: "Checking whether you may save to this study waits for your Google sign-in, which has run out.",
+  renew: "Checking whether you may save to this study waits for your sign-in, which has run out, to be renewed.",
   unanswered: "The store did not answer whether you may save to this study. Reload the page to ask again.",
 };
 export const LOCAL_GT = (remote) => `Only an image from ${remote.label} can be saved, not local files.`;

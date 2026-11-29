@@ -458,7 +458,7 @@ function setupNote(manage) {
   // no verdict on the account but the store's: with the sign-in run out it is asked once the person renews it, in their click
   if (!manage && !setupOffline() && signIn.signedIn() && storeRoles.stale) {
     note.hidden = false;
-    return calls.awaiting(note, `Checking whether this account may write this study's folder in ${remote.short} waits for your Google sign-in, which has run out.`,
+    return calls.awaiting(note, `Checking whether this account may write this study's folder in ${remote.short} waits for your sign-in, which has run out, to be renewed.`,
       { label: "Renew sign-in", run: renewSignIn });
   }
   const says = setupOffline() ? "Study Setup needs the internet: you are offline."
