@@ -45,6 +45,7 @@ const clamp = (x, size, view) => Math.max(MARGIN, Math.min(x, view - MARGIN - si
 
 function place(pop, s) {
   const a = rectOf(s.anchor);
+  if (pop.isConnected) s.joined = true;
   if (!a || !pop.isConnected || !pop.checkVisibility()) return;
   const st = pop.style, scroll = [pop.scrollLeft, pop.scrollTop];
   const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
@@ -88,7 +89,8 @@ function soon(pop) {
 }
 function everyOpen(e) {
   for (const [pop, s] of all) {
-    if (!pop.isConnected) { s.watch.disconnect(); all.delete(pop); continue; }
+    // one the page has taken away, once it had it: an editor closed, a study gone
+    if (!pop.isConnected && s.joined) { s.watch.disconnect(); all.delete(pop); continue; }
     if (e?.type === "scroll" && e.target instanceof Node && pop.contains(e.target)) continue;
     soon(pop);
   }
