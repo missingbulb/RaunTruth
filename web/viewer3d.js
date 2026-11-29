@@ -516,7 +516,7 @@ export function viewer3d(shell, flat) {
   ui("v3-zs-down").onclick = () => spacing(S.zs - ZS.step);
   slicesRow.querySelector(".levels").ondblclick = () => { if (vol) { S.z0 = 0; S.z1 = vol.Z - 1; sync(); } };
   // a study showing part of the stack may put it back to its own view instead
-  const resetView = () => { if (resetHeard.some((fn) => fn())) return redraw(); Object.assign(S, { rot: facing(0, 0), pivot: [0, 0, 0], clip: null, dist: Math.max(S.dist, 2) }); redraw(); };
+  const resetView = () => { if (resetHeard.some((fn) => fn())) return redraw(); Object.assign(S, { rot: facing(0, 0), pivot: [0, 0, 0], clip: null, dist: FIT_DIST }); redraw(); };
   ui("v3-reset").onclick = resetView;
   // who stated the spacing between slices, S.zsFrom: "file", "you", the one the study names, or null for a guess; the
   // spacing's tooltip says so

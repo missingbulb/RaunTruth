@@ -262,6 +262,17 @@ try {
     const dragged = await rot();
     await page.click("#v3-reset");
     check(dragged !== topRot && await rot() === topRot, "after a drag, Reset view to top puts the view back to looking straight down");
+    // and the zoom back to the stack's as it loaded, from zoomed in or out
+    const loadedZoom = await page.textContent("#zoom-label");
+    const glAt = await page.locator("#v3-gl").boundingBox();
+    const zoomers = { in: async () => { for (let k = 0; k < 3; k++) await page.click("#zoom-in"); },
+      out: async () => { await page.mouse.move(glAt.x + glAt.width / 2, glAt.y + glAt.height / 2); await page.mouse.wheel(0, 600); } };
+    for (const zoom of Object.values(zoomers)) {
+      await zoom();
+      const zoomed = await page.textContent("#zoom-label");
+      await page.click("#v3-reset");
+      check(zoomed !== loadedZoom && await page.textContent("#zoom-label") === loadedZoom, `Reset view to top puts the zoom back as the stack loaded: ${zoomed} → ${await page.textContent("#zoom-label")}, loaded ${loadedZoom}`);
+    }
 
     const box = await page.locator("#v3-gl").boundingBox(), mid = [box.x + box.width / 2, box.y + box.height / 2];
     await page.mouse.move(...mid); await page.mouse.wheel(300, 0);
