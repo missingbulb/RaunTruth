@@ -23,8 +23,8 @@ import { personFile } from "../web/truth_folders.js";
 
 const [answers, studies, rootDir, image, stack, expectFile, shard, renders] = process.argv.slice(2);
 const { w, FILES, GT, drive, settings: SETTINGS, studyFile, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
-// whether the study has one step with a button, which Start's Run presses for the user (req/shell/analysis/start)
-const oneRun = (study) => JSON.parse(fs.readFileSync(new URL(`../studies/${study}/study.json`, import.meta.url), "utf8")).phases.filter((p) => p.button).length === 1;
+// whether the study has an algorithm to run, which Start presses Run algorithm for (req/shell/processing/runner)
+const oneRun = (study) => JSON.parse(fs.readFileSync(new URL(`../studies/${study}/study.json`, import.meta.url), "utf8")).phases.some((p) => p.action);
 const { elements: trees, paths: every } = JSON.parse(fs.readFileSync(expectFile, "utf8"));
 const [part, parts] = shard.split("/").map(Number);
 const paths = [...every.entries()].filter(([k]) => k % parts === part);
@@ -254,7 +254,9 @@ const walk = async (k, p) => {
   // each path finds the folder as it started: no previews made by an earlier one
   const made = new Set(FILES.filter((f) => f.folder && f.name === "Previews").map((f) => f.id));
   for (let i = FILES.length - 1; i >= 0; i--) if (made.has(FILES[i].id) || made.has(FILES[i].parent)) FILES.splice(i, 1);
-  const { phases, files } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "studies", p.study, "study.json"), "utf8"));
+  const { phases: steps, files } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "studies", p.study, "study.json"), "utf8"));
+  // a step the algorithm runs is pressed by the shell's Run algorithm
+  const phases = steps.map((x) => (x.action ? { ...x, button: "#run" } : x));
   // Data Management lists the kinds a study opens: the fixture, opening PNGs alone, is given the folder's TIFFs too
   const opens = p.study === "fixture" ? { files: { ...files, accept: files.accept + ",.tif,.tiff" } } : {};
   // what the study's states.json says stands in for what its page reaches off the site, and the keys that choose it

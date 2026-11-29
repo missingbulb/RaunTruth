@@ -86,7 +86,7 @@ await page.context().close();
 // ---- Save twice on an image of no extraction: one file in the image's own subfolder, two revisions
 page = await open(true, { email: ME });
 await opened(page, second);
-await fromScratch(page, "#fx-count");
+await fromScratch(page, "#run");
 await until(page, () => !!window.fixture.model());
 const before = writes.length;
 await check(/^Uploaded/.test(await saved(page)), "Save on an image with no extraction lands");

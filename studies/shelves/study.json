@@ -12,12 +12,11 @@
     {
       "key": "find",
       "name": "Find books",
-      "button": "#bs-find"
+      "action": "run"
     },
     {
       "key": "read",
-      "name": "Read titles",
-      "button": "#bs-read"
+      "name": "Read titles"
     }
   ],
   "viewer": "image2d",

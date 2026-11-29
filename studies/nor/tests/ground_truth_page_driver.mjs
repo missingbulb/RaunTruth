@@ -62,15 +62,15 @@ async function open(drive, stage) {
   // a local image: NoR Finder loads from Drive alone, the shell's handling of a local image kept tested on it
   if (!drive) studies.fromThisComputer("nor");
   const page = await device.opens("nor", { until: "none" });
-  await page.waitForFunction(() => !!document.querySelector("#find") && document.querySelector("#status").textContent.startsWith("Ready"));
+  await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
   if (drive) {
     await page.click("#load-remote");
     await page.dblclick(`#remote-list .item[data-id="${DRIVE_ID}"]`);
   } else {
     await page.setInputFiles("#file", image);
   }
-  await page.waitForFunction(() => !document.querySelector("#find").disabled);
-  await annotateIfAsked(page, "#find");
+  await page.waitForFunction(() => !document.querySelector("#run").disabled);
+  await annotateIfAsked(page, "#run");
   return { device, page };
 }
 
@@ -122,7 +122,7 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
 async function markAndVote(page) {
   await unfold(page, "#analysis-box");
   const was = await page.evaluate(() => ({ zoom: st.zoom, x: $("#scroller").scrollLeft, y: $("#scroller").scrollTop }));
-  await page.click("#find");
+  await page.click("#run");
   await page.waitForFunction(() => st.passes && $("#busy").hidden);
   const ran = await crumbs(page);
   mustHold(ran === "Load image › Run algorithm › Review all items* | ", `once it has run, Review all items is: ${ran}`);
@@ -287,7 +287,7 @@ async function mask(page) {
   const where = await page.evaluate(() => { const n = $("#notice").getBoundingClientRect(), v = $("#view").getBoundingClientRect(); return { top: n.top - v.top, centre: (n.left + n.right) / 2 - (v.left + v.right) / 2 }; });
   mustHold(Math.abs(where.top - 56) <= 1 && Math.abs(where.centre) <= 1, `the warning sits at the top of the view, across its middle: ${JSON.stringify(where)}`);
   await page.click("#notice-ok");
-  await page.click("#find");
+  await page.click("#run");
   await page.waitForFunction(() => st.passes && $("#busy").hidden);
   const none = await popup(page);
   mustHold(/Vote on at least one/.test(none) && /thumbs/.test(await page.textContent("#gt-msg")) && (await page.isHidden("#gt-send") || await page.isDisabled("#gt-send")), `with nothing marked the popup says how to mark and uploads nothing: "${none}"`);
@@ -344,7 +344,7 @@ async function mask(page) {
 {
   const { device, page } = await open(false, "Review");
   await page.evaluate(() => { $("#notice").hidden = true; });
-  await page.click("#find");
+  await page.click("#run");
   await page.waitForFunction(() => st.passes && $("#busy").hidden);
   mustHold(await page.isHidden("#gt-submit"), "a Review study has no Save");
   const csvAt = await page.evaluate(() => {

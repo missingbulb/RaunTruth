@@ -12,7 +12,7 @@
     {
       "key": "find",
       "name": "Run algorithm",
-      "button": "#vm-run"
+      "action": "run"
     },
     {
       "key": "review",
@@ -20,6 +20,62 @@
     }
   ],
   "viewer": "image3d",
+  "model": [
+    {
+      "kind": "toggle",
+      "key": "m-widths",
+      "label": "Vessel widths",
+      "on": true,
+      "title": "Draw each vessel as wide as the model says"
+    },
+    {
+      "kind": "group",
+      "id": "vm-review",
+      "layout": "column",
+      "hidden": true,
+      "items": [
+        {
+          "kind": "choice",
+          "key": "review-mode",
+          "label": "Signal kept",
+          "value": "all",
+          "title": "The whole stack.",
+          "options": [
+            {
+              "value": "all",
+              "label": "Everything"
+            },
+            {
+              "value": "detected",
+              "label": "Detected"
+            },
+            {
+              "value": "missed",
+              "label": "Missed"
+            }
+          ]
+        },
+        {
+          "kind": "group",
+          "id": "reach-row",
+          "hidden": true,
+          "title": "How far beyond the vessel wall the signal counts as the vessel's, a share of its width",
+          "items": [
+            {
+              "kind": "range",
+              "key": "reach",
+              "label": "Reach",
+              "min": 0,
+              "max": 200,
+              "step": 5,
+              "value": 50,
+              "readout": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "python": {
     "paths": [
       "algorithm/"

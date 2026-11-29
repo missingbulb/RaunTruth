@@ -167,19 +167,19 @@ class Panels(HTMLParser):
 
 
 # the slots inside the shell's own left-bar boxes, and the slots elsewhere on the page
-BOX_SLOTS = {'processing', 'summary', 'tasks'}
+BOX_SLOTS = {'summary', 'tasks'}
 PAGE_SLOTS = {'toolbar', 'toolbar-end', 'view-top', 'views', 'over-image', 'body'}
 
 
 def test_the_left_bar_is_the_shells_and_a_study_fills_its_boxes():
     """req/shell/left-bar/shells: the shell lays out the left bar, its three boxes Load, Analysis and Summary; a study adds
-    no box anywhere, only its parts inside the shell's boxes (its processing and its tasks in Analysis, its summary in
-    Summary) and the page's other slots."""
+    no box anywhere, only its parts inside the shell's boxes (its tasks in Analysis, its summary in Summary) and the
+    page's other slots."""
     page = open(os.path.join(WEB, 'index.html'), encoding='utf8').read()
     left = page[page.index('<aside id="left">'):page.index('</aside>', page.index('<aside id="left">'))]
     boxes = re.findall(r'<section class="box foldable[^"]*" id="([\w-]+)"', left)
     assert boxes == ['image-box', 'analysis-box', 'summary-box'], f'the left bar\'s boxes are {boxes}'
-    for bid, slots in (('analysis-box', ('processing', 'tasks')), ('summary-box', ('summary',))):
+    for bid, slots in (('analysis-box', ('tasks',)), ('summary-box', ('summary',))):
         m = re.search(rf'<section class="box foldable[^"]*" id="{bid}"[^>]*>(.*?)</section>', left, re.S)
         for slot in slots:
             assert f'data-slot-for="{slot}"' in m.group(1), f'{bid} holds the study\'s {slot} slot'
@@ -248,3 +248,73 @@ def test_the_build_vendors_every_studys_wheels():
     sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
     import build
     assert set(build.wheels()) >= {w for p in STUDIES for w in manifest(p)['python']['wheels']}
+
+
+def test_the_runner_is_the_shells():
+    """req/shell/processing/runner: the Analysis box's one Run algorithm button is the shell's; a study names the Python
+    action of each step its algorithm runs, never a button, and its panels put nothing in the runner."""
+    page = open(os.path.join(WEB, 'index.html'), encoding='utf8').read()
+    box = re.search(r'<section class="box foldable[^"]*" id="analysis-box"[^>]*>(.*?)</section>', page, re.S).group(1)
+    assert re.search(r'<button[^>]*\bid="run"', box), 'the Analysis box holds the shell\'s Run algorithm button'
+    assert 'data-slot-for="processing"' not in page, 'the runner has no slot for a study to fill'
+    assert len(STUDIES) >= 5, f'read only {len(STUDIES)} studies'
+    actions = 0
+    for path in STUDIES:
+        m = manifest(path)
+        for p in m['phases']:
+            assert 'button' not in p, f"{m['id']} names a button for its step {p['key']}: the runner is the shell's"
+        actions += sum(1 for p in m['phases'] if p.get('action'))
+        if m.get('python') and m['phases']:
+            assert any(p.get('action') for p in m['phases']), f"{m['id']} names no Python action for Run algorithm to call"
+        if 'panels' in m['web']:
+            p = Panels(open(os.path.join(os.path.dirname(path), m['web']['panels']), encoding='utf8').read())
+            assert 'processing' not in p.slots, f"{m['id']} puts controls of its own in the runner"
+    assert actions >= 4, f'only {actions} steps name an action: the sweep is not reading them'
+
+
+MODEL_KINDS = {'toggle', 'choice', 'range', 'colour', 'group'}
+
+
+def test_the_toolbar_menus_are_the_viewers_and_the_shells():
+    """req/shell/image/toolbar: Show is the viewer's and Model the shell's, both in the toolbar; a study puts no menu of
+    its own there, and declares what Model holds as data."""
+    page = open(os.path.join(WEB, 'index.html'), encoding='utf8').read()
+    bar = page[page.index('<div class="toolbar">'):page.index('data-slot-for="toolbar-end"')]
+    assert re.search(r'<details[^>]*\bid="show"', bar), 'the toolbar holds the viewer\'s Show'
+    assert re.search(r'<details[^>]*\bid="model"', bar), 'the toolbar holds the shell\'s Model'
+
+    def items(xs, where):
+        for x in xs:
+            assert x.get('kind') in MODEL_KINDS, f'{where}: {x} is not one of {MODEL_KINDS}'
+            if x['kind'] == 'group':
+                items(x['items'], where)
+            else:
+                assert re.fullmatch(r'[a-z][\w-]*', x.get('key', '')), f'{where}: {x} names no key'
+                assert x.get('label') or x.get('title'), f'{where}: {x} has no name, a label or a tooltip'
+            if x['kind'] == 'choice':
+                assert x['options'] and all(o.get('value') and o.get('label') for o in x['options']), f'{where}: {x}'
+    declared = 0
+    for path in STUDIES:
+        m = manifest(path)
+        declared += len(m.get('model', []))
+        items(m.get('model', []), m['id'])
+        if 'panels' in m['web']:
+            html = open(os.path.join(os.path.dirname(path), m['web']['panels']), encoding='utf8').read()
+            for t in re.findall(r'<template data-slot="(?:toolbar|toolbar-end)">(.*?)</template>', html, re.S):
+                assert '<details' not in t, f"{m['id']} puts a menu of its own in the toolbar"
+    assert declared >= 3, f'only {declared} Model controls declared: the sweep is not reading them'
+
+
+def test_the_areas_map_is_the_shells():
+    """req/shell/ground-truth/area-map: the walk's areas show on the shell's minimap in every viewer; no study draws a map,
+    a box or a picture of its own for them."""
+    scripts = 0
+    for path in STUDIES:
+        m, base = manifest(path), os.path.dirname(path)
+        if 'panels' in m['web']:
+            html = open(os.path.join(base, m['web']['panels']), encoding='utf8').read()
+            assert 'mm-areas' not in html and 'mm-head' not in html, f"{m['id']} draws an areas map of its own"
+        for js in glob.glob(os.path.join(base, 'web', '*.js')):
+            scripts += 1
+            assert not re.search(r'\bareas\.map\(', open(js, encoding='utf8').read()), f'{js}: the shell draws the areas map'
+    assert scripts >= 15, f'read only {scripts} study scripts'

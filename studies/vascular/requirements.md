@@ -132,8 +132,12 @@ owner's decisions on the stacks and the vessel model, are
   written `rejected` rather than `accepted`. Test: `studies/vascular/tests/test_gt_actions.mjs`.
   </details>
 
-- `req/vascular/model/run` Processing picks an extraction algorithm, says how it works and how well, and Execute draws the vessel model in the browser.
+- `req/vascular/model/run` Processing says how the default extraction algorithm works and how well, and the shell's Run algorithm draws the vessel model in the browser.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/processing/runner`): Execute and the model's message line under it are
+  gone; the shell's one Run algorithm button runs the algorithm with the stack's file and its spacing, and what the
+  model view has to say is on the status line. Where Execute is named below, Run algorithm stands in its place.
 
   Set by the owner on 2026-11-04, as NoR's Processing box. The box lists the extraction lab's
   versions (`studies/vascular/algorithm/`, its `VERSIONS`), the default first; How the algorithm
@@ -331,8 +335,8 @@ owner's decisions on the stacks and the vessel model, are
   Execute, while the user annotates (`req/shell/annotate/choice`), opens the walk on its first area not done
   (`req/shell/ground-truth/tagging`); the whole stack, as the Show menu sets it, is what the page shows outside annotation mode.
 
-  While the user annotates, and only then, the areas float as a small map at the main view's top left, the shell's minimap's
-  size (`req/shell/image/minimap`), on the whole stack and in an area alike: each area done, partly judged or not
+  While the user annotates, and only then, the areas show on the shell's minimap at the main view's top left
+  (`req/shell/image/minimap`; the shell's own since the owner's change of 2026-11-29), on the whole stack and in an area alike: each area done, partly judged or not
   started, the current one marked; clicking one opens it (the shell's map of the areas, `req/shell/ground-truth/area-map`). Under the areas the map shows the stack, never in 3D but
   every slice flattened, each pixel its brightest, in the colours the image box paints it, so the person sees where to
   go next; an area's mark is a tint the stack shows through (owner, 2026-11-10).

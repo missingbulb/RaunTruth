@@ -47,11 +47,11 @@ async function found(width, stage) {
     .keeps({ "nor-bars-v1": JSON.stringify({ left: 200, right: 200 }) });
   const ctx = await device.context();
   const page = await device.opens("nor", { until: "none" });
-  await page.waitForFunction(() => !!document.querySelector("#find") && document.querySelector("#status").textContent.startsWith("Ready"));
+  await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
   await openFromDrive(page, image);
-  await page.waitForFunction(() => !document.querySelector("#find").disabled);
-  await annotateIfAsked(page, "#find");
-  await page.click("#find");
+  await page.waitForFunction(() => !document.querySelector("#run").disabled);
+  await annotateIfAsked(page, "#run");
+  await page.click("#run");
   await page.waitForFunction(() => st.passes && $("#busy").hidden);
   // and what the run set off drawn: the cards, and the ground truth's walk, which a click before them would be lost to
   await idle(page);

@@ -24,7 +24,7 @@ await tagger(page);
 await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, OLD]);
 
 // offered once the run is in the log, and never loaded unasked
-await page.click("#fx-count");
+await page.click("#run");
 await until(page, () => !!window.fixture.model());
 const fromRun = await marks(page);
 await until(page, () => !$("#gt-offers").hidden);
@@ -56,7 +56,7 @@ await check(left === JSON.stringify(OLD), "the old store is kept as it was until
 const drafts = await records(page);
 await page.context().close();
 page = await openKept({ drafts, seed: { [KEY]: left } });
-await page.click("#fx-count");
+await page.click("#run");
 await until(page, () => !!window.fixture.model());
 await until(page, () => !$("#gt-offers").hidden);
 o = await offers(page);
@@ -75,7 +75,7 @@ await check(!(await kept(page)) && !o.box && recs.length === 1 && recs[0].log.at
 // a page opened on what the device keeps now: nothing of the old store is offered, the draft is, and it brings the base back with its replay verified
 await page.context().close();
 page = await openKept({ drafts: recs });
-await page.click("#fx-count");
+await page.click("#run");
 await until(page, () => !!window.fixture.model());
 await until(page, () => !$("#gt-offers").hidden);
 o = await offers(page);
@@ -92,7 +92,7 @@ await page.context().close();
   const ACTIONS = [{ type: "move-mark", mark: "m1", to: [40, 41] }, { type: "delete-mark", mark: "m7" }, { type: "check", on: true }];
   await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, { actions: ACTIONS }]);
   const there = () => kept(page);
-  await page.click("#fx-count");
+  await page.click("#run");
   await until(page, () => !!window.fixture.model());
   await until(page, () => !$("#gt-offers").hidden);
   let o = await offers(page);

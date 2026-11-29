@@ -146,7 +146,7 @@ await page.context().close();
 page = await open(true);
 await openFromStudy(page, path.join(rootDir, "img3.png"));
 await page.waitForFunction(() => st.fileName === "img3.png" && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent));
-await fromScratch(page, "#fx-count");
+await fromScratch(page, "#run");
 await until(page, () => !!window.fixture.model());
 await page.click("#fx-add");
 studyFile({ stage: "Review" });
