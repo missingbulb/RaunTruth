@@ -1393,7 +1393,8 @@ dialog:not([open])::backdrop { opacity: 0; }
 #edit-mode.on { border-color: var(--accent); color: var(--accent); }
 /* the Analysis box's mode button (req/shell/analysis/modes), across the box under its header */
 #mode-row:not(:has(> #edit-mode:not([hidden]))) { display: none; }
-#mode-row { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
-#edit-mode { flex: 1; min-width: 0; }
+#mode-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+/* the mode button keeps its words on one line: where the bar is narrow, Edit History, Undo and Redo wrap under it */
+#edit-mode { flex: 1 0 auto; white-space: nowrap; }
 /* Edit History, Undo and Redo, icon buttons of a panel: as tall as its other buttons */
 #mode-row > .tool { width: 32px; height: 32px; }

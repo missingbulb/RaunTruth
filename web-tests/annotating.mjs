@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { unsettled } from "./page_acts.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -29,13 +30,15 @@ export async function fromScratch(page, button, { run = true, edit = true } = {}
   await page.waitForFunction(() => !!document.querySelector("#annotate-scratch")?.checkVisibility() && !document.querySelector("#busy").checkVisibility())
     .catch(async (e) => { throw new Error(e.message.split("\n")[0] + "; the page: " + await page.evaluate(() => JSON.stringify({ box: !!document.querySelector("#annotate-box")?.checkVisibility(), busy: !document.querySelector("#busy").hidden,
       status: document.querySelector("#status").textContent, stage: document.documentElement.dataset.stage, image: !!window.shellForTests?.page.get("image") }))); });
-  await page.click("#annotate-scratch");
+  // Start sets off the algorithm's run, the study's own work, which can outlast an ordinary press's wait on a slow
+  // machine: the press is not waited on, the run's end is, with a run's time
+  await unsettled(page).click("#annotate-scratch");
   await page.waitForFunction(([b, r]) => {
     const steps = window.shellForTests.steps, first = steps[1];
     // run, the model is on the image and the runner gone (req/shell/processing/runner); not run, the runner waits to be pressed
     return !!window.shellForTests.page.get("image") && document.querySelector("#busy").hidden && !document.documentElement.hasAttribute("data-held")
       && (r ? !first || first.done : !!document.querySelector("#processing-box")?.checkVisibility() && (!b || document.querySelector(b)?.disabled === false));
-  }, [button, run]);
+  }, [button, run], { timeout: 60000 });
   // Start leaves the model in view mode; where the stage lets the user annotate, Enter Edit Mode takes it on into edit mode
   if (!run || !edit) return;
   // the run's model in view mode before the toolbar is read: every study with a step to run keeps GT actions
