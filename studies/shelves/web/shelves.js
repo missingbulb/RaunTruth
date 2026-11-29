@@ -248,7 +248,7 @@ export function mount(shell) {
   }
   // one book read again while it is tagged, the photo left in view: at the turn the tagger set; a later reading of
   // the same book replaces one still under way. The answer that lands is one GT action, carrying it
-  async function reread(id) {
+  const reread = shell.work.counting("the book read again", async (id) => {
     const u = readOf(id), gen = ++u.gen, how = choice.value;
     u.reading = true; draw(); shell.status("Reading the book again…");
     try {
@@ -269,7 +269,7 @@ export function mount(shell) {
       act({ type: "read", book: id, text: r.text, fields, regions, confidence: r.confidence, reader: how, ...(r.turn != null ? { turn: r.turn } : {}) });
       shell.status("Book read again.");
     } finally { if (gen === u.gen) { u.reading = false; draw(); } }
-  }
+  });
 
   // ---------- drawing on the photo ----------
   const layer = () => shell.viewer.layer("bs");
