@@ -90,7 +90,7 @@ let failed = false;
 const PNG = noisePng(W, H);
 async function load(page, name = "shelf.png", png = PNG) {
   await page.setInputFiles("#file", { name, mimeType: "image/png", buffer: png });
-  await page.waitForFunction(() => $("#bs-find")?.disabled === false);
+  check(await page.evaluate(() => $("#bs-find")?.disabled === false), "the photo opened, Find books is on");
   await page.evaluate(() => { $("#notice").hidden = true; });
 }
 // the tagger's device, annotating, or only viewing what the finder finds: the study as a published one shows it, which
@@ -133,7 +133,7 @@ try {
     "the three readers are offered, the one last chosen kept");
   await page.evaluate(() => { window.looks = []; new MutationObserver(() => { if (!$("#busy").hidden) looks.push($("#busy").className); }).observe($("#busy"), { attributes: true }); });
   await page.click("#bs-find");
-  await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+  check(await page.evaluate(() => $("#status").textContent.startsWith("Titles read")), "Find books reads the titles");
   const looks = await page.evaluate(() => looks);
   check(looks.length && looks.every((c) => c.includes("scan")),
     "while the study works, the shell sweeps its light over the photo, without the study asking (req/shell/waiting/visible)", looks);
@@ -188,7 +188,7 @@ try {
   await page.mouse.move(...first[0]); await page.mouse.down();
   for (const p of [...first.slice(1), first[0]]) await page.mouse.move(...p, { steps: 6 });
   await page.mouse.up();
-  await page.waitForFunction(() => /inside the mask/.test($("#bs-count").textContent));
+  check(await page.evaluate(() => /inside the mask/.test($("#bs-count").textContent)), "the count is of the books inside the mask");
   summaryRows = await csv();
   const inside = await saved(page, "#bs-export");
   check((await count()) === "1 book inside the mask: 1 spines, 0 covers." && await page.$$eval("#bs-list li", (l) => l.map((x) => x.value).join()) === "1"
@@ -208,7 +208,7 @@ try {
   // the edge-only finder, where the study's list marks it default, finds without the text finder
   page = await open("viewer", KEPT, {}, [], (ctx) => defaultIs(ctx, "shelves", "r5"));
   await page.click("#bs-find");
-  await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && $("#bs-list").children.length === 2);
+  check(await page.evaluate(() => $("#status").textContent.startsWith("Titles read") && $("#bs-list").children.length === 2), "Find books reads two titles");
   check((await books(page)).length === 2 && !(await page.evaluate(() => window.textRuns)) && / edge-only: 2 books found;/.test(await found()),
     "the edge-only finder runs without the text finder, and the status names it", [await page.evaluate(() => window.textRuns), await found()]);
   await page.context().close();
@@ -217,7 +217,7 @@ try {
   page = await open("viewer", KEPT, { textFinder: false });
   await expecting(/text finder|status of 404|onnxruntime/, async () => {
     await page.click("#bs-find");
-    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+    check(await page.evaluate(() => $("#status").textContent.startsWith("Titles read")), "Find books reads the titles");
   });
   const without = await page.evaluate(() => $("#status").textContent);
   check((await books(page)).length === 3 && /without the text finder/.test(without), "with the text finder out of reach, Find books finds without it and says so", without);
@@ -227,7 +227,7 @@ try {
   // the titles; Read titles, and a book flipped while tagging, then read on the page's own engines with no Python,
   // and the next Find books starts it again
   const python = (page) => page.evaluate(() => [pyStarted, pyEnded].join());
-  const findBooks = async (page, n) => { await page.click("#bs-find"); await page.waitForFunction((n) => $("#status").textContent.startsWith("Titles read") && pyEnded === n, n); };
+  const findBooks = async (page, n) => { await page.click("#bs-find"); check(await page.evaluate((n) => $("#status").textContent.startsWith("Titles read") && pyEnded === n, n), "Find books reads the titles, Python ended after it"); };
   page = await open("viewer", { ...KEPT, "nor-unload-python": "true" });
   check(await page.evaluate(() => $("#unload-python").checked), "the setting kept shows checked in the CPU tab");
   await findBooks(page, 1);
@@ -244,7 +244,7 @@ try {
   await findBooks(page, 1);
   const turned = await page.evaluate(() => tess.reads);
   await page.click('.bs-item [data-do="flip"]');
-  await page.waitForFunction((n) => tess.reads > n && $("#status").textContent === "Book read again.", turned);
+  check(await page.evaluate((n) => tess.reads > n && $("#status").textContent === "Book read again.", turned), "the book flipped is read again");
   check(await python(page) === "1,1", "with Python shut down, a book flipped while tagging is read again, starting no Python", await python(page));
   await page.context().close();
 
@@ -258,7 +258,7 @@ try {
   // a tagger taking books off the photo: Not a book and Delete this book leave nothing behind on it
   page = await open("tagger", KEPT);
   await page.click("#bs-find");
-  await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+  check(await page.evaluate(() => $("#status").textContent.startsWith("Titles read")), "Find books reads the titles");
   check(await unsaved(page) === 0 && (await history(page)).join() === "Algorithm ran: 3 books,Image opened", "Find books and its first reading are one run in the log, no action yet", await history(page));
   await page.click('.bs-verdicts [data-do="wrong"]');
   check((await books(page)).length === 2 && (await rowsOf(page))[0] === "0/2 Books" && await valueOf(page) === "Title 240x35",
@@ -282,7 +282,7 @@ try {
   // req/shelves/truth/keys: the verdicts from the keyboard, the title's text box keeping its letters
   page = await open("tagger", KEPT);
   await page.click("#bs-find");
-  await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+  check(await page.evaluate(() => $("#status").textContent.startsWith("Titles read")), "Find books reads the titles");
   // a key pressed where the page has the focus, and whether the page took it
   const press = (spec) => page.evaluate((spec) => {
     const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...spec });
@@ -351,7 +351,7 @@ try {
   check(await valueOf(page) === "Title 180x180", "Alt+→ is Next, and held down it moves one book", await valueOf(page));
   const reads0 = await page.evaluate(() => tess.reads);
   await page.keyboard.press("Control+ArrowUp");
-  await page.waitForFunction((n) => tess.reads > n && $("#status").textContent === "Book read again.", reads0);
+  check(await page.evaluate((n) => tess.reads > n && $("#status").textContent === "Book read again.", reads0), "the book flipped is read again");
   check(await page.evaluate((n) => tess.reads - n, reads0) === 1, "Ctrl+↑ is Flip");
   await page.evaluate(() => { $('.bs-item [data-do="wrong"]').disabled = true; });
   check(!(await press({ key: "Backspace", code: "Backspace", ctrlKey: true })) && (await books(page)).length === 3, "a key does nothing while its button is off");
@@ -364,7 +364,7 @@ try {
   // req/shelves/truth/fields: a book's text set field by field
   page = await open("tagger", KEPT);
   await page.click("#bs-find");
-  await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+  check(await page.evaluate(() => $("#status").textContent.startsWith("Titles read")), "Find books reads the titles");
   await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
   const fieldsShown = () => page.$$eval(".bs-item input[data-field]", (l) => l.map((x) => `${x.dataset.field}=${x.value}`));
   const adds = () => page.$$eval(".bs-item .bs-add a", (l) => l.map((x) => x.textContent));
@@ -412,7 +412,7 @@ try {
     // a tagger: one book at a time, in the order the books stand, the missed ones added, then Submit
   page = await open("tagger", KEPT);
   await page.click("#bs-find");
-  await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+  check(await page.evaluate(() => $("#status").textContent.startsWith("Titles read")), "Find books reads the titles");
   const rows = () => rowsOf(page);
   check((await rows()).join() === "0/3 Books" && await page.evaluate(() => !$("#summary-box").hidden && !$("#tasks-box").hidden),
     "Ground Truth Tasks has one task, Books, found and missed alike, and Summary shows beside it", await rows());
@@ -436,7 +436,7 @@ try {
   // flipped upside down: drawn so, and read again at that turn alone, in both languages
   const reads = await page.evaluate(() => tess.reads);
   await page.click('.bs-item [data-do="flip"]');
-  await page.waitForFunction((n) => tess.reads > n && $("#status").textContent === "Book read again.", reads);
+  check(await page.evaluate((n) => tess.reads > n && $("#status").textContent === "Book read again.", reads), "the book flipped is read again");
   check(await page.evaluate((n) => tess.reads - n, reads) === 1 && await page.evaluate(() => tess.langs.every((l) => l === "heb+eng")),
     "Flip turns the book upside down and reads it again at that turn alone, in Hebrew and English", await page.evaluate(() => tess.langs));
   await page.fill(".bs-item input", "הארי פוטר");
@@ -521,7 +521,7 @@ try {
   const after = await scrolled();
   check(before[0] > 0 && after.join() === before.join(), "dragging a corner moves the corner alone, never the photo under it", { before, after });
   // the box as dropped, straightened to the means of its opposite sides
-  await page.waitForFunction(() => $(".bs-item input")?.value === "Title 250x204");
+  check(await page.evaluate(() => $(".bs-item input")?.value === "Title 250x204"), "the box dropped is read again, straightened");
   check((await history(page)).slice(0, 2).join() === "Read a title again,Moved a book's corner",
     "a corner dropped is one GT action, and the reading that follows it is another, carrying its answer", await history(page));
   check(!(await page.evaluate(() => covered)), "a corner dragged on the photo re-straightens and re-reads the book, the photo never covered");
@@ -543,7 +543,7 @@ try {
   await page.mouse.click(...(await toScreen(390, 250)), { button: "right" });
   check(await page.$$eval("#point-menu:not([hidden]) .item", (b) => b.map((x) => x.textContent).join()) === "Add a book here", "right-click off every book offers only Add a book");
   await page.click('#point-menu .item:text-is("Add a book here")');
-  await page.waitForFunction(() => $(".bs-item input")?.value === "Title 240x40");
+  check(await page.evaluate(() => $(".bs-item input")?.value === "Title 240x40"), "the book added is read");
   check((await books(page)).length === 4 && (await rows())[0] === "3/4 Books", "Add a book here boxes a book at the click, sized as the books found, and reads it as one more book", await rows());
   check(await settledSelected(), "a book added here opens with its title focused and all its text selected, to retype", await titleState());
   await page.mouse.click(...(await toScreen(390, 250)), { button: "right" });
@@ -557,7 +557,7 @@ try {
   await page.keyboard.press("Escape");
   await page.click('[data-do="draw"]');
   for (const [x, y] of [[330, 60], [380, 60], [380, 280], [330, 280]]) await page.mouse.click(...(await toScreen(x, y)));
-  await page.waitForFunction(() => $(".bs-item input")?.value === "Title 220x50");
+  check(await page.evaluate(() => $(".bs-item input")?.value === "Title 220x50"), "the book drawn is read");
   check((await rows())[0] === "3/4 Books", "Draw a book takes four corners on the photo, and the book drawn is one more book to review", await rows());
   check(await settledSelected(), "a book drawn opens with its title focused and all its text selected, to retype", await titleState());
   await page.click('.bs-verdicts [data-do="right"]');
@@ -579,7 +579,7 @@ try {
   // Save Draft stores the photo's draft on the device; a page opened with it there, the photo opened: Load draft brings
   // every book back, without finding again
   await page.click("#gt-save-draft");
-  await until(page, () => $("#gt-unsaved").hidden);
+  check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
   const drafts = await storedDrafts(page), { history: filed, ...doc } = gt.doc;
   check(drafts.length === 1 && drafts[0].study === "shelves" && drafts[0].name === "shelf.png" && JSON.stringify(drafts[0].model) === JSON.stringify(doc)
     && JSON.stringify(drafts[0].log) === JSON.stringify(filed.actions),
@@ -589,21 +589,21 @@ try {
   await until(page, () => !$("#gt-load-draft").hidden);
   check((await books(page)).length === 0, "and no book is shown before it is loaded: Find books has not run");
   await page.click("#gt-load-draft");
-  await page.waitForFunction(() => $("#gt-tasks > li:not([data-task=edits]) .t")?.textContent.includes("4/4"));
+  check(await page.evaluate(() => $("#gt-tasks > li:not([data-task=edits]) .t")?.textContent.includes("4/4")), "the draft loaded, four of four books");
   check((await rows()).join() === "4/4 Books" && (await books(page)).length === 4 && await page.evaluate(() => !$("#gt-submit").disabled),
     "Load draft brings back every book, verdict and title, with no Find books", await rows());
   const back = await saved(page, "#analysis-dl");
   check(JSON.stringify(back.doc.books) === JSON.stringify(gt.doc.books) && back.doc.history.replay === "verified" && back.doc.history.actions.length === gt.doc.history.actions.length,
     "the file made from the loaded draft is the file made before, books and log", back.doc.books);
   await page.click("#user-menu summary"); await page.click("#manage-storage");
-  await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
+  check(await page.evaluate(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent)), "Manage storage opens, its listing read");
   const kept = await page.$$eval('#storage-list .entry[data-kind="selections"]', (es) => es.map((e) => [e.querySelector(".name").textContent, e.querySelector(".what").textContent]));
   check(kept.length === 1 && kept[0][0] === "shelf.png" && /ground-truth draft/.test(kept[0][1]), "Manage storage lists the draft under its photo", kept);
   await page.keyboard.press("Escape");
   // another photo, of other bytes: a draft is its photo's by what the photo holds, not by its name
   await load(page, "other.png", noisePng(W, H, 2));
-  await page.waitForFunction(() => st.fileName === "other.png" && !document.querySelector("#overlay g.bs-book"));
-  await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done");
+  check(await page.evaluate(() => st.fileName === "other.png" && !document.querySelector("#overlay g.bs-book")), "the other photo opens, no book on it");
+  check(await page.evaluate(() => document.documentElement.dataset.gtLookup === "done"), "its drafts looked up");
   check(await page.evaluate(() => $("#gt-load-draft").hidden), "another photo has no draft to load", await page.evaluate(() => $("#gt-load-draft").textContent));
   await page.context().close();
 
@@ -612,13 +612,13 @@ try {
   await page.evaluate(() => document.activeViewTransition?.finished);
   await page.mouse.click(...(await toScreenOf(page, 350, 150)), { button: "right" });
   await page.click('#point-menu .item:text-is("Add a book here")');
-  await page.waitForFunction(() => $(".bs-item input")?.value && $("#status").textContent === "Book read again.");
+  check(await page.evaluate(() => $(".bs-item input")?.value && $("#status").textContent === "Book read again."), "the book added is read");
   check((await books(page)).length === 1 && (await rowsOf(page))[0] === "0/1 Books", "a book is added on a photo where no book was found yet", [await books(page), await rowsOf(page)]);
   check((await history(page)).join() === "Read a title again,Added a missed book,Ground truth from the photo alone, before Find books, no history,Image opened" && await unsaved(page) === 2,
     "the log starts from the photo alone, the book added and its reading the first GT actions", [await history(page), await unsaved(page)]);
   check(!/drafted/.test(await page.evaluate(() => $("#status").textContent)), "and nothing says books were drafted");
   await page.click("#bs-find");
-  await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
+  check(await page.evaluate(() => $("#status").textContent.startsWith("Titles read")), "Find books reads the titles");
   check((await books(page)).length === 4 && (await rowsOf(page))[0] === "0/4 Books" && (await history(page))[0] === "Algorithm ran: 3 books" && !(await history(page)).some((h) => /carry over/.test(h)),
     "Find books then keeps the book added beside the three it finds", [await books(page), await rowsOf(page), await history(page)]);
   await page.context().close();
@@ -633,7 +633,7 @@ try {
   page = await open("tagger", { ...KEPT, [key]: JSON.stringify(old) });
   check(await page.evaluate(() => $("#gt-load-legacy").hidden), "a draft kept before Edit History is not offered before Find books has run");
   await page.click("#bs-find");
-  await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && !$("#gt-load-legacy").hidden);
+  check(await page.evaluate(() => $("#status").textContent.startsWith("Titles read") && !$("#gt-load-legacy").hidden), "Find books reads the titles, the earlier edits offered");
   const earlier = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").title }));
   check(/^Load earlier edits/.test(earlier.text) && /a draft kept before Edit History/.test(earlier.title) && await page.evaluate((k) => localStorage.getItem(k) !== null, key),
     "the old draft is offered once, its key kept", earlier);
@@ -642,8 +642,7 @@ try {
   check((await rowsOf(page))[0] === "1/2 Books" && (await history(page))[0].startsWith("Ground truth from a draft kept before Edit History"),
     "Load earlier edits makes it the base: the books it held, one of them decided", [await rowsOf(page), await history(page)]);
   await page.click("#gt-save-draft");
-  await until(page, () => $("#gt-unsaved").hidden);
-  check(await page.evaluate((k) => localStorage.getItem(k) === null, key), "Save Draft keeps the base, and only then forgets the old key");
+  check(await page.evaluate((k) => $("#gt-unsaved").hidden && localStorage.getItem(k) === null, key), "Save Draft keeps the base, and only then forgets the old key");
   await page.context().close();
 } catch (e) { failed = true; console.error(e); }
 await browser.close(); server.close();
