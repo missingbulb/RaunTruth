@@ -157,33 +157,37 @@ try {
   mustHold(await unsaved(page) === before + 1 && (await rows(page))[0] === `Moved the lines of #${t}` && await page.evaluate((i) => st.edits.has(i), target),
     `the drop is one GT action: "${(await rows(page))[0]}"`, [await rows(page), await unsaved(page)]);
   await page.click("#gt-undo");
-  mustHold(await page.evaluate((i) => !st.edits.has(i), target) && !(await page.$("#task-card .reset-lines")), "Undo puts the finder's lines back");
+  mustHold(await page.evaluate((i) => !st.edits.has(i), target), "Undo puts the finder's lines back");
   await page.click("#gt-redo");
-  // an approval, then Reset measurements
+  // an approval, then a width moved and taken back by Undo
   await page.click("#task-card .verdict .up");
   await settle(page);
   mustHold((await rows(page))[0] === `Approved #${t}` && await unsaved(page) === before + 2, "a thumbs up is one GT action", [await rows(page), await unsaved(page)]);
   await page.click("#task-back");
   await settle(page);
   // the action holds the lines that moved and no other: a width end moves the width alone
+  const unmoved = await page.evaluate((i) => JSON.stringify(st.edits.get(i)), target);
   await drag(page, await handle(page, "width", 1), 0, 6);
   await settle(page);
   mustHold((await rows(page))[0] === `Moved the width line of #${t}` && await unsaved(page) === before + 3, "a width end dropped is one GT action, of the width line alone", [await rows(page), await unsaved(page)]);
-  await page.click("#task-card .reset-lines");
-  mustHold((await rows(page))[0] === "Changed lines 2 times" && await page.evaluate((i) => !st.edits.has(i) || st.edits.get(i).approved && Object.keys(st.edits.get(i)).length === 1, target) && await unsaved(page) === before + 4, "Reset measurements is one GT action, which Edit History folds with the move before it, both of one candidate", [await rows(page), await unsaved(page)]);
+  await page.click("#gt-undo");
+  await settle(page);
+  mustHold(await page.evaluate((i) => JSON.stringify(st.edits.get(i)), target) === unmoved && await unsaved(page) === before + 2, "Undo takes the width's move back, the approval kept", [await rows(page), await unsaved(page)]);
+  await page.click("#gt-redo");
+  await settle(page);
 
   // an area checked
   const area = await page.evaluate(() => { const x = nor.walk().find((y) => y.key.startsWith("a:")); nor.goTo(x.key); return x.a; });
   await settle(page);
   await page.click("#area-ok");
-  mustHold((await rows(page))[0] === `No missed NoRs in area ${area + 1}` && await page.evaluate((a) => st.areas.has(a), area) && await unsaved(page) === before + 5, "No missed NoRs here is one GT action", [await rows(page), await unsaved(page)]);
+  mustHold((await rows(page))[0] === `No missed NoRs in area ${area + 1}` && await page.evaluate((a) => st.areas.has(a), area) && await unsaved(page) === before + 4, "No missed NoRs here is one GT action", [await rows(page), await unsaved(page)]);
 
   // an added NoR has an id of its own kind, and the next is never the id of one removed
   const mid = await page.evaluate(() => { const v = $("#scroller").getBoundingClientRect(), b = $("#base").getBoundingClientRect(); return [(Math.max(v.left, b.left) + Math.min(v.right, b.right)) / 2, (Math.max(v.top, b.top) + Math.min(v.bottom, b.bottom)) / 2]; });
   const addAt = async () => { await page.mouse.click(...mid, { button: "right" }); await page.click('#point-menu [role="menuitem"]'); await settle(page); };
   await addAt();
   mustHold(await page.evaluate(() => st.added.map((a) => a.id).join()) === "u1" && /^Added a NoR at \d+, \d+$/.test((await rows(page))[0]), `a NoR is added as u1: "${(await rows(page))[0]}"`, await rows(page));
-  mustHold(await unsaved(page) === before + 6, "in one GT action", await unsaved(page));
+  mustHold(await unsaved(page) === before + 5, "in one GT action", await unsaved(page));
   await page.click("#task-card .verdict .down");
   await settle(page);
   mustHold(await page.evaluate(() => st.added.length) === 0 && (await rows(page))[0] === "Deleted an added NoR", "thumbing an added NoR down removes it", await rows(page));

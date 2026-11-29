@@ -253,7 +253,7 @@ mustHold(!(await isDone({ key: skipFrom })), "and leaves the skipped one without
 await page.click("#task-back");
 mustHold((await now()).cur === skipFrom, "Back returns to the skipped one");
 
-// a task's card: turned level, with the bars and the adjusters; changed, it can be reset
+// a task's card: turned level, with the bars and the adjusters; changed, Undo takes it back, and no Reset measurements
 await page.evaluate((k) => nor.goTo(k), W.filter((x) => x.t === "pass").at(-1).key);
 const rcard = await page.evaluate(() => ({ bars: document.querySelectorAll("#task-card .marks .bar").length, handles: document.querySelectorAll("#task-card .handle").length, tag: !!document.querySelector("#task-card .tag"), reset: !!document.querySelector("#task-card .reset-lines") }));
 mustHold(rcard.bars === 3 && rcard.handles === 6 && !rcard.tag && !rcard.reset, "a task's card has the measurement bars and the six adjusters", rcard);
@@ -263,9 +263,9 @@ mustHold(rcard.bars === 3 && rcard.handles === 6 && !rcard.tag && !rcard.reset, 
   await page.mouse.move(b.x + b.width / 2 + 15, b.y + b.height / 2 - 10, { steps: 5 }); await page.mouse.up();
 }
 const changed = await page.evaluate(() => ({ edits: st.edits.has(st.sel), text: $("#task-card .card").textContent, reset: $("#task-card .reset-lines")?.textContent.trim() }));
-mustHold(changed.edits && /^Reset measurements\b/.test(changed.reset) && !/Lengths adjusted/.test(changed.text), "its lengths changed, a Reset measurements button shows, and nothing else says so", changed);
-await page.click("#task-card .reset-lines");
-mustHold(await page.evaluate(() => !st.edits.has(st.sel) && !document.querySelector("#task-card .reset-lines")), "Reset measurements puts the finder's lengths back");
+mustHold(changed.edits && !changed.reset && !/Lengths adjusted/.test(changed.text), "its lengths changed, no Reset measurements button shows, and nothing else says so", changed);
+await page.click("#gt-undo");
+mustHold(await page.evaluate(() => !st.edits.has(st.sel)), "Undo puts the finder's lengths back");
 
 // a candidate clicked on the image becomes the current one; the Edit History window floats over the image's corner, where the candidate may be, so the
 // tagger's own switch puts it away first
@@ -404,19 +404,16 @@ await page.evaluate(() => document.activeElement?.blur());
 took = await key("KeyS");
 s2 = await now();
 mustHold(took && s2.cur === await nextOpen(second2.key) && await verdictNow(j2) === "out", "S is Skip: the walk's next item not done", s2);
-// R: a finalist's measurements changed, put back
+// R is no key: a finalist's measurements changed stay, and Undo takes them back
 await page.evaluate((k) => nor.goTo(k), W.filter((x) => x.t === "pass").at(-1).key);
-took = await key("KeyR");
-mustHold(!took, "with nothing measured differently, R does nothing");
 {
   const h = page.locator('#task-card .handle[data-k="length"][data-j="1"]'); await h.scrollIntoViewIfNeeded();
   const b = await h.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2 + 15, b.y + b.height / 2 - 10, { steps: 5 }); await page.mouse.up();
 }
-const rChip = await chip("#task-card .reset-lines");
-mustHold(await chip("#task-card .reset-lines") === "R" && await legendRows(page) === await expectRows(), "measured differently, Reset measurements shows its key, off the legend", await legendRows(page));
 took = await key("KeyR");
-mustHold(rChip === "R" && took && await page.evaluate(() => !st.edits.has(st.sel) && !document.querySelector("#task-card .reset-lines")), "R is Reset measurements, its chip R", rChip);
+mustHold(!took && await page.evaluate(() => st.edits.has(st.sel)) && await legendRows(page) === await expectRows(), "measured differently, R does nothing and the change stays", await legendRows(page));
+await page.click("#gt-undo");
 // Space: the area's check, even with a button focused
 took = await key("Space");
 mustHold(!took, "away from an area's check, Space does nothing of the page's");

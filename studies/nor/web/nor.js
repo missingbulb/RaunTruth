@@ -527,11 +527,10 @@ export function mount(shell) {
     }
     d.append(wrap);
     const e = st.edits.get(c.i) || {};
-    // on a task's card, the task says what is measured: a button alone puts the finder's lengths back
-    if (e.length || e.red || e.width) {
-      d.insertAdjacentHTML("beforeend", where === "task" ? `<button class="link reset-lines" type="button">Reset measurements</button>`
-        : `<div class="tag">Lengths adjusted <button class="link">reset</button></div>`);
-      d.querySelector(".reset-lines, .tag button").onclick = () => edit(c, null);
+    // on a task's card the task says what is measured, and Undo puts the finder's lengths back
+    if ((e.length || e.red || e.width) && where !== "task") {
+      d.insertAdjacentHTML("beforeend", `<div class="tag">Lengths adjusted <button class="link">reset</button></div>`);
+      d.querySelector(".tag button").onclick = () => edit(c, null);
     }
     // a task's card: the crop, the thumbs under it; no number or state
     if (where === "task") {

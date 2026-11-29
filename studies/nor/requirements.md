@@ -62,7 +62,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Each of them is one of the shell's GT actions (`req/shell/ground-truth/history`; owner, 2026-11-17, with the Edit
   History): approving a candidate, rejecting it (which deletes it from the candidates that remain), taking a verdict
   back, a length, red length or width end dropped (one action at the drop, none while it is dragged or when Escape
-  cancels it) or Reset measurements, adding a NoR, and "No missed NoRs here". They live in the page until Save Draft
+  cancels it) or a reset of its lengths (Reset measurements on a task's card until the owner removed it on 2026-11-29,
+  Undo taking a change back; a file holding one still reads), adding a NoR, and "No missed NoRs here". They live in the page until Save Draft
   (`req/shell/ground-truth/save-draft`), not in the browser per file name. A candidate keeps its id from the run
   (c87), and a run again from Find Candidates gives each candidate at the
   same place the same id and carries the tagger's actions over, skipping any whose candidate has gone; an added NoR's
@@ -103,8 +104,9 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 
   Each candidate cropped on a card: its number, state and decision buttons on top, the crop below
   (on the selected candidate's card, with a faint go-to button in its corner that shows it on the
-  image), then "Lengths adjusted" with a reset (on a task's card, only a Reset measurements button:
-  the task says the rest; set by the owner on 2026-11-04), and the rest. A card the user rejected
+  image), then "Lengths adjusted" with a reset (on a task's card nothing: the task says the rest, set by the owner on
+  2026-11-04; its Reset measurements button removed by the owner on 2026-11-29, redundant now that Undo is there), and
+  the rest. A card the user rejected
   says so. The options set the crop's context padding, turn each crop so the NoR lies level,
   and show or hide the NoR borders, the measurement bars, the lengths on the crop, the lengths on
   the card and the measurement adjusters. They open with a 4 px padding and everything on but the
@@ -288,8 +290,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   <details>
 
   Set by the owner on 2026-11-15, one scheme for every study. F is a NoR (the thumbs up), J is not
-  (the thumbs down), Space is the area's "No missed NoRs here", Backspace is Back, S is Skip and R is
-  Reset measurements. A key is read by where it sits on the keyboard, so it works in any layout
+  (the thumbs down), Space is the area's "No missed NoRs here", Backspace is Back and S is Skip. R was
+  Reset measurements until the owner removed it on 2026-11-29, with its button. A key is read by where it sits on the keyboard, so it works in any layout
   (Hebrew too), and does just what clicking its button does, and nothing while that button is not
   shown or is off. Keys act only while tagging (`req/shell/ground-truth/tagging`) with an item or an
   area's check open, never while typing in a field, holding a key down, with Ctrl, Alt or Cmd held, or with a
