@@ -20,8 +20,11 @@ let V = null;
 let gt = null;
 const PICK_POINT_PX = 9, PICK_SEGMENT_PX = 6, DRAG_PX = 5;
 // The overlay draws the model in green: of every hue, the one furthest from all the depth palettes, so a line never
-// vanishes into the signal it is laid over.
+// vanishes into the signal it is laid over. Over a channel coloured by depth, in the hue furthest from that palette's
+// own colours and apart from the amber, grey and white marks drawn with the lines.
 const OVERLAY = '#00ff00';
+const OVERLAY_BY_PALETTE = { turbo: '#ff00dd', viridis: '#ff0000', plasma: '#00ffbb', cool: '#90ff00' };
+const overlay = () => OVERLAY_BY_PALETTE[V.depthKey()] ?? OVERLAY;
 // knots of junctions the extractor marked as probably traced wrong, in amber: none of the other colours
 const DENSE = '#ffb020';
 // areas left out of the analysis are hatched in grey: damage has no colour of its own to compete with
@@ -224,7 +227,7 @@ function drawModel(c) {
   const { pts } = view, deg = Mo.degrees(model), seen = Mo.degrees(model, visible);
   const all = Mo.degrees(model, Mo.live), cand = Mo.degrees(model, (s) => s.state === 'candidate');
   const hot = new Set(isCandidate(hover) ? Mo.piece(model, hover.segment) : hover?.segment != null ? [hover.segment] : []);
-  const colour = () => (mode === 'overlay' ? OVERLAY : SURE);
+  const colour = () => (mode === 'overlay' ? overlay() : SURE);
   // a tube runs smoothly through its curve points, so only its ends are marked
   const tubes = alone() && showWidths;
   // far segments first, so nearer vessels draw over the ones they pass in front of
@@ -249,7 +252,7 @@ function drawModel(c) {
   } else {
     for (const i of order) {
       const line = view.curves.get(i), lit = hot.has(i);
-      c.strokeStyle = lit ? '#fff' : OVERLAY;
+      c.strokeStyle = lit ? '#fff' : overlay();
       // over the stack the lines stay thin and let the signal under them show through, a low-confidence
       // one fainter still, and one the owner has decided faint over the stack cut out under it
       c.globalAlpha = (lit ? 1 : (unsure(i) ? .35 : makingTruth && Mo.decided(model.segments[i]) ? .3 : .7) * damageFade([i])) * nearness(line);
@@ -282,7 +285,7 @@ function drawModel(c) {
     // a junction is where three confirmed vessels meet; one that waits on a candidate's review is faded
     if (v >= 3) {
       c.globalAlpha = d >= 3 || hot ? 1 : UNSURE_ALPHA;
-      c.arc(p[0], p[1], hot ? 6 : 4, 0, 2 * Math.PI); c.strokeStyle = hot ? '#fff' : mode === 'overlay' ? OVERLAY : 'rgba(255,255,255,.85)'; c.lineWidth = hot ? 2 : 1.2; c.stroke();
+      c.arc(p[0], p[1], hot ? 6 : 4, 0, 2 * Math.PI); c.strokeStyle = hot ? '#fff' : mode === 'overlay' ? overlay() : 'rgba(255,255,255,.85)'; c.lineWidth = hot ? 2 : 1.2; c.stroke();
       // in an area of the tasks, a junction already judged carries a dot
       if (focused && Mo.checkedJunction(model, n.id)) { c.beginPath(); c.arc(p[0], p[1], 1.8, 0, 2 * Math.PI); c.fillStyle = c.strokeStyle; c.fill(); }
       c.globalAlpha = 1;

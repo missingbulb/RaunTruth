@@ -668,8 +668,12 @@ export function viewer3d(shell, flat) {
     // the depth colours of the first shown channel coloured by depth, as the 3D view paints them: a depth (0..1
     // through the slices shown) to [r, g, b] of 0 to 1; null while no shown channel is coloured by depth
     depthPalette() {
-      const c = vol && flat.levels().find((x, k) => k < vol.vols.length && x.on && PALETTES[x.depth]);
-      return c ? (x) => paletteAt(c.depth, x) : null;
+      const key = this.depthKey();
+      return key ? (x) => paletteAt(key, x) : null;
+    },
+    // the key of that palette (depth_palettes.js), or null
+    depthKey() {
+      return (vol && flat.levels().find((x, k) => k < vol.vols.length && x.on && PALETTES[x.depth]))?.depth ?? null;
     },
     lut2d(v, z) {
       const c = flat.levels()[first()], w = Math.min(Math.max((v - c.black) / Math.max(1, c.white - c.black), 0), 1);

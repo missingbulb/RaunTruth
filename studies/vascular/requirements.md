@@ -38,8 +38,8 @@ owner's decisions on the stacks and the vessel model, are
   Moved from the 3D MicroViewer (`studies/vascular/docs/3D-STACKS.md`, the owner's decisions of
   2026-10-03 to 10-29). The model Execute draws (`req/vascular/model/run`), or any `vessel-model/2`
   file loaded, shows as the toolbar says (`req/vascular/model/view`): white tubes in a view of its
-  own that turns with the stack's, or green over the stack (owner, 2026-11-28, in place of magenta, which the
-  red end of the depth palettes swallowed: green is the hue furthest from all four palettes). On the model: drag a point to move it, its handle shown
+  own that turns with the stack's, or over the stack green, or the depth palette's own colour while the stack is
+  coloured by depth (`req/vascular/model/view`; owner, 2026-11-28 and 11-29). On the model: drag a point to move it, its handle shown
   only while ground truth is tagged, never on the main view out of tagging (owner, 2026-11-08),
   right-click a segment or a point to delete it (one menu on every vessel, the same options in one order, what does not
   apply to what was clicked greyed with why, never hidden; owner, 2026-11-15), add or remove a bend (a point on any vessel, low-confidence ones
@@ -166,8 +166,10 @@ owner's decisions on the stacks and the vessel model, are
   Set by the owner on 2026-11-04. The toolbar chooses what the main view shows: Image (the stack
   alone), Model (the model alone), Overlay (the model over the stack, in green) and Side by side
   (the stack and the model each in a half, turning together). While CD31 is coloured by depth
-  (`req/shell/viewer-3d`) the model is painted by depth in CD31's palette, as the stack is; over the stack the model stays green,
-  a colour the depth scale never gives, so it never vanishes into the signal it marks. Vessel widths draws each
+  (`req/shell/viewer-3d`) the model is painted by depth in CD31's palette, as the stack is; over the stack the model is drawn
+  in that palette's own colour, the hue furthest from it and apart from the marks drawn with the lines: magenta over
+  Turbo, red over Viridis, teal over Plasma, lime over Cool (owner, 2026-11-29); over a channel in its own colour it
+  stays green, so it never vanishes into the signal it marks. Vessel widths draws each
   vessel as wide as the model says. Changed by the owner on 2026-11-07, everything that sets how the model shows
   is at the toolbar's left (`req/shell/image/toolbar`): Vessel widths and Everything, Detected and Missed, with the reach
   beyond the vessel wall while Detected or Missed is on (`req/vascular/model/correct`). Changed by the owner on 2026-11-07, as NoR's
