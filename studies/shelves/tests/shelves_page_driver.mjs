@@ -555,7 +555,7 @@ try {
   check(tagged.length && tagged.every((x) => x === "run"), "a book flipped, dragged or added is straightened and labelled in the page, asking Python for nothing but Find books' run", tagged);
   // a book can be added over a box already drawn: a box the finder drew over two books hides one of them
   await page.mouse.click(...(await toScreen(30, 150)), { button: "right" });
-  check(await page.$$eval("#point-menu:not([hidden]) .item", (b) => b.map((x) => x.textContent).join()) === "Add a book here,Flip upside down,Delete this book", "right-click on a book offers Add a book too, with Flip and Delete");
+  check(await page.$$eval("#point-menu:not([hidden]) .item", (b) => b.map((x) => x.textContent).join()) === "Add a book here,Edit text,Swap title and author,Flip upside down,Delete this book", "right-click on a book offers Add a book too, with the book's own edits, Approve gone once it is right");
   await page.keyboard.press("Escape");
   await page.click('[data-do="draw"]');
   for (const [x, y] of [[330, 60], [380, 60], [380, 280], [330, 280]]) await page.mouse.click(...(await toScreen(x, y)));
@@ -667,13 +667,56 @@ try {
   check((await labels(page)).every((l) => !l.shown), "key 1 hides the text with the outlines, to show the photo", await labels(page));
   await page.keyboard.press("Digit1");
   check((await labels(page)).every((l) => l.shown), "and shows it again");
+  const editor = (page) => page.evaluate(() => { const f = document.querySelector(".bs-text-edit"); return f && !f.hidden ? [...f.querySelectorAll("input")].map((i) => [i.dataset.field, i.value]) : null; });
+  // the first book found and the cover, in the photo's pixels: where they are on the screen is read at each click
+  const r1 = [77, 200], r3 = [210, 190], at = (p) => toScreenOf(page, ...p);
+  await page.mouse.click(...(await at(r1)), { button: "right" });
+  check(await page.evaluate(() => $("#point-menu").hidden), "in view mode a right-click on a book offers none of its edits");
+  await page.mouse.dblclick(...(await at(r3)));
+  check(await editor(page) === null && await unsaved(page) === 0, "and a double-click opens no text to edit");
   // the study comes in again on the same photo and runs again for the user (req/shell/analysis/modes)
   await page.click("#edit-mode");
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && $("#busy").hidden
     && pyCalls.length === 2 && !!$(".bs-item"));
   await idle(page);
+  await page.evaluate(() => { if ($("#history-btn").getAttribute("aria-pressed") === "true") $("#history-btn").click(); });
+  await framesOf(page);
   drawnText = await labels(page);
   check(drawnText.length === 3 && drawnText.every((l) => l.shown), "in edit mode the text is drawn too", drawnText);
+  // req/shelves/truth/menu: a book's edits from the right-click menu, each its GT action, one row of Edit History
+  const menuItems = () => page.$$eval("#point-menu:not([hidden]) .item", (b) => b.map((x) => x.textContent).join());
+  const choose = async (p, label) => { await page.mouse.click(...(await at(p)), { button: "right" }); await page.click(`#point-menu .item:text-is("${label}")`); };
+  const latest = async () => { await page.evaluate(() => { if ($("#history-btn").getAttribute("aria-pressed") !== "true") $("#history-btn").click(); }); const h = await history(page);
+    await page.evaluate(() => $("#history-btn").click()); await framesOf(page); return h[0]; };
+  await page.mouse.click(...(await at(r1)), { button: "right" });
+  check(await menuItems() === "Add a book here,Edit text,Approve this book,Swap title and author,Flip upside down,Delete this book", "in edit mode a right-click on a book offers its edits", await menuItems());
+  await page.keyboard.press("Escape");
+  await choose(r1, "Approve this book");
+  check(await unsaved(page) === 1 && await latest() === "Approved a book" && (await books(page))[0].includes("done"), "Approve this book approves it: one GT action", [await unsaved(page), await history(page), await books(page)]);
+  await page.mouse.click(...(await at(r1)), { button: "right" });
+  check(!/Approve/.test(await menuItems()), "a book approved is offered no Approve again", await menuItems());
+  await page.keyboard.press("Escape");
+  await choose(r1, "Swap title and author");
+  check(await unsaved(page) === 2 && /^Swapped/.test(await latest()) && (await labels(page))[0].lines[0] === "Title 240x35", "Swap title and author swaps them: one GT action", await unsaved(page));
+  await choose(r3, "Edit text");
+  check(JSON.stringify((await editor(page))?.[0]) === JSON.stringify(["title", "Title 180x180"]) && await page.evaluate(() => document.activeElement?.closest(".bs-text-edit") !== null),
+    "Edit text opens the book's text in place on the photo, its title focused", await editor(page));
+  const placed = await page.evaluate(() => { const r = document.querySelector(".bs-text-edit").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  const corner = await toScreenOf(page, 120, 100), far = await toScreenOf(page, 300, 280);
+  check(placed[0] > corner[0] && placed[0] < far[0] && placed[1] > corner[1] && placed[1] < far[1], "over the book", { placed, corner, far });
+  await page.fill(".bs-text-edit input", "Dune");
+  await page.keyboard.press("Enter");
+  check(await editor(page) === null && await unsaved(page) === 3 && /Dune$/.test(await latest()) && (await labels(page))[2].lines[0] === "Dune",
+    "Enter commits it, the same set-fields GT action the task makes, and the photo shows it", [await unsaved(page), await labels(page)]);
+  await page.mouse.dblclick(...(await at(r3)));
+  check(JSON.stringify((await editor(page))?.[0]) === JSON.stringify(["title", "Dune"]), "a double-click on a book opens its text the same way", await editor(page));
+  await page.keyboard.type(" Messiah");
+  await page.keyboard.press("Escape");
+  check(await editor(page) === null && await unsaved(page) === 3 && (await labels(page))[2].lines[0] === "Dune", "Escape closes it, recording nothing", await unsaved(page));
+  await choose(r3, "Flip upside down");
+  await choose(r3, "Delete this book");
+  await idle(page);
+  check(await unsaved(page) >= 5 && (await labels(page)).length === 2, "Flip and Delete are there as before, the text going with the book", await labels(page));
   await page.context().close();
 } catch (e) { failed = true; console.error(e); }
 await browser.close(); server.close();
