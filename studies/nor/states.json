@@ -1,13 +1,6 @@
 {
   "about": "The NoR Finder's own elements in the shell's states (req/checks/shell-states, req/checks/spec-layout): each graft puts its tree under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths open this study. `samples` names the module writing the image or z-stack its paths load; `differ` says where a shell element shows otherwise in this study. `counted` is its first step, Run algorithm, done.",
   "grafts": [
-    {"under": "The study's runner", "tree": [
-      {"name": "The finder", "select": "#finder-box", "req": "req/nor/find/finders",
-        "children": [
-          {"name": "Run algorithm", "select": "#find", "control": true, "req": "req/nor/find/one-slow-step"}
-        ]
-      }
-    ]},
     {"under": "Summary", "tree": [
       {"name": "The NoR summary", "select": "#nor-summary", "req": "req/nor/summary/density",
         "children": [
@@ -43,18 +36,15 @@
             ]
           }
         ]
-      }
-    ]},
-    {"under": "Keys legend", "tree": [
-      {"name": "NoRs' key", "select": "#key-show-nors", "made": "by the shell, from the study's actions", "control": true, "req": "req/nor/truth/keys", "rule": [{"when": {"makesTruth": [false]}, "is": "hidden", "req": "req/shell/annotate/choice", "approval": "tentative", "about": "the view of the NoRs over the image is for those annotating"}]}
-    ]},
-    {"under": "Main view", "after": "Tasks/Items switch", "tree": [
-      {"name": "Show menu", "select": "#show-menu", "req": "req/nor/show-menu", "steady": "always shown"},
+      },
       {"name": "Card menu", "select": "#card-menu", "req": "req/nor/cards/options", "unwalked": "shows only on a task's card, and the finders find no candidate on the walked image",
         "rule": [
           {"is": "hidden", "about": "it holds a task's card options, under the open task"}
         ]
       }
+    ]},
+    {"under": "Keys legend", "tree": [
+      {"name": "NoRs' key", "select": "#key-show-nors", "made": "by the shell, from the study's actions", "control": true, "req": "req/nor/truth/keys", "rule": [{"when": {"makesTruth": [false]}, "is": "hidden", "req": "req/shell/annotate/choice", "approval": "tentative", "about": "the view of the NoRs over the image is for those annotating"}]}
     ]},
     {"under": "Image view", "after": "Minimap", "tree": [
       {"name": "Selected item", "select": "#selected-box", "req": "req/nor/candidates/decide", "unwalked": "shows only once a candidate is picked",

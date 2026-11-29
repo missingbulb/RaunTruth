@@ -2,7 +2,7 @@
 // cover) and the title read from it, and, while ground truth is made, one task that takes each book in turn, in the
 // order they stand, its corners, its turn and its text set right, and adds the books the finder missed.
 import { engineSet, reader, services, rotate, READERS, MODELS, WORDS } from "./reading.js";
-import { clockwise, shape, inPlace, nextAdded, blank, FIELDS } from "./gt_actions.js";
+import { clockwise, shape, inPlace, nextAdded, blank, FIELDS, run as change } from "./gt_actions.js";
 import { oldDraft } from "./old_draft.js";
 import { homography, straighten as cut } from "./straighten.js";
 import { label as fieldsOf } from "./fields.js";
@@ -10,7 +10,8 @@ import { label as fieldsOf } from "./fields.js";
 const CDN = "https://cdn.jsdelivr.net/npm/";
 const TESSERACT = CDN + "tesseract.js@7.0.0/dist/", CORE = CDN + "tesseract.js-core@7.0.0", ORT = CDN + "onnxruntime-web@1.31.1/dist/";
 const MODEL_FILES = CDN + "@gutenye/ocr-models@1.4.2/assets/";
-const READER = "shelves-reader"; // the reader last chosen, by its key in READERS
+// the reader that reads a book again while it is tagged: the algorithm's own, never a choice on the page
+const READER = "lines";
 const SVG = "http://www.w3.org/2000/svg";
 
 // the engines, from pinned builds
@@ -116,13 +117,11 @@ export function mount(shell) {
   const ocrNow = () => (tagReader ||= reader(enginesNow()));
   const servedNow = () => (served ||= services(enginesNow()));
 
-  const choice = $("#bs-reader");
-  choice.replaceChildren(...Object.entries(READERS).map(([k, name]) => Object.assign(document.createElement("option"), { value: k, textContent: name })));
-  choice.value = shell.readJSON(READER, "lines") in READERS ? shell.readJSON(READER, "lines") : "lines";
-  choice.onchange = () => shell.writeJSON(READER, choice.value);
 
   // ---------- the model: every change of the books is a GT action (req/shell/ground-truth/history) ----------
   const act = (action) => shell.gt.act(action);
+  // whether an action would leave the books as they are
+  const same = (action) => { const m = shell.gt.model(); return !!m && change(m, action)?.skip === "nothing to change"; };
   // the fields typed and not yet committed are one GT action, when they are: not one a key
   let quiet = false;
   // what of the fields typed differs from the book's: none when nothing does
@@ -147,7 +146,7 @@ export function mount(shell) {
   function rooted() {
     if (shell.gt.model()) return true;
     bare = true;
-    try { shell.gt.base(blank({ image: st.fileName, W: st.W, H: st.H, reader: choice.value }), { note: "the photo alone, before Find books" }); } finally { bare = false; }
+    try { shell.gt.base(blank({ image: st.fileName, W: st.W, H: st.H, reader: READER }), { note: "the photo alone, before Find books" }); } finally { bare = false; }
     legacy();
     return !!shell.gt.model();
   }
@@ -168,7 +167,7 @@ export function mount(shell) {
   // a draft kept before Edit History, offered once with the base the log makes of it
   function legacy() {
     if (!truth()) return;
-    shell.gt.legacy(oldDraft(shell.readJSON, { name: st.fileName, sha: st.sha, image: st.fileName, W: st.W, H: st.H, reader: choice.value }));
+    shell.gt.legacy(oldDraft(shell.readJSON, { name: st.fileName, sha: st.sha, image: st.fileName, W: st.W, H: st.H, reader: READER }));
   }
 
   // ---------- Python: the algorithm in one go ----------
@@ -189,17 +188,9 @@ export function mount(shell) {
     if (service === "tesseract") shell.busy(true, `Reading the titles: ${++lines} lines read…`);
     return servedNow().serve(service, meta, bytes);
   }
-  // Find books: the chosen version run once, its books boxed and their titles read (the study's run action)
-  $("#bs-find").onclick = async () => {
-    await shell.algorithm.ready;
-    const algorithm = shell.algorithm.key;
-    textless = null; phase = "text"; lines = 0;
-    const done = shell.until("result:run");
-    shell.busy(true, "Finding the books…"); shell.call("run", { algorithm });
-    try { await done; } finally { phase = null; }
-  };
-  $("#bs-read").onclick = () => readAgain();
-  shell.slow($("#bs-find")); shell.slow($("#bs-read"));
+  // the shell's Run algorithm (req/shell/processing/runner): the default version run once, its books boxed and their titles
+  // read (the study's run action)
+  function starting() { textless = null; phase = "text"; lines = 0; shell.busy(true, "Finding the books…"); }
 
   // the texts the tagger's readers read, read into fields in the page as the algorithm reads a block on its text
   // alone (req/shelves/read/fields)
@@ -218,7 +209,7 @@ export function mount(shell) {
     raw = meta.books.map((b) => ({ corners: b.corners, view: b.view, turn: b.turn ?? 0, text: b.title ?? "", ...(b.fields ? { fields: b.fields, regions: b.regions ?? {} } : {}),
       confidence: b.confidence ?? null, reader: meta.reader }));
     books = raw.map((b, i) => ({ ...b, id: `r${i + 1}`, source: "found", verdict: null, typed: false, turnSet: false, proposed: null }));
-    found = true; curId = null; shell.busy(false);
+    found = true; curId = null; phase = null; shell.busy(false);
     shell.step("find", true); shell.step("read", true);
     shell.status(`Titles read. ${shell.algorithm.title}: ${books.length} books found` + (textless ? `, without the text finder (${textless})` : "")
       + `; ${raw.filter((b) => b.text).length} of ${raw.length} titles read with ${READERS[meta.reader] ?? meta.reader}.`);
@@ -228,28 +219,10 @@ export function mount(shell) {
     if (tagging() && curId === null) next();
     draw();
   }
-  // Read titles: every book on the photo read again by the reader chosen, a tool of the page's own beside the
-  // algorithm; each answer lands on its book as one GT action
-  async function readAgain() {
-    const list = books.filter((b) => !b.typed), how = choice.value;
-    if (!list.length) return;
-    shell.busy(true, "Straightening each book…");
-    try {
-      const got = await straighten(list), r = ocrNow();
-      for (const [i, b] of list.entries()) {
-        shell.busy(true, `Reading ${i + 1} of ${list.length} with ${READERS[how]}…`);
-        const read = await r.read(got[i], how, { turn: b.turnSet ? b.turn : null });
-        const [{ fields, regions }] = await label([read.text]);
-        if (byId(b.id)) act({ type: "read", book: b.id, text: read.text, fields, regions, confidence: read.confidence, reader: how, ...(read.turn != null ? { turn: read.turn } : {}) });
-      }
-    } finally { shell.busy(false); }
-    shell.step("read", true);
-    shell.status("Titles read again.");
-  }
   // one book read again while it is tagged, the photo left in view: at the turn the tagger set; a later reading of
   // the same book replaces one still under way. The answer that lands is one GT action, carrying it
-  async function reread(id) {
-    const u = readOf(id), gen = ++u.gen, how = choice.value;
+  const reread = shell.work.counting("the book read again", async (id) => {
+    const u = readOf(id), gen = ++u.gen, how = READER;
     u.reading = true; draw(); shell.status("Reading the book again…");
     try {
       const was = byId(id);
@@ -266,10 +239,12 @@ export function mount(shell) {
       if (!b) return;
       // an added book's first title, read after it opened, is selected to retype as a found one's is
       if (!b.text && !b.typed && id === curId && b.verdict !== "right") selectFor = id;
-      act({ type: "read", book: id, text: r.text, fields, regions, confidence: r.confidence, reader: how, ...(r.turn != null ? { turn: r.turn } : {}) });
+      const read = { type: "read", book: id, text: r.text, fields, regions, confidence: r.confidence, reader: how, ...(r.turn != null ? { turn: r.turn } : {}) };
+      // a reading the book already carries is no GT action
+      if (!same(read)) act(read);
       shell.status("Book read again.");
     } finally { if (gen === u.gen) { u.reading = false; draw(); } }
-  }
+  });
 
   // ---------- drawing on the photo ----------
   const layer = () => shell.viewer.layer("bs");
@@ -310,8 +285,6 @@ export function mount(shell) {
 
   // the titles, outside ground truth: what the summary counts and the matcher is sent, inside the mask
   function list() {
-    $("#bs-found").textContent = books.length ? `${books.length} books: ${books.filter((b) => b.view === "spine").length} spines, ${books.filter((b) => b.view === "cover").length} covers.` : "";
-    $("#bs-read").disabled = !books.length;
     if (truth()) return;
     const shown = books.filter(inMask), masked = shell.mask.polygons().length > 0;
     $("#bs-count").textContent = found ? `${shown.length} book${shown.length === 1 ? "" : "s"}${masked ? " inside the mask" : ""}: ${shown.filter((b) => b.view === "spine").length} spines, ${shown.filter((b) => b.view === "cover").length} covers.` : "";
@@ -605,13 +578,13 @@ export function mount(shell) {
 
   return {
     menuAt,
-    ready() { $("#bs-find").disabled = !opened; },
     opened() {
       openedFields.clear(); focusTo = null;
       opened = true; found = false; books = []; raw = null; curId = null; drag = null; drawing = null; selectFor = null; asked = null; pending = null; reads.clear();
-      $("#bs-find").disabled = false; $("#bs-read").disabled = true; $("#bs-export").disabled = true;
+      $("#bs-export").disabled = true;
       shell.viewer.layer("bs").replaceChildren(); draw();
     },
+    starting,
     result(action, meta) { if (action === "run") ran(meta); },
     serve,
     // a curated ground truth's final results (req/shell/ground-truth/view): the books marked right, each boxed, and

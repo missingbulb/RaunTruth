@@ -107,10 +107,9 @@ export function analysisBox(shell) {
     log.add(`Chose to analyse ${how === "scratch" ? "from the start" : how === "local" ? "from this device's work" : "from an Analysis File of the store"}`);
     restudyHeld();
   }
-  // Start (req/shell/analysis/start): the analysis started with the study's default algorithm, its first step pressed for the user
-  // where it is the study's one step with a button: a study of several such steps is worked through its runner, which Start opens
-  const runsFirst = () => !!shell.manifest?.algorithms && !!shell.manifest.phases[0]?.button;
-  const oneRun = () => shell.manifest.phases.filter((p) => p.button).length === 1;
+  // Start (req/shell/analysis/start): the analysis started with the study's default algorithm, Run algorithm pressed for the
+  // user (req/shell/processing/runner)
+  const runsFirst = () => !!shell.manifest?.algorithms && !!shell.manifest.phases.some((p) => p.action);
   async function startAnalysis() {
     if (!st.img || shell.annotating) return;
     if (runsFirst()) {
@@ -124,7 +123,7 @@ export function analysisBox(shell) {
     const run = async () => {
       if (!runsFirst()) return;
       await algorithms.api.ready; algorithms.api.choose(algorithms.api.default);
-      if (oneRun()) pressWhenAble($(shell.manifest.phases[0].button));
+      pressWhenAble($("#run"));
     };
     if (stageAllows("annotate")) return enterAnnotating("scratch", run);
     shell.route = "scratch"; log.add("Started an analysis");

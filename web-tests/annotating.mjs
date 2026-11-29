@@ -2,7 +2,7 @@
 // the Analysis box's Start; where the stage lets the user annotate, the study opens afresh on the same image in annotation
 // mode; the study's first step is pressed for the user, with the study's default algorithm, and has run.
 //   await fromScratch(page);                        returns once that run is done and the page is not busy
-//   await fromScratch(page, "#bs-find", { run: false });   a study of several steps, whose runner Start opens without pressing
+//   await fromScratch(page, "#run", { run: false });   a study of several steps, whose runner Start opens without pressing
 //   await defaultIs(context, "nor", "rf");          before the page opens: the study's list marks that algorithm default
 //   await loadStored(page, key);                    Load, and in its dialog the Analysis File with that key, read-only
 //   await leaveAnnotating(page);                    reset analysis, confirmed

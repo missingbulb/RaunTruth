@@ -8,7 +8,7 @@
 // Optional SHOTS: a directory for a screenshot. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drive_throttle_driver.mjs [SHOTS]
 import path from "node:path";
-import { until, idle } from "./page_until.mjs";
+import { idle } from "./page_until.mjs";
 import { pressDrive, pickRecent } from "./drive_open.mjs";
 import { pw, launch, expecting, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
@@ -45,18 +45,16 @@ const wait = (p = page) => p.evaluate(() => ({
 
 try {
   // b.png opened while Drive answers, so it is kept on this device
-  await pressDrive(page); await listed();
+  await pressDrive(page);
   await page.dblclick("#remote-list .item:nth-child(2)");
-  await page.waitForFunction(() => st.fileName === "b.png");
-  await until(page, async () => (await (await caches.open("nor-images-v1")).keys()).length === 1);
+  check(await page.evaluate(async () => st.fileName === "b.png" && (await (await caches.open("nor-images-v1")).keys()).length === 1), "b.png opens, kept on this device");
 
   // throttled: opening a.png is refused
   await idle(page);
   drive.outage = "throttled";
   await expecting(/ERR_FAILED/, async () => {
-    await pressDrive(page); await listed();
+    await pressDrive(page);
     await page.dblclick("#remote-list .item:nth-child(1)");
-    await page.waitForFunction(() => !$("#remote-throttle").hidden);
   });
   let shown = await wait();
   check(shown.notice && /^1[45]:\d\d$/.test(shown.clock) && shown.held, `a refused download shows the notice and a countdown from 15:00, and holds the dialog: ${JSON.stringify(shown)}`);
@@ -78,7 +76,7 @@ try {
     const from = calls.length, seeded = await start({ time: now, keys: { "nor-drive-throttled-until": end } });
     await pressDrive(seeded.page);
     // the notice is the page holding Drive: it shows in place of the listing it would otherwise ask for
-    await seeded.page.waitForFunction(() => $("#remote-dlg").open && !$("#remote-throttle").hidden);
+    check(await seeded.page.evaluate(() => $("#remote-dlg").open && !$("#remote-throttle").hidden), "the dialog opens on the notice");
     shown = await wait(seeded.page);
     check(shown.notice && shown.held && calls.length === from, `a page opened with the wait kept shows it, with no call to Drive: ${kinds().slice(from)}`);
     await seeded.device.close();
@@ -86,13 +84,11 @@ try {
 
   // a kept image still opens, from this device
   await pickRecent(page);
-  await page.waitForFunction(() => st.fileName === "b.png");
-  check(calls.length === 0, "an image kept on this device opens while it waits, with no call to Drive");
+  check(await page.evaluate(() => st.fileName === "b.png") && calls.length === 0, "an image kept on this device opens while it waits, with no call to Drive");
   // one no longer kept shows the notice instead of downloading
   await page.evaluate(async () => { const c = await caches.open("nor-images-v1"); for (const q of await c.keys()) await c.delete(q); });
   await pickRecent(page);
-  await page.waitForFunction(() => $("#remote-dlg").open && !$("#remote-throttle").hidden);
-  check(calls.length === 0, `a recent image no longer kept shows the notice, with no call to Drive: ${kinds()}`);
+  check(await page.evaluate(() => $("#remote-dlg").open && !$("#remote-throttle").hidden) && calls.length === 0, `a recent image no longer kept shows the notice, with no call to Drive: ${kinds()}`);
   await page.click("#remote-dlg button[value=close]");
 
   // the countdown ends: the notice goes and the dialog lists its link again
@@ -109,10 +105,9 @@ try {
   drive.outage = "down";
   await expecting(/ERR_FAILED/, async () => {
     await page.dblclick("#remote-list .item:nth-child(1)");
-    await page.waitForFunction(() => $("#remote-dlg").open && $("#remote-msg").classList.contains("err"));
   });
   shown = await wait();
-  check(!shown.notice && !shown.held, `with Drive unreachable, the dialog shows an error and does not wait: "${await page.textContent("#remote-msg")}"`);
+  check(await page.evaluate(() => $("#remote-dlg").open && $("#remote-msg").classList.contains("err")) && !shown.notice && !shown.held, `with Drive unreachable, the dialog shows an error and does not wait: "${await page.textContent("#remote-msg")}"`);
 
   // a refused read for a row's badge starts the wait too
   await idle(page);
@@ -120,7 +115,6 @@ try {
   await page.evaluate(() => localStorage.removeItem("nor-drive-holds"));
   await expecting(/ERR_FAILED/, async () => {
     await page.click("#remote-go");
-    await page.waitForFunction(() => !$("#remote-throttle").hidden);
   });
   check((await wait()).notice, "a refused read for a TIFF row's badge starts the wait too");
 } finally {

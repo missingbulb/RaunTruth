@@ -1,6 +1,9 @@
-// The fixture study's page: the shell's two algorithms, a threshold, a Count button, the count, and the counted pixels drawn over
+// The fixture study's page: the shell's two algorithms run at a fixed threshold, the count, and the counted pixels drawn over
 // the image; the count and its marks are its ground truth, kept as GT actions (gt_actions.js), and checking the count is right
 // its one task. Everything the page draws of that comes from the shell's log, through shell.gt.on.
+// the grey level the count is above: the algorithm's own, never a setting on the page
+const THRESHOLD = 128;
+
 export function mount(shell) {
   const $ = shell.$, NS = "http://www.w3.org/2000/svg", RING = "#ffd400";
   let selected = null, mask = null, lastTruthDoc = null;
@@ -59,7 +62,7 @@ export function mount(shell) {
     task(m);
     drawMask(); drawMarks(m);
     if (!m) {
-      $("#fx-count").disabled = false; shell.views.count(null);
+      shell.views.count(null);
       $("#fx-result").textContent = $("#fx-sum").textContent = $("#fx-item").textContent = "Nothing counted yet."; shell.summary.set(null);
       return;
     }
@@ -72,10 +75,6 @@ export function mount(shell) {
   }
   shell.gt.on(render, shell.signal);
 
-  $("#fx-count").onclick = () => {
-    shell.busy(true, "Counting…");
-    shell.call("run", { algorithm: shell.algorithm.key, threshold: +$("#fx-threshold").value });
-  };
   $("#fx-done").onchange = () => { if (!shell.gt.act({ type: "check", on: $("#fx-done").checked })) render(model(), "act"); };
   $("#fx-add").onclick = () => {
     const { W, H } = shell.state, m = model();
@@ -118,6 +117,8 @@ export function mount(shell) {
       return [{ label: "Note this point", run: () => shell.status(`Noted ${Math.round(x)}, ${Math.round(y)}`) }];
     },
     pick: (id) => select(id),
+    // the shell's Run algorithm (req/shell/processing/runner): the count's threshold with the call
+    starting() { shell.busy(true, "Counting…"); return { threshold: THRESHOLD }; },
     // the curated ground truth's final result: the count, and no task
     showTruth(doc) {
       lastTruthDoc = doc;
@@ -135,8 +136,8 @@ export function mount(shell) {
       const spots = sum.filter((s) => s[2]).map((s) => [Math.round(s[0] / s[2]), Math.round(s[1] / s[2])]);
       mask = bytes;
       shell.status("Counted.");
-      shell.gt.ran({ algorithm: { key: shell.algorithm.key, params: { threshold: +$("#fx-threshold").value } },
-        output: { threshold: +$("#fx-threshold").value, count: meta.count, spots } });
+      shell.gt.ran({ algorithm: { key: shell.algorithm.key, params: { threshold: THRESHOLD } },
+        output: { threshold: THRESHOLD, count: meta.count, spots } });
       // an old store of this study's own, for the tests of shell.gt.legacy
       const key = `fx-legacy:${shell.state.fileName}`;
       let old = null;

@@ -62,7 +62,7 @@ const guide = (page) => page.evaluate(() => {
   return d?.open ? { text: d.textContent, drawn: [...d.querySelectorAll("img")].map((i) => i.complete && i.naturalWidth > 0), asked: window.tokenClient?.asked?.length || 0 } : null;
 });
 // a sign-in that opens the guide: on through its Open Google's window
-const throughGuide = async (page) => { await orMissed(page.waitForSelector("#guide-dlg[open]", { timeout: 3000 })); if (await guide(page)) await page.click("#guide-go"); };
+const throughGuide = async (page) => { if (await guide(page)) await page.click("#guide-go"); };
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: path.join(shots, name + ".png") }); };
 
 try {
@@ -117,9 +117,8 @@ try {
   await b.page.mouse.down();
   check(await orMissed(b.page.waitForFunction(() => window.google)), "pressing Sign in with Google loads Google's script");
   await b.page.mouse.up();
-  const g1 = await b.page.waitForSelector("#guide-dlg[open]", { timeout: 3000 })
-    .then(() => orMissed(b.page.waitForFunction(() => [...document.querySelectorAll("#guide-dlg img")].every((i) => i.complete), null, { timeout: 5000 })))
-    .then(() => guide(b.page), () => null);
+  const g1 = await orMissed(b.page.waitForFunction(() => [...document.querySelectorAll("#guide-dlg img")].every((i) => i.complete), null, { timeout: 5000 }))
+    .then(() => guide(b.page));
   check(!!g1 && g1.asked === 0 && !(await signedIn(b.page)), "no one signed in here, Sign in with Google first opens the guide to Google's screens, asking Google nothing yet");
   check(!!g1 && /Advanced/.test(g1.text) && /unsafe/.test(g1.text) && /Continue/.test(g1.text) && g1.drawn.length >= 3 && g1.drawn.every(Boolean),
     "it shows the unverified-app screen's Advanced and Go to (unsafe), the boxes to tick and Continue, each in a screenshot: " + JSON.stringify(g1 && { drawn: g1.drawn }));
@@ -128,16 +127,15 @@ try {
   await b.page.click("#guide-cancel");
   check(!(await guide(b.page)) && await b.page.evaluate(() => !window.tokenClient?.asked?.length) && await popup(b.page) && !(await signedIn(b.page)), "the guide's Cancel asks Google nothing and leaves the popup up");
   await b.page.click("#welcome-sign-in");
-  await b.page.waitForSelector("#guide-dlg[open]");
   await b.page.click("#guide-go");
   check(await b.page.evaluate(() => window.tokenClient?.asked?.length === 1), "its Open Google's window asks Google in that click");
-  check(await orMissed(b.page.waitForFunction(() => !document.querySelector("#sign-out").hidden)) && !(await popup(b.page)),
+  check(await b.page.evaluate(() => !document.querySelector("#sign-out").hidden) && !(await popup(b.page)),
     "Sign in with Google signs the user in and closes the popup");
   await b.open();
   check(await popup(b.page) && await signedIn(b.page), "unticked, the next visit, still signed in, shows the popup again");
   check(/Ada Lovelace/.test(await b.page.textContent("#welcome-dlg")), "naming who is signed in");
   await b.page.click("#welcome-sign-in");
-  check(await orMissed(b.page.waitForFunction(() => !document.querySelector("#welcome-dlg").open)) && !(await guide(b.page)) && await signedIn(b.page),
+  check(await b.page.evaluate(() => !document.querySelector("#welcome-dlg").open) && !(await guide(b.page)) && await signedIn(b.page),
     "signed in already, Sign in with Google goes on as the user with no guide");
   await b.open();
   await b.page.click("#welcome-anonymous");
@@ -148,7 +146,7 @@ try {
   await b.page.check("#welcome-remember");
   await b.page.click("#welcome-sign-in");
   await throughGuide(b.page);
-  await b.page.waitForFunction(() => !document.querySelector("#sign-out").hidden);
+  check(await b.page.evaluate(() => !document.querySelector("#sign-out").hidden), "signed in through the guide");
   await b.open();
   check(!(await popup(b.page)) && await signedIn(b.page), "ticked, the next visit opens signed in with no popup");
   check(!(await signInTip(b.page)), "and no sign-in tip");
@@ -160,11 +158,10 @@ try {
   // signing in from the menu counts as remembered
   await b.page.keyboard.press("Escape");
   await b.page.click("#user-menu summary");
-  await b.page.waitForFunction(() => window.tokenClient);
   await b.page.click("#sign-in");
-  check(await orMissed(b.page.waitForSelector("#guide-dlg[open]", { timeout: 3000 })), "the menu's Sign in with Google opens the guide too");
+  check(!!(await guide(b.page)), "the menu's Sign in with Google opens the guide too");
   await b.page.click("#guide-go");
-  await b.page.waitForFunction(() => !document.querySelector("#sign-out").hidden);
+  check(await b.page.evaluate(() => !document.querySelector("#sign-out").hidden), "signed in through the menu's guide");
   await b.open();
   check(!(await popup(b.page)) && await signedIn(b.page), "signing in from the menu counts as remembered");
 
@@ -200,21 +197,20 @@ try {
   await expecting(/no token/, async () => {
     await f.page.click("#welcome-sign-in");
     await throughGuide(f.page);
-    check(await orMissed(f.page.waitForFunction(() => !document.querySelector("#guide-dlg").open)), "Google answering closes the guide");
-    check(await orMissed(f.page.waitForFunction(() => /did not finish/i.test(document.querySelector("#welcome-failed")?.textContent) && !document.querySelector("#welcome-failed").hidden))
+    check(await f.page.evaluate(() => !document.querySelector("#guide-dlg").open), "Google answering closes the guide");
+    check(await f.page.evaluate(() => /did not finish/i.test(document.querySelector("#welcome-failed")?.textContent) && !document.querySelector("#welcome-failed").hidden)
       && await popup(f.page) && !(await signedIn(f.page)), "a cancelled Google window leaves the popup up, saying sign-in did not finish");
   });
   google.answer = "blocked";
   await expecting(/sign-in window/, async () => {
     await f.page.click("#welcome-sign-in");
     await throughGuide(f.page);
-    await orMissed(f.page.waitForSelector("#welcome-failed", { state: "visible" }));
   });
   check(await popup(f.page) && await f.page.isVisible("#welcome-failed") && !(await signedIn(f.page)), "and so does a blocked one");
   google.answer = "grant";
   await f.page.click("#welcome-sign-in");
   await throughGuide(f.page);
-  check(await orMissed(f.page.waitForFunction(() => !document.querySelector("#sign-out").hidden)) && !(await popup(f.page)), "trying again signs in and closes it");
+  check(await f.page.evaluate(() => !document.querySelector("#sign-out").hidden) && !(await popup(f.page)), "trying again signs in and closes it");
 
   // trying again in the moment the popup says so, before the browser has told the page that the guide closed: the
   // guide opens again and its button still asks Google
@@ -234,7 +230,7 @@ try {
   google.answer = "grant";
   const again = await guide(k.page);
   if (again) await k.page.click("#guide-go");
-  check(!!again && await orMissed(k.page.waitForFunction(() => !document.querySelector("#sign-out").hidden)) && !(await popup(k.page)),
+  check(!!again && await k.page.evaluate(() => !document.querySelector("#sign-out").hidden) && !(await popup(k.page)),
     "trying again as the first try fails signs in too" + (again ? "" : ": its guide did not open"));
 
   // the tip follows the avatar when the window is resized

@@ -29,7 +29,6 @@
 #overlay { overflow: visible; }
 .bs-corner { fill: #ffd400; stroke: #000; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: move; }
 #scroller.bs-drawing { cursor: crosshair; }
-#bs-found:empty { display: none; }
 /* each button's key, in small type (req/shelves/truth/keys) */
 .bs-item kbd.key-on { font-size: 10px; padding: 0 4px; margin-left: 4px; opacity: 0.75; vertical-align: 1px; }
 .bs-confirm { margin: 2px 0; }

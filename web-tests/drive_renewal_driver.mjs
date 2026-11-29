@@ -59,7 +59,7 @@ async function session(left) {
 async function click(page) {
   await page.evaluate(() => { delete $("#test-read").dataset.got; });
   await page.click("#test-read");
-  const got = await (await page.waitForFunction(() => $("#test-read").dataset.got)).jsonValue();
+  const got = await page.evaluate(() => $("#test-read").dataset.got);
   return { got, asked: page.asked() };
 }
 
@@ -81,7 +81,7 @@ async function click(page) {
   const { got, asked } = await click(page);
   check(got === "private.png" && reads()[0] === OLD, "in the token's last ten minutes, a click reads Drive at once with the token it still has", { got, reads: reads() });
   check(asked.length === 1, "and renews the token early", asked);
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem("nor-google-sign-in")).token === "renewed-token");
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in")).token === "renewed-token"), "the renewed token kept");
   const again = await click(page);
   check(again.asked.length === 1 && reads().at(-1) === NEW, "and the next click reads with the renewed token, asking nothing more", { again, reads: reads() });
   await ctx.close(); google.answerAfter = () => null;

@@ -83,7 +83,7 @@ export function imageDialog(shell) {
     // path: the folders the image is in under the link it was opened from; sha: its SHA-256 as the listing gave
     // it (null when the store gave none), undefined when not yet asked; recent: whether it was chosen from the recents.
     // A recent image opens from its kept copy; one chosen from the remote store does only once its SHA-256 matches the store's.
-    const take = async (id, name, path, sha, recent) => {
+    const take = work.counting("an image opening from the store", async (id, name, path, sha, recent) => {
       thumbs.stop();
       const kept = await savedImage(id);
       if (kept && !recent && sha === undefined && !throttled()) sha = await remote.checksum(id).catch(() => null);
@@ -116,7 +116,7 @@ export function imageDialog(shell) {
         if (err.throttled) { msg(""); return throttle(); }
         msg(err instanceof TypeError || shell.offlineCopy.offline() ? UNREACHED : err.message || String(err), true);
       }
-    };
+    });
     const choose = (f, b) => {
       chosen = f; $("#remote-open").disabled = !f;
       $("#remote-list").querySelectorAll(".item").forEach((e) => e.setAttribute("aria-selected", e === b));
@@ -125,7 +125,7 @@ export function imageDialog(shell) {
     const enter = (f) => (f.folder ? (trail.push(f), show()) : f.kept ? take(f.id, f.name, f.path, undefined, true)
       : take(f.id, f.name, f.path ? f.path.slice(1) : trail.filter((t) => !t.roots).slice(1).map((t) => t.name), f.sha));
     // offline, in place of a remote folder: the images kept on this device, the study's own first (req/shell/offline/default)
-    showKept = async () => {
+    showKept = work.counting("the images dialog's listing", async () => {
       keptOn = true; thumbs.stop(); trail = []; choose(null);
       $("#remote-path").textContent = "You are offline: the images kept on this device"; $("#remote-list").replaceChildren();
       const kept = [];
@@ -151,7 +151,7 @@ export function imageDialog(shell) {
         b.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); enter(f); } };
         $("#remote-list").append(b);
       }
-    };
+    });
     openRecent = (r) => take(r.id, r.name, r.path || [], undefined, true);
     // the studies whose index is kept on this device, the latest read first
     const KEEP_INDEXES = 5;
@@ -210,7 +210,7 @@ export function imageDialog(shell) {
     // once one of its images scrolls into view
     let groupsSeen = null;
     const unfolded = new Set();
-    const showIndex = async (ix, off) => {
+    const showIndex = work.counting("the images dialog's listing", async (ix, off) => {
       keptOn = false; trail = [{ index: true, name: "" }];
       const asked = ++listing, kept = await keptIds();
       if (asked !== listing) return;
@@ -251,7 +251,7 @@ export function imageDialog(shell) {
         unfold(groups.length === 1 || unfolded.has(g.label));
       }
       if (!off) markTruth(items, asked);
-    };
+    });
     // which images have an extraction of yours saved, or marked GT or official, and which another's marked; one line of the popup counts them
     const markTruth = async (items, asked) => {
       let map, marks;
@@ -271,7 +271,7 @@ export function imageDialog(shell) {
       if (says && items.length) msg(says);
     };
     // the study's own folders to choose from, by name (req/shell/drive/dialog)
-    const showRoots = async () => {
+    const showRoots = work.counting("the images dialog's listing", async () => {
       keptOn = false;
       const off = shell.offlineCopy.offline(), listings = readJSON(LISTINGS), asked = ++listing;
       $("#remote-path").textContent = trail[0].name;
@@ -280,8 +280,8 @@ export function imageDialog(shell) {
       if (off) return;
       const named = await Promise.all(roots.map((f) => (listings[f.id]?.name ? f : remote.name(f.id).then((name) => ({ ...f, name }), () => f))));
       if (named.some((f, k) => f.name !== roots[k].name)) await draw(trail[0], named, false, asked);
-    };
-    const show = async () => {
+    });
+    const show = work.counting("the images dialog's listing", async () => {
       groupsSeen?.disconnect();
       if (trail[trail.length - 1].roots) return showRoots();
       keptOn = false;
@@ -305,7 +305,7 @@ export function imageDialog(shell) {
         if (asked !== listing) return;
         if (err.throttled) throttle(); else if (!before) msg(err.message || String(err), true);
       }
-    };
+    });
     // each image's thumbnail: the one saved when it was last opened here, else the study's ready-made one,
     // fetched for the rows in view and the next AHEAD, in order, as the user scrolls; never read from the remote store,
     // which refuses a burst of reads and then the image itself. One fetched stays for the page's life. A TIFF's

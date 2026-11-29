@@ -37,13 +37,13 @@ const draft = (actions, doc) => ({ study: "fixture", sha256: sha, name: png.name
 const yesterday = (h, m, s = 0) => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(h, m, s, 0); return d.toISOString(); };
 const head = (at) => [{ type: "open", at, image: { name: png.name, sha256: sha, width: 80, height: 60 }, study: "fixture" },
   { type: "run", at, algorithm: { key: "fixture", params: { threshold: 128 } }, output: { threshold: 128, count: 400, spots: [[27, 27], [60, 37]] } }];
-const loaded = async (page) => { await until(page, () => !$("#gt-offers").hidden); await page.click("#gt-load-draft"); await until(page, () => $("#gt-offers").hidden && !!window.fixture.model()); };
+const loaded = async (page) => { await until(page, () => !$("#gt-offers").hidden); await page.click("#gt-load-draft"); await check(await page.evaluate(() => $("#gt-offers").hidden && !!window.fixture.model()), "Load draft loads it"); };
 
 // where it floats and how big it is
 let page = await open(true);
 await openImage(page);
 await check(await hiddenNow() && await page.isHidden("#history-btn"), "before an analysis starts there is no run: the window is not shown, nor its button");
-await fromScratch(page, "#fx-count");
+await fromScratch(page, "#run");
 await counted(page);
 await settle(page);
 await check(await hiddenNow() && await page.isVisible("#history-btn") && await page.getAttribute("#history-btn", "aria-pressed") === "false",
@@ -236,10 +236,9 @@ await counted(page);
 const runOf = await marks(page);
 await moved(page, "m1", 12, 12);
 await page.click("#gt-save-draft");
-await until(page, () => $("#gt-unsaved").hidden);
-await check((await records(page)).length === 1, "a draft is kept");
+await check(await page.evaluate(() => $("#gt-unsaved").hidden) && (await records(page)).length === 1, "a draft is kept");
 const asked = await ask(page, true, () => page.click("#eh-clear"));
-await until(page, () => document.querySelectorAll("#eh-list > li").length === 2);
+await check(await page.evaluate(() => document.querySelectorAll("#eh-list > li").length === 2), "Clear all history leaves two rows");
 rows = await rowsOf(page);
 await check(asked.includes(png.name) && /algorithm/.test(asked) && (await records(page)).length === 0 && rows.length === 2 && /^Algorithm ran/.test(rows[0].text) && rows[1].text === "Image opened"
   && (await marks(page)) === runOf, "Clear all history asks, naming the image, forgets the draft and goes back to the run: its row and the opening alone", { asked, rows });
@@ -260,7 +259,7 @@ const log = [...head(yesterday(12, 0)), { type: "move-mark", at: yesterday(12, 1
 page = await openKept({ drafts: [draft(log, { labels: [{ threshold: 99, count: 7 }], marks: [{ id: "m1", x: 1, y: 2 }], checked: true })] });
 await shown(page);
 await loaded(page);
-await until(page, () => /did not replay/.test($("#status").textContent));
+await check(/did not replay/.test(await page.textContent("#status")), "the status says what did not replay", await page.textContent("#status"));
 rows = await rowsOf(page);
 const text = rows.map((r) => r.text);
 await check(JSON.stringify((await model(page)).marks) === JSON.stringify([{ id: "m1", x: 1, y: 2 }]) && /^Ground truth/.test(text[0]) && text.includes("Earlier history, not replayable in this version")
@@ -268,8 +267,7 @@ await check(JSON.stringify((await model(page)).marks) === JSON.stringify([{ id: 
 const opening = await page.evaluate(() => { const li = [...document.querySelectorAll("#eh-list > li")].find((l) => l.querySelector(".what")?.textContent === "Image opened"); return { cls: li.className, title: li.title }; });
 await check(!/dead/.test(opening.cls) && opening.title === "", "the image's opening is not among the rows set aside: it was never history to replay", opening);
 await ask(page, true, () => page.click("#eh-clear"));
-await until(page, () => /History cleared/.test($("#status").textContent));
-await check(/back to the stored ground truth/.test(await page.textContent("#status")) && JSON.stringify((await model(page)).marks) === JSON.stringify([{ id: "m1", x: 1, y: 2 }]),
+await check(/History cleared/.test(await page.textContent("#status")) && /back to the stored ground truth/.test(await page.textContent("#status")) && JSON.stringify((await model(page)).marks) === JSON.stringify([{ id: "m1", x: 1, y: 2 }]),
   "Clear all history on it goes back to the stored ground truth, and says so", await page.textContent("#status"));
 await page.context().close();
 await done(0);

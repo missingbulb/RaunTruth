@@ -17,12 +17,12 @@ const { open, check, done } = drive;
 const page = await open(true, { id: "nor" });
 // the person goes to another study while the finder runs
 await page.setInputFiles("#file", nor);
-await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Image loaded"));
+await check(/^Image loaded/.test(await page.textContent("#status")), "the image opens", await page.textContent("#status"));
 // the run's button pressed wherever the page has it, before the choice of how to annotate shows its box, once the study has
 // taken the image: the status says "Image loaded" a step before the study enables its button, and a press before that is lost
 const press = async () => {
-  await page.waitForFunction(() => document.querySelector("#find")?.disabled === false, null, { timeout: STEP });
-  await page.evaluate(() => document.querySelector("#find").click());
+  await page.waitForFunction(() => document.querySelector("#run")?.disabled === false, null, { timeout: STEP });
+  await page.evaluate(() => document.querySelector("#run").click());
 };
 // Python's answer to this run kept back until the person has left and come back
 const late = held();
@@ -30,7 +30,7 @@ drive.python.hold = () => late.hold();
 await press();
 await page.waitForFunction(() => st.running, null, { polling: "raf" });
 await page.evaluate(() => document.querySelector('#study-list a[data-id="viewer"]').click());
-await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready") && !document.querySelector("#find")?.classList.contains("working"));
+await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready") && !document.querySelector("#run")?.classList.contains("working"));
 await check(!errors.length, "a study left while its run is on is no uncaught error", errors);
 await page.evaluate(() => document.querySelector('#study-list a[data-id="nor"]').click());
 await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"));
@@ -45,9 +45,9 @@ await check(await page.evaluate(() => document.querySelector("#status").textCont
 await expecting(/Traceback|3-channel/, async () => {
   await press();
   await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Error:"), null, { timeout: STEP });
-  await page.waitForFunction(() => !document.querySelector("#find").classList.contains("working"), null, { timeout: STEP });
+  await page.waitForFunction(() => !document.querySelector("#run").classList.contains("working"), null, { timeout: STEP });
 }, { maybe: true });
 await check(/3-channel/.test(await page.textContent("#status")), "Python's failure on the image is said on the status line", await page.textContent("#status"));
 await check(!errors.length, "... and nothing went uncaught", errors);
-await check(!(await page.evaluate(() => document.querySelector("#find").classList.contains("working"))), "... and the run's button is not left held");
+await check(!(await page.evaluate(() => document.querySelector("#run").classList.contains("working"))), "... and the run's button is not left held");
 await done(0);

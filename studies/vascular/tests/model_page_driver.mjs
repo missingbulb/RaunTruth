@@ -62,17 +62,17 @@ const drawnNow = () => page.evaluate(() => {
 try {
   page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
-  await page.waitForFunction(() => !$("#vm-run").disabled);
+  await page.waitForFunction(() => !$("#run").disabled);
   await page.evaluate(() => { $("#notice").hidden = true; });
   check(await page.evaluate(() => $("#v3-stage #mcv") === null && $("#vm-review").hidden), "a stack opens with no model");
   // req/vascular/model/run: the Processing box runs the algorithm on the image open, as NoR's; no model file is loaded
-  check(await page.evaluate(() => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#model-set").textContent + $("#model-facts").textContent)),
-    "the Processing box offers no model file to load, only Execute");
-  await fromScratch(page, "#vm-run");
+  check(await page.evaluate(() => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#processing-box").textContent + $("#model-facts").textContent)),
+    "the Processing box offers no model file to load, only Run algorithm");
+  await fromScratch(page, "#run");
   await page.waitForFunction(() => !$("#vm-review").hidden);
   check(/vessel edges/.test(await facts()), `Execute opens the model it draws: ${(await facts()).slice(0, 80)}`);
   // req/vascular/summary/metrics and req/vascular/summary/mask: the eight numbers, over the whole field and then inside a lassoed mask
-  await page.waitForFunction(() => !!window.vascular.summary().summary);
+  check(await page.evaluate(() => !!window.vascular.summary().summary), "the run's summary is made");
   const sum = () => page.evaluate(() => ({ s: window.vascular.summary().summary, text: $("#vm-summary").textContent }));
   const whole = await sum();
   const NAMES = ["Vascular volume fraction", "Vessel length density", "Junction density", "Branch density", "Mean branch length",
@@ -106,7 +106,7 @@ try {
     await page.mouse.move(x0 + ((x1 - x0) * k) / 10, y0 + ((y1 - y0) * k) / 10);
   }
   await page.mouse.up();
-  await page.waitForFunction((t) => window.vascular.summary().summary?.tissueMm3 < t * 0.6, whole.s.tissueMm3);
+  check(await page.evaluate((t) => window.vascular.summary().summary?.tissueMm3 < t * 0.6, whole.s.tissueMm3), "the lasso's mask counts less tissue");
   const half = await sum();
   check(Math.abs(half.s.tissueMm3 / whole.s.tissueMm3 - 0.5) < 0.05 && half.s.junctions < whole.s.junctions && /inside the mask/.test(half.text) && !(await page.evaluate(() => $("#mask-clear").hidden)),
     `the summary counts only inside the mask: tissue ×${(half.s.tissueMm3 / whole.s.tissueMm3).toFixed(2)}, ${whole.s.junctions} → ${half.s.junctions} junctions`);
@@ -126,17 +126,24 @@ try {
   await page.click("#mask-clear");
   await page.waitForFunction((t) => window.vascular.summary().summary?.tissueMm3 === t, whole.s.tissueMm3);
   check(true, "Clear mask counts the whole field again");
-  // req/vascular/model/view: every choice of how the model shows is in one Show menu at the toolbar's left, as NoR's
-  // (outside a ground-truth stage the tasks' Back to image button is not shown)
-  const menu = await page.evaluate(() => { const m = $("#vm-show");
-    return { menu: !!m && m.matches(".toolbar details.menu") && m.querySelector("summary").textContent.trim(),
-      inside: ["#model-mode", "#m-widths", "#review-mode", "#reach"].filter((s) => !$(s)?.closest("#vm-show .pop")),
-      hider: !!$("#m-candidates"),
-      loose: [...document.querySelectorAll(".toolbar [data-study-panel]")].filter((e) => e.id !== "vm-show" && !e.hidden).map((e) => e.id || e.tagName) }; });
-  check(menu.menu === "Show" && !menu.inside.length && !menu.loose.length, `a Show menu holds the views, Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
+  // req/vascular/model/view, req/shell/image/toolbar: the views are in the viewer's Show, Vessel widths and Everything,
+  // Detected, Missed in the shell's Model menu, as the study declares them; no menu of the study's own (outside a
+  // ground-truth stage the tasks' Back to image button is not shown)
+  const menu = await page.evaluate(() => ({ show: $("#show summary").textContent.trim(), model: $("#model summary").textContent.trim(),
+    inShow: ["#model-mode", "#model-dim"].filter((s) => !$(s)?.closest("#show .pop")),
+    inModel: ["#m-widths", "#review-mode", "#reach"].filter((s) => !$(s)?.closest("#model .pop")),
+    hider: !!$("#m-candidates"),
+    loose: [...document.querySelectorAll(".toolbar [data-study-panel]")].filter((e) => !e.hidden).map((e) => e.id || e.tagName) }));
+  check(menu.show === "Show" && menu.model === "Model" && !menu.inShow.length && !menu.inModel.length && !menu.loose.length,
+    `Show holds the views, Model Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
   check(!menu.hider, "the low-confidence vessels always show: no option hides them");
   // a control in the menu, reached as a person reaches it: the menu opened first
-  const inMenu = async (sel) => { if (!(await page.evaluate(() => $("#vm-show").open))) await page.click("#vm-show summary"); return sel; };
+  const inMenu = async (sel) => {
+    const id = await page.evaluate((s) => $(s.split(" ")[0]).closest("details.menu").id, sel);
+    await page.evaluate((id) => { for (const m of document.querySelectorAll(".toolbar details.menu[open]")) if (m.id !== id) m.open = false; }, id);
+    if (!(await page.evaluate((id) => $("#" + id).open, id))) await page.click(`#${id} summary`);
+    return sel;
+  };
   const shown = () => page.evaluate(() => ({ pressed: window.vascular.model().view, split: $("#v3-stage").classList.contains("split"), over: !!$("#v3-stage #mcv") }));
   check(JSON.stringify(await shown()) === JSON.stringify({ pressed: "overlay", split: false, over: true }), "the model opens over the stack");
   await page.click(await inMenu('#model-mode [data-v="bare"]'));
@@ -147,7 +154,7 @@ try {
   const alone = await drawn();
   check(!(await shown()).split && alone.lit > 500, `Model shows the model alone, over the whole view: ${alone.lit} lit pixels`);
   // CD31's Colour by depth, its tick in the image box (req/shell/viewer-3d), paints the model as it paints the stack
-  if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) { await page.click("#image-box"); await page.waitForFunction(() => !$("#image-box").classList.contains("folded")); }
+  if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) { await page.click("#image-box"); check(await page.evaluate(() => !$("#image-box").classList.contains("folded")), "a click on the folded Image box opens it"); }
   const depth = await page.isChecked("#depth-0");
   await page.setChecked("#depth-0", !depth);
   const flip = await drawn(), [byDepth, plain] = depth ? [alone, flip] : [flip, alone];
@@ -186,13 +193,12 @@ try {
   await page.click("#switch");
   await page.click('#item-kind [data-v="vessels"]');
   await page.selectOption("#item-filter", "review");
-  await page.waitForSelector("#item-list .card:not(.placeholder) button.yes");
   const cards = await page.locator("#item-list .card:not(.placeholder)").count();
   check(cards > 0, `Items shows the low-confidence vessels as cards: ${cards}`);
   await page.click("#item-list .card:not(.placeholder) button.yes");
   check(/1 approved/.test(await facts()), "a card's Approve approves the vessel");
   await page.click("#switch");
-  check(await page.evaluate(() => !document.querySelector("#m-undo, #m-redo, #m-reset") && !/Discard edits/.test($("#model-set").textContent)), "the model has no Undo, Redo or Discard edits of its own: the shell's log undoes its edits");
+  check(await page.evaluate(() => !document.querySelector("#m-undo, #m-redo, #m-reset") && !/Discard edits/.test($("#processing-box").textContent)), "the model has no Undo, Redo or Discard edits of its own: the shell's log undoes its edits");
 
   // the switcher lists the studies once it has read them
   await page.waitForFunction(() => [...document.querySelectorAll("#study-list a")].some((x) => x.textContent.includes("Image Viewer")));

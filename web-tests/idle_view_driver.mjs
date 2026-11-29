@@ -80,16 +80,16 @@ check(links.size && [...links].every((h) => h === "https://github.com/missingbul
 
 // a menu in the toolbar (the fixture's Show) is greyed out whole while no image is open: a click on it opens nothing
 const menu = async () => {
-  const sum = page.locator("#fx-show summary"), r = await sum.boundingBox();
+  const sum = page.locator("#model summary"), r = await sum.boundingBox();
   await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
-  const got = await page.evaluate(() => { const m = document.querySelector("#fx-show"); return { open: m.open, greyed: m.getAttribute("aria-disabled") === "true" }; });
-  await page.evaluate(() => { document.querySelector("#fx-show").open = false; });
+  const got = await page.evaluate(() => { const m = document.querySelector("#model"); return { open: m.open, greyed: m.getAttribute("aria-disabled") === "true" }; });
+  await page.evaluate(() => { document.querySelector("#model").open = false; });
   return got;
 };
 let m = await menu();
 check(!m.open && m.greyed, "with no image, a toolbar menu is greyed out and a click on it opens nothing", m);
 await page.setInputFiles("#file", image);
-await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+check(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 m = await menu();
 check(m.open && !m.greyed, "with an image open, the toolbar menu opens", m);
 at = await idle();

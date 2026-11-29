@@ -50,14 +50,14 @@ const study = JSON.parse(fs.readFileSync(path.join(repo, "studies/nor/study.json
 // start: Start pressed; false leaves the image just opened
 async function open(dev, start = true) {
   const page = await dev.opens("nor", { until: "none" });
-  await page.waitForFunction(() => !!document.querySelector("#find") && document.querySelector("#status").textContent.startsWith("Ready"));
+  await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
   await loadImage(page, start);
   return page;
 }
 async function loadImage(page, start = true) {
   await page.setInputFiles("#file", image);
-  await page.waitForFunction(() => !document.querySelector("#find").disabled);
-  if (start) await fromScratch(page, "#find");
+  await page.waitForFunction(() => !document.querySelector("#run").disabled);
+  if (start) await fromScratch(page, "#run");
 }
 // drafts, keys: what the device keeps before the page opens; the tagger's Drive holding no settings of the site's yet
 function newDevice({ drafts = [], keys = {} } = {}) {
@@ -68,7 +68,7 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
 // Find Candidates pressed: by the user where the runner is on show, and as the page itself would on a route that hides it
 async function find(page) {
   await unfold(page, "#analysis-box");
-  if (await page.isVisible("#find")) await page.click("#find"); else await page.evaluate(() => $("#find").click());
+  if (await page.isVisible("#run")) await page.click("#run"); else await page.evaluate(() => $("#run").click());
   await page.waitForFunction(() => st.passes && $("#busy").hidden && !document.querySelector("button.working"));
 }
 // the log as Edit History words it, newest first, the actions not yet saved, and what the page reads of the model
@@ -94,7 +94,7 @@ const userActions = (log) => log.filter((a) => !["open", "run", "base"].includes
 async function saveDraft(page) {
   const doc = await page.evaluate(() => nor.document()), name = await page.evaluate(() => st.fileName), actions = await unsaved(page);
   await page.click("#gt-save-draft");
-  await page.waitForFunction(() => $("#gt-unsaved").hidden);
+  mustHold(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
   return { stored: await storedDrafts(page), doc, name, actions };
 }
 // a page opened afresh on a device keeping that draft, the image opened, and the draft offered: as Continue local work before an
@@ -108,7 +108,7 @@ async function openWithDraft(drafts, start = false, finder = null) {
   return { dev, page };
 }
 // Continue local work: annotation mode entered on the device's draft, with no run
-const continueDraft = async (page) => { await page.click("#annotate-local"); await page.waitForFunction(() => st.meta?.drafted && $("#busy").hidden && !document.documentElement.hasAttribute("data-held")); };
+const continueDraft = async (page) => { await page.click("#annotate-local"); mustHold(await page.evaluate(() => st.meta?.drafted && $("#busy").hidden && !document.documentElement.hasAttribute("data-held")), "Continue local work enters the draft"); };
 const settle = (page) => page.waitForFunction(() => !document.activeViewTransition && !document.querySelector("button.working"));
 
 try {
@@ -234,11 +234,11 @@ try {
   const back = await read(page);
   mustHold(JSON.stringify(back) === JSON.stringify({ ...kept, count: 0 }) || JSON.stringify([back.forced, back.edits, back.added, back.areas]) === JSON.stringify([kept.forced, kept.edits, kept.added, kept.areas]),
     "Load draft brings back the votes, the lengths, the added NoRs and the checked areas", { back, kept });
-  const drawn = await page.evaluate(() => ({ groups: document.querySelectorAll("#overlay > g[data-i] .hit").length, outlines: [...document.querySelectorAll("#overlay > g[data-i] path")].filter((p) => p.getAttribute("d")).length, find: $("#find").disabled,
+  const drawn = await page.evaluate(() => ({ groups: document.querySelectorAll("#overlay > g[data-i] .hit").length, outlines: [...document.querySelectorAll("#overlay > g[data-i] path")].filter((p) => p.getAttribute("d")).length, find: $("#run").disabled,
     rows: [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits]) .t")].map((x) => x.textContent.trim()).slice(0, 3) }));
   mustHold(drawn.groups === total && drawn.outlines === 0 && !drawn.find, "each candidate is drawn from its box, with no outline, and Find Candidates is on", drawn);
   await settle(page);
-  await page.evaluate(() => $("#find").click()); // the runner is not on show on the route from a draft: pressed as the page itself would
+  await page.evaluate(() => $("#run").click()); // the runner is not on show on the route from a draft: pressed as the page itself would
   await page.waitForFunction(() => st.passes && $("#busy").hidden && !document.querySelector("button.working") && !st.meta.drafted);
   const again = await read(page);
   mustHold(JSON.stringify([again.forced, again.edits, again.added, again.areas]) === JSON.stringify([kept.forced, kept.edits, kept.added, kept.areas]) && await page.evaluate(() => [...document.querySelectorAll("#overlay > g[data-i] path")].some((p) => p.getAttribute("d"))),
@@ -257,7 +257,7 @@ try {
   mustHold(other !== saved.finder && JSON.stringify(others) !== JSON.stringify(saved.places), `another finder, ${other}, finds other candidates than ${saved.finder} did`, { others: others.length, saved: saved.places.length });
   await unfold(page, "#analysis-box");
   await page.click("#gt-load-draft");
-  await page.waitForFunction((f) => $("#gt-load-draft").hidden && st.meta?.finder === f, saved.finder);
+  mustHold(await page.evaluate((f) => $("#gt-load-draft").hidden && st.meta?.finder === f, saved.finder), "Load draft loads it, at the finder it was made with");
   const taken = await page.evaluate(() => ({ places: st.order.map((c) => `${Math.round(c.cx)},${Math.round(c.cy)}`).sort(), finder: st.meta.finder,
     votes: [...st.forced.keys()].every((i) => [...nor.model().cands, ...nor.model().deleted].some((c) => c.i === i && Math.round(c.x) === Math.round(st.cands[i].cx) && Math.round(c.y) === Math.round(st.cands[i].cy))) }));
   mustHold(JSON.stringify(taken.places) === JSON.stringify(saved.places) && taken.finder === saved.finder && taken.votes && JSON.stringify((await read(page)).forced) === JSON.stringify(kept.forced),
@@ -280,7 +280,7 @@ try {
     [`nor-added-v1:${seen.name}`]: JSON.stringify(old.added), [`nor-areas-v1:${seen.name}`]: JSON.stringify(old.areas) } });
   page = await open(dev2, false);
   mustHold(await page.evaluate(() => $("#gt-load-legacy").hidden), "what the older keys hold is not offered before Find Candidates has run");
-  await fromScratch(page, "#find");
+  await fromScratch(page, "#run");
   await unfold(page, "#analysis-box");
   await page.waitForFunction(() => !$("#gt-load-legacy").hidden);
   const offer = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").title }));
@@ -289,7 +289,7 @@ try {
   mustHold(/7 actions/.test(offer.title), "saying how many GT actions it makes", offer);
   await settle(page);
   await page.click("#gt-load-legacy");
-  await page.waitForFunction(() => st.areas.size === 2);
+  mustHold(await page.evaluate(() => st.areas.size === 2), "the earlier edits load, two areas");
   const got = await read(page), lm = await page.evaluate(() => nor.model()), lrows = await rows(page);
   mustHold(JSON.stringify(got.forced.map(([, v]) => v).sort()) === JSON.stringify(["in", "out"]) && got.edits.length === 2 && JSON.stringify(got.added) === JSON.stringify([["u1", "in"]]) && JSON.stringify(got.areas) === "[3,7]",
     "Load earlier edits brings the votes, the lengths, the added NoR approved (the one thumbed down is gone) and the areas", got);
@@ -305,8 +305,7 @@ try {
   await page.click("#gt-undo");
   mustHold(JSON.stringify((await read(page)).areas) === "[3]", "and Undo takes back the last of them alone", await read(page));
   await page.click("#gt-save-draft");
-  await page.waitForFunction(() => $("#gt-unsaved").hidden);
-  mustHold((await keys(page)).every((k) => k.startsWith("gt-draft|")), "Save Draft keeps it and only then forgets the old keys", await keys(page));
+  mustHold(await page.evaluate(() => $("#gt-unsaved").hidden) && (await keys(page)).every((k) => k.startsWith("gt-draft|")), "Save Draft keeps it and only then forgets the old keys", await keys(page));
   await dev2.close();
 
   // a /2 file read as a draft with no log is a base; Find Candidates after it keeps its votes, rejections, added NoR and lengths

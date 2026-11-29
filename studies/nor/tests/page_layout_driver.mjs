@@ -10,8 +10,8 @@ import { EARLY } from "../../../web-tests/early_messages.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
-import { idle } from "../../../web-tests/page_until.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
+import { idle } from "../../../web-tests/page_until.mjs";
 
 const [answers, image] = process.argv.slice(2);
 
@@ -47,11 +47,11 @@ async function found(width, stage) {
     .keeps({ "nor-bars-v1": JSON.stringify({ left: 200, right: 200 }) });
   const ctx = await device.context();
   const page = await device.opens("nor", { until: "none" });
-  await page.waitForFunction(() => !!document.querySelector("#find") && document.querySelector("#status").textContent.startsWith("Ready"));
+  await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
   await openFromDrive(page, image);
-  await page.waitForFunction(() => !document.querySelector("#find").disabled);
-  await annotateIfAsked(page, "#find");
-  await page.click("#find");
+  await page.waitForFunction(() => !document.querySelector("#run").disabled);
+  await annotateIfAsked(page, "#run");
+  await page.click("#run");
   await page.waitForFunction(() => st.passes && $("#busy").hidden);
   // and what the run set off drawn: the cards, and the ground truth's walk, which a click before them would be lost to
   await idle(page);
@@ -108,7 +108,7 @@ for (const width of [1000, 1600]) {
   const { device, page } = await found(width, "Develop");
   // the walk may open on an area's check; the finalists' row goes to a candidate
   await page.click('#gt-counters > [data-task="pass"]');
-  await page.waitForFunction(() => document.querySelector("#task-card canvas"));
+  if (!(await page.evaluate(() => !!document.querySelector("#task-card canvas")))) mustHold(false, "the finalists' row shows a card");
   const got = await measure(page), task = got.filter((g) => g.where === "task-card").length;
   console.log(`${width}px GT: ${got.length} images, ${task} task card`);
   if (task !== 1) { console.error("no task card drawn in the left bar"); await done(1); }

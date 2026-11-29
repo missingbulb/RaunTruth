@@ -72,14 +72,13 @@ async function open() {
   // two images by turns, each the same file on Drive every time, so the image selector lists the same two
   const name = `corner ${(++opened % 2) + 1}.tif`;
   await openFromDrive(page, { name, mimeType: "image/tiff", buffer: slide });
-  await page.waitForFunction((n) => shellForTests.page.get("image")?.name === n, name);
-  await settled();
+  if (!(await page.evaluate((n) => shellForTests.page.get("image")?.name === n && !st.running && $("#busy").hidden, name))) await fail(`${name} did not open, or something still runs`);
 }
 // finding, twice over
 async function find() {
   for (let k = 0; k < 2; k++) {
     const done = next("run");
-    await page.evaluate(() => $("#find").click());
+    await page.evaluate(() => $("#run").click());
     await done; await settled();
   }
 }
