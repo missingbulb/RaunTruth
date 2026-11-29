@@ -79,7 +79,7 @@ try {
   await page.waitForFunction(() => !$("#run").disabled);
   await fromScratch(page, "#run");
   await page.evaluate(() => { $("#notice").hidden = true; });
-  await page.waitForFunction(() => window.vascular.tasks().focused);
+  check(await page.evaluate(() => window.vascular.tasks().focused), "an analysis started, the tasks hold the focus");
   // a click on the image where nothing is, so no button keeps the focus: Space presses a focused one (req/vascular/truth/keys)
   const [vx, vy] = await page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(); return [r.left + 6, r.top + 6]; });
   await page.mouse.click(vx, vy);

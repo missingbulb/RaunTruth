@@ -47,7 +47,7 @@ async function open(um) {
   // checks point and click
   const page = await w.device().keeps({ "nor-minimap": JSON.stringify({ mode: "hidden" }) }).opens("fixture");
   await page.setInputFiles("#file", um ? scaledImage(answers, um) : image);
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+  await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
   return page;
 }
 // where an image point is on the screen
@@ -122,7 +122,7 @@ async function measure(page, [x1, y1], [x2, y2], during) {
   await measure(page, [10, 10], [40, 30]);
   await page.evaluate(() => { document.querySelector("#status").textContent = ""; });
   await page.setInputFiles("#file", scale[0] ? scaledImage(answers, scale) : image);
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+  await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
   r = await ruler(page);
   await mustHold(r.pressed === "false" && r.paths === 0, "another image takes the ruler away", r);
 }

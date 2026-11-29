@@ -142,7 +142,7 @@ await page.keyboard.press("Escape");
 await loadImage();
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "another image starts over: Summary waits again");
 await title(0); await page.click("#unload");
-await page.waitForFunction(() => document.querySelector("#unload").hidden && [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).length === 3);
+await mustHold(await page.evaluate(() => document.querySelector("#unload").hidden && [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).length === 3), "Unload hides itself, the three drawers left");
 await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "Unload: every drawer waits again, as at first");
 
 // req/shell/left-bar/static: the bar stays open, with no chevron, no Steps label or strip, and the gutter only resizes it

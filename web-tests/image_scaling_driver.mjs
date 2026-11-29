@@ -31,7 +31,7 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 
 const page = await w.device().with({ deviceScaleFactor: 1 }).opens("fixture");
 await page.setInputFiles("#file", checker);
-await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 await page.mouse.move(1, 1);
 
 // the greys the screen shows over a 40-pixel square in the middle of the view, once drawing has settled

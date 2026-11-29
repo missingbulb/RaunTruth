@@ -7,6 +7,7 @@ import { BLOB } from "./file_fields.js";
 import { remote } from "./drive.js";
 import { LISTINGS } from "./image_dialog.js";
 import { CONNECTION, markOffline } from "./offline.js";
+import { work } from "./pending.js";
 
 // [{id, name, path, study, at}], newest first: images opened from the remote store, path their folders under the link, study the one it was opened in, at when it was last opened (ms; absent for one kept before that was)
 export const RECENT = "nor-drive-recent";
@@ -70,11 +71,11 @@ export function loadBox(shell) {
   }
   page.watch("image", imageBox); page.watch("opening", imageBox); page.watch("tags", imageBox);
 
-  $("#file").onchange = async (e) => {
+  $("#file").onchange = work.counting("a file of this computer opening", async (e) => {
     const f = e.target.files[0]; if (!f) return;
     const bytes = await f.arrayBuffer(); peek()(bytes, bytes.byteLength);
     shell.openBytes(f.name, bytes, { kind: "local" }); e.target.value = "";
-  };
+  });
   // a file from this computer: through the browser's own picker where it keeps a reference to the file, so the file
   // opens again from the recents (req/shell/load/selector); else through the file chooser
   $("#load-main").onclick = async () => {

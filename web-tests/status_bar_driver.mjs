@@ -105,7 +105,6 @@ async function open(study, mode, clock, seed = {}) {
 // the one button that shines, that of the step to do now, or none once every step is done (req/shell/steps)
 const shining = (page) => page.evaluate(() => [...document.querySelectorAll(".shine")].map((e) => "#" + e.id).sort());
 const shines = async (page, want) => {
-  await orMissed(page.waitForFunction((w) => [...document.querySelectorAll(".shine")].map((e) => "#" + e.id).sort().join() === w, want.join()));
   const now = await shining(page);
   await mustHold(now.join() === want.join(), `shining: ${want.join() || "nothing"}`, now);
   await mustHold(!(await page.$("#sb-steps, #statusbar .crumb")), "and the status bar holds no breadcrumbs");
@@ -130,8 +129,8 @@ const hoverStage = async (page, id) => {
 };
 // the one dialog, open on a tab
 const tabIs = async (page, tab) => {
-  await page.waitForFunction((t) => document.querySelector("#usage-dlg").open && document.querySelector(`#usage-dlg [role=tab][data-tab=${t}]`).getAttribute("aria-selected") === "true"
-    && !document.querySelector(`#usage-dlg [role=tabpanel][data-tab=${t}]`).hidden, tab);
+  await mustHold(await page.evaluate((t) => document.querySelector("#usage-dlg").open && document.querySelector(`#usage-dlg [role=tab][data-tab=${t}]`).getAttribute("aria-selected") === "true"
+    && !document.querySelector(`#usage-dlg [role=tabpanel][data-tab=${t}]`).hidden, tab), `the dialog is open on its ${tab} tab`);
   const title = await page.evaluate(() => { const d = document.querySelector("#usage-dlg"), h = document.getElementById(d.getAttribute("aria-labelledby")); return h && d.contains(h) && h.textContent; });
   await mustHold(title === "Resource Usage", `the dialog is open on ${tab}, titled Resource Usage`, title);
 };
@@ -260,15 +259,15 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   });
   await mustHold(line.shown && !line.tools && line.ticked && line.words === "1/1 Count checked", "a done task stays as one ticked line, its tools folded away", line);
   await page.click('#gt-tasks > li[data-task="check"] .tick');
-  await page.waitForFunction(() => !window.fixture.model().checked);
+  await mustHold(await page.evaluate(() => !window.fixture.model().checked), "the tick unticks the study's own check");
   const back = await list();
   await mustHold(back.open && !back.done && back.body && await page.evaluate(() => !document.querySelector("#fx-done").checked && document.querySelector("#fx-done").checkVisibility()),
     "its tick pressed, the task is open again and not done, the study's own check unticked", back);
   await page.check("#fx-done");
-  await page.waitForFunction(() => window.fixture.model().checked);
+  await mustHold(await page.evaluate(() => window.fixture.model().checked), "the study's own check ticked");
   await shot(page, "2-submit");
   await page.click("#gt-submit");
-  await page.waitForFunction(() => document.querySelector("#gt-dlg").open);
+  await mustHold(await page.evaluate(() => document.querySelector("#gt-dlg").open), "Upload opens its dialog");
   await page.click("#gt-close");
   const download = page.waitForEvent("download");
   await page.click("#analysis-dl");
@@ -326,7 +325,6 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await page.evaluate(async () => (await caches.open("third-party-v1")).put(new URL("vendor/acme-0-py3-none-any.whl", location.href).href, new Response(new Uint8Array(300000))));
   await page.click("#sb-disk");
   await tabIs(page, "storage");
-  await page.waitForFunction(() => /keeps/.test(document.querySelector("#storage-total").textContent));
   const total = (await page.textContent("#storage-total")).match(/keeps (.+?) on/)[1];
   await mustHold((await page.textContent("#sb-disk")) === total, "the disk is the Storage tab's total", [total, await page.textContent("#sb-disk")]);
   for (const g of await page.$$("#storage-list .group > summary")) await g.click();
@@ -453,7 +451,6 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await isOpen(false, "and they fold again once the pointer leaves");
   await mustHold((await block()).icon > 10, "the icon coming back");
   await page.click("#sb-res-icon");
-  await page.waitForFunction(() => document.querySelector("#usage-dlg").open);
   await atRest(page, "#usage-dlg");
   if (shots) await page.screenshot({ path: path.join(shots, "12-resources-setting.png") });
   const mode = await page.evaluate(() => { const b = document.querySelector("#res-mode"); return { type: b?.type, checked: b?.checked, label: b?.closest("label")?.textContent.trim(), row: !!b?.closest(".dlg-row.end"),
@@ -600,8 +597,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await shines(page, []);
   await switchIs(page, "Items 1", true, "a Review study's item view shows what was found, how many");
   await page.click("#switch");
-  await page.waitForFunction(() => !document.querySelector("#switch").classList.contains("working"));
-  await mustHold(await page.evaluate(() => !document.querySelector("#items-view").hidden && /pixels/.test(document.querySelector("#fx-item").textContent)),
+  await mustHold(await page.evaluate(() => !document.querySelector("#switch").classList.contains("working") && !document.querySelector("#items-view").hidden && /pixels/.test(document.querySelector("#fx-item").textContent)),
     "pressing it shows the item view, its card what was found");
   await mustHold(await page.evaluate(() => document.querySelector("#gt-submit").offsetParent === null), "and no Save");
   await ctx.close();

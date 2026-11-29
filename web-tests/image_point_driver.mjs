@@ -34,7 +34,7 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 // a small window, so the fixture's small image overflows the view once zoomed in
 const page = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("fixture");
 await page.setInputFiles("#file", image);
-await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+check(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 
 // the view at rest: its scroll and zoom unmoved for five frames running
 const rest = () => page.waitForFunction(() => {

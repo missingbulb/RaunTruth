@@ -82,8 +82,7 @@ try {
   const gl3d = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
   if (gl3d) {
     await openFromDrive(page, STACK);
-    await page.waitForFunction(() => !$("#v3-stage").hidden);
-    check(!(await page.$("#v3-switch, #v3-2d")) && await page.isHidden("#stage"), "a stack opens on the 3D view only, with no 2D/3D switch to flatten it");
+    check(await page.evaluate(() => !$("#v3-stage").hidden) && !(await page.$("#v3-switch, #v3-2d")) && await page.isHidden("#stage"), "a stack opens on the 3D view only, with no 2D/3D switch to flatten it");
     const tools = await page.evaluate(() => {
       const r = $(".toolbar #v3-reset"), zoom = $("#zoom-out").parentElement;
       const z = zoom.getBoundingClientRect(), g = r?.getBoundingClientRect();
@@ -190,7 +189,7 @@ try {
     // req/shell/viewer-3d: Colour by depth is each channel's, an icon tick on its own row beside its colour picker, with
     // no row under it; ticked, its colour picker is a palette picker, and two channels by depth take two palettes. The
     // study ticks CD31's from the start.
-    if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) { await page.click("#image-box"); await page.waitForFunction(() => !$("#image-box").classList.contains("folded")); }
+    if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) { await page.click("#image-box"); check(await page.evaluate(() => !$("#image-box").classList.contains("folded")), "a click on the folded Image box opens it"); }
     // the spacing's field fills its box, its text centred in it with nothing cut, its arrows legible
     const spin = await page.evaluate(() => {
       const box = $(".v3-spin").getBoundingClientRect(), f = $("#v3-zs").getBoundingClientRect(), up = getComputedStyle($("#v3-zs-up"));
@@ -366,7 +365,7 @@ try {
   await page.waitForFunction(() => window.$ && $("#title").textContent === "Image Viewer" && $("#status").textContent.startsWith("Ready"));
   const loaded = async (name) => {
     await page.setInputFiles("#file", { name, mimeType: "image/tiff", buffer: (name.endsWith(".png") ? FLAT : STACK).bytes });
-    await page.waitForFunction((name) => window.shellForTests.page.get("image")?.name === name && $("#status").textContent === "Image loaded.", name);
+    check(await page.evaluate((name) => window.shellForTests.page.get("image")?.name === name && $("#status").textContent === "Image loaded.", name), `${name} opens`);
     await frames(page);
     return page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility(), open: !$("#image-box").classList.contains("folded") }));
   };
@@ -393,7 +392,7 @@ try {
   noGl.on("weberror", (e) => check(false, "page error, no WebGL2: " + e.error().message));
   const p2 = await bare.opens("vascular");
   await openFromDrive(p2, STACK);
-  await p2.waitForFunction(() => window.shellForTests.page.get("image"));
+  check(await p2.evaluate(() => !!window.shellForTests.page.get("image")), "the stack opens");
   const seen = await p2.evaluate(() => ({ shape: window.shellForTests.viewer.three?.meta?.shape || null, flat: !$("#stage").hidden, switch: !!$("#v3-switch") }));
   check(seen.shape?.length === 3 && seen.flat && !seen.switch, `with no WebGL2 the stack opens flattened, with no 2D/3D switch, its volume there: ${JSON.stringify(seen)}`);
 } finally {
