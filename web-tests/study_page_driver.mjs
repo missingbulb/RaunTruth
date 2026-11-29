@@ -185,7 +185,7 @@ try {
     stayed: !!window.stayed, path: location.pathname, title: document.title, h1: document.querySelector("#title").textContent,
     image: !document.querySelector("#stage").hidden && [document.querySelector("#base").width, document.querySelector("#base").height].join(),
     file: document.querySelector("#file-name").textContent, unload: !document.querySelector("#unload").hidden,
-    loaded: !!shellForTests.steps.find((p) => p.name === "Load image")?.done, fixture: !!document.querySelector("#fx-box, #fx-result"),
+    loaded: !!shellForTests.steps.find((p) => p.name === "Load image")?.done, fixture: !!document.querySelector("#fx-result"),
     css: [...document.querySelectorAll("link[rel=stylesheet]")].map((l) => l.getAttribute("href")).filter((h) => h.includes("studies/")),
     channels: [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join(),
     noHelp: !document.querySelector("#channels .help"), icon: document.querySelector("#favicon").href,
@@ -273,7 +273,7 @@ try {
   await slow[CHOSEN].asked;
   slow[CHOSEN].release();
   const swapped = await orMissed(early.waitForFunction(() => document.title === "Image Viewer" && document.querySelector("#busy").hidden && document.querySelector("#status").textContent === "Ready. Load an image."));
-  const chosen = await early.evaluate(() => ({ title: document.title, path: location.pathname, fixture: !!document.querySelector("#fx-box, #fx-result, #run"),
+  const chosen = await early.evaluate(() => ({ title: document.title, path: location.pathname, fixture: !!document.querySelector("#fx-result"),
     errors: window.statuses.filter((t) => /^Error/.test(t)) }));
   console.log("chosen while another came in: " + JSON.stringify(chosen));
   if (!swapped || chosen.path !== "/web/" || chosen.fixture) problems.push("a study chosen while another was coming in is not the one on show, alone: " + JSON.stringify(chosen));
@@ -287,8 +287,8 @@ try {
     await page.click("#study-menu summary");
     await page.click("#study-list a >> text=Image Viewer");
     await page.waitForFunction(() => /^Error/.test(document.querySelector("#status").textContent));
-    await orMissed(page.waitForFunction(() => document.title === "Fixture" && !!document.querySelector("#run")));
-    const failed = await page.evaluate(() => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, fixture: !!document.querySelector("#run"), status: document.querySelector("#status").textContent }));
+    await orMissed(page.waitForFunction(() => document.title === "Fixture" && !!document.querySelector("#fx-result")));
+    const failed = await page.evaluate(() => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, fixture: !!document.querySelector("#fx-result"), status: document.querySelector("#status").textContent }));
     console.log("a study chosen offline: " + JSON.stringify(failed));
     if (failed.path !== "/web/fixture" || failed.title !== "Fixture" || failed.head !== "Fixture" || !failed.fixture) problems.push("a study that could not come in left the page in neither study: " + JSON.stringify(failed));
   });

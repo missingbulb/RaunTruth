@@ -723,8 +723,7 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 .toolbar .tool > kbd.key-on { display: none; }
 #processing-box[hidden], #tasks-box[hidden] { display: none; }
 /* the runner (req/shell/processing/runner): Run algorithm across the box */
-#runner { display: flex; }
-#run { flex: 1; font-weight: 600; }
+#run { width: 100%; font-weight: 600; }
 /* folding wins over any box's own layout for its parts */
 .box.foldable.folded > :not(.sec-head) { display: none !important; }
 .box.foldable.folded > .sec-head > :not(h2) { display: none; }

@@ -567,7 +567,8 @@ async function runAlgorithm() {
     const args = { ...((await study.starting?.(p.action)) || {}), algorithm };
     const answered = taken(until(`result:${p.action}`));
     call(p.action, args);
-    await answered;
+    // a step that fails ends the run: the page has said why, on the status line, as for any of Python's errors
+    try { await answered; } catch { return; }
   }
 }
 // Run algorithm waits for an image, and for a study with an algorithm to run

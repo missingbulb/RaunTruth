@@ -254,9 +254,9 @@ const walk = async (k, p) => {
   // each path finds the folder as it started: no previews made by an earlier one
   const made = new Set(FILES.filter((f) => f.folder && f.name === "Previews").map((f) => f.id));
   for (let i = FILES.length - 1; i >= 0; i--) if (made.has(FILES[i].id) || made.has(FILES[i].parent)) FILES.splice(i, 1);
-  const { phases: own, files } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "studies", p.study, "study.json"), "utf8"));
+  const { phases: steps, files } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "studies", p.study, "study.json"), "utf8"));
   // a step the algorithm runs is pressed by the shell's Run algorithm
-  const phases = own.map((x) => (x.action ? { ...x, button: "#run" } : x));
+  const phases = steps.map((x) => (x.action ? { ...x, button: "#run" } : x));
   // Data Management lists the kinds a study opens: the fixture, opening PNGs alone, is given the folder's TIFFs too
   const opens = p.study === "fixture" ? { files: { ...files, accept: files.accept + ",.tif,.tiff" } } : {};
   // what the study's states.json says stands in for what its page reaches off the site, and the keys that choose it

@@ -55,7 +55,7 @@ try {
   const two = (x) => x.toFixed(2).replace(/^0/, "");
   await page.waitForFunction(() => !!$("#algorithm-note strong"));
   const algos = await page.evaluate(() => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, title: $("#algorithm-pick > summary").textContent,
-    note: $("#algorithm-note").textContent, run: $("#run").disabled, last: $("#model-set .row").lastElementChild.id,
+    note: $("#algorithm-note").textContent, run: $("#run").disabled, own: !$("#processing-box [data-study-panel]"),
     nested: !!$("#algorithm-note").querySelector("ul > li > ul > li"), bold: $("#algorithm-note").lastElementChild?.querySelector("strong")?.textContent || "" }));
   check(!algos.lists, "the page lists no algorithms to choose from", algos.lists);
   check(algos.title === "How the analysis works" && algos.note.includes("touches no junction") && algos.nested,
@@ -63,7 +63,7 @@ try {
   const q0 = quality.versions[ALGORITHMS[0].key], said = `precision of ${q0.precision.toFixed(2)} and recall of ${q0.recall.toFixed(2)}`;
   check(algos.bold === `It shows ${said} ${quality.measured}`,
     `... and ends with its precision and recall in bold, and what they were measured on: ${algos.bold}`);
-  check(algos.run && algos.last === "vm-run", "Execute ends the box, off until a stack is open");
+  check(algos.run && algos.own, "the runner is the shell's Run algorithm, off until a stack is open, the study adding nothing to it");
 
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
   await page.waitForFunction(() => !$("#run").disabled);
@@ -78,9 +78,9 @@ try {
   await page.waitForFunction(() => !$("#vm-review").hidden);
   const ran = await doc();
   check(ran.algorithm === ALGORITHMS[0].name && ran.asked?.algorithm === ALGORITHMS[0].key && ran.asked.z_step === 1 && ran.asked.source === model.source,
-    `Execute runs the study's default algorithm on the stack, with the spacing shown: ${JSON.stringify(ran.asked)}`);
+    `Run algorithm runs the study's default algorithm on the stack, with the spacing shown: ${JSON.stringify(ran.asked)}`);
   check(await page.evaluate(() => window.vascular.model().view === "overlay"), "the model opens over the stack");
-  check(await page.evaluate(() => !!($("#model-set").compareDocumentPosition($("#tasks-box")) & Node.DOCUMENT_POSITION_FOLLOWING) && !$("#tasks-box").hidden && !$("#vm-tasks").hidden),
+  check(await page.evaluate(() => !!($("#run").compareDocumentPosition($("#tasks-box")) & Node.DOCUMENT_POSITION_FOLLOWING) && !$("#tasks-box").hidden && !$("#vm-tasks").hidden),
     "Analysis Tasks sits under the runner once a model is open");
 
   const view = () => page.evaluate(() => { const v = window.shellForTests.viewer.three; return { rot: v.S.rot.map((r) => [...r]), clip: v.S.clip && [...v.S.clip], held: !!v.S.held,

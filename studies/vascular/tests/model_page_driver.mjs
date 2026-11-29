@@ -66,8 +66,8 @@ try {
   await page.evaluate(() => { $("#notice").hidden = true; });
   check(await page.evaluate(() => $("#v3-stage #mcv") === null && $("#vm-review").hidden), "a stack opens with no model");
   // req/vascular/model/run: the Processing box runs the algorithm on the image open, as NoR's; no model file is loaded
-  check(await page.evaluate(() => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#model-set").textContent + $("#model-facts").textContent)),
-    "the Processing box offers no model file to load, only Execute");
+  check(await page.evaluate(() => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#processing-box").textContent + $("#model-facts").textContent)),
+    "the Processing box offers no model file to load, only Run algorithm");
   await fromScratch(page, "#run");
   await page.waitForFunction(() => !$("#vm-review").hidden);
   check(/vessel edges/.test(await facts()), `Execute opens the model it draws: ${(await facts()).slice(0, 80)}`);
@@ -192,7 +192,7 @@ try {
   await page.click("#item-list .card:not(.placeholder) button.yes");
   check(/1 approved/.test(await facts()), "a card's Approve approves the vessel");
   await page.click("#switch");
-  check(await page.evaluate(() => !document.querySelector("#m-undo, #m-redo, #m-reset") && !/Discard edits/.test($("#model-set").textContent)), "the model has no Undo, Redo or Discard edits of its own: the shell's log undoes its edits");
+  check(await page.evaluate(() => !document.querySelector("#m-undo, #m-redo, #m-reset") && !/Discard edits/.test($("#processing-box").textContent)), "the model has no Undo, Redo or Discard edits of its own: the shell's log undoes its edits");
 
   // the switcher lists the studies once it has read them
   await page.waitForFunction(() => [...document.querySelectorAll("#study-list a")].some((x) => x.textContent.includes("Image Viewer")));

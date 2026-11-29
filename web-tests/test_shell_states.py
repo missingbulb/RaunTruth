@@ -236,7 +236,7 @@ def test_every_element_of_a_studys_panels_is_in_its_tree():
         seen += len(p.state)
         if [x for x in p.state if x not in held]:
             left[i] = [x for x in p.state if x not in held]
-    assert seen > 70, f'{seen} ids in the studies\' panels: the sweep is not reading them'
+    assert seen > 50, f'{seen} ids in the studies\' panels: the sweep is not reading them'
     assert not left, f'not in the studies\' states.json: {left}'
 
 
