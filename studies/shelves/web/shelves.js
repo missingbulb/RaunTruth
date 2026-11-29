@@ -6,6 +6,7 @@ import { clockwise, shape, inPlace, nextAdded, blank, FIELDS, final, run as chan
 import { oldDraft } from "./old_draft.js";
 import { homography, straighten as cut } from "./straighten.js";
 import { label as fieldsOf } from "./fields.js";
+import { lines as textOf, placement, backing } from "./book_text.js";
 
 const CDN = "https://cdn.jsdelivr.net/npm/";
 const TESSERACT = CDN + "tesseract.js@7.0.0/dist/", CORE = CDN + "tesseract.js-core@7.0.0", ORT = CDN + "onnxruntime-web@1.31.1/dist/";
@@ -257,8 +258,11 @@ export function mount(shell) {
       b = live(b);
       const k = el("g", { class: `bs-book ${b.view}${b.id === curId && (tagging() || !truth()) ? " current" : ""}${b.verdict ? " done" : ""}` });
       k.append(el("polygon", { class: "under", points: pts(b) }), el("polygon", { class: "over", points: pts(b) }));
+      const t = bookText(b);
+      if (t) k.append(t);
       return k;
     }));
+    fitText(g);
     e.replaceChildren();
     if (curId && byId(curId) && tagging()) e.append(...cur().corners.map((p, i) => el("circle", { class: "bs-corner", cx: p[0], cy: p[1], r: 7 / st.zoom, "data-corner": i })));
     if (drawing?.pts.length) e.append(el("polyline", { class: "bs-book current", points: drawing.pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: "#ffd400" }));
@@ -266,6 +270,46 @@ export function mount(shell) {
     if (truth()) shell.viewer.doneMask?.(books.filter((b) => b.verdict === "right").map((b) => b.corners));
   }
   function draw(rebuild = true) { drawBoxes(); list(); tasks(rebuild); }
+
+  // each book's text over it (req/shelves/books/text): its lines on a backing, along the book as its text runs, in the
+  // backing and ink picked once for the photo against its own colours
+  let tint = null, tintOf;
+  function tinted() {
+    const im = st.plain ?? null;
+    if (tint && tintOf === im) return tint;
+    let data = new Uint8ClampedArray(0);
+    if (im) {
+      const c = new OffscreenCanvas(64, 64), g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(im, 0, 0, 64, 64);
+      data = g.getImageData(0, 0, 64, 64).data;
+    }
+    tintOf = im;
+    return (tint = backing(data));
+  }
+  function bookText(b) {
+    const texts = textOf(b);
+    if (!texts.length) return null;
+    const p = placement(b.corners, b.turn, texts), { back, ink } = tinted();
+    const g = el("g", { class: "bs-label", transform: `translate(${p.at[0]} ${p.at[1]}) rotate(${p.angle})` });
+    g.append(el("rect", { x: -p.width / 2, y: -p.height / 2, width: p.width, height: p.height, rx: p.size * 0.2, fill: back }));
+    p.lines.forEach((line, i) => {
+      const t = el("text", { y: (i - (p.lines.length - 1) / 2) * p.step, "font-size": p.size, fill: ink, ...(i ? {} : { class: "first" }), "data-room": p.width - p.size * 0.3 });
+      t.textContent = line;
+      g.append(t);
+    });
+    return g;
+  }
+  // a line longer than its backing, the font's letters wider than the layout took them to be, pressed to fit it
+  const lengths = new Map();
+  function fitText(g) {
+    for (const t of g.querySelectorAll(".bs-label text")) {
+      const key = `${t.getAttribute("font-size")}|${t.getAttribute("class")}|${t.textContent}`;
+      // a layer not shown has no length to measure: measured once it is
+      if (!lengths.has(key)) { const n = t.getComputedTextLength(); if (n > 0) lengths.set(key, n); }
+      const room = +t.dataset.room;
+      if (lengths.get(key) > room) { t.setAttribute("textLength", room); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+    }
+  }
 
   // the summary's mask (req/shell/summary/mask): a book counts when any part of its box lies inside it
   const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
@@ -528,13 +572,66 @@ export function mount(shell) {
   // ---------- the right-click menu: a book added anywhere, a book flipped or deleted ----------
   // the book under a point: of several, the last drawn
   const bookAt = (p) => books.findLast((b) => inside(p, b.corners)) || null;
+  // in edit mode, a book's own edits too, each the GT action its task's control makes (req/shelves/truth/menu)
   function menuAt(e) {
     if (!opened || !tagging() || drawing) return [];
     const p = at(e), b = bookAt(p);
     // a box drawn over two books hides one of them: a book may be added on a box too
     return [{ label: "Add a book here", run: () => addAt(p) },
-      ...(b ? [{ label: "Flip upside down", run: () => { show(b.id); flip(b.id); } }, { label: "Delete this book", run: () => remove(b.id) }] : [])];
+      ...(b ? [{ label: "Edit text", run: () => editText(b.id) },
+        ...(b.verdict === "right" ? [] : [{ label: "Approve this book", run: () => approve(b.id) }]),
+        ...(b.fields?.title || b.fields?.author ? [{ label: "Swap title and author", run: () => { commitTitle(); act({ type: "swap-fields", book: b.id, a: "title", b: "author" }); } }] : []),
+        { label: "Flip upside down", run: () => { show(b.id); flip(b.id); } }, { label: "Delete this book", run: () => remove(b.id) }] : [])];
   }
+  // Right, on the book open in the task, or on another, which stays where the task is
+  function approve(id) {
+    if (id === curId) return verdict("right");
+    commitTitle();
+    act({ type: "approve", book: id });
+  }
+
+  // ---------- a book's text edited in place on the photo, in edit mode (req/shelves/truth/menu) ----------
+  // editing: the book whose text is open, {id, form}; Enter or leaving it commits what changed, as one set-fields
+  let editing = null;
+  function editText(id) {
+    closeText(true);
+    const b = byId(id);
+    if (!b || !tagging()) return;
+    commitTitle();
+    // the task's own field gives up the focus it was to take
+    selectFor = null;
+    const form = document.createElement("div");
+    form.className = "bs-text-edit";
+    for (const k of FIELDS.filter((k) => k === "title" || b.fields?.[k])) {
+      const t = Object.assign(document.createElement("input"), { type: "text", dir: "auto", value: b.fields?.[k] ?? (k === "title" ? b.text ?? "" : "") });
+      t.dataset.field = k; t.setAttribute("aria-label", FIELD[k].name);
+      form.append(t);
+    }
+    const xs = b.corners.map((q) => q[0]), ys = b.corners.map((q) => q[1]), r = $("#base").getBoundingClientRect();
+    form.style.left = `${r.left + ((Math.min(...xs) + Math.max(...xs)) / 2) * st.zoom}px`;
+    form.style.top = `${r.top + ((Math.min(...ys) + Math.max(...ys)) / 2) * st.zoom}px`;
+    form.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); closeText(true); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeText(false); }
+    });
+    form.addEventListener("focusout", (e) => { if (!form.contains(e.relatedTarget)) closeText(true); });
+    editing = { id, form };
+    document.body.append(form);
+    const first = form.querySelector("input");
+    first.focus({ preventScroll: true }); first.select();
+  }
+  function closeText(commit) {
+    if (!editing) return;
+    const { id, form } = editing;
+    editing = null;
+    const fields = Object.fromEntries([...form.querySelectorAll("input")].map((t) => [t.dataset.field, t.value]));
+    form.remove();
+    const b = commit && byId(id), now = b && changed(b, fields);
+    if (now) act({ type: "set-fields", book: id, fields: now });
+  }
+  // the view moving under it, it is committed where it stands
+  $("#scroller").addEventListener("scroll", () => closeText(true), here);
+  shell.signal.addEventListener("abort", () => closeText(false));
 
   // ---------- the pointer: dragging the current book's corners, drawing a missed one ----------
   const sc = $("#scroller"), at = (e) => shell.viewer.toImage(e);
@@ -603,6 +700,8 @@ export function mount(shell) {
     pickAt(e) { return bookAt(at(e)); },
     // a book clicked on the photo opens in the task, whatever its verdict, the view left where it is
     pick(b) { if (!b || drawing) return; if (truth() && !tagging()) return; if (truth()) show(b.id, inView(b)); else { curId = b.id; draw(); } },
-    zoomed: () => drawBoxes(),
+    // a book double-clicked in edit mode opens its text in place
+    open(b) { if (b && tagging() && !drawing) editText(b.id); },
+    zoomed: () => { closeText(true); drawBoxes(); },
   };
 }

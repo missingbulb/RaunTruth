@@ -338,6 +338,41 @@ function options(j) {
   $('task-opts').replaceChildren(...out);
   $('task-menu').hidden = !out.length;
 }
+// The answers only the cards gave, on the view's right-click menu too (req/vascular/truth/menu): what was clicked, {node}
+// or {segment, t}, given each as its card words it, greyed saying why where it does not apply
+function menuItems(h) {
+  const m = MV.current();
+  if (!m || !items) return [];
+  const live = (i) => Mo.live(m.segments[i]);
+  // the vessel clicked: the one its segment is of, or the one vessel through a point
+  const vessels = items.vessels.filter((v) => (h.segment != null ? v.segments.includes(h.segment) : v.segments.some((i) => live(i) && (m.segments[i].a === h.node || m.segments[i].b === h.node))));
+  const v = vessels.length === 1 ? vessels[0] : null, doubt = v?.proposed === 'candidate' ? v : null;
+  const j = h.node != null ? items.junctions.find((x) => x.id === h.node) ?? null : null;
+  const p = h.node != null ? m.nodes.get(h.node) : Mo.curvePoint(m, h.segment, h.t);
+  const a = p ? areaOf(m, p) : null, ready = a != null && !done(m, a) && STEPS.every((k) => stepDone(m, a, k));
+  const onDoubt = 'Only on a low-confidence vessel', onJunction = 'Only on a junction of the area';
+  const opt = (label, fn, why) => (fn ? [label, fn] : [label, null, why]);
+  const checked = j && Mo.checkedJunction(m, j.id), unclear = j && Mo.unclearJunction(m, j.id);
+  return [
+    opt('Keep', doubt && (() => answer(doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'accepted' })), onDoubt),
+    opt('Reject', doubt && (() => answer(doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'rejected' })), onDoubt),
+    opt('Junction', j && !checked && (() => answer(j.key, { type: 'check-junction', node: j.id, on: true })), j ? 'Found right already' : onJunction),
+    opt("Can't tell", j && !unclear && (() => answer(j.key, { type: 'unclear-junction', node: j.id, on: true })), j ? "Said can't tell already" : onJunction),
+    opt('Take back the verdict', j && (checked || unclear) && (() => MV.act({ type: checked ? 'check-junction' : 'unclear-junction', node: j.id, on: false })),
+      j ? 'Not judged yet' : onJunction),
+    opt('Area done', ready && (() => areaDone(m, a)), a != null && done(m, a) ? 'This area is done already' : 'A step of this area is not done yet'),
+  ];
+}
+// an answer from the menu: on the card's own item, as the card gives it, on to the next; on another, that item alone
+function answer(key, action) {
+  const m = MV.current(), open = st.area != null && !st.submit && current(m)?.key === key;
+  if (open) return answered(action);
+  if (!same(m, action)) MV.act(action);
+}
+function areaDone(m, a) {
+  if (!MV.act({ type: 'area-done', area: a, box: areaBox(m, a), slices: [0, m.slices - 1] })) return;
+  if (a === st.area && !st.submit) moveOn();
+}
 const rows = () => Array.from({ length: count() }, (_, a) => ({ key: keyOf(a), name: `Area ${a + 1}`, title: 'Every line, point and junction in the area right' }));
 
 // tagging started: the walk's first area not done, from the one it was on; stopped: the whole stack as viewed
@@ -461,6 +496,7 @@ export function init(view, tasks, changed, submit, actions, levels, areas, area)
     st.key = j.key; show(false);
     return true;
   });
+  MV.onMenu(menuItems);
   HINT = work.querySelector('.hint').textContent;
   $('task-skip').onclick = skip;
   $('task-back').onclick = back;

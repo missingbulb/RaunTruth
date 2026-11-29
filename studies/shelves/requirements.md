@@ -72,6 +72,22 @@ read for a title matcher; matching the titles is not part of it.
   `studies/shelves/tests/test_books.py`, `web-tests/test_image_open.py`.
   </details>
 
+- `req/shelves/books/text` Each book's text is drawn over it on the photo, on an opaque backing, as part of the model: in view and edit mode, and key 1 hides it.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the model layer draws each
+  book's read fields over its spine or cover, the title first, in bold, then the author, publisher, volume and library
+  mark, each a line, as many of them as stay legible in the book's box (a line at least a fortieth of the book's length
+  high). The text runs along the book the way it was read: a tall spine read at a quarter turn has its text along the
+  spine, a cover read upright across it, and none is drawn upside down. It sits on a backing that hides the photo under
+  it, its light ink on a dark colour chosen once per photo against the photo's own colours (`req/shell/image/layers`; the
+  research-project pack's annotation-colour rule): of three dark hues, the first whose hue fewer than one in twenty of
+  the photo's lit pixels carry, within the cosine of 0.9 Edit History's ring is kept apart by. A line wider in its font
+  than its backing is pressed to fit it. The text is model, so it shows wherever the outlines do and key 1 hides both
+  (`req/shell/image/model-key`); it takes no pointer, so a click on it is the book's. Test:
+  `studies/shelves/tests/test_book_text.py`, `studies/shelves/tests/test_shelves_page.py`.
+  </details>
+
 - `req/shelves/books/versions` Find books runs the study's default finder, text-guided (R9); precise (R8) and edge-only (R5) stay in its list for a batch run and the lab.
   <details>
 
@@ -218,6 +234,22 @@ read for a title matcher; matching the titles is not part of it.
   with the book's fields (`req/shelves/truth/fields`): Alt+↓ and Alt+↑ in a field swap it with the field below or
   above, or move only the text selected in it there; Tab moves between the fields; and the second Enter is asked
   while the title and the author are both exactly as read. Test: `studies/shelves/tests/test_shelves_page.py`.
+  </details>
+
+- `req/shelves/truth/menu` In edit mode, right-clicking a book offers its edits, each the GT action its task's control makes: Edit text, Approve this book, Swap title and author, Flip upside down, Delete this book.
+  <details>
+
+  Set by the owner on 2026-11-29 (`req/shell/image/edits`): the task guides the tagger through the books, and every
+  edit it makes can be made from the photo too. Beside Add a book here, a book right-clicked in edit mode offers Edit
+  text; Approve this book while it is not yet right (Right; the book open in the task then moves on as Right does, and
+  another leaves the task where it is); Swap title and author while it has either (the task's ⇅ between them); Flip
+  upside down; and Delete this book (Not a book, which is the same delete). Edit text opens the book's text in place
+  over it on the photo, a box per field it holds, the title always, its first focused: Enter or leaving it commits what
+  changed as one set-fields, the action the task's fields commit, and Escape closes it recording nothing; the view
+  moving under it commits it. **Tentative**: a double-click on a book in edit mode opens its text the same way, so that
+  the text drawn over it (`req/shelves/books/text`) reads as editable where it stands. In view mode the menu offers none
+  of them, and a double-click opens nothing. Each is one GT action, one row of Edit History. Test:
+  `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/truth/task` One ground-truth task: each book in turn, in the order they stand, has its corners, turn and title set right, and the missed books are added.

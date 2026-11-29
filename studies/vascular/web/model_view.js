@@ -52,7 +52,7 @@ let mode = 'image', hover = null, rubber = null, showWidths = true;
 let review = 'all', reach = .5, maskKey = null, maskTimer = null, drawing = null, moving = null;
 // makingTruth: the study makes ground truth; tagOn: the owner tags it now; task: the task's item, {segments} or
 // {node}; area: the task's area, a box in µm
-let makingTruth = false, tagOn = false, task = null, area = null, picked = null;
+let makingTruth = false, tagOn = false, task = null, area = null, picked = null, answers = null;
 // focused: the main view shows one area of the ground-truth tasks alone, {box}: opening from straight above with every
 // point a handle, turning freely; null for the whole stack. kept: the view toggles as clicked, {content, flat};
 // outside: the whole stack's, back once the area is left; held: the toggles whose number is held, in the order pressed
@@ -603,6 +603,7 @@ function openMenu(h, x, y) {
   opt('Wrong junction: these vessels cross, split them', d >= 3, junction, () => act({ type: 'split-junction', node: h.node, zScale }));
   opt('Remove this point: its two lines become one', d === 2, seg ? onPoint : 'Only on a point between two lines', () => act({ type: 'remove-bend', node: h.node }));
   opt(d === 1 ? 'Delete this tip and its segment' : 'Delete this point and its segments', !seg, onPoint, () => act({ type: 'delete-node', node: h.node }));
+  if (makingTruth && tagOn && answers) items.push(...answers(h));
   showMenu(items, x, y);
   hover = h; V.redraw();
 }
@@ -653,6 +654,9 @@ export function frame(ids, marginUm = 10) {
 // took it.
 export function mark(item, box) { task = item; area = box; V?.redraw(); }
 export function onPick(fn) { picked = fn; }
+// fn(h) -> the tasks' own answers on what was right-clicked, as the menu's items, which it lists after its own while the
+// owner tags (req/vascular/truth/menu)
+export function onMenu(fn) { answers = fn; }
 // a point of the model at the middle of the view, the view turned no further, when it is out of the middle third
 export function reveal(p) {
   if (!view || !model) return;
@@ -919,7 +923,7 @@ function tellKeys() {
 export function init(view, signal, makesTruth, actions, gts, status) {
   say = status;
   V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = !!makesTruth; tagOn = false;
-  model = null; mode = 'image'; task = null; area = null; picked = null;
+  model = null; mode = 'image'; task = null; area = null; picked = null; answers = null;
   focused = null; kept = outside = BASE3D; held.length = 0;
   cv = document.createElement('canvas'); cv.id = 'mcv';
   wcv = document.createElement('canvas'); wcv.id = 'wcv';
