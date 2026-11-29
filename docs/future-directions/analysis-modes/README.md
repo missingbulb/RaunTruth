@@ -173,10 +173,30 @@ panel.
 
 ### One model per image
 
-- The image's subfolder holds **one model file**, which everyone edits.
+- Each image has **one model file**, which everyone edits.
 - The person who made each edit is recorded in the history, not in the file's name.
 - A batch run writes the model only where the image has none. Where a model exists, the run leaves it alone unless
   the owner chooses to override it.
+
+**The layout (the owner's call, 2026-11-29).** With one model per image, the per-image subfolder goes. In a study's
+Analysis (extractions) folder:
+
+| Path | What it is |
+|---|---|
+| `Analysis/<stem>__<sha8>.json` | the image's model; the stem and sha8 as the subfolder's name was built |
+| `Analysis/Runs/<stem>__<sha8>.<alg>__<version>.json` | a batch run's record of the image; `Runs` is made the first time a run is written |
+| `Analysis/Earlier/` | where the owner moves the files of before by hand when migrating; the page never moves, writes or reads anything there |
+| `Analysis/<stem>__<sha8>.needs_gt` | the Needs GT marker, as before |
+
+The layout of before, `<stem>__<sha8>/` holding `model.json`, the `x_` and `gt_` files and the `run_` files, is still
+read until the owner migrates it. A model in the Analysis folder wins over a subfolder's `model.json`; every other file of
+before, and the image's records in `Runs`, show in Load as earlier files, read-only. The spec is
+`req/shell/extractions/layout`.
+
+Drive calls as an image opens: one request before (the subfolder looked up by name), and one now (the model, the
+subfolder of before and `Runs` asked for by name at once). Starting to annotate then lists nothing where the image has
+a model; before, it listed the subfolder. Load's press lists the subfolder of before and `Runs`, each only where there is
+one. No new kind of call was added: a name lookup is the listing the page already made, narrowed to the names.
 
 ### A history that names each edit's author and stays small
 
@@ -235,8 +255,8 @@ How far to trust these numbers:
 
 **Built (phase E).** The specs are `req/shell/extractions/model`, `req/shell/extractions/save-safe`,
 `req/shell/analysis/others-model`, `req/shell/extractions/migration` and the change to `req/setup/batch`. As built:
-- The file is `model.json`. Its revision is Drive's `modifiedTime`, which the listing already asks for; no new kind of
-  call was added.
+- The file was `model.json` in the image's subfolder; it is now `<stem>__<sha8>.json` in the Analysis folder (the layout
+  above). Its revision is Drive's `modifiedTime`, which the lookup asks for; no new kind of call was added.
 - Besides the prefix rule, the page writes where the model on Drive is the one it last loaded or saved, so that undoing
   an edit already uploaded still saves.
 - The edits replayed are those of ours that the newer history lacks, the image's opening and any base set aside.
@@ -263,7 +283,8 @@ Built so far:
 - **Not in this pull request:** the screen-space layers (hint line, indicators, docked panels, the check against stray
   drawing), which follow in their own.
 - **E** is built: one model per image, the safe save, someone else's model, batch runs and the migration proposal. The
-  renames on Drive are the owner's, image by image.
+  moves and renames on Drive into the layout above are the owner's, image by image
+  (`dev/tools/extractions/propose_models.py` prints them as a table).
 
 | | Phase | Needs |
 |---|---|---|
@@ -277,6 +298,8 @@ Built so far:
 
 - **Today's per-person files.** Their renames are proposed per image, and the owner decides each one. The task ends
   with the new layout in place on Drive.
+- **The layout.** The per-image subfolder goes: the model is `<stem>__<sha8>.json` in the Analysis folder, a batch run's
+  record is in `Runs/`, and the owner moves the old per-person files to `Earlier/` by hand. The page never moves anything.
 - **Batch runs.** A batch run writes the image's model when it has none. Where a model exists, it is left alone by
   default, and the study's owner may choose to override it.
 - **A save that finds Drive moved ahead** loads the newer model and replays this session's edits on top of it.
