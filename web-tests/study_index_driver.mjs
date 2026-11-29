@@ -1,7 +1,7 @@
 // Drives a study's listed folders, its study index, its tags and hiding (req/shell/data/folders, req/shell/data/index,
 // req/shell/data/tags, req/shell/data/hidden, req/shell/load/study-images, req/shell/data/damaged,
 // req/shell/data/area-of-interest, req/shell/extractions/marks-shown) in headless Chromium on the fixture study, against the stand-in Google of
-// stand_in_drive.mjs serving ROOT: a Data folder the study file names, a subfolder in it, and an Other folder.
+// stand_in_drive.mjs serving ROOT: a Data folder the study file names, a subfolder in it, and Other and Literature folders.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/study_index_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
 import { fromScratch } from "./annotating.mjs";
@@ -55,9 +55,12 @@ await check(indexes.length === 1 && JSON.stringify(names(indexes[0])) === JSON.s
 const tree = () => page.evaluate(() => ({
   listed: [...document.querySelectorAll("#data-tree > .tree-folder")].map((f) => f.querySelector(":scope > .row .name").textContent),
   unlisted: [...document.querySelectorAll("#data-unlisted .unlisted-folder .name")].map((n) => n.textContent) }));
-await check(JSON.stringify(await tree()) === JSON.stringify({ listed: ["Data"], unlisted: ["Other"] }), "the tree shows the listed folder, and the root's other folder as not in the study", await tree());
+await check(JSON.stringify(await tree()) === JSON.stringify({ listed: ["Data"], unlisted: [] }) && await page.locator("#data-unlisted").isHidden(),
+  "the tree shows the listed folder, and offers none of the root's other folders, Other and Literature not being under Data", await tree());
 
-await page.click('#data-unlisted .unlisted-folder:has-text("Other") .add');
+await page.fill("#data-add-link", `https://drive.google.com/drive/folders/${idOf("Other")}`);
+await page.click("#data-add");
+await page.waitForFunction(() => document.querySelectorAll("#data-tree > .tree-folder").length === 2);
 await check(await page.evaluate(() => document.querySelectorAll("#data-tree > .tree-folder").length === 2) && JSON.stringify(studyFile().folders) === JSON.stringify([idOf("Data"), idOf("Other")]) && !!studyFile().extractions,
   "Add to study writes the folder into the study file, every other key kept", studyFile());
 await check(indexes.length === 2 && names(indexes[1]).some(([n, p]) => n === "gamma.png" && p === "Other"), "and the index again, with its images", indexes.map(names));
@@ -292,4 +295,17 @@ await shoot("#image-view", "own-mask.png");
 await page.click("#mask-clear");
 m = await maskNow();
 await check(m.n === 1 && !m.warned && m.middle, "Clear mask goes back to the study's area of interest", m);
+await page.context().close();
+
+// a study listing only a folder elsewhere is offered the folders under Data, and none of the root's others
+settings.bytes = Buffer.from(JSON.stringify({ ...studyFile(), folders: ["dmelsewhere000000001"] }));
+page = await open(true);
+await dataManagement(page);
+await page.waitForFunction(() => document.querySelectorAll("#data-tree > .tree-folder").length === 1);
+await settled(page);
+await check(JSON.stringify((await tree()).unlisted) === JSON.stringify(["sub"]), "Not in the study offers the Data folder's own folders alone", await tree());
+await page.click('#data-unlisted .unlisted-folder:has-text("sub") .add');
+await page.waitForFunction(() => document.querySelectorAll("#data-tree > .tree-folder").length === 2);
+await check(JSON.stringify(studyFile().folders) === JSON.stringify(["dmelsewhere000000001", idOf("sub")]) && !!studyFile().extractions,
+  "Add to study writes the folder into the study file, every other key kept", studyFile());
 await done(0);
