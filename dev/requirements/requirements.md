@@ -931,6 +931,19 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/migration` The move to one model per image is proposed image by image, from a listing of the extractions folder, and never made by the page or the proposal itself.
   <details>
 
+  Changed by the owner on 2026-11-29, with the layout of no subfolder per image (`req/shell/extractions/layout`).
+  `dev/tools/extractions/propose_models.py` proposes, for each image's subfolder of before, as a table to follow by hand
+  (subfolder, file, what it is with its time, where it moves, its new name), in the order to do it: the file that moves
+  up into the extractions folder as `<stem>__<sha8>.json`, the subfolder's `model.json` where it has one, else the newest
+  person's file, else the newest batch run's, and none where the folder holds that model already; each other `run_` file
+  moved to `Runs/` as `<stem>__<sha8>.<algorithm>__<version>.json`; every other file of before moved to `Earlier/` as
+  `<stem>__<sha8>.<its name>`, so that one person's files of several images keep apart there; and the subfolder deleted
+  once empty, or kept where it holds what is no extraction, named. The `Runs` and `Earlier` folders are no image's.
+  `--json` gives the same as JSON. It still reads a listing and writes nothing; Drive keeps a file's id through a move and
+  a rename, so the study file's marks still name their files. Tentative: a batch run's file that moves up as the model
+  leaves no record of its run in `Runs`, so a batch run of that version runs the image again; the `<stem>__<sha8>.`
+  prefix of the names in `Earlier/`. What follows is the requirement before it, kept for the record.
+
   Set by the owner on 2026-11-29 (the owner's calls on today's per-person files, `docs/future-directions/analysis-modes/README.md`):
   the renames are proposed per image and the owner decides each one. `dev/tools/extractions/propose_models.py`, given the
   extractions folder's listing as JSON (the folder's entries and each subfolder's, as the page's store lists a folder),
