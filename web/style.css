@@ -1255,10 +1255,11 @@ html:not(.offline) #welcome-offline { display: none; }
 #gt-tasks .tick::after { content: "✓"; }
 #gt-tasks li.done .t { color: var(--dim); }
 #gt-tasks .task-head > :not(.t):not(.tick) { order: 2; }
-/* Upload keeps its whole word: the unsaved count wraps under the buttons where the bar is too narrow for the three */
-#gt-tasks li[data-task="submit"] .task-head { padding: 6px 0 0; flex-wrap: wrap; }
+/* Upload keeps its whole word: the unsaved count wraps under the buttons where the bar is too narrow for the three, with
+   no gap below an empty one; the buttons sit as far under the line above them as the box's padding below them */
+#gt-tasks li[data-task="submit"] .task-head { padding: 12px 0 0; min-height: 0; flex-wrap: wrap; row-gap: 0; }
 /* Save Draft and Upload stay in reach while the task above them is taller than the bar: they rest at its foot */
-#gt-tasks > li[data-task="submit"] { position: sticky; bottom: calc(-1 * var(--pad)); padding-bottom: 6px; background: var(--panel); z-index: 1; }
+#gt-tasks > li[data-task="submit"] { position: sticky; bottom: calc(-1 * var(--pad)); padding-bottom: 0; background: var(--panel); z-index: 1; }
 #gt-save-draft { flex: 0 0 auto; }
 /* the two share one line of the box */
 #gt-save-draft, #gt-submit, #gt-download { white-space: nowrap; padding-inline: 8px; }
@@ -1403,3 +1404,5 @@ dialog:not([open])::backdrop { opacity: 0; }
 #mode-row:not(:has(> #edit-mode:not([hidden]))) { display: none; }
 #mode-row { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
 #edit-mode { flex: 1; min-width: 0; }
+/* Edit History, Undo and Redo, icon buttons of a panel: as tall as its other buttons */
+#mode-row > .tool { width: 32px; height: 32px; }
