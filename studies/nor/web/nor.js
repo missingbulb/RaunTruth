@@ -13,11 +13,12 @@ export function mount(shell) {
   const OLD_FILTERS = "nor-filter-settings-v1"; // what the page's filters were set to, when it had them
   const SHOW = "nor-show-v1"; // the image view's Show menu
   const CARDS = "nor-cards-v3"; // the cards' options: {pass: {...}}, only what the user changed
-  // while the study makes ground truth its tasks are in the left bar, one candidate at a time, and the image is the only view
-  const TRUTH = shell.makesTruth;
+  // while the study makes ground truth (edit mode) its tasks are in the left bar, one candidate at a time, and the image is the
+  // only view; the mode changes in place, which the tasks' tagging tells (req/shell/analysis/modes)
+  const truth = () => shell.makesTruth;
   // the tagger tags now: the walk's item is ringed and its area framed only then
   // (req/shell/ground-truth/tagging)
-  const tagging = () => TRUTH && shell.tasks.tagging();
+  const tagging = () => truth() && shell.tasks.tagging();
   // the image cut into the shell's areas, each task's candidates taken area by area so the review fills one area after another
   // (req/shell/ground-truth/areas)
   const AREAS = shell.tasks.areas;
@@ -279,7 +280,7 @@ export function mount(shell) {
     const svg = drawing();
     const g = el("g", { class: "added-marks" });
     for (const c of addedCands()) {
-      const v = st.added[c.k].verdict, a = el("g", { "data-i": c.i, class: "added" + (TRUTH ? " " + reviewed(v) : "") });
+      const v = st.added[c.k].verdict, a = el("g", { "data-i": c.i, class: "added" + (truth() ? " " + reviewed(v) : "") });
       const t = el("text", { x: c.cx + radiusOf(c) + 1, y: c.cy - radiusOf(c) }); t.textContent = numOf(c);
       if (!v) a.append(el("circle", { class: "glow", cx: c.cx, cy: c.cy, r: radiusOf(c) }));
       const lines = el("g", { class: "lines" });
@@ -362,7 +363,7 @@ export function mount(shell) {
     const passes = [], rejects = [];
     for (const c of st.order) {
       const r = result(c.i), cls = r === null ? "pass" : "fail";
-      c.el.setAttribute("class", cls + (st.forced.has(c.i) ? " forced" : "") + (TRUTH ? " " + reviewed(st.forced.get(c.i)) : ""));
+      c.el.setAttribute("class", cls + (st.forced.has(c.i) ? " forced" : "") + (truth() ? " " + reviewed(st.forced.get(c.i)) : ""));
       (r === null ? passes : rejects).push(c);
     }
     passes.push(...addedCands());
@@ -457,7 +458,7 @@ export function mount(shell) {
           t.textContent = fmt(dist(L[k]) * f, 1); svg.append(t);
         }
       }
-      if (o.adjust && (TRUTH || result(c.i) === null)) for (const k of ["length", "red", "width"]) L[k].forEach((p, j) => {
+      if (o.adjust && (truth() || result(c.i) === null)) for (const k of ["length", "red", "width"]) L[k].forEach((p, j) => {
         const [u, v] = g.toUV(p), h = el("circle", { cx: u, cy: v, r: 4 * px, class: "handle" + (k === "red" ? " r" : k === "width" ? " w" : ""), "stroke-width": px });
         h.dataset.k = k; h.dataset.j = j; svg.append(h);
       });
@@ -553,7 +554,7 @@ export function mount(shell) {
   // the selected candidate's card over the image's corner, shown only while one is selected, its previous and
   // next buttons over the bottom of its crop
   function renderSelected() {
-    const c = TRUTH ? null : candOf(st.sel);
+    const c = truth() ? null : candOf(st.sel);
     $("#selected-box").hidden = !c;
     $("#selected-box").append($("#sel-step")); // out of the card it is in before that card goes
     $("#selected").replaceChildren(...(c ? [card(c, "selected")] : []));
@@ -562,7 +563,7 @@ export function mount(shell) {
   }
   function placeRing() {
     if (!st.ring) return;
-    const c = TRUTH && !tagging() ? null : candOf(st.sel);
+    const c = truth() && !tagging() ? null : candOf(st.sel);
     st.ring.style.display = c ? "" : "none";
     if (!c) return;
     const [a, b, cc, d] = c.bb;
@@ -571,7 +572,7 @@ export function mount(shell) {
   }
   // the next candidate by number among those on show
   function step(dir) {
-    if (TRUTH) return tagging() && (dir > 0 ? $("#task-skip").click() : $("#task-back").click());
+    if (truth()) return tagging() && (dir > 0 ? $("#task-skip").click() : $("#task-back").click());
     const list = [...addedCands(), ...st.order].filter((c) => (result(c.i) === null ? st.show.pass : st.show.fails));
     if (!list.length) return;
     const k = list.findIndex((c) => c.i === st.sel);
@@ -648,24 +649,24 @@ export function mount(shell) {
   function gtState() {
     const verdict = verdictOf, m = shell.gt.model();
     const { waiting, voted } = m ? N.tally(m) : { waiting: 0, voted: 0 };
-    const finalists = TRUTH ? taskItems("pass") : (st.passes || []).filter((c) => !c.added), open = finalists.filter((c) => !verdict(c)).length;
+    const finalists = truth() ? taskItems("pass") : (st.passes || []).filter((c) => !c.added), open = finalists.filter((c) => !verdict(c)).length;
     const local = !shell.remote.owns(st.source), s = (n) => (n === 1 ? "" : "s");
     // instructions to the user, crossed out once done; the added NoRs show only when there are any
     const items = [
       st.added.length && { level: "error", grade: true, ok: !waiting, text: waiting ? `Approve or reject the ${waiting} NoR${s(waiting)} you added` : "Approve or reject the NoRs you added" },
       { level: "error", grade: true, ok: voted > 0, text: "Vote on at least one candidate" },
       { level: "warn", grade: true, ok: voted > 0 && !open, text: open ? `Vote on every finalist: ${open} of ${finalists.length} have no vote and won't be uploaded` : "Vote on every finalist" },
-      TRUTH && { level: "warn", grade: true, ok: st.areas.size === areaCount(), text: st.areas.size === areaCount() ? "Check every area for missed NoRs" : `Check every area for missed NoRs: ${areaCount() - st.areas.size} of ${areaCount()} left` },
+      truth() && { level: "warn", grade: true, ok: st.areas.size === areaCount(), text: st.areas.size === areaCount() ? "Check every area for missed NoRs" : `Check every area for missed NoRs: ${areaCount() - st.areas.size} of ${areaCount()} left` },
       { level: "warn", ok: !local, text: `Only images from ${shell.remote.label} can be uploaded` },
     ].filter(Boolean);
-    return { state: !voted || waiting ? "todo" : open || (TRUTH && st.areas.size < areaCount()) ? "part" : "done", items };
+    return { state: !voted || waiting ? "todo" : open || (truth() && st.areas.size < areaCount()) ? "part" : "done", items };
   }
   function gtButton() {
     const { state, items } = gtState(), open = items.filter((t) => t.grade && !t.ok);
     // the items: every finalist and every NoR the user added
     shell.views.count(st.meta ? (st.passes || []).filter((c) => !c.added).length + addedCands().length : null);
     shell.tasks.ready(!!st.img, st.img ? state : undefined,
-      (open.length ? open.map((t) => t.text + ".").join(" ") : TRUTH ? "Every task is done." : "Every finalist has your verdict.") + " Click to export or submit.");
+      (open.length ? open.map((t) => t.text + ".").join(" ") : truth() ? "Every task is done." : "Every finalist has your verdict.") + " Click to export or submit.");
     steps();
   }
   // The file Submit Ground Truth gives is the shell's: the log's model as gt_actions.js's document, with the history that made it. What it
@@ -792,7 +793,7 @@ export function mount(shell) {
     shell.actions.report({ tagging: tagging(), step: !!st.cur });
   }
   function renderTasks() {
-    if (!TRUTH) return;
+    if (!truth()) return;
     const ready = !!st.meta && !!st.passes;
     st.areas = areasChecked();
     // the walk starts at its first step not done
@@ -855,21 +856,29 @@ export function mount(shell) {
   }
   // another count of areas: the walk starts again from its first step not done
   AREAS.on(() => { st.cur = undefined; st.back = []; renderTasks(); gtButton(); });
-  if (TRUTH) {
-    $("#card-menu").open = false; $("#task-back").before($("#card-menu"));
-    $("#overlay").classList.add("gt"); shell.signal.addEventListener("abort", () => $("#overlay").classList.remove("gt"));
-    shell.tasks.list([{ key: "pass", name: "Finalists" },
-      { key: "missed", name: "Areas", title: "The image's areas, each checked for NoRs the finder missed" }],
-    { submit, pick: (t) => { if (st.meta) goTask(t); }, tagging: (on) => {
-      $("#show-gt-frame").disabled = !on;
-      tellKeys();
-      if (!st.meta || !st.passes) return;
-      // started, the walk opens where it is, its area framed and brought into view; stopped, the image is as viewed
-      renderTasks(); placeRing(); frameArea(on && st.area != null);
-      if (on && st.sel != null && candOf(st.sel)) bringIntoView(candOf(st.sel));
-    } });
-    $("#show-gt-frame").disabled = true;
-    shell.tasks.row("missed").querySelector(".task-body").append($("#nor-tasks .missed-slot"), $("#area-check"));
+  $("#card-menu").open = false; $("#task-back").before($("#card-menu"));
+  shell.signal.addEventListener("abort", () => $("#overlay").classList.remove("gt"));
+  shell.tasks.list([{ key: "pass", name: "Finalists" },
+    { key: "missed", name: "Areas", title: "The image's areas, each checked for NoRs the finder missed" }],
+  { submit, pick: (t) => { if (st.meta) goTask(t); }, tagging: (on) => {
+    $("#show-gt-frame").disabled = !on;
+    // view mode: the walk let go, for edit mode to open again at its first step not done
+    if (!truth()) { st.cur = undefined; st.task = null; st.area = null; st.sel = null; st.back = []; }
+    moded();
+    tellKeys();
+    if (!st.meta || !st.passes) return;
+    // started, the walk opens where it is, its area framed and brought into view; stopped, the image is as viewed
+    renderTasks(); placeRing(); frameArea(on && st.area != null);
+    if (on && st.sel != null && candOf(st.sel)) bringIntoView(candOf(st.sel));
+  } });
+  $("#show-gt-frame").disabled = true;
+  shell.tasks.row("missed").querySelector(".task-body").append($("#nor-tasks .missed-slot"), $("#area-check"));
+  // what the mode draws differently: the overlay's markings, the Show menu's, and each candidate's and added NoR's verdict
+  function moded() {
+    $("#overlay").classList.toggle("gt", truth());
+    applyShow();
+    if (st.meta) render();
+    drawAdded();
   }
 
   // ---------- the summary mask: the shell's (req/shell/summary/mask), a candidate counted where its centre lies ----------
@@ -919,12 +928,9 @@ export function mount(shell) {
   // ---------- the Show and Options menus, remembered in this browser ----------
   function applyShow() {
     const s = st.show, o = $("#overlay");
-    // while the study makes ground truth the menu switches the tasks' own markings
-    if (TRUTH) {
-      for (const [k, cls] of [["gtPass", "no-gt-pass"], ["gtAdded", "no-gt-added"], ["gtFrame", "no-gt-frame"]]) o.classList.toggle(cls, !s[k]);
-      return;
-    }
-    for (const [k, cls] of [["pass", "no-pass"], ["fails", "no-fails"], ["nums", "no-nums"], ["lines", "no-lines"]]) o.classList.toggle(cls, !s[k]);
+    // the menu switches the tasks' own markings while the study makes ground truth, the finder's while it does not
+    for (const [k, cls] of [["gtPass", "no-gt-pass"], ["gtAdded", "no-gt-added"], ["gtFrame", "no-gt-frame"]]) o.classList.toggle(cls, truth() && !s[k]);
+    for (const [k, cls] of [["pass", "no-pass"], ["fails", "no-fails"], ["nums", "no-nums"], ["lines", "no-lines"]]) o.classList.toggle(cls, !truth() && !s[k]);
     for (const [k, v] of [["--pass-c", s.passC], ["--fail-c", s.failC], ["--pass-w", s.passW + "px"], ["--fail-w", s.failW + "px"]]) o.style.setProperty(k, v);
   }
   {
@@ -939,7 +945,7 @@ export function mount(shell) {
         writeJSON(SHOW, st.show); applyShow(); tellKeys(); if (/C$/.test(k) && st.meta) { st.crops.clear(); renderSelected(); }
       };
     }
-    applyShow();
+    $("#overlay").classList.toggle("gt", truth()); applyShow();
     const opts = { "opt-align": "align", "opt-borders": "borders", "opt-bars": "bars", "opt-len-img": "lenImg", "opt-len-card": "lenCard", "opt-adjust": "adjust" };
     const changed = () => {
       writeJSON(CARDS, { pass: Object.fromEntries(Object.entries(st.opt).filter(([k, v]) => v !== CARD_DEFAULTS[k])) });
@@ -1017,7 +1023,7 @@ export function mount(shell) {
     },
     opened() {
       updateFind(); drawAdded();
-      status(TRUTH ? "Image loaded. Press Find Candidates." : "Image loaded. Press Start.");
+      status(truth() ? "Image loaded. Press Find Candidates." : "Image loaded. Press Start.");
     },
     result(action, meta, bytes) {
       if (action === "run") {
@@ -1038,8 +1044,8 @@ export function mount(shell) {
     showImage: () => showView("image"),
     pickAt: candAt,
     menuAt,
-    pick: (c) => (TRUTH ? c && tagging() && takeUp(c) : select(c && st.sel !== c.i ? c.i : null)),
-    open: (c) => (TRUTH ? tagging() && takeUp(c) : select(c.i)),
+    pick: (c) => (truth() ? c && tagging() && takeUp(c) : select(c && st.sel !== c.i ? c.i : null)),
+    open: (c) => (truth() ? tagging() && takeUp(c) : select(c.i)),
     step,
     zoomed: placeRing,
     stored,
