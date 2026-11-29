@@ -73,7 +73,7 @@ async function held(page, where) {
 let page = await open(true, { ...SHARP });
 await held(page, "no image");
 await page.click("#load-remote");
-await page.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelector("#remote-list").childElementCount > 0);
+await check(await page.evaluate(() => document.querySelector("#remote-dlg").open && document.querySelector("#remote-list").childElementCount > 0), "the Drive dialog opens, listing the folder");
 await atRest(page, "#remote-dlg");
 await held(page, "Open Image");
 await page.keyboard.press("Escape");

@@ -579,7 +579,7 @@ try {
   // Save Draft stores the photo's draft on the device; a page opened with it there, the photo opened: Load draft brings
   // every book back, without finding again
   await page.click("#gt-save-draft");
-  await until(page, () => $("#gt-unsaved").hidden);
+  check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
   const drafts = await storedDrafts(page), { history: filed, ...doc } = gt.doc;
   check(drafts.length === 1 && drafts[0].study === "shelves" && drafts[0].name === "shelf.png" && JSON.stringify(drafts[0].model) === JSON.stringify(doc)
     && JSON.stringify(drafts[0].log) === JSON.stringify(filed.actions),
@@ -589,7 +589,7 @@ try {
   await until(page, () => !$("#gt-load-draft").hidden);
   check((await books(page)).length === 0, "and no book is shown before it is loaded: Find books has not run");
   await page.click("#gt-load-draft");
-  await page.waitForFunction(() => $("#gt-tasks > li:not([data-task=edits]) .t")?.textContent.includes("4/4"));
+  check(await page.evaluate(() => $("#gt-tasks > li:not([data-task=edits]) .t")?.textContent.includes("4/4")), "the draft loaded, four of four books");
   check((await rows()).join() === "4/4 Books" && (await books(page)).length === 4 && await page.evaluate(() => !$("#gt-submit").disabled),
     "Load draft brings back every book, verdict and title, with no Find books", await rows());
   const back = await saved(page, "#analysis-dl");
@@ -603,7 +603,7 @@ try {
   // another photo, of other bytes: a draft is its photo's by what the photo holds, not by its name
   await load(page, "other.png", noisePng(W, H, 2));
   check(await page.evaluate(() => st.fileName === "other.png" && !document.querySelector("#overlay g.bs-book")), "the other photo opens, no book on it");
-  await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done");
+  check(await page.evaluate(() => document.documentElement.dataset.gtLookup === "done"), "its drafts looked up");
   check(await page.evaluate(() => $("#gt-load-draft").hidden), "another photo has no draft to load", await page.evaluate(() => $("#gt-load-draft").textContent));
   await page.context().close();
 
@@ -642,8 +642,7 @@ try {
   check((await rowsOf(page))[0] === "1/2 Books" && (await history(page))[0].startsWith("Ground truth from a draft kept before Edit History"),
     "Load earlier edits makes it the base: the books it held, one of them decided", [await rowsOf(page), await history(page)]);
   await page.click("#gt-save-draft");
-  await until(page, () => $("#gt-unsaved").hidden);
-  check(await page.evaluate((k) => localStorage.getItem(k) === null, key), "Save Draft keeps the base, and only then forgets the old key");
+  check(await page.evaluate((k) => $("#gt-unsaved").hidden && localStorage.getItem(k) === null, key), "Save Draft keeps the base, and only then forgets the old key");
   await page.context().close();
 } catch (e) { failed = true; console.error(e); }
 await browser.close(); server.close();

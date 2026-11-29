@@ -62,7 +62,7 @@ const drawnNow = () => page.evaluate(() => {
 try {
   page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
-  await page.waitForFunction(() => !$("#vm-run").disabled);
+  check(await page.evaluate(() => !$("#vm-run").disabled), "the stack opened, Run is on");
   await page.evaluate(() => { $("#notice").hidden = true; });
   check(await page.evaluate(() => $("#v3-stage #mcv") === null && $("#vm-review").hidden), "a stack opens with no model");
   // req/vascular/model/run: the Processing box runs the algorithm on the image open, as NoR's; no model file is loaded

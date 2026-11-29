@@ -76,7 +76,7 @@ try {
   page = await device.opens("vascular");
   page.setDefaultTimeout(15000);
   await openFromDrive(page, stack(model.source));
-  await page.waitForFunction(() => !$("#vm-run").disabled);
+  check(await page.evaluate(() => !$("#vm-run").disabled), "the stack opened, Run is on");
   await fromScratch(page, "#vm-run");
   await page.evaluate(() => { $("#notice").hidden = true; });
   check(await page.evaluate(() => window.vascular.tasks().focused), "an analysis started, the tasks hold the focus");

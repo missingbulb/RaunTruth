@@ -35,7 +35,6 @@ async function listed(id, paste) {
   const device = w.device(), page = await device.opens(id, { until: "title" });
   await pressDrive(page);
   if (paste) { await page.fill("#remote-link", folder); await page.click("#remote-go"); }
-  await page.waitForFunction(() => $("#remote-list .item")).catch(async (e) => { console.error("dialog: " + (await page.evaluate(() => [$("#title").textContent, $("#remote-dlg").className, $("#remote-msg").textContent, $("#remote-path").textContent].join(" | ")))); throw e; });
   const names = await page.$$eval("#remote-list .item .name", (rows) => rows.map((r) => r.textContent).sort());
   await device.close();
   return names;

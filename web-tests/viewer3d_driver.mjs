@@ -82,8 +82,7 @@ try {
   const gl3d = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
   if (gl3d) {
     await openFromDrive(page, STACK);
-    await page.waitForFunction(() => !$("#v3-stage").hidden);
-    check(!(await page.$("#v3-switch, #v3-2d")) && await page.isHidden("#stage"), "a stack opens on the 3D view only, with no 2D/3D switch to flatten it");
+    check(await page.evaluate(() => !$("#v3-stage").hidden) && !(await page.$("#v3-switch, #v3-2d")) && await page.isHidden("#stage"), "a stack opens on the 3D view only, with no 2D/3D switch to flatten it");
     const tools = await page.evaluate(() => {
       const r = $(".toolbar #v3-reset"), zoom = $("#zoom-out").parentElement;
       const z = zoom.getBoundingClientRect(), g = r?.getBoundingClientRect();
@@ -393,7 +392,7 @@ try {
   noGl.on("weberror", (e) => check(false, "page error, no WebGL2: " + e.error().message));
   const p2 = await bare.opens("vascular");
   await openFromDrive(p2, STACK);
-  await p2.waitForFunction(() => window.shellForTests.page.get("image"));
+  check(await p2.evaluate(() => !!window.shellForTests.page.get("image")), "the stack opens");
   const seen = await p2.evaluate(() => ({ shape: window.shellForTests.viewer.three?.meta?.shape || null, flat: !$("#stage").hidden, switch: !!$("#v3-switch") }));
   check(seen.shape?.length === 3 && seen.flat && !seen.switch, `with no WebGL2 the stack opens flattened, with no 2D/3D switch, its volume there: ${JSON.stringify(seen)}`);
 } finally {

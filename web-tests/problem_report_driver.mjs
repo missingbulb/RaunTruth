@@ -115,7 +115,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await page.click("#image-pick");
   await page.click("#recent .recent");
   // the image is not on this device and Drive cannot be reached: the Drive dialog opens on its folder
-  await page.waitForFunction(() => $("#remote-dlg").open);
+  await mustHold(await page.evaluate(() => $("#remote-dlg").open), "the Drive dialog opens on the image's folder");
   await page.keyboard.press("Escape");
   await mustHold(await page.evaluate(() => !$("#remote-dlg").open), "Escape closes the Drive dialog");
   await page.click("#user-menu summary");
