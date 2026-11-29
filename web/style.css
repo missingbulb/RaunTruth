@@ -510,7 +510,7 @@ button.icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 #statusbar :focus-visible { outline: none; }
 #statusbar .sb-item svg { flex: none; color: var(--icon); }
 #statusbar .sb-item:has(> .v:empty) { display: none; }
-#statusbar .grow ~ .sb-item, #statusbar #sb-res-icon, #sb-res-items > .sb-item:first-child { --sep: 11px; padding-left: 10px; border-left: 1px solid var(--line); }
+#statusbar .grow ~ .sb-item, #statusbar #sb-res-icon, #sb-res-items > .sb-item:first-child, #statusbar #sb-calls:not(:empty) { --sep: 11px; padding-left: 10px; border-left: 1px solid var(--line); }
 /* the disk, memory, network and CPU, folded into one icon (req/shell/status-bar/resources): unfolded always open,
    or auto-hiding while hovered or raised by what needs watching; the icon goes only always open */
 #sb-res { display: grid; grid-template-columns: minmax(0, auto) max-content; align-items: center; }
