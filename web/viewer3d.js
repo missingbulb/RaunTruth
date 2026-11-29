@@ -547,6 +547,7 @@ export function viewer3d(shell, flat) {
     rulerSet(false); flat.rulerWith(mode3d ? () => rulerSet(rulerBtn.getAttribute("aria-pressed") !== "true") : null);
     if (mode3d) $("#view").dataset.v3 = ""; else delete $("#view").dataset.v3;
     if (ringBox) { flat.ring(mode3d ? null : ringBox); placeRing(); }
+    minimapPicture();
     redraw();
   }
 
@@ -679,6 +680,46 @@ export function viewer3d(shell, flat) {
     },
   };
 
+  // The minimap's picture while the stack is in 3D (req/shell/ground-truth/area-map): the stack from above, every slice
+  // flattened, each pixel its brightest and coloured at that depth as the image box paints it. The pass through every slice
+  // is kept per stack and size; only its colouring follows the channels' levels.
+  var flatPic = null;
+  function fromAbove() {
+    const A = vol && vol.vols[first()];
+    if (!A) return null;
+    const { X, Y, Z } = vol, n = X * Y, w = Math.min(X, 400), h = Math.max(1, Math.round((w * Y) / X));
+    if (flatPic?.of !== A || flatPic.w !== w) {
+      const top = new Float64Array(w * h).fill(-1), depth = new Uint16Array(w * h);
+      const span = (c, len, of) => [Math.floor((c * of) / len), Math.max(Math.floor(((c + 1) * of) / len), Math.floor((c * of) / len) + 1)];
+      for (let cy = 0; cy < h; cy++) {
+        const [y0, y1] = span(cy, h, Y);
+        for (let cx = 0; cx < w; cx++) {
+          const [x0, x1] = span(cx, w, X), o = cy * w + cx;
+          let mv = -1, mz = 0;
+          for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) for (let z = 0; z < Z; z++) { const v = A[z * n + y * X + x]; if (v > mv) { mv = v; mz = z; } }
+          top[o] = mv; depth[o] = mz;
+        }
+      }
+      flatPic = { of: A, w, h, top, depth, lut: null, canvas: document.createElement("canvas") };
+    }
+    // the colours the image box paints, told apart by a few of them
+    const lut = [0, 64, 128, 255, 4095].flatMap((v) => [0, .5, 1].map((z) => three.lut2d(v, z).join())).join(";");
+    if (flatPic.lut !== lut) {
+      const cv = flatPic.canvas; cv.width = w; cv.height = h;
+      const c = cv.getContext("2d"), img = c.createImageData(w, h), d = img.data;
+      for (let i = 0; i < w * h; i++) {
+        const [r, g, b] = three.lut2d(flatPic.top[i], flatPic.depth[i] / Math.max(Z - 1, 1));
+        d[4 * i] = r; d[4 * i + 1] = g; d[4 * i + 2] = b; d[4 * i + 3] = 255;
+      }
+      c.putImageData(img, 0, 0);
+      // a new canvas each colouring, so the minimap sees it is another picture
+      const kept = document.createElement("canvas"); kept.width = w; kept.height = h; kept.getContext("2d").drawImage(cv, 0, 0);
+      flatPic.lut = lut; flatPic.shown = kept;
+    }
+    return flatPic.shown;
+  }
+  function minimapPicture() { flat.minimapPicture(mode3d ? fromAbove() : null); }
+
   function placeRing() {
     const at = ringBox && mode3d ? three.toScreen((ringBox[0] + ringBox[2]) / 2, (ringBox[1] + ringBox[3]) / 2) : null;
     ringEl.hidden = !at;
@@ -689,6 +730,8 @@ export function viewer3d(shell, flat) {
   return {
     ...flat,
     three,
+    // the walk's areas on the minimap, over the stack from above while it is in 3D
+    areaMap(map) { if (map) minimapPicture(); flat.areaMap(map); },
     // rings a box of the image (viewer2d.js's ring): at the stack's middle depth while the stack is shown in 3D, with no pan
     // the 3D view has no pan, so what it rings is always in view
     inView: (box) => (mode3d ? true : flat.inView(box)),

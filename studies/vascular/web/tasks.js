@@ -21,7 +21,7 @@ const MIN_PX = 160;
 
 // tools: the open area's cogwheel and Skip, for its row; work: what is done in it, under its row
 // n: the areas across the field each way, the shell's Areas menu's (req/shell/ground-truth/areas)
-let V = null, LEVELS = () => [], keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
+let V = null, areaMap = () => {}, LEVELS = () => [], keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
 // step and key: the step and item asked, null for the first not answered; history: the items answered, for Back;
 // adjust: µm the person stepped the current width; seen, slice, since: the Missed step's slices seen, the one shown and
 // when the step opened; slab: the slices the view showed before it
@@ -311,55 +311,14 @@ function progress(m, a) {
   did += (covered(m, a, 'missed') ? 1 : 0) + (d ? 1 : 0);
   return { did: d ? of : did, of, done: d };
 }
-// the stack flattened through every slice, each pixel its brightest and coloured at that depth as the image box paints
-// it, at w × h: kept per stack, since a pass through every slice is too slow to make on every change
-const flats = new WeakMap();
-function flatten(vol, w, h) {
-  const key = `${w}x${h}`, kept = flats.get(vol);
-  if (kept?.key === key) return kept;
-  const [Z, Y, X] = V.meta.shape, n = X * Y, top = new Float64Array(w * h).fill(-1), depth = new Uint16Array(w * h);
-  const span = (c, len, of) => [Math.floor((c * of) / len), Math.max(Math.floor(((c + 1) * of) / len), Math.floor((c * of) / len) + 1)];
-  for (let cy = 0; cy < h; cy++) {
-    const [y0, y1] = span(cy, h, Y);
-    for (let cx = 0; cx < w; cx++) {
-      const [x0, x1] = span(cx, w, X), o = cy * w + cx;
-      let mv = -1, mz = 0;
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) for (let z = 0; z < Z; z++) { const v = vol[z * n + y * X + x]; if (v > mv) { mv = v; mz = z; } }
-      top[o] = mv; depth[o] = mz;
-    }
-  }
-  const f = { key, top, depth, lut: null, img: null };
-  flats.set(vol, f);
-  return f;
-}
-// the colours the image box paints, told apart by a few of them: the flattened stack is coloured again only when they move
-const lutKey = () => [0, 64, 128, 255, 4095].flatMap((v) => [0, .5, 1].map((z) => V.lut2d(v, z).join())).join(';');
-function underMap(body) {
-  const cv = $('gt-mini-image'), vol = V.meta && V.volume();
-  if (!vol) { cv.width = cv.height = 1; return; }
-  const [Z, Y, X] = V.meta.shape, px = Math.round(body.clientWidth * (window.devicePixelRatio || 1)) || X;
-  const w = Math.max(1, Math.min(X, px)), h = Math.max(1, Math.round((w * Y) / X)), f = flatten(vol, w, h), lut = lutKey();
-  if (f.lut === lut && cv.width === w && cv.height === h) return;
-  const c = (cv.width = w, cv.height = h, cv.getContext('2d')), img = c.createImageData(w, h), d = img.data;
-  for (let i = 0; i < w * h; i++) {
-    const [r, g, b] = V.lut2d(f.top[i], f.depth[i] / Math.max(Z - 1, 1));
-    d[4 * i] = r; d[4 * i + 1] = g; d[4 * i + 2] = b; d[4 * i + 3] = 255;
-  }
-  c.putImageData(img, 0, 0);
-  f.lut = lut;
-}
-// the areas as a map floating over the view while tagging, as the field is laid out, over the stack flattened: each
+// the areas on the shell's minimap while tagging, as the field is laid out (req/shell/ground-truth/area-map): each
 // done, partly judged or not started, the current one marked; a click opens it
 function map(m, on) {
-  const el = $('gt-mini'); el.hidden = !on;
-  if (!on) return;
-  const body = $('gt-mini-areas'), [W, H] = size(m);
-  body.style.aspectRatio = `${W} / ${H}`;
-  T.areas.map(body, { now: st.submit ? null : st.area, pick: go, state(a) {
+  if (!on) return areaMap(null);
+  areaMap({ n, now: st.submit ? null : st.area, pick: go, state(a) {
     const p = progress(m, a);
     return { mark: p.done ? 'done' : p.did ? 'part' : '', title: `Area ${a + 1}: ${p.done ? 'done' : p.did ? `${p.did} of ${p.of} answers given` : 'not started'}` };
   } });
-  underMap(body);
 }
 // the current junction's options, under the cogwheel
 function options(j) {
@@ -468,7 +427,8 @@ export function open() {
 // view: the shell's 3D view; tasks: the shell's list of them; changed() hears every redraw of the tasks; submit() sends them;
 // actions: the shell's keys, which press the tasks' buttons while an area is open (the study's declared actions)
 // levels(): the channels' black and white points, which the Missed step stretches to each slice
-export function init(view, tasks, changed, submit, actions, levels) {
+export function init(view, tasks, changed, submit, actions, levels, areas) {
+  areaMap = areas;
   LEVELS = levels;
   V = view; keys = actions; T = tasks; n = T.areas.count(); tools = $('task-tools'); work = $('task-now');
   T.list([], { pick, submit, tagging: tagged });

@@ -104,15 +104,15 @@ try {
   check(v.open === "a0", `the first area's row is open: ${v.open}`);
   check(v.focus === "Back to image" && v.big && !v.show, `in an area, a big Back to image button takes the Show menu's place: "${v.focus}", Show ${v.show ? "shown" : "hidden"}`);
   check(v.rot[2][2] > 0.99 && !v.held && v.mode === "overlay" && !!v.clip, `the area shows alone, from straight above, the lines over the stack, free to turn: ${JSON.stringify({ z: v.rot[2][2], held: v.held, mode: v.mode, clip: v.clip })}`);
-  const mini = () => page.evaluate(() => { const el = $("#gt-mini"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
+  const mini = () => page.evaluate(() => { const el = $("#minimap"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
     return el && { shown: el.checkVisibility(), cells: el.querySelectorAll(".mm-body button").length, now: [...el.querySelectorAll(".mm-body button")].findIndex((b) => b.classList.contains("now")),
       done: [...el.querySelectorAll(".mm-body button")].filter((b) => b.classList.contains("done")).length, width: Math.round(r.width),
       mm: parseFloat(mm), over: $("#image-view").contains(el) }; });
   let mm = await mini();
-  check(mm?.shown && mm.over && mm.cells === 16 && mm.now === 0 && mm.width === mm.mm, `while tagging the areas float as a map over the view, the minimap's width, the current one marked: ${JSON.stringify(mm)}`);
+  check(mm?.shown && mm.over && mm.cells === 16 && mm.now === 0 && mm.width === mm.mm, `while tagging the areas show on the shell's minimap over the 3D view, the current one marked: ${JSON.stringify(mm)}`);
   // under the areas, the stack flattened through every slice, in the colours the image box paints it
   const under = await page.evaluate(() => {
-    const cv = $("#gt-mini-image"), v = window.shellForTests.viewer.three;
+    const cv = $("#minimap-canvas"), v = window.shellForTests.viewer.three;
     if (!cv) return null;
     const [Z, Y, X] = v.meta.shape, vol = v.volume(), d = testCopy(cv).getImageData(0, 0, cv.width, cv.height).data;
     let worst = 0, lit = 0, n = 0;
@@ -125,7 +125,7 @@ try {
       n++; worst = Math.max(worst, ...want.map((w, k) => Math.abs(w - d[o + k])));
       if (d[o] + d[o + 1] + d[o + 2] > 60) lit++;
     }
-    const img = cv.getBoundingClientRect(), areas = $("#gt-mini-areas").getBoundingClientRect();
+    const img = cv.getBoundingClientRect(), areas = $("#minimap-areas").getBoundingClientRect();
     return { n, worst, lit, aspect: cv.width / cv.height, want: X / Y, covers: Math.abs(img.width - areas.width) < 2 && Math.abs(img.height - areas.height) < 2 };
   });
   check(under && under.n >= 100 && under.worst <= 2 && under.lit > 0 && Math.abs(under.aspect - under.want) < 0.05 && under.covers,
@@ -392,7 +392,7 @@ try {
   check((await doneRows()).join() === "a0", `the first area's row is done: ${await doneRows()}`);
   mm = await mini();
   check(mm.done === 1 && mm.now === 1, `the map shows the area done and the next current: ${JSON.stringify(mm)}`);
-  check(await page.evaluate(() => { const b = $("#gt-mini-areas button.done"); if (!b) return false;
+  check(await page.evaluate(() => { const b = $("#minimap-areas button.done"); if (!b) return false;
     // its colour laid on a clear pixel: how opaque it is, whatever the notation it is computed in
     const c = document.createElement("canvas").getContext("2d"); c.fillStyle = getComputedStyle(b).backgroundColor; c.fillRect(0, 0, 1, 1);
     const a = c.getImageData(0, 0, 1, 1).data[3]; return a > 0 && a < 0.8 * 255; }),

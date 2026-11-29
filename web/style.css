@@ -859,7 +859,6 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 #v3-stage.measuring > canvas { cursor: crosshair; }
 #v3-hud { pointer-events: none; }
 #v3-tools[hidden] { display: none; }
-#view[data-v3] #minimap, #view[data-v3] #minimap-btn { display: none; }
 /* the slices' row: the channels' row with the depth's start and end on a plain track, and the spacing in the colour's place */
 .channel.v3-slices .levels::before { background: var(--line); }
 .channel.v3-slices .v3-spin { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); overflow: hidden; }

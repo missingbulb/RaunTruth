@@ -331,8 +331,8 @@ owner's decisions on the stacks and the vessel model, are
   Execute, while the user annotates (`req/shell/annotate/choice`), opens the walk on its first area not done
   (`req/shell/ground-truth/tagging`); the whole stack, as the Show menu sets it, is what the page shows outside annotation mode.
 
-  While the user annotates, and only then, the areas float as a small map at the main view's top left, the shell's minimap's
-  size (`req/shell/image/minimap`), on the whole stack and in an area alike: each area done, partly judged or not
+  While the user annotates, and only then, the areas show on the shell's minimap at the main view's top left
+  (`req/shell/image/minimap`; the shell's own since the owner's change of 2026-11-29), on the whole stack and in an area alike: each area done, partly judged or not
   started, the current one marked; clicking one opens it (the shell's map of the areas, `req/shell/ground-truth/area-map`). Under the areas the map shows the stack, never in 3D but
   every slice flattened, each pixel its brightest, in the colours the image box paints it, so the person sees where to
   go next; an area's mark is a tint the stack shows through (owner, 2026-11-10).

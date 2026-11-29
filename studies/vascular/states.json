@@ -61,17 +61,6 @@
       {"name": "The model's numbers", "select": "#vm-summary", "req": "req/vascular/summary/metrics"},
       {"name": "What the model holds", "select": "#model-facts", "req": "req/vascular/model/run"}
     ]},
-    {"under": "Image view", "after": "Minimap", "tree": [
-      {"name": "Map of the areas", "select": "#gt-mini", "req": "req/vascular/truth/tasks",
-        "rule": [
-          {"when": {"makesTruth": [false]}, "is": "hidden", "req": "req/shell/annotate/choice"}
-        ],
-        "children": [
-          {"name": "The flattened stack", "select": "#gt-mini-image", "req": "req/vascular/truth/tasks"},
-          {"name": "The areas", "select": "#gt-mini-areas", "req": "req/vascular/truth/tasks"}
-        ]
-      }
-    ]},
     {"under": "Keys legend", "tree": [
       {"name": "Image alone's key", "select": "#key-image-alone", "made": "by the shell, from the study's actions", "control": true, "req": "req/vascular/truth/widths",
         "unwalked": "shows only in the widths look", "rule": [{"is": "hidden", "approval": "tentative"}]},
@@ -118,9 +107,88 @@
   ],
   "samples": "tests/state_samples.py",
   "differ": {
-    "Tasks' counters": {"steady": "its tasks, the areas, say no count on every path",
+    "Tasks' counters": {
+      "steady": "its tasks, the areas, say no count on every path",
       "rule": [
-        {"is": "hidden", "approval": "tentative", "req": "req/shell/ground-truth/tasks", "about": "its tasks, the areas, say no count: each is its part of the bar alone"}
+        {
+          "is": "hidden",
+          "approval": "tentative",
+          "req": "req/shell/ground-truth/tasks",
+          "about": "its tasks, the areas, say no count: each is its part of the bar alone"
+        }
+      ]
+    },
+    "Minimap": {
+      "rule": [
+        {
+          "when": {
+            "makesTruth": [
+              true
+            ],
+            "counted": [
+              true
+            ]
+          },
+          "is": "shown",
+          "approval": "tentative",
+          "req": "req/shell/ground-truth/area-map",
+          "about": "it carries the walk's areas"
+        },
+        {
+          "is": "hidden"
+        }
+      ]
+    },
+    "Minimap button": {
+      "rule": [
+        {
+          "when": {
+            "makesTruth": [
+              true
+            ],
+            "counted": [
+              true
+            ]
+          },
+          "is": "shown",
+          "approval": "tentative",
+          "req": "req/shell/image/minimap"
+        },
+        {
+          "is": "hidden"
+        }
+      ]
+    },
+    "Minimap's areas": {
+      "rule": [
+        {
+          "when": {
+            "makesTruth": [
+              true
+            ],
+            "counted": [
+              true
+            ]
+          },
+          "is": "shown",
+          "approval": "tentative",
+          "req": "req/shell/ground-truth/area-map"
+        },
+        {
+          "is": "hidden",
+          "unwalked": "the minimap is hidden with them"
+        }
+      ]
+    },
+    "Minimap's view": {
+      "steady": "the 3D view turns and does not pan: there is no part in view to outline",
+      "rule": [
+        {
+          "is": "hidden",
+          "approval": "tentative",
+          "req": "req/shell/ground-truth/area-map",
+          "about": "over the stack seen from above, the map outlines no part in view"
+        }
       ]
     }
   },
