@@ -10,7 +10,9 @@
 // each {label, run()}, none for no menu (req/shell/image/menu). A study's press listener that calls preventDefault()
 // takes that press, which then never pans the view nor picks.
 //
-// ring(box | null, {pan}) rings a box of the image, [x0, y0, x1, y1] in its pixels, in a layer of its own that no zoom
+// layer(name, kind) is a group of the overlay for a study to draw into, inside its kind's group (req/shell/image/layers):
+// "tools", "model" or "edit", bottom to top, which the shell shows or hides; a layer with no kind, or another, is refused.
+// ring(box | null, {pan}) rings a box of the image, [x0, y0, x1, y1] in its pixels, in a tools layer of its own that no zoom
 // thins below two screen pixels (the Edit History window's hover, req/shell/ground-truth/history); pan scrolls to it when
 // its middle is out of view (inView(box) says so); null takes the ring away. The 3D viewer's ring sits at the stack's middle depth and never pans.
 // frame(box, fill) brings a box into view, the zoom changed only to fill that much of the view when more than half again away
@@ -20,6 +22,7 @@ import { asLoaded } from "./as_loaded.js";
 import { drag } from "./drag.js";
 import { areaMap } from "./gt_area_map.js";
 import { svgEl } from "./svg.js";
+import { KINDS, kindOf, kindsShown } from "./image_layers.js";
 
 // the user's minimap: {mode: "open" | "collapsed" | "hidden", opacity: 0.1 to 1, how opaque it is at rest}
 export const MINIMAP = "nor-minimap";
@@ -351,8 +354,8 @@ export function viewer(shell) {
   // the ring round a box of the image, drawn again at every zoom
   function ringDraw() {
     const svg = $("#overlay");
-    if (!ringAt) { svg.querySelector(':scope > g[data-layer="ring"]')?.remove(); return; }
-    const g = layer("ring"), [x0, y0, x1, y1] = ringAt, pad = 8 / st.zoom;
+    if (!ringAt) { svg.querySelector('g[data-layer="ring"]')?.remove(); return; }
+    const g = layer("ring", "tools"),[x0, y0, x1, y1] = ringAt, pad = 8 / st.zoom;
     g.dataset.box = ringAt.join(","); g.style.pointerEvents = "none";
     const one = (attrs) => make("ellipse", { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, rx: (x1 - x0) / 2 * 1.2 + pad, ry: (y1 - y0) / 2 * 1.2 + pad, fill: "none", "vector-effect": "non-scaling-stroke", ...attrs });
     g.style.stroke = "var(--gt-ring, #ffd400)";
@@ -374,12 +377,29 @@ export function viewer(shell) {
     const r = $("#base").getBoundingClientRect();
     return [(e.clientX - r.left) / st.zoom, (e.clientY - r.top) / st.zoom];
   }
-  // a group of the overlay for the study to draw into, made the first time it is asked for
-  function layer(name) {
-    const svg = $("#overlay");
+  // each kind's group of the overlay, all three made in their order the first time any is asked for
+  function kindGroups() {
+    const svg = $("#overlay"), groups = KINDS.map((k) => svg.querySelector(`:scope > g[data-kind="${k}"]`));
+    if (groups.some((g) => !g)) {
+      KINDS.forEach((k, i) => { if (!groups[i]) { groups[i] = make("g"); groups[i].dataset.kind = k; } });
+      svg.append(...groups);
+      showKinds();
+    }
+    return Object.fromEntries(KINDS.map((k, i) => [k, groups[i]]));
+  }
+  // each kind shown or hidden, as the shell says
+  function showKinds() {
+    const on = kindsShown(page);
+    for (const g of $("#overlay").querySelectorAll(":scope > g[data-kind]")) g.style.display = on[g.dataset.kind] ? "" : "none";
+  }
+  for (const key of ["modelShown", "analysis"]) page.watch(key, showKinds);
+  // a group of the overlay for the study to draw into, inside its kind's, made the first time it is asked for
+  function layer(name, kind) {
+    const parent = kindGroups()[kindOf(kind)], svg = $("#overlay");
     svg.setAttribute("viewBox", `0 0 ${st.W} ${st.H}`);
-    let g = svg.querySelector(`:scope > g[data-layer="${name}"]`);
-    if (!g) { g = make("g"); g.dataset.layer = name; svg.append(g); }
+    let g = svg.querySelector(`g[data-layer="${name}"]`);
+    if (g && g.parentNode !== parent) throw new Error(`the layer ${name} is a ${g.parentNode.dataset.kind} layer, not ${kind}`);
+    if (!g) { g = make("g"); g.dataset.layer = name; parent.append(g); }
     return g;
   }
 

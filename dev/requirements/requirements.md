@@ -116,6 +116,22 @@ nobody has decided: what the page does there is not a requirement yet.
   follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
   </details>
 
+- `req/shell/analysis/area-key` In edit mode, key 5, the shell's, switches the view between the area being worked and the whole image; it changes what is framed, never the mode.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the whole-image /
+  current-area switch is a plain view toggle on key **5**, in edit mode, the same in every study that walks its model
+  area by area; it takes the place of Vascular's Back to image / Back to task button, which is gone. The study says
+  what the current area is and how it is framed, handing the shell a way to frame it or the whole image (NoR's area
+  zoomed to and glided to, Vascular's area alone from straight above), or none; the shell owns the toggle, its key and
+  its row in the keys legend, Area, filled blue while the area is framed. The row and the key act only in edit mode
+  and only while the study has a current area. Pressed, it frames the whole image, and pressed again the area; the
+  analysis stays in edit mode, the tasks and the walk where they were. **Tentative**: each area the walk enters opens
+  framed, whatever 5 last left, as entering an area framed it before; and the Show and Model menus stay in the
+  toolbar while Vascular's area is framed, now that no button takes their place. Test: `studies/nor/tests/test_truth_tasks_page.py`,
+  `studies/vascular/tests/test_vessel_tasks_page.py`.
+  </details>
+
 - `req/shell/analysis/from-file` Open file, beside Start and Open saved analysis, draws an analysis file of the image open from this computer in view mode.
   <details>
 
@@ -1366,6 +1382,33 @@ nobody has decided: what the page does there is not a requirement yet.
   study's `req/vascular/truth/keys`; the shell's Undo and Redo, `web-tests/test_gt_history_page.py`.
   </details>
 
+- `req/shell/image/layers` What is drawn over the image is in layers of three kinds, bottom to top tools, model and edit, which the shell alone shows or hides, the same in the 2D and 3D viewers.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §1, phase B): the image-space
+  layers are image, tools, model, edit glyphs; the shell owns their order and their show and hide, in the 2D and 3D
+  viewers alike, and a study draws only into the layers it is handed. Every layer names its kind, and a layer asked
+  for without one, or with another, is refused with an error naming the three: there is no default kind.
+  - **tools**: what helps to look at the image and is not the model: the Edit History window's ring, the summary's
+    mask, the study owner's areas, the walk's area frame. Always shown.
+  - **model**: what the model is: outlines, marks, labels, the regions a model holds. Shown unless the user has
+    turned the model off (the Show menu's toggle).
+  - **edit**: what is there only to edit the model: handles, corner dots, the line being drawn. Shown only in edit
+    mode (`req/shell/analysis/modes`), and never while the model is off.
+
+  In the 2D viewer each kind is a group of the overlay, in that order whichever is asked for first, and a layer is a
+  group inside its kind's, a study's drawing kept in its own. The 3D viewer's canvas painter registers a pass per
+  kind and is called for each pass the shell shows, in the same order, after its frame is set; it reads no mode
+  itself. What each study puts where: the fixture's counted pixels and marks are model, its selected mark's ring
+  edit; Shelves' book outlines model, the current book's corner dots and the book being drawn edit; NoR's candidates,
+  added NoRs, a shown ground truth and the selection ring model, its area frame tools, and on the image nothing edit,
+  its line handles being on its cards; Vascular's vessels, widths, dense and damaged regions and the hovered width
+  model, its points, the line being drawn and the task's item edit, its area frame, axes and slice note tools.
+  **Tentative**: the walk's area frame is a tool, not an edit glyph as the design's table has it, so that it still
+  says where the walk is with the model turned off. **Tentative**: NoR's selection ring is model, since it marks a
+  candidate in view mode too. Test: `web-tests/test_image_layers_page.py`.
+  </details>
+
 - `req/shell/image/menu` Right-clicking the image opens the study's menu for that point; the shell opens, places and closes it.
   <details>
 
@@ -1410,6 +1453,23 @@ nobody has decided: what the page does there is not a requirement yet.
   area's toolbar holds the zoom at its right, and its tools wait for an image; a preview opened in Data
   Management (`req/shell/data/preview-images`) is one (set by the owner on 2026-11-04). Test:
   `web-tests/test_image_box_page.py`.
+  </details>
+
+- `req/shell/image/model-key` Key 1, the shell's in every study with a model, shows or hides the model over the image, so the user sees the original.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §1): the model layer is drawn
+  while a model is loaded and Show has it on, and key **1** toggles it. The key is the shell's own action
+  (`req/shell/image/keys`), listed first in the keys legend as Model, filled blue while the model shows, whenever the image
+  carries a model, in view mode and edit mode alike; it hides the model and edit layers together and leaves the
+  tools (`req/shell/image/layers`). The Show menu's first item is the same toggle, Model, in the 2D and the 3D viewer,
+  ticked while the model shows; key, legend row and menu item draw from one state. No study declares an action on 1:
+  NoR's NoRs on 1 is folded into it, and Vascular's model-alone view leaves 1, its 2, 3 and 4 kept as they were.
+  **Tentative**: the Show menu's 3D view that shows the model with no stack under it reads Model alone, so that it is
+  not confused with the Model toggle, and is reached from the menu alone. **Tentative**: the model's being turned off
+  stays for the visit, across Enter Edit Mode, another image and another study, and the page opens with it on. Test:
+  `web-tests/test_image_layers_page.py`; in 3D, `studies/vascular/tests/test_vessel_keys_page.py`; NoR's,
+  `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/shell/image/open` The page reads and shows the image itself, the same way in every study; no study's code and no Python stands between a file and its view.
@@ -1485,8 +1545,9 @@ nobody has decided: what the page does there is not a requirement yet.
   should be from the viewer. Moreover - the contents of 'Show' should be uniform by viewer. The controls that each study
   adds for the showing/editing of the model should be a second button, and it too should be in the shell, and each
   study should just supply the controls it wants rendered inside that dropdown button." Show is the viewer's own menu,
-  holding the same items in every study that uses that viewer: in the 2D viewer Markings (what the study draws over the
-  image, on or off) and Frame the area (the ground-truth walk's, `req/shell/ground-truth/area-map`); in the 3D viewer
+  holding the same items in every study that uses that viewer: first in both, Model (the model over the image, on or
+  off, on key 1, `req/shell/image/model-key`; it was Markings in the 2D viewer until the same day); then in the 2D
+  viewer Frame the area (the ground-truth walk's, `req/shell/ground-truth/area-map`); in the 3D viewer
   Model alone, No markings and Side by side, and 3D or 2D. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
   controls a study declares in its `study.json` (`model`: toggles, a row of choices, a slider, a colour, each with its

@@ -190,8 +190,12 @@ export function mount(shell) {
   }
 
   const el = shell.svg;
-  // the study's own drawing over the image, a layer of the shell's overlay kept above the shell's other layers
-  const drawing = () => { const g = shell.viewer.layer("nor"); g.parentNode.append(g); return g; };
+  // the study's own drawing over the image (req/shell/image/layers): the model, its candidates, added NoRs and the selection
+  // ring; and apart, a tool, the walk's area frame
+  const drawing = () => shell.viewer.layer("nor", "model");
+  const framing = () => shell.viewer.layer("nor-area", "tools");
+  // the walk's area handed to the shell as its current area, or null
+  let areaOffered = null;
 
   function buildOverlay() {
     const svg = drawing(); svg.replaceChildren();
@@ -742,31 +746,29 @@ export function mount(shell) {
     const sc = $("#scroller"), x = c.cx * st.zoom - sc.clientWidth / 2 - sc.scrollLeft, y = c.cy * st.zoom - sc.clientHeight / 2 - sc.scrollTop;
     if (Math.abs(x) > sc.clientWidth * 0.35 || Math.abs(y) > sc.clientHeight * 0.35) focusOn(c);
   }
-  // the area the walk is in, framed on the image; brought into view, filling much of it
+  // the area the walk is in, framed on the image; brought into view, filling much of it. It is the shell's current area, which
+  // its key 5 frames or leaves for the whole image (req/shell/analysis/area-key)
   function frameArea(go) {
     let f = $("#overlay").querySelector(".area-frame");
     const on = tagging() && st.area != null && !!st.W;
-    if (!on) { if (f) f.style.display = "none"; return; }
-    const svg = drawing();
-    if (!f) { f = el("rect", { class: "area-frame" }); svg.append(f); }
-    const [x, y, w, h] = areaRect(st.area);
+    if (!on) {
+      if (f) f.style.display = "none";
+      if (areaOffered != null) { areaOffered = null; shell.area.current(null); }
+      return;
+    }
+    if (!f) { f = el("rect", { class: "area-frame" }); framing().append(f); }
+    const [x, y, w, h] = areaRect(st.area), box = [x, y, x + w, y + h];
     for (const [k, v] of Object.entries({ x, y, width: w, height: h })) f.setAttribute(k, v);
-    f.style.display = ""; svg.append(f);
+    f.style.display = "";
+    if (go || areaOffered !== st.area) { areaOffered = st.area; shell.area.current((framed) => (framed ? shell.viewer.frame(box, 0.6) : shell.viewer.fit())); }
     if (!go) return;
-    shell.viewer.frame([x, y, x + w, y + h], 0.6);
+    shell.viewer.frame(box, 0.6);
   }
   // the keys (req/nor/truth/keys, req/shell/image/keys), wired by the shell from study.json's actions: it presses the
-  // open item's buttons itself; the one view the image's bottom left offers, the NoRs over it shown or
-  // not, is switched here, and the states the keys wait on told as they change
-  shell.actions.handle({ "show-nors": (phase) => {
-    if (phase === "up") return;
-    const on = !(st.show.gtPass || st.show.gtAdded);
-    for (const id of ["#show-gt-pass", "#show-gt-added"]) { const b = $(id); if (b.checked !== on) { b.checked = on; b.oninput(); } }
-  } });
+  // open item's buttons itself, and the states the keys wait on are told as they change; showing the NoRs over the
+  // image is the shell's key 1 (req/shell/image/model-key)
   function tellKeys() {
-    const v = st.show || {};
-    shell.actions.report({ tagging: tagging(), step: !!st.cur, views: TRUTH && !!st.meta,
-      gtNors: v.gtPass || v.gtAdded });
+    shell.actions.report({ tagging: tagging(), step: !!st.cur });
   }
   function renderTasks() {
     if (!TRUTH) return;

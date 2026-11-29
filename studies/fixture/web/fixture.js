@@ -30,20 +30,26 @@ export function mount(shell) {
   shell.tasks.list([{ key: "check", name: "Count checked", title: "Whether the count is right" }], { submit, pick, tagging: () => task(model()),
     untick: () => { shell.gt.act({ type: "check", on: false }); } });
 
-  // the layer's two groups: the counted pixels of this visit's Count, and a ring per mark
+  // the model's layer, its two groups: the counted pixels of this visit's Count, and a ring per mark
   const groups = () => {
-    const g = shell.viewer.layer("fx");
+    const g = shell.viewer.layer("fx", "model");
     let masks = g.querySelector("#fx-masks"), marks = g.querySelector("#fx-marks");
     if (!masks) { masks = document.createElementNS(NS, "g"); masks.id = "fx-masks"; marks = document.createElementNS(NS, "g"); marks.id = "fx-marks"; g.append(masks, marks); }
     return { masks, marks };
   };
-  const ring = (m) => {
+  const ring = (m, r = 3) => {
     const c = document.createElementNS(NS, "circle");
-    c.dataset.mark = m.id; c.setAttribute("cx", m.x); c.setAttribute("cy", m.y); c.setAttribute("r", 3);
-    c.setAttribute("fill", "none"); c.setAttribute("stroke", RING); c.setAttribute("stroke-width", m.id === selected ? 2 : 1);
+    c.setAttribute("cx", m.x); c.setAttribute("cy", m.y); c.setAttribute("r", r);
+    c.setAttribute("fill", "none"); c.setAttribute("stroke", RING); c.setAttribute("stroke-width", 1);
     return c;
   };
-  const drawMarks = (m) => groups().marks.replaceChildren(...(m?.marks ?? []).map(ring));
+  const mark = (m) => { const c = ring(m); c.dataset.mark = m.id; return c; };
+  // the edit glyph: a wider ring round the selected mark
+  const chosen = (m) => { const c = ring(m, 5); c.dataset.selected = m.id; return c; };
+  const drawMarks = (m) => {
+    groups().marks.replaceChildren(...(m?.marks ?? []).map(mark));
+    shell.viewer.layer("fx-edit", "edit").replaceChildren(...(m?.marks ?? []).filter((k) => k.id === selected).map(chosen));
+  };
   const drawMask = () => {
     const { W } = shell.state;
     if (!mask) return groups().masks.replaceChildren();
@@ -98,7 +104,10 @@ export function mount(shell) {
     e.preventDefault();
     select(m.id);
     shell.drag($("#scroller"), e, {
-      move: (ev) => { const c = $(`#fx-marks circle[data-mark="${m.id}"]`), [x, y] = shell.viewer.toImage(ev); c?.setAttribute("cx", x); c?.setAttribute("cy", y); },
+      move: (ev) => {
+        const [x, y] = shell.viewer.toImage(ev);
+        for (const c of document.querySelectorAll(`#fx-marks circle[data-mark="${m.id}"], #overlay circle[data-selected="${m.id}"]`)) { c.setAttribute("cx", x); c.setAttribute("cy", y); }
+      },
       drop: (ev) => {
         const [x, y] = shell.viewer.toImage(ev), to = [Math.round(x), Math.round(y)];
         if ((to[0] !== m.x || to[1] !== m.y) && shell.gt.act({ type: "move-mark", mark: m.id, to })) return;

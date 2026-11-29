@@ -43,9 +43,6 @@
         ]
       }
     ]},
-    {"under": "Keys legend", "tree": [
-      {"name": "NoRs' key", "select": "#key-show-nors", "made": "by the shell, from the study's actions", "control": true, "req": "req/nor/truth/keys", "rule": [{"when": {"makesTruth": [false]}, "is": "hidden", "req": "req/shell/annotate/choice", "approval": "tentative", "about": "the view of the NoRs over the image is for those annotating"}]}
-    ]},
     {"under": "Image view", "after": "Minimap", "tree": [
       {"name": "Selected item", "select": "#selected-box", "req": "req/nor/candidates/decide", "unwalked": "shows only once a candidate is picked",
         "rule": [

@@ -5,7 +5,8 @@
 // coloured by depth instead of in its colour: an icon tick on its row, and its colour picker then a palette picker
 // (the channel's `depth`, a palette's key; a study's channels may set it, true taking a palette no other channel has).
 // The 2D view's Ruler measures here too, on the plane of the top slice shown. ring(box) rings a box of the image over the
-// stack at its middle depth, and never pans.
+// stack at its middle depth, and never pans. A study painting a canvas over the stack registers a pass per layer kind (three.paint,
+// req/shell/image/layers), which the shell draws only while it shows that kind.
 // The study's `view` in study.json sets what the 3D view opens with: render ("brightest" | "surface") and the
 // spacing between slices when the file does not say, with who stated it (spacingSource).
 //
@@ -16,6 +17,7 @@ import { asLoaded } from "./as_loaded.js";
 import { drag } from "./drag.js";
 import { rulerMarks, rulerText } from "./viewer2d.js";
 import { PALETTES, paletteAt, rgb } from "./depth_palettes.js";
+import { KINDS, kindOf, kindsShown } from "./image_layers.js";
 
 const MAX_SIDE = 640; // the GPU's budget: a ray samples every voxel it crosses, so a wider volume is binned to this
 const CHANNELS = 4;   // the most channels the 3D view adds together
@@ -175,6 +177,8 @@ export function viewer3d(shell, flat) {
   // loaded: counts the volumes and masks handed to the GPU; drawnFrom: what the picture on the canvas was drawn from
   let loaded = 0, drawnFrom = null;
   const drawers = [], spacingHeard = [], resetHeard = [];
+  // a canvas painter's passes by kind (req/shell/image/layers), each called after the frame's drawers only while the shell shows its kind
+  const passes = Object.fromEntries(KINDS.map((k) => [k, []]));
   let half = [1, 1, 0.1], perWorld = 1; // perWorld: µm (or the image's pixels) in a world unit across x and y
 
   // ---------- the page's parts: Reset view to top in the toolbar beside Zoom, the slices' row and Colour by depth
@@ -340,6 +344,8 @@ export function viewer3d(shell, flat) {
     hud(vp);
     rulerDraw(vp);
     for (const fn of drawers) fn();
+    const shown = kindsShown(page);
+    for (const k of KINDS) if (shown[k]) for (const fn of passes[k]) fn();
   }
   // the stack's box and its size, and its three axes through the pivot, the one point that stays put while it turns
   function hud(vp) {
@@ -382,6 +388,8 @@ export function viewer3d(shell, flat) {
   redraw();
   new ResizeObserver(redraw).observe(stage);
   flat.onDrawn(redraw);
+  // the kinds shown follow the model turned on or off and the analysis's mode
+  for (const key of ["modelShown", "analysis"]) page.watch(key, redraw);
 
   // ---------- turning, zooming and panning: drag turns about the screen's axes, a sideways scroll about the line of
   // sight, a drag pans while panning is on (or shift is held), as a right-drag does, wheel or pinch zooms ----------
@@ -588,6 +596,9 @@ export function viewer3d(shell, flat) {
     get panning() { return panning(); },
     // a listener for every frame drawn, or every change of the slice spacing, until signal (the study's) ends it
     onDraw: (fn, signal) => hear(drawers, fn, signal),
+    // a pass of a canvas painter's, its kind named: "tools", "model" or "edit", drawn in that order, each only while the shell
+    // shows its kind, until signal (the study's) ends it
+    paint: (kind, fn, signal) => hear(passes[kindOf(kind)], fn, signal),
     onSpacing: (fn, signal) => hear(spacingHeard, fn, signal),
     // a listener for Reset View, which puts the view back itself when it returns true
     onReset: (fn, signal) => hear(resetHeard, fn, signal),

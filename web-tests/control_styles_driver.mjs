@@ -21,8 +21,8 @@ const controls = (page) => page.evaluate(() => {
   const seen = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 0;
   const top = [...document.querySelectorAll("dialog[open]")].filter((d) => d.matches(":modal")).pop();
   const scope = top || document;
-  // rows of a list, tabs, the cells of a map, a rail's entries and the status bar's items are not buttons of a rank
-  const ROWS = "[role=option], [role=tab], [role=listbox] *, [role=list] > *, [role=tree] *, nav *, #statusbar *, .mm-areas *, .mm-head *, #gt-counters *, #gt-bar *, .zoom *, .chip *, summary";
+  // rows of a list, tabs, the cells of a map, a rail's entries, the status bar's items and the keys legend's rows are not buttons of a rank
+  const ROWS = "[role=option], [role=tab], [role=listbox] *, [role=list] > *, [role=tree] *, nav *, #statusbar *, .mm-areas *, .mm-head *, #gt-counters *, #gt-bar *, .zoom *, .chip *, .keys-legend *, summary";
   // a bar, or a row among other things: the toolbar, a box's header, the stage band, an image's tile or row
   const place = (e) => (e.closest(".toolbar, .sec-head, #stage-steps, #folder-items") ? "bar" : e.closest("body > header") ? "header" : "panel");
   const words = (e) => (e.textContent || "").replace(/\s+/g, " ").trim();

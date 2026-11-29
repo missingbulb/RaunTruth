@@ -197,8 +197,9 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: null, zoom: 2, fileName: "", sha: "", source: null, heap: 0, files: 0,
   ready: false, readyInfo: null, held: null, kept: null, busySince: 0, peeked: false, peek: null };
 // What the shell's controls are drawn from (page_state.js): image, the image open ({name, source, W, H, um, umY,
-// info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null; and the viewer's own fields.
-const page = pageState({ image: null, opening: null });
+// info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
+// modelShown, whether the user has the model drawn over the image (req/shell/image/layers); and the viewer's own fields.
+const page = pageState({ image: null, opening: null, modelShown: true });
 // what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
 // what it measures, which stay
 const SHELL_STATE = new Set(Object.keys(st)), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
@@ -1683,8 +1684,12 @@ async function mountNow(id, read) {
   }
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
   menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
-  $("#show-markings")?.addEventListener("change", (e) => $("#overlay").classList.toggle("no-markings", !e.target.checked));
-  if ($("#show-markings")) $("#show-markings").disabled = !runs();
+  // the model on or off (req/shell/image/model-key): the menu's toggle and key 1 draw from the page's state
+  if ($("#show-model")) {
+    $("#show-model").checked = page.get("modelShown");
+    $("#show-model").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
+    $("#show-model").disabled = !runs();
+  }
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
   view = viewers[manifest.viewer] ||= VIEWERS[manifest.viewer](shell);
@@ -1734,6 +1739,23 @@ const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox(
   get manifest() { return manifest; }, get view() { return view; } });
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const keys = actions($("#image-view").appendChild(Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" })));
+// key 1, the shell's in every study: the model over the image on or off, so the user sees the original (req/shell/image/model-key)
+keys.add({ id: "model-key", label: "Model", title: "Press 1 to hide the model and see the original image, again to show it", keys: ["Digit1", "Numpad1"],
+  kind: "toggle", legend: true, active: () => !!manifest && !!page.get("image") && hasModel(), on: () => page.get("modelShown"),
+  handler: (phase) => { if (phase !== "up") page.set({ modelShown: !page.get("modelShown") }); } }, null, { first: true });
+page.watch("modelShown", (on) => { if ($("#show-model")) $("#show-model").checked = on; keys.refresh(); });
+// key 5, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
+// hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
+const area = (() => {
+  let frame = null, framed = true;
+  keys.add({ id: "area-key", label: "Area", title: "Press 5 for the whole image, again for the area you are working on", keys: ["Digit5", "Numpad5"],
+    kind: "toggle", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
+    handler: (phase) => { if (phase === "up" || !frame) return; framed = !framed; frame(framed); } });
+  return {
+    current(fn) { frame = fn || null; framed = true; keys.refresh(); },
+    get framed() { return framed; },
+  };
+})();
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, remoteLabel: () => remote.label, readJSON, writeJSON,
@@ -1751,7 +1773,7 @@ function leaveStudy() {
   // tagging ends while the study's panels are still there for it to put away
   tasks.tagging(false);
   lifetime.abort(); lifetime = new AbortController(); truthShown = false;
-  menus.clear(); $("#overlay").classList.remove("no-markings");
+  menus.clear();
   truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left();
   for (const n of mounted.splice(0)) n.remove();
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;
@@ -1764,7 +1786,7 @@ function leaveStudy() {
   for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(Object.assign(new Error("the study left"), { cancelled: true })));
   busy(false); $("#notice").hidden = true; $("#tip").hidden = true;
   $("#image-view").hidden = false; delete $("#view").dataset.view; $("#switch").hidden = true; views.now = "image";
-  tasks.leave(); gtSession.leave(); remoteLeft();
+  tasks.leave(); gtSession.leave(); remoteLeft(); area.current(null);
   restoreLoaded();
 }
 
@@ -1777,6 +1799,9 @@ const shell = {
   flatOnly: SETUP,
   views: { show: (v) => views.show(v), on: (fn) => views.on(fn), count: (total) => views.count(total), get now() { return views.now; } },
   tasks, algorithm: algorithms.api,
+  // the walk's current area, which key 5 frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
+  // new current area, framed, or current(null) for none; framed, whether it is framed now
+  area: { current: (fn) => area.current(fn), get framed() { return area.framed; } },
   // the study's GT actions (req/shell/ground-truth/history): act(action), ran({algorithm, output}), model(), document(), count(), on(fn(model, why), signal)
   gt: gtSession.api,
   // the study's summary for Download Summary (req/shell/summary/download): set({over, rows}), or set(null)
