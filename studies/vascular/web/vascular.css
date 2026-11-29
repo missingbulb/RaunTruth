@@ -44,7 +44,11 @@
 .task-card .verdict button.no { border-color: var(--no); color: var(--no); }
 .task-card .verdict button.no.neutral { border-color: var(--line); color: var(--text); }
 .task-card .verdict.steps button { height: 32px; flex: 0 0 auto; min-width: 44px; }
-.step-head { margin: 0; font-weight: 600; font-size: 13px; }
+.step-head { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
+/* the area's tasks, each picked at any time (req/vascular/truth/tasks): the one on pressed, a done one dimmed */
+.step-head button { padding: 2px 8px; }
+.step-head button[aria-pressed="true"] { color: #fff; background: var(--blue); border-color: var(--blue); }
+.step-head button.done:not([aria-pressed="true"]) { color: var(--dim); }
 .task-card .pics { display: flex; gap: 6px; }
 .task-card .pic { position: relative; }
 .task-card .arm-z { position: absolute; transform: translate(-50%, -50%); font: 11px/1.3 "IBM Plex Mono", monospace; color: #fff; background: rgba(0, 0, 0, .7); padding: 0 3px; border-radius: 3px; pointer-events: none; white-space: nowrap; }
@@ -60,7 +64,6 @@
 .task-card svg.profile .tick { stroke: #8a9099; }
 .task-card svg.profile .estimate { stroke: #b48cff; stroke-width: 1.5; stroke-dasharray: 1 3; }
 .task-card svg.profile text { fill: #9aa0a8; font: 10px "IBM Plex Mono", monospace; }
-#mcv.dim { opacity: .4; }
 
 #ctx { position: fixed; top: 0; left: 0; z-index: 30; display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px #0006; }

@@ -1,8 +1,8 @@
 // Drives the vascular study's page in a GT stage (web/) in headless Chromium against a stand-in worker (stand_in.mjs) whose
 // Execute answers with a model fixture. Checks req/vascular/truth/menu: in edit mode the view's right-click menu offers the
 // answers only the tasks gave before, Keep and Reject on a low-confidence vessel, Junction, Can't tell and Take back the
-// verdict on a junction, Agree with this width and Can't tell this width on the vessel the width card asks about, Nothing else
-// missing in the area of the Missed step, and Area done, each greyed saying why where it does not apply, each the GT action its card makes,
+// verdict on a junction, Agree with this width and Can't tell this width on any vessel, Nothing else missing in any area
+// at any time, and Area done, each greyed saying why where it does not apply, each the GT action its card makes,
 // one row of Edit History; in view mode it offers none of them, and, as req/vascular/model/correct has it, no edit of the model
 // at all, by its menu, its A and D or a right-drag. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/vessel_menu_driver.mjs STUDIES
@@ -131,22 +131,20 @@ try {
   await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "doubts"; k++) document.querySelector("#task-card .verdict .no").click(); });
   await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "junctions"; k++) document.querySelector("#task-card .verdict .yes").click(); });
 
-  // the Missed step's Nothing else missing: greyed until every slice is seen, then its button's action, the walk on to the vessels
+  // the Missed step's Nothing else missing: one answer, offered at once, its button's action, the walk on to the vessels
   check((await tasks()).step === "missed", `the walk is on the Missed step: ${(await tasks()).step}`);
   s = await shown();
   const anyIn = () => ids.find((k) => s.points[k] && onScreen(s.points[k]) && s.at[k] && inArea(s.at[k]));
   m = await menuAt(anyIn());
-  check(item(m, "Nothing else missing")?.off && /slice/.test(item(m, "Nothing else missing").why) && item(m, "Agree with this width")?.off && item(m, "Can't tell this width")?.off,
-    `before every slice is seen, Nothing else missing is greyed saying so, the width's answers greyed: ${JSON.stringify(m.slice(-3))}`);
+  check(!item(m, "Nothing else missing")?.off, `Nothing else missing is offered at once, with no slice to step through: ${JSON.stringify(m.slice(-3))}`);
   await page.keyboard.press("Escape");
-  await page.evaluate(() => { for (let k = 0; k < 100 && $("#area-ok").disabled; k++) $("#slice-next").click(); });
   let n1 = await unsaved();
   await choose(anyIn(), "Nothing else missing");
   d = await doc();
   check(d.reviewed_regions?.filter((g) => g.step === "missed").length === 1 && (await tasks()).step === "vessels" && await unsaved() === n1 + 1 && await latest() === "Nothing else missing in area 1",
     `Nothing else missing is the step's button: the area's look recorded, one GT action, the walk on to the vessels: ${(await tasks()).step}, ${await latest()}`);
 
-  // the width card's Agree and Can't tell, on the vessel it asks about; on another vessel greyed
+  // the width card's Agree and Can't tell, on the vessel it asks about as its card gives them, and on any other vessel too
   // the file's edge holding the vessel an item's key names, by its first segment ("v" and the segment's id)
   const edgeOf = (d, key) => d.edges.find((x) => x.segment_ids?.includes(key.slice(1)));
   // a point inside the file's edge, on screen
@@ -169,11 +167,15 @@ try {
   m = await menuAt(asked.p);
   check(!item(m, "Agree with this width").off && !item(m, "Can't tell this width").off && item(m, "Nothing else missing").off,
     `on the vessel the width card asks about, Agree with this width and Can't tell this width: ${JSON.stringify(m.slice(-4))}`);
-  const otherEdge = s.model.edges.find((x) => x !== asked.e && insideOf(x));
+  const otherEdge = s.model.edges.find((x) => x !== asked.e && x.state !== "rejected" && insideOf(x) && !x.width);
   const mo = await menuAt(insideOf(otherEdge));
-  check(item(mo, "Agree with this width").off && !!item(mo, "Agree with this width").why && item(mo, "Can't tell this width").off,
-    `on another vessel they are greyed, saying why: ${JSON.stringify(mo.slice(-4))}`);
+  check(!item(mo, "Agree with this width").off && !item(mo, "Can't tell this width").off,
+    `on another vessel they are offered too: ${JSON.stringify(mo.slice(-4))}`);
   await page.keyboard.press("Escape");
+  n1 = await unsaved();
+  await choose(insideOf(otherEdge), "Can't tell this width");
+  check((await doc()).edges.find((x) => JSON.stringify(x.segment_ids) === JSON.stringify(otherEdge.segment_ids))?.width?.how === "unclear" && await unsaved() === n1 + 1 && (await tasks()).key === asked.key,
+    `Can't tell this width on another vessel sets that vessel's width, the card still on its own: ${(await tasks()).key}`);
   const said = await page.evaluate(() => +$("#w-um").textContent.match(/[\d.]+/)[0]);
   n1 = await unsaved();
   await choose(asked.p, "Agree with this width");

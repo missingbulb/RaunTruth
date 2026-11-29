@@ -52,7 +52,7 @@ let mode = 'image', hover = null, rubber = null, showWidths = true;
 let review = 'all', reach = .5, maskKey = null, maskTimer = null, drawing = null, moving = null;
 // makingTruth(): whether the study makes ground truth now; tagOn: the owner tags it now; task: the task's item, {segments} or
 // {node}; area: the task's area, a box in µm
-let makingTruth = () => false, tagOn = false, task = null, area = null, picked = null, answers = null;
+let makingTruth = () => false, tagOn = false, task = null, area = null, picked = null, answers = null, chosen = null, choose = null;
 // focused: the main view shows one area of the ground-truth tasks alone, {box}: opening from straight above with every
 // point a handle, turning freely; null for the whole stack. kept: the view toggles as clicked, {content, flat};
 // outside: the whole stack's, back once the area is left; held: the toggles whose number is held, in the order pressed
@@ -110,10 +110,7 @@ function samples(i) {
   if (!c) sampled.set(model, (c = []));
   return (c[i] ??= Mo.sampleSegment(model, i, SAMPLES));
 }
-// allDepths: the model drawn through every slice while the stack shows fewer, as the look for what was missed asks
-let allDepths = false;
-const inSlab = (n) => (allDepths || (n.z >= V.S.z0 - .5 && n.z <= V.S.z1 + .5)) && V.inClip(toWorld(n));
-export function everyDepth(on) { if (allDepths !== !!on) { allDepths = !!on; V?.redraw(); } }
+const inSlab = (n) => n.z >= V.S.z0 - .5 && n.z <= V.S.z1 + .5 && V.inClip(toWorld(n));
 // declined candidates are never drawn; the rest are, unless the owner has hidden the low-confidence ones
 const visible = (s) => Mo.live(s);
 const shown = (s) => visible(s) && (inSlab(model.nodes.get(s.a)) || inSlab(model.nodes.get(s.b)));
@@ -346,6 +343,14 @@ function taskMarks(c) {
     stroke(() => { c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); }, 2);
   }
   for (const l of taskRims() ?? []) stroke(() => { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); }, 1.5);
+  // the vessel chosen on the image, its line and its rims
+  if (!widthStep && chosen) {
+    for (const i of chosen.segments) {
+      const line = view.curves.get(i); if (!line) continue;
+      stroke(() => { c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); }, 2);
+    }
+    for (const l of taskRims(chosen) ?? []) stroke(() => { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); }, 1.5);
+  }
   if (!widthStep && task?.node != null) {
     const p = view.pts.get(task.node), n = model.nodes.get(task.node);
     if (p) {
@@ -370,18 +375,18 @@ function areaFrame(c) {
 
 // The current vessel's width on screen, where the task gives one: its two rims, each its line moved out half the width
 // across it, and the screen pixels to a µm at its first point
-function taskScale() {
-  const i = task?.segments?.[0], n = i != null && model.nodes.get(model.segments[i]?.a);
+function taskScale(t = task) {
+  const i = t?.segments?.[0], n = i != null && model.nodes.get(model.segments[i]?.a);
   if (!n || !view) return null;
   const at = (p) => { const v = V.M.xf(view.vp, toWorld(p)); return v[3] > 0 ? [(v[0] / v[3] + 1) / 2 * view.W, (1 - v[1] / v[3]) / 2 * view.H] : null; };
   const o = at(n), x = at({ ...n, x: n.x + 1 }), y = at({ ...n, y: n.y + 1 });
   return o && x && y ? (Math.hypot(x[0] - o[0], x[1] - o[1]) + Math.hypot(y[0] - o[0], y[1] - o[1])) / 2 : null;
 }
-function taskRims() {
-  const k = task?.width && taskScale();
+function taskRims(t = task) {
+  const k = t?.width && taskScale(t);
   if (!k) return null;
-  const half = task.width.um / 2 * k;
-  return [-1, 1].flatMap((side) => task.segments.map((i) => view.curves.get(i)).filter((l) => l?.length > 1).map((l) => l.map((q, j) => {
+  const half = t.width.um / 2 * k;
+  return [-1, 1].flatMap((side) => t.segments.map((i) => view.curves.get(i)).filter((l) => l?.length > 1).map((l) => l.map((q, j) => {
     const a = l[Math.max(j - 1, 0)], b = l[Math.min(j + 1, l.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     return [q[0] - (b[1] - a[1]) / L * half * side, q[1] + (b[0] - a[0]) / L * half * side];
   })));
@@ -396,20 +401,22 @@ function toLine(l, x, y) {
   }
   return bd;
 }
-// a press on one of the current vessel's rims drags it, the other mirroring it about the vessel's line: the width is
-// twice the pointer's distance from that line, set as the task's width now
+// a press on one of the current or the chosen vessel's rims drags it, the other mirroring it about the vessel's line: the
+// width is twice the pointer's distance from that line, set as its width now, and a chosen vessel's dropped there
 function rimGrab(e) {
-  if (e.button !== 0 || e.shiftKey || V.panning || !task?.width) return null;
-  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, rims = taskRims();
-  if (!rims?.some((l) => toLine(l, x, y) < PICK_SEGMENT_PX)) return null;
-  const was = task.width.um, set = task.width.set;
+  if (e.button !== 0 || e.shiftKey || V.panning) return null;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const t = [chosen, task].find((c) => c?.width && taskRims(c)?.some((l) => toLine(l, x, y) < PICK_SEGMENT_PX));
+  if (!t) return null;
+  const was = t.width.um, set = t.width.set;
+  let to = was;
   return {
     move(ev) {
-      const k = taskScale(), px = ev.clientX - r.left, py = ev.clientY - r.top;
-      const d = Math.min(...task.segments.map((i) => view.curves.get(i)).filter((l) => l?.length > 1).map((l) => toLine(l, px, py)));
-      if (k && Number.isFinite(d)) set(2 * d / k);
+      const k = taskScale(t), px = ev.clientX - r.left, py = ev.clientY - r.top;
+      const d = Math.min(...t.segments.map((i) => view.curves.get(i)).filter((l) => l?.length > 1).map((l) => toLine(l, px, py)));
+      if (k && Number.isFinite(d)) { to = 2 * d / k; set(to); }
     },
-    up() {},
+    up() { if (to !== was) t.width.drop?.(to); },
     cancel() { set(was); },
   };
 }
@@ -567,6 +574,7 @@ function clicked(e) {
   if (at?.node != null && picked(at, e)) return;
   const h = pick(e, true);
   if (isCandidate(h) && editing()) return openMenu(h, e.clientX, e.clientY);
+  if (editing()) choose?.(h?.segment != null ? h : null);
 }
 
 // A menu of buttons at the pointer: items are [label, fn doing it], [label, null, why it does not apply here], greyed, or
@@ -655,8 +663,12 @@ export function frame(ids, marginUm = 10) {
 // The current task's item, marked on the view: {segments: [i], width?: {um, set(um)}} or {node: id}, or null; and the area being
 // checked, a box in µm, or null. fn(h) hears an item picked on the view ({segment} or {node}) and says whether it
 // took it.
-export function mark(item, box) { task = item; area = box; V?.redraw(); }
+// chose: the vessel chosen on the image in edit mode, {segments, width: {um, set(um), drop(um)}}, its rims dragged to set its
+// width (req/vascular/truth/widths), or null
+export function mark(item, box, chose = null) { task = item; area = box; chosen = chose; V?.redraw(); }
 export function onPick(fn) { picked = fn; }
+// fn(h) hears a vessel clicked in edit mode ({segment}, or null for none) and says whether it took it as the one chosen
+export function onChoose(fn) { choose = fn; }
 // fn(h) -> the tasks' own answers on what was right-clicked, as the menu's items, which it lists after its own while the
 // owner tags (req/vascular/truth/menu)
 export function onMenu(fn) { answers = fn; }
@@ -891,7 +903,7 @@ export { msg };
 // at: each point in µm; kinds: each point's state and whether it is a curve point inside one vessel or an end
 // handles: the points are handles to drag now; drawing: while a missed vessel is drawn, where the line ends on screen and
 // what a click there joins it to
-export const inspect = () => ({ model: model && Mo.toJSON(model), points: view && Object.fromEntries(view.pts), edits: edits(), widths: look?.inspect() ?? null, view: mode, selected: look?.selected()?.n ?? null,
+export const inspect = () => ({ model: model && Mo.toJSON(model), points: view && Object.fromEntries(view.pts), edits: edits(), widths: look?.inspect() ?? null, view: mode, rim: chosen?.width?.um ?? null, selected: look?.selected()?.n ?? null,
   handles: !!V && handles(), drawing: drawing && { end: drawEnd(), onto: hover },
   at: model && Object.fromEntries([...model.nodes].map(([id, n]) => [id, { x: n.x, y: n.y, z: n.z }])),
   kinds: model && Object.fromEntries([...model.nodes.keys()].map((id) => {
@@ -929,7 +941,7 @@ function tellKeys() {
 export function init(view, signal, makesTruth, actions, gts, status, shown) {
   say = status; markings = shown;
   V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = makesTruth; tagOn = false;
-  model = null; mode = 'image'; task = null; area = null; picked = null; answers = null;
+  model = null; mode = 'image'; task = null; area = null; picked = null; answers = null; chosen = null; choose = null;
   focused = null; kept = outside = BASE3D; held.length = 0;
   cv = document.createElement('canvas'); cv.id = 'mcv';
   wcv = document.createElement('canvas'); wcv.id = 'wcv';

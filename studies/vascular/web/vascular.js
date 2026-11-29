@@ -21,7 +21,7 @@ export function mount(shell) {
   items.init(V, () => shell.views.show("image"), shell.views.count);
   // the summary and its mask show only while the study does not make ground truth
   summary.init(V, shell, () => (truth() ? null : MV.current()));
-  tasks.init(V, shell.tasks, () => { steps(); summary.changed(); }, submit, shell.actions, () => shell.viewer.levels(), (map) => shell.viewer.areaMap(map), shell.area);
+  tasks.init(V, shell.tasks, () => { steps(); summary.changed(); }, submit, shell.actions, (map) => shell.viewer.areaMap(map), shell.area);
 
   // ---------- the shell's Run algorithm (req/shell/processing/runner): the stack's file and its z-step with the call ----------
   function starting() {

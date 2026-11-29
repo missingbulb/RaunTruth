@@ -374,8 +374,8 @@ try {
   // by hand is the one above
   await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "junctions"; k++) document.querySelector("#task-card .verdict .yes").click(); });
   check((await tasks()).step === "missed" && (await tasks()).area === 0, "every junction judged, the look for what was missed comes, in the same area");
-  await page.evaluate(() => { for (let k = 0; k < 100 && $("#area-ok").disabled; k++) $("#slice-next").click(); $("#area-ok").click(); });
-  check((await tasks()).step === "vessels", "every slice seen, Nothing else missing opens the vessels");
+  await page.evaluate(() => $("#area-ok").click());
+  check((await tasks()).step === "vessels", "Nothing else missing, one answer, opens the vessels");
   await page.evaluate(() => { for (let k = 0; k < 400 && window.vascular.tasks().key; k++) document.querySelector("#task-card .verdict .yes").click(); });
   check(!(await page.evaluate(() => $("#area-ok").disabled || $("#area-ok").hidden)), "Area done is on once every vessel there has an answer");
   await page.click("#area-ok");

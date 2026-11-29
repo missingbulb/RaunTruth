@@ -1,7 +1,6 @@
 // Drives the vascular study's page in a GT stage (web/) in headless Chromium against a stand-in worker
 // (stand_in.mjs) whose Execute answers with a model fixture, over a drawn stack. Checks req/vascular/truth/keys: F keeps
-// each doubt, F and J judge the area's junction as Junction and They cross do, . steps the slices until Space does the
-// Missed step, F agrees each width and Space does the area, S skips it;
+// each doubt, F and J judge the area's junction as Junction and They cross do, Space does the Missed step at once, F agrees each width and Space does the area, S skips it;
 // no key acts out of tagging, typing in a field, with a menu open, held down, or when its button is off, and a key that
 // did not act is left to the page; each button shows its key. The image's keys legend (req/shell/image/keys) lists exactly the keys that act,
 // each filled blue while held; the number keys switch the views (req/vascular/model/view): 1 held shows the model alone,
@@ -236,12 +235,11 @@ try {
   check(!(await press("Backspace")) && same(await state(), s0), "Backspace does nothing with no width asked");
   check(!(await press("KeyZ")) && same(await state(), s0), "a key of no task is left to the page");
 
-  // every junction of this area judged with F, then the look for what was missed: Space only once every slice is seen
+  // every junction of this area judged with F, then the look for what was missed: its one answer on at once
   for (let k = 0; k < 200 && (await tasks()).step === "junctions"; k++) await press("KeyF");
-  check((await tasks()).step === "missed" && await page.evaluate(() => $("#area-ok").disabled), "every junction judged by F, the Missed step's button is off");
+  check((await tasks()).step === "missed" && await page.evaluate(() => !$("#area-ok").disabled), "every junction judged by F, the Missed step's button is on at once");
   s0 = await state();
-  check(!(await press("Space")) && same(await state(), s0), "Space does nothing while Nothing else missing is off");
-  for (let k = 0; k < 40 && !(await page.evaluate(() => !$("#area-ok").disabled)); k++) await press("Period");
+  check(!(await press("Period")) && !(await press("Comma")), ". and , are no keys now, left to the page");
   keys = await legendKeys(page);
   check(keys === "1 2 3 4 5 shift", `the legend still lists only the views, the area's and Panning: ${keys}`);
   // Space on a focused button presses that button, not the step's

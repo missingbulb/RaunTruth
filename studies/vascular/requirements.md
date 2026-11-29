@@ -298,8 +298,13 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_summary.mjs`, `studies/vascular/tests/test_model_page.py`.
   </details>
 
-- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step, S skips, B goes back.
+- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step, S skips, B goes back; − + and ⌫ step the chosen vessel's width.
   <details>
+
+  Changed by the owner on 2026-11-29: there is no slice to step, so `,` and `.` are no keys; and − and + make the width
+  of the vessel chosen on the image 0.25 µm narrower or wider, and ⌫ puts it at its half-height width, whatever task is
+  open (`req/vascular/truth/widths`), each one width set; with no vessel chosen they are the width card's buttons, as
+  below.
 
   Set by the owner on 2026-11-15, one scheme for every study's ground-truth tasks, the keys read by their place on the
   keyboard so they work in any layout: F gives the verdict the box offers first, J the other. In the four steps of
@@ -329,6 +334,12 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict, the width card's Agree and Can't tell, Nothing else missing and Area done.
   <details>
+
+  Changed by the owner on 2026-11-29: Agree with this width and Can't tell this width apply on any vessel not declined,
+  whatever task is open, Agree recording its half-height width (the width card's own vessel as the card shows it); and
+  Nothing else missing, one answer, on any point of an area whose look for what was missed is not yet given, at any time.
+  Where what follows says the width's items apply only on the card's vessel, or Nothing else missing waits for every
+  slice, it no longer holds.
 
   Set by the owner on 2026-11-29 (`req/shell/image/edits`): the walk guides the owner through the areas, and its answers
   can be given from the view too. While the owner tags, the menu on every vessel and point (`req/vascular/model/correct`)
@@ -362,6 +373,16 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/truth/tasks` Analysis Tasks, in the shell's box under Processing: a row per area of the stack, then Submit.
   <details>
+
+  Changed by the owner on 2026-11-29, correcting what follows. Every task of the area is listed at the head of its work,
+  Doubts, Junctions, Missed and Vessels, each with how far it has come, and each can be opened at any time, in any
+  order: none is hidden or locked behind another. The walk opens the first not done. **Tentative**: after an answer it
+  goes on in the task opened until nothing is left in it, then to the first not done; and each task's row reads its
+  name and its answers given of those asked ("Junctions 2/5"), "none" where it has none, Missed "to do" or "done". An area is done once all four are, whatever
+  order they were done in: Area done is then on, on any of them. Missed has no slice-by-slice phase: the view shows the
+  stack as anywhere, and Nothing else missing is one answer, given at any time, recording the area's `missed` box
+  (with no slices seen or seconds; a file from before keeps them). Widths are set from the image in any task
+  (`req/vascular/truth/widths`). Where what follows says otherwise, this holds.
 
   Set by the owner on 2026-11-07, replacing the three steps per area (Lines, Missed vessels, Junctions) set earlier
   that day, which replaced the vessel-by-vessel tasks of 2026-11-04. The tasks are the stack's areas
@@ -417,8 +438,18 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
-- `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height.
+- `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height; in edit mode any vessel chosen on the image has its width set from the image.
   <details>
+
+  Changed by the owner on 2026-11-29: "all adjustments should be reachable from the image itself." In edit mode,
+  whatever task is open, clicking a vessel on the image chooses it, drawn whole with its two rims at its width (its
+  answer, else its half-height width, else the algorithm's); **Tentative**: clicking where no vessel is chooses none,
+  and the width card's own vessel is never chosen apart from it. Its width is
+  then set from the image: dragging a rim sets it where dropped, − and + step it 0.25 µm (`req/vascular/truth/keys`),
+  ⌫ puts it at its half-height width, and the right-click menu's width items give their answers
+  (`req/vascular/truth/menu`). Each change is one `set-width` GT action, as the card records it (`nudge`, or `measured`
+  at half height), one row of Edit History. The width card stays the Vessels task's guide, and its own vessel is set
+  by the card as below; no width change needs it. Test: `studies/vascular/tests/test_vessel_steps_page.py`.
 
   Set by the owner on 2026-11-28: every vessel gets a card (`req/vascular/truth/tasks`), replacing the area's widths
   step of 2026-11-16, whose "These widths look right" recorded every width nobody touched as looked at. The card shows

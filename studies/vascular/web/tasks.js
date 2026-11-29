@@ -1,10 +1,10 @@
 // The Ground Truth Tasks, in the left bar while the study makes ground truth: the stack's areas, a row each, then
 // Submit. An area is open only while the owner annotates (req/shell/annotate/choice); then the main view shows it alone
-// (model_view.js) and the box walks its four steps, one item at a time (req/vascular/truth/tasks): its doubts (each
-// low-confidence vessel kept or rejected), its junctions (each a junction, a crossing, or can't tell), a look over its
-// slices for what was missed, and each vessel's width (width_card.js). Back to image shows the whole stack and Back to
-// task the area again; the areas float as a map over the view meanwhile. Every answer is an edit of the model, so it is
-// undone, saved and submitted with the rest.
+// (model_view.js) and the box lists its four tasks, each open at any time and in any order, one item at a time
+// (req/vascular/truth/tasks): its doubts (each low-confidence vessel kept or rejected), its junctions (each a junction, a
+// crossing, or can't tell), a look for what was missed, one answer, and each vessel's width (width_card.js); the walk
+// opens the first not done. The areas float as a map over the view meanwhile. Every answer is an edit of the model, so
+// it is undone, saved and submitted with the rest.
 import * as Mo from './model.js';
 import * as MV from './model_view.js';
 import { build, junctionPicture, junctionArms, vesselPicture } from './items.js';
@@ -21,11 +21,10 @@ const MIN_PX = 160;
 // tools: the open area's cogwheel and Skip, for its row; work: what is done in it, under its row
 // n: the areas across the field each way, the shell's Areas menu's (req/shell/ground-truth/areas); framing: the shell's current area,
 // which its key 4 frames alone or leaves for the whole stack (req/shell/analysis/area-key)
-let V = null, framing = null, areaMap = () => {}, LEVELS = () => [], keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
-// step and key: the step and item asked, null for the first not answered; history: the items answered, for Back;
-// adjust: µm the person stepped the current width; seen, slice, since: the Missed step's slices seen, the one shown and
-// when the step opened; slab: the slices the view showed before it
-const fresh = () => ({ area: null, submit: false, dir: 0, step: null, key: null, history: [], adjust: 0, seen: null, slice: 0, since: 0, slab: null });
+let V = null, framing = null, areaMap = () => {}, keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
+// step and key: the step picked and the item asked, null for the walk's, the first not answered; history: the items
+// answered, for Back; adjust: µm the person stepped the current width
+const fresh = () => ({ area: null, submit: false, dir: 0, step: null, key: null, history: [], adjust: 0, sel: null });
 const STEPS = ['doubts', 'junctions', 'missed', 'vessels'];
 const STEP_NAMES = { doubts: 'Doubts', junctions: 'Junctions', missed: 'Missed', vessels: 'Vessels' };
 const STEP_UM = .25;
@@ -80,7 +79,7 @@ function stepItems(m, a, step) {
   return [];
 }
 const stepDone = (m, a, step) => (step === 'missed' ? covered(m, a, 'missed') : stepItems(m, a, step).every((x) => x.answered));
-// the step the area is on: the one Back went to, else the first not done, else the last
+// the step the area is on: the one picked or Back went to, else the first not done, else the last
 const stepNow = (m, a) => st.step ?? STEPS.find((k) => !stepDone(m, a, k)) ?? 'vessels';
 
 // ---------- moving through the areas ----------
@@ -114,7 +113,16 @@ function answered(action) {
   // the same answer again, after Back, sends nothing and moves on all the same
   if (action && !same(m, action)) MV.act(action);
   st.history.push({ step, key });
-  st.step = null; st.key = null; st.adjust = 0; st.dir = 1;
+  st.key = null; st.adjust = 0; st.dir = 1;
+  // a step picked stays until nothing is left in it; then the walk's own
+  const m2 = MV.current();
+  if (st.step && (!m2 || stepDone(m2, st.area, st.step))) st.step = null;
+  show(false);
+}
+// a task of the area picked from its list, whatever is done
+function pickStep(step) {
+  if (st.area == null || st.submit || !STEPS.includes(step)) return;
+  st.step = step; st.key = null; st.adjust = 0; st.dir = 0;
   show(false);
 }
 // whether an answer is the one the model already holds
@@ -131,58 +139,25 @@ function back() {
   st.step = last.step; st.key = last.key; st.adjust = 0; st.dir = -1;
   show(false);
 }
-// the step's own button: Nothing else missing in the Missed step, Area done once every vessel is answered
+// the step's own button: Nothing else missing while the area's look for what was missed is not given, Area done once
+// every task of the area is done
 function stepButton() {
   const m = MV.current(); if (!m || st.area == null) return;
   const step = stepNow(m, st.area), box = areaBox(m, st.area), slices = [0, m.slices - 1];
-  if (step === 'missed') return missedChecked(m);
-  if (step === 'vessels' && STEPS.every((k) => stepDone(m, st.area, k)) && MV.act({ type: 'area-done', area: st.area, box, slices })) moveOn();
+  if (step === 'missed' && !stepDone(m, st.area, 'missed')) return missedChecked(m, st.area);
+  if (STEPS.every((k) => stepDone(m, st.area, k)) && MV.act({ type: 'area-done', area: st.area, box, slices })) moveOn();
 }
-// Nothing else missing: the area's look over its slices recorded, once every slice was seen, on to the vessels
-function missedChecked(m) {
-  if (!missedReady(m)) return;
-  const box = areaBox(m, st.area), slices = [0, m.slices - 1], seconds = Math.round((performance.now() - st.since) / 1000);
-  if (MV.act({ type: 'missed-checked', area: st.area, box, slices, seen: st.seen.size, seconds })) { st.history.push({ step: 'missed', key: null }); st.step = null; show(false); }
+// Nothing else missing in area a: its look for what was missed recorded, one answer, given at any time
+function missedChecked(m, a) {
+  if (!MV.act({ type: 'missed-checked', area: a, box: areaBox(m, a), slices: [0, m.slices - 1] }) || a !== st.area || st.submit) return;
+  st.history.push({ step: 'missed', key: null });
+  if (st.step === 'missed') st.step = null;
+  show(false);
 }
 const ids = (m, v) => v.segments.map((i) => m.segments[i].id);
 function current(m) {
   const list = stepItems(m, st.area, stepNow(m, st.area));
   return list.find((x) => x.key === st.key) ?? list.find((x) => !x.answered) ?? null;
-}
-
-// ---------- the Missed step: the slices one at a time ----------
-const sliceCount = () => V.meta?.shape?.[0] ?? MV.current()?.slices ?? 1;
-const missedReady = () => !!st.seen && st.seen.size >= sliceCount();
-function showSlice(k) {
-  const Z = sliceCount(); st.slice = Math.min(Math.max(k, 0), Z - 1); st.seen.add(st.slice);
-  V.S.z0 = V.S.z1 = st.slice; stretch(st.slice); V.redraw(); show(false);
-}
-// the shown channel's black and white points set to slice k's own low and high (owner, 2026-11-28), so a dim slice's
-// faint vessels show; the stack's own points are kept to put back
-const LOW = .01, HIGH = .997;
-const shownChannel = () => LEVELS().find((c) => c.on) ?? null;
-function stretch(k) {
-  const c = shownChannel(), vol = V.volume?.(); if (!c || !vol || !V.meta) return;
-  const [, Y, X] = V.meta.shape, n = X * Y, step = Math.max(1, Math.floor(n / 20000)), vals = [];
-  for (let i = 0; i < n; i += step) vals.push(vol[k * n + i]);
-  vals.sort((a, b) => a - b);
-  const lo = vals[Math.floor(vals.length * LOW)], hi = vals[Math.min(vals.length - 1, Math.floor(vals.length * HIGH))];
-  c.black = Math.round(lo); c.white = Math.max(Math.round(hi), c.black + 1);
-}
-// entered or left: the view shows one slice while the step is on, and the slices it showed before once it is left
-function missedView(on) {
-  const mcv = document.getElementById('mcv');
-  if (on && !st.seen) {
-    const c = shownChannel();
-    st.slab = [V.S.z0, V.S.z1]; st.levels = c && [c.black, c.white]; st.seen = new Set(); st.since = performance.now();
-    st.slice = 0; st.seen.add(0); V.S.z0 = V.S.z1 = 0; stretch(0); V.redraw();
-  } else if (!on && st.seen) {
-    const [z0, z1] = st.slab ?? [0, sliceCount() - 1], c = shownChannel();
-    if (c && st.levels) [c.black, c.white] = st.levels;
-    V.S.z0 = z0; V.S.z1 = z1; st.seen = null; st.slab = null; st.levels = null; V.redraw();
-  }
-  mcv?.classList.toggle('dim', !!on);
-  MV.everyDepth(on);
 }
 
 // ---------- the box's cards ----------
@@ -233,24 +208,25 @@ function junctionCard(m, j) {
 }
 
 function missedCard() {
-  const card = el('div', 'task-card'), Z = sliceCount();
+  const card = el('div', 'task-card');
   card.dataset.key = 'missed';
-  const prev = button('‹ Slice', () => showSlice(st.slice - 1)), next = button('Slice ›', () => showSlice(st.slice + 1));
-  prev.id = 'slice-prev'; next.id = 'slice-next'; prev.disabled = st.slice <= 0; next.disabled = st.slice >= Z - 1;
-  const seen = el('p', 'note', `Slice ${st.slice + 1} of ${Z} shown`); seen.id = 'slices-seen';
-  card.append(el('p', null, 'Look over the area for vessels the algorithm missed, one slice at a time. Right-click the image where one runs to draw it.'),
-    seen, verdicts(prev, next));
+  card.append(el('p', null, 'Look over the area for vessels the algorithm missed. Right-click the image where one runs to draw it.'));
   return card;
 }
 
-// a vessel's width as read from the stack, kept; and the width the card records now: the one at half height, else the
-// algorithm's, stepped by the person; null where neither is known
+// a vessel's width as read from the stack, kept; and the width an answer records now: the one at half height, else the
+// algorithm's, stepped by the person on the width card's own vessel; null where neither is known
 const widths = new Map();
 function widthNow(m, v) {
   const P = V.pixels(), key = `${v.key}:${v.path.map((p) => `${p.x},${p.y},${p.z}`).join(';')}`;
   const w = P && (widths.get(key) ?? (widths.set(key, widthOf(P, m, v)), widths.get(key)));
-  const base = w ? w.measured ?? v.width ?? null : null;
-  return { w, base, now: base != null ? Math.max(STEP_UM, base + st.adjust) : null };
+  const base = w ? w.measured ?? v.width ?? null : null, adjust = onCard(m, v) ? st.adjust : 0;
+  return { w, base, now: base != null ? Math.max(STEP_UM, base + adjust) : null };
+}
+// whether v is the vessel the width card asks about now
+function onCard(m, v) {
+  if (st.area == null || st.submit || stepNow(m, st.area) !== 'vessels') return false;
+  return current(m)?.key === v.key;
 }
 // the width now set from a rim dragged on the view, in the card's steps from where it started
 function widthTo(base, um) { st.adjust = Math.round((um - base) / STEP_UM) * STEP_UM; show(false); }
@@ -293,11 +269,44 @@ function widthCard(m, v) {
 }
 // the width card's Agree: the width it shows now, and how it was got; and its Can't tell
 function agreed(m, v) {
-  const { w, now } = widthNow(m, v);
+  const { w, now } = widthNow(m, v), card = onCard(m, v);
   if (now == null) return;
-  answered({ type: 'set-width', segments: ids(m, v), width: { um: +now.toFixed(3), how: !st.adjust && w.measured != null ? 'measured' : 'nudge' } });
+  answer(v.key, { type: 'set-width', segments: ids(m, v), width: { um: +now.toFixed(3), how: !(card && st.adjust) && w.measured != null ? 'measured' : 'nudge' } });
 }
-const cannotTell = (m, v) => answered({ type: 'set-width', segments: ids(m, v), width: { how: 'unclear' } });
+const cannotTell = (m, v) => answer(v.key, { type: 'set-width', segments: ids(m, v), width: { how: 'unclear' } });
+// The vessel chosen on the image in edit mode, whatever task is on (req/vascular/truth/widths): its width set from the
+// image, by its rims dragged, by − and + and ⌫, or by the menu, each one set-width as the card records. The width card's
+// own vessel stays the card's.
+const chosenVessel = (m) => (st.sel && items ? items.vessels.find((v) => v.key === st.sel && v.state !== 'rejected' && !onCard(m, v)) ?? null : null);
+// the width it shows now: its answer, else at half height, else the algorithm's
+const chosenUm = (m, v) => v.said?.um ?? widthNow(m, v).now;
+function setWidth(m, v, um, how = 'nudge') {
+  if (um == null) return;
+  answer(v.key, { type: 'set-width', segments: ids(m, v), width: { um: +Math.max(STEP_UM, um).toFixed(3), how } });
+}
+// the chosen vessel marked for the view, its rims at its width, previewed while dragged and set where dropped
+function chosenMark(m) {
+  const v = chosenVessel(m), um = v && chosenUm(m, v);
+  if (um == null) return null;
+  const width = { um, set: (to) => { width.um = to; V.redraw(); }, drop: (to) => setWidth(m, v, to) };
+  return { segments: v.segments, width };
+}
+// a vessel clicked on the image chosen, or with none clicked none
+function chose(h) {
+  const m = MV.current();
+  if (!m || !items || !T.tagging()) return false;
+  const v = h && items.vessels.find((x) => x.segments.includes(h.segment) && x.state !== 'rejected');
+  const to = v && !onCard(m, v) ? v.key : null;
+  if (to === st.sel) return !!v;
+  st.sel = to; show(false);
+  return !!v;
+}
+// − and + step the chosen vessel's width, ⌫ puts it back at half height
+const CHOSEN_KEYS = {
+  'chosen-narrower': () => { const m = MV.current(), v = m && chosenVessel(m); if (v) setWidth(m, v, chosenUm(m, v) - STEP_UM); },
+  'chosen-wider': () => { const m = MV.current(), v = m && chosenVessel(m); if (v) setWidth(m, v, chosenUm(m, v) + STEP_UM); },
+  'chosen-reset': () => { const m = MV.current(), v = m && chosenVessel(m), w = v && widthNow(m, v).w; if (w?.measured != null) setWidth(m, v, w.measured, 'measured'); },
+};
 // the brightness across the vessel, µm ticks, half its height, and the edges of the width now
 // the algorithm's width, where it has one, as two lines of another colour
 function profile(w, now, px, estimate) {
@@ -360,11 +369,10 @@ function menuItems(h) {
   const onDoubt = 'Only on a low-confidence vessel', onJunction = 'Only on a junction of the area';
   const opt = (label, fn, why) => (fn ? [label, fn] : [label, null, why]);
   const checked = j && Mo.checkedJunction(m, j.id), unclear = j && Mo.unclearJunction(m, j.id);
-  // the width card's answers, on the vessel it asks about; the Missed step's own, in the area it looks over
-  const step = st.area != null && !st.submit ? stepNow(m, st.area) : null, asked = step === 'vessels' ? current(m) : null;
-  const onCard = !!asked && v?.key === asked.key, measured = onCard && widthNow(m, asked).now != null;
-  const onWidth = 'Only on the vessel the width card asks about';
-  const missing = step === 'missed' && a === st.area && !stepDone(m, a, 'missed');
+  // the width card's answers, on any vessel; Nothing else missing, in the area clicked
+  const kept = v && v.state !== 'rejected', measured = kept && widthNow(m, v).now != null;
+  const onWidth = v ? 'Not on a vessel declined' : 'Only on a vessel';
+  const missing = a != null && !stepDone(m, a, 'missed');
   return [
     opt('Keep', doubt && (() => answer(doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'accepted' })), onDoubt),
     opt('Reject', doubt && (() => answer(doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'rejected' })), onDoubt),
@@ -372,10 +380,9 @@ function menuItems(h) {
     opt("Can't tell", j && !unclear && (() => answer(j.key, { type: 'unclear-junction', node: j.id, on: true })), j ? "Said can't tell already" : onJunction),
     opt('Take back the verdict', j && (checked || unclear) && (() => MV.act({ type: checked ? 'check-junction' : 'unclear-junction', node: j.id, on: false })),
       j ? 'Not judged yet' : onJunction),
-    opt('Agree with this width', measured && (() => agreed(m, asked)), onCard ? 'No width to agree with yet' : onWidth),
-    opt("Can't tell this width", onCard && (() => cannotTell(m, asked)), onWidth),
-    opt('Nothing else missing', missing && missedReady() && (() => missedChecked(m)),
-      missing ? `Step through every slice first: ${st.seen?.size ?? 0} of ${sliceCount()} seen` : 'Only in the area being looked over for missed vessels'),
+    opt('Agree with this width', measured && (() => agreed(m, v)), kept ? 'No width to agree with yet' : onWidth),
+    opt("Can't tell this width", kept && (() => cannotTell(m, v)), onWidth),
+    opt('Nothing else missing', missing && (() => missedChecked(m, a)), a == null ? 'Only inside an area' : 'Said of this area already'),
     opt('Area done', ready && (() => areaDone(m, a)), a != null && done(m, a) ? 'This area is done already' : 'A step of this area is not done yet'),
   ];
 }
@@ -410,7 +417,7 @@ function show(moved) {
   // rows made anew for another grid take what was on the open one with them
   $('vm-tasks').append(tools, work);
   T.list(m ? rows() : null);
-  if (!m) { missedView(false); keys?.report({ tagging: on, area: false }); MV.mark(null, null); MV.focusArea(null); map(null, false); return; }
+  if (!m) { keys?.report({ tagging: on, area: false }); MV.mark(null, null); MV.focusArea(null); map(null, false); return; }
   items = itemsOf(m);
   for (let a = 0; a < count(); a++) { const p = progress(m, a); T.count(keyOf(a), p.did, p.of, p.done, ''); }
   const open = on && !st.submit && st.area != null;
@@ -420,26 +427,30 @@ function show(moved) {
   map(m, on);
   const step = open ? stepNow(m, st.area) : null, item = open ? current(m) : null;
   if (item) st.key = item.key;
-  missedView(open && step === 'missed' && !stepDone(m, st.area, 'missed'));
-  // the step's head: which step, how far it has come
+  // the area's tasks, each picked at any time, the one on pressed, each saying how far it has come
   if (open) {
-    const list = stepItems(m, st.area, step), k = STEPS.indexOf(step) + 1;
-    const said = step === 'missed' ? (stepDone(m, st.area, 'missed') ? 'done' : `${st.seen?.size ?? 0} of ${sliceCount()} slices seen`)
-      : list.length ? `${list.filter((x) => x.answered).length} of ${list.length} answered` : 'none here';
-    $('step-head').textContent = `Step ${k} of 4 · ${STEP_NAMES[step]} · ${said}`;
+    $('step-head').replaceChildren(...STEPS.map((k) => {
+      const list = stepItems(m, st.area, k), done = stepDone(m, st.area, k);
+      const said = k === 'missed' ? (done ? 'done' : 'to do') : list.length ? `${list.filter((x) => x.answered).length}/${list.length}` : 'none';
+      const b = button(`${STEP_NAMES[k]} ${said}`, () => pickStep(k), done ? 'done' : '');
+      b.dataset.step = k; b.setAttribute('aria-pressed', String(k === step));
+      return b;
+    }));
     $('step-head').hidden = false;
     $('task-back').disabled = !st.history.length;
   } else $('step-head').hidden = true;
-  // the step's own button: shown in the Missed step and once every vessel is answered
+  // the step's own button: Nothing else missing while the look for what was missed is to give, Area done once every
+  // task of the area is done, on whichever task is on
   const allDone = open && STEPS.every((k) => stepDone(m, st.area, k));
-  const own = open && ((step === 'missed' && !stepDone(m, st.area, 'missed')) || (step === 'vessels' && !item));
+  const missing = open && step === 'missed' && !stepDone(m, st.area, 'missed');
+  const own = missing || allDone;
   $('area-ok').hidden = !own;
-  if (own && step === 'missed') {
-    label($('area-ok'), 'Nothing else missing'); $('area-ok').disabled = !missedReady();
-    $('area-ok').title = missedReady() ? 'Every slice seen and nothing else missing here: on to the vessels' : `Step through every slice first (, and .): ${st.seen?.size ?? 0} of ${sliceCount()} seen`;
+  if (missing) {
+    label($('area-ok'), 'Nothing else missing'); $('area-ok').disabled = false;
+    $('area-ok').title = 'Nothing else missing here';
   } else if (own) {
-    label($('area-ok'), 'Area done'); $('area-ok').disabled = !allDone;
-    $('area-ok').title = allDone ? 'Every step here answered: on to the next area' : 'A step before this one is not done yet';
+    label($('area-ok'), 'Area done'); $('area-ok').disabled = false;
+    $('area-ok').title = 'Every task here done: on to the next area';
   }
   work.querySelector('.hint').textContent = open ? { doubts: 'Is each faint line a vessel?', junctions: 'Do the vessels meet here, or only pass each other at different depths?',
     missed: 'What did the algorithm miss here?', vessels: item ? 'How wide is this vessel?' : 'Every vessel here has an answer.' }[step] : HINT;
@@ -452,17 +463,17 @@ function show(moved) {
   if (was && card_ && was.dataset.key !== card_.dataset.key && st.dir) slideIn(was, card_, st.dir);
   st.dir = 0;
   const box = open ? areaBox(m, st.area) : null;
-  if (!on) { MV.mark(null, null); if (MV.focusedArea()) MV.focusArea(null); keys?.report({ tagging: on, area: open }); heard(); return; }
-  // a vessel's width is drawn as its two rims, which a drag sets
-  const rims = step === 'vessels' && item ? widthNow(m, item) : null;
+  if (!on) { st.sel = null; MV.mark(null, null); if (MV.focusedArea()) MV.focusArea(null); keys?.report({ tagging: on, area: open, chosen: false }); heard(); return; }
+  // a vessel's width is drawn as its two rims, which a drag sets; the vessel chosen on the image too
+  const rims = step === 'vessels' && item ? widthNow(m, item) : null, chosen = chosenMark(m);
   MV.mark(item ? (step === 'junctions' ? { node: item.id } : { segments: item.segments,
-    ...(rims?.now != null ? { width: { um: rims.now, set: (um) => widthTo(rims.base, um) } } : {}) }) : null, box);
+    ...(rims?.now != null ? { width: { um: rims.now, set: (um) => widthTo(rims.base, um) } } : {}) }) : null, box, chosen);
   // the area alone in the main view, or the whole stack once it is left or key 4 shows it
   const focus = !!framing?.framed && box, f = MV.focusedArea();
   if (focus && (moved || !f || JSON.stringify(f.box) !== JSON.stringify(box))) MV.focusArea(box);
   else if (!focus && f) MV.focusArea(null);
   MV.widthsStep(false);
-  keys?.report({ tagging: on, area: open });
+  keys?.report({ tagging: on, area: open, chosen: !!chosen });
   heard();
 }
 // the next junction's card slides in over the last one's, which slides out the other way
@@ -485,11 +496,9 @@ export function open() {
 
 // view: the shell's 3D view; tasks: the shell's list of them; changed() hears every redraw of the tasks; submit() sends them;
 // actions: the shell's keys, which press the tasks' buttons while an area is open (the study's declared actions)
-// levels(): the channels' black and white points, which the Missed step stretches to each slice; areas(map): the shell's minimap of
-// the areas; area: the shell's current area (req/shell/analysis/area-key)
-export function init(view, tasks, changed, submit, actions, levels, areas, area) {
+// areas(map): the shell's minimap of the areas; area: the shell's current area (req/shell/analysis/area-key)
+export function init(view, tasks, changed, submit, actions, areas, area) {
   areaMap = areas;
-  LEVELS = levels;
   framing = area; V = view; keys = actions; T = tasks; n = T.areas.count(); tools = $('task-tools'); work = $('task-now');
   T.list([], { pick, submit, tagging: tagged });
   T.list(null); st = fresh(); items = null; heard = changed || (() => {});
@@ -513,6 +522,8 @@ export function init(view, tasks, changed, submit, actions, levels, areas, area)
     return true;
   });
   MV.onMenu(menuItems);
+  MV.onChoose(chose);
+  keys?.handle(CHOSEN_KEYS);
   HINT = work.querySelector('.hint').textContent;
   $('task-skip').onclick = skip;
   $('task-back').onclick = back;
@@ -524,6 +535,5 @@ export const inspect = () => {
   const step = open ? stepNow(m, st.area) : null;
   return { area: st.submit ? null : st.area, grid: n, focused: !!MV.focusedArea(), box: st.area != null && m ? areaBox(m, st.area) : null,
     step, key: open ? current(m)?.key ?? null : null, items: open ? stepItems(m, st.area, step).length : 0,
-    seen: st.seen?.size ?? null, slices: m ? sliceCount() : null,
     junctions: open ? junctionsIn(m, st.area).map((j) => ({ key: j.key, done: j.done })) : [] };
 };
