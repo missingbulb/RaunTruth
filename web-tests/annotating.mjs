@@ -36,8 +36,8 @@ export async function fromScratch(page, button, { run = true, edit = true } = {}
   }, [button, run]);
   // Start leaves the model in view mode; where the stage lets the user annotate, Enter Edit Mode takes it on into edit mode
   if (!run || !edit) return;
-  // the run's model in view mode, where the study keeps one, before the toolbar is read
-  await page.waitForFunction(() => window.shellForTests.page.get("analysis") !== "none", null, { timeout: 5000 }).catch(() => {});
+  // the run's model in view mode before the toolbar is read: every study with a step to run keeps GT actions
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") !== "none");
   if (!(await page.evaluate(() => !!document.querySelector("#edit-mode")?.checkVisibility()))) return;
   await page.click("#edit-mode");
   await page.waitForFunction((b) => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden
