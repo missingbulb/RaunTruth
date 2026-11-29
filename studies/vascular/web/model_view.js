@@ -78,6 +78,7 @@ function fromWorld(p) {
 }
 
 let cv = null, view = null;   // the canvas the model is drawn on, and its last projection
+let menuAt = null;           // the menu's placement, the shell's
 // the widths view's own canvas while it shows beside the model, over the stack's half
 let wcv = null;
 function project() {
@@ -581,7 +582,7 @@ export function showMenu(items, x, y) {
     return b;
   }));
   m.hidden = false;
-  m.style.left = `${Math.min(x, innerWidth - m.offsetWidth - 8)}px`; m.style.top = `${Math.min(y, innerHeight - m.offsetHeight - 8)}px`;
+  menuAt.at({ x, y });
 }
 
 // The same options on every vessel, in one order; what does not apply to what was clicked stays, greyed, saying why.
@@ -923,8 +924,8 @@ function tellKeys() {
 // view: the shell's 3D view; signal ends the listeners outside the study's own panels when the study leaves;
 // makesTruth(): whether the study makes ground truth now; actions: the shell's keys;
 // gts: the shell's GT actions (shell.gt)
-export function init(view, signal, makesTruth, actions, gts, status) {
-  say = status;
+export function init(view, signal, makesTruth, actions, gts, status, popup) {
+  say = status; menuAt = popup($('ctx'), { gap: 0 });
   V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = makesTruth; tagOn = false;
   model = null; mode = 'image'; task = null; area = null; picked = null; answers = null;
   focused = null; kept = outside = BASE3D; held.length = 0;

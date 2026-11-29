@@ -33,7 +33,6 @@
 #task-menu summary { padding: 2px 4px; border: 0; background: none; color: var(--dim); display: inline-flex; }
 #task-menu summary::after { content: none; }
 #task-menu summary:hover, #task-menu[open] summary { color: var(--accent); }
-#task-menu .pop { left: auto; right: 0; }
 #task-stage { position: relative; overflow: hidden; }
 #task-stage .leaving { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
 .task-card { display: flex; flex-direction: column; gap: 8px; }

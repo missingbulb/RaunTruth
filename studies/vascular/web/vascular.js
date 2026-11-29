@@ -14,7 +14,7 @@ export function mount(shell) {
   // (req/shell/analysis/modes)
   const { $ } = shell, V = shell.viewer.three, truth = () => shell.makesTruth;
   let algorithms = [], ran = null, running = null, zStep = null;
-  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err));
+  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), shell.popup);
   shell.signal.addEventListener("abort", () => MV.leave());
   shell.views.on((v) => { items.visibleNow(v === "items"); if (v === "image") V.redraw(); });
   items.init(V, () => shell.views.show("image"), shell.views.count);

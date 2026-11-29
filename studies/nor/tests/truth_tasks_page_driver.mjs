@@ -15,7 +15,7 @@ import path from "node:path";
 import { world } from "../../../web-tests/world.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { legend, legendRows, keepStudyKeyListeners, studyTakes } from "../../../web-tests/keys_legend.mjs";
-import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
+import { pw, launch, check, mustHold } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 
 const [answers, image] = process.argv.slice(2);
@@ -154,8 +154,11 @@ const look = await page.evaluate(() => {
 mustHold(look.share >= 0.97 && look.under && look.big && !look.head && !look.ticks && look.cog && look.skip && look.back,
   "the open row has the cogwheel, Back and Skip; the crop takes the box's width, big thumbs side by side under it, no number or go-to, no marks on tasks not done", look);
 await page.click("#card-menu summary");
-mustHold(await page.evaluate(() => { const p = $("#card-menu .pop"), r = p.getBoundingClientRect(); return getComputedStyle(p).position === "absolute" && r.height > 40 && !!$("#opt-borders").offsetParent; }),
+mustHold(await page.evaluate(() => { const p = $("#card-menu .pop"), r = p.getBoundingClientRect(); return getComputedStyle(p).position === "fixed" && r.height > 40 && !!$("#opt-borders").offsetParent; }),
   "the cogwheel opens the options as a popup");
+// wholly inside the window, though the cogwheel is by the left bar's left edge (req/shell/popups/placement)
+const options = await page.evaluate(() => { const r = $("#card-menu .pop").getBoundingClientRect(); return { left: r.left, right: r.right, bottom: r.bottom, vw: innerWidth, vh: innerHeight }; });
+check(options.left >= 8 && options.right <= options.vw - 8 && options.bottom <= options.vh - 8, "and the options open inside the window", options);
 await page.click("#card-menu summary");
 
 // req/nor/truth/marks: waiting, a faint outline and nothing else; decided, its outline gone and nothing cut out

@@ -612,9 +612,6 @@ export function mount(shell) {
       t.dataset.field = k; t.setAttribute("aria-label", FIELD[k].name);
       form.append(t);
     }
-    const xs = b.corners.map((q) => q[0]), ys = b.corners.map((q) => q[1]), r = $("#base").getBoundingClientRect();
-    form.style.left = `${r.left + ((Math.min(...xs) + Math.max(...xs)) / 2) * st.zoom}px`;
-    form.style.top = `${r.top + ((Math.min(...ys) + Math.max(...ys)) / 2) * st.zoom}px`;
     form.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); closeText(true); }
       else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeText(false); }
@@ -622,6 +619,10 @@ export function mount(shell) {
     form.addEventListener("focusout", (e) => { if (!form.contains(e.relatedTarget)) closeText(true); });
     editing = { id, form };
     document.body.append(form);
+    // over the book's middle, inside the window
+    const xs = b.corners.map((q) => q[0]), ys = b.corners.map((q) => q[1]), r = $("#base").getBoundingClientRect();
+    const box = { left: r.left + Math.min(...xs) * st.zoom, right: r.left + Math.max(...xs) * st.zoom, top: r.top + Math.min(...ys) * st.zoom, bottom: r.top + Math.max(...ys) * st.zoom };
+    shell.popup(form, { anchor: box, side: "center" }).place();
     const first = form.querySelector("input");
     first.focus({ preventScroll: true }); first.select();
   }

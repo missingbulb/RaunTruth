@@ -23,6 +23,7 @@ import { svgEl } from "./svg.js";
 import { viewer as viewer2d, MINIMAP, closesOnLeave } from "./viewer2d.js";
 import { every, within, after } from "./pacing.js";
 import { work } from "./pending.js";
+import { popup, menusIn } from "./placement.js";
 import { imageMenus } from "./image_menus.js";
 import { viewer3d } from "./viewer3d.js";
 import { pageState } from "./page_state.js";
@@ -391,8 +392,26 @@ async function fillStageLines(stage, id) {
   $("#stage-gates").replaceChildren(...gates(stage, facts).map((t) => item(t)));
   $("#stage-actions").replaceChildren(...stageLines(stage, { save: maySave(), manage: mayManage() }, facts).map(([action, text]) => item(text, action)));
 }
+// the shell's own popups, placed as every popup is (req/shell/popups/placement): the switcher's list from its caret, the
+// avatar's menu over the avatar, the list of recent images as wide as its selector, the tip by the pointer, and every
+// other menu under its button
+{
+  const study = $("#study-menu"), user = $("#user-menu"), card = $("#user-menu > .pop");
+  popup($("#study-menu > .pop"), { gap: 8, anchor: () => {
+    const c = study.querySelector(".caret").getBoundingClientRect(), s = study.querySelector("summary").getBoundingClientRect();
+    return { left: c.left, right: c.right, top: s.top, bottom: s.bottom };
+  } });
+  popup(card, { side: "over", align: "end", anchor: () => {
+    const d = user.getBoundingClientRect(), p = getComputedStyle(card), x = parseFloat(p.paddingRight) + 1, y = parseFloat(p.paddingTop) + 1;
+    return { left: d.left - x, right: d.right + x, top: d.top - y, bottom: d.bottom + y };
+  } });
+  popup($("#image-menu > .pop"), { anchor: $("#image-menu"), width: true, gap: 6 });
+  popup($("#tip"), { gap: 14 });
+  menusIn(document);
+}
 // the stages pop up beside the switcher while a study's stage label is hovered, about that study
 const stagePop = $("#stage-pop"), stageClose = closesOnLeave(stagePop, () => stagePop.matches(":hover"));
+const stageAt = popup(stagePop, { side: "right", gap: 8 });
 function stageHover(tag) {
   tag.addEventListener("mouseenter", () => {
     if (!tag.dataset.stage) return;
@@ -400,8 +419,7 @@ function stageHover(tag) {
     fillStages(tag.dataset.stage, tag.closest("a").dataset.id);
     const menu = $("#study-menu .pop").getBoundingClientRect(), row = tag.closest("a").getBoundingClientRect();
     if (!stagePop.matches(":popover-open")) stagePop.showPopover();
-    stagePop.style.left = Math.max(8, Math.min(menu.right + 8, innerWidth - stagePop.offsetWidth - 8)) + "px";
-    stagePop.style.top = Math.max(8, Math.min(row.top - 12, innerHeight - stagePop.offsetHeight - 8)) + "px";
+    stageAt.at({ left: menu.left, right: menu.right, top: row.top - 12, bottom: row.bottom });
   });
   tag.addEventListener("mouseleave", stageClose.leave);
 }
@@ -911,7 +929,7 @@ function tip(id, anchor, text) {
     document.body.append(t);
   }
   t.querySelector("span").textContent = text;
-  anchor.style.anchorName = "--tip-" + id; t.style.setProperty("--anchor", "--tip-" + id);
+  popup(t, { anchor, gap: 10 });
 }
 function closeTip(id) {
   const t = document.querySelector(`.tip-bubble[data-tip="${id}"]`);
@@ -1472,6 +1490,7 @@ async function showHistory(since) {
 }
 {
   const v = $("#sb-version"), bubble = $("#whats-new");
+  popup(bubble, { anchor: v, side: "top", align: "end", gap: 10 });
   const seen = readJSON(SEEN_VERSION, null);
   const dismiss = () => { bubble.hidden = true; writeJSON(SEEN_VERSION, VERSION); };
   v.onclick = () => {
@@ -1704,6 +1723,7 @@ async function mountNow(id, read) {
       for (const n of nodes) if (n.nodeType === 1) n.dataset.studyPanel = "";
       $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes); mounted.push(...nodes);
     }
+    menusIn(document);
   }
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
   menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
@@ -1816,6 +1836,9 @@ function leaveStudy() {
 const shell = {
   $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl,
+  // a popup of the study's placed by the shell (req/shell/popups/placement): popup(el, {anchor, side, align, gap}) or, of one
+  // placed already, popup(el), each a handle whose at(anchor) places it there now
+  popup,
   // the study's own work that nothing awaits, counted as the page's: work.during(promise, what), work.counting(what, fn)
   work: { during: work.during, counting: work.counting },
   // a stack shows as its slices flattened, with no 3D view (req/setup/image)

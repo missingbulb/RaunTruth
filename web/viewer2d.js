@@ -22,13 +22,14 @@ import { asLoaded } from "./as_loaded.js";
 import { drag } from "./drag.js";
 import { areaMap } from "./gt_area_map.js";
 import { svgEl } from "./svg.js";
+import { popup } from "./placement.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
 
 // the user's minimap: {mode: "open" | "collapsed" | "hidden", opacity: 0.1 to 1, how opaque it is at rest}
 export const MINIMAP = "nor-minimap";
 
 // a popup that opens while the pointer is over its button or itself, or the button has the keyboard's focus, and
-// stays while the user is at one of its fields; the button is its anchor, which the stylesheet places it by. The
+// stays while the user is at one of its fields; under its button, their right edges lined up. The
 // browser's own interest invoker does this where it has one. fill() writes the current values into it as it opens
 // a hover popup closes the stylesheet's moment after the pointer and the focus leave it and what opened it: .leaving
 // waits on its transition, and the end of it closes the popup unless the user came back (keep())
@@ -44,6 +45,7 @@ export function closesOnLeave(pop, keep = () => false) {
 }
 
 export function hoverPop(btn, pop, fill) {
+  popup(pop, { anchor: btn, align: "end", gap: 6 });
   pop.addEventListener("beforetoggle", (e) => { if (e.newState === "open") fill(); });
   const show = () => { if (!pop.matches(":popover-open")) pop.showPopover({ source: btn }); };
   if ("interestForElement" in HTMLButtonElement.prototype) btn.interestForElement = pop;
@@ -445,7 +447,7 @@ export function viewer(shell) {
 
   // the study's menu at the point right-clicked (req/shell/image/menu); a glide of the page's own leaves it open, the user's
   // own wheel closes it
-  const menu = $("#point-menu"), closeMenu = () => { menu.hidden = true; menu.replaceChildren(); };
+  const menu = $("#point-menu"), closeMenu = () => { menu.hidden = true; menu.replaceChildren(); }, menuAt = popup(menu, { gap: 0 });
   {
     const sc = $("#scroller");
     sc.addEventListener("contextmenu", (e) => {
@@ -459,8 +461,7 @@ export function viewer(shell) {
         return b;
       }));
       menu.hidden = false;
-      menu.style.left = Math.max(4, Math.min(e.clientX, innerWidth - menu.offsetWidth - 4)) + "px";
-      menu.style.top = Math.max(4, Math.min(e.clientY, innerHeight - menu.offsetHeight - 4)) + "px";
+      menuAt.at({ x: e.clientX, y: e.clientY });
       menu.firstChild.focus();
     });
     document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
