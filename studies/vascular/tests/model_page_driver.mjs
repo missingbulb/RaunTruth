@@ -62,17 +62,16 @@ const drawnNow = () => page.evaluate(() => {
 try {
   page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
-  await page.waitForFunction(() => !$("#vm-run").disabled);
+  check(await page.evaluate(() => !$("#vm-run").disabled), "the stack opened, Run is on");
   await page.evaluate(() => { $("#notice").hidden = true; });
   check(await page.evaluate(() => $("#v3-stage #mcv") === null && $("#vm-review").hidden), "a stack opens with no model");
   // req/vascular/model/run: the Processing box runs the algorithm on the image open, as NoR's; no model file is loaded
   check(await page.evaluate(() => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#model-set").textContent + $("#model-facts").textContent)),
     "the Processing box offers no model file to load, only Execute");
   await fromScratch(page, "#vm-run");
-  await page.waitForFunction(() => !$("#vm-review").hidden);
-  check(/vessel edges/.test(await facts()), `Execute opens the model it draws: ${(await facts()).slice(0, 80)}`);
+  check(await page.evaluate(() => !$("#vm-review").hidden) && /vessel edges/.test(await facts()), `Execute opens the model it draws: ${(await facts()).slice(0, 80)}`);
   // req/vascular/summary/metrics and req/vascular/summary/mask: the eight numbers, over the whole field and then inside a lassoed mask
-  await page.waitForFunction(() => !!window.vascular.summary().summary);
+  check(await page.evaluate(() => !!window.vascular.summary().summary), "the run's summary is made");
   const sum = () => page.evaluate(() => ({ s: window.vascular.summary().summary, text: $("#vm-summary").textContent }));
   const whole = await sum();
   const NAMES = ["Vascular volume fraction", "Vessel length density", "Junction density", "Branch density", "Mean branch length",
@@ -106,7 +105,7 @@ try {
     await page.mouse.move(x0 + ((x1 - x0) * k) / 10, y0 + ((y1 - y0) * k) / 10);
   }
   await page.mouse.up();
-  await page.waitForFunction((t) => window.vascular.summary().summary?.tissueMm3 < t * 0.6, whole.s.tissueMm3);
+  check(await page.evaluate((t) => window.vascular.summary().summary?.tissueMm3 < t * 0.6, whole.s.tissueMm3), "the lasso's mask counts less tissue");
   const half = await sum();
   check(Math.abs(half.s.tissueMm3 / whole.s.tissueMm3 - 0.5) < 0.05 && half.s.junctions < whole.s.junctions && /inside the mask/.test(half.text) && !(await page.evaluate(() => $("#mask-clear").hidden)),
     `the summary counts only inside the mask: tissue ×${(half.s.tissueMm3 / whole.s.tissueMm3).toFixed(2)}, ${whole.s.junctions} → ${half.s.junctions} junctions`);
@@ -124,8 +123,7 @@ try {
     && +jn?.[5] === half.s.junctions && +nearest?.[6] === half.s.nearest.n && nearest?.[5] === "",
     `Download Summary saves the twenty-eight rows inside the mask: ${dl.suggestedFilename()}, ${csv.length - 1} rows, junctions ${jn?.[5]}, nearest n ${nearest?.[6]}`);
   await page.click("#mask-clear");
-  await page.waitForFunction((t) => window.vascular.summary().summary?.tissueMm3 === t, whole.s.tissueMm3);
-  check(true, "Clear mask counts the whole field again");
+  check(await page.evaluate((t) => window.vascular.summary().summary?.tissueMm3 === t, whole.s.tissueMm3), "Clear mask counts the whole field again");
   // req/vascular/model/view: every choice of how the model shows is in one Show menu at the toolbar's left, as NoR's
   // (outside a ground-truth stage the tasks' Back to image button is not shown)
   const menu = await page.evaluate(() => { const m = $("#vm-show");
@@ -147,7 +145,7 @@ try {
   const alone = await drawn();
   check(!(await shown()).split && alone.lit > 500, `Model shows the model alone, over the whole view: ${alone.lit} lit pixels`);
   // CD31's Colour by depth, its tick in the image box (req/shell/viewer-3d), paints the model as it paints the stack
-  if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) { await page.click("#image-box"); await page.waitForFunction(() => !$("#image-box").classList.contains("folded")); }
+  if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) { await page.click("#image-box"); check(await page.evaluate(() => !$("#image-box").classList.contains("folded")), "a click on the folded Image box opens it"); }
   const depth = await page.isChecked("#depth-0");
   await page.setChecked("#depth-0", !depth);
   const flip = await drawn(), [byDepth, plain] = depth ? [alone, flip] : [flip, alone];
@@ -186,7 +184,6 @@ try {
   await page.click("#switch");
   await page.click('#item-kind [data-v="vessels"]');
   await page.selectOption("#item-filter", "review");
-  await page.waitForSelector("#item-list .card:not(.placeholder) button.yes");
   const cards = await page.locator("#item-list .card:not(.placeholder)").count();
   check(cards > 0, `Items shows the low-confidence vessels as cards: ${cards}`);
   await page.click("#item-list .card:not(.placeholder) button.yes");

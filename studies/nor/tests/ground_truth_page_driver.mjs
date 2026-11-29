@@ -69,7 +69,7 @@ async function open(drive, stage) {
   } else {
     await page.setInputFiles("#file", image);
   }
-  await page.waitForFunction(() => !document.querySelector("#find").disabled);
+  mustHold(await page.evaluate(() => !document.querySelector("#find").disabled), "the image opened, Find is on");
   await annotateIfAsked(page, "#find");
   return { device, page };
 }
@@ -123,7 +123,7 @@ async function markAndVote(page) {
   await unfold(page, "#analysis-box");
   const was = await page.evaluate(() => ({ zoom: st.zoom, x: $("#scroller").scrollLeft, y: $("#scroller").scrollTop }));
   await page.click("#find");
-  await page.waitForFunction(() => st.passes && $("#busy").hidden);
+  mustHold(await page.evaluate(() => st.passes && $("#busy").hidden), "Find runs to its end");
   const ran = await crumbs(page);
   mustHold(ran === "Load image › Run algorithm › Review all items* | ", `once it has run, Review all items is: ${ran}`);
   mustHold(await gtColour(page) === "todo", "with no verdict the Ground truth button is red");
@@ -288,7 +288,7 @@ async function mask(page) {
   mustHold(Math.abs(where.top - 56) <= 1 && Math.abs(where.centre) <= 1, `the warning sits at the top of the view, across its middle: ${JSON.stringify(where)}`);
   await page.click("#notice-ok");
   await page.click("#find");
-  await page.waitForFunction(() => st.passes && $("#busy").hidden);
+  mustHold(await page.evaluate(() => st.passes && $("#busy").hidden), "Find runs to its end");
   const none = await popup(page);
   mustHold(/Vote on at least one/.test(none) && /thumbs/.test(await page.textContent("#gt-msg")) && (await page.isHidden("#gt-send") || await page.isDisabled("#gt-send")), `with nothing marked the popup says how to mark and uploads nothing: "${none}"`);
   await page.click("#gt-close");
@@ -345,7 +345,7 @@ async function mask(page) {
   const { device, page } = await open(false, "Review");
   await page.evaluate(() => { $("#notice").hidden = true; });
   await page.click("#find");
-  await page.waitForFunction(() => st.passes && $("#busy").hidden);
+  mustHold(await page.evaluate(() => st.passes && $("#busy").hidden), "Find runs to its end");
   mustHold(await page.isHidden("#gt-submit"), "a Review study has no Save");
   const csvAt = await page.evaluate(() => {
     const box = $("#summary-box").getBoundingClientRect(), sum = $("#summary").getBoundingClientRect();
