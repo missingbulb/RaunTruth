@@ -20,6 +20,7 @@ import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
 import { world, DRIVE_FILE } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { stepsOf } from "../../../web-tests/page_steps.mjs";
+import { readHistory } from "../../../web/truth_actions.js";
 
 const [answers, image] = process.argv.slice(2);
 
@@ -302,11 +303,10 @@ async function mask(page) {
   mustHold(gt.format === "norfinder-ground-truth/4" && approved.length === 1 && gt.candidates.length === total - 1 && gt.added.length === 1 && miss.approved
     && gt.checked.length === 0 && undecided > 0 && !("labels" in gt),
     `the file lists the candidates that remain, one approved, the added NoR approved, the rejected one absent (${approved.length} approved of ${gt.candidates.length}; ${undecided} undecided are only listed)`);
-  const kinds = gt.history.actions.map((a) => a.type), run = gt.history.actions.find((a) => a.type === "run");
-  const out = await page.evaluate(async (o) => JSON.parse(await new Response(new Blob([Uint8Array.from(atob(o.deflate), (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate"))).text()), run.output);
+  const logged = await readHistory(gt.history), kinds = logged.map((a) => a.type), out = logged.find((a) => a.type === "run").output;
   const gone = out.cands.filter((c) => !gt.candidates.some((x) => x.id === c.id));
-  mustHold(gt.history.format === "rauntruth-gt-history/1" && kinds[0] === "open" && kinds.includes("add") && kinds.includes("approve") && kinds.includes("delete")
-    && gone.length === 1 && gt.history.actions.some((a) => a.type === "delete" && a.cand === gone[0].id) && out.cands.every((c) => /^c\d+$/.test(c.id) && !("blk" in c) && !("mask" in c)),
+  mustHold(gt.history.format === "rauntruth-gt-history/2" && kinds[0] === "open" && kinds.includes("add") && kinds.includes("approve") && kinds.includes("delete")
+    && gone.length === 1 && logged.some((a) => a.type === "delete" && a.cand === gone[0].id) && out.cands.every((c) => /^c\d+$/.test(c.id) && !("blk" in c) && !("mask" in c)),
     `the history holds the run, with no masks, and the delete of the rejected candidate ${gone[0]?.id} (${kinds.join(", ")})`);
   mustHold(miss.id === "u1" && miss.lines.width && miss.lines.length && miss.lines.red, `an added NoR has its id and its lines (${miss.id})`);
   // one number per candidate, finalists and rejected alike, the added NoR after the found ones; the image,

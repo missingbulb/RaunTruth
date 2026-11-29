@@ -133,12 +133,16 @@ def test_an_action_keeps_its_time_or_takes_the_clock_given(out):
     assert c['open']['type'] == 'open' and c['open']['study'] == 'fixture' and c['run']['algorithm']['key'] == 'count'
 
 
-def test_every_studys_gt_actions_load_without_a_page_and_export_the_six(out):
+def test_every_studys_gt_actions_load_without_a_page_and_export_the_seven(out):
     found = out['studies']
     # raised as each study names its GT actions
     assert len(found) >= 3 and {'fixture', 'vascular', 'shelves'} <= set(found)
     for study, fns in found.items():
-        assert fns == {n: 'function' for n in ['start', 'run', 'describe', 'where', 'document', 'load']}, study
+        assert fns == {n: 'function' for n in ['start', 'run', 'describe', 'where', 'document', 'load', 'final']}, study
+
+
+def test_the_fixtures_model_is_final_once_its_count_is_checked(out):
+    assert out['final'] == {'before': False, 'after': True, 'loaded': True}
 
 
 def test_a_run_lists_what_it_could_not_carry_over_from_the_log_alone(out):
@@ -148,6 +152,28 @@ def test_a_run_lists_what_it_could_not_carry_over_from_the_log_alone(out):
     assert d['marks'] == ['m1', 'm3']
     # a run after a run carries nothing, so leaves nothing out; a row that is no run, or none, lists none
     assert d['afterRun'] == [] and d['onBase'] == [] and d['outOfRange'] == []
+
+
+def test_a_history_of_version_2_names_each_author_once_and_times_its_sessions(out):
+    v = out['v2']
+    assert v['format'] == 'rauntruth-gt-history/2' and v['keys'] == ['deflate', 'format']
+    # one person, one session from its first action, each action's time the seconds since then, a run's output plain inside
+    assert v['people'] == ['a@x.org']
+    assert v['sessions'] == [{'by': 0, 'from': '2026-11-29T10:00:01.400Z', 'parent': None,
+                              'actions': [[0, 'open'], [1.4, 'run'], [2.8, 'check']]}]
+    assert v['fields'] == {'on': True} and v['runPlain']
+    assert v['same'] and v['byKept']
+    # a second person's session after it: written once in people, the first session left as it was, a parent hash naming it
+    assert v['people2'] == ['a@x.org', 'b@y.org'] and v['firstUnchanged'] and v['parentHex']
+    assert v['sessions2'] == [{'by': 0, 'n': 3, 'parent': None}, {'by': 1, 'n': 1, 'parent': v['sessions2'][1]['parent']}]
+    assert v['replays'] and v['by2'] == ['a@x.org'] * 3 + ['b@y.org']
+    # signed out: one stable unknown entry, never an email; read back, it names nobody
+    assert v['people3'] == ['a@x.org', 'b@y.org', 'unknown'] and v['sessions3'] == [0, 1, 2] and v['parentsChain']
+    assert v['unknownRead'] is None and v['anon'] == ['unknown']
+    # version 1 is still read, from a file and from a draft, and written again as version 2
+    assert v['v1'] and v['v1Draft'] == 3 and v['v1Rewritten'] == 'rauntruth-gt-history/2'
+    assert v['v1Check'] == 'verified' and v['v2Check'] == 'verified'
+    assert v['odd'] == ['then', '2026-11-17T10:00:00Z'] and v['none'] == 0
 
 
 def test_a_run_records_the_version_that_made_it_and_an_old_file_says_unknown(out):

@@ -7,6 +7,7 @@ import { cell } from "./summary_download.js";
 import { work } from "./pending.js";
 import { asLoaded } from "./as_loaded.js";
 import { holdOwns } from "./offline.js";
+import { readHistory } from "./truth_actions.js";
 
 const READ_AT_ONCE = 6;
 
@@ -24,9 +25,9 @@ export function measureOf(doc, m) {
 
 // how the extraction was made: the algorithm and the first eight of its code version where a batch run made it, "by hand" where a person's
 // tagger is named or no run is recorded
-export function howOf(doc) {
+export async function howOf(doc) {
   if (typeof doc?.tagger === "string") return "by hand";
-  const run = (doc?.history?.actions || []).find((a) => a?.type === "run" && a.algorithm);
+  const run = (await readHistory(doc?.history).catch(() => [])).find((a) => a?.type === "run" && a.algorithm);
   return run ? [run.algorithm.key ?? run.algorithm, run.version?.code && String(run.version.code).slice(0, 8)].filter(Boolean).join(" ") : "by hand";
 }
 
@@ -56,7 +57,7 @@ export function setupResults({ $, reader, place, saveFile, calls, unmarked }) {
         const name = names.get(sha) || sha.slice(0, 8);
         try {
           const doc = JSON.parse(await reader.text(m.official.file));
-          out.push({ name, how: howOf(doc), values: measures.map((x) => measureOf(doc, x)) });
+          out.push({ name, how: await howOf(doc), values: measures.map((x) => measureOf(doc, x)) });
         } catch (e) { console.warn(`the official extraction of ${name} was not read:`, e); failed.push(name); }
       }));
     }

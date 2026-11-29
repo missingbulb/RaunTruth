@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
 import { expecting } from "./harness.mjs";
 import { idle } from "./page_until.mjs";
+import { readHistory } from "../web/truth_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 // armed: the first run file Drive takes is the last the token lasts for: before Drive's next listing is answered the clock is put on
@@ -84,9 +85,9 @@ await check(made.every((f) => f.name === "run_above__standin0.json"), "each file
 const parents = made.map((f) => FILES.find((g) => g.id === f.parent));
 await check(names.every((n) => parents.some((p) => p.name === `${n.replace(/\.[^.]*$/, "")}__${shaOf(n).slice(0, 8)}` && p.parent === GT.extractions)), "each is in its image's subfolder of the Analysis folder", parents.map((p) => p.name));
 const read = (n) => JSON.parse(made.find((f) => FILES.find((g) => g.id === f.parent).name.startsWith(n.replace(/\.[^.]*$/, "") + "__")).bytes.toString());
-const doc = read(names[0]);
-await check(doc.image.sha256 === shaOf(names[0]) && doc.tagger === undefined && doc.history.actions.some((a) => a.type === "run" && a.algorithm.key === "above"),
-  "a file holds the image's SHA, the run as the log keeps it and no person's name", { image: doc.image, tagger: doc.tagger, actions: doc.history.actions.map((a) => a.type) });
+const doc = read(names[0]), logged = await readHistory(doc.history);
+await check(doc.image.sha256 === shaOf(names[0]) && doc.tagger === undefined && logged.some((a) => a.type === "run" && a.algorithm.key === "above") && logged.every((a) => a.by === undefined),
+  "a file holds the image's SHA, the run as the log keeps it and no person's name, in its history neither", { image: doc.image, tagger: doc.tagger, actions: logged.map((a) => [a.type, a.by]) });
 await check(/^Done: 2 images run, 1 image already had it/.test(await said(page)), "the bar says how many ran and how many it skipped", await said(page));
 const rows = await page.evaluate(() => [...document.querySelectorAll("#batch-results li")].map((l) => l.textContent));
 await check(rows.length === 3 && rows.filter((r) => /already had one/.test(r)).length === 1 && rows.filter((r) => /Pixels counted: \d+/.test(r)).length === 2,

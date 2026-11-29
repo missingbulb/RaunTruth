@@ -1278,13 +1278,14 @@ function drawBoxes() {
   drawEdges();
 }
 // Each box's left edge says its state (req/shell/left-bar/edges): Image green for an image of the study's store, red for one
-// from this computer; Analysis green for a final model, orange for one that is not; Summary red where the area it counts is
-// not the study's, green otherwise; none where there is nothing to say
+// from this computer; Analysis green for a final model (req/shell/ground-truth/final), the one on view or being edited,
+// orange for one that is not; Summary red where the area it counts is not the study's, green otherwise; none where there is
+// nothing to say
 function drawEdges() {
   if (!manifest) return;
   const im = page.get("image"), model = !!im && (!!viewing || (gtSession.on() && !!gtSession.api.model()));
   const edge = { "image-box": !im ? null : remote.owns(st.source) ? "green" : "red",
-    "analysis-box": !model ? null : tasks?.state() === "done" ? "green" : "orange",
+    "analysis-box": !model ? null : gtSession.final(viewing?.doc) ? "green" : "orange",
     "summary-box": !model || $("#summary-box").hidden ? null : !$("#mask-warning").hidden ? "red" : "green" };
   for (const b of boxes()) { const e = edge[b.id]; if (e) b.dataset.edge = e; else delete b.dataset.edge; }
 }
@@ -1740,7 +1741,7 @@ const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, no
   // offline there is nothing to ask the store
   submission: () => (document.documentElement.classList.contains("offline") ? Promise.resolve(null)
     : ownFile()), readSubmission: (id) => truth.read(id),
-  version: () => ({ site: VERSION || null, code: studyCode }), drawn: () => drawAnnotate(),
+  version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => { drawAnnotate(); drawEdges(); },
   // where the work on show now comes from, which the Analysis box says
   took: (from) => { if (annotating && (route === "local" || route === "stored")) { route = from; drawAnnotate(); } } });
 // The study on show leaves: its panels, stylesheet, drawing, listeners and state go, and its Python's late
@@ -1828,7 +1829,7 @@ const batchRunner = {
     });
     button.click();
     try { await ended; } finally { stop.abort(); runFailed = null; }
-    return { ...(await gtSession.fileDoc()), created: new Date().toISOString(), image: { name, sha256: st.sha, ...remote.cite(source) } };
+    return { ...(await gtSession.fileDoc({ named: false })), created: new Date().toISOString(), image: { name, sha256: st.sha, ...remote.cite(source) } };
   },
 };
 // what Study Setup's script (setup.js) builds Data Management from (req/setup/data): the shell's sign-in, store, place, viewer

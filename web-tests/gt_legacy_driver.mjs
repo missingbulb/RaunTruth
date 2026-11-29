@@ -6,6 +6,7 @@
 import { standIn } from "./stand_in_drive.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { until } from "./page_until.mjs";
+import { readHistory } from "../web/truth_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
@@ -68,9 +69,9 @@ await check(await page.evaluate(() => window.fixture.model().marks.length === 3)
 await page.click("#gt-save-draft");
 await check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
 o = await offers(page);
-const recs = await records(page);
-await check(!(await kept(page)) && !o.box && recs.length === 1 && recs[0].log.at(-1).type === "base" && recs[0].model.marks.length === 3,
-  "Save Draft keeps the base and only then forgets the old store", { kept: await kept(page), o, log: recs[0]?.log.map((a) => a.type) });
+const recs = await records(page), drafted = await readHistory(recs[0]?.log);
+await check(!(await kept(page)) && !o.box && recs.length === 1 && drafted.at(-1).type === "base" && recs[0].model.marks.length === 3,
+  "Save Draft keeps the base and only then forgets the old store", { kept: await kept(page), o, log: drafted.map((a) => a.type) });
 
 // a page opened on what the device keeps now: nothing of the old store is offered, the draft is, and it brings the base back with its replay verified
 await page.context().close();

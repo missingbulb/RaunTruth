@@ -142,6 +142,17 @@ A user may always edit a model, whether or not they may write to Drive.
   not final stays possible.
 - The page says **Final** (not "ground truth", not "verified": a second person may verify a final model later).
 
+**Built (phase D).** The spec is `req/shell/ground-truth/final`. Each study's `gt_actions.js` exports `final(model)`,
+and its tasks use the same function, so the two cannot disagree:
+- NoR's rule (`tally` and the pixel cover) moved out of `nor.js`.
+- Vascular's per-point test of a kept box moved out of `tasks.js`.
+- Shelves and the fixture state theirs in one line.
+
+The Analysis box's edge asks the shell's session, which asks the study about the log's model, or about the model it
+loads from a file shown read-only. Where an area-by-area rule was counted per area, `final` asks instead whether every
+pixel (NoR) or every point of the field (Vascular) is covered, so the Areas menu cannot change the answer. A test
+confirms that a session of approvals alone counts as unsaved.
+
 ## 5. The left bar
 
 **Three separate boxes again** (Image, Analysis, Summary), each with its own border and gap, as before the joined
@@ -187,6 +198,30 @@ Today each action carries a full ISO time and nothing about its author. The hist
 - The whole `history` key is deflated and base64-encoded, as the run's output already is.
 - `base` snapshots stay the exception: they are used only where a replay does not reproduce the stored model.
 - Version-1 histories are read and rewritten as version 2 on their next save.
+
+**Built (phase D).** The spec is `req/shell/ground-truth/history-file`. As built, `format` and `replay` stay readable
+outside the deflated part: `history: {format, replay, deflate}`. A device's draft keeps its log in the same form.
+The first session's `parent` is null. In memory each action carries `by` and `session` (when its session began), so
+undo, replay and the carry over a remount are unchanged; the format changes only where a history is written or read
+(`writeHistory`, `readHistory` in `web/truth_actions.js`).
+
+**Size, before and after** **[measured]**. Each history was written both ways from the same actions, by a throwaway Node
+script (`writeHistory` against version 1's `pack`) on 2026-11-29. The script was not kept. Bytes are of the JSON of
+`history`.
+
+| Log | Version 1 | Version 2 | Ratio |
+|---|---|---|---|
+| Vascular: the CD31 fixture (`studies/vascular/tests/fixtures/cd31_frontal_x20_r_1_slices1-12.vessels.json`, 246 points, 212 segments) as the run, then 50 vessels decided and 20 junctions checked | 25,917 | 20,488 | 0.79 |
+| NoR: a synthetic run of 300 candidates with lines, then 50 approvals and 25 areas checked | 36,928 | 32,048 | 0.87 |
+| NoR: the 50 approvals alone, with no run | 3,258 | 588 | 0.18 |
+
+How far to trust these numbers:
+- The run's output dominates both versions, and version 1 already deflated it, so a file shrinks by 5–20%.
+- The actions themselves shrink about five-fold. That ratio is the one that grows with a long session of approvals.
+- The NoR run is synthetic (made-up places, one line shape repeated) and deflates better than a real one would. No real
+  NoR run could be made here, as the container has no SciPy.
+- The times were spaced 2–5 s apart, and one author's email was used throughout.
+- Each figure is a single run on one machine. Read them as an order of magnitude, not as a benchmark.
 
 ### A save adds to the file and never replaces newer work
 

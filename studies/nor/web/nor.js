@@ -621,8 +621,8 @@ export function mount(shell) {
   // "done" when every finalist has a verdict, "part" when some candidates have one but a finalist does not,
   // "todo" when none has one yet or an added NoR still waits for one
   function gtState() {
-    const verdict = verdictOf;
-    const waiting = st.added.filter((a) => !a.verdict).length, voted = st.forced.size + st.added.length - waiting;
+    const verdict = verdictOf, m = shell.gt.model();
+    const { waiting, voted } = m ? N.tally(m) : { waiting: 0, voted: 0 };
     const finalists = TRUTH ? taskItems("pass") : (st.passes || []).filter((c) => !c.added), open = finalists.filter((c) => !verdict(c)).length;
     const local = !shell.remote.owns(st.source), s = (n) => (n === 1 ? "" : "s");
     // instructions to the user, crossed out once done; the added NoRs show only when there are any

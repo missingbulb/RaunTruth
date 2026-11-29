@@ -2,7 +2,7 @@
 // cover) and the title read from it, and, while ground truth is made, one task that takes each book in turn, in the
 // order they stand, its corners, its turn and its text set right, and adds the books the finder missed.
 import { engineSet, reader, services, rotate, READERS, MODELS, WORDS } from "./reading.js";
-import { clockwise, shape, inPlace, nextAdded, blank, FIELDS, run as change } from "./gt_actions.js";
+import { clockwise, shape, inPlace, nextAdded, blank, FIELDS, final, run as change } from "./gt_actions.js";
 import { oldDraft } from "./old_draft.js";
 import { homography, straighten as cut } from "./straighten.js";
 import { label as fieldsOf } from "./fields.js";
@@ -355,8 +355,8 @@ export function mount(shell) {
   }
   function tasks(rebuild = true) {
     if (!truth()) return;
-    const all = books, decided = all.length - open().length;
-    shell.tasks.count("books", decided, all.length, all.length > 0 && !open().length && noneMissed());
+    const all = books, decided = all.length - open().length, m = shell.gt.model(), whole = !!m && final(m);
+    shell.tasks.count("books", decided, all.length, whole);
     if (rebuild) {
       const row = shell.tasks.row("books")?.querySelector(".task-body");
       // the title being typed keeps its place while the book is drawn again
@@ -373,7 +373,7 @@ export function mount(shell) {
         else if (typing) { const f = box.querySelector(`input[data-field="${typing.field}"]`) ?? t; f?.focus({ preventScroll: true }); f?.setSelectionRange(typing.s, typing.e); }
       }
     }
-    shell.tasks.ready(!!(all.length && !open().length && noneMissed()));
+    shell.tasks.ready(whole);
     shell.actions.report({ tagging: tagging(), book: !!curId, drawing: !!drawing });
   }
   // the book's picture in the task, drawn here from the photo the viewer shows, at the book's turn

@@ -376,6 +376,22 @@ Object.assign(tests, {
     assert.ok(top.segments.every((x) => !x.width), 'a width nobody said stays unsaid');
     assert.equal(S.describe(act({ type: 'area-done', area: 2 }), 1), 'Area 3 done');
   },
+  'the model is final once every area of the field is done, whatever the areas it was walked in (req/shell/ground-truth/final)'() {
+    const done = (m, x0, y0, x1, y1, area = 0) => S.run(m, act({ type: 'area-done', area, box: { x0, y0, x1, y1 }, slices: [0, 3] }));
+    let m = start();
+    assert.equal(S.final(m), false, 'the algorithm\'s output alone is not final');
+    m = done(done(done(m, 0, 0, 50, 50), 50, 0, 100, 50, 1), 50, 50, 100, 100, 2);
+    assert.equal(S.final(m), false, 'three areas of four done is not final');
+    assert.equal(S.final(done(m, 0, 50, 50, 100, 3)), true, 'every area done is final');
+    // a field walked in 2 x 2 areas for a while and then as a single one is final once their boxes cover it
+    assert.equal(S.final(done(done(start(), 0, 0, 50, 50), 0, 0, 100, 100)), true);
+    assert.equal(S.final(done(start(), 0, 0, 100, 99.9)), false, 'a strip left out is not done');
+    // a file from the earlier steps did an area with all three of its steps; two of them alone do not
+    const region = (step) => ({ x: [0, 100], y: [0, 100], z: [0, 3], on: '2026-11-01', step });
+    const older = (steps) => ({ ...start(), reviewed_regions: steps.map(region) });
+    assert.equal(S.final(older(['lines', 'missed', 'junctions'])), true);
+    assert.equal(S.final(older(['lines', 'missed'])), false);
+  },
   'a width is measured, stepped from it, or unclear, and the file reads each back'() {
     const m = start();
     for (const width of [{ um: 3.4, how: 'measured' }, { um: 3.65, how: 'nudge' }, { how: 'unclear' }]) {
@@ -392,4 +408,4 @@ Object.assign(tests, {
 
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { fn(); n++; console.log('ok', name); }
-assert.equal(n, 29);
+assert.equal(n, 30);

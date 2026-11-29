@@ -344,6 +344,23 @@ const tests = {
   },
 };
 
+tests['the model is final once every candidate is decided, every added NoR approved and every pixel checked (req/shell/ground-truth/final)'] = () => {
+  let m = start();
+  assert.equal(N.final(m), false, 'the finder\'s output alone is not final');
+  m = run(run(run(m, { type: 'approve', cand: 'c1' }), { type: 'delete', cand: 'c2' }), { type: 'approve', cand: 'c3' });
+  assert.equal(N.final(run(m, { type: 'check-area', area: 0, on: true, box: [0, 0, 400, 300] })), false, 'a candidate with no verdict is not final');
+  m = run(m, { type: 'approve', cand: 'c4' });
+  assert.equal(N.final(m), false, 'nothing checked for missed NoRs is not final');
+  m = run(run(m, { type: 'check-area', area: 0, on: true, box: [0, 0, 200, 300] }), { type: 'check-area', area: 1, on: true, box: [200, 0, 400, 150] });
+  assert.equal(N.final(m), false, 'a quarter of the image not checked is not final');
+  m = run(m, { type: 'check-area', area: 2, on: true, box: [200, 150, 400, 300] });
+  assert.equal(N.final(m), true, 'every candidate decided and every pixel checked, under any areas');
+  const added = run(m, { type: 'add', cand: 'u1', to: [100, 100], lines: linesAt(100, 100) });
+  assert.equal(N.final(added), false, 'a NoR added and not yet approved is not final');
+  assert.equal(N.final(run(added, { type: 'approve', cand: 'u1' })), true);
+  assert.equal(N.final(N.load(N.blank(IMAGE))), false, 'nothing decided is not final');
+};
+
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { await fn(); n++; console.log('ok', name); }
 assert.equal(n, Object.keys(tests).length);
