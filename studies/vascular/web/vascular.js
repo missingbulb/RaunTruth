@@ -10,15 +10,17 @@ import { order } from "./channel_order.js";
 import { oldEdits } from "./old_edits.js";
 
 export function mount(shell) {
-  const { $ } = shell, V = shell.viewer.three, truth = shell.makesTruth;
+  // whether the study makes ground truth now (edit mode); the mode changes in place, which the tasks' tagging tells
+  // (req/shell/analysis/modes)
+  const { $ } = shell, V = shell.viewer.three, truth = () => shell.makesTruth;
   let algorithms = [], ran = null, running = null, zStep = null;
   MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err));
   shell.signal.addEventListener("abort", () => MV.leave());
   shell.views.on((v) => { items.visibleNow(v === "items"); if (v === "image") V.redraw(); });
   items.init(V, () => shell.views.show("image"), shell.views.count);
-  if (truth) tasks.init(V, shell.tasks, steps, submit, shell.actions, () => shell.viewer.levels(), (map) => shell.viewer.areaMap(map));
   // the summary and its mask show only while the study does not make ground truth
-  else summary.init(V, shell, MV.current);
+  summary.init(V, shell, () => (truth() ? null : MV.current()));
+  tasks.init(V, shell.tasks, () => { steps(); summary.changed(); }, submit, shell.actions, () => shell.viewer.levels(), (map) => shell.viewer.areaMap(map), shell.area);
 
   // ---------- the shell's Run algorithm (req/shell/processing/runner): the stack's file and its z-step with the call ----------
   function starting() {
@@ -34,15 +36,15 @@ export function mount(shell) {
   function steps() {
     const m = MV.current();
     shell.step("find", !!m && (!ran || ran === shell.algorithm.key));
-    const open = truth && tasks.open();
-    shell.step("review", !!m && (!truth || (!!open && open.every((t) => t.ok))));
+    const open = truth() && tasks.open();
+    shell.step("review", !!m && (!truth() || (!!open && open.every((t) => t.ok))));
   }
-  MV.onChange((m) => { if (truth) shell.tasks.ready(!!m); else summary.changed(); if (!m) ran = null; steps(); });
+  MV.onChange((m) => { shell.tasks.ready(!!m); summary.changed(); if (!m) ran = null; steps(); });
 
   function submit() {
     const gt = MV.truth();
     if (!gt) return;
-    shell.submitTruth({ count: gt.edits, items: truth ? tasks.open() : gt.items,
+    shell.submitTruth({ count: gt.edits, items: truth() ? tasks.open() : gt.items,
       empty: "Correct the model first: approve or decline a vessel, judge a junction, do an area or draw a missed vessel." });
   }
   // a stack already open when the study comes in (a switch from another study)
@@ -55,7 +57,7 @@ export function mount(shell) {
   return {
     order,
     opening() { ran = null; MV.stackOpened(); },
-    opened() { shell.status(truth ? "Stack loaded. Press Run algorithm to draw its vessel model." : "Stack loaded. Press Start to draw its vessel model."); },
+    opened() { shell.status(truth() ? "Stack loaded. Press Run algorithm to draw its vessel model." : "Stack loaded. Press Start to draw its vessel model."); },
     result(action, meta) {
       if (action !== "run") return;
       shell.busy(false);

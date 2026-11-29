@@ -2,7 +2,7 @@
 // (every `.gt-access` its panels hold) saying when the user may not save to it and how to get there
 // (req/shell/annotate/no-save), Save (req/shell/extractions/save) and the list of an image's extractions (req/shell/extractions/list).
 "use strict";
-import { folderOf, save, held, files, filesIn, subfolderId, rows, marksOf, own, personKey } from "./truth_folders.js";
+import { folderOf, saveModel, held, files, lookup, ownFound, rows, marksOf, own, ownOf, personKey } from "./truth_folders.js";
 import { asLoaded } from "./as_loaded.js";
 
 const SAY = {
@@ -65,36 +65,38 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
   return {
     draw, paint,
     leave() { access = null; epoch++; asStarted(); },
-    // Map(subfolder name -> {needed}) of the images the extractions folder holds a subfolder or a Needs GT marker for, from its
-    // one listing; empty while the study has no folder
+    // Map(analysis name -> {held, needed}) of the images the extractions folder holds a model, a subfolder of before or a Needs GT
+    // marker for, from its one listing; empty while the study has no folder
     async status() {
       const folder = await where();
       return folder ? held(reader, folder) : new Map();
     },
     // the study file's marks, {<image's SHA-256>: {gt, official}}, as read in the minute
     async marks() { return (await studyFile())?.marks || {}; },
-    // the image's extractions as the list shows them (truth_folders.js rows), and the user's own among the files, whether the list
-    // shows it or not, as files() gives it, or null: the study file read afresh unless told not to, for its marks follow the latest, then two listings
-    // and no extraction read. member: whether the user may read the study's root, which the list's names and unmarked rows follow
-    // sub: the image's subfolder where holds() found it, which leaves one listing
-    async list(img, { member, fresh = true, sub = null }) {
+    // the image's extractions as the list shows them (truth_folders.js rows), and the one offered as the user's own (ownOf), whether the list
+    // shows it or not, as files() gives it, or null: the study file read afresh unless told not to, for its marks follow the latest, then
+    // what files() asks and no extraction read. member: whether the user may read the study's root, which the list's names and unmarked
+    // rows follow. found: what holds() found of the image, which spares its request
+    async list(img, { member, fresh = true, found = null }) {
       const file = await studyFile({ fresh }), folder = folderOf(file);
       if (!folder) return { rows: [], mine: null };
-      const all = sub ? await filesIn(reader, sub) : await files(reader, folder, img), key = account.email() ? await personKey(account.email()) : null, own = key && all.find((f) => f.by === key);
-      return { rows: rows({ files: all, marks: marksOf(file?.marks, img.sha256), key, member }), mine: own || null };
+      const all = await files(reader, folder, img, found), key = account.email() ? await personKey(account.email()) : null;
+      return { rows: rows({ files: all, marks: marksOf(file?.marks, img.sha256), key, member }), mine: ownOf(all, key) };
     },
-    // the id of the image's subfolder of the extractions folder, null where it has none or the study has no folder: one request
+    // what the extractions folder holds of the image (truth_folders.js lookup), null where it has neither a model nor a subfolder
+    // of before, or the study has no folder: one request
     async holds(img) {
-      const folder = await where();
-      return folder ? subfolderId(reader, folder, img) : null;
+      const folder = await where(), found = folder ? await lookup(reader, folder, img) : null;
+      return found?.model || found?.sub ? found : null;
     },
-    // the user's own extraction in the image's subfolder already found, or null: its one listing
-    async mineIn(sub) {
+    // the extraction offered as the user's own (ownOf) of what holds() found, or null: no request where the image has a model, else
+    // one listing of its subfolder of before
+    async mineIn(found) {
       const email = account.email(), key = email && await personKey(email);
-      return key ? (await filesIn(reader, sub)).find((f) => f.by === key) || null : null;
+      return ownFound(reader, found, key);
     },
-    // the user's own extraction of the image open, its entry as truth_folders.js files() gives it, or null: two listings and no
-    // file read, for an image from the remote store only (req/shell/ground-truth/draft-offer)
+    // the extraction offered as the user's own (ownOf) of the image open, its entry as truth_folders.js files() gives it, or null: one
+    // request, and one listing where it has no model, no file read, for an image from the remote store only (req/shell/ground-truth/draft-offer)
     async mine() {
       const im = image(), email = account.email(), folder = im && email && remote.owns(im.source) && im.sha256 ? await where() : null;
       return folder ? own(reader, folder, im, email) : null;
@@ -109,15 +111,16 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
       if (access && access !== "write" && access !== "unknown") return SAY[access];
       return "";
     },
-    // the study's document written to the extractions folder as this user's extraction of the image open, or for im, an image
-    // {name, sha256, source} a save waiting on this device is for; base the id of the extraction it was edited from, which the
-    // file records (req/shell/extractions/list)
-    async save(doc, im = image(), base = null) {
+    // the study's document written to the extractions folder as the model of the image open, or for im, an image {name, sha256,
+    // source} a save waiting on this device is for; base the id of the extraction it was edited from, which the file records
+    // (req/shell/extractions/list); known the historyKey of the model as last loaded or saved here, or null. {doc, key} once
+    // written, doc as written; {moved} where the store holds newer work, which is left as it is (truth_folders.js saveModel)
+    async save(doc, im = image(), base = null, known = null) {
       const email = account.email();
       const full = { ...doc, created: new Date().toISOString(), tagger: email, ...(base ? { base } : {}),
         image: { ...(doc.image && typeof doc.image === "object" ? doc.image : {}), name: im.name, sha256: im.sha256, ...remote.cite(im.source) } };
-      await save({ reader, writer, folder: await where(), image: { name: im.name, sha256: im.sha256 }, email, doc: full });
-      return full;
+      const r = await saveModel({ reader, writer, folder: await where(), image: { name: im.name, sha256: im.sha256 }, doc: full, known });
+      return r.moved ? { moved: r.moved } : { doc: full, key: r.key };
     },
   };
 }

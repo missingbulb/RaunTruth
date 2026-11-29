@@ -98,7 +98,7 @@
       <div id="folder-view" hidden>
       <div class="folder-bar"><h2 id="folder-title"></h2><label id="batch-select"><input type="checkbox" id="batch-all" data-needs-network autocomplete="off" aria-label="Select all the folder's images" data-log-as="Select all"><span id="batch-for"></span></label><span class="grow"></span><div class="tabs" id="folder-layout" role="group" aria-label="Show the images as"><button type="button" data-layout="grid" aria-pressed="true">Grid</button><button type="button" data-layout="list" aria-pressed="false">List</button></div></div>
       <!-- what can be done to the images selected (req/setup/batch) -->
-      <div id="batch-bar" role="group" aria-label="The selected images" data-needs-network data-fold hidden><button id="batch-run" type="button" class="primary" data-needs-network>Run analysis</button><button id="batch-hide" type="button" data-needs-network title="Take the selected images out of what the study shows: each is tagged hidden">Hide</button><button id="batch-gt" type="button" data-needs-network title="Mark each selected image as needing ground truth">Request GT</button><button id="batch-official" type="button" data-needs-network hidden>Mark official</button></div>
+      <div id="batch-bar" role="group" aria-label="The selected images" data-needs-network data-fold hidden><button id="batch-run" type="button" class="primary" data-needs-network>Run analysis</button><label class="batch-over" title="Where an image already has a model, write the run's over it"><input type="checkbox" id="batch-over" autocomplete="off" data-log-as="Replace models">Replace models</label><button id="batch-hide" type="button" data-needs-network title="Take the selected images out of what the study shows: each is tagged hidden">Hide</button><button id="batch-gt" type="button" data-needs-network title="Mark each selected image as needing ground truth">Request GT</button><button id="batch-official" type="button" data-needs-network hidden>Mark official</button></div>
       <p id="batch-msg" class="hint" role="status"></p>
       <ol id="batch-results" data-log-as="an image's result of the run" data-fold hidden></ol>
       <div id="folder-items" data-layout="grid" data-log-as="an image in the folder view"></div>
@@ -213,15 +213,14 @@
 
 
     <section class="box foldable study-box" id="analysis-box">
-      <div class="sec-head"><h2>Analysis</h2><button id="annotate-clear" class="link" type="button" hidden title="Clear the analysis from the page, back to just after the image loaded">Reset analysis</button><button id="analysis-dl" class="head-icon" type="button" aria-haspopup="menu" hidden title="Download Analysis" aria-label="Download Analysis"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg></button><div id="analysis-dl-menu" class="pop" role="menu" aria-label="Download Analysis" hidden></div></div>
+      <div class="sec-head"><h2>Analysis</h2><button id="annotate-clear" class="link" type="button" hidden title="Take the analysis off the image, back to just after the image loaded">Unload analysis</button><button id="analysis-dl" class="head-icon" type="button" aria-haspopup="menu" hidden title="Download Analysis" aria-label="Download Analysis"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg></button><div id="analysis-dl-menu" class="pop" role="menu" aria-label="Download Analysis" hidden></div></div>
       <div id="gt-strip"><div class="strip-head"><h3 id="tasks-title">Analysis Tasks</h3><label id="gt-areas-row" hidden>Areas <select id="gt-areas" title="How many areas the field is cut into: a bigger area is judged whole"></select></label></div><div id="gt-bar"></div><div id="gt-counters" data-log-as="a task's counter"></div></div>
       <div id="annotate-box" hidden>
         <div id="annotate-choices">
           <button id="annotate-local" type="button" class="primary" hidden>Continue</button>
-          <div class="pair"><button id="annotate-scratch" type="button" class="primary">Start</button><button id="annotate-load" type="button" disabled autocomplete="off">Open saved analysis</button></div>
+          <div class="pair"><button id="annotate-scratch" type="button" class="primary">Start</button><button id="annotate-load" type="button" disabled autocomplete="off">Open saved analysis</button><button id="annotate-file" type="button" title="Open an analysis file of this image from this computer">Open file</button><input id="annotate-file-input" type="file" accept=".json,application/json" hidden></div>
         </div>
         <p id="annotate-say" class="hint" role="status" data-fold hidden></p>
-        <button id="annotate-edit" type="button" hidden>Edit this analysis</button>
       </div>
       <div class="study-box" id="processing-box" hidden>
         <button id="run" class="primary" type="button" disabled autocomplete="off">Run algorithm</button>
@@ -253,6 +252,7 @@
   <main id="view">
     <div class="toolbar">
       <button id="switch" class="big" type="button" hidden disabled autocomplete="off"><span class="name"></span> <span class="count"></span></button>
+      <button id="edit-mode" class="for-image mode" type="button" hidden title="Edit mode: the model's handles, its edits, undo and the tasks">Enter Edit Mode</button>
       <details class="menu for-image" id="show"><summary>Show</summary><div class="pop" id="show-pop"></div></details>
       <details class="menu for-image" id="model" hidden><summary>Model</summary><div class="pop" id="model-pop"></div></details>
       <slot-here data-slot-for="toolbar"></slot-here>

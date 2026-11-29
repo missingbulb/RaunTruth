@@ -84,11 +84,12 @@ try {
     "Analysis Tasks sits under the runner once a model is open");
 
   const view = () => page.evaluate(() => { const v = window.shellForTests.viewer.three; return { rot: v.S.rot.map((r) => [...r]), clip: v.S.clip && [...v.S.clip], held: !!v.S.held,
-    mode: window.vascular.model().view, show: !$("#show").hidden, focus: $("#vm-focus").hidden ? null : $("#vm-focus").textContent.trim(), big: $("#vm-focus").classList.contains("big"),
-    open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null }; });
+    mode: window.vascular.model().view, show: !$("#show").hidden, button: !!$("#vm-focus"),
+    area: (() => { const b = $("#area-key"); return b?.checkVisibility() ? { label: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", key: b.nextElementSibling?.textContent.trim() } : null; })(),
+    analysis: window.shellForTests.page.get("analysis"), open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null }; });
   // req/shell/ground-truth/tagging: Execute while annotating opens the walk on the first area, alone in view
   let t = await tasks(), v = await view();
-  check(t.focused && t.area === 0 && !!v.clip && v.show === false && v.open === "a0" && v.mode === "overlay", `drawn, annotating opens the walk on the first area, alone in view: ${JSON.stringify({ focused: t.focused, clip: v.clip, show: v.show, open: v.open })}`);
+  check(t.focused && t.area === 0 && !!v.clip && v.show && v.open === "a0" && v.mode === "overlay", `drawn, annotating opens the walk on the first area, alone in view: ${JSON.stringify({ focused: t.focused, clip: v.clip, show: v.show, open: v.open })}`);
   check(await page.evaluate(() => window.vascular.model().handles) === true, "the model's points have handles on the main view");
 
   // the tasks are the stack's areas, a row each, 4 × 4 at first, the choice of how many first in the box
@@ -102,7 +103,8 @@ try {
     "no Draw a missed vessel, No missed vessels here, Area done, Mark a damaged area or Ctrl note on the page");
   v = await view();
   check(v.open === "a0", `the first area's row is open: ${v.open}`);
-  check(v.focus === "Back to image" && v.big && !v.show, `in an area, a big Back to image button takes the Show menu's place: "${v.focus}", Show ${v.show ? "shown" : "hidden"}`);
+  check(!v.button && v.show && v.area?.label === "Area" && v.area.on && v.area.key === "5",
+    `in an area no Back to image button: the shell's Area on 5 is in the keys legend, blue, and the Show menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
   check(v.rot[2][2] > 0.99 && !v.held && v.mode === "overlay" && !!v.clip, `the area shows alone, from straight above, the lines over the stack, free to turn: ${JSON.stringify({ z: v.rot[2][2], held: v.held, mode: v.mode, clip: v.clip })}`);
   const mini = () => page.evaluate(() => { const el = $("#minimap"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
     return el && { shown: el.checkVisibility(), cells: el.querySelectorAll(".mm-body button").length, now: [...el.querySelectorAll(".mm-body button")].findIndex((b) => b.classList.contains("now")),
@@ -319,26 +321,21 @@ try {
     }
   }
 
-  // 1 shows the model alone while it is held, a Model row of the keys legend above Panning saying so, a faded "1" beside it
+  // 1 is the shell's Model (req/shell/image/model-key): a Model row of the keys legend above Panning, blue while the model
+  // shows, a faded "1" beside it; it hides the model, the view unchanged
   const peekLabel = () => page.evaluate(() => {
-    const b = $("#key-model"), p = $("#v3-pan").getBoundingClientRect(), r = b?.getBoundingClientRect(), k = b?.nextElementSibling, kr = k?.getBoundingClientRect();
+    const b = $("#model-key"), p =$("#v3-pan").getBoundingClientRect(), r = b?.getBoundingClientRect(), k = b?.nextElementSibling, kr = k?.getBoundingClientRect();
     return b && { text: b.textContent.trim(), shown: b.checkVisibility(), on: b.getAttribute("aria-pressed") === "true", fill: getComputedStyle(b).backgroundColor,
       key: k?.textContent.trim(), keyShown: !!k?.checkVisibility(), keyFaded: !!k && Number(getComputedStyle(k).opacity) < 1,
       above: r.bottom <= p.top && Math.abs(r.left - p.left) < 2, beside: !!kr && kr.left >= r.right && kr.left - r.right < 16 };
   });
   const free = await peekLabel();
-  check(free && free.text === "Model" && free.shown && !free.on && free.above && free.key === "1" && free.keyShown && free.keyFaded && free.beside,
-    `in an area a Model row shows above Panning, off, a faded "1" right beside it: ${JSON.stringify(free)}`);
-  await page.keyboard.down("1");
-  const held = (await view()).mode, heldLabel = await peekLabel();
-  await page.keyboard.up("1");
-  check(held === "model" && (await view()).mode === "overlay", `holding 1 shows the model alone, letting go the lines over the stack again: ${held} → ${(await view()).mode}`);
-  check(heldLabel.on && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(heldLabel.fill) && !(await peekLabel()).on,
-    `the Model row is filled blue while 1 is held, as Panning is while on, and off once it is let go: ${heldLabel.fill}`);
-  await page.click("#key-model");
-  const clicked = (await view()).mode;
-  await page.click("#key-model");
-  check(clicked === "model" && (await view()).mode === "overlay", `clicking the Model label shows the model alone, clicking it again the lines over the stack: ${clicked} → ${(await view()).mode}`);
+  check(free && free.text === "Model" && free.shown && free.on && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(free.fill) && free.above && free.key === "1" && free.keyShown && free.keyFaded && free.beside,
+    `in an area a Model row shows above Panning, blue while the model shows, a faded "1" right beside it: ${JSON.stringify(free)}`);
+  await page.keyboard.press("Digit1");
+  const off = await peekLabel(), offMode = (await view()).mode;
+  await page.click("#model-key");
+  check(!off.on && offMode === "overlay" && (await peekLabel()).on, `1 turns the model off, its row grey, the view unchanged, and clicking the row turns it on: ${JSON.stringify({ off, offMode })}`);
 
   // the area's doubts first (req/vascular/truth/tasks), each rejected here, then its junctions, one at a time
   check((await tasks()).step === "doubts", `the area opens on its doubts: ${(await tasks()).step}`);
@@ -404,10 +401,12 @@ try {
   check((await doneRows()).join() === "a0,a1,a6,a7", `the top-left quarter done is four areas of 4 × 4: ${await doneRows()}`);
   await page.selectOption("#gt-areas", "2");
 
-  // Back to image: the whole stack, the Show menu again, the map still over it; Back to task returns
-  await page.click("#vm-focus");
+  // 5, the shell's (req/shell/analysis/area-key): the whole stack, the map still over it, edit mode kept; 5 again returns
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("Digit5");
   v = await view(); t = await tasks();
-  check(!t.focused && !v.clip && !v.held && v.show && v.focus === "Back to task", `Back to image shows the whole stack and the Show menu, the button now Back to task: ${JSON.stringify({ clip: v.clip, show: v.show, focus: v.focus })}`);
+  check(!t.focused && !v.clip && !v.held && v.show && !v.area.on && v.analysis === "edit" && t.area === 1,
+    `5 shows the whole stack, its Area row grey, still in edit mode on the same area: ${JSON.stringify({ clip: v.clip, area: v.area, analysis: v.analysis, at: t.area })}`);
   check((await mini()).shown, "the map of the areas shows over the whole stack too");
   const gl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
   if (gl) {
@@ -418,9 +417,10 @@ try {
     check(Math.abs(done - before) < 1e-6, `an area done stays in the stack: brightness ${before.toFixed(2)} → ${done.toFixed(2)}`);
   } else console.log(`not checked in this ${ENGINE}: the stack in the 3D view, which needs the WebGL2 it lacks`);
   check(await page.evaluate(() => !/Cut out/i.test($("#show").textContent + $("#model").textContent)), "the Show menu offers no Cut out what is done");
-  await page.click("#vm-focus");
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("Digit5");
   v = await view(); t = await tasks();
-  check(t.focused && !!v.clip && v.focus === "Back to image" && t.area === 1, "Back to task returns to the area");
+  check(t.focused && !!v.clip && v.area.on && v.analysis === "edit" && t.area === 1, "5 again returns to the area alone, its row blue", { area: v.area, at: t.area });
 
   t = await tasks();
 

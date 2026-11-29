@@ -10,22 +10,22 @@ import * as MV from './model_view.js';
 import { build, junctionPicture, junctionArms, vesselPicture } from './items.js';
 import { umText } from './widths.js';
 import { widthOf } from './width_card.js';
+import { STEP, STEPS_BEFORE, hundredths, within } from './gt_actions.js';
 
 const $ = (id) => document.getElementById(id);
-// an area done is kept with this step; a file from the earlier three steps did it with all of these
-const STEP = 'area', STEPS_BEFORE = ['lines', 'missed', 'junctions'];
 // an area done: every one of these points across it, each way, lies in a box kept for it
 const PROBES = 4;
 // a junction's picture, as wide as the box, and no narrower than this
 const MIN_PX = 160;
 
 // tools: the open area's cogwheel and Skip, for its row; work: what is done in it, under its row
-// n: the areas across the field each way, the shell's Areas menu's (req/shell/ground-truth/areas)
-let V = null, areaMap = () => {}, LEVELS = () => [], keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
+// n: the areas across the field each way, the shell's Areas menu's (req/shell/ground-truth/areas); framing: the shell's current area,
+// which its key 5 frames alone or leaves for the whole stack (req/shell/analysis/area-key)
+let V = null, framing = null, areaMap = () => {}, LEVELS = () => [], keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
 // step and key: the step and item asked, null for the first not answered; history: the items answered, for Back;
 // adjust: µm the person stepped the current width; seen, slice, since: the Missed step's slices seen, the one shown and
 // when the step opened; slab: the slices the view showed before it
-const fresh = () => ({ area: null, submit: false, focused: true, dir: 0, step: null, key: null, history: [], adjust: 0, seen: null, slice: 0, since: 0, slab: null });
+const fresh = () => ({ area: null, submit: false, dir: 0, step: null, key: null, history: [], adjust: 0, seen: null, slice: 0, since: 0, slab: null });
 const STEPS = ['doubts', 'junctions', 'missed', 'vessels'];
 const STEP_NAMES = { doubts: 'Doubts', junctions: 'Junctions', missed: 'Missed', vessels: 'Vessels' };
 const STEP_UM = .25;
@@ -36,7 +36,7 @@ const count = () => n * n;
 const keyOf = (a) => `a${a}`;
 // an area's box in µm, {x0, y0, x1, y1}
 function areaBox(m, a) {
-  const [W, H] = size(m), q = (v) => Math.round(v * 100) / 100, [x0, y0, x1, y1] = T.areas.box(a, W, H).map(q);
+  const [W, H] = size(m), [x0, y0, x1, y1] = T.areas.box(a, W, H).map(hundredths);
   return { x0, y0, x1, y1 };
 }
 // the area a point lies in; a curve running past the field's edge is in the area at that edge
@@ -44,14 +44,10 @@ function areaOf(m, p) {
   const [W, H] = size(m);
   return T.areas.areaAt(p.x / W, p.y / H);
 }
-// a box kept before the steps had names was an area checked for missed vessels
-const stepOf = (g) => g.step || 'missed';
 function covered(m, a, step) {
-  const b = areaBox(m, a), gs = (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2 && stepOf(g) === step);
-  if (!gs.length) return false;
+  const b = areaBox(m, a);
   for (let i = 0; i < PROBES; i++) for (let j = 0; j < PROBES; j++) {
-    const x = b.x0 + (b.x1 - b.x0) * (i + .5) / PROBES, y = b.y0 + (b.y1 - b.y0) * (j + .5) / PROBES;
-    if (!gs.some((g) => x >= g.x[0] && x <= g.x[1] && y >= g.y[0] && y <= g.y[1])) return false;
+    if (!within(m, step, b.x0 + (b.x1 - b.x0) * (i + .5) / PROBES, b.y0 + (b.y1 - b.y0) * (j + .5) / PROBES)) return false;
   }
   return true;
 }
@@ -92,9 +88,12 @@ const stepNow = (m, a) => st.step ?? STEPS.find((k) => !stepDone(m, a, k)) ?? 'v
 function go(to, dir = 1) {
   if (!MV.current()) return;
   st.area = to ?? st.area; st.submit = to == null;
-  st.focused = to != null; st.dir = dir; st.step = null; st.key = null; st.history = []; st.adjust = 0;
+  st.dir = dir; st.step = null; st.key = null; st.history = []; st.adjust = 0;
+  offerArea(to != null);
   show(true);
 }
+// the area open handed to the shell as its current area, each one opening alone in view; on false, none
+const offerArea = (on) => framing?.current(on ? () => show(true) : null);
 const moveOn = () => { const m = MV.current(); go(nextOpen(m, (st.area + 1) % count())); };
 // an area's row, or its square on the map: that area
 function pick(key) { const a = +String(key).slice(1); if (String(key)[0] === 'a' && a >= 0 && a < count()) go(a); }
@@ -339,6 +338,41 @@ function options(j) {
   $('task-opts').replaceChildren(...out);
   $('task-menu').hidden = !out.length;
 }
+// The answers only the cards gave, on the view's right-click menu too (req/vascular/truth/menu): what was clicked, {node}
+// or {segment, t}, given each as its card words it, greyed saying why where it does not apply
+function menuItems(h) {
+  const m = MV.current();
+  if (!m || !items) return [];
+  const live = (i) => Mo.live(m.segments[i]);
+  // the vessel clicked: the one its segment is of, or the one vessel through a point
+  const vessels = items.vessels.filter((v) => (h.segment != null ? v.segments.includes(h.segment) : v.segments.some((i) => live(i) && (m.segments[i].a === h.node || m.segments[i].b === h.node))));
+  const v = vessels.length === 1 ? vessels[0] : null, doubt = v?.proposed === 'candidate' ? v : null;
+  const j = h.node != null ? items.junctions.find((x) => x.id === h.node) ?? null : null;
+  const p = h.node != null ? m.nodes.get(h.node) : Mo.curvePoint(m, h.segment, h.t);
+  const a = p ? areaOf(m, p) : null, ready = a != null && !done(m, a) && STEPS.every((k) => stepDone(m, a, k));
+  const onDoubt = 'Only on a low-confidence vessel', onJunction = 'Only on a junction of the area';
+  const opt = (label, fn, why) => (fn ? [label, fn] : [label, null, why]);
+  const checked = j && Mo.checkedJunction(m, j.id), unclear = j && Mo.unclearJunction(m, j.id);
+  return [
+    opt('Keep', doubt && (() => answer(doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'accepted' })), onDoubt),
+    opt('Reject', doubt && (() => answer(doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'rejected' })), onDoubt),
+    opt('Junction', j && !checked && (() => answer(j.key, { type: 'check-junction', node: j.id, on: true })), j ? 'Found right already' : onJunction),
+    opt("Can't tell", j && !unclear && (() => answer(j.key, { type: 'unclear-junction', node: j.id, on: true })), j ? "Said can't tell already" : onJunction),
+    opt('Take back the verdict', j && (checked || unclear) && (() => MV.act({ type: checked ? 'check-junction' : 'unclear-junction', node: j.id, on: false })),
+      j ? 'Not judged yet' : onJunction),
+    opt('Area done', ready && (() => areaDone(m, a)), a != null && done(m, a) ? 'This area is done already' : 'A step of this area is not done yet'),
+  ];
+}
+// an answer from the menu: on the card's own item, as the card gives it, on to the next; on another, that item alone
+function answer(key, action) {
+  const m = MV.current(), open = st.area != null && !st.submit && current(m)?.key === key;
+  if (open) return answered(action);
+  if (!same(m, action)) MV.act(action);
+}
+function areaDone(m, a) {
+  if (!MV.act({ type: 'area-done', area: a, box: areaBox(m, a), slices: [0, m.slices - 1] })) return;
+  if (a === st.area && !st.submit) moveOn();
+}
 const rows = () => Array.from({ length: count() }, (_, a) => ({ key: keyOf(a), name: `Area ${a + 1}`, title: 'Every line, point and junction in the area right' }));
 
 // tagging started: the walk's first area not done, from the one it was on; stopped: the whole stack as viewed
@@ -348,14 +382,15 @@ function tagged(on) {
   if (!m) return;
   if (on) {
     const to = nextOpen(m, st.area ?? 0);
-    st.area = to ?? st.area; st.submit = to == null; st.step = null; st.key = null; st.focused = to != null;
+    st.area = to ?? st.area; st.submit = to == null; st.step = null; st.key = null;
   }
+  offerArea(on && st.area != null && !st.submit);
   show(true);
 }
 // moved: the main view turns to what the task now shows
 function show(moved) {
   const m = MV.current(), on = T.tagging();
-  $('vm-tasks').hidden = !m; $('vm-focus').hidden = !m || !on;
+  $('vm-tasks').hidden = !m;
   // rows made anew for another grid take what was on the open one with them
   $('vm-tasks').append(tools, work);
   T.list(m ? rows() : null);
@@ -406,14 +441,11 @@ function show(moved) {
   const rims = step === 'vessels' && item ? widthNow(m, item) : null;
   MV.mark(item ? (step === 'junctions' ? { node: item.id } : { segments: item.segments,
     ...(rims?.now != null ? { width: { um: rims.now, set: (um) => widthTo(rims.base, um) } } : {}) }) : null, box);
-  // the area alone in the main view, or the whole stack once it is left
-  const focus = st.focused && box, f = MV.focusedArea();
+  // the area alone in the main view, or the whole stack once it is left or key 5 shows it
+  const focus = !!framing?.framed && box, f = MV.focusedArea();
   if (focus && (moved || !f || JSON.stringify(f.box) !== JSON.stringify(box))) MV.focusArea(box);
   else if (!focus && f) MV.focusArea(null);
   MV.widthsStep(false);
-  $('vm-focus').textContent = focus ? 'Back to image' : 'Back to task';
-  $('vm-focus').title = focus ? 'The whole stack, as the Show menu sets it' : 'The task again: its area alone';
-  $('vm-focus').disabled = !box;
   keys?.report({ tagging: on, area: open });
   heard();
 }
@@ -437,11 +469,12 @@ export function open() {
 
 // view: the shell's 3D view; tasks: the shell's list of them; changed() hears every redraw of the tasks; submit() sends them;
 // actions: the shell's keys, which press the tasks' buttons while an area is open (the study's declared actions)
-// levels(): the channels' black and white points, which the Missed step stretches to each slice
-export function init(view, tasks, changed, submit, actions, levels, areas) {
+// levels(): the channels' black and white points, which the Missed step stretches to each slice; areas(map): the shell's minimap of
+// the areas; area: the shell's current area (req/shell/analysis/area-key)
+export function init(view, tasks, changed, submit, actions, levels, areas, area) {
   areaMap = areas;
   LEVELS = levels;
-  V = view; keys = actions; T = tasks; n = T.areas.count(); tools = $('task-tools'); work = $('task-now');
+  framing = area; V = view; keys = actions; T = tasks; n = T.areas.count(); tools = $('task-tools'); work = $('task-now');
   T.list([], { pick, submit, tagging: tagged });
   T.list(null); st = fresh(); items = null; heard = changed || (() => {});
   T.areas.on(setGrid);
@@ -463,11 +496,11 @@ export function init(view, tasks, changed, submit, actions, levels, areas) {
     st.key = j.key; show(false);
     return true;
   });
+  MV.onMenu(menuItems);
   HINT = work.querySelector('.hint').textContent;
   $('task-skip').onclick = skip;
   $('task-back').onclick = back;
   $('area-ok').onclick = stepButton;
-  $('vm-focus').onclick = () => { if (st.area == null) return; st.focused = !st.focused; show(true); };
 }
 // for the study's page tests, which drive it from outside
 export const inspect = () => {

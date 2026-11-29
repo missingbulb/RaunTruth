@@ -1,13 +1,15 @@
 // An analysis started the way a person does (req/shell/annotate/choice, req/shell/analysis/start): once an image has loaded,
-// the Analysis box's Start; where the stage lets the user annotate, the study opens afresh on the same image in annotation
-// mode; the study's first step is pressed for the user, with the study's default algorithm, and has run.
+// the Analysis box's Start, the study's first step pressed for the user, with the study's default algorithm, and run; then,
+// where the stage lets the user annotate, Enter Edit Mode, the mode changing in place to edit mode.
 //   await fromScratch(page);                        returns once that run is done and the page is not busy
 //   await fromScratch(page, "#run", { run: false });   a study of several steps, whose runner Start opens without pressing
+//   await fromScratch(page, "#run", { edit: false });  the model Start made left in view mode
 //   await defaultIs(context, "nor", "rf");          before the page opens: the study's list marks that algorithm default
 //   await loadStored(page, key);                    Load, and in its dialog the Analysis File with that key, read-only
-//   await leaveAnnotating(page);                    reset analysis, confirmed
+//   await leaveAnnotating(page);                    Unload analysis, confirmed
 // Where the study has a first step's button (a selector), the wait includes it being usable again.
-// Each wait includes the hold on the page, kept while the study comes in again, being over: until then the page takes no press.
+// Each wait includes the hold on the page, kept while the study comes in again (Continue, a file loaded into edit mode), being over:
+// until then the page takes no press.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,7 +25,7 @@ export async function defaultIs(context, study, key, list = JSON.parse(fs.readFi
   await context.route(`**/studies/${study}/web/algorithms.json`, (route) => route.fulfill({ contentType: "application/json", body }));
 }
 
-export async function fromScratch(page, button, { run = true } = {}) {
+export async function fromScratch(page, button, { run = true, edit = true } = {}) {
   await page.waitForFunction(() => !!document.querySelector("#annotate-scratch")?.checkVisibility() && !document.querySelector("#busy").checkVisibility())
     .catch(async (e) => { throw new Error(e.message.split("\n")[0] + "; the page: " + await page.evaluate(() => JSON.stringify({ box: !!document.querySelector("#annotate-box")?.checkVisibility(), busy: !document.querySelector("#busy").hidden,
       status: document.querySelector("#status").textContent, stage: document.documentElement.dataset.stage, image: !!window.shellForTests?.page.get("image") }))); });
@@ -33,6 +35,14 @@ export async function fromScratch(page, button, { run = true } = {}) {
     return !!window.shellForTests.page.get("image") && document.querySelector("#busy").hidden && !document.documentElement.hasAttribute("data-held")
       && !!document.querySelector("#processing-box")?.checkVisibility() && (!first || first.done || !r) && (!b || document.querySelector(b)?.disabled === false);
   }, [button, run]);
+  // Start leaves the model in view mode; where the stage lets the user annotate, Enter Edit Mode takes it on into edit mode
+  if (!run || !edit) return;
+  // the run's model in view mode before the toolbar is read: every study with a step to run keeps GT actions
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") !== "none");
+  if (!(await page.evaluate(() => !!document.querySelector("#edit-mode")?.checkVisibility()))) return;
+  await page.click("#edit-mode");
+  await page.waitForFunction((b) => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden
+    && !!document.querySelector("#processing-box")?.checkVisibility() && (!b || document.querySelector(b)?.disabled === false), button);
 }
 
 // an Analysis File of the store loaded read-only, as a person does: Load once it is on, the file chosen in its dialog (the one
@@ -45,9 +55,12 @@ export async function loadStored(page, key) {
 }
 
 export async function leaveAnnotating(page) {
-  page.once("dialog", (d) => d.accept());
+  // it asks only where something is unsaved
+  const agree = (d) => d.accept();
+  page.on("dialog", agree);
   await page.click("#annotate-clear");
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && !!window.shellForTests.page.get("image") && document.querySelector("#busy").hidden);
+  page.off("dialog", agree);
 }
 
 // the image open and an analysis started on it: for a test that works a study whatever its stage

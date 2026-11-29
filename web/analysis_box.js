@@ -1,28 +1,45 @@
 // The Analysis box of the left bar (req/shell/annotate/choice, req/shell/analysis/start, req/shell/extractions/list, req/shell/extractions/save,
 // req/shell/ground-truth/tasks): Start, Load and its dialog of the store's Analysis Files of the image,
-// one shown read-only, the Analysis Tasks, reset analysis, the Upload dialog with the saves waiting for the network, and Download Analysis on
+// one shown read-only, the Analysis Tasks, Unload analysis, the Upload dialog with the saves waiting for the network, and Download Analysis on
 // the box's header. The shell owns the mode (annotating, its route, what is on view) and hands it here with the study and the image on show,
-// the sign-in and the store, the study's steps and what mounts the study again.
+// the sign-in and the store, the study's steps, what mounts the study again and what changes the mode in place.
 "use strict";
 import { truthTasks } from "./truth_tasks.js";
 import { algorithmChoice } from "./algorithm_choice.js";
 import { remote } from "./drive.js";
 import { work } from "./pending.js";
-import { annotateChoice } from "./annotate_choice.js";
+import { annotateChoice, savedAt } from "./annotate_choice.js";
 import { frozen } from "./stages.js";
 import { cell as csvCell } from "./summary_download.js";
+import { historyKey } from "./truth_folders.js";
+import { unsavedOver, lastBy } from "./truth_actions.js";
 
 // the saves the store did not take, waiting on this device for the next click online (req/shell/annotate/survives)
 export const OUTBOX = "nor-gt-outbox";
 
 export function analysisBox(shell) {
-  const { $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, page, makesTruth, drawSteps, notice, readJSON,
+  const { $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
     writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
-    heardBy: (on) => shell.view?.tagged?.(on) });
+    heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges() });
 
   const algorithms = algorithmChoice({ $, outline, status, repo: REPO });
+
+  // the image's model on the store as this page last loaded or saved it, by the image's SHA-256: {key: its historyKey, by: who
+  // made its last action, or null, at: when it was saved} (req/shell/extractions/save-safe)
+  const known = new Map();
+  async function knew(sha, doc) {
+    const last = await lastBy(doc?.history).catch(() => ({ by: null }));
+    known.set(sha, { key: historyKey(doc), by: last.by ?? doc?.tagger ?? null, at: doc?.created ?? last.at ?? null });
+  }
+  const knownKey = (sha = st.sha) => known.get(sha)?.key ?? null;
+  // an Analysis File read for the image open, the model's remembered as the one this page loaded
+  async function readStored(id, model) {
+    const doc = await truth.read(id);
+    if (model ?? (shell.storeRows?.get(id)?.model || (shell.listedFor?.mine?.id === id && !!shell.listedFor.mine.model))) await knew(st.sha, doc);
+    return doc;
+  }
 
   function showingTruth(on) {
     shell.truthShown = on;
@@ -34,39 +51,40 @@ export function analysisBox(shell) {
   const isMember = () => !!shell.manifest && signIn.signedIn() && !!shell.memberIds?.includes(shell.manifest.id);
   // The extractions of the image open that the store holds (req/shell/extractions/list), mine, then the marked, then the others, each
   // {key, label, detail, group, read() -> {doc, label}}; and the user's own file among them, null for none
-  async function storeAnnotations(fresh, sub) {
+  async function storeAnnotations(fresh, found) {
     const img = { name: st.fileName, sha256: st.sha };
     if (!remote.owns(st.source) || !st.sha) return { rows: [], mine: null };
     if (signIn.signedIn()) await shell.listedReady;
-    const { rows, mine } = await truth.list(img, { member: isMember(), fresh, sub });
+    const { rows, mine } = await truth.list(img, { member: isMember(), fresh, found });
     return { mine, rows: rows.map(rowOf) };
   }
   function rowOf(r) {
     return ({ key: r.id, label: r.label, group: r.group, detail: r.modified ? new Date(r.modified).toLocaleString() : "",
-      read: async () => ({ doc: await truth.read(r.id), id: r.id, label: r.mine ? "your Analysis File" : `the Analysis File ${r.label}` }) });
+      model: r.group === "model", read: async () => ({ doc: await readStored(r.id, r.group === "model"), id: r.id,
+        label: r.group === "model" ? `the model${r.label.slice("Model".length)}` : r.mine ? "your Analysis File" : `the Analysis File ${r.label}` }) });
   }
 
-  // Load's press: the image's subfolder listed, the study file read again for its marks
+  // Load's press: the image's Analysis Files listed, the study file read again for its marks
   async function listAnnotations() {
-    const mine = ++shell.listing, sha = st.sha, sub = shell.listedFor?.sha === sha ? shell.listedFor.sub : null;
+    const mine = ++shell.listing, sha = st.sha, found = shell.listedFor?.sha === sha ? shell.listedFor.found : null;
     shell.storeList = { busy: true }; drawAnnotate();
     let rows, own;
-    try { ({ rows, mine: own } = await storeAnnotations(true, sub)); } catch (e) {
+    try { ({ rows, mine: own } = await storeAnnotations(true, found)); } catch (e) {
       console.warn("the Analysis Files were not listed:", e);
       if (mine === shell.listing) { shell.storeList = { failed: `The Analysis Files of this image could not be listed: ${e.message || e}` }; drawAnnotate(); }
       return;
     }
     if (mine !== shell.listing) return;
-    shell.listedFor = { sha, sub, mine: own };
+    shell.listedFor = { sha, found, mine: own };
     shell.storeRows = new Map(rows.map((r) => [r.key, r]));
     shell.storeList = { rows }; drawAnnotate();
   }
-  // the user's own Analysis File of the image open, or null: from what a listing read, else one listing of the subfolder its opening found
+  // the user's own Analysis File of the image open, or null: from what a listing read, else from what its opening found
   function ownFile() {
     const l = shell.listedFor;
     if (l?.sha !== st.sha) return truth.mine();
-    if (l.mine !== undefined || !l.sub) return Promise.resolve(l.mine ?? null);
-    return truth.mineIn(l.sub).then((m) => { l.mine = m; return m; });
+    if (l.mine !== undefined || !l.found) return Promise.resolve(l.mine ?? null);
+    return truth.mineIn(l.found).then((m) => { l.mine = m; return m; });
   }
   // why the store cannot be asked for the image's Analysis Files, "" where it can
   const listHeld = () => (!remote.owns(st.source) ? `Only an image from ${remote.label} has Analysis Files there.`
@@ -77,15 +95,15 @@ export function analysisBox(shell) {
     if (!shell.manifest || !stageAllows("annotate") || data.on || !st.img || !st.sha || shell.annotating || shell.storeList || listHeld() || !signIn.signedIn()) return;
     const mine = ++shell.listing, sha = st.sha;
     shell.storeList = { busy: true }; drawAnnotate();
-    let sub;
-    try { sub = await truth.holds({ name: st.fileName, sha256: sha }); } catch (e) {
+    let found;
+    try { found = await truth.holds({ name: st.fileName, sha256: sha }); } catch (e) {
       console.warn("the store was not asked for the image's Analysis Files:", e);
       if (mine === shell.listing) { shell.storeList = { failed: `The Analysis Files of this image could not be looked up: ${e.message || e}` }; drawAnnotate(); }
       return;
     }
     if (mine !== shell.listing) return;
-    shell.listedFor = { sha, sub };
-    shell.storeList = sub ? { sub } : { rows: [] }; drawAnnotate();
+    shell.listedFor = { sha, found };
+    shell.storeList = found ? { found } : { rows: [] }; drawAnnotate();
   }
   // a stored annotation drawn read-only through the study's showTruth, its final results alone
   async function viewAnnotation(key) {
@@ -94,18 +112,68 @@ export function analysisBox(shell) {
     let got;
     try { got = await row.read(); } catch (e) { return status(`The Analysis File could not be read: ${e.message || e}`, true); }
     if (mine !== shell.listing || shell.annotating || !st.img) return;
-    const { history: _, ...plain } = got.doc;
-    const counts = shell.study.showTruth ? shell.study.showTruth(plain) : "";
-    shell.viewing = { label: got.label, doc: got.doc, id: got.id, counts };
-    showingTruth(true); showBoxes(); drawAnnotate();
-    log.add(`Loaded ${got.label}, read-only`);
+    showRead(got.doc, got.label, got.id, "stored");
   }
+  // an analysis document drawn read-only, in view mode (req/shell/analysis/modes): label names it, id is its file in the
+  // store or null, from: where it came from, "stored" | "file"
+  function showRead(doc, label, id, from) {
+    const { history: _, ...plain } = doc;
+    const counts = shell.study.showTruth ? shell.study.showTruth(plain) : "";
+    shell.viewing = { label, doc, id, counts, from };
+    showingTruth(true); showBoxes(); drawAnnotate();
+    log.add(`Loaded ${label}, read-only`);
+  }
+  // Open file (req/shell/analysis/from-file): an analysis file from this computer, read-only, refused where it names another image
+  async function openFile(file) {
+    if (!file || !st.img || shell.annotating) return;
+    let doc;
+    try { doc = JSON.parse(await file.text()); } catch (e) { return status(`${file.name} is not an analysis file: ${e.message || e}`, true); }
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) return status(`${file.name} is not an analysis file.`, true);
+    const of = doc.image?.sha256;
+    if (of && of !== st.sha) return status(`${file.name} is the analysis of another image${doc.image.name ? `, ${doc.image.name}` : ""}: nothing was loaded.`, true);
+    showRead(doc, file.name, null, "file");
+  }
+  $("#annotate-file").onclick = () => $("#annotate-file-input").click();
+  $("#annotate-file-input").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; openFile(f); };
   // annotation mode entered: the study mounted again on the same image, in it; then() runs once the image is open
   function enterAnnotating(how, then) {
     if (!st.img || shell.annotating) return;
     shell.annotating = true; shell.route = how; shell.resume = { then };
-    log.add(`Chose to analyse ${how === "scratch" ? "from the start" : how === "local" ? "from this device's work" : "from an Analysis File of the store"}`);
+    log.add(`Chose to analyse ${how === "scratch" ? "from the start" : how === "local" ? "from this device's work" : how === "file" ? "from a file of this computer" : "from an Analysis File of the store"}`);
     restudyHeld();
+  }
+  // Enter Edit Mode and Back to View Mode (req/shell/analysis/modes): the model on view taken into edit mode, or the edited
+  // model back to view mode, in place, the study and the session kept as they are; leaving edit mode keeps what was unsaved
+  // as the device's draft. A model shown read-only is loaded into the session first, the study mounted again on the image.
+  async function toggleEdit() {
+    if (!(await mayEditOver())) return;
+    if (!st.img || !stageAllows("annotate")) return;
+    if (!shell.annotating) {
+      const v = shell.viewing;
+      if (v) { shell.editBase = v.id; return enterAnnotating(v.from, () => shell.gtSession.loadDocument(v.doc, v.from === "file" ? "The file" : "Analysis File")); }
+      if (shell.analysisNow() !== "view") return;
+      log.add("Entered edit mode");
+      return editing(true);
+    }
+    if (shell.gtSession.unsaved()) await shell.gtSession.save({ ask: false });
+    log.add("Back to view mode");
+    editing(false);
+  }
+  // Someone else's model (req/shell/analysis/others-model): the model of the store last saved by another person, as this page
+  // loaded it; whoever is not signed in counts as another
+  const othersModel = () => {
+    const k = known.get(st.sha), me = signIn.email()?.toLowerCase() ?? null;
+    return !!k?.by && k.by.toLowerCase() !== me;
+  };
+  // Entering edit mode on the store's model on view that another person saved last says so once, before going on; false where
+  // the user stays in view mode. Only a member is told who it was.
+  async function mayEditOver() {
+    const v = shell.viewing, k = known.get(st.sha);
+    if (shell.annotating || !v || !shell.storeRows?.get(v.id)?.model || !othersModel() || k.told) return true;
+    const who = isMember() ? k.by : "Another person", on = k.at ? new Date(k.at).toLocaleDateString() : "an earlier day";
+    if (!confirm(`${who} saved this model last, on ${on}. Make sure you are not working over their edits.`)) return false;
+    k.told = true;
+    return true;
   }
   // Start (req/shell/analysis/start): the analysis started with the study's default algorithm, Run algorithm pressed for the
   // user (req/shell/processing/runner)
@@ -125,7 +193,6 @@ export function analysisBox(shell) {
       await algorithms.api.ready; algorithms.api.choose(algorithms.api.default);
       pressWhenAble($("#run"));
     };
-    if (stageAllows("annotate")) return enterAnnotating("scratch", run);
     shell.route = "scratch"; log.add("Started an analysis");
     showBoxes(); drawAnnotate(); run();
   }
@@ -142,7 +209,6 @@ export function analysisBox(shell) {
     local: () => enterAnnotating("local", () => shell.gtSession.loadDraft()),
     load: () => { signIn.renew(); if (!shell.storeList?.rows) listAnnotations(); },
     pick: (key) => viewAnnotation(key),
-    edit: () => { const v = shell.viewing; if (v) { shell.editBase = v.id; enterAnnotating("stored", () => shell.gtSession.loadDocument(v.doc, "Analysis File")); } },
     clear: () => clearAnnotations() });
   // the boxes that follow whether an image is open
   page.watch("image", () => { showBoxes(); drawAnnotate(); });
@@ -151,19 +217,26 @@ export function analysisBox(shell) {
     document.documentElement.toggleAttribute("data-annotating", !!shell.manifest && makesTruth());
     const loads = !!shell.manifest && stageAllows("annotate");
     const shown = !!shell.manifest && (loads || runsFirst()) && !!page.get("image") && !data.on;
-    const says = { local: "From the work kept on this device.", stored: `From ${remote.short}'s Analysis File${shell.viewing ? `: ${shell.viewing.label}` : ""}.` };
-    choice.draw({ shown, annotating: shell.annotating, loads, say: says[shell.route] || "", draft: shown && loads && !shell.annotating ? shell.gtSession.draft() : null,
-      list: shell.storeList, why: shown && loads ? listHeld() : "", asks: !signIn.signedIn(), viewing: shell.viewing && `Showing ${shell.viewing.label}, read-only${shell.viewing.counts ? `: ${shell.viewing.counts}` : "."}` });
-    drawSteps();
+    const says = { local: "From the work kept on this device.", stored: `From ${remote.short}'s Analysis File${shell.viewing ? `: ${shell.viewing.label}` : ""}.`,
+      file: `From the file${shell.viewing ? ` ${shell.viewing.label}` : ""}.` };
+    // the model on view named (req/shell/analysis/whose): where it came from, and its last edit, by whom and when
+    const from = { scratch: "Made by the algorithm", local: "From this device's draft", stored: `From ${remote.short}'s model`, file: "From a file of this computer" }[shell.route];
+    const me = signIn.email()?.toLowerCase(), last = from && shell.gtSession.on() ? shell.gtSession.lastEdit() : null;
+    const who = (by) => (by && by.toLowerCase() === me ? "you" : by && isMember() ? by : "another person");
+    const named = from && shown && shell.analysisNow() === "view" && !shell.viewing ? `${from}${last?.at ? ` · last edit by ${who(last.by)}, ${savedAt(last.at)}` : ""}.` : null;
+    choice.draw({ shown, annotating: shell.annotating, loads, say: says[shell.route] || "", named, draft: shown && loads && !shell.annotating ? shell.gtSession.draft() : null,
+      list: shell.storeList, why: shown && loads ? listHeld() : "", asks: !signIn.signedIn(), viewing: shell.viewing && `Showing ${shell.viewing.label}, read-only${shell.viewing.counts ? `: ${shell.viewing.counts}` : "."}`,
+      model: shown && shell.analysisNow() === "view" });
+    drawSteps(); shell.drawMode();
   }
-  // reset analysis: the page back to just after the image loaded, this device's draft of it let go and the store untouched
-  async function clearAnnotations() {
-    if (!shell.annotating || !st.img) return;
-    const n = shell.gtSession.unsaved();
-    if (!confirm(`Reset the analysis of ${st.fileName}? ${n ? `Your ${n} unsaved action${n === 1 ? "" : "s"} will be lost. ` : ""}This device's draft of it is discarded; ${remote.label} is not touched.`)) return;
-    try { await shell.gtSession.discard(); } catch (e) { return notice(`The draft could not be cleared: ${e?.message || e}`); }
+  // Unload analysis (req/shell/annotate/clear): the model off the image, the page back to just after it loaded; this
+  // device's draft and the store untouched, what was never saved lost once the user agrees
+  function clearAnnotations() {
+    if (!st.img || shell.analysisNow() === "none") return;
+    const n = shell.annotating ? shell.gtSession.unsaved() : 0;
+    if (n && !confirm(`Unload the analysis of ${st.fileName}? Your ${n} unsaved action${n === 1 ? "" : "s"} will be lost. The draft kept on this device stays; ${remote.label} is not touched.`)) return;
     shell.annotating = false; shell.route = null; shell.viewing = null; shell.storeList = null; shell.editBase = null;
-    log.add("Reset the analysis of the image");
+    log.add("Unloaded the analysis of the image");
     restudyHeld();
   }
 
@@ -187,11 +260,18 @@ export function analysisBox(shell) {
     sending = true;
     try {
       for (const w of outbox().filter((x) => x.study === shell.manifest.id)) {
-        try { await truth.save(w.doc, { name: w.name, sha256: w.sha256, source: w.source }, w.base); } catch (e) { console.warn("a waiting save did not go:", e); break; }
-        noteSaved(w.sha256);
+        let r;
+        try { r = await truth.save(w.doc, { name: w.name, sha256: w.sha256, source: w.source }, w.base, w.known ?? null); } catch (e) { console.warn("a waiting save did not go:", e); break; }
         writeJSON(OUTBOX, outbox().filter((x) => !(x.study === w.study && x.sha256 === w.sha256)));
         drawWaiting();
         shell.listedFor = null;
+        // newer work on the store is left as it is; the draft kept on this device as the save was queued holds this one
+        if (r.moved) {
+          log.add(`The waiting analysis of ${w.name} was not uploaded: a newer model is on ${remote.short}`);
+          status(`The waiting analysis of ${w.name} was not uploaded: someone saved a newer model on ${remote.short}. It is kept on this device: Continue it and upload, and your edits are replayed on theirs.`, true);
+          continue;
+        }
+        noteSaved(w.sha256); await knew(w.sha256, r.doc);
         log.add(`Uploaded the waiting analysis of ${w.name}`);
       }
     } finally { sending = false; }
@@ -210,8 +290,8 @@ export function analysisBox(shell) {
       return li;
     }));
     // what is known without asking the store again: a file its listing found, or one this device uploaded
-    const replaces = (shell.listedFor?.sha === st.sha && !!shell.listedFor.mine) || savedHere().has(st.sha);
-    const goes = `Goes to the study's Analysis Files, as your analysis of ${st.fileName}${replaces ? ": it replaces the one you uploaded before" : ""}.`;
+    const replaces = (shell.listedFor?.sha === st.sha && !!shell.listedFor.mine?.model) || savedHere().has(st.sha) || known.has(st.sha);
+    const goes = `Goes to the study's Analysis Files, as the model of ${st.fileName}${replaces ? ", adding to the one there" : ""}.`;
     $("#gt-msg").textContent = n ? why() || (maySave() ? goes : "") : gt.empty;
     send.hidden = !maySave();
     send.disabled = !n || !!why() || !maySave(); send.title = why();
@@ -223,20 +303,21 @@ export function analysisBox(shell) {
       send.disabled = true; $("#gt-msg").textContent = "Uploading…";
       const doc = await docOf(), image = { name: st.fileName, sha256: st.sha, source: st.source };
       try {
-        await truth.save(doc, image, shell.editBase);
-        noteSaved(image.sha256); shell.listedFor = null;
+        const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256));
+        if (r.moved) return replayOver(r.moved, doc);
+        noteSaved(image.sha256); shell.listedFor = null; await knew(image.sha256, r.doc);
         if (shell.gtSession.on()) { shell.gtSession.submitted(); await shell.gtSession.save({ ask: false }); }
         // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote)
         const late = frozen(await readStage({ fresh: true }));
-        $("#gt-msg").textContent = `Uploaded to the study's Analysis Files, as your analysis of ${st.fileName}${late ? ", after the freeze, not counted" : ""}.`;
+        $("#gt-msg").textContent = `Uploaded to the study's Analysis Files, as the model of ${st.fileName}${late ? ", after the freeze, not counted" : ""}.`;
         step("submit", true);
         log.add(late ? "Uploaded the analysis, after the freeze: not counted" : "Uploaded the analysis");
-        status(`Uploaded your analysis of ${st.fileName}${late ? ", after the freeze: not counted" : ""}.`);
+        status(`Uploaded the model of ${st.fileName}${late ? ", after the freeze: not counted" : ""}.`);
         done(true);
       } catch (e) {
         // the store refusing is final; a sign-in run out, or no network, is not: the save waits on this device for the next click
         if (!e.status) {
-          queueSave({ study: shell.manifest.id, ...image, doc, base: shell.editBase });
+          queueSave({ study: shell.manifest.id, ...image, doc, base: shell.editBase, known: knownKey(image.sha256) });
           if (shell.gtSession.on()) { shell.gtSession.submitted(); await shell.gtSession.save({ ask: false }); }
           $("#gt-msg").textContent = `${remote.label} could not be reached, so the analysis of ${st.fileName} waits on this device and goes with your next click online.`;
           step("submit", true);
@@ -247,6 +328,20 @@ export function analysisBox(shell) {
         send.disabled = false;
       }
     });
+    // Someone saved the model after this page loaded it (req/shell/extractions/save-safe): nothing was written over it. Their
+    // model is taken as the image's, this session's edits that it lacks replayed on it, one whose target is gone skipped as a
+    // replay skips it, and the user reviews it before uploading again.
+    async function replayOver(moved, ours) {
+      await knew(st.sha, moved.doc);
+      shell.listedFor = null;
+      const tail = moved.doc && shell.gtSession.on() ? await unsavedOver(moved.doc.history, ours.history) : null;
+      const r = tail && await shell.gtSession.replayOnto(moved.doc, tail);
+      log.add(`The model on ${remote.short} had moved ahead: nothing was written over it`);
+      $("#gt-msg").textContent = r
+        ? `Someone saved this model after you loaded it, so nothing was written over their work. Their model is loaded now with your ${r.replayed} edit${r.replayed === 1 ? "" : "s"} replayed on it${r.skipped ? `, ${r.skipped} skipped` : ""}: review it, then upload again.`
+        : `Someone saved this model after you loaded it, so nothing was written over their work. Download Analysis keeps yours.`;
+      send.disabled = !r;
+    }
     $("#gt-dlg").showModal();
   }
   // Download Analysis, on the Analysis box's header: the model's document with its history, as a file; where nothing can be
@@ -287,5 +382,6 @@ export function analysisBox(shell) {
   }
   $("#gt-close").onclick = () => $("#gt-dlg").close();
 
-  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth };
+  $("#edit-mode").onclick = () => toggleEdit();
+  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel };
 }

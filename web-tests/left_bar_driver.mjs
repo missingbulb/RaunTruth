@@ -14,6 +14,7 @@ import { record, begun, moved } from "./page_motions.mjs";
 import { pw, launch, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
+import { edgeColours } from "./left_bar_edges.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -61,16 +62,20 @@ const loadImage = async () => {
 };
 const name = path.basename(image);
 
-// drawers, not boxes: each touches the one above it
+// three boxes, apart: a gap between each and the next, each with its own border all round
 const gaps = await page.evaluate(() => { const r = [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => b.getBoundingClientRect());
   return r.slice(1).map((x, k) => Math.round(x.top - r[k].bottom)); });
-await mustHold(gaps.every((g) => g <= 0), "the drawers stack with no gap between them", gaps);
-const bars = () => page.evaluate(() => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => getComputedStyle(b).boxShadow !== "none"));
+await mustHold(gaps.length === 2 && gaps.every((g) => g >= 6), "the three boxes stand apart, a gap between each", gaps);
+const borders = await page.evaluate(() => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => { const c = getComputedStyle(b);
+  return [c.borderTopWidth, c.borderBottomWidth, c.borderTopLeftRadius, c.borderBottomLeftRadius].every((v) => parseFloat(v) > 0); }));
+await mustHold(borders.every(Boolean), "each box has its own border and rounded corners, top and bottom", borders);
+// each box's left edge in the colour of its state (req/shell/left-bar/edges)
+const edgesAre = async (want, what) => { const e = await edgeColours(page); await mustHold(e.join() === want.join(), what, e); };
 
 const marks = await page.evaluate(() => document.querySelectorAll("#left .step-mark, #left .sec-head h2 img, #left .sec-head h2 canvas").length);
 await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "before an image the three drawers are there: Image open, Analysis and Summary folded to their titles, waiting");
 await mustHold(marks === 0, "no drawer carries a number, a check or a picture beside its title", marks);
-await mustHold((await bars()).join() === "true,false,false", "the open drawer, and only it, carries the accent bar", await bars());
+await edgesAre(["none", "none", "none"], "with no image, no box's edge is coloured: an open box is not marked for being open");
 // a waiting drawer is inert: a click on it, or Enter on its title, opens nothing
 await page.locator("#left > .box.foldable:visible > .sec-head").nth(1).click();
 await page.locator("#left > .box.foldable:visible > .sec-head").nth(2).click();
@@ -78,6 +83,7 @@ await page.evaluate(() => document.querySelector("#summary-box h2").dispatchEven
 await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "a waiting drawer does not open when pressed");
 await loadImage();
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "an image open: Image folds to its title alone, Analysis opens, Summary still waits");
+await edgesAre(["red", "none", "none"], "an image from this computer: Image's edge red, kept while it is folded; Analysis and Summary, with no model, uncoloured");
 await mustHold((await beside(0)).length === 0, "the folded Load drawer shows nothing beside its title", await beside(0));
 // a drawer slides open or shut, and the drawers below slide to their new places: the slide starts and ends
 const before = await begun(page);
@@ -108,6 +114,14 @@ await rowEnd(1);
 await fromScratch(page, "#run");
 await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
 await boxes(["Image folded", "Analysis open", "Summary open"], "the algorithm run: Analysis stays open and Summary, the image carrying a model, opens");
+await edgesAre(["red", "orange", "green"], "a model the algorithm made: Analysis orange, not final; Summary green, its area the study's");
+await title(1); await title(2);
+await edgesAre(["red", "orange", "green"], "every box folded, each edge still says its state");
+await title(1); await title(2);
+await page.check("#fx-done");
+await edgesAre(["red", "green", "green"], "every task done: the model is final, and Analysis's edge turns green");
+await page.click("#gt-undo");
+await edgesAre(["red", "orange", "green"], "the check undone: orange again");
 const parts = await page.evaluate(() => ({ runner: document.querySelector("#run").closest(".box").id, tasks: document.querySelector("#gt-tasks").closest(".box").id,
   title: document.querySelector("#tasks-title").checkVisibility() && document.querySelector("#tasks-title").textContent.trim(), drawers: document.querySelectorAll("#left > .box.foldable").length }));
 await mustHold(parts.runner === "analysis-box" && parts.tasks === "analysis-box" && parts.title === "Analysis Tasks" && parts.drawers === 3,
@@ -129,7 +143,7 @@ await mustHold(split.counters.join() === "0/1 Count checked", "each task is a co
 await mustHold(split.rows.join() === "check,submit", "under the runner the open task alone is drawn, and Upload's row last", split.rows);
 await mustHold(split.tools.join() === "gt-undo,gt-redo" && split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.test(split.keys[1]) && split.unsavedBy === "submit",
   "Undo and Redo are tool buttons after Edit History's, each naming its key, and the unsaved count stands in Upload's row", split);
-await mustHold((await beside(1)).join() === "annotate-clear,analysis-dl" && (await beside(2)).join() === "summary-dl", "the Analysis header carries reset analysis and Download Analysis, the Summary header Download Summary",
+await mustHold((await beside(1)).join() === "annotate-clear,analysis-dl" && (await beside(2)).join() === "summary-dl", "the Analysis header carries Unload analysis and Download Analysis, the Summary header Download Summary",
   { analysis: await beside(1), summary: await beside(2) });
 // the header's controls sit at its far edge, the title at its near one (row-indicators-edges)
 const edges = await page.evaluate(() => { const h = document.querySelector("#analysis-box > .sec-head").getBoundingClientRect(), t = document.querySelector("#analysis-box h2").getBoundingClientRect(),

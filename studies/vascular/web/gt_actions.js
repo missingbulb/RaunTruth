@@ -114,6 +114,29 @@ export function document(model) {
 }
 export const load = (doc) => Mo.identify(Mo.parse(doc));
 
+// ---------- how far the tagger's work has got ----------
+// an area done is kept with its last step; a file from the earlier three steps did it with all of these
+export const STEP = 'area', STEPS_BEFORE = ['lines', 'missed', 'junctions'];
+// a box kept before the steps had names was an area checked for missed vessels
+const stepOf = (g) => g.step || 'missed';
+// a length in µm as an area's box keeps it
+export const hundredths = (v) => Math.round(v * 100) / 100;
+const boxesOf = (m, step) => (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2 && stepOf(g) === step);
+// whether the point (x, y), in µm, lies in a box kept for the step
+export const within = (m, step, x, y) => boxesOf(m, step).some((g) => x >= g.x[0] && x <= g.x[1] && y >= g.y[0] && y <= g.y[1]);
+// whether the model is final (req/shell/ground-truth/final): every area of the field done, whatever the areas it was walked
+// in. The field is cut along every edge a kept box has, and each piece is done where its middle is: in a box of the last
+// step, or in a box of each of the three before it
+export function final(m) {
+  const W = hundredths(m.size_px[0] * m.um_per_px), H = hundredths(m.size_px[1] * m.um_per_px), all = (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2);
+  if (!all.length) return false;
+  const cuts = (k, L) => [...new Set([0, L, ...all.flatMap((g) => g[k]).filter((v) => v > 0 && v < L)])].sort((p, q) => p - q);
+  const xs = cuts('x', W), ys = cuts('y', H);
+  const done = (x, y) => within(m, STEP, x, y) || STEPS_BEFORE.every((s) => within(m, s, x, y));
+  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) if (!done((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2)) return false;
+  return true;
+}
+
 // ---------- an action done ----------
 const indices = (m, ids) => { const k = ids.map((id) => m.segments.findIndex((s) => s.id === id)); return k.includes(-1) ? null : k; };
 // an end of a connection or a drawn vessel, its segment named by index; null when what it names is not there

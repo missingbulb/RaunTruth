@@ -99,7 +99,6 @@ await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")),
 // the minimap is for the areas of an analysis: the page annotating, and a study that hands the viewer its walk's areas
 await fromScratch(page, "#run");
 await page.waitForFunction(() => !!window.fixture.model());
-await title(); // the image opening again in the analysis folded the box
 await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")), "annotating in a study with no areas to walk: still none");
 await page.evaluate(() => shellForTests.viewer.areaMap({ n: 2, state: () => ({ mark: "", title: "" }), now: 0, pick(a) { window.pickedArea = a; } }));
 await mustHold((await visible("#minimap")) && (await page.getAttribute("#minimap-btn", "aria-pressed")) === "true", "the walk's areas handed over, the minimap shows with its button, pressed");

@@ -17,6 +17,7 @@ import { oldKey } from "../web/old_edits.js";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
+import { readHistory } from "../../../web/truth_actions.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
@@ -118,7 +119,7 @@ try {
   // the file: every id kept, no clock, the log with it
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
-  const move = out.history.actions.find((a) => a.type === "move-node");
+  const logged = await readHistory(out.history), move = logged.find((a) => a.type === "move-node");
   check(out.edges.every((e) => e.segment_ids?.length === e.via.length + 1 && e.via.every((p) => Number.isInteger(p.id))) && out.status === "corrected" && !("corrected_at" in out) && !("corrections" in out),
     "the file carries each segment's and curve point's id, and no clock and no count of corrections");
   check(out.history.replay === "verified" && move?.node === node.id && move.to.x === after.x, `its history replays to it, and names the point by its id: ${JSON.stringify(move && { node: move.node })}`);
@@ -129,7 +130,7 @@ try {
   const saved = JSON.stringify(await doc());
   const drafts = await storedDrafts(page), { history: filed, ...file } = out;
   check(drafts.length === 1 && drafts[0].study === "vascular" && drafts[0].name === stack.name && JSON.stringify(drafts[0].model) === JSON.stringify(file)
-    && JSON.stringify(drafts[0].log) === JSON.stringify(filed.actions), `Save Draft stores the stack's draft on the device: the model and the log of the file: ${JSON.stringify(drafts.map((d) => [d.study, d.name, d.log.length]))}`);
+    && JSON.stringify(await readHistory(drafts[0].log)) === JSON.stringify(logged) && filed.format === drafts[0].log.format, `Save Draft stores the stack's draft on the device: the model and the log of the file: ${JSON.stringify(drafts.map((d) => [d.study, d.name, d.count]))}`);
   await device.close();
   await open({ drafts });
   await opened(false);

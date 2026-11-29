@@ -202,8 +202,12 @@ owner's decisions on the stacks and the vessel model, are
   nothing toggled the step's own view shows: 3D on the whole stack and in an area, 2D in an area's widths step;
   each opens with nothing toggled, and the whole stack's toggles are back once an area is left. A digit is read by its place, on the number row or the number pad, never while typing in a field or with a menu or dialog open,
   never with Ctrl, Alt or ⌘. Vessel widths, Detected and Missed have no key. While an area of the
-  Analysis Tasks is open, a Back to image button takes the Show menu's place (`req/vascular/truth/tasks`). Changed by the owner on 2026-11-07, the low-confidence
-  vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
+  Analysis Tasks is open, the shell's key 5 shows the whole stack and again the area (`req/shell/analysis/area-key`), the Show menu kept. Changed by the owner on 2026-11-07, the low-confidence
+  vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks.
+  Changed by the owner on 2026-11-29: 1 is the shell's Model (`req/shell/image/model-key`), which hides the model and
+  its glyphs to show the stack alone, and shows them again; Vascular declares no key on 1. 2, 3 and 4 stay as above.
+  **Tentative**: the model alone stays one of the Show menu's views, named Model alone, with no key and no row in the
+  keys legend. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
   </details>
 
 - `req/vascular/stack-view` A z-stack opens in 3D in the owner's approved view; 2D shows it flattened.
@@ -313,6 +317,20 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
+- `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict and Area done.
+  <details>
+
+  Set by the owner on 2026-11-29 (`req/shell/image/edits`): the walk guides the owner through the areas, and its answers
+  can be given from the view too. While the owner tags, the menu on every vessel and point (`req/vascular/model/correct`)
+  lists after its edits, in one order, worded as the cards word them: Keep and Reject, the Doubts card's decide, on a
+  low-confidence vessel (its line, or a point that is one vessel's alone); Junction and Can't tell, the Junctions card's,
+  on a junction of the area, and Take back the verdict, the cogwheel's, on one judged either way (They cross is the
+  menu's Wrong junction already); and Area done, the area's own button, on any point of an area whose every step is
+  done. As the menu's other items, each that does not apply stays, greyed, saying why. An answer on the walk's own item
+  moves the walk on, as its card does; Area done on the area open moves to the next. In view mode the menu lists none of
+  them. Each is one GT action. Test: `studies/vascular/tests/test_vessel_menu_page.py`.
+  </details>
+
 - `req/vascular/truth/order` The areas come one after another, all of an area's work before the next.
   <details>
 
@@ -372,11 +390,11 @@ owner's decisions on the stacks and the vessel model, are
   answer a new one replaces; Skip leaves the area for the next one not done. An area done accepts every confident
   vessel whose middle lies in it and declines every low-confidence one not kept.
 
-  Holding 1 shows the model alone, and letting it go the lines over the stack again; Ctrl does not (owner, 2026-11-16,
-  in place of Ctrl, set on 2026-11-07). Its Model row in the image's keys legend is filled blue while the model shows
-  alone, a faded grey "1" beside it; clicking it keeps the model alone on or off, as Panning's click does (owner,
-  2026-11-08), and 2 hides the lines over the stack (`req/vascular/model/view`). At the toolbar's left, in the Show menu's place, a big Back to image button leaves the area
-  for the whole stack, where the Show menu is again; in the same place, Back to task returns to the area. Each area
+  The model alone is the Show menu's Model alone, and 1 the shell's Model, hiding the model over the stack (owner,
+  2026-11-29, `req/shell/image/model-key`); Ctrl does nothing, and 2 hides the lines over the stack
+  (`req/vascular/model/view`). The shell's key 5 leaves the area for the whole stack, and pressed again returns to the
+  area alone (owner, 2026-11-29, `req/shell/analysis/area-key`, in place of the Back to image and Back to task button that
+  took the Show menu's place); the Show menu stays. Each area
   done is kept in the model's `reviewed_regions` as the area's box, with its `step`, `area`; its Missed step as a box with
   the step `missed`, its `slices_seen` and `seconds`. In a file from the three steps, an area counts done where its
   `lines`, `missed` and `junctions` boxes all cover it. Test:

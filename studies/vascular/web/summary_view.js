@@ -18,6 +18,8 @@ const $ = (id) => document.getElementById(id);
 export function init(view, sh, current) {
   V = view; shell = sh; model = current;
   V.onSpacing(later, shell.signal);
+  // a redraw asked for as the study leaves is the study's no longer
+  shell.signal.addEventListener('abort', () => { cancelAnimationFrame(timer); timer = 0; });
   // the shell's outlines are in the image's pixels; the model's, in µm
   const read = () => {
     const um = shell.page.get('image')?.um || 1, toUm = (p) => p.map(([x, y]) => [x * um, y * um]);

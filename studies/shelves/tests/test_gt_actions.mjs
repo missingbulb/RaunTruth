@@ -333,6 +333,17 @@ const tests = {
   },
 };
 
+tests['the model is final once every book is right and none was missed (req/shell/ground-truth/final)'] = () => {
+  let m = start();
+  assert.equal(S.final(m), false, 'the finder\'s books alone are not final');
+  for (const id of ['b1', 'b2']) m = S.run(m, act({ type: 'approve', book: id }));
+  assert.equal(S.final(S.run(m, act({ type: 'none-missed', on: true }))), false, 'a book still open is not final');
+  m = S.run(S.run(m, act({ type: 'delete', book: 'b3' })), act({ type: 'none-missed', on: true }));
+  assert.equal(S.final(m), true, 'every book right or taken out, and none missed');
+  assert.equal(S.final(S.run(m, act({ type: 'none-missed', on: false }))), false, 'not until none is missed');
+  assert.equal(S.final(S.load(S.blank({ image: 'shelf.png', W: 400, H: 300 }))), false, 'a photo with no book is never final');
+};
+
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { await fn(); n++; console.log('ok', name); }
 assert.equal(n, Object.keys(tests).length);

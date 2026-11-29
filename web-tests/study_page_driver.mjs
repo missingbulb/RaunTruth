@@ -146,7 +146,7 @@ try {
   }
   await page.setInputFiles("#file", image);
   await page.waitForFunction(() => !document.querySelector("#run").disabled);
-  await fromScratch(page, "#run");
+  await fromScratch(page, "#run", { edit: false });
   const base = await page.evaluate(() => [document.querySelector("#base").width, document.querySelector("#base").height]);
   if (base.join() !== "80,60") problems.push(`the viewer drew ${base} for an 80 x 60 image`);
   const opened = await page.evaluate(() => [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join());
@@ -317,7 +317,7 @@ try {
   await live.setInputFiles("#file", image);
   await live.waitForFunction(() => !document.querySelector("#run").disabled);
   if (await live.evaluate(() => window.__workers) !== 0) problems.push("Python started before the first run");
-  await fromScratch(live, "#run");
+  await fromScratch(live, "#run", { edit: false });
   await live.click("#run");
   await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
   const said = await live.textContent("#fx-result");

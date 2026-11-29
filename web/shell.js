@@ -45,7 +45,7 @@ import { truthTagger, LOCAL_GT } from "./truth_tagger.js";
 import { truthHistory } from "./truth_history.js";
 import { truthDrafts } from "./truth_drafts.js";
 import { isHidden } from "./tags.js";
-import { subfolderName, marksOf } from "./truth_folders.js";
+import { analysisName, marksOf } from "./truth_folders.js";
 import { studyPlace } from "./study_root.js";
 import { openImage, inOrder } from "./image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
@@ -197,8 +197,9 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: null, zoom: 2, fileName: "", sha: "", source: null, heap: 0, files: 0,
   ready: false, readyInfo: null, held: null, kept: null, busySince: 0, peeked: false, peek: null };
 // What the shell's controls are drawn from (page_state.js): image, the image open ({name, source, W, H, um, umY,
-// info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null; and the viewer's own fields.
-const page = pageState({ image: null, opening: null });
+// info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
+// modelShown, whether the user has the model drawn over the image (req/shell/image/layers); and the viewer's own fields.
+const page = pageState({ image: null, opening: null, modelShown: true });
 // what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
 // what it measures, which stay
 const SHELL_STATE = new Set(Object.keys(st)), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
@@ -408,8 +409,8 @@ stagePop.addEventListener("mouseenter", stageClose.stay);
 stagePop.addEventListener("mouseleave", stageClose.leave);
 
 // ---------- annotating (req/shell/annotate/choice) ----------
-// After an image loads the user chooses how to get annotations on it. Annotation mode is on from the choice that enters it
-// until the image goes: the study is mounted afresh in it, on the same image, as it was for a role of its own once, and
+// After an image loads the user chooses how to get annotations on it. Annotation mode is on from the choice that enters it,
+// the study mounted afresh in it on the same image, or from Enter Edit Mode, in place, until the image goes or the mode is left;
 // route says how it began: "scratch" | "local" | "stored". resume holds a choice made until the study has the image again:
 // {then()} what to do once it has.
 let annotating = false, route = null, resume = null;
@@ -418,6 +419,32 @@ let viewing = null, storeList = null;
 // the extraction the annotation being made was edited from, its file's id, which Save records (req/shell/extractions/list)
 let editBase = null;
 const makesTruth = () => !!manifest && stageAllows("annotate") && annotating;
+// The analysis's mode (req/shell/analysis/modes): "none", no model on the image; "view", a model drawn on it; "edit", the model
+// being edited. The page state holds it, and the toolbar's Enter Edit Mode / Back to View Mode is drawn from it.
+function analysisNow() {
+  if (!manifest || !page.get("image")) return "none";
+  if (makesTruth()) return "edit";
+  // an analysis Start began has its model on the way: it may be edited from the image alone before the run answers
+  return viewing || (gtSession.on() && (gtSession.api.model() || (route === "scratch" && runsFirst()))) ? "view" : "none";
+}
+function drawMode() { if (manifest) page.set({ analysis: analysisNow() }); }
+// Enter Edit Mode and Back to View Mode change the mode in place (req/shell/analysis/modes): annotation mode on or off over
+// the model on view, the study told through its tasks' tagging, and what the shell shows of the mode drawn again
+function editing(on) {
+  annotating = !!on;
+  menus.mode(makesTruth());
+  tasks.tagging(makesTruth());
+  if (makesTruth()) { gtSession.edited(); if (st.source?.kind === "local") notice(LOCAL_GT(remote)); }
+  if (makesTruth() && views.now !== "image") views.show("image"); else views.draw();
+  makeSteps(true); truth.draw();
+  showBoxes(); gtSession.paint(); keys.refresh();
+}
+page.watch("analysis", (a) => {
+  const b = $("#edit-mode");
+  b.hidden = !a || a === "none" || !manifest || !stageAllows("annotate") || !gtSession.on() || data.on;
+  b.textContent = a === "edit" ? "Back to View Mode" : "Enter Edit Mode";
+  b.classList.toggle("on", a === "edit");
+});
 // whether the store lets this user save ground truth to the study, as far as last read
 const maySave = () => signIn.signedIn() && storeRoles.tagger;
 const mayManage = () => signIn.signedIn() && storeRoles.manager && remote.ready;
@@ -502,10 +529,12 @@ $("#switch").onclick = () => views.show(views.now === "image" ? "items" : "image
 // study.json; the step to do now is the first not done.
 let steps = [], shone = [];
 const stepsWatch = new MutationObserver(() => drawSteps());
-function makeSteps() {
+// kept: the steps done so far stay done, as the mode changes
+function makeSteps(kept = false) {
+  const was = new Map(kept ? steps.map((p) => [p.key, p.done]) : []);
   steps = [{ key: "load", name: "Load image", button: loadButton() }, ...manifest.phases.map((p) => (p.action ? { ...p, button: "#run" } : p)),
     ...(makesTruth() ? [{ key: "submit", name: "Upload", button: "#gt-submit" }] : [])]
-    .map((p) => ({ ...p, done: false }));
+    .map((p) => ({ ...p, done: !!was.get(p.key) }));
   // a step's button shines only while it can be pressed
   stepsWatch.disconnect();
   for (const p of steps) if (p.button && $(p.button)) {
@@ -772,7 +801,7 @@ function imageOpened(m) {
   const resumed = resume; resume = null;
   if (!resumed) { annotating = false; route = null; editBase = null; }
   viewing = null; storeList = null; storeRows = new Map(); listing++;
-  if (resumed) tasks.tagging(true);
+  if (resumed && annotating) tasks.tagging(true);
   showBoxes();
   if (!resumed) { listedFor = null; wantList(); }
   // a draft of the image on this device is offered with the tasks, Load draft in view (req/shell/ground-truth/draft-offer)
@@ -898,7 +927,7 @@ const noteSaved = (sha) => {
   if (!l.has(sha)) writeJSON(GT_SAVED, { ...all, [manifest.id]: [...l, sha] });
 };
 function standing(map, marks, name, sha) {
-  const g = { needed: map.get(subfolderName(name, sha))?.needed || null, marks: marksOf(marks, sha), saved: savedHere().has(sha) };
+  const g = { needed: map.get(analysisName(name, sha))?.needed || null, marks: marksOf(marks, sha), saved: savedHere().has(sha) };
   return g.needed || g.saved || g.marks.gt || g.marks.official ? g : null;
 }
 // an image's tag, [text, title, state], from its standing: yours (saved, GT, official), what another's marked, else GT wanted
@@ -1170,8 +1199,8 @@ function saveFile(name, text, type) {
 }
 // the shell's icons, by name, as SVG markup: done, part, todo
 const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
-const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth } = analysisBox({ $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, page, makesTruth, drawSteps, notice, readJSON,
-  writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, get manifest() { return manifest; }, get steps() { return steps; },
+const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel } = analysisBox({ $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+  writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get truthShown() { return truthShown; }, set truthShown(v) { truthShown = v; }, get memberIds() { return memberIds; },
   get listedReady() { return listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
   set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; }, get storeRows() { return storeRows; },
@@ -1182,7 +1211,7 @@ const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawD
 // whether the open image shows an Analysis File of the store read-only (req/shell/annotate/choice), which takes the place of the
 // Items view
 let truthShown = false;
-// listedFor: what the store has said of the image open, by its SHA-256: sub, its subfolder's id or null for none, once its
+// listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; mine, the user's own file there or null, once a listing read it; a save, or another opening, lets it go
 let storeRows = new Map(), listing = 0, listedFor = null;
 // the tables a study offers beside the analysis (req/shell/extractions/save): [{key, label, suffix, head(), rows()}], read as one is saved
@@ -1260,6 +1289,19 @@ function drawBoxes() {
     const h = b.querySelector(":scope > .sec-head h2");
     h.setAttribute("aria-disabled", String(w)); h.tabIndex = w ? -1 : 0;
   }
+  drawEdges();
+}
+// Each box's left edge says its state (req/shell/left-bar/edges): Image green for an image of the study's store, red for one
+// from this computer; Analysis red in edit mode on a model another person saved last (req/shell/analysis/others-model), else
+// green for a final model (req/shell/ground-truth/final), the one on view or being edited, orange for one that is not; Summary
+// red where the area it counts is not the study's, green otherwise; none where there is nothing to say
+function drawEdges() {
+  if (!manifest) return;
+  const im = page.get("image"), model = !!im && (!!viewing || (gtSession.on() && !!gtSession.api.model()));
+  const edge = { "image-box": !im ? null : remote.owns(st.source) ? "green" : "red",
+    "analysis-box": !model ? null : annotating && othersModel() ? "red" : gtSession.final(viewing?.doc) ? "green" : "orange",
+    "summary-box": !model || $("#summary-box").hidden ? null : !$("#mask-warning").hidden ? "red" : "green" };
+  for (const b of boxes()) { const e = edge[b.id]; if (e) b.dataset.edge = e; else delete b.dataset.edge; }
 }
 function unfoldFirst() { boxes().forEach((b) => b.classList.toggle("folded", waits(b))); drawBoxes(); }
 // an image just in: the Load box folds, but for a preview, Load Original being what comes next, and a study with no step after it
@@ -1655,8 +1697,12 @@ async function mountNow(id, read) {
   }
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
   menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
-  $("#show-markings")?.addEventListener("change", (e) => $("#overlay").classList.toggle("no-markings", !e.target.checked));
-  if ($("#show-markings")) $("#show-markings").disabled = !runs();
+  // the model on or off (req/shell/image/model-key): the menu's toggle and key 1 draw from the page's state
+  if ($("#show-model")) {
+    $("#show-model").checked = page.get("modelShown");
+    $("#show-model").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
+    $("#show-model").disabled = !runs();
+  }
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
   view = viewers[manifest.viewer] ||= VIEWERS[manifest.viewer](shell);
@@ -1697,23 +1743,40 @@ function showBoxes() {
   $("#summary-box").hidden = !filled("#summary-box");
   $("#analysis-box").hidden = !(runs() || filled("#tasks-box") || runsFirst() || stageAllows("annotate"));
   drawDownloads();
-  drawBoxes(); drawSteps();
+  drawBoxes(); drawSteps(); drawMode();
   summaryFollows();
 }
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
 const viewers = {};
-const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, views,
+const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, views, drawEdges,
   get manifest() { return manifest; }, get view() { return view; } });
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const keys = actions($("#image-view").appendChild(Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" })));
+// key 1, the shell's in every study: the model over the image on or off, so the user sees the original (req/shell/image/model-key)
+keys.add({ id: "model-key", label: "Model", title: "Press 1 to hide the model and see the original image, again to show it", keys: ["Digit1", "Numpad1"],
+  kind: "toggle", legend: true, active: () => !!manifest && !!page.get("image") && hasModel(), on: () => page.get("modelShown"),
+  handler: (phase) => { if (phase !== "up") page.set({ modelShown: !page.get("modelShown") }); } }, null, { first: true });
+page.watch("modelShown", (on) => { if ($("#show-model")) $("#show-model").checked = on; keys.refresh(); });
+// key 5, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
+// hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
+const area = (() => {
+  let frame = null, framed = true;
+  keys.add({ id: "area-key", label: "Area", title: "Press 5 for the whole image, again for the area you are working on", keys: ["Digit5", "Numpad5"],
+    kind: "toggle", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
+    handler: (phase) => { if (phase === "up" || !frame) return; framed = !framed; frame(framed); } });
+  return {
+    current(fn) { frame = fn || null; framed = true; keys.refresh(); },
+    get framed() { return framed; },
+  };
+})();
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, remoteLabel: () => remote.label, readJSON, writeJSON,
   image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => manifest?.id,
   // offline there is nothing to ask the store
   submission: () => (document.documentElement.classList.contains("offline") ? Promise.resolve(null)
-    : ownFile()), readSubmission: (id) => truth.read(id),
-  version: () => ({ site: VERSION || null, code: studyCode }), drawn: () => drawAnnotate(),
+    : ownFile()), readSubmission: (id) => readStored(id),
+  version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => { drawAnnotate(); drawEdges(); },
   // where the work on show now comes from, which the Analysis box says
   took: (from) => { if (annotating && (route === "local" || route === "stored")) { route = from; drawAnnotate(); } } });
 // The study on show leaves: its panels, stylesheet, drawing, listeners and state go, and its Python's late
@@ -1723,7 +1786,7 @@ function leaveStudy() {
   // tagging ends while the study's panels are still there for it to put away
   tasks.tagging(false);
   lifetime.abort(); lifetime = new AbortController(); truthShown = false;
-  menus.clear(); $("#overlay").classList.remove("no-markings");
+  menus.clear();
   truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left();
   for (const n of mounted.splice(0)) n.remove();
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;
@@ -1736,7 +1799,7 @@ function leaveStudy() {
   for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(Object.assign(new Error("the study left"), { cancelled: true })));
   busy(false); $("#notice").hidden = true; $("#tip").hidden = true;
   $("#image-view").hidden = false; delete $("#view").dataset.view; $("#switch").hidden = true; views.now = "image";
-  tasks.leave(); gtSession.leave(); remoteLeft();
+  tasks.leave(); gtSession.leave(); remoteLeft(); area.current(null);
   restoreLoaded();
 }
 
@@ -1749,6 +1812,9 @@ const shell = {
   flatOnly: SETUP,
   views: { show: (v) => views.show(v), on: (fn) => views.on(fn), count: (total) => views.count(total), get now() { return views.now; } },
   tasks, algorithm: algorithms.api,
+  // the walk's current area, which key 5 frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
+  // new current area, framed, or current(null) for none; framed, whether it is framed now
+  area: { current: (fn) => area.current(fn), get framed() { return area.framed; } },
   // the study's GT actions (req/shell/ground-truth/history): act(action), ran({algorithm, output}), model(), document(), count(), on(fn(model, why), signal)
   gt: gtSession.api,
   // the study's summary for Download Summary (req/shell/summary/download): set({over, rows}), or set(null)
@@ -1801,7 +1867,7 @@ const batchRunner = {
     });
     button.click();
     try { await ended; } finally { stop.abort(); runFailed = null; }
-    return { ...(await gtSession.fileDoc()), created: new Date().toISOString(), image: { name, sha256: st.sha, ...remote.cite(source) } };
+    return { ...(await gtSession.fileDoc({ named: false })), created: new Date().toISOString(), image: { name, sha256: st.sha, ...remote.cite(source) } };
   },
 };
 // what Study Setup's script (setup.js) builds Data Management from (req/setup/data): the shell's sign-in, store, place, viewer

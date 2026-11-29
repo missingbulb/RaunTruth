@@ -1,7 +1,7 @@
 /* dark by default when the system says so; the header button overrides and is remembered */
 :root, :root[data-theme=dark] {
   --bg: #16181c; --panel: #1f2227; --line: #33373e; --text: #e6e6e6; --dim: #9aa0a8; --shade: #16181cb0; --tipbg: #000d;
-  --pink: rgb(255, 105, 200); --blue: rgb(0, 140, 255); --accent: #4c8dff; --yes: #2fb344; --no: #e5484d; --warn: #ffc864; --err: #ff7b7b;
+  --pink: rgb(255, 105, 200); --blue: rgb(0, 140, 255); --accent: #4c8dff; --yes: #2fb344; --no: #e5484d; --orange: #f08c2a; --warn: #ffc864; --err: #ff7b7b;
   --icon: #929292;
   color-scheme: dark;
 }
@@ -355,10 +355,9 @@ button.tool[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 
 .menu .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .menu .seg button:disabled { opacity: .45; }
 .menu .col { display: flex; flex-direction: column; gap: 8px; }
+.menu .opt[hidden], .menu .col[hidden] { display: none; }
 .menu .pop [hidden], #model[hidden] { display: none; }
 .menu .pop output { min-width: 9ch; font-size: 12px; color: var(--dim); }
-/* Markings off: what the study draws over the image goes, the shell's own marks stay */
-#overlay.no-markings > :not([data-layer="ring"], [data-layer="summary-mask"], [data-layer="study-areas"], .done-mask) { display: none; }
 /* each view shows only its own tools */
 #view[data-view=image] .for-items, #view[data-view=items] .for-image { display: none; }
 /* a published study shows what it finds: the steps that serve making ground truth go */
@@ -702,13 +701,14 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 
 /* a box that folds: its title opens and closes it */
 .box.foldable > .sec-head h2 { display: flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; min-width: 0; }
-/* the left bar's boxes are drawers stacked in one panel: a title row each, and an accent bar on the open ones; one
-   waiting for the stage before it is its title alone, dimmed */
-#left > .box.foldable { margin: 0; padding: 0 12px; border-width: 0 1px 1px; border-radius: 0; }
-#left > .box.foldable:first-of-type { border-top-width: 1px; border-radius: var(--r-panel) var(--r-panel) 0 0; }
-#left > .box.foldable:last-of-type { border-radius: 0 0 var(--r-panel) var(--r-panel); }
-#left > .box.foldable:first-of-type:last-of-type { border-radius: var(--r-panel); }
-#left > .box.foldable:not(.folded) { padding-bottom: 12px; box-shadow: inset 3px 0 0 var(--accent); }
+/* the left bar's three boxes, apart, each its own border all round (req/shell/left-bar/folding); its left edge in the
+   colour of its state, kept folded (req/shell/left-bar/edges); one waiting for the stage before it is its title alone, dimmed */
+#left > .box.foldable { margin: 0; padding: 0 12px; }
+#left > .box.foldable + .box.foldable { margin-top: 8px; }
+#left > .box.foldable:not(.folded) { padding-bottom: 12px; }
+#left > .box.foldable[data-edge=green] { box-shadow: inset 3px 0 0 var(--yes); }
+#left > .box.foldable[data-edge=orange] { box-shadow: inset 3px 0 0 var(--orange); }
+#left > .box.foldable[data-edge=red] { box-shadow: inset 3px 0 0 var(--no); }
 #left > .box.foldable > .sec-head { min-height: 38px; margin: 0 -12px; padding: 4px 12px; box-sizing: border-box; border-bottom: 1px solid transparent; }
 #left > .box.foldable:not(.folded) > .sec-head { margin-bottom: 10px; border-bottom-color: var(--line); }
 #left > .box.foldable > .sec-head h2 { font-size: 14px; }
@@ -716,10 +716,10 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 .box.foldable.waits { cursor: default; }
 .box.foldable.waits > .sec-head h2 { cursor: default; color: var(--dim); opacity: .6; }
 /* the study's parts of the Analysis box, one under the other */
-#analysis-box > div:not(.sec-head):not([hidden]) ~ div:not([hidden]) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+#analysis-box > div:not(.sec-head, #gt-strip):not([hidden]) ~ div:not([hidden]) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 #tasks-title { margin: 0; font-size: 13px; font-weight: 600; }
 /* the tasks' progress, under the Analysis header: there while the tasks are listed and the user annotates */
-#gt-strip { margin: 0 0 4px; }
+#gt-strip { margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 #analysis-box:has(#tasks-box[hidden]) #gt-strip, #analysis-box:has(#gt-list[hidden]) #gt-strip { display: none; }
 #gt-strip .strip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; margin-bottom: 6px; }
 #gt-counters { display: flex; flex-wrap: wrap; gap: 2px 10px; }
@@ -1196,6 +1196,8 @@ html:not(.offline) #welcome-offline { display: none; }
 #batch-select { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font-size: 13px; color: var(--dim); }
 #batch-select[hidden], #batch-bar[hidden], #batch-results[hidden] { display: none; }
 #batch-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
+.batch-over { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+.batch-over[hidden] { display: none; }
 #batch-results { margin: 0 0 8px; padding-left: 20px; font-size: 13px; }
 #folder-items .cell .tags .tag-chip { font-size: 11px; padding: 0 6px; }
 .tag-chip.inherited .from { color: var(--dim); font-size: 11px; }
@@ -1253,7 +1255,8 @@ html:not(.offline) #welcome-offline { display: none; }
 #gt-tasks .tick::after { content: "✓"; }
 #gt-tasks li.done .t { color: var(--dim); }
 #gt-tasks .task-head > :not(.t):not(.tick) { order: 2; }
-#gt-tasks li[data-task="submit"] .task-head { padding: 6px 0 0; }
+/* Upload keeps its whole word: the unsaved count wraps under the buttons where the bar is too narrow for the three */
+#gt-tasks li[data-task="submit"] .task-head { padding: 6px 0 0; flex-wrap: wrap; }
 /* Save Draft and Upload stay in reach while the task above them is taller than the bar: they rest at its foot */
 #gt-tasks > li[data-task="submit"] { position: sticky; bottom: calc(-1 * var(--pad)); padding-bottom: 6px; background: var(--panel); z-index: 1; }
 #gt-save-draft { flex: 0 0 auto; }
@@ -1269,7 +1272,7 @@ html:not(.offline) #welcome-offline { display: none; }
 #gt-offers button + button { margin-top: 4px; }
 #gt-tasks .unsaved { font-size: 12px; color: var(--warn); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #gt-tasks .unsaved[hidden] { display: none; }
-#gt-submit { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#gt-submit { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 #gt-tasks li:not(.now) .task-body { display: none; }
 #gt-tasks .task-body { padding: 0 0 10px; }
 #gt-tasks .task-body .hint { margin: 0 0 6px; }
@@ -1316,17 +1319,17 @@ html:not(.offline) #welcome-offline { display: none; }
 .study-areas .interest { fill: none; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .study-areas .interest.under { stroke: #000; stroke-width: 3; stroke-opacity: .5; }
 
-/* the Analysis box's choice, Start and Load side by side, and the Start and Load dialogs (req/shell/annotate/choice) */
+/* the Analysis box's choice, Start, Open saved analysis and Open file one under the other, peers of one width
+   (req/shell/annotate/choice, req/shell/analysis/from-file), and the Start and Load dialogs */
 #annotate-box[hidden], #annotate-choices[hidden] { display: none; }
 #annotate-choices { display: flex; flex-direction: column; gap: 6px; }
-#annotate-choices > button, #annotate-edit { width: 100%; }
-#annotate-choices .pair { display: flex; gap: 6px; }
-#annotate-choices .pair > button { flex: 1 1 auto; min-width: 0; padding-inline: 8px; white-space: nowrap; }
+#annotate-choices > button { width: 100%; }
+#annotate-choices .pair { display: flex; flex-direction: column; gap: 6px; }
+#annotate-choices .pair > button { min-width: 0; padding-inline: 8px; white-space: nowrap; }
 /* the kept work's button says when and how much on one line, cut short where the bar is narrow */
 #annotate-local { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline: 8px; }
 #annotate-choices .pair > button[hidden] { display: none; }
 #annotate-say { margin: 8px 0 0; }
-#annotate-edit { margin-top: 8px; }
 #annotate-list { display: flex; flex-direction: column; gap: 4px; margin: 0; max-height: 50vh; overflow: auto; }
 #annotate-list .item { display: flex; justify-content: space-between; gap: 8px; text-align: left; }
 #annotate-list .item[aria-selected=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -1394,3 +1397,5 @@ dialog:not([open])::backdrop { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   [data-fold], #gt-tasks .task-body, dialog, dialog::backdrop, #edit-history { transition: none; }
 }
+/* the toolbar's mode button (req/shell/analysis/modes): Enter Edit Mode, and in edit mode Back to View Mode, lit */
+#edit-mode.on { border-color: var(--accent); color: var(--accent); }

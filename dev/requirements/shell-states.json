@@ -198,9 +198,11 @@
                 {"when": {"image": ["none"]}, "is": "folded", "req": "req/shell/left-bar/folding"}
               ],
               "children": [
-                {"name": "Reset analysis", "select": "#annotate-clear", "control": true, "req": "req/shell/annotate/clear",
+                {"name": "Unload analysis", "select": "#annotate-clear", "control": true, "req": "req/shell/annotate/clear",
                   "rule": [
                     {"when": {"annotating": [true]}, "is": "shown"},
+                    {"when": {"route": ["drive"], "hasModel": [true]}, "is": "shown", "approval": "tentative", "about": "a model shown read-only unloads too"},
+                    {"when": {"counted": [true]}, "is": "shown", "req": "req/shell/analysis/modes", "about": "the model Start made, in view mode where the stage does not annotate"},
                     {"is": "hidden"}
                   ]
                 },
@@ -237,7 +239,9 @@
                   "children": [
                     {"name": "The ways to an analysis", "select": "#annotate-choices", "req": "req/shell/annotate/choice",
                       "rule": [
-                        {"when": {"annotating": [true]}, "is": "hidden"}
+                        {"when": {"annotating": [true]}, "is": "hidden"},
+                        {"when": {"route": ["drive"]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"},
+                        {"when": {"counted": [true]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"}
                       ],
                       "children": [
                         {"name": "Continue", "select": "#annotate-local", "control": true, "req": "req/shell/annotate/choice",
@@ -254,19 +258,24 @@
                             {"is": "shown", "approval": "undecided", "about": "on where the store holds an Analysis File of the image, off where it holds none, which no state says"}
                           ]
                         },
-                        {"name": "Start", "select": "#annotate-scratch", "control": true, "req": "req/shell/annotate/choice"}
+                        {"name": "Start", "select": "#annotate-scratch", "control": true, "req": "req/shell/annotate/choice"},
+                        {"name": "Open file", "select": "#annotate-file", "control": true, "req": "req/shell/analysis/from-file",
+                          "rule": [
+                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "approval": "tentative", "about": "beside Open saved analysis, there where it is"}
+                          ]
+                        },
+                        {"name": "Analysis file chooser", "select": "#annotate-file-input", "control": true, "req": "req/shell/analysis/from-file", "steady": "the input behind Open file, never shown itself",
+                          "rule": [
+                            {"is": "hidden"}
+                          ]
+                        }
                       ]
                     },
                     {"name": "Where the analysis comes from", "select": "#annotate-say", "req": "req/shell/annotate/choice",
                       "rule": [
                         {"when": {"route": ["drive"]}, "is": "shown"},
+                        {"when": {"annotating": [false], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/analysis/whose", "about": "the model on view named"},
                         {"when": {"annotating": [true], "route": ["local"]}, "is": "shown"},
-                        {"is": "hidden"}
-                      ]
-                    },
-                    {"name": "Edit this analysis", "select": "#annotate-edit", "control": true, "req": "req/shell/annotate/choice",
-                      "rule": [
-                        {"when": {"route": ["drive"], "annotating": [false]}, "is": "shown"},
                         {"is": "hidden"}
                       ]
                     }
@@ -370,6 +379,15 @@
                 {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
                 {"when": {"route": ["drive"], "annotating": [false]}, "is": "hidden", "req": "req/shell/annotate/choice"},
                 {"when": {"counted": [false]}, "is": "hidden"}
+              ]
+            },
+            {"name": "Enter Edit Mode / Back to View Mode", "select": "#edit-mode", "control": true, "req": "req/shell/analysis/modes",
+              "rule": [
+                {"when": {"keepsLog": [false]}, "is": "hidden"},
+                {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
+                {"when": {"annotating": [true]}, "is": "shown"},
+                {"when": {"route": ["drive"]}, "is": "shown"},
+                {"is": "hidden", "approval": "tentative", "about": "a model Start made in a stage that annotates is in view mode too; no path here stops there"}
               ]
             },
             {"name": "Show", "select": "#show", "req": "req/shell/image/toolbar",
@@ -533,6 +551,20 @@
                 },
                 {"name": "Keys legend", "select": "#keys-legend", "made": "by the shell, as the page starts", "req": "req/shell/image/keys",
                   "children": [
+                    {"name": "Model's key", "select": "#model-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/model-key",
+                      "rule": [
+                        {"when": {"image": ["none"]}, "is": "hidden"},
+                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown while the image carries a model, always for a study that keeps no GT actions"}
+                      ]
+                    },
+                    {"name": "Area's key", "select": "#area-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/analysis/area-key", "steady": "shows only in edit mode while a walk has an area open, which the shell's test study has none of",
+                      "rule": [
+                        {"when": {"image": ["none"]}, "is": "hidden"},
+                        {"when": {"makesTruth": [false]}, "is": "hidden"},
+                        {"when": {"walksAreas": [false]}, "is": "hidden"},
+                        {"is": "shown", "approval": "undecided", "about": "only while the walk has an area open, which the states do not say"}
+                      ]
+                    },
                     {"name": "Panning", "select": "#v3-pan", "made": "by the 3D view, once a stack opens", "control": true, "req": "req/shell/viewer-3d",
                       "rule": [
                         {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/image/keys"},
@@ -675,6 +707,7 @@
                       ],
                       "children": [
                         {"name": "Run analysis", "select": "#batch-run", "control": true, "req": "req/setup/batch"},
+                        {"name": "Replace models", "select": "#batch-over", "control": true, "req": "req/setup/batch"},
                         {"name": "Hide the selected", "select": "#batch-hide", "control": true, "req": "req/setup/batch"},
                         {"name": "Request GT for the selected", "select": "#batch-gt", "control": true, "req": "req/setup/batch"},
                         {"name": "Mark official", "select": "#batch-official", "control": true, "req": "req/setup/batch"}

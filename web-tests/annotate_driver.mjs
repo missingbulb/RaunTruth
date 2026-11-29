@@ -7,12 +7,14 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
+import os from "node:os";
 import { standIn } from "./stand_in_drive.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 import { until } from "./page_until.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { storedDrafts, seedDrafts } from "./device_storage.mjs";
 import { fromScratch } from "./annotating.mjs";
+import { edgeColours } from "./left_bar_edges.mjs";
 
 import { personFile } from "../web/truth_folders.js";
 
@@ -51,9 +53,12 @@ const holds = (ctx) => ctx.addInitScript(() => {
 // how many times the store was asked to list the folder
 const listings = (id) => drive.calls.filter((c) => c.kind === "list" && c.parent === id).length;
 // how many times the store was asked whether the extractions folder holds a subfolder of that name: the one request an image's opening makes
-const askedStore = () => drive.calls.filter((c) => c.kind === "list" && c.parent === GT.extractions && c.named === subName).length;
+const askedStore = () => drive.calls.filter((c) => c.kind === "list" && c.parent === GT.extractions && !!c.names?.includes(subName)).length;
 const annotating = (page) => page.evaluate(() => document.documentElement.hasAttribute("data-annotating"));
 const model = (page) => page.evaluate(() => window.fixture?.model() ?? null);
+// the analysis's mode in the page state (req/shell/analysis/modes), and what the toolbar's mode button reads, "" where it is not shown
+const analysisIs = (page) => page.evaluate(() => window.shellForTests.page.get("analysis"));
+const editMode = (page) => page.evaluate(() => (document.querySelector("#edit-mode")?.checkVisibility() ? document.querySelector("#edit-mode").textContent.trim() : ""));
 const loaded = (page, name) => page.waitForFunction((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent), name);
 // a question the page asks, answered as told; its text
 const ask = async (page, accept, act) => {
@@ -77,6 +82,8 @@ await check(!(await shown(page, "#annotate-box")), "before an image loads there 
 await opened(page);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !$("#annotate-load").disabled);
 await check(JSON.stringify(await choices(page)) === BOTH, "after the image loads, the Analysis box offers Start and Load, no local work to continue", await choices(page));
+await check(await page.evaluate(() => $("#image-box").dataset.edge === "green" && getComputedStyle($("#image-box")).boxShadow !== "none"),
+  "an image of the study's store: the Image box's edge is green (req/shell/left-bar/edges)", await page.evaluate(() => $("#image-box").dataset.edge));
 await check(await page.evaluate(() => !document.querySelector("#annotate-ask") && !$("#annotate-say").checkVisibility()), "with no line asking how, and none saying where the analysis is from");
 await check(askedStore() === 1 && listings(sub.id) === 0, "as the image opened the store was asked once, in one request, whether it has Analysis Files, and listed none", { asked: askedStore(), listed: listings(sub.id) });
 await check(!(await shown(page, "#processing-box")) && !(await shown(page, "#run")) && !(await annotating(page)),
@@ -96,14 +103,50 @@ await check(await page.evaluate(() => !$("#load-dlg").open) && !(await shown(pag
 await page.click("#annotate-load");
 await page.click(`#annotate-list button[data-key="${ownersFile.id}"]`);
 await page.click("#load-go");
-await check(/^Ground truth: 7 pixels/.test(await page.textContent("#fx-result")) && !(await annotating(page)) && !(await shown(page, "#run")) && !(await shown(page, "#gt-undo")) && await shown(page, "#annotate-edit"),
-  "the one loaded shows read-only: no tool, no runner, and Edit this analysis offered", { annotating: await annotating(page) });
+await check(/^Ground truth: 7 pixels/.test(await page.textContent("#fx-result")) && !(await annotating(page)) && !(await shown(page, "#run")) && !(await shown(page, "#gt-undo")) && await editMode(page) === "Enter Edit Mode"
+  && await analysisIs(page) === "view",
+  "the one loaded is in view mode: no tool, no runner, and the toolbar offers Enter Edit Mode", { annotating: await annotating(page), edit: await editMode(page), analysis: await analysisIs(page) });
 await check(await shown(page, "#summary-box") && await page.evaluate(() => !$("#summary-box").classList.contains("waits") && !$("#summary-box").classList.contains("folded")) && !(await shown(page, "#tasks-box")),
   "a model loaded read-only opens Summary");
+await check(await shown(page, "#annotate-clear") && (await page.textContent("#annotate-clear")).trim() === "Unload analysis",
+  "a model on view, read-only, carries Unload analysis on the Analysis header");
+await page.click("#annotate-clear");
+await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^Ground truth/.test(await page.textContent("#fx-result")) && await shown(page, "#annotate-choices") && !(await shown(page, "#annotate-clear")),
+  "Unload analysis takes the model off the image, asking nothing where nothing is unsaved: the choices are back");
+// Open file (req/shell/analysis/from-file): an analysis file from this computer, of this image, is drawn in view mode like one of
+// the store's; one of another image is refused, nothing loaded
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "analysis-")), doc = (s, checked = false) => JSON.stringify({ created: "2026-11-02T10:00:00Z", tagger: OWNER,
+    image: { name: path.basename(image), sha256: s }, labels: [{ threshold: 100, count: 5 }], marks: [{ id: "m1", x: 30, y: 30 }], checked });
+  fs.writeFileSync(path.join(dir, "other_analysis.json"), doc("0".repeat(64)));
+  fs.writeFileSync(path.join(dir, "mine_analysis.json"), doc(sha));
+  fs.writeFileSync(path.join(dir, "final_analysis.json"), doc(sha, true));
+  await check(await shown(page, "#annotate-file") && (await page.textContent("#annotate-file")).trim() === "Open file", "beside Start and Open saved analysis, Open file");
+  await page.setInputFiles("#annotate-file-input", path.join(dir, "other_analysis.json"));
+  await page.waitForFunction(() => /another image/.test(document.querySelector("#status").textContent));
+  await check(await analysisIs(page) === "none" && !/^Ground truth/.test(await page.textContent("#fx-result")), "an analysis file of another image is refused, saying so, and nothing is loaded", await page.textContent("#status"));
+  await page.setInputFiles("#annotate-file-input", path.join(dir, "mine_analysis.json"));
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
+  await check(/^Ground truth: 5 pixels/.test(await page.textContent("#fx-result")) && /mine_analysis\.json/.test(await page.textContent("#annotate-say")) && await editMode(page) === "Enter Edit Mode" && !(await annotating(page)),
+    "one of this image is drawn in view mode, the line naming the file, Enter Edit Mode offered", { result: await page.textContent("#fx-result"), say: await page.textContent("#annotate-say") });
+  // the edge says whether the model on view is final, by the study's rule, in view mode as in edit mode (req/shell/ground-truth/final)
+  await check((await edgeColours(page))[1] === "orange", "its count not checked, the model is not final: Analysis's edge orange", await edgeColours(page));
+  await page.click("#annotate-clear");
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
+  await page.setInputFiles("#annotate-file-input", path.join(dir, "final_analysis.json"));
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
+  await check((await edgeColours(page))[1] === "green", "a file whose count is checked is final, shown read-only: Analysis's edge green", await edgeColours(page));
+  await page.click("#annotate-clear");
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
+}
+await page.click("#annotate-load");
+await page.click(`#annotate-list button[data-key="${ownersFile.id}"]`);
+await page.click("#load-go");
+await page.waitForFunction(() => document.querySelector("#edit-mode").checkVisibility());
 const holdsBefore = await page.evaluate(() => window.holds.length);
-await page.click("#annotate-edit");
+await page.click("#edit-mode");
 await check(await page.evaluate(() => window.fixture?.model()?.marks.length === 2) && await annotating(page) && !(await shown(page, "#run")) && await shown(page, "#tasks-box") && await shown(page, "#summary-box") && await shown(page, "#annotate-clear") && !(await shown(page, "#annotate-choices")),
-  "Edit this analysis enters annotation mode on it: the tools and Summary show, the runner does not, the choices give way", { marks: (await model(page))?.marks });
+  "Enter Edit Mode enters edit mode on it: the tools and Summary show, the runner does not, the choices give way", { marks: (await model(page))?.marks });
 // the study coming in afresh on the same image is held on screen: the page as it was until the image is open again
 // (req/shell/annotate/held). What the hold looks like on the way is not checked.
 const hold = await page.evaluate((n) => window.holds.slice(n).filter((h) => !h.annotatingBefore && h.annotatingAfter), holdsBefore);
@@ -115,12 +158,32 @@ await check(/unsaved/.test(asked || "") && !(await annotating(page)) && JSON.str
   "loading another image leaves annotation mode and offers Start again, Load off for an image with no Analysis File, the runner gone", { asked, choices: await choices(page) });
 await page.context().close();
 
-// ---- Start, a draft kept on the device, reset analysis
+// ---- Start, a draft kept on the device, Unload analysis
 page = await open(true, { email: OTHER });
 await opened(page);
 await page.click("#annotate-scratch");
-await check(await page.evaluate(() => !!window.fixture?.model()) && await annotating(page) && !(await page.evaluate(() => !!document.querySelector("dialog[open]"))) && /pixels above the threshold/.test(await page.textContent("#fx-result")),
-  "Start opens no dialog: it enters annotation mode and runs the study's default algorithm, with no further press", await page.textContent("#fx-result"));
+await until(page, () => !!window.fixture?.model());
+await check(!(await annotating(page)) && await analysisIs(page) === "view" && !(await page.evaluate(() => !!document.querySelector("dialog[open]"))) && /pixels above the threshold/.test(await page.textContent("#fx-result"))
+  && !(await shown(page, "#gt-undo")) && !(await shown(page, "#tasks-box")) && await editMode(page) === "Enter Edit Mode" && await shown(page, "#summary-box") && await shown(page, "#annotate-clear"),
+  "Start opens no dialog: it runs the study's default algorithm, with no further press, and the model is in view mode: no undo, no tasks; Summary, Unload analysis and Enter Edit Mode there",
+  { result: await page.textContent("#fx-result"), analysis: await analysisIs(page), edit: await editMode(page) });
+// the line naming the model on view (req/shell/analysis/whose): where it came from, then its last edit, by whom and when
+const sayIs = (page) => page.evaluate(() => ($("#annotate-say").checkVisibility() ? $("#annotate-say").textContent.trim() : ""));
+await check(await sayIs(page) === "Made by the algorithm.", "the model Start made is named as the algorithm's, no edit yet", await sayIs(page));
+const ranMarks = (await model(page)).marks.length;
+await page.click("#edit-mode");
+await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
+await check(await analysisIs(page) === "edit" && (await model(page)).marks.length === ranMarks && await editMode(page) === "Back to View Mode" && await shown(page, "#gt-undo") && await shown(page, "#tasks-box"),
+  "Enter Edit Mode: the same model, now with undo, the tasks, and Back to View Mode in the toolbar", { analysis: await analysisIs(page), marks: (await model(page)).marks.length, edit: await editMode(page) });
+await page.click("#fx-add");
+await page.click("#edit-mode");
+await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
+await check(await analysisIs(page) === "view" && (await model(page)).marks.length === ranMarks + 1 && !(await shown(page, "#gt-undo")) && (await storedDrafts(page)).length === 1,
+  "Back to View Mode keeps the edited model on view, its edits kept as the device's draft, and the tools go", { marks: (await model(page)).marks.length, drafts: (await storedDrafts(page)).length });
+await check(/^Made by the algorithm · last edit by you, today \d\d:\d\d\.$/.test(await sayIs(page)), "and the line names its last edit, made by this user, and when", await sayIs(page));
+await page.click("#edit-mode");
+await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
+await check((await model(page)).marks.length === ranMarks + 1, "and Enter Edit Mode again carries on from it", (await model(page)).marks.length);
 await check(await shown(page, "#run") && await shown(page, "#tasks-box") && await shown(page, "#summary-box") && await shown(page, "#algorithm-pick") && !(await page.evaluate(() => $("#algorithm-pick").open || !!document.querySelector("#algorithm"))),
   "the Analysis box then shows the study's runner, its Analysis Tasks and a shut fold on how the analysis works, with no list of algorithms; Summary shows beside it");
 await check(await page.evaluate(() => !$("#annotate-say").checkVisibility()), "no line says the analysis started from scratch");
@@ -130,17 +193,18 @@ await check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save draft leav
 await page.click("#fx-add"); await page.click("#fx-add");
 const before = writes.length;
 await check(await page.evaluate(() => window.fixture.model().marks.length >= 4) && await unsaved(page) === "· 2 unsaved" && (await storedDrafts(page)).length === 1, "two actions are unsaved after the draft kept", await unsaved(page));
-await check(await page.evaluate(() => $("#annotate-clear").closest(".sec-head") === $("#analysis-box > .sec-head") && $("#annotate-clear").textContent.trim() === "Reset analysis"),
-  "reset analysis is a link on the Analysis box's header");
+await check(await page.evaluate(() => $("#annotate-clear").closest(".sec-head") === $("#analysis-box > .sec-head") && $("#annotate-clear").textContent.trim() === "Unload analysis"),
+  "Unload analysis is a link on the Analysis box's header");
 let said = await ask(page, false, () => page.click("#annotate-clear"));
 await check(/2 unsaved actions/.test(said || "") && await annotating(page) && (await model(page)) !== null && (await storedDrafts(page)).length === 1,
-  "reset analysis asks, naming the unsaved actions lost, and Cancel changes nothing", said);
+  "Unload analysis asks, naming the unsaved actions lost, and Cancel changes nothing", said);
 const askedAtReset = askedStore(), listedAtReset = listings(sub.id);
 await ask(page, true, () => page.click("#annotate-clear"));
 await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && window.fixture?.model() === null && !!window.shellForTests.page.get("image") && !$("#annotate-load").disabled);
-await check(!(await annotating(page)) && (await model(page)) === null && JSON.stringify(await choices(page)) === BOTH
-  && (await storedDrafts(page)).length === 0 && writes.length === before,
-  "accepted, the page is back just after loading, the device's draft is gone and Drive was not written", { choices: await choices(page), records: (await storedDrafts(page)).length, writes: writes.length - before });
+const afterUnload = await choices(page);
+await check(!(await annotating(page)) && (await model(page)) === null && /^Continue · /.test(afterUnload[0]) && afterUnload.slice(1).join() === "Start over,Open saved analysis"
+  && (await storedDrafts(page)).length === 1 && writes.length === before,
+  "accepted, the page is back just after loading, the device's draft is kept and offered as Continue, and Drive was not written", { choices: afterUnload, records: (await storedDrafts(page)).length, writes: writes.length - before });
 await check(askedStore() === askedAtReset + 1 && listings(sub.id) === listedAtReset, "the image open again asked the store once more: nothing of it is kept between openings", { asked: askedStore() - askedAtReset, listed: listings(sub.id) - listedAtReset });
 await page.context().close();
 

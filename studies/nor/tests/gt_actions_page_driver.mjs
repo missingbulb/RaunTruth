@@ -15,6 +15,7 @@ import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
+import { readHistory } from "../../../web/truth_actions.js";
 
 const [answers, image] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -223,10 +224,10 @@ try {
   // Save Draft stores the image's draft on the device; a page opened with it there: Load draft brings it all back with no Find Candidates
   const kept = await read(page);
   let draft = await saveDraft(page);
-  const [rec] = draft.stored;
+  const [rec] = draft.stored, recActions = userActions(await readHistory(rec.log));
   mustHold(draft.stored.length === 1 && rec.study === "nor" && rec.name === draft.name && rec.sha256 === draft.doc.image.sha256 && JSON.stringify(rec.model) === JSON.stringify(draft.doc)
-    && userActions(rec.log) === draft.actions && draft.actions > 0,
-    `Save Draft stores the image's draft on the device: the page's document of the work and its ${draft.actions} GT actions`, { stored: draft.stored.map((r) => [r.study, r.name, userActions(r.log)]), actions: draft.actions });
+    && recActions === draft.actions && rec.count === draft.actions && draft.actions > 0,
+    `Save Draft stores the image's draft on the device: the page's document of the work and its ${draft.actions} GT actions`, { stored: draft.stored.map((r) => [r.study, r.name, r.count]), actions: recActions });
   await dev.close();
   ({ dev, page } = await openWithDraft(draft.stored));
   mustHold((await read(page)).forced.length === 0 && await page.evaluate(() => !st.meta), "a draft is offered and not loaded unasked: no candidate is shown before it", await read(page));
@@ -250,6 +251,15 @@ try {
   const saved = await page.evaluate(() => ({ finder: st.meta.finder, places: [...nor.model().cands, ...nor.model().deleted].map((c) => `${Math.round(c.x)},${Math.round(c.y)}`).sort() }));
   mustHold(draft.stored.length === 1 && JSON.stringify(draft.stored[0].model) === JSON.stringify(draft.doc) && draft.stored[0].model.finder === saved.finder,
     `Save Draft again replaces the device's draft with the work on ${saved.finder}'s candidates`, draft.stored.map((r) => r.model.finder));
+  // a session that does nothing but approve is a change worth saving: each approval is unsaved until Save Draft (req/shell/ground-truth/final)
+  const undecided = await page.evaluate(() => nor.model().cands.filter((c) => !c.approved).slice(0, 3).map((c) => c.i));
+  for (const i of undecided) await page.evaluate((i) => nor.decide(i, "approve"), i);
+  await settle(page);
+  mustHold(undecided.length === 3 && await unsaved(page) === 3 && !(await page.isDisabled("#gt-save-draft")) && (await rows(page))[0] === "Approved 3 candidates",
+    "approving three candidates and nothing else leaves three unsaved actions, and Save Draft on", { undecided, unsaved: await unsaved(page), rows: (await rows(page)).slice(0, 2) });
+  for (let k = 0; k < 3; k++) await page.click("#gt-undo");
+  await settle(page);
+  mustHold(await unsaved(page) === 0, "undone, nothing is unsaved again", await unsaved(page));
   await dev.close();
   const other = ["tl", "rf"].find((k) => k !== saved.finder);
   ({ dev, page } = await openWithDraft(draft.stored, true, other));
@@ -341,5 +351,71 @@ try {
   const leftOut = await page.evaluate(() => $("#status").textContent);
   mustHold(/no item for 1 earlier decision or edit, which was left out/.test(leftOut), "a vote with no candidate in the run is left out, and the status line says so", leftOut);
   await dev3.close();
+
+  // req/nor/truth/menu: in edit mode a candidate's verdicts and its area's check from the right-click menu, each the GT
+  // action its card or #area-ok makes, one row of Edit History; in view mode none of them
+  const dev4 = newDevice();
+  page = await open(dev4, false);
+  await fromScratch(page, "#run", { edit: false });
+  await page.waitForFunction(() => st.passes && $("#busy").hidden && window.shellForTests.page.get("analysis") === "view");
+  // a finalist of the finder's whose own mark is what the pointer meets at its middle, on the screen
+  const spot = () => page.evaluate(() => {
+    for (const g of document.querySelectorAll("#overlay g[data-i]:not(.added)")) {
+      const r = g.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (r.width && document.elementFromPoint(x, y)?.closest("g[data-i]") === g && !nor.result(+g.dataset.i)) return { i: +g.dataset.i, at: [x, y] };
+    }
+    return null;
+  });
+  const menuAt = async (at) => { await page.mouse.click(...at, { button: "right" }); return page.$$eval("#point-menu:not([hidden]) .item", (b) => b.map((x) => x.textContent)); };
+  let c = await spot();
+  mustHold(!!c, "a finalist to right-click on the image");
+  const viewItems = await menuAt(c.at);
+  mustHold(!viewItems.some((x) => /^(Approve|Reject|Undecide) #|No missed NoRs here/.test(x)), "in view mode a right-click on a candidate offers none of its verdicts, nor its area's check", viewItems);
+  await page.keyboard.press("Escape");
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && st.passes && $("#busy").hidden && !document.querySelector("button.working"));
+  await settle(page);
+  c = await spot();
+  const no = await page.evaluate((i) => nor.numOf(nor.candOf(i)), c.i), n0 = await unsaved(page);
+  // where the candidate is on the screen now: the walk may have framed another area since
+  // read once it holds still and nothing covers it: framing the next area scrolls smoothly, which no animation reports,
+  // and a panel over the image (the selected candidate's card, Edit History) may lie on it, so a covered candidate is
+  // scrolled to the middle of the view, and its place is read when three frames running put it, uncovered, in one spot
+  const atNow = async () => (await page.waitForFunction((i) => {
+    const g = document.querySelector(`#overlay g[data-i="${i}"]`), r = g.getBoundingClientRect(), at = [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
+    const w = (window.heldStill ||= { at: null, n: 0 });
+    if (document.elementFromPoint(...at)?.closest("g[data-i]") !== g) {
+      const sc = document.querySelector("#scroller"), v = sc.getBoundingClientRect();
+      sc.scrollBy({ left: at[0] - (v.left + v.width / 2), top: at[1] - (v.top + v.height / 2), behavior: "instant" });
+      w.at = null; w.n = 0; return false;
+    }
+    w.n = w.at && w.at.join() === at.join() ? w.n + 1 : 0; w.at = at;
+    if (w.n < 3) return false;
+    window.heldStill = null; return at;
+  }, c.i, { polling: "raf" })).jsonValue();
+  const choose = async (label) => { await page.mouse.click(...(await atNow()), { button: "right" }); await page.click(`#point-menu .item:text-is("${label}")`); await settle(page); };
+  const clickedAt = await atNow();
+  let items = await menuAt(clickedAt);
+  // what was under the pointer, for a failure to say why
+  const under = () => page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? `${e.tagName}#${e.id}.${e.getAttribute("class") || ""} in ${e.closest("[id]")?.id}` : "nothing"; }, clickedAt);
+  mustHold(items.join() === `Add a NoR Here,Approve #${no},Reject #${no},No missed NoRs here`, "in edit mode a right-click on an undecided finalist offers its verdicts and its area's check",
+    items.join() === `Add a NoR Here,Approve #${no},Reject #${no},No missed NoRs here` ? items : { items, at: clickedAt, under: await under() });
+  await page.keyboard.press("Escape");
+  await choose(`Approve #${no}`);
+  mustHold((await rows(page))[0] === `Approved #${no}` && await unsaved(page) === n0 + 1 && await page.evaluate((i) => st.forced.get(i) === "in", c.i), "Approve is the card's thumbs up: one GT action", [await rows(page), await unsaved(page)]);
+  items = await menuAt(await atNow());
+  mustHold(items.includes(`Reject #${no}`) && items.includes(`Undecide #${no}`) && !items.includes(`Approve #${no}`), "an approved one offers Reject and Undecide", items);
+  await page.keyboard.press("Escape");
+  await choose(`Undecide #${no}`);
+  mustHold((await rows(page))[0] === `Took back the verdict on #${no}` && await unsaved(page) === n0 + 2 && await page.evaluate((i) => !st.forced.has(i), c.i), "Undecide takes the verdict back: one GT action", [await rows(page), await unsaved(page)]);
+  await choose(`Reject #${no}`);
+  mustHold((await rows(page))[0] === `Deleted #${no}` && await unsaved(page) === n0 + 3 && await page.evaluate((i) => st.forced.get(i) === "out", c.i), "Reject is the card's thumbs down: one GT action", [await rows(page), await unsaved(page)]);
+  await choose("No missed NoRs here");
+  const checked = /^No missed NoRs in area (\d+)$/.exec((await rows(page))[0]);
+  mustHold(!!checked && await unsaved(page) === n0 + 4 && await page.evaluate((a) => st.areas.has(a), +checked?.[1] - 1), "No missed NoRs here checks the area right-clicked, the action #area-ok makes", [await rows(page), await unsaved(page)]);
+  items = await menuAt(await atNow());
+  mustHold(!items.includes("No missed NoRs here"), "an area checked is offered no check again", items);
+  await page.keyboard.press("Escape");
+  await dev4.close();
   await done(0);
 } catch (e) { console.error(e); await done(1); }

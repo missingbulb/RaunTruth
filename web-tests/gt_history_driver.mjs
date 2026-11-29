@@ -12,6 +12,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { until, idle } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { expecting } from "./harness.mjs";
+import { readHistory, pack } from "../web/truth_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
@@ -41,6 +42,8 @@ await check((await records(page)).length === 0, "counted and two actions made, t
 let l = await label(page);
 let asked = null;
 await check(!l.hidden && l.text === "· 2 unsaved", "the two actions are counted beside Undo", l);
+const byWhom = await page.$$eval("#eh-list li .when", (w) => w.map((x) => x.title));
+await check(byWhom.length >= 3 && byWhom.every((t) => t === "by tester@example.com"), "Edit History says, on each row's time, who made it", byWhom);
 await check(await unloadAsks(page), "leaving the page with unsaved actions asks first");
 let recs = await records(page);
 await page.context().close();
@@ -56,9 +59,10 @@ await page.click("#gt-save-draft");
 l = await label(page);
 await check(l.hidden && !(await unloadAsks(page)) && await page.isDisabled("#gt-save-draft"), "Save Draft clears the unsaved count and the guard against leaving", l);
 recs = await records(page);
-await check(recs.length === 1 && recs[0].study === "fixture" && recs[0].sha256.length === 64 && recs[0].log[0].type === "open" && recs[0].log[1].type === "run"
-  && typeof recs[0].log[1].output.deflate === "string" && recs[0].log.filter((a) => a.type === "move-mark").length === 2 && recs[0].model.marks.length === 2,
-  "one record per study and image holds the open, the run with its output deflated and the two moves", recs.map((r) => ({ ...r, log: r.log.map((a) => a.type) })));
+const kept = await readHistory(recs[0]?.log);
+await check(recs.length === 1 && recs[0].study === "fixture" && recs[0].sha256.length === 64 && recs[0].log.format === "rauntruth-gt-history/2" && typeof recs[0].log.deflate === "string"
+  && kept[0].type === "open" && kept[1].type === "run" && kept.filter((a) => a.type === "move-mark").length === 2 && kept.every((a) => a.by === "tester@example.com") && recs[0].count === 2 && recs[0].model.marks.length === 2,
+  "one record per study and image holds the history of version 2, deflated: the open, the run and the two moves, each by the tagger signed in", recs.map((r) => ({ ...r, log: kept.map((a) => [a.type, a.by]) })));
 const savedAt = recs[0].saved;
 
 // Load draft, on a page opened with that record kept: offered with when and how many, nothing loaded unasked, and no step of the study run again
@@ -128,7 +132,7 @@ await check(/Replace the draft saved at \d\d:\d\d, with 2 actions/.test(asked ||
 await ask(page, true, () => page.click("#gt-save-draft"));
 await until(page, () => $("#gt-unsaved").hidden);
 recs = await records(page);
-await check(recs.length === 1 && recs[0].saved !== savedAt && recs[0].log.filter((a) => a.type === "move-mark").length === 1, "accepted, it replaces the image's draft", recs.length);
+await check(recs.length === 1 && recs[0].saved !== savedAt && (await readHistory(recs[0].log)).filter((a) => a.type === "move-mark").length === 1, "accepted, it replaces the image's draft", recs.length);
 
 // Save after one undo: the file carries the log in force, and the draft is saved with it
 await moved(page, "m2", -10, -10); await moved(page, "m1", 8, -6);
@@ -137,16 +141,17 @@ const draftBefore = recs[0].saved;
 await check((await label(page)).text === "· 1 unsaved", "one action is unsaved before Save", await label(page));
 const msg = await submit(page);
 await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
-const subFolder = FILES.find((f) => f.folder && f.name === sub && f.parent === GT.extractions);
-const file = FILES.filter((f) => f.parent === subFolder?.id).at(-1);
+const file = FILES.find((f) => f.parent === GT.extractions && f.name === `${sub}.json`);
 const doc = JSON.parse(file.bytes.toString());
-await check(Array.isArray(doc.labels) && doc.history?.format === "rauntruth-gt-history/1" && doc.history.replay === "verified", "the file is the study's document with a history, its replay verified", { keys: Object.keys(doc), history: doc.history && { format: doc.history.format, replay: doc.history.replay } });
-const acts = doc.history.actions;
-await check(acts.filter((a) => a.type === "move-mark").length === 2 && acts.every((a) => typeof a.at === "string") && typeof acts.find((a) => a.type === "run").output.deflate === "string",
-  "the undone move is not written, each action has its time, and the run's output is deflated", acts.map((a) => a.type));
+await check(Array.isArray(doc.labels) && doc.history?.format === "rauntruth-gt-history/2" && doc.history.replay === "verified" && typeof doc.history.deflate === "string" && !("actions" in doc.history),
+  "the file is the study's document with a history of version 2, deflated whole, its replay verified", { keys: Object.keys(doc), history: doc.history && { format: doc.history.format, replay: doc.history.replay } });
+const acts = await readHistory(doc.history);
+await check(acts.filter((a) => a.type === "move-mark").length === 2 && acts.every((a) => typeof a.at === "string") && Array.isArray(acts.find((a) => a.type === "run").output.spots)
+  && acts.every((a) => a.by === "tester@example.com"),
+  "the undone move is not written, each action has its time and its author", acts.map((a) => [a.type, a.by]));
 recs = await records(page);
-await check(recs.length === 1 && recs[0].saved !== draftBefore && recs[0].log.filter((a) => a.type === "move-mark").length === 2 && (await label(page)).hidden,
-  "Save saved the draft too, the action it had not saved with it", recs.map((r) => ({ saved: r.saved, log: r.log.map((a) => a.type) })));
+await check(recs.length === 1 && recs[0].saved !== draftBefore && (await readHistory(recs[0].log)).filter((a) => a.type === "move-mark").length === 2 && (await label(page)).hidden,
+  "Save saved the draft too, the action it had not saved with it", recs.map((r) => ({ saved: r.saved, count: r.count })));
 
 // a viewer loading that file once the study file marks it GT is handed the study's document, without the history
 studyFile({ marks: { [createHash("sha256").update(png.bytes).digest("hex")]: { gt: { file: file.id, by: "tester@example.com" } } } });
@@ -230,6 +235,23 @@ await expecting(/storage refused/, async () => {
   await check(/could not be saved/.test(await page.textContent("#notice")) && l.text === "· 1 unsaved" && await unloadAsks(page), "a draft that cannot be written is said, and the action stays unsaved", l);
   await page.context().close();
 });
+// a draft kept before the history's version 2, its log the packed actions themselves, is offered and loaded as it was,
+// and Save Draft writes it as version 2, the action made since by the tagger signed in
+const { count: _, ...older } = recs[0];
+older.log = await pack((await readHistory(recs[0].log)).map(({ by, session, ...a }) => a));
+page = await openKept({ drafts: [older] });
+await until(page, () => !$("#gt-offers").hidden);
+const olderOffer = await page.textContent("#gt-load-draft");
+await page.click("#gt-load-draft");
+await until(page, () => /^Draft loaded: replay verified/.test($("#status").textContent));
+await moved(page, "m1", 6, 6);
+await page.click("#gt-save-draft");
+await until(page, () => $("#gt-unsaved").hidden);
+const rewritten = (await records(page))[0], again = await readHistory(rewritten.log);
+await check(/2 actions$/.test(olderOffer.trim()) && rewritten.log.format === "rauntruth-gt-history/2" && again.filter((a) => a.type === "move-mark").length === 3
+  && again.filter((a) => a.by === "tester@example.com").map((a) => a.type).join() === "move-mark",
+  "a draft of version 1 is offered with its count, loaded, and written again as version 2, the new action by its author", { olderOffer, kinds: again.map((a) => [a.type, a.by ?? null]) });
+await page.context().close();
 // a draft is listed in Manage storage, under its image, and deleted there
 page = await open(true);
 await tagger(page);

@@ -485,11 +485,11 @@ export function dataMode(ctx) {
     const i = new Image(); i.alt = ""; i.src = src; pic.replaceChildren(i);
   }
   // each image's state in the folder: {f, entry, shown, stale, extracted, truth, marker (its Needs GT marker's id)}, shown
-  // whether it has a preview, its entry's or the store's, extracted whether the extractions folder holds a subfolder of it
+  // whether it has a preview, its entry's or the store's, extracted whether the extractions folder holds a model or a subfolder of before of it
   // (truth_folders.js held), truth whether the study file marks an extraction of it GT
   function states(n, pv, gts) {
     return imagesOf(n).map((f) => {
-      const entry = pv?.entry(f.name, f.sha) || null, g = (f.sha && gts.get(tf.subfolderName(f.name, f.sha))) || {};
+      const entry = pv?.entry(f.name, f.sha) || null, g = (f.sha && gts.get(tf.analysisName(f.name, f.sha))) || {};
       return { f, entry, shown: !!entry || (!isTiff(f.name) && !!f.preview), stale: !entry && isTiff(f.name) && !!pv?.index.images.some((e) => e.name === f.name),
         extracted: !!g.held, truth: !!tf.marksOf(marks, f.sha).gt?.file, official: !!tf.marksOf(marks, f.sha).official?.file, marker: g.needed || null };
     });

@@ -295,7 +295,10 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   2026-11-24, the legend holds one view alone, the one that changes the whole image: NoRs, on 1, which shows and hides
   the NoRs drawn over the image, the finalists and the added ones together, its row filled blue while they show. The
   Show menu's other ground-truth row (Frame the area) is in the menu only, with no key and no
-  row in the legend. Test: `studies/nor/tests/test_truth_tasks_page.py`.
+  row in the legend. Changed by the owner on 2026-11-29: 1 is the shell's Model (`req/shell/image/model-key`), which
+  shows and hides the whole model over the image, the NoRs among it; the study declares no key of its own on 1, and
+  the Model menu's Finalists and Added NoRs still show or hide each apart. Test:
+  `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/nor/truth/marks` While the study makes ground truth, the tasks' own markings replace those of what was found.
@@ -313,6 +316,20 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   2026-11-07). Changed by the owner on 2026-11-29: nothing decided or done is cut out of the image any more (the cut
   out of 2026-11-04, each decided candidate and each area done blacked out, is gone), so the page fetches no picture
   for it. Test: `studies/nor/tests/test_truth_tasks_page.py`.
+  </details>
+
+- `req/nor/truth/menu` In edit mode, right-clicking a candidate offers its verdicts, and right-clicking in an area its check, each the GT action its card or the task makes.
+  <details>
+
+  Set by the owner on 2026-11-29 (`req/shell/image/edits`): the walk guides the tagger, and its edits can be made from
+  the image too. In edit mode, beside Add a NoR Here (or Remove Added NoR on an added one), a right-click on a
+  candidate offers Approve #n while it is not approved (its card's thumbs up), Reject #n while it is not rejected (its
+  thumbs down; on an added NoR its Remove is that), and Undecide #n once it has a verdict (taking it back, as a pressed
+  thumb pressed again does). A right-click anywhere in an area not yet checked offers No missed NoRs here, the same
+  check-area action as the area's own button, while no NoR added there waits for a verdict, as that button waits. A
+  verdict or a check on the walk's own step moves the walk on, as the card and the button do; on another, the walk
+  stays where it is. In view mode the menu offers none of them. Each is one GT action, one row of Edit History. Test:
+  `studies/nor/tests/test_gt_actions_page.py`.
   </details>
 
 - `req/nor/truth/order` The candidates come area by area, so the review fills the image one area after another.

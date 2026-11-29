@@ -25,6 +25,7 @@ import { pw, launch, expecting, check } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
+import { readHistory } from "../../../web/truth_actions.js";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..", "..", ".."), [studies] = process.argv.slice(2);
@@ -73,10 +74,12 @@ onmessage = ({ data: m }) => {
   if (m.type === "study") postMessage({ type: "ready", info: {} });
   else if (m.type === "open") postMessage({ type: "held" });
   else if (m.type === "reply") { const w = waiting; waiting = null; if (m.error) w.no(new Error(m.error)); else w.ok(m); }
+  // one call at a time, as Python takes them: a run sent while another is under way waits for it
   else if (m.type === "call" && m.action === "run")
-    run(m).then((meta) => postMessage({ type: "result", action: "run", meta, bytes: null, echo: m.echo }),
+    turn = turn.then(() => run(m)).then((meta) => postMessage({ type: "result", action: "run", meta, bytes: null, echo: m.echo }),
       (e) => postMessage({ type: "error", text: String(e.message || e) }));
-};`;
+};
+let turn = Promise.resolve();`;
 const { origin, server } = await serveSite({
   "/web/worker.js": WORKER,
   "/web/vendor/wheels.json": "[]",
@@ -98,8 +101,8 @@ async function load(page, name = "shelf.png", png = PNG) {
 // has no annotating to start; seed: browser keys and drafts: the ground-truth drafts it keeps before the page opens
 // first(ctx): what the device's context is given before the page opens; before(page): what the test does with the photo open,
 // before Start runs the algorithm; hold: the algorithm's call held until the test lets it go (window.releaseRuns());
-// start: false leaves the photo open with no analysis started
-async function open(role, seed = {}, finder = {}, drafts = [], first = null, { before = null, hold = false, start = true } = {}) {
+// start: false leaves the photo open with no analysis started; edit: false leaves the model Start made in view mode
+async function open(role, seed = {}, finder = {}, drafts = [], first = null, { before = null, hold = false, start = true, edit = true } = {}) {
   tagger.savedSettings(null);
   const device = w.device().signedInAs(tagger).withEditHistoryShown().withStudy("shelves", role === "viewer" ? { stage: "Public" } : {}).keeps(seed).keepsDrafts(drafts).with({ acceptDownloads: true });
   const ctx = await device.context();
@@ -112,8 +115,10 @@ async function open(role, seed = {}, finder = {}, drafts = [], first = null, { b
     const held = []; window.releaseRuns = () => { hold = false; for (const go of held.splice(0)) go(); };
     window.Worker = class extends W {
       constructor(u, o) { super(u, o); this.python = /worker\.js/.test(String(u)); if (this.python) window.pyStarted++; }
+      // held, every message waits in order behind the first call, so the image's closing and opening again stay where they were sent
       postMessage(m, t) {
-        if (m?.type === "call") { window.pyCalls.push(m.action); if (hold) return void held.push(() => super.postMessage(m, t)); }
+        if (m?.type === "call") window.pyCalls.push(m.action);
+        if (hold && this.python && (m?.type === "call" || held.length)) return void held.push(() => super.postMessage(m, t));
         return super.postMessage(m, t);
       }
       terminate() { if (this.python) window.pyEnded++; return super.terminate(); }
@@ -131,7 +136,10 @@ async function open(role, seed = {}, finder = {}, drafts = [], first = null, { b
     await page.waitForFunction(() => !!$("#annotate-scratch")?.checkVisibility() && $("#busy").hidden);
     await unsettled(page).click("#annotate-scratch");
     await page.waitForFunction(() => pyCalls.length === 1 && !!$("#processing-box")?.checkVisibility());
-  } else await fromScratch(page, "#run");
+    // edit mode entered while the run is held: the mode changes in place, the run still on its way (req/shell/analysis/modes)
+    await unsettled(page).click("#edit-mode");
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating"));
+  } else await fromScratch(page, "#run", { edit });
   return page;
 }
 const saved = async (page, click) => { const [d] = await Promise.all([page.waitForEvent("download"), page.click(click)]); return { name: d.suggestedFilename(), doc: JSON.parse(fs.readFileSync(await d.path(), "utf8")) }; };
@@ -238,11 +246,12 @@ try {
   check(await python(page) === "2,2" && (await books(page)).length === 3, "the next Find books starts Python again, and shuts it down once done", await python(page));
   await page.context().close();
   page = await open("tagger", { ...KEPT, "nor-unload-python": "true" });
-  await page.waitForFunction(() => pyEnded === 1);
-  const turned = await page.evaluate(() => tess.reads);
+  // Start's one run, shut down as it ends: edit mode opens in place, running nothing again (req/shell/analysis/modes)
+  await page.waitForFunction(() => pyStarted === 1 && pyEnded === 1 && $("#busy").hidden);
+  const turned = await page.evaluate(() => tess.reads), ranBefore = await python(page);
   await page.click('.bs-item [data-do="flip"]');
   check(await page.evaluate((n) => tess.reads > n && $("#status").textContent === "Book read again.", turned), "the book flipped is read again");
-  check(await python(page) === "1,1", "with Python shut down, a book flipped while tagging is read again, starting no Python", await python(page));
+  check(await python(page) === ranBefore, "with Python shut down, a book flipped while tagging is read again, starting no Python", { ranBefore, after: await python(page) });
   await page.context().close();
 
   // a draft is brought back by Load draft (req/shell/ground-truth/draft-offer)
@@ -285,9 +294,9 @@ try {
     return e.defaultPrevented;
   }, spec);
   const ENTER = { key: "Enter", code: "Enter" };
-  // req/shell/image/keys: the legend lists the view's states alone, of which the study has none
+  // req/shell/image/keys: the legend lists the view's states alone, of which the study has none: only the shell's Model (req/shell/image/model-key)
   await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
-  check(await legendRows(page) === "", "a book open, the legend stays empty, each key on its button", await legendRows(page));
+  check(await legendRows(page) === "Model 1", "a book open, the legend lists only the shell's Model, each key on its button", await legendRows(page));
   const KEYS = [{ code: "Enter" }, { code: "ArrowLeft", altKey: true }, { code: "ArrowRight", altKey: true }, { code: "ArrowUp", ctrlKey: true }, { code: "Backspace", ctrlKey: true }];
   const heard = await studyTakes(page, KEYS);
   check(heard.listeners >= 1 && heard.took.length === 0, "the study takes no shortcut key itself: the shell is the only one wiring them", heard);
@@ -546,7 +555,7 @@ try {
   check(tagged.length && tagged.every((x) => x === "run"), "a book flipped, dragged or added is straightened and labelled in the page, asking Python for nothing but Find books' run", tagged);
   // a book can be added over a box already drawn: a box the finder drew over two books hides one of them
   await page.mouse.click(...(await toScreen(30, 150)), { button: "right" });
-  check(await page.$$eval("#point-menu:not([hidden]) .item", (b) => b.map((x) => x.textContent).join()) === "Add a book here,Flip upside down,Delete this book", "right-click on a book offers Add a book too, with Flip and Delete");
+  check(await page.$$eval("#point-menu:not([hidden]) .item", (b) => b.map((x) => x.textContent).join()) === "Add a book here,Edit text,Swap title and author,Flip upside down,Delete this book", "right-click on a book offers Add a book too, with the book's own edits, Approve gone once it is right");
   await page.keyboard.press("Escape");
   await page.click('[data-do="draw"]');
   for (const [x, y] of [[330, 60], [380, 60], [380, 280], [330, 280]]) await page.mouse.click(...(await toScreen(x, y)));
@@ -563,10 +572,10 @@ try {
   "Submit's file carries each book in the order they stand: its verdict, corners (past the photo's edge where dragged there), turn and text, and what the finder and the reader proposed", gt.doc);
   check(gt.doc.books.map((b) => b.id).join() === "b2,b1,b3,u2" && gt.doc.none_missed === true && gt.doc.books.every((b) => b.verdict === "right"),
     "each book carries its id, the finder's b1, b2, b3 and the tagger's own kind, u1 taken by the book added and deleted again; none missed is in the file", gt.doc.books.map((b) => b.id));
-  const kinds = gt.doc.history.actions.map((a) => a.type);
+  const logged = await readHistory(gt.doc.history), kinds = logged.map((a) => a.type);
   check(gt.doc.history.replay === "verified" && kinds[0] === "open" && kinds[1] === "run" && kinds.includes("move-corners") && kinds.includes("flip") && kinds.includes("add") && kinds.includes("delete")
     && kinds.includes("none-missed") && kinds.includes("read") && !kinds.includes("set-text-per-key"), "the file's history replays to it, every GT action in order", kinds);
-  const typedOnce = gt.doc.history.actions.filter((a) => (a.text ?? a.fields?.title)?.startsWith("הארי"));
+  const typedOnce = logged.filter((a) => (a.text ?? a.fields?.title)?.startsWith("הארי"));
   check(typedOnce.length === 1 && typedOnce[0].type === "approve", "the Hebrew title filled in and marked right is one GT action, whatever the keys it took", typedOnce);
   check(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("gt-draft|")).length) === 0, "the study keeps no draft of its own in the browser's storage: the log is the shell's");
   // Save Draft stores the photo's draft on the device; a page opened with it there, the photo opened: Load draft brings
@@ -575,8 +584,8 @@ try {
   check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
   const drafts = await storedDrafts(page), { history: filed, ...doc } = gt.doc;
   check(drafts.length === 1 && drafts[0].study === "shelves" && drafts[0].name === "shelf.png" && JSON.stringify(drafts[0].model) === JSON.stringify(doc)
-    && JSON.stringify(drafts[0].log) === JSON.stringify(filed.actions),
-    "Save Draft stores the photo's draft on the device: the books and the log of the file Submit made", drafts.map((d) => [d.study, d.name, d.log.length]));
+    && JSON.stringify(await readHistory(drafts[0].log)) === JSON.stringify(logged),
+    "Save Draft stores the photo's draft on the device: the books and the log of the file Submit made", drafts.map((d) => [d.study, d.name, d.count]));
   await page.context().close();
   page = await open("tagger", KEPT, {}, drafts, null, { start: false });
   await until(page, () => !!$("#annotate-local")?.checkVisibility());
@@ -586,7 +595,7 @@ try {
   check((await rows()).join() === "4/4 Books" && (await books(page)).length === 4 && await page.evaluate(() => !$("#gt-submit").disabled) && (await page.evaluate(() => pyCalls)).length === 0,
     "Continue brings back every book, verdict and title, with no run", await rows());
   const back = await saved(page, "#analysis-dl");
-  check(JSON.stringify(back.doc.books) === JSON.stringify(gt.doc.books) && back.doc.history.replay === "verified" && back.doc.history.actions.length === gt.doc.history.actions.length,
+  check(JSON.stringify(back.doc.books) === JSON.stringify(gt.doc.books) && back.doc.history.replay === "verified" && (await readHistory(back.doc.history)).length === logged.length,
     "the file made from the loaded draft is the file made before, books and log", back.doc.books);
   await page.click("#user-menu summary"); await page.click("#manage-storage");
   check(await page.evaluate(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent)), "Manage storage opens, its listing read");
@@ -602,7 +611,6 @@ try {
 
   // a book added before Find books has answered: the log starts from the photo alone, and Find books carries the book over
   page = await open("tagger", KEPT, {}, [], null, { hold: true });
-  await page.evaluate(() => document.activeViewTransition?.finished);
   // the run held on purpose: the clicks end as soon as they are made
   await unsettled(page).mouse.click(...(await toScreenOf(page, 350, 150)), { button: "right" });
   await unsettled(page).click('#point-menu .item:text-is("Add a book here")');
@@ -637,6 +645,92 @@ try {
     "Load earlier edits makes it the base: the books it held, one of them decided", [await rowsOf(page), await history(page)]);
   await page.click("#gt-save-draft");
   check(await page.evaluate((k) => $("#gt-unsaved").hidden && localStorage.getItem(k) === null, key), "Save Draft keeps the base, and only then forgets the old key");
+  await page.context().close();
+
+  // req/shelves/books/text: each book's text drawn over it on the photo, in the model layer, on an opaque backing, along
+  // a tall spine; in view mode and in edit mode alike, and key 1 hides it with the outlines (req/shell/image/model-key)
+  page = await open("tagger", KEPT, {}, [], null, { edit: false });
+  await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && shellForTests.page.get("analysis") === "view" && $("#busy").hidden);
+  const labels = (page) => page.$$eval('#overlay > g[data-kind="model"] g[data-layer="bs"] g.bs-label', (gs) => gs.map((g) => {
+    const r = g.querySelector("rect"), s = r && getComputedStyle(r), t = g.querySelector("text");
+    return { lines: [...g.querySelectorAll("text")].map((x) => x.textContent), angle: +(/rotate\((-?[\d.]+)/.exec(g.getAttribute("transform"))?.[1] ?? NaN),
+      back: s?.fill, opaque: !!s && +s.fillOpacity === 1 && +s.opacity === 1, ink: t && getComputedStyle(t).fill,
+      shown: getComputedStyle(g.closest("#overlay > g[data-kind]")).display !== "none" };
+  }));
+  let drawnText = await labels(page);
+  check(drawnText.length === 3 && drawnText.map((l) => l.lines[0]).join() === "Title 240x35,Title 260x40,Title 180x180" && drawnText.every((l) => l.shown && l.opaque && l.back && l.ink !== l.back),
+    "in view mode each book's text is drawn over it, on an opaque backing, in the model layer", drawnText);
+  check(drawnText.map((l) => l.angle).join() === "-90,-90,0", "a tall spine's text runs along it, as it was read; the cover's across it", drawnText.map((l) => l.angle));
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("Digit1");
+  check((await labels(page)).every((l) => !l.shown), "key 1 hides the text with the outlines, to show the photo", await labels(page));
+  await page.keyboard.press("Digit1");
+  check((await labels(page)).every((l) => l.shown), "and shows it again");
+  const editor = (page) => page.evaluate(() => { const f = document.querySelector(".bs-text-edit"); return f && !f.hidden ? [...f.querySelectorAll("input")].map((i) => [i.dataset.field, i.value]) : null; });
+  // the first book found and the cover, in the photo's pixels: where they are on the screen is read at each click
+  const r1 = [77, 200], r3 = [210, 190], at = (p) => toScreenOf(page, ...p);
+  await page.mouse.click(...(await at(r1)), { button: "right" });
+  check(await page.evaluate(() => $("#point-menu").hidden), "in view mode a right-click on a book offers none of its edits");
+  await page.mouse.dblclick(...(await at(r3)));
+  check(await editor(page) === null && await unsaved(page) === 0, "and a double-click opens no text to edit");
+  // the mode changes in place (req/shell/analysis/modes): the study on show stays, its panels the same nodes, and Python is
+  // asked nothing; the page is never held for a study coming in again
+  const inPlace = () => page.evaluate(() => ({ calls: pyCalls.length, panel: document.querySelector("[data-study-panel]") === window.studyPanel, held: window.heldSeen,
+    books: document.querySelectorAll('#overlay g[data-layer="bs"] g.bs-book').length, status: $("#status").textContent }));
+  await page.evaluate(() => {
+    window.studyPanel = document.querySelector("[data-study-panel]"); window.heldSeen = false;
+    new MutationObserver(() => { if (document.documentElement.hasAttribute("data-held")) window.heldSeen = true; }).observe(document.documentElement, { attributes: true });
+  });
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!$(".bs-item"));
+  await idle(page);
+  let still = await inPlace();
+  check(still.calls === 1 && still.panel && !still.held && still.books === 3 && still.status.startsWith("Titles read"),
+    "Enter Edit Mode changes the mode in place: no Python call, the study not mounted again, its books and what its run said kept", still);
+  await page.evaluate(() => { if ($("#history-btn").getAttribute("aria-pressed") === "true") $("#history-btn").click(); });
+  await framesOf(page);
+  drawnText = await labels(page);
+  check(drawnText.length === 3 && drawnText.every((l) => l.shown), "in edit mode the text is drawn too", drawnText);
+  // req/shelves/truth/menu: a book's edits from the right-click menu, each its GT action, one row of Edit History
+  const menuItems = () => page.$$eval("#point-menu:not([hidden]) .item", (b) => b.map((x) => x.textContent).join());
+  const choose = async (p, label) => { await page.mouse.click(...(await at(p)), { button: "right" }); await page.click(`#point-menu .item:text-is("${label}")`); };
+  const latest = async () => { await page.evaluate(() => { if ($("#history-btn").getAttribute("aria-pressed") !== "true") $("#history-btn").click(); }); const h = await history(page);
+    await page.evaluate(() => $("#history-btn").click()); await framesOf(page); return h[0]; };
+  await page.mouse.click(...(await at(r1)), { button: "right" });
+  check(await menuItems() === "Add a book here,Edit text,Approve this book,Swap title and author,Flip upside down,Delete this book", "in edit mode a right-click on a book offers its edits", await menuItems());
+  await page.keyboard.press("Escape");
+  await choose(r1, "Approve this book");
+  check(await unsaved(page) === 1 && await latest() === "Approved a book" && (await books(page))[0].includes("done"), "Approve this book approves it: one GT action", [await unsaved(page), await history(page), await books(page)]);
+  await page.mouse.click(...(await at(r1)), { button: "right" });
+  check(!/Approve/.test(await menuItems()), "a book approved is offered no Approve again", await menuItems());
+  await page.keyboard.press("Escape");
+  await choose(r1, "Swap title and author");
+  check(await unsaved(page) === 2 && /^Swapped/.test(await latest()) && (await labels(page))[0].lines[0] === "Title 240x35", "Swap title and author swaps them: one GT action", await unsaved(page));
+  await choose(r3, "Edit text");
+  check(JSON.stringify((await editor(page))?.[0]) === JSON.stringify(["title", "Title 180x180"]) && await page.evaluate(() => document.activeElement?.closest(".bs-text-edit") !== null),
+    "Edit text opens the book's text in place on the photo, its title focused", await editor(page));
+  const placed = await page.evaluate(() => { const r = document.querySelector(".bs-text-edit").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  const corner = await toScreenOf(page, 120, 100), far = await toScreenOf(page, 300, 280);
+  check(placed[0] > corner[0] && placed[0] < far[0] && placed[1] > corner[1] && placed[1] < far[1], "over the book", { placed, corner, far });
+  await page.fill(".bs-text-edit input", "Dune");
+  await page.keyboard.press("Enter");
+  check(await editor(page) === null && await unsaved(page) === 3 && /Dune$/.test(await latest()) && (await labels(page))[2].lines[0] === "Dune",
+    "Enter commits it, the same set-fields GT action the task makes, and the photo shows it", [await unsaved(page), await labels(page)]);
+  await page.mouse.dblclick(...(await at(r3)));
+  check(JSON.stringify((await editor(page))?.[0]) === JSON.stringify(["title", "Dune"]), "a double-click on a book opens its text the same way", await editor(page));
+  await page.keyboard.type(" Messiah");
+  await page.keyboard.press("Escape");
+  check(await editor(page) === null && await unsaved(page) === 3 && (await labels(page))[2].lines[0] === "Dune", "Escape closes it, recording nothing", await unsaved(page));
+  await choose(r3, "Flip upside down");
+  await choose(r3, "Delete this book");
+  await idle(page);
+  check(await unsaved(page) >= 5 && (await labels(page)).length === 2, "Flip and Delete are there as before, the text going with the book", await labels(page));
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && shellForTests.page.get("analysis") === "view");
+  await idle(page);
+  still = await inPlace();
+  check(still.calls === 1 && still.panel && !still.held && still.books === 2 && await unsaved(page) === 0 && (await storedDrafts(page)).length === 1,
+    "Back to View Mode changes it in place too, the edits kept as the device's draft and on view", still);
   await page.context().close();
 } catch (e) { failed = true; console.error(e); }
 await browser.close(); server.close();

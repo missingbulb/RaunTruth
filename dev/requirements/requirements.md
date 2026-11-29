@@ -116,8 +116,80 @@ nobody has decided: what the page does there is not a requirement yet.
   follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
   </details>
 
+- `req/shell/analysis/area-key` In edit mode, key 5, the shell's, switches the view between the area being worked and the whole image; it changes what is framed, never the mode.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the whole-image /
+  current-area switch is a plain view toggle on key **5**, in edit mode, the same in every study that walks its model
+  area by area; it takes the place of Vascular's Back to image / Back to task button, which is gone. The study says
+  what the current area is and how it is framed, handing the shell a way to frame it or the whole image (NoR's area
+  zoomed to and glided to, Vascular's area alone from straight above), or none; the shell owns the toggle, its key and
+  its row in the keys legend, Area, filled blue while the area is framed. The row and the key act only in edit mode
+  and only while the study has a current area. Pressed, it frames the whole image, and pressed again the area; the
+  analysis stays in edit mode, the tasks and the walk where they were. **Tentative**: each area the walk enters opens
+  framed, whatever 5 last left, as entering an area framed it before; and the Show and Model menus stay in the
+  toolbar while Vascular's area is framed, now that no button takes their place. Test: `studies/nor/tests/test_truth_tasks_page.py`,
+  `studies/vascular/tests/test_vessel_tasks_page.py`.
+  </details>
+
+- `req/shell/analysis/from-file` Open file, beside Start and Open saved analysis, draws an analysis file of the image open from this computer in view mode.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`): loading a model from Drive, from
+  this computer, or making one with the algorithm are peers at the start of the Analysis box. Open file asks for a JSON
+  file (one Download Analysis saved, say) and draws it as an Analysis File of the store is drawn, read-only, the line
+  under the choices naming the file; Enter Edit Mode then edits it with its history. A file naming another image (its
+  `image.sha256`) is refused, the status line saying so, and nothing is loaded; one that is not JSON is refused too.
+  **Tentative**: the button's label, Open file. Test: `web-tests/test_annotate_mode_page.py`.
+  </details>
+
+- `req/shell/analysis/modes` An analysis is in none, view or edit mode, held in the page state; Enter Edit Mode in the toolbar takes the model on view into edit mode, and Back to View Mode back.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`). Having a model on the image is
+  one thing, editing it another. **None**: no model on the image. **View**: a model drawn on the image, from Start,
+  Continue or an opened Analysis File; Summary and Unload analysis show, and no tool for editing does. **Edit**: the
+  model being edited; it is annotation mode as `req/shell/annotate/choice` describes it (the tasks, Undo, Redo, Edit
+  History, Save Draft, Upload and the study's tools), and the root carries `data-annotating`. The page state's
+  `analysis` holds which. In a stage that lets its users annotate, the image's toolbar carries one button drawn from
+  that state: **Enter Edit Mode** while a model is on view, **Back to View Mode**, lit, while it is edited, and nothing
+  with no model; a study keeping no GT actions has none. Either press changes the mode in place: the study is not
+  mounted again, nothing is run again and Python is asked nothing, and the model, its history, what of it was saved and
+  what only the run gave the study (NoR's outlines, the steps done) all stay. The shell's own parts follow the mode (the
+  tasks, Undo, Redo, Edit History, Save Draft, Upload, the area map, the keys and the Model menu's controls), and the
+  study is told through its tasks' tagging, showing its edit glyphs only in edit mode. Back to View Mode keeps any
+  unsaved actions as this device's draft first (**Tentative**: so that leaving edit mode loses nothing). Enter Edit Mode
+  on a model shown read-only (an Analysis File of the store, or a file of this computer) loads it into the session,
+  the study mounted again on the same image. **Tentative**: an analysis Start began counts as a model on view from
+  Start on, so that, as Bookshelf Reader's spec allows, it can be edited from the image alone before the run answers.
+  The toolbar's button takes the place of the Analysis box's Edit this analysis. Test:
+  `web-tests/test_annotate_mode_page.py`, and `studies/shelves/tests/test_shelves_page.py`, that a press asks Python
+  nothing and keeps the study as it is.
+  </details>
+
+- `req/shell/analysis/others-model` Entering edit mode on the store's model that another person saved last says so once first, and the user may stay in view; in edit mode on it the Analysis box's edge is red.
+  <details>
+
+  Set by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`, its section 3, Someone
+  else's model). Who saved the model last is the author of its history's last action
+  (`req/shell/ground-truth/history-file`), else its `tagger`; when, its `created`. Enter Edit Mode on the model of the
+  store shown read-only (`req/shell/extractions/model`), where that author is not the signed-in user (anyone, while nobody
+  is signed in), first asks, in the page's confirm box: "yael@lab.org saved this model last, on 29/11/2026. Make sure you
+  are not working over their edits." OK goes on into edit mode; Cancel stays in view mode. It asks once per model loaded:
+  entering edit mode again on the same one goes on. Someone who is not a member (`req/shell/study/members`) is told
+  "Another person" in place of the email (`req/shell/extractions/outsiders`). A model a batch run made names no one, and
+  nothing is asked. While in edit mode on such a model the Analysis box's edge is red (`req/shell/left-bar/edges`), until
+  the user's own upload makes them its last author, or the model on Drive moved ahead and its newer author is someone else
+  (`req/shell/extractions/save-safe`). Tentative: the sentence of the question, word for word; and the date in the
+  browser's own short form. Test: `web-tests/test_extractions_page.py`.
+  </details>
+
 - `req/shell/analysis/start` Start starts the analysis with the study's default algorithm, with no dialog and no choice of algorithm on the page.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/analysis/modes`): Start enters no annotation mode in any stage; the
+  model it makes is in view mode, and Enter Edit Mode takes it on. Where what follows says Start enters annotation
+  mode, it now leaves the model in view mode, the runner shown.
 
   Changed by the owner on 2026-11-29 (`req/shell/processing/runner`): the runner is the shell's one Run algorithm button,
   which runs every step of the algorithm in order, so Start presses it for every study, one step or several; a study
@@ -152,6 +224,18 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`, `web-tests/test_algorithm_choice_page.py`.
   </details>
 
+- `req/shell/analysis/whose` In view mode, a line under the Analysis header names the model on view: where it came from, and its last edit, by whom and when.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md` §2): once there is a model, the
+  box shows which model is loaded. The line reads where it came from, **Made by the algorithm**, **From this
+  device's draft**, **From Google Drive's model** or **From a file of this computer**, then, once anyone has edited it,
+  ` · last edit by <who>, <when>`. Who is **you** for the signed-in user, their address to a member of the study,
+  and **another person** to anyone else; when is said as Continue says it (the time alone for today). A model shown
+  read-only keeps its own line, Showing … read-only. **Tentative**: every word of the line. Test:
+  `web-tests/test_annotate_mode_page.py`.
+  </details>
+
 - `req/shell/annotate/choice` Once an image is open the Analysis box offers Start and Open saved analysis, per image, and Continue first where the device keeps work of it; only Start shows the algorithm runner.
   <details>
 
@@ -171,9 +255,10 @@ nobody has decided: what the page does there is not a requirement yet.
   and is the only way that shows the algorithm runner; and beside it **Load**, on only where the image has an Analysis
   File to load (`req/shell/extractions/list`), which opens the Load Analysis dialog: the image's Analysis Files, one to
   choose, and Cancel and Load. The one loaded shows read-only, as the study's final results with no tool and no
-  algorithm run (`req/shell/ground-truth/view`), a line saying which is shown, with **Edit this analysis**, which
-  enters annotation mode with it as the base. Annotation mode is the page an annotator had, for the one image: the
-  study opens afresh on it, Analysis Tasks, Undo, Redo, Save Draft, Upload and every tool show, the study's
+  algorithm run (`req/shell/ground-truth/view`), a line saying which is shown; the toolbar's **Enter Edit Mode**
+  (`req/shell/analysis/modes`, which took the place of Edit this analysis on 2026-11-29) enters annotation mode with it
+  as the base. Annotation mode is the page an annotator had, for the one image: the
+  study opens afresh on it (on the model already on view, the mode changes in place instead), Analysis Tasks, Undo, Redo, Save Draft, Upload and every tool show, the study's
   postprocessing shows, and the walk of the tasks is open from the first model on
   (`req/shell/ground-truth/tagging`); the root carries `data-annotating`. Nothing of it shows outside the mode. Opening
   another image leaves the mode and offers the choice again, so does Unload, and the mode is not kept across a reload.
@@ -181,8 +266,16 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`.
   </details>
 
-- `req/shell/annotate/clear` reset analysis, a link on the Analysis box's header, puts the page back as just after the image opened, forgetting the device's draft.
+- `req/shell/annotate/clear` Unload analysis, a link on the Analysis box's header, takes the model off the image, the page back as just after the image opened; the device's draft and the store are untouched.
   <details>
+
+  Changed by the owner on 2026-11-29: the link reads Unload analysis, like the Image box's Unload image, and shows
+  whenever a model is on the image, one shown read-only as well as one being annotated. It asks only where actions
+  are unsaved, naming how many would be lost; nothing unsaved, it asks nothing. **Tentative**: the draft kept on
+  this device is no longer discarded, so the image then offers Continue again, as unload image leaves it; Start over
+  still replaces it. Test: `web-tests/test_annotate_mode_page.py`.
+
+  Before:
 
   Set by the owner on 2026-11-21 as the button Clear all annotations from image; changed by the owner on 2026-11-24:
   it is not a top-level action but a link, "Reset analysis", on the Analysis box's header, shown while the user
@@ -195,11 +288,15 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/annotate/held` While the study comes in again on the image open, the page stays on screen as it was until the image is open in it.
   <details>
 
+  Changed by the owner on 2026-11-29 (`req/shell/analysis/modes`): Enter Edit Mode and Back to View Mode on the model
+  on view change the mode in place, with no study coming in again and so nothing held; Enter Edit Mode on a model shown
+  read-only still loads it with the study come in again, held as below.
+
   Changed after the walk of 2026-11-25: unload image holds the page the same way, until the study is back with no image,
   so the box's controls do not show for a moment as those of a study that opens from this computer.
 
   Set by the owner on 2026-11-24, on seeing the page clear nearly everything after Start, and after the clearing of
-  annotations, before the algorithm loaded. Entering annotation mode, and reset analysis, mount the study afresh on the
+  annotations, before the algorithm loaded. Entering annotation mode, and Unload analysis, mount the study afresh on the
   same image; the browser keeps showing the page as it was until the image is open again in the study come in, and
   then shows the new page at once, with no motion between. A browser without view transitions, or one that gives the
   hold up after its own time limit, shows the page as it then is. While held the page takes no press. Test:
@@ -747,8 +844,47 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_python_files.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
+- `req/shell/extractions/layout` The extractions folder holds each image's model as `<stem>__<sha8>.json` and its batch runs' records in `Runs`; the layout of before, one subfolder per image, is still read until the owner has migrated it.
+  <details>
+
+  Set by the owner on 2026-11-29: with one model per image the per-image subfolder goes. In the study's extractions
+  (Analysis) folder, `<stem>__<sha8>.json` is the image's model, its stem and the first 8 hex of its SHA-256 as the
+  subfolder's name was built; `Runs/<stem>__<sha8>.<algorithm>__<version>.json` is a batch run's record of the image; and
+  `Earlier/` is where the owner moves the files of before by hand as they migrate (`req/shell/extractions/migration`),
+  which the page never moves, writes or reads.
+
+  Upload writes the image's model there (`req/shell/extractions/model`), by the safe save as before
+  (`req/shell/extractions/save-safe`), and makes no subfolder. A batch run writes its record in `Runs`, which the first
+  record written makes, with the folder-making call Set up already uses, and writes the image's model where it has none
+  (`req/setup/batch`). An image not migrated yet whose subfolder holds a `model.json` has a model: a batch run leaves it
+  alone unless Replace models is ticked, which writes the model in the extractions folder, the subfolder's left as it
+  is; and the next Upload writes the model in the extractions folder, which then wins. The Needs GT marker,
+  `<stem>__<sha8>.needs_gt`, stays in the extractions folder, which Data Management and the image's tags read
+  (`req/shell/data/folder`).
+
+  As an image opens, the one request asking the store whether it has Analysis Files (`req/shell/extractions/list`) asks
+  the extractions folder for three names at once: the image's model, its subfolder of before and `Runs`. Load is on where
+  the image has a model or a subfolder. Load's press lists the subfolder, where there is one, and the Runs folder, where
+  there is one, and no file is read: the model leads as Model, and everything else, the subfolder's `model.json`, its
+  `x_` and `gt_` files, its `run_` files and the image's records in `Runs`, follows as earlier files, read-only
+  (`req/shell/extractions/model`). A model in the extractions folder wins over a subfolder's `model.json`; with none,
+  the subfolder's `model.json` is the image's model, as before. Starting to annotate offers the model as found at the
+  opening, with no further request; only an image with a subfolder and no model in the extractions folder lists the
+  subfolder for it. The folder's one listing says which images have a model or a subfolder of before, never counting
+  `Runs` as an image (`req/shell/extractions/marks-shown`, `req/shell/data/folder`). Tentative: an image whose only file
+  is a record in `Runs` has Load off, as a batch run writes the model beside its record; and a file moved to `Earlier/` is
+  listed nowhere, so a GT or official mark naming one shows in no row of Load's dialog, though the lab still reads it by its
+  id (`lab/fetch.py`). Tests: `web-tests/test_truth_folders.py`, `web-tests/test_annotate_mode_page.py`,
+  `web-tests/test_extractions_page.py`, `web-tests/test_gt_drive_page.py`, `web-tests/test_gt_resume_page.py`,
+  `web-tests/test_setup_page.py`.
+  </details>
+
 - `req/shell/extractions/list` An image opening asks the store once whether it has Analysis Files, so Load is on only where it has; Load's press lists them; its dialog labels each: mine, then marked (GT, official), then others folded; one loaded opens read-only with Edit this analysis.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/extractions/layout`): the one request as an image opens asks the extractions
+  folder for the image's model, its subfolder of before and `Runs` by name, and Load's press lists the subfolder and `Runs`
+  where they are. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-25, who allowed one request as an image opens: as an image from the store opens, signed
   in and online, the page asks the store once, in one request, whether the extractions folder holds the image's
@@ -792,6 +928,55 @@ nobody has decided: what the page does there is not a requirement yet.
   marked here. Tests: `web-tests/test_study_index_page.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
+- `req/shell/extractions/migration` The move to one model per image is proposed image by image, from a listing of the extractions folder, and never made by the page or the proposal itself.
+  <details>
+
+  Changed by the owner on 2026-11-29, with the layout of no subfolder per image (`req/shell/extractions/layout`).
+  `dev/tools/extractions/propose_models.py` proposes, for each image's subfolder of before, as a table to follow by hand
+  (subfolder, file, what it is with its time, where it moves, its new name), in the order to do it: the file that moves
+  up into the extractions folder as `<stem>__<sha8>.json`, the subfolder's `model.json` where it has one, else the newest
+  person's file, else the newest batch run's, and none where the folder holds that model already; each other `run_` file
+  moved to `Runs/` as `<stem>__<sha8>.<algorithm>__<version>.json`; every other file of before moved to `Earlier/` as
+  `<stem>__<sha8>.<its name>`, so that one person's files of several images keep apart there; and the subfolder deleted
+  once empty, or kept where it holds what is no extraction, named. The `Runs` and `Earlier` folders are no image's.
+  `--json` gives the same as JSON. It still reads a listing and writes nothing; Drive keeps a file's id through a move and
+  a rename, so the study file's marks still name their files. Tentative: a batch run's file that moves up as the model
+  leaves no record of its run in `Runs`, so a batch run of that version runs the image again; the `<stem>__<sha8>.`
+  prefix of the names in `Earlier/`. What follows is the requirement before it, kept for the record.
+
+  Set by the owner on 2026-11-29 (the owner's calls on today's per-person files, `docs/future-directions/analysis-modes/README.md`):
+  the renames are proposed per image and the owner decides each one. `dev/tools/extractions/propose_models.py`, given the
+  extractions folder's listing as JSON (the folder's entries and each subfolder's, as the page's store lists a folder),
+  prints for each image's subfolder which file becomes its `model.json`: the newest person's file (`x_<key>.json` or
+  `gt_<email>.json`, by Drive's `modifiedTime`), else the newest batch run's; every other file is kept as an earlier
+  file; a subfolder that has a model already, or holds no extraction, has nothing to do. `--json` gives the same as JSON.
+  It reaches no store: the renames themselves are the owner's, one image at a time. Until an image is migrated the page reads
+  its files as before (`req/shell/extractions/model`). Test: `web-tests/test_model_migration.py`.
+  </details>
+
+- `req/shell/extractions/model` Each image has one model, `<stem>__<sha8>.json` in the extractions folder, the same file for everyone, which every Upload adds to; the files of before it stay readable as earlier files.
+  <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/extractions/layout`): the model is `<stem>__<sha8>.json` in the
+  extractions folder itself, not `model.json` in the image's subfolder; a subfolder's `model.json` is the image's model
+  only until it has one in the extractions folder, then an earlier file. What follows is the requirement before it.
+
+  Set by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`). Upload writes the image's
+  model, `model.json`, in its subfolder `<stem>__<sha8>` of the extractions folder, whoever uploads it: it creates the file the
+  first time and replaces it after, keeping Drive's old revision (`keepRevisionForever`), and never writes over newer work
+  (`req/shell/extractions/save-safe`). Who made each edit is in its history, its people and sessions
+  (`req/shell/ground-truth/history-file`), not in the file's name. The files of before it, a person's `x_<key>.json` (and
+  `gt_<email>.json`) and a batch run's `run_<algorithm>__<version>.json`, are not written by Upload any more, and the page
+  goes on reading them as before, so nothing breaks until the owner has migrated each image
+  (`req/shell/extractions/migration`). Load's dialog lists the model first, labelled Model with its marks ("Model · GT"),
+  then every file of before it folded under "Earlier files (n)", each labelled as before and opened read-only as before; an
+  image with no model yet is listed as before (`req/shell/extractions/list`). Tentative: the fold's words "Earlier files"; the
+  model is listed to someone who is not a member too, as it names no one in its label; and the offer of the person's own
+  file as annotating starts (`req/shell/ground-truth/draft-offer`) offers the model where there is one, as "Load the model ·
+  saved 29 Nov, 14:08", and the person's own file of before only where there is none. Tests: `web-tests/test_truth_folders.py`,
+  `web-tests/test_extractions_page.py`, `web-tests/test_gt_resume_page.py`.
+  </details>
+
 - `req/shell/extractions/outsiders` Someone who is not a member is listed their own extraction and the GT and official ones, with no person's name.
   <details>
 
@@ -807,8 +992,14 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_extractions_page.py`, `web-tests/test_truth_folders.py`.
   </details>
 
-- `req/shell/extractions/save` Upload writes the person's one Analysis File for the image to the study's extractions folder, replacing their own and keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
+- `req/shell/extractions/save` Upload writes the image's one model to the study's extractions folder, keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
   <details>
+
+  Changed by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`): what Upload writes is
+  the image's model, the same file for everyone (`req/shell/extractions/model`), never over newer work
+  (`req/shell/extractions/save-safe`), and no longer the person's own `x_<key>.json`. The dialog says it goes "as the model
+  of <image>", "adding to the one there" where the page knows of one, and once uploaded "Uploaded to the study's Analysis
+  Files, as the model of <image>." Tentative: those words. What follows is the requirement before it, kept for the record.
 
   Corrected after the walk of 2026-11-25: before the press the dialog says where the analysis goes and of which image, and that it
   replaces the person's earlier one where the page knows of one (its listing found it, or this device uploaded it); once uploaded,
@@ -837,6 +1028,31 @@ nobody has decided: what the page does there is not a requirement yet.
   owner (study-stages-spec.md, approvals): the write of the person's extraction is the one call Save makes beyond the
   listings. Tests: `web-tests/test_gt_drive_page.py`, `web-tests/test_annotate_mode_page.py`,
   `web-tests/test_extractions_page.py`, `web-tests/test_truth_folders.py`.
+  </details>
+
+- `req/shell/extractions/save-safe` An Upload adds to the model on Drive and never writes over newer work: where Drive moved ahead, the newer model is loaded, this session's edits replayed on it, for the user to review and upload again.
+  <details>
+
+  Set by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`, and the owner's call of
+  that day on a save that finds Drive moved ahead). Before it writes, Upload asks the extractions folder for the image's
+  model by its name (`req/shell/extractions/layout`) and reads it, if any, with the time Drive last changed it (`modifiedTime`, which the listing already asks for). It writes only
+  where that model's history is the one this page last loaded or saved for the image, or where the history being saved holds
+  every session of it: its last session has the same parent hash, author and start, and its actions begin ours (by the
+  session hashes of `req/shell/ground-truth/history-file`). It then asks for the model again just before the write: a
+  model that changed meanwhile is read and judged again. Drive offers no write conditional on a file's content, so this
+  narrows the race and does not close it. Where Drive moved ahead, nothing is written: the newer model is taken as the
+  image's, the edits of this session that it lacks replayed on top of it in order (the image's opening and any base set
+  aside), an edit whose target is gone skipped and shown greyed as a replay already shows it
+  (`req/shell/ground-truth/history-replay`), and only those edits count as unsaved. The Upload dialog says "Someone saved
+  this model after you loaded it, so nothing was written over their work. Their model is loaded now with your 2 edits
+  replayed on it, 1 skipped: review it, then upload again." and Upload stays on; a study that keeps no GT actions is told
+  to Download Analysis instead. The calls are the kinds Upload made before: listings of the subfolder, the download of
+  the model, and its create or replace. A save waiting on this device (`req/shell/annotate/survives`) goes through the
+  same check as it is sent, against the model as it was when the save was queued; one that finds Drive moved ahead is
+  taken off the waiting count unwritten, and the status line says so, the work kept in the device's draft, where
+  Continue and Upload replay it on the newer model. Tentative: every sentence of the dialog's and the status line's above;
+  and an undo of edits already uploaded is written over the model only while the model is the one this page last loaded
+  or saved. Tests: `web-tests/test_truth_actions.py`, `web-tests/test_truth_folders.py`, `web-tests/test_extractions_page.py`.
   </details>
 
 - `req/shell/ground-truth/area-map` While the user annotates, the areas of the walk show as a map, each done, begun or not started; clicking one opens it.
@@ -924,6 +1140,29 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_gt_resume_page.py`, `web-tests/test_truth_folders.py`.
   </details>
 
+- `req/shell/ground-truth/final` A model is Final once the study's own rule says its work is complete; it is computed from the model, never set by hand.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md` §4). Each study's GT actions module
+  says it, `final(model)`, a pure function its tasks use too, so the page in view mode and in edit mode agrees with
+  the tasks:
+  - **NoR**: a verdict on every candidate the finder numbered, filtered out or not, at least one verdict given, every
+    NoR the tagger added approved, and every pixel of the image checked for missed NoRs, whatever the areas.
+  - **Shelves**: at least one book, every book right (a wrong one is taken out), and None missed.
+  - **Vascular**: every area of the field done, whatever the areas it was walked in; a file from the earlier steps
+    counts an area done where its three steps all are.
+  - **The fixture**: its count checked.
+
+  An algorithm's output saved without approvals is not final, nor is a model with any open task. Every approval is a GT
+  action like any other, so a session that only approves is unsaved until saved (`req/shell/ground-truth/save-draft`),
+  and Submit stays possible for a model that is not final. The page says **Final**: never "verified" (a second person may
+  verify a final model later) and never "ground truth". The Analysis box's edge shows it
+  (`req/shell/left-bar/edges`). Tentative: for a document shown read-only, the shell asks the study about the model it
+  loads from it; where the study cannot tell, the model is not final. Tests: `studies/nor/tests/test_nor_gt_actions.py`,
+  `studies/shelves/tests/test_gt_actions.py`, `studies/vascular/tests/test_model_js.py`,
+  `web-tests/test_truth_actions.py`, `web-tests/test_annotate_mode_page.py`, `studies/nor/tests/test_gt_actions_page.py`.
+  </details>
+
 - `req/shell/ground-truth/folders` A study's annotations live in one Extractions folder under its root, read by anyone and written by those Drive lets.
   <details>
 
@@ -997,10 +1236,22 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-17. Save and Export write the study's document of the model and add
-  `history: {format: "rauntruth-gt-history/1", replay, actions}`: the actions still in force, in order, each with its
-  time, the runs with their outputs deflated; what was undone is not written. A reader that knows only the study's own
-  fields is not disturbed, and the shell takes `history` off before it hands a file to a study. A file without
-  `history` loads as a base, with no history. Test: `web-tests/test_gt_history_page.py`.
+  `history`: the actions still in force, in order, each with its time; what was undone is not written. A reader that
+  knows only the study's own fields is not disturbed, and the shell takes `history` off before it hands a file to a
+  study. A file without `history` loads as a base, with no history. Changed by the owner on 2026-11-29
+  (`docs/future-directions/analysis-modes/README.md` §6): the history names who made each action and is deflated
+  whole, `history: {format: "rauntruth-gt-history/2", replay, deflate}`, `deflate` the base64 of the deflated JSON
+  `{people, sessions}`. `people` lists each author's email once; a session is
+  `{by: index into people, from: ISO start, parent, actions: [[seconds since from, type, fields]]}`, `parent` the SHA-256
+  of the sessions before it (null for the first). A new action is by the person signed in; signed out it is by
+  `unknown`, never an email the page made up, and a batch run's file names everyone `unknown`
+  (`req/setup/batch`). A session begins at the first action after the log is loaded, and a new author begins a new one.
+  A history of format `rauntruth-gt-history/1` (`{format, replay, actions}`, its runs' outputs deflated one by one), in a
+  file or a draft, is still read, and written as version 2 at its next save; a draft keeps its log in the same form as
+  the file. Tentative: `format` and `replay` stay outside the deflated part, so a reader tells the format before it
+  inflates anything; an action whose time is not a whole ISO time keeps it as the string it was, in place of the
+  seconds; Edit History names who made an action in the tooltip on its time. Tests: `web-tests/test_truth_actions.py`,
+  `web-tests/test_gt_history_page.py`.
   </details>
 
 - `req/shell/ground-truth/history-replay` The model and its log are both kept; replaying the log must give the stored model, and where it does not the stored model wins.
@@ -1016,8 +1267,14 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_truth_actions.py`.
   </details>
 
-- `req/shell/ground-truth/layout` The folder holds one subfolder per image and one file per author in it.
+- `req/shell/ground-truth/layout` The folder holds each image's model and, in `Runs`, its batch runs' records; the subfolder per image of before is still read.
   <details>
+
+  Changed by the owner on 2026-11-29: the layout is `req/shell/extractions/layout`'s, with no subfolder per image; what
+  follows is the layout of before, still read until the owner has migrated it.
+
+  Changed by the owner on 2026-11-29: the subfolder holds the image's one model, `model.json`, which every save writes
+  (`req/shell/extractions/model`); the per-person and batch-run files below are what it held before, still read.
 
   Set by the owner on 2026-11-05, changed on 2026-11-21. An image's subfolder is named `<image name>__<first 8 hex of its
   SHA-256>`; in it, a person's file is `x_<key>.json`, the key the first 16 hex of the SHA-256 of their lower-cased email (set by the
@@ -1050,14 +1307,15 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-17. The log and its model live in the page while the tagger works, so they can try
-  things without touching what is saved. Save Draft writes the log and the model to this device (IndexedDB database
+  things without touching what is saved. Save Draft writes the log, as a file's `history` holds it
+  (`req/shell/ground-truth/history-file`), and the model to this device (IndexedDB database
   `gt-drafts`, one record per study and image SHA-256), replacing the image's draft; Save saves the draft too. Actions
   not yet saved are counted beside Undo ("· 6 unsaved", shown signed in or out: nothing is kept on this device until Save Draft, set by the owner on 2026-11-23), and leaving the page with any asks first. A write that fails is
   said, never swallowed. Manage storage lists a draft under its image and deletes it (`req/shell/storage/manage`).
   Tentative: replacing a draft that was not loaded in this visit asks first, saying when it was saved and how many
   actions it holds. Once a draft is saved or loaded, an algorithm run after it counts as unsaved too. Opening another
   image, or unloading this one, with actions not yet saved asks first. Tentative: so does choosing another study from the
-  study menu, and reset analysis, which names them (`req/shell/annotate/clear`). What no question can stop gives up the
+  study menu, and Unload analysis, which names them (`req/shell/annotate/clear`). What no question can stop gives up the
   unsaved actions without asking, and the spec says so plainly here: the browser's Back and
   Forward buttons, which swap the study at once. A sign-in that runs out gives up nothing (`req/shell/annotate/survives`).
   The count beside Undo and Save Draft are the guard against all of them. Test: `web-tests/test_gt_history_page.py`.
@@ -1199,6 +1457,19 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_cellsens.py`.
   </details>
 
+- `req/shell/image/edits` Every edit a study's tasks can make can be made from the image too, at least from its right-click menu, in edit mode; in view mode the menu offers none of them.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the tasks guide the user
+  through the edits; they are not the only place an edit can be made. Each study lists its model edits as its GT
+  actions, and each one its tasks make is offered on the image as well, in edit mode (`req/shell/analysis/modes`),
+  performing that same GT action, one row of Edit History: no edit is reached only from a task. The menu is the shell's
+  (`req/shell/image/menu`) where the study draws in the 2D viewer, Vascular's own in its 3D view. Each study says
+  which items it offers: Shelves' `req/shelves/truth/menu`, NoR's `req/nor/truth/menu` and Vascular's
+  `req/vascular/truth/menu`. Test: `studies/shelves/tests/test_shelves_page.py`,
+  `studies/nor/tests/test_gt_actions_page.py`, `studies/vascular/tests/test_vessel_menu_page.py`.
+  </details>
+
 - `req/shell/image/file-info` The image's name unfolds what the file says about the image, and nothing it does not say; its tags in the study show over that.
   <details>
 
@@ -1285,6 +1556,33 @@ nobody has decided: what the page does there is not a requirement yet.
   study's `req/vascular/truth/keys`; the shell's Undo and Redo, `web-tests/test_gt_history_page.py`.
   </details>
 
+- `req/shell/image/layers` What is drawn over the image is in layers of three kinds, bottom to top tools, model and edit, which the shell alone shows or hides, the same in the 2D and 3D viewers.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §1, phase B): the image-space
+  layers are image, tools, model, edit glyphs; the shell owns their order and their show and hide, in the 2D and 3D
+  viewers alike, and a study draws only into the layers it is handed. Every layer names its kind, and a layer asked
+  for without one, or with another, is refused with an error naming the three: there is no default kind.
+  - **tools**: what helps to look at the image and is not the model: the Edit History window's ring, the summary's
+    mask, the study owner's areas, the walk's area frame. Always shown.
+  - **model**: what the model is: outlines, marks, labels, the regions a model holds. Shown unless the user has
+    turned the model off (the Show menu's toggle).
+  - **edit**: what is there only to edit the model: handles, corner dots, the line being drawn. Shown only in edit
+    mode (`req/shell/analysis/modes`), and never while the model is off.
+
+  In the 2D viewer each kind is a group of the overlay, in that order whichever is asked for first, and a layer is a
+  group inside its kind's, a study's drawing kept in its own. The 3D viewer's canvas painter registers a pass per
+  kind and is called for each pass the shell shows, in the same order, after its frame is set; it reads no mode
+  itself. What each study puts where: the fixture's counted pixels and marks are model, its selected mark's ring
+  edit; Shelves' book outlines model, the current book's corner dots and the book being drawn edit; NoR's candidates,
+  added NoRs, a shown ground truth and the selection ring model, its area frame tools, and on the image nothing edit,
+  its line handles being on its cards; Vascular's vessels, widths, dense and damaged regions and the hovered width
+  model, its points, the line being drawn and the task's item edit, its area frame, axes and slice note tools.
+  **Tentative**: the walk's area frame is a tool, not an edit glyph as the design's table has it, so that it still
+  says where the walk is with the model turned off. **Tentative**: NoR's selection ring is model, since it marks a
+  candidate in view mode too. Test: `web-tests/test_image_layers_page.py`.
+  </details>
+
 - `req/shell/image/menu` Right-clicking the image opens the study's menu for that point; the shell opens, places and closes it.
   <details>
 
@@ -1329,6 +1627,23 @@ nobody has decided: what the page does there is not a requirement yet.
   area's toolbar holds the zoom at its right, and its tools wait for an image; a preview opened in Data
   Management (`req/shell/data/preview-images`) is one (set by the owner on 2026-11-04). Test:
   `web-tests/test_image_box_page.py`.
+  </details>
+
+- `req/shell/image/model-key` Key 1, the shell's in every study with a model, shows or hides the model over the image, so the user sees the original.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §1): the model layer is drawn
+  while a model is loaded and Show has it on, and key **1** toggles it. The key is the shell's own action
+  (`req/shell/image/keys`), listed first in the keys legend as Model, filled blue while the model shows, whenever the image
+  carries a model, in view mode and edit mode alike; it hides the model and edit layers together and leaves the
+  tools (`req/shell/image/layers`). The Show menu's first item is the same toggle, Model, in the 2D and the 3D viewer,
+  ticked while the model shows; key, legend row and menu item draw from one state. No study declares an action on 1:
+  NoR's NoRs on 1 is folded into it, and Vascular's model-alone view leaves 1, its 2, 3 and 4 kept as they were.
+  **Tentative**: the Show menu's 3D view that shows the model with no stack under it reads Model alone, so that it is
+  not confused with the Model toggle, and is reached from the menu alone. **Tentative**: the model's being turned off
+  stays for the visit, across Enter Edit Mode, another image and another study, and the page opens with it on. Test:
+  `web-tests/test_image_layers_page.py`; in 3D, `studies/vascular/tests/test_vessel_keys_page.py`; NoR's,
+  `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/shell/image/open` The page reads and shows the image itself, the same way in every study; no study's code and no Python stands between a file and its view.
@@ -1404,8 +1719,9 @@ nobody has decided: what the page does there is not a requirement yet.
   should be from the viewer. Moreover - the contents of 'Show' should be uniform by viewer. The controls that each study
   adds for the showing/editing of the model should be a second button, and it too should be in the shell, and each
   study should just supply the controls it wants rendered inside that dropdown button." Show is the viewer's own menu,
-  holding the same items in every study that uses that viewer: in the 2D viewer Markings (what the study draws over the
-  image, on or off) and Frame the area (the ground-truth walk's, `req/shell/ground-truth/area-map`); in the 3D viewer
+  holding the same items in every study that uses that viewer: first in both, Model (the model over the image, on or
+  off, on key 1, `req/shell/image/model-key`; it was Markings in the 2D viewer until the same day); then in the 2D
+  viewer Frame the area (the ground-truth walk's, `req/shell/ground-truth/area-map`); in the 3D viewer
   Model alone, No markings and Side by side, and 3D or 2D. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
   controls a study declares in its `study.json` (`model`: toggles, a row of choices, a slider, a colour, each with its
@@ -1441,11 +1757,30 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_runs.py`, `web-tests/test_compressed_tiff.py`, `web-tests/test_viewer3d_page.py`.
   </details>
 
+- `req/shell/left-bar/edges` Each box's left edge is coloured by its state, folded or open: green, orange, red, or none where it has nothing to say.
+  <details>
+
+  Set by the owner on 2026-11-29, so that a bar with every box folded still says where things stand:
+
+  | Box | Green | Orange | Red | No colour |
+  |---|---|---|---|---|
+  | Image | an image of the study's store | | an image from this computer | no image |
+  | Analysis | the model is Final (`req/shell/ground-truth/final`), on view or being edited | a model that is not Final | in edit mode on a model another person saved last (`req/shell/analysis/others-model`) | no model on the image |
+  | Summary | the area it counts is the study's | | the area it counts is not the study's (the mask warning shows) | no model, or no Summary |
+
+  Changed on 2026-11-29 (phase D of `docs/future-directions/analysis-modes/README.md`): the Analysis edge is the
+  model's own, a file shown read-only and a model in view mode included, no longer what the tasks last said. Changed on
+  2026-11-29 (phase E): red in edit mode on a model another person saved last, over green or orange. Test:
+  `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_extractions_page.py`.
+  </details>
+
 - `req/shell/left-bar/folding` The left bar's three boxes are always there; one waits, folded to its title and inert, until the stage before it is done, and opens as that ends.
   <details>
 
   Set by the owner on 2026-11-24, in place of drawers numbered by step, checked when done and summing up what was done
-  in their titles. The boxes are drawers stacked in one panel, each a title row, the open ones carrying an accent bar,
+  in their titles. Changed by the owner on 2026-11-29: the boxes stand apart again, three boxes with a gap between
+  each and a border of their own all round, no longer drawers joined in one panel, and being open is no longer marked
+  by an accent bar (the edge says the box's state instead, `req/shell/left-bar/edges`). Each box is a title row,
   with no number, no check and no picture beside a title. Load is open until an image is in and folds then (it stays
   open for a preview, Load Original being what comes next, and in a study with no step after it). Analysis waits until
   an image is open, and opens as one is. Summary waits until the image carries a model, and opens as it does. A
@@ -1470,7 +1805,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/ground-truth/tasks`); and Summary (what the result adds up to), which waits until the image carries a
   model and then shows beside the tasks. A study adds no box anywhere: it fills `processing`, `tasks` and `summary`,
   and a box it puts nothing in is not shown (the Image Viewer has Load alone). A box's header carries its title at the
-  near edge and its own actions at the far one, shown while the box is open: on Load, unload image; on Analysis, reset
+  near edge and its own actions at the far one, shown while the box is open: on Load, unload image; on Analysis, Unload
   analysis and Download Analysis; on Summary, Download Summary. Test: `web-tests/test_study_contract.py`,
   `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
@@ -2519,6 +2854,23 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/batch` On Study Setup the owner selects images of a folder and acts on the selection: runs the study's analysis on them, hides them, or requests their ground truth.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/extractions/layout`): the run's record is
+  `Runs/<stem>__<sha8>.<algorithm>__<code version>.json` in the Analysis folder, the Runs folder made by the first one
+  written, and the model it writes where the image has none is `<stem>__<sha8>.json` beside `Runs`. An image whose
+  subfolder of before holds `model.json`, or a `run_<algorithm>__<code version>.json` of the same run, counts as having
+  its model, or that run, as it did. Mark official marks the record's id, as before.
+
+  Changed by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`, and the owner's call of
+  that day on batch runs): Run analysis also writes the run's document as the image's model (`req/shell/extractions/model`)
+  where the image has none, and leaves a model that is there alone, its row saying "· its model kept". **Replace models**, a
+  checkbox in the bar beside Run analysis and off until the owner ticks it, writes the run's over the model there, keeping
+  Drive's old revision; an image whose run file is there already is not run again, its model written from that file where it
+  has none or Replace models is ticked ("already had one · its model written from it"). The run's own
+  `run_<algorithm>__<code version>.json` stays the record of the run, and what Mark official marks. A model the run writes
+  names no one, as its run file does. Tentative: the checkbox, its words "Replace models" and its place in the bar (Study
+  Setup offered no option of a run before, so it follows the bar's own controls), and the two row endings above. Test:
+  `web-tests/test_setup_page.py` with `web-tests/setup_batch_driver.mjs`, `web-tests/test_truth_folders.py`.
 
   Set by the owner on 2026-11-26, after the walk of 2026-11-25, reversing the Batch run box of 2026-11-22 (`dev/requirements/study-stages-spec.md`,
   WP5), which chose an action and then its images: "we should have the option to select images, and then allow the user batch operations".

@@ -102,6 +102,12 @@ export function foldersOn(drive) {
     // a file someone removes from Drive, or renames, elsewhere than on the page
     removeFile(file) { drive.files.splice(drive.files.indexOf(file), 1); },
     renameFile(file, name) { file.name = name; file.modified = drive.tick(); },
+    // a file someone saves anew elsewhere than on the page, another person's session, say: its bytes replaced, the old kept
+    // as a revision
+    rewriteFile(file, bytes) {
+      file.revisions.push({ id: String(file.revisions.length + 1), bytes: file.bytes, modifiedTime: file.modified, keepForever: !!file.keepsHead });
+      file.bytes = Buffer.from(bytes); file.modified = drive.tick();
+    },
     // a folder the fake already holds, by its record or id, said as a test means it
     of: (folder) => folderOf(folder.id ? folder : drive.get(folder)),
     // an image or file at Drive's top, in no folder, as a folder holds one
@@ -116,7 +122,7 @@ export function world(browser, origin) {
     browser, drive, google, site: settingsIn(shared), studies: studiesIn(shared),
 
     folder: folders.folder, studyFolder: folders.studyFolder, file: folders.file, of: folders.of,
-    removeFile: folders.removeFile, renameFile: folders.renameFile,
+    removeFile: folders.removeFile, renameFile: folders.renameFile, rewriteFile: folders.rewriteFile,
 
     // a Google account, the one Google's window signs in next
     user(email) {

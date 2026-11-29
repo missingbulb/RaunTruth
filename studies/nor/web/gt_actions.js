@@ -237,6 +237,20 @@ export function holds(m, cands) {
 // the id the NoR added next is given
 export const nextAdded = (m) => `u${m.nextU}`;
 
+// ---------- how far the tagger's work has got ----------
+// the verdicts the model holds: waiting, the added NoRs with none yet; voted, the candidates and added NoRs with one;
+// open, the finder's candidates with none, filtered out or not
+export function tally(m) {
+  const waiting = m.added.filter((a) => !a.approved).length;
+  return { waiting, voted: m.cands.filter((c) => c.approved).length + m.deleted.length + m.added.length - waiting, open: m.cands.filter((c) => !c.approved).length };
+}
+// whether the model is final (req/shell/ground-truth/final): a verdict on every candidate and every added NoR, at least
+// one given, and every pixel of the image checked for missed NoRs, whatever the areas it was checked in
+export function final(m) {
+  const { waiting, voted, open } = tally(m);
+  return voted > 0 && !waiting && !open && covered(m.checked, [0, 0, ...m.meta.size]);
+}
+
 // ---------- how an action reads, and where it is ----------
 // the number the tagger sees: the finder's candidates are numbered top to bottom, the added NoRs after them in the order added
 export function numberOf(m, id) {
