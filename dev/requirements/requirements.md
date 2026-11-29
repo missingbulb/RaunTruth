@@ -2689,6 +2689,17 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/batch` On Study Setup the owner selects images of a folder and acts on the selection: runs the study's analysis on them, hides them, or requests their ground truth.
   <details>
 
+  Changed by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`, and the owner's call of
+  that day on batch runs): Run analysis also writes the run's document as the image's model (`req/shell/extractions/model`)
+  where the image has none, and leaves a model that is there alone, its row saying "· its model kept". **Replace models**, a
+  checkbox in the bar beside Run analysis and off until the owner ticks it, writes the run's over the model there, keeping
+  Drive's old revision; an image whose run file is there already is not run again, its model written from that file where it
+  has none or Replace models is ticked ("already had one · its model written from it"). The run's own
+  `run_<algorithm>__<code version>.json` stays the record of the run, and what Mark official marks. A model the run writes
+  names no one, as its run file does. Tentative: the checkbox, its words "Replace models" and its place in the bar (Study
+  Setup offered no option of a run before, so it follows the bar's own controls), and the two row endings above. Test:
+  `web-tests/test_setup_page.py` with `web-tests/setup_batch_driver.mjs`, `web-tests/test_truth_folders.py`.
+
   Set by the owner on 2026-11-26, after the walk of 2026-11-25, reversing the Batch run box of 2026-11-22 (`dev/requirements/study-stages-spec.md`,
   WP5), which chose an action and then its images: "we should have the option to select images, and then allow the user batch operations".
   Each image of the folder on show has a checkbox, and Select all above them ticks or unticks them all and says how many are selected.
