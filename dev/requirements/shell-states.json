@@ -551,7 +551,7 @@
                 },
                 {"name": "Keys legend", "select": "#keys-legend", "made": "by the shell, as the page starts", "req": "req/shell/image/keys",
                   "children": [
-                    {"name": "Model's key", "select": "#model-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/model-key",
+                    {"name": "No markings' key", "select": "#markings-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/markings-key",
                       "rule": [
                         {"when": {"image": ["none"]}, "is": "hidden"},
                         {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown while the image carries a model, always for a study that keeps no GT actions"}

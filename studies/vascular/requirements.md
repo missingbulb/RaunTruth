@@ -209,10 +209,13 @@ owner's decisions on the stacks and the vessel model, are
   never with Ctrl, Alt or ⌘. Vessel widths, Detected and Missed have no key. While an area of the
   Analysis Tasks is open, the shell's key 5 shows the whole stack and again the area (`req/shell/analysis/area-key`), the Show menu kept. Changed by the owner on 2026-11-07, the low-confidence
   vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks.
-  Changed by the owner on 2026-11-29: 1 is the shell's Model (`req/shell/image/model-key`), which hides the model and
-  its glyphs to show the stack alone, and shows them again; Vascular declares no key on 1. 2, 3 and 4 stay as above.
-  **Tentative**: the model alone stays one of the Show menu's views, named Model alone, with no key and no row in the
-  keys legend. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
+  Changed by the owner on 2026-11-29: 1 was the shell's Model, which hid the model and its glyphs to show the stack
+  alone, and the model alone was the Show menu's Model alone, with no key. Changed by the owner the same day, correcting
+  that: 1 is the model alone again, Model in the Show menu and the keys legend, as above; 2 is the shell's No markings
+  (`req/shell/image/markings-key`), which hides the lines and the widths whichever view is on, the Show menu's Markings
+  unticked, so No markings is no longer one of the study's own views; 3 and 4 stay as above.
+  **Tentative**: with No markings on, Model and Side by side stay kept but the stack shows alone, as 2 held over 1 or 3
+  showed it before. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
   </details>
 
 - `req/vascular/stack-view` A z-stack opens in 3D in the owner's approved view; 2D shows it flattened.
@@ -402,9 +405,8 @@ owner's decisions on the stacks and the vessel model, are
   answer a new one replaces; Skip leaves the area for the next one not done. An area done accepts every confident
   vessel whose middle lies in it and declines every low-confidence one not kept.
 
-  The model alone is the Show menu's Model alone, and 1 the shell's Model, hiding the model over the stack (owner,
-  2026-11-29, `req/shell/image/model-key`); Ctrl does nothing, and 2 hides the lines over the stack
-  (`req/vascular/model/view`). The shell's key 5 leaves the area for the whole stack, and pressed again returns to the
+  1 shows the model alone and 2, the shell's No markings, hides the lines over the stack (owner, 2026-11-29,
+  `req/vascular/model/view`, `req/shell/image/markings-key`); Ctrl does nothing. The shell's key 5 leaves the area for the whole stack, and pressed again returns to the
   area alone (owner, 2026-11-29, `req/shell/analysis/area-key`, in place of the Back to image and Back to task button that
   took the Show menu's place); the Show menu stays. Each area
   done is kept in the model's `reviewed_regions` as the area's box, with its `step`, `area`; its Missed step as a box with

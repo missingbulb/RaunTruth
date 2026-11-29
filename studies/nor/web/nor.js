@@ -787,8 +787,8 @@ export function mount(shell) {
     shell.viewer.frame(box, 0.6);
   }
   // the keys (req/nor/truth/keys, req/shell/image/keys), wired by the shell from study.json's actions: it presses the
-  // open item's buttons itself, and the states the keys wait on are told as they change; showing the NoRs over the
-  // image is the shell's key 1 (req/shell/image/model-key)
+  // open item's buttons itself, and the states the keys wait on are told as they change; hiding the NoRs over the
+  // image is the shell's key 2 (req/shell/image/markings-key)
   function tellKeys() {
     shell.actions.report({ tagging: tagging(), step: !!st.cur });
   }

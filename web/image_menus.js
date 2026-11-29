@@ -3,21 +3,20 @@
 // declaring none has no Model menu. Each control keeps the id its key names, which the study's code listens on.
 "use strict";
 
-// the viewer's own items, by the viewer a study names: first the model over the image, on or off; then in 2D the walk's
-// frame (req/shell/ground-truth/area-map), greyed out until the study turns it on while it is tagged; in 3D, the model
-// alone, the picture without markings or both side by side, and the stack in 3D or flattened, greyed out until the study
-// has a model to show. The model toggle is key 1's (req/shell/image/model-key)
-const MODEL = { kind: "toggle", key: "show-model", label: "Model", on: true, title: "The model drawn over the image; off, the original alone (1)" };
+// the viewer's own items, by the viewer a study names: first the markings over the image, on or off, key 2's
+// (req/shell/image/markings-key); then in 2D the walk's frame (req/shell/ground-truth/area-map), greyed out until the study
+// turns it on while it is tagged; in 3D, the model alone or the picture and the model side by side, and the stack in 3D or
+// flattened, greyed out until the study has a model to show
+const MARKINGS = { kind: "toggle", key: "show-markings", label: "Markings", on: true, title: "What is drawn over the image; off, the image alone (2)" };
 const SHOW = {
   image2d: [
-    MODEL,
+    MARKINGS,
     { kind: "toggle", key: "show-gt-frame", label: "Frame the area", on: true, disabled: true, title: "The area you are working on, framed" },
   ],
   image3d: [
-    MODEL,
+    MARKINGS,
     { kind: "choice", key: "model-mode", label: "Views", disabled: true, options: [
-      { value: "alone", label: "Model alone", title: "The model alone, with no stack under it; click again for the model over the stack" },
-      { value: "bare", label: "No markings", title: "The picture without the lines drawn over it; click again to draw them" },
+      { value: "alone", label: "Model", title: "The model alone; click again for the model over the stack" },
       { value: "side", label: "Side by side", title: "The picture and the model side by side, turning together; click again for one view" }] },
     { kind: "choice", key: "model-dim", label: "3D or 2D", value: "3d", disabled: true, options: [
       { value: "3d", label: "3D", title: "The stack in colour in 3D" },

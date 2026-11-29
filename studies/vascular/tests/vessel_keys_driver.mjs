@@ -4,10 +4,10 @@
 // Missed step, F agrees each width and Space does the area, S skips it;
 // no key acts out of tagging, typing in a field, with a menu open, held down, or when its button is off, and a key that
 // did not act is left to the page; each button shows its key. The image's keys legend (req/shell/image/keys) lists exactly the keys that act,
-// each filled blue while held; 1 is the shell's Model, hiding the model's canvas and showing it again
-// (req/shell/image/model-key); the number keys switch the views (req/vascular/model/view): the model alone is the Show
-// menu's alone, Ctrl no longer shows it, 2 held hides the lines over the stack, 3 held shows side by side, each kept on
-// by clicking its row, no key for Vessel widths or Missed, and a digit typed in a field does nothing. Exits 1 on a failed check, 2 when it cannot run.
+// each filled blue while held; the number keys switch the views (req/vascular/model/view): 1 held shows the model alone,
+// Ctrl no longer does, 2, the shell's No markings (req/shell/image/markings-key), held hides the lines over the stack,
+// 3 held shows side by side, each kept on by clicking its row, no key for Vessel widths or Missed, and a digit typed in
+// a field does nothing. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/vessel_keys_driver.mjs STUDIES
 import { annotateIfAsked } from "../../../web-tests/annotating.mjs";
 import { fileURLToPath } from "node:url";
@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { frames, viewDrawn } from "../../../web-tests/page_frames.mjs";
+import { frames } from "../../../web-tests/page_frames.mjs";
 import { serve, atStage, drawnStack, legend, legendKeys } from "./stand_in.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
@@ -60,8 +60,8 @@ const mode = () => page.evaluate(() => window.vascular.model().view);
 // the view toggles as the Show menu and the keys legend each draw them: label and pressed, in order
 const toggles = () => page.evaluate(() => ({
   menu: [...document.querySelectorAll("#model-mode button, #model-dim button")].map((b) => `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`).join(" "),
-  legend: ["outlines", "side"].map((id) => { const b = $(`#key-${id}`); return `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`; })
-    .concat([...document.querySelectorAll("#key-swap span")].map((h) => `${h.textContent}${getComputedStyle(h).backgroundColor === getComputedStyle($("#key-outlines")).getPropertyValue("--blue") || /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d/.test(getComputedStyle(h).backgroundColor) ? "*" : ""}`)).join(" "),
+  legend: ["#key-model", "#markings-key", "#key-side"].map((id) => { const b = $(id); return `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`; })
+    .concat([...document.querySelectorAll("#key-swap span")].map((h) => `${h.textContent}${getComputedStyle(h).backgroundColor === getComputedStyle($("#key-model")).getPropertyValue("--blue") || /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d/.test(getComputedStyle(h).backgroundColor) ? "*" : ""}`)).join(" "),
 }));
 // a chip's look while its key is held: its dashed ring, filled or not
 const ring = (id) => page.evaluate((id) => { const b = $(`#key-${id}`), cs = getComputedStyle(b);
@@ -82,10 +82,11 @@ try {
   const padBare = await mode();
   await page.keyboard.up("Numpad2");
   check(padBare === "image" && (await mode()) === "overlay", `2 on the number pad does the same: ${padBare}`);
-  await page.click("#key-outlines");
-  const keptBare = await mode();
-  await page.click("#key-outlines");
-  check(keptBare === "image" && (await mode()) === "overlay", `clicking the 2 row keeps the lines hidden, again shows them: ${keptBare} → ${await mode()}`);
+  await page.click("#markings-key");
+  const keptBare = await mode(), unticked = await page.evaluate(() => !$("#show-markings").checked);
+  await page.click("#markings-key");
+  check(keptBare === "image" && unticked && (await mode()) === "overlay" && await page.evaluate(() => $("#show-markings").checked),
+    `clicking the 2 row keeps the lines hidden, the Show menu's Markings unticked, again shows them: ${keptBare} → ${await mode()}`);
   check(!(await press("Digit2", { on: "#gt-areas" })) && (await mode()) === "overlay", "2 typed in a field does nothing");
   await page.evaluate(() => { $("#show").open = true; });
   check(!(await press("Digit2")) && (await mode()) === "overlay", "2 with the Show menu open does nothing");
@@ -111,7 +112,7 @@ try {
   // req/vascular/model/view, 2026-11-18: the Show menu and the legend hold the same four toggles, a click on either
   // keeps one for both, and a held number flips its toggle over what is kept, whatever the view
   let t = await toggles();
-  check(t.menu === "Model alone No markings Side by side 3D* 2D" && t.legend === "No markings Side by side 3D* 2D",
+  check(t.menu === "Model Side by side 3D* 2D" && t.legend === "Model No markings Side by side 3D* 2D",
     `the Show menu and the keys legend hold the same toggles, 3D shown: ${JSON.stringify(t)}`);
   await page.evaluate(() => { $("#show").open = true; });
   await page.click('#model-dim [data-v="2d"]');
@@ -137,12 +138,17 @@ try {
     `with 2D kept, holding 4 shows 3D, its chip ringed and unfilled, letting go 2D again: ${inverse4} ${JSON.stringify(ring4)} → ${await mode()}`);
   await page.click("#key-side");
   t = await toggles();
-  check((await mode()) === "wside" && t.menu === "Model alone No markings Side by side* 3D 2D*", `Side by side clicked in the legend shows in the Show menu too: ${await mode()} ${t.menu}`);
+  check((await mode()) === "wside" && t.menu === "Model Side by side* 3D 2D*", `Side by side clicked in the legend shows in the Show menu too: ${await mode()} ${t.menu}`);
   await page.keyboard.down("3");
   const inverse3 = await mode(), ring3 = await ring("side");
   await page.keyboard.up("3");
   check(inverse3 === "widths" && ring3.held && ring3.dashed && ring3.pressed === "false" && (await mode()) === "wside",
     `with Side by side kept, holding 3 turns it off while held: ${inverse3} ${JSON.stringify(ring3)} → ${await mode()}`);
+  await page.keyboard.down("1");
+  const over1 = await mode(), ring1 = await ring("model");
+  await page.keyboard.up("1");
+  check(over1 === "wmodel" && ring1.held && ring1.pressed === "true" && (await mode()) === "wside",
+    `holding 1 over what is kept shows the model alone, in 2D from straight above: ${over1} → ${await mode()}`);
   await page.evaluate(() => { $("#show").open = true; });
   await page.click('#model-mode [data-v="side"]');
   const menuOff = await mode();
@@ -155,35 +161,21 @@ try {
   const half2again = await mode();
   await page.click("#key-swap span:first-child");
   check(half2 === "widths" && half2again === "widths" && (await mode()) === "overlay", `each half of the legend's 3D | 2D shows its own view: ${half2} ${half2again} → ${await mode()}`);
-  // the model alone is the Show menu's Model alone, with no key; held numbers apply over it in the order pressed
+  // the model alone is 1 and the Show menu's Model: kept from the menu, the markings hidden over it show the stack alone
   await page.evaluate(() => { $("#show").open = true; });
   await page.click('#model-mode [data-v="alone"]');
   await page.evaluate(() => { $("#show").open = false; });
-  const alone = await mode();
-  await page.keyboard.down("2");
-  const over2 = await mode();
+  const alone = await mode(), aloneRow = await row("1");
   await page.keyboard.down("3");
-  const over23 = await mode();
+  const over3 = await mode();
   await page.keyboard.up("3");
-  const back2 = await mode();
-  await page.keyboard.up("2");
-  check(alone === "model" && over2 === "image" && over23 === "side" && back2 === "image" && (await mode()) === "model",
-    `Model alone in the Show menu keeps the model alone; held numbers apply over it in the order pressed: ${alone} → ${over2} → ${over23} → ${back2} → ${await mode()}`);
-  await page.evaluate(() => { $("#show").open = true; });
-  await page.click('#model-mode [data-v="alone"]');
-  await page.evaluate(() => { $("#show").open = false; });
-  // 1 is the shell's Model (req/shell/image/model-key): the model's canvas painted with nothing, the view unchanged, and back
-  const lit = async () => { await viewDrawn(page); return page.evaluate(() => {
-    const c = document.querySelector("#mcv"), d = testCopy(c).getImageData(0, 0, c.width, c.height).data; let n = 0;
-    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
-    return n;
-  }); };
-  const before1 = await lit(), row1 = await row("1");
-  await page.keyboard.press("Digit1");
-  const off1 = await lit(), offRow = await row("1"), offMode = await mode(), unticked = await page.evaluate(() => !$("#show-model").checked);
-  await page.keyboard.press("Digit1");
-  check(offMode === "overlay" && before1 > 0 && row1?.label === "Model" && row1.lit && off1 === 0 && !offRow.lit && unticked && (await lit()) > 0 && (await row("1")).lit,
-    `1 hides the model over the stack, the 3D view unchanged, the Show menu's Model unticked, and 1 again shows it: ${JSON.stringify({ before1, off1, offMode, row1, offRow })}`);
+  await page.click("#markings-key");
+  const over2 = await mode();
+  await page.click("#markings-key");
+  check(alone === "model" && aloneRow?.label === "Model" && aloneRow.lit && over3 === "side" && over2 === "image" && (await mode()) === "model",
+    `Model in the Show menu keeps the model alone, its 1 row blue; 3 held applies over it, and No markings shows the stack alone: ${alone} → ${over3}, ${over2} → ${await mode()}`);
+  await page.click("#key-model");
+  check((await mode()) === "overlay" && !(await row("1")).lit, `clicking the 1 row turns the model alone off: ${await mode()}`);
 
   await device.close();
   await begin("Develop");
@@ -201,14 +193,12 @@ try {
     unclear: $("#task-card .verdict .unclear kbd")?.textContent, skip: $("#task-skip kbd")?.textContent, back: $("#task-back kbd")?.textContent }));
   check(same(hints, { yes: "F", no: "J", unclear: "Q", skip: "S", back: "B" }), `each button shows its key: ${JSON.stringify(hints)}`);
 
-  // 1, the shell's Model, in an area too: the model hidden, the view the same; clicking its row shows it; Ctrl shows the
-  // model alone no more
-  const modelShown = () => page.evaluate(() => window.shellForTests.page.get("modelShown"));
-  await page.keyboard.press("Digit1");
-  const hid = await modelShown(), hidMode = await mode(), hidRow = await row("1");
-  await page.click("#model-key");
-  check(hid === false && hidMode === "overlay" && !hidRow.lit && (await row("1")).lit && await modelShown(),
-    `in an area 1 hides the model, the view unchanged, and clicking its row shows it again: ${JSON.stringify({ hid, hidMode, hidRow })}`);
+  // 1 held in an area: the model alone, its row filled; let go, the lines over the stack; Ctrl does nothing
+  await page.keyboard.down("1");
+  const held = await mode(), heldRow = await row("1");
+  await page.keyboard.up("1");
+  check(held === "model" && heldRow.lit && (await mode()) === "overlay" && !(await row("1")).lit,
+    `holding 1 shows the model alone, its row filled blue, letting go the lines over the stack: ${held} → ${await mode()}`);
   await page.keyboard.down("Control");
   const ctrl = await mode();
   await page.keyboard.up("Control");

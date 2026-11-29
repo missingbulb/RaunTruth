@@ -321,21 +321,26 @@ try {
     }
   }
 
-  // 1 is the shell's Model (req/shell/image/model-key): a Model row of the keys legend above Panning, blue while the model
-  // shows, a faded "1" beside it; it hides the model, the view unchanged
+  // 1 shows the model alone while it is held, a Model row of the keys legend above Panning saying so, a faded "1" beside it
   const peekLabel = () => page.evaluate(() => {
-    const b = $("#model-key"), p =$("#v3-pan").getBoundingClientRect(), r = b?.getBoundingClientRect(), k = b?.nextElementSibling, kr = k?.getBoundingClientRect();
+    const b = $("#key-model"), p = $("#v3-pan").getBoundingClientRect(), r = b?.getBoundingClientRect(), k = b?.nextElementSibling, kr = k?.getBoundingClientRect();
     return b && { text: b.textContent.trim(), shown: b.checkVisibility(), on: b.getAttribute("aria-pressed") === "true", fill: getComputedStyle(b).backgroundColor,
       key: k?.textContent.trim(), keyShown: !!k?.checkVisibility(), keyFaded: !!k && Number(getComputedStyle(k).opacity) < 1,
       above: r.bottom <= p.top && Math.abs(r.left - p.left) < 2, beside: !!kr && kr.left >= r.right && kr.left - r.right < 16 };
   });
   const free = await peekLabel();
-  check(free && free.text === "Model" && free.shown && free.on && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(free.fill) && free.above && free.key === "1" && free.keyShown && free.keyFaded && free.beside,
-    `in an area a Model row shows above Panning, blue while the model shows, a faded "1" right beside it: ${JSON.stringify(free)}`);
-  await page.keyboard.press("Digit1");
-  const off = await peekLabel(), offMode = (await view()).mode;
-  await page.click("#model-key");
-  check(!off.on && offMode === "overlay" && (await peekLabel()).on, `1 turns the model off, its row grey, the view unchanged, and clicking the row turns it on: ${JSON.stringify({ off, offMode })}`);
+  check(free && free.text === "Model" && free.shown && !free.on && free.above && free.key === "1" && free.keyShown && free.keyFaded && free.beside,
+    `in an area a Model row shows above Panning, off, a faded "1" right beside it: ${JSON.stringify(free)}`);
+  await page.keyboard.down("1");
+  const held = (await view()).mode, heldLabel = await peekLabel();
+  await page.keyboard.up("1");
+  check(held === "model" && (await view()).mode === "overlay", `holding 1 shows the model alone, letting go the lines over the stack again: ${held} → ${(await view()).mode}`);
+  check(heldLabel.on && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(heldLabel.fill) && !(await peekLabel()).on,
+    `the Model row is filled blue while 1 is held, as Panning is while on, and off once it is let go: ${heldLabel.fill}`);
+  await page.click("#key-model");
+  const clicked = (await view()).mode;
+  await page.click("#key-model");
+  check(clicked === "model" && (await view()).mode === "overlay", `clicking the Model label shows the model alone, clicking it again the lines over the stack: ${clicked} → ${(await view()).mode}`);
 
   // the area's doubts first (req/vascular/truth/tasks), each rejected here, then its junctions, one at a time
   check((await tasks()).step === "doubts", `the area opens on its doubts: ${(await tasks()).step}`);

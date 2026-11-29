@@ -708,19 +708,22 @@ export function tagging(on) {
   if (!tagOn && widthStep) { widthStep = false; look.setBox(null); if (FLAT.has(mode)) { kept = base(); show(); } }
   refreshMask(true); V?.redraw(); tellKeys();
 }
-// The view is four toggles in the Show menu: Model alone, No markings (bare) and Side by side over what the view's
-// content is, at most one of them on, and 3D | 2D (swap), from straight above in the stack's own pixels; the last three
-// are on 2, 3 and 4 and in the keys legend too, 1 being the shell's Model (req/shell/image/model-key). A click keeps a toggle on or off; a held number flips it over what is
-// kept while held, numbers held together in the order pressed. Each step's view opens with none on: 2D in an area's
-// widths step, else 3D.
-const CONTENT = { alone: 'model', bare: 'bare', side: 'side' };
+// The view is three toggles in the Show menu, on 1, 3 and 4 and in the keys legend: Model (the model alone) and Side by
+// side over what the view's content is, at most one of them on, and 3D | 2D (swap), from straight above in the stack's
+// own pixels. A click keeps a toggle on or off; a held number flips it over what is kept while held, numbers held
+// together in the order pressed. The shell's No markings, on 2 (req/shell/image/markings-key), shows the picture without
+// the lines or widths, whichever is on. Each step's view opens with none on: 2D in an area's widths step, else 3D.
+const CONTENT = { alone: 'model', side: 'side' };
 const BASE3D = { content: 'overlay', flat: false };
 const base = () => ({ content: 'overlay', flat: widthStep });
 const flip = (v, n) => (n === 'swap' ? { ...v, flat: !v.flat } : { ...v, content: v.content === CONTENT[n] ? 'overlay' : CONTENT[n] });
 const shown3 = () => held.reduce(flip, kept);
 const MODES = { false: { overlay: 'overlay', model: 'model', bare: 'image', side: 'side' },
   true: { overlay: 'widths', model: 'wmodel', bare: 'grey', side: 'wside' } };
-const show = () => { const v = shown3(); setMode(MODES[v.flat][v.content]); };
+const show = () => { const v = shown3(); setMode(MODES[v.flat][markings() ? v.content : 'bare']); };
+// whether the shell shows the markings now; told again each time it changes
+let markings = () => true;
+export const markingsChanged = () => { if (V && kept) show(); };
 // the toggles kept as v, none held
 function keep(v) { kept = v; held.length = 0; show(); }
 // the area filling the view from straight above, the rest of the stack cut away
@@ -824,7 +827,7 @@ function setMode(m) {
     if (flatSaved) Object.assign(V.S, flatSaved);
     flatSaved = null;
   }
-  const v = shown3(), on = { alone: v.content === 'model', bare: v.content === 'bare', side: v.content === 'side', '3d': !v.flat, '2d': v.flat };
+  const v = shown3(), on = { alone: v.content === 'model', side: v.content === 'side', '3d': !v.flat, '2d': v.flat };
   for (const b of document.querySelectorAll('#model-mode button, #model-dim button')) { b.setAttribute('aria-pressed', String(!!model && on[b.dataset.v])); b.disabled = !model; }
   // the model's canvas stays over the stack in every mode, for the tasks' marks; beside the widths, the widths over the
   // stack's half
@@ -899,7 +902,7 @@ export const inspect = () => ({ model: model && Mo.toJSON(model), points: view &
 // ---------- the keys: the study's declared actions (study.json), its part of them the handlers and the states ----------
 // what each action does; the shell hears the keys (req/shell/image/keys)
 const HANDLERS = {
-  outlines: (phase) => peekKey('bare', phase),
+  model: (phase) => peekKey('alone', phase),
   side: (phase) => peekKey('side', phase),
   swap: (phase) => peekKey('swap', phase),
 };
@@ -907,7 +910,7 @@ const HANDLERS = {
 let keys = null;
 // each view toggle's state, as shown now, its key held or not; 3D | 2D as its two halves, the one shown filled
 function tellKeys() {
-  const v = kept && shown3(), on = { alone: v?.content === 'model', bare: v?.content === 'bare', side: v?.content === 'side', swap: !!v?.flat };
+  const v = kept && shown3(), on = { alone: v?.content === 'model', side: v?.content === 'side', swap: !!v?.flat };
   keys?.report({ model: !!model, focused: !!focused, look: widthStep, ...on, truthTagging: makingTruth() && tagOn });
   const c = $('key-swap');
   if (c && !c.querySelector('span')) {
@@ -922,9 +925,9 @@ function tellKeys() {
 
 // view: the shell's 3D view; signal ends the listeners outside the study's own panels when the study leaves;
 // makesTruth(): whether the study makes ground truth now; actions: the shell's keys;
-// gts: the shell's GT actions (shell.gt)
-export function init(view, signal, makesTruth, actions, gts, status) {
-  say = status;
+// gts: the shell's GT actions (shell.gt); shown(): whether the shell shows the markings
+export function init(view, signal, makesTruth, actions, gts, status, shown) {
+  say = status; markings = shown;
   V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = makesTruth; tagOn = false;
   model = null; mode = 'image'; task = null; area = null; picked = null; answers = null;
   focused = null; kept = outside = BASE3D; held.length = 0;

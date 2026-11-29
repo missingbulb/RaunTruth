@@ -294,9 +294,9 @@ try {
     return e.defaultPrevented;
   }, spec);
   const ENTER = { key: "Enter", code: "Enter" };
-  // req/shell/image/keys: the legend lists the view's states alone, of which the study has none: only the shell's Model (req/shell/image/model-key)
+  // req/shell/image/keys: the legend lists the view's states alone, of which the study has none: only the shell's No markings (req/shell/image/markings-key)
   await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
-  check(await legendRows(page) === "Model 1", "a book open, the legend lists only the shell's Model, each key on its button", await legendRows(page));
+  check(await legendRows(page) === "No markings 2", "a book open, the legend lists only the shell's No markings, each key on its button", await legendRows(page));
   const KEYS = [{ code: "Enter" }, { code: "ArrowLeft", altKey: true }, { code: "ArrowRight", altKey: true }, { code: "ArrowUp", ctrlKey: true }, { code: "Backspace", ctrlKey: true }];
   const heard = await studyTakes(page, KEYS);
   check(heard.listeners >= 1 && heard.took.length === 0, "the study takes no shortcut key itself: the shell is the only one wiring them", heard);
@@ -648,7 +648,7 @@ try {
   await page.context().close();
 
   // req/shelves/books/text: each book's text drawn over it on the photo, in the model layer, on an opaque backing, along
-  // a tall spine; in view mode and in edit mode alike, and key 1 hides it with the outlines (req/shell/image/model-key)
+  // a tall spine; in view mode and in edit mode alike, and key 2 held hides it with the outlines (req/shell/image/markings-key)
   page = await open("tagger", KEPT, {}, [], null, { edit: false });
   await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && shellForTests.page.get("analysis") === "view" && $("#busy").hidden);
   const labels = (page) => page.$$eval('#overlay > g[data-kind="model"] g[data-layer="bs"] g.bs-label', (gs) => gs.map((g) => {
@@ -662,10 +662,10 @@ try {
     "in view mode each book's text is drawn over it, on an opaque backing, in the model layer", drawnText);
   check(drawnText.map((l) => l.angle).join() === "-90,-90,0", "a tall spine's text runs along it, as it was read; the cover's across it", drawnText.map((l) => l.angle));
   await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.press("Digit1");
-  check((await labels(page)).every((l) => !l.shown), "key 1 hides the text with the outlines, to show the photo", await labels(page));
-  await page.keyboard.press("Digit1");
-  check((await labels(page)).every((l) => l.shown), "and shows it again");
+  await page.keyboard.down("Digit2");
+  check((await labels(page)).every((l) => !l.shown), "key 2 held hides the text with the outlines, to show the photo", await labels(page));
+  await page.keyboard.up("Digit2");
+  check((await labels(page)).every((l) => l.shown), "and let go shows it again");
   const editor = (page) => page.evaluate(() => { const f = document.querySelector(".bs-text-edit"); return f && !f.hidden ? [...f.querySelectorAll("input")].map((i) => [i.dataset.field, i.value]) : null; });
   // the first book found and the cover, in the photo's pixels: where they are on the screen is read at each click
   const r1 = [77, 200], r3 = [210, 190], at = (p) => toScreenOf(page, ...p);

@@ -146,8 +146,9 @@ try {
   };
   const shown = () => page.evaluate(() => ({ pressed: window.vascular.model().view, split: $("#v3-stage").classList.contains("split"), over: !!$("#v3-stage #mcv") }));
   check(JSON.stringify(await shown()) === JSON.stringify({ pressed: "overlay", split: false, over: true }), "the model opens over the stack");
-  await page.click(await inMenu('#model-mode [data-v="bare"]'));
-  check((await drawn()).lit === 0, "No markings shows the stack alone");
+  await page.click(await inMenu("#show-markings"));
+  check((await drawn()).lit === 0 && (await shown()).pressed === "image", "Markings unticked shows the stack alone");
+  await page.click(await inMenu("#show-markings"));
   await page.click(await inMenu('#model-mode [data-v="side"]'));
   check((await shown()).split, "Side by side splits the view in two");
   await page.click(await inMenu('#model-mode [data-v="alone"]'));

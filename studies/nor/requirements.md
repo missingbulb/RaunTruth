@@ -300,9 +300,10 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   2026-11-24, the legend holds one view alone, the one that changes the whole image: NoRs, on 1, which shows and hides
   the NoRs drawn over the image, the finalists and the added ones together, its row filled blue while they show. The
   Show menu's other ground-truth row (Frame the area) is in the menu only, with no key and no
-  row in the legend. Changed by the owner on 2026-11-29: 1 is the shell's Model (`req/shell/image/model-key`), which
-  shows and hides the whole model over the image, the NoRs among it; the study declares no key of its own on 1, and
-  the Model menu's Finalists and Added NoRs still show or hide each apart. Test:
+  row in the legend. Changed by the owner on 2026-11-29: 1 was the shell's Model, which showed and hid the whole model
+  over the image, the NoRs among it; changed by the owner the same day, that is the shell's No markings on 2
+  (`req/shell/image/markings-key`), and NoR, with no view of the model alone, has no 1. The study declares no key of its
+  own for it, and the Model menu's Finalists and Added NoRs still show or hide each apart. Test:
   `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 

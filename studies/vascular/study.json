@@ -151,7 +151,7 @@
     {"id": "narrower", "label": "Narrower", "title": "The vessel's width 0.25 µm narrower", "keys": ["Minus", "Shift+Minus", "NumpadSubtract"], "hint": "−", "kind": "press", "legend": false, "control": "#w-narrower", "when": ["tagging", "area"]},
     {"id": "wider", "label": "Wider", "title": "The vessel's width 0.25 µm wider", "keys": ["Equal", "Shift+Equal", "NumpadAdd"], "hint": "+", "kind": "press", "legend": false, "control": "#w-wider", "when": ["tagging", "area"]},
     {"id": "reset", "label": "Reset", "title": "The width at half height again", "keys": ["Backspace"], "kind": "press", "legend": false, "control": "#w-reset", "when": ["tagging", "area"]},
-    {"id": "outlines", "label": "No markings", "title": "Hold 2 to flip No markings while held: the picture without the lines or widths, or with them; click to keep it", "keys": ["Digit2", "Numpad2"], "kind": "hold", "legend": true, "on": "bare", "when": ["model"]},
+    {"id": "model", "label": "Model", "title": "Hold 1 to flip Model while held: the model alone, or back over the picture; click to keep it", "keys": ["Digit1", "Numpad1"], "kind": "hold", "legend": true, "on": "alone", "when": ["model"]},
     {"id": "side", "label": "Side by side", "title": "Hold 3 to flip Side by side while held: the picture and the model each in a half, or one view; click to keep it", "keys": ["Digit3", "Numpad3"], "kind": "hold", "legend": true, "on": "side", "when": ["model"]},
     {"id": "swap", "label": "3D / 2D", "title": "Hold 4 to flip 3D | 2D while held: the stack in colour in 3D, or grey from straight above with each vessel's width; click a half to keep it", "keys": ["Digit4", "Numpad4"], "kind": "hold", "legend": true, "on": "swap", "when": ["model"]}
   ]

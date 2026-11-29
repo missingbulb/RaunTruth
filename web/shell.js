@@ -1697,11 +1697,11 @@ async function mountNow(id, read) {
   }
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
   menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
-  // the model on or off (req/shell/image/model-key): the menu's toggle and key 1 draw from the page's state
-  if ($("#show-model")) {
-    $("#show-model").checked = page.get("modelShown");
-    $("#show-model").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
-    $("#show-model").disabled = !runs();
+  // the markings on or off (req/shell/image/markings-key): the menu's Markings and key 2 draw from the page's state
+  if ($("#show-markings")) {
+    $("#show-markings").checked = page.get("modelShown");
+    $("#show-markings").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
+    $("#show-markings").disabled = !runs();
   }
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
@@ -1752,11 +1752,12 @@ const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox(
   get manifest() { return manifest; }, get view() { return view; } });
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const keys = actions($("#image-view").appendChild(Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" })));
-// key 1, the shell's in every study: the model over the image on or off, so the user sees the original (req/shell/image/model-key)
-keys.add({ id: "model-key", label: "Model", title: "Press 1 to hide the model and see the original image, again to show it", keys: ["Digit1", "Numpad1"],
-  kind: "toggle", legend: true, active: () => !!manifest && !!page.get("image") && hasModel(), on: () => page.get("modelShown"),
-  handler: (phase) => { if (phase !== "up") page.set({ modelShown: !page.get("modelShown") }); } }, null, { first: true });
-page.watch("modelShown", (on) => { if ($("#show-model")) $("#show-model").checked = on; keys.refresh(); });
+// key 2, the shell's in every study with a model: No markings, the image without the model drawn over it
+// (req/shell/image/markings-key); held it flips the markings until let go, and a click on its row keeps them flipped
+keys.add({ id: "markings-key", label: "No markings", title: "Hold 2 to see the image without the markings while held; click to keep it", keys: ["Digit2", "Numpad2"],
+  kind: "hold", legend: true, active: () => !!manifest && !!page.get("image") && hasModel(), on: () => !page.get("modelShown"),
+  handler: () => page.set({ modelShown: !page.get("modelShown") }) });
+page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
 // key 5, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {

@@ -1586,6 +1586,29 @@ nobody has decided: what the page does there is not a requirement yet.
   candidate in view mode too. Test: `web-tests/test_image_layers_page.py`.
   </details>
 
+- `req/shell/image/markings-key` Key 2, the shell's in every study with a model, No markings, shows the image without what is drawn over it; the Show menu's Markings is the same toggle.
+  <details>
+
+  Changed by the owner on 2026-11-29, correcting what the same day's change below made of key 1: that change was really
+  the old 2D Markings, the overlay dropped, and it took key 1 from Vascular's model alone. Key **2**, the shell's own
+  action (`req/shell/image/keys`), is No markings in the keys legend, filled blue while the markings are hidden,
+  whenever the image carries a model, in view mode and edit mode alike; it hides the model and edit layers together and
+  leaves the tools (`req/shell/image/layers`). The Show menu's first item, in the 2D and the 3D viewer, is Markings,
+  ticked while they show, as it was in 2D before; key, legend row and menu item draw from one state. Key 1 is the
+  study's model alone, where it has a view of the model alone (Vascular's, `req/vascular/model/view`); a study with none
+  (NoR, the Bookshelf Reader, the shell's test study) has no key 1. No study declares an action on 2. **Tentative**: the
+  markings' being turned off stays for the visit, across Enter Edit Mode, another image and another study, and the page
+  opens with them on. Test: `web-tests/test_image_layers_page.py`; in 3D, `studies/vascular/tests/test_vessel_keys_page.py`;
+  NoR's, `studies/nor/tests/test_truth_tasks_page.py`.
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §1), as it was until the correction
+  above: the model layer is drawn while a model is loaded and Show has it on, and key 1 toggles it. The key was the
+  shell's own action, listed first in the keys legend as Model, filled blue while the model showed; the Show menu's
+  first item was the same toggle, Model, in the 2D and the 3D viewer. NoR's NoRs on 1 was folded into it, and
+  Vascular's model-alone view left 1 for the Show menu, as Model alone. Until the correction this requirement was
+  key 1's, named for the model.
+  </details>
+
 - `req/shell/image/menu` Right-clicking the image opens the study's menu for that point; the shell opens, places and closes it.
   <details>
 
@@ -1630,23 +1653,6 @@ nobody has decided: what the page does there is not a requirement yet.
   area's toolbar holds the zoom at its right, and its tools wait for an image; a preview opened in Data
   Management (`req/shell/data/preview-images`) is one (set by the owner on 2026-11-04). Test:
   `web-tests/test_image_box_page.py`.
-  </details>
-
-- `req/shell/image/model-key` Key 1, the shell's in every study with a model, shows or hides the model over the image, so the user sees the original.
-  <details>
-
-  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §1): the model layer is drawn
-  while a model is loaded and Show has it on, and key **1** toggles it. The key is the shell's own action
-  (`req/shell/image/keys`), listed first in the keys legend as Model, filled blue while the model shows, whenever the image
-  carries a model, in view mode and edit mode alike; it hides the model and edit layers together and leaves the
-  tools (`req/shell/image/layers`). The Show menu's first item is the same toggle, Model, in the 2D and the 3D viewer,
-  ticked while the model shows; key, legend row and menu item draw from one state. No study declares an action on 1:
-  NoR's NoRs on 1 is folded into it, and Vascular's model-alone view leaves 1, its 2, 3 and 4 kept as they were.
-  **Tentative**: the Show menu's 3D view that shows the model with no stack under it reads Model alone, so that it is
-  not confused with the Model toggle, and is reached from the menu alone. **Tentative**: the model's being turned off
-  stays for the visit, across Enter Edit Mode, another image and another study, and the page opens with it on. Test:
-  `web-tests/test_image_layers_page.py`; in 3D, `studies/vascular/tests/test_vessel_keys_page.py`; NoR's,
-  `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/shell/image/open` The page reads and shows the image itself, the same way in every study; no study's code and no Python stands between a file and its view.
@@ -1722,10 +1728,11 @@ nobody has decided: what the page does there is not a requirement yet.
   should be from the viewer. Moreover - the contents of 'Show' should be uniform by viewer. The controls that each study
   adds for the showing/editing of the model should be a second button, and it too should be in the shell, and each
   study should just supply the controls it wants rendered inside that dropdown button." Show is the viewer's own menu,
-  holding the same items in every study that uses that viewer: first in both, Model (the model over the image, on or
-  off, on key 1, `req/shell/image/model-key`; it was Markings in the 2D viewer until the same day); then in the 2D
-  viewer Frame the area (the ground-truth walk's, `req/shell/ground-truth/area-map`); in the 3D viewer
-  Model alone, No markings and Side by side, and 3D or 2D. An item that does not
+  holding the same items in every study that uses that viewer: first in both, Markings (what is drawn over the image,
+  on or off, on key 2, `req/shell/image/markings-key`; changed by the owner on 2026-11-29 back from Model, which it was
+  for a few hours of that day); then in the 2D viewer Frame the area (the ground-truth walk's,
+  `req/shell/ground-truth/area-map`); in the 3D viewer Model (the model alone; Model alone for those hours) and Side by
+  side, and 3D or 2D, No markings having become the shell's Markings. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
   controls a study declares in its `study.json` (`model`: toggles, a row of choices, a slider, a colour, each with its
   key, label and tooltip, and groups of them), drawn by the shell in one look and heard by the study's code; a study

@@ -208,7 +208,7 @@ mustHold(await shown(page, "#show") && await shown(page, "#model"), "the Show an
 const rowsOf = (menu) => page.$$eval(`${menu} .pop label`, (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
 await page.click("#show summary");
 const shows = await rowsOf("#show");
-mustHold(JSON.stringify(shows) === JSON.stringify(["Model", "Frame the area"]), "Show's rows: Model, Frame the area", shows);
+mustHold(JSON.stringify(shows) === JSON.stringify(["Markings", "Frame the area"]), "Show's rows: Markings, Frame the area", shows);
 await page.click("#show summary");
 await page.click("#model summary");
 const rows = await rowsOf("#model");
@@ -361,10 +361,10 @@ const key = async (code, o = {}) => {
 };
 // the key a button shows at its end, while it is shown
 const chip = (sel) => page.$eval(sel, (b) => b.offsetParent ? b.querySelector(":scope > kbd.key-on")?.textContent ?? null : null).catch(() => null);
-// the legend's rows while tagging: the one view of the whole image, the NoRs over it shown or not, on 1; the Show menu's other rows
+// the legend's rows while tagging: the one view of the whole image, the NoRs over it shown or not, on 2; the Show menu's other rows
 // have no row and no key; the buttons' keys on the buttons
 const shownOn = (sel) => page.evaluate((s) => { const b = document.querySelector(s); return !!b && !b.disabled && b.checkVisibility(); }, sel);
-const expectRows = async () => "Model 1, Area 5";
+const expectRows = async () => "No markings 2, Area 5";
 const KEYS = ["KeyF", "KeyJ", "Space", "Backspace", "KeyS", "KeyR", "Digit1", "Digit2", "Digit3", "Digit4"].map((code) => ({ code }));
 const verdictNow = (i) => page.evaluate((i) => st.forced.get(i) || null, i);
 let took;
@@ -372,7 +372,7 @@ await page.evaluate(() => document.activeElement?.blur());
 await page.evaluate((k) => nor.goTo(k), first.key);
 const chips = { up: await chip("#task-card .verdict .up"), down: await chip("#task-card .verdict .down"), skip: await chip("#task-skip"), back: await chip("#task-back") };
 mustHold(chips.up === "F" && chips.down === "J" && chips.skip === "S" && (chips.back === "⌫" || !(await shownOn("#task-back"))), "each button shows its key: F on the thumbs up, J on the thumbs down, S on Skip, ⌫ on Back", chips);
-mustHold(await legendRows(page) === await expectRows(), "tagging a candidate, the legend lists the shell's Model on 1 and Area on 5 alone, with F, J and S on their buttons", await legendRows(page));
+mustHold(await legendRows(page) === await expectRows(), "tagging a candidate, the legend lists the shell's No markings on 2 and Area on 5 alone, with F, J and S on their buttons", await legendRows(page));
 const heard = await studyTakes(page, KEYS);
 mustHold(heard.took.length === 0, "the study takes no shortcut key itself: the shell is the only one wiring them", heard);
 s = await now();
@@ -429,20 +429,25 @@ took = await key("Space");
 s2 = await now();
 mustHold(okChip === "Space" && took && await page.evaluate((a) => st.areas.has(a), A2) && s2.cur === await nextOpen("a:" + A2),
   "Space is No missed NoRs here, the area checked and the walk on", { okChip, s2 });
-// 1 is the shell's Model (req/shell/image/model-key): it hides the whole model over the image, the finalists and the added
-// NoRs among it, the Model menu's own rows left as they are and the area's frame, a tool, still shown; 2, 3 and 4 switch nothing
+// 2 is the shell's No markings (req/shell/image/markings-key): held, it hides the whole model over the image, the finalists
+// and the added NoRs among it, the Model menu's own rows left as they are and the area's frame, a tool, still shown; NoR
+// has no model-alone view, so 1, 3 and 4 switch nothing
 const norsShown = () => page.evaluate(() => { const shows = (sel) => !!document.querySelector(sel)?.checkVisibility();
   return { model: [...document.querySelectorAll('#overlay g[data-kind="model"]')].map((g) => getComputedStyle(g).display).join(), pass: $("#show-gt-pass").checked, added: $("#show-gt-added").checked,
     frame: shows("#overlay .area-frame"), framed: $("#show-gt-frame").checked }; });
-await page.keyboard.press("Digit1");
+await page.keyboard.down("Digit2");
 const offRow = (await legend(page))[0], hid = await norsShown();
-mustHold(hid.model === "none" && hid.pass && hid.added && hid.frame && !offRow.lit, "1 hides the NoRs with the whole model, its row grey, the frame of the area still shown", { hid, offRow });
-for (const k of ["Digit2", "Digit3", "Digit4"]) await page.keyboard.press(k);
+await page.keyboard.up("Digit2");
+mustHold(hid.model === "none" && hid.pass && hid.added && hid.frame && offRow.label === "No markings" && offRow.lit && (await norsShown()).model !== "none",
+  "2 held hides the NoRs with the whole model, its row blue, the frame of the area still shown, and let go shows them", { hid, offRow });
+for (const k of ["Digit1", "Digit3", "Digit4"]) await page.keyboard.press(k);
 const others = await norsShown();
-mustHold(others.framed && others.model === "none", "2, 3 and 4 switch nothing", others);
-await page.click("#model-key");
+mustHold(others.framed && others.model !== "none", "1, 3 and 4 switch nothing", others);
+await page.click("#markings-key");
+const off = await norsShown();
+await page.click("#markings-key");
 const back = await norsShown();
-mustHold(back.model !== "none" && back.pass && back.added && (await legend(page))[0].lit, "clicking its row shows the NoRs again, its row blue", back);
+mustHold(off.model === "none" && back.model !== "none" && back.pass && back.added && !(await legend(page))[0].lit, "clicking its row keeps the NoRs hidden, again shows them, its row grey", { off, back });
 // 5 is the shell's (req/shell/analysis/area-key): the whole image fitted, and again the area framed; the walk and the mode stay
 {
   const at = () => page.evaluate(() => ({ zoom: st.zoom, area: st.area, cur: st.cur, analysis: window.shellForTests.page.get("analysis"),
