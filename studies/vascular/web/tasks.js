@@ -135,13 +135,14 @@ function back() {
 function stepButton() {
   const m = MV.current(); if (!m || st.area == null) return;
   const step = stepNow(m, st.area), box = areaBox(m, st.area), slices = [0, m.slices - 1];
-  if (step === 'missed') {
-    if (!missedReady(m)) return;
-    const seconds = Math.round((performance.now() - st.since) / 1000);
-    if (MV.act({ type: 'missed-checked', area: st.area, box, slices, seen: st.seen.size, seconds })) { st.history.push({ step, key: null }); st.step = null; show(false); }
-    return;
-  }
+  if (step === 'missed') return missedChecked(m);
   if (step === 'vessels' && STEPS.every((k) => stepDone(m, st.area, k)) && MV.act({ type: 'area-done', area: st.area, box, slices })) moveOn();
+}
+// Nothing else missing: the area's look over its slices recorded, once every slice was seen, on to the vessels
+function missedChecked(m) {
+  if (!missedReady(m)) return;
+  const box = areaBox(m, st.area), slices = [0, m.slices - 1], seconds = Math.round((performance.now() - st.since) / 1000);
+  if (MV.act({ type: 'missed-checked', area: st.area, box, slices, seen: st.seen.size, seconds })) { st.history.push({ step: 'missed', key: null }); st.step = null; show(false); }
 }
 const ids = (m, v) => v.segments.map((i) => m.segments[i].id);
 function current(m) {
@@ -278,11 +279,10 @@ function widthCard(m, v) {
   // which width the buttons record: the one at half height, the algorithm's where there is none, and how far stepped
   const from = w.measured != null ? 'half height' : "the algorithm's", step = st.adjust ? ` ${st.adjust > 0 ? '+' : '−'} ${Math.abs(st.adjust).toFixed(2)}` : '';
   const width = el('p', 'w-now', now != null ? `Width ${umText(now)} (${from}${step})` : 'Width ?'); width.id = 'w-um';
-  const how = st.adjust ? 'nudge' : w.measured != null ? 'measured' : 'nudge';
-  const agree = button('Agree', () => now != null && answered({ type: 'set-width', segments: ids(m, v), width: { um: +now.toFixed(3), how } }), 'yes');
+  const agree = button('Agree', () => agreed(m, v), 'yes');
   agree.disabled = now == null;
   const not = button('Not a vessel', () => answered(v.proposed ? { type: 'decide', segments: ids(m, v), verdict: 'rejected' } : { type: 'delete-segment', segments: ids(m, v) }), 'no');
-  const unclear = button("Can't tell", () => answered({ type: 'set-width', segments: ids(m, v), width: { how: 'unclear' } }), 'unclear');
+  const unclear = button("Can't tell", () => cannotTell(m, v), 'unclear');
   const narrower = button('−', () => { st.adjust -= STEP_UM; show(false); }), wider = button('+', () => { st.adjust += STEP_UM; show(false); });
   const reset = button('Reset', () => { st.adjust = 0; show(false); });
   narrower.id = 'w-narrower'; wider.id = 'w-wider'; reset.id = 'w-reset'; reset.disabled = !st.adjust; narrower.disabled = now == null || now <= STEP_UM; wider.disabled = now == null;
@@ -291,6 +291,13 @@ function widthCard(m, v) {
   card.append(facts, width, verdicts(agree, not, unclear), steps);
   return card;
 }
+// the width card's Agree: the width it shows now, and how it was got; and its Can't tell
+function agreed(m, v) {
+  const { w, now } = widthNow(m, v);
+  if (now == null) return;
+  answered({ type: 'set-width', segments: ids(m, v), width: { um: +now.toFixed(3), how: !st.adjust && w.measured != null ? 'measured' : 'nudge' } });
+}
+const cannotTell = (m, v) => answered({ type: 'set-width', segments: ids(m, v), width: { how: 'unclear' } });
 // the brightness across the vessel, µm ticks, half its height, and the edges of the width now
 // the algorithm's width, where it has one, as two lines of another colour
 function profile(w, now, px, estimate) {
@@ -353,6 +360,11 @@ function menuItems(h) {
   const onDoubt = 'Only on a low-confidence vessel', onJunction = 'Only on a junction of the area';
   const opt = (label, fn, why) => (fn ? [label, fn] : [label, null, why]);
   const checked = j && Mo.checkedJunction(m, j.id), unclear = j && Mo.unclearJunction(m, j.id);
+  // the width card's answers, on the vessel it asks about; the Missed step's own, in the area it looks over
+  const step = st.area != null && !st.submit ? stepNow(m, st.area) : null, asked = step === 'vessels' ? current(m) : null;
+  const onCard = !!asked && v?.key === asked.key, measured = onCard && widthNow(m, asked).now != null;
+  const onWidth = 'Only on the vessel the width card asks about';
+  const missing = step === 'missed' && a === st.area && !stepDone(m, a, 'missed');
   return [
     opt('Keep', doubt && (() => answer(doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'accepted' })), onDoubt),
     opt('Reject', doubt && (() => answer(doubt.key, { type: 'decide', segments: ids(m, doubt), verdict: 'rejected' })), onDoubt),
@@ -360,6 +372,10 @@ function menuItems(h) {
     opt("Can't tell", j && !unclear && (() => answer(j.key, { type: 'unclear-junction', node: j.id, on: true })), j ? "Said can't tell already" : onJunction),
     opt('Take back the verdict', j && (checked || unclear) && (() => MV.act({ type: checked ? 'check-junction' : 'unclear-junction', node: j.id, on: false })),
       j ? 'Not judged yet' : onJunction),
+    opt('Agree with this width', measured && (() => agreed(m, asked)), onCard ? 'No width to agree with yet' : onWidth),
+    opt("Can't tell this width", onCard && (() => cannotTell(m, asked)), onWidth),
+    opt('Nothing else missing', missing && missedReady() && (() => missedChecked(m)),
+      missing ? `Step through every slice first: ${st.seen?.size ?? 0} of ${sliceCount()} seen` : 'Only in the area being looked over for missed vessels'),
     opt('Area done', ready && (() => areaDone(m, a)), a != null && done(m, a) ? 'This area is done already' : 'A step of this area is not done yet'),
   ];
 }

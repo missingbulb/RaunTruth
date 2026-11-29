@@ -317,7 +317,7 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
-- `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict and Area done.
+- `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict, the width card's Agree and Can't tell, Nothing else missing and Area done.
   <details>
 
   Set by the owner on 2026-11-29 (`req/shell/image/edits`): the walk guides the owner through the areas, and its answers
@@ -326,7 +326,14 @@ owner's decisions on the stacks and the vessel model, are
   low-confidence vessel (its line, or a point that is one vessel's alone); Junction and Can't tell, the Junctions card's,
   on a junction of the area, and Take back the verdict, the cogwheel's, on one judged either way (They cross is the
   menu's Wrong junction already); and Area done, the area's own button, on any point of an area whose every step is
-  done. As the menu's other items, each that does not apply stays, greyed, saying why. An answer on the walk's own item
+  done. Then the width card's two answers, on the vessel it asks about (its line, or a point that is that vessel's alone):
+  Agree with this width, the card's Agree, recording the width the card shows now, as it was got (at half height, or
+  stepped), and greyed while the card has no width to give; and Can't tell this width, the card's Can't tell. And the
+  Missed step's Nothing else missing, its own button, on any vessel or point of the area that step is looking over,
+  greyed until every slice has been seen, saying how many are. **Tentative**: the width's two items are named for the
+  width ("Agree with this width", "Can't tell this width") and not as the card words them, so that they are not read
+  as the junction's Can't tell; and they apply only on the vessel the card asks about, since its width is the card's
+  own, as it was measured and stepped there. As the menu's other items, each that does not apply stays, greyed, saying why. An answer on the walk's own item
   moves the walk on, as its card does; Area done on the area open moves to the next. In view mode the menu lists none of
   them. Each is one GT action. Test: `studies/vascular/tests/test_vessel_menu_page.py`.
   </details>
