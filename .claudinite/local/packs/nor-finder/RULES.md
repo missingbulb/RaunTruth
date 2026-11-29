@@ -119,6 +119,11 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   edges and the optional ones inward, and let variable content (text, a gauge, a slider) take the
   space left, so nothing optional moves, hides or squeezes an anchored item. (row-indicators-edges)
 
+- **Planning a change that would put explanatory text on the page** (a hint, a subtitle, a line
+  saying what a control does or where something came from) - put each line to the owner as its
+  own approval question first, and add none they did not approve; a tooltip is not such text.
+  (ui-text-approved)
+
 ## The page's version history
 
 - **Changing what a user of the NoR Finder page sees** — tell it in a `Version-history:` line of
