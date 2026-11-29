@@ -314,7 +314,7 @@ function link(m, a, b, like = DRAWN) {
 // the less certain of two segments' states, for a segment that replaces both
 const merged = (p, q) => (p.state === 'candidate' ? p : q.state === 'candidate' ? q : confirmed(p) ? p : q);
 
-// Each edit returns a new model and leaves the one it was given unchanged, so undo is a list of models.
+// Each edit returns a new model and leaves the one it was given unchanged.
 
 export function moveNode(m, id, p) {
   const o = clone(m); Object.assign(o.nodes.get(id), { x: p.x, y: p.y, z: p.z }); return o;
