@@ -74,8 +74,10 @@ async function click(page) {
   await ctx.close();
 }
 {
-  const { ctx, page, reads } = await session(5 * 60e3);
+  // held from before the page opens: a test's own evaluate lends the page the user activation a click would, so a
+  // read of the page's opening may start the renewal before the click does
   answerAfterRead();
+  const { ctx, page, reads } = await session(5 * 60e3);
   const { got, asked } = await click(page);
   check(got === "private.png" && reads()[0] === OLD, "in the token's last ten minutes, a click reads Drive at once with the token it still has", { got, reads: reads() });
   check(asked.length === 1, "and renews the token early", asked);
