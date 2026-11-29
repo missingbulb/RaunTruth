@@ -7,6 +7,7 @@
 //   google.withhold = [scope];                                 scopes Google leaves out of the token, their boxes unticked
 //   google.nextToken = "renewed-token";                        the token it grants next, a fresh one if unset
 //   google.hold = (write) => promise;                          a write to the app folder answered once it settles
+//   google.holdAccount = () => promise;                        the account's details answered once it settles
 //   const record = google.signedIn({ email, name, scopes, token, until });   a token made live, and the page's own
 //     record of a sign-in (its nor-google-sign-in key) to seed
 //   google.asked, google.scriptLoads, google.calls, google.settings   what the page asked for ("METHOD url" for each
@@ -77,7 +78,7 @@ function makeSignIn() {
   let n = 0;
   const google = {
     account: { sub: "1001", name: "Ada Lovelace", email: "ada@acme.example", picture: null },
-    answer: "grant", answerAfter: () => null, withhold: [], nextToken: null, hold: () => null,
+    answer: "grant", answerAfter: () => null, withhold: [], nextToken: null, hold: () => null, holdAccount: () => null,
     asked: [], scriptLoads: 0, calls: [],
     // the app folders' files, each user's own: {id, owner, name, parents, body}
     settings: [], waiting: [],
@@ -118,9 +119,10 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
     return { access_token: token, expires_in: 3599, scope };
   });
   outside.route(GSI, (route) => { google.scriptLoads++; return route.fulfill({ status: 200, contentType: "text/javascript", body: SCRIPT }); });
-  outside.route(USER_INFO, (route) => {
+  outside.route(USER_INFO, async (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     google.heard(`GET ${route.request().url()}`);
+    await google.holdAccount();
     const who = holder(ctx, bearer(route.request()));
     return who ? json(route, 200, { ...google.account, email: who.email }) : json(route, 401, { error: { code: 401, message: "Invalid Credentials" } });
   });

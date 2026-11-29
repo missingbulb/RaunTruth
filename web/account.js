@@ -157,7 +157,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     .then(() => {
       client = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId, scope: SCOPES,
-        callback: async (t) => {
+        callback: work.counting("the account's details", async (t) => {
           if (t.error) { console.warn("Google gave no token:", t.error); settle(null); return answered("fail", t.error); }
           const first = !me || !me.user;
           me = { ...(me || {}), token: t.access_token, until: Date.now() + t.expires_in * 1000, scopes: t.scope || SCOPES, asked: SCOPES };
@@ -168,7 +168,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
             } catch (e) { me = null; keep(); console.warn("Google gave no account details:", e.message); settle(null); return answered("fail", e.message); }
           }
           keep(); show(); syncing(); settle(me.token); answered("ok");
-        },
+        }),
         // Google's window did not open, or was closed before it answered
         error_callback: (e) => { console.warn("Google's sign-in window:", e.type); settle(null); answered("fail", e.type); },
       });

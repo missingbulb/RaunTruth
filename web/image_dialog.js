@@ -5,6 +5,7 @@
 "use strict";
 import { remote } from "./drive.js";
 import { every } from "./pacing.js";
+import { work } from "./pending.js";
 import { asLoaded } from "./as_loaded.js";
 import { holdOwns, markOffline, CONNECTION } from "./offline.js";
 import { storedPart } from "./vsi.js";
@@ -404,7 +405,7 @@ export function imageDialog(shell) {
       d.disabled = true; d.title = remote.words.unready;
     }
     // offline, a folder link opens on the folder as last listed, and anything else on the images kept here
-    const open = async () => {
+    const open = work.counting("the images dialog's listing", async () => {
       // a study's own folders: straight into the one, else a list of them
       const roots = studyFolders().length ? await place.dataFolders() : [];
       if (roots.length) {
@@ -437,7 +438,7 @@ export function imageDialog(shell) {
       if (ref.kind === "file") return take(ref.id, undefined, []);
       // a pasted folder's name is not asked of the remote store: "Folder" stands in, and is not kept as its name
       trail = [{ id: ref.id, name: "Folder", unnamed: true }]; show();
-    };
+    });
     $("#remote-go").onclick = open;
     waitEnded = () => { if ($("#remote-dlg").open) open(); };
     // the dialog opened: offline on what is kept here, online on its folder link read afresh
