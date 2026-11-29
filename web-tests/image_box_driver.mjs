@@ -51,7 +51,7 @@ const shot = async (name, sel) => { if (shots) await page.locator(sel).screensho
 const loadImage = async (file = image) => {
   await page.evaluate(() => { document.querySelector("#status").textContent = ""; });
   await page.setInputFiles("#file", file);
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+  await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 };
 const box = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, sel);
 const visible = async (sel) => !!(await box(sel));
@@ -98,7 +98,7 @@ await zoomIn();
 await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")), "an image open with no analysis under way, even zoomed past the view: no minimap, nor its button");
 // the minimap is for the areas of an analysis: the page annotating, and a study that hands the viewer its walk's areas
 await fromScratch(page, "#fx-count");
-await page.waitForFunction(() => !!window.fixture.model());
+await mustHold(await page.evaluate(() => !!window.fixture.model()), "the analysis runs, a model with it");
 await title(); // the image opening again in the analysis folded the box
 await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")), "annotating in a study with no areas to walk: still none");
 await page.evaluate(() => shellForTests.viewer.areaMap({ n: 2, state: () => ({ mark: "", title: "" }), now: 0, pick(a) { window.pickedArea = a; } }));
@@ -264,7 +264,7 @@ await page.focus("#unload");
 // each time the keyboard leaves Load while the study starts over
 await page.evaluate(() => { window.leftLoad = 0; document.querySelector("#load-main").addEventListener("blur", () => { window.leftLoad++; }); });
 await page.keyboard.press("Enter");
-await page.waitForFunction(() => document.querySelector("#file-box").hidden && document.querySelector("#fx-result") && document.querySelector("#status").textContent.startsWith("Ready"));
+await mustHold(await page.evaluate(() => document.querySelector("#file-box").hidden && !!document.querySelector("#fx-result") && document.querySelector("#status").textContent.startsWith("Ready")), "Enter on Unload unloads the image", await page.textContent("#status"));
 const clear = await page.evaluate(() => ({ stage: document.querySelector("#stage").hidden, empty: !document.querySelector("#empty").hidden,
   minimap: !!document.querySelector("#minimap").offsetParent, unload: !!document.querySelector("#unload").offsetParent, img: !!st.img,
   shine: document.querySelector("#load-main").classList.contains("shine"), done: document.querySelector("#load").classList.contains("done"),
@@ -283,7 +283,7 @@ await mustHold((await rows()).length === 0, "and no channel rows are left, with 
 await loadImage();
 await fromScratch(page, "#fx-count");
 await page.click("#fx-count");
-await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);
+await mustHold(await page.evaluate(() => !document.querySelector("#gt-submit").disabled), "the run done, Upload is on");
 const tasksAfter = await page.evaluate(() => ({ open: document.querySelector('#gt-tasks > li[data-task="check"]').classList.contains("now"),
   row: document.querySelector('#gt-tasks > li[data-task="check"] .t').textContent.trim() }));
 await mustHold(tasksAfter.open && tasksAfter.row === "0/1 Count checked", "after Unload, the next image's task opens again once annotation starts, nothing done", tasksAfter);
