@@ -77,6 +77,8 @@ await check(!(await shown(page, "#annotate-box")), "before an image loads there 
 await opened(page);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !$("#annotate-load").disabled);
 await check(JSON.stringify(await choices(page)) === BOTH, "after the image loads, the Analysis box offers Start and Load, no local work to continue", await choices(page));
+await check(await page.evaluate(() => $("#image-box").dataset.edge === "green" && getComputedStyle($("#image-box")).boxShadow !== "none"),
+  "an image of the study's store: the Image box's edge is green (req/shell/left-bar/edges)", await page.evaluate(() => $("#image-box").dataset.edge));
 await check(await page.evaluate(() => !document.querySelector("#annotate-ask") && !$("#annotate-say").checkVisibility()), "with no line asking how, and none saying where the analysis is from");
 await check(askedStore() === 1 && listings(sub.id) === 0, "as the image opened the store was asked once, in one request, whether it has Analysis Files, and listed none", { asked: askedStore(), listed: listings(sub.id) });
 await check(!(await shown(page, "#processing-box")) && !(await shown(page, "#run")) && !(await annotating(page)),
@@ -100,6 +102,15 @@ await check(/^Ground truth: 7 pixels/.test(await page.textContent("#fx-result"))
   "the one loaded shows read-only: no tool, no runner, and Edit this analysis offered", { annotating: await annotating(page) });
 await check(await shown(page, "#summary-box") && await page.evaluate(() => !$("#summary-box").classList.contains("waits") && !$("#summary-box").classList.contains("folded")) && !(await shown(page, "#tasks-box")),
   "a model loaded read-only opens Summary");
+await check(await shown(page, "#annotate-clear") && (await page.textContent("#annotate-clear")).trim() === "Unload analysis",
+  "a model on view, read-only, carries Unload analysis on the Analysis header");
+await page.click("#annotate-clear");
+await check(!(await shown(page, "#annotate-edit")) && !/^Ground truth/.test(await page.textContent("#fx-result")) && await shown(page, "#annotate-choices") && !(await shown(page, "#annotate-clear")),
+  "Unload analysis takes the model off the image, asking nothing where nothing is unsaved: the choices are back");
+await page.click("#annotate-load");
+await page.click(`#annotate-list button[data-key="${ownersFile.id}"]`);
+await page.click("#load-go");
+await page.waitForFunction(() => document.querySelector("#annotate-edit").checkVisibility());
 const holdsBefore = await page.evaluate(() => window.holds.length);
 await page.click("#annotate-edit");
 await check(await page.evaluate(() => window.fixture?.model()?.marks.length === 2) && await annotating(page) && !(await shown(page, "#run")) && await shown(page, "#tasks-box") && await shown(page, "#summary-box") && await shown(page, "#annotate-clear") && !(await shown(page, "#annotate-choices")),
@@ -115,7 +126,7 @@ await check(/unsaved/.test(asked || "") && !(await annotating(page)) && JSON.str
   "loading another image leaves annotation mode and offers Start again, Load off for an image with no Analysis File, the runner gone", { asked, choices: await choices(page) });
 await page.context().close();
 
-// ---- Start, a draft kept on the device, reset analysis
+// ---- Start, a draft kept on the device, Unload analysis
 page = await open(true, { email: OTHER });
 await opened(page);
 await page.click("#annotate-scratch");
@@ -130,17 +141,18 @@ await check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save draft leav
 await page.click("#fx-add"); await page.click("#fx-add");
 const before = writes.length;
 await check(await page.evaluate(() => window.fixture.model().marks.length >= 4) && await unsaved(page) === "· 2 unsaved" && (await storedDrafts(page)).length === 1, "two actions are unsaved after the draft kept", await unsaved(page));
-await check(await page.evaluate(() => $("#annotate-clear").closest(".sec-head") === $("#analysis-box > .sec-head") && $("#annotate-clear").textContent.trim() === "Reset analysis"),
-  "reset analysis is a link on the Analysis box's header");
+await check(await page.evaluate(() => $("#annotate-clear").closest(".sec-head") === $("#analysis-box > .sec-head") && $("#annotate-clear").textContent.trim() === "Unload analysis"),
+  "Unload analysis is a link on the Analysis box's header");
 let said = await ask(page, false, () => page.click("#annotate-clear"));
 await check(/2 unsaved actions/.test(said || "") && await annotating(page) && (await model(page)) !== null && (await storedDrafts(page)).length === 1,
-  "reset analysis asks, naming the unsaved actions lost, and Cancel changes nothing", said);
+  "Unload analysis asks, naming the unsaved actions lost, and Cancel changes nothing", said);
 const askedAtReset = askedStore(), listedAtReset = listings(sub.id);
 await ask(page, true, () => page.click("#annotate-clear"));
 await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && window.fixture?.model() === null && !!window.shellForTests.page.get("image") && !$("#annotate-load").disabled);
-await check(!(await annotating(page)) && (await model(page)) === null && JSON.stringify(await choices(page)) === BOTH
-  && (await storedDrafts(page)).length === 0 && writes.length === before,
-  "accepted, the page is back just after loading, the device's draft is gone and Drive was not written", { choices: await choices(page), records: (await storedDrafts(page)).length, writes: writes.length - before });
+const afterUnload = await choices(page);
+await check(!(await annotating(page)) && (await model(page)) === null && /^Continue · /.test(afterUnload[0]) && afterUnload.slice(1).join() === "Start over,Open saved analysis"
+  && (await storedDrafts(page)).length === 1 && writes.length === before,
+  "accepted, the page is back just after loading, the device's draft is kept and offered as Continue, and Drive was not written", { choices: afterUnload, records: (await storedDrafts(page)).length, writes: writes.length - before });
 await check(askedStore() === askedAtReset + 1 && listings(sub.id) === listedAtReset, "the image open again asked the store once more: nothing of it is kept between openings", { asked: askedStore() - askedAtReset, listed: listings(sub.id) - listedAtReset });
 await page.context().close();
 

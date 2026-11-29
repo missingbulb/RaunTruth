@@ -181,8 +181,16 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`.
   </details>
 
-- `req/shell/annotate/clear` reset analysis, a link on the Analysis box's header, puts the page back as just after the image opened, forgetting the device's draft.
+- `req/shell/annotate/clear` Unload analysis, a link on the Analysis box's header, takes the model off the image, the page back as just after the image opened; the device's draft and the store are untouched.
   <details>
+
+  Changed by the owner on 2026-11-29: the link reads Unload analysis, like the Image box's Unload image, and shows
+  whenever a model is on the image, one shown read-only as well as one being annotated. It asks only where actions
+  are unsaved, naming how many would be lost; nothing unsaved, it asks nothing. **Tentative**: the draft kept on
+  this device is no longer discarded, so the image then offers Continue again, as unload image leaves it; Start over
+  still replaces it. Test: `web-tests/test_annotate_mode_page.py`.
+
+  Before:
 
   Set by the owner on 2026-11-21 as the button Clear all annotations from image; changed by the owner on 2026-11-24:
   it is not a top-level action but a link, "Reset analysis", on the Analysis box's header, shown while the user
@@ -199,7 +207,7 @@ nobody has decided: what the page does there is not a requirement yet.
   so the box's controls do not show for a moment as those of a study that opens from this computer.
 
   Set by the owner on 2026-11-24, on seeing the page clear nearly everything after Start, and after the clearing of
-  annotations, before the algorithm loaded. Entering annotation mode, and reset analysis, mount the study afresh on the
+  annotations, before the algorithm loaded. Entering annotation mode, and Unload analysis, mount the study afresh on the
   same image; the browser keeps showing the page as it was until the image is open again in the study come in, and
   then shows the new page at once, with no motion between. A browser without view transitions, or one that gives the
   hold up after its own time limit, shows the page as it then is. While held the page takes no press. Test:
@@ -1057,7 +1065,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Tentative: replacing a draft that was not loaded in this visit asks first, saying when it was saved and how many
   actions it holds. Once a draft is saved or loaded, an algorithm run after it counts as unsaved too. Opening another
   image, or unloading this one, with actions not yet saved asks first. Tentative: so does choosing another study from the
-  study menu, and reset analysis, which names them (`req/shell/annotate/clear`). What no question can stop gives up the
+  study menu, and Unload analysis, which names them (`req/shell/annotate/clear`). What no question can stop gives up the
   unsaved actions without asking, and the spec says so plainly here: the browser's Back and
   Forward buttons, which swap the study at once. A sign-in that runs out gives up nothing (`req/shell/annotate/survives`).
   The count beside Undo and Save Draft are the guard against all of them. Test: `web-tests/test_gt_history_page.py`.
@@ -1441,11 +1449,29 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_runs.py`, `web-tests/test_compressed_tiff.py`, `web-tests/test_viewer3d_page.py`.
   </details>
 
+- `req/shell/left-bar/edges` Each box's left edge is coloured by its state, folded or open: green, orange, red, or none where it has nothing to say.
+  <details>
+
+  Set by the owner on 2026-11-29, so that a bar with every box folded still says where things stand:
+
+  | Box | Green | Orange | Red | No colour |
+  |---|---|---|---|---|
+  | Image | an image of the study's store | | an image from this computer | no image |
+  | Analysis | the model is final: the study says every one of its tasks is done | a model that is not final | | no model on the image |
+  | Summary | the area it counts is the study's | | the area it counts is not the study's (the mask warning shows) | no model, or no Summary |
+
+  **Tentative**: a model shown read-only, whose tasks are not walked, is orange until the page can tell from its
+  history that it is final (`docs/future-directions/analysis-modes/README.md`, phase D). Test:
+  `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
+  </details>
+
 - `req/shell/left-bar/folding` The left bar's three boxes are always there; one waits, folded to its title and inert, until the stage before it is done, and opens as that ends.
   <details>
 
   Set by the owner on 2026-11-24, in place of drawers numbered by step, checked when done and summing up what was done
-  in their titles. The boxes are drawers stacked in one panel, each a title row, the open ones carrying an accent bar,
+  in their titles. Changed by the owner on 2026-11-29: the boxes stand apart again, three boxes with a gap between
+  each and a border of their own all round, no longer drawers joined in one panel, and being open is no longer marked
+  by an accent bar (the edge says the box's state instead, `req/shell/left-bar/edges`). Each box is a title row,
   with no number, no check and no picture beside a title. Load is open until an image is in and folds then (it stays
   open for a preview, Load Original being what comes next, and in a study with no step after it). Analysis waits until
   an image is open, and opens as one is. Summary waits until the image carries a model, and opens as it does. A
@@ -1470,7 +1496,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/ground-truth/tasks`); and Summary (what the result adds up to), which waits until the image carries a
   model and then shows beside the tasks. A study adds no box anywhere: it fills `processing`, `tasks` and `summary`,
   and a box it puts nothing in is not shown (the Image Viewer has Load alone). A box's header carries its title at the
-  near edge and its own actions at the far one, shown while the box is open: on Load, unload image; on Analysis, reset
+  near edge and its own actions at the far one, shown while the box is open: on Load, unload image; on Analysis, Unload
   analysis and Download Analysis; on Summary, Download Summary. Test: `web-tests/test_study_contract.py`,
   `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
   </details>

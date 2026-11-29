@@ -35,7 +35,7 @@ function complex(mask) {
 
 // $: the page's lookup; viewer(): the viewer on show; image(): the image open ({W, H, Z}); study(): its study.json;
 // shows(): whether the summary shows now; drag, readJSON, writeJSON and views: the shell's
-export function summaryMask({ $, viewer, image, fileName, study, shows, drag, readJSON, writeJSON, views }) {
+export function summaryMask({ $, viewer, image, fileName, study, shows, drag, readJSON, writeJSON, views, restated }) {
   // owned: the study owner's areas of the image open; mine: whether the mask is the viewer's own, kept on this device
   let mask = [], key = null, lasso = null, over3d = null, listening = false, owned = { damaged: [], interest: [] }, mine = false;
   const heard = [];
@@ -52,6 +52,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
     $("#mask-clear").hidden = !mine || (!mask.length && !owned.interest.length);
     $("#mask-clear").textContent = owned.interest.length ? "Use the study's area" : "Clear mask";
     $("#mask-warning").hidden = !(on && mine && image() && shows());
+    restated?.();
   }
   function changed() { controls(); draw(); for (const fn of heard) fn(mask); }
   function set(next) { mask = next; mine = true; if (key) writeJSON(key, mask); changed(); }

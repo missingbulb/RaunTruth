@@ -6,9 +6,10 @@
 import * as Areas from "./gt_areas.js";
 
 // started(): whether the study's first step is done; until it is, Submit stays off whatever the study says; heardBy(on):
-// the shell's own listener, told as the study is each time tagging starts or stops
-export function truthTasks({ $, icon, started, heardBy }) {
-  let pick = null, submit = null, heard = null, untick = null, wants = false, on = false;
+// the shell's own listener, told as the study is each time tagging starts or stops; restated(): told each time the study
+// says again how far its ground truth has got
+export function truthTasks({ $, icon, started, heardBy, restated }) {
+  let pick = null, submit = null, heard = null, untick = null, wants = false, on = false, now = null;
   // the areas each way the study's walk takes, null for a study not walked by areas; who hears each change of it
   let n = null, moved = [];
   $("#gt-areas").replaceChildren(...Areas.COUNTS.map((k) => new Option(k === 1 ? "The whole field" : `${k} × ${k}`, String(k))));
@@ -124,7 +125,10 @@ export function truthTasks({ $, icon, started, heardBy }) {
       wants = !!on; b.disabled = !wants || !started();
       if (state) b.dataset.state = state; else delete b.dataset.state;
       said = title || ""; retitle();
+      now = (wants && state) || null; restated?.();
     },
+    // how far the study last said its ground truth has got: "done", "part", "todo", or null where it said nothing
+    state: () => now,
     // the study's steps moved: Submit follows its first one
     stepped() { $("#gt-submit").disabled = !wants || !started(); },
     // the study leaving: its tasks go

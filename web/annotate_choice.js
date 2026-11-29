@@ -67,7 +67,7 @@ export function annotateChoice({ $, remote, start, local, load, pick, edit, clea
       $("#annotate-box").hidden = !v.shown || (v.annotating && !say);
       $("#annotate-say").hidden = !say; $("#annotate-say").textContent = say || "";
       $("#annotate-edit").hidden = v.annotating || !v.viewing;
-      $("#annotate-clear").hidden = !v.annotating;
+      $("#annotate-clear").hidden = !v.annotating && !v.viewing;
     },
   };
 }

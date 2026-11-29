@@ -198,9 +198,10 @@
                 {"when": {"image": ["none"]}, "is": "folded", "req": "req/shell/left-bar/folding"}
               ],
               "children": [
-                {"name": "Reset analysis", "select": "#annotate-clear", "control": true, "req": "req/shell/annotate/clear",
+                {"name": "Unload analysis", "select": "#annotate-clear", "control": true, "req": "req/shell/annotate/clear",
                   "rule": [
                     {"when": {"annotating": [true]}, "is": "shown"},
+                    {"when": {"route": ["drive"], "hasModel": [true]}, "is": "shown", "approval": "tentative", "about": "a model shown read-only unloads too"},
                     {"is": "hidden"}
                   ]
                 },

@@ -1,7 +1,7 @@
 /* dark by default when the system says so; the header button overrides and is remembered */
 :root, :root[data-theme=dark] {
   --bg: #16181c; --panel: #1f2227; --line: #33373e; --text: #e6e6e6; --dim: #9aa0a8; --shade: #16181cb0; --tipbg: #000d;
-  --pink: rgb(255, 105, 200); --blue: rgb(0, 140, 255); --accent: #4c8dff; --yes: #2fb344; --no: #e5484d; --warn: #ffc864; --err: #ff7b7b;
+  --pink: rgb(255, 105, 200); --blue: rgb(0, 140, 255); --accent: #4c8dff; --yes: #2fb344; --no: #e5484d; --orange: #f08c2a; --warn: #ffc864; --err: #ff7b7b;
   --icon: #929292;
   color-scheme: dark;
 }
@@ -702,13 +702,14 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 
 /* a box that folds: its title opens and closes it */
 .box.foldable > .sec-head h2 { display: flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; min-width: 0; }
-/* the left bar's boxes are drawers stacked in one panel: a title row each, and an accent bar on the open ones; one
-   waiting for the stage before it is its title alone, dimmed */
-#left > .box.foldable { margin: 0; padding: 0 12px; border-width: 0 1px 1px; border-radius: 0; }
-#left > .box.foldable:first-of-type { border-top-width: 1px; border-radius: var(--r-panel) var(--r-panel) 0 0; }
-#left > .box.foldable:last-of-type { border-radius: 0 0 var(--r-panel) var(--r-panel); }
-#left > .box.foldable:first-of-type:last-of-type { border-radius: var(--r-panel); }
-#left > .box.foldable:not(.folded) { padding-bottom: 12px; box-shadow: inset 3px 0 0 var(--accent); }
+/* the left bar's three boxes, apart, each its own border all round (req/shell/left-bar/folding); its left edge in the
+   colour of its state, kept folded (req/shell/left-bar/edges); one waiting for the stage before it is its title alone, dimmed */
+#left > .box.foldable { margin: 0; padding: 0 12px; }
+#left > .box.foldable + .box.foldable { margin-top: 8px; }
+#left > .box.foldable:not(.folded) { padding-bottom: 12px; }
+#left > .box.foldable[data-edge=green] { box-shadow: inset 3px 0 0 var(--yes); }
+#left > .box.foldable[data-edge=orange] { box-shadow: inset 3px 0 0 var(--orange); }
+#left > .box.foldable[data-edge=red] { box-shadow: inset 3px 0 0 var(--no); }
 #left > .box.foldable > .sec-head { min-height: 38px; margin: 0 -12px; padding: 4px 12px; box-sizing: border-box; border-bottom: 1px solid transparent; }
 #left > .box.foldable:not(.folded) > .sec-head { margin-bottom: 10px; border-bottom-color: var(--line); }
 #left > .box.foldable > .sec-head h2 { font-size: 14px; }

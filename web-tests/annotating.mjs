@@ -5,7 +5,7 @@
 //   await fromScratch(page, "#run", { run: false });   a study of several steps, whose runner Start opens without pressing
 //   await defaultIs(context, "nor", "rf");          before the page opens: the study's list marks that algorithm default
 //   await loadStored(page, key);                    Load, and in its dialog the Analysis File with that key, read-only
-//   await leaveAnnotating(page);                    reset analysis, confirmed
+//   await leaveAnnotating(page);                    Unload analysis, confirmed
 // Where the study has a first step's button (a selector), the wait includes it being usable again.
 // Each wait includes the hold on the page, kept while the study comes in again, being over: until then the page takes no press.
 import fs from "node:fs";
@@ -45,9 +45,12 @@ export async function loadStored(page, key) {
 }
 
 export async function leaveAnnotating(page) {
-  page.once("dialog", (d) => d.accept());
+  // it asks only where something is unsaved
+  const agree = (d) => d.accept();
+  page.on("dialog", agree);
   await page.click("#annotate-clear");
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && !!window.shellForTests.page.get("image") && document.querySelector("#busy").hidden);
+  page.off("dialog", agree);
 }
 
 // the image open and an analysis started on it: for a test that works a study whatever its stage

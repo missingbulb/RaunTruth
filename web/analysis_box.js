@@ -1,6 +1,6 @@
 // The Analysis box of the left bar (req/shell/annotate/choice, req/shell/analysis/start, req/shell/extractions/list, req/shell/extractions/save,
 // req/shell/ground-truth/tasks): Start, Load and its dialog of the store's Analysis Files of the image,
-// one shown read-only, the Analysis Tasks, reset analysis, the Upload dialog with the saves waiting for the network, and Download Analysis on
+// one shown read-only, the Analysis Tasks, Unload analysis, the Upload dialog with the saves waiting for the network, and Download Analysis on
 // the box's header. The shell owns the mode (annotating, its route, what is on view) and hands it here with the study and the image on show,
 // the sign-in and the store, the study's steps and what mounts the study again.
 "use strict";
@@ -20,7 +20,7 @@ export function analysisBox(shell) {
     writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
-    heardBy: (on) => shell.view?.tagged?.(on) });
+    heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges() });
 
   const algorithms = algorithmChoice({ $, outline, status, repo: REPO });
 
@@ -156,14 +156,14 @@ export function analysisBox(shell) {
       list: shell.storeList, why: shown && loads ? listHeld() : "", asks: !signIn.signedIn(), viewing: shell.viewing && `Showing ${shell.viewing.label}, read-only${shell.viewing.counts ? `: ${shell.viewing.counts}` : "."}` });
     drawSteps();
   }
-  // reset analysis: the page back to just after the image loaded, this device's draft of it let go and the store untouched
-  async function clearAnnotations() {
-    if (!shell.annotating || !st.img) return;
-    const n = shell.gtSession.unsaved();
-    if (!confirm(`Reset the analysis of ${st.fileName}? ${n ? `Your ${n} unsaved action${n === 1 ? "" : "s"} will be lost. ` : ""}This device's draft of it is discarded; ${remote.label} is not touched.`)) return;
-    try { await shell.gtSession.discard(); } catch (e) { return notice(`The draft could not be cleared: ${e?.message || e}`); }
+  // Unload analysis (req/shell/annotate/clear): the model off the image, the page back to just after it loaded; this
+  // device's draft and the store untouched, what was never saved lost once the user agrees
+  function clearAnnotations() {
+    if (!st.img || !(shell.annotating || shell.viewing)) return;
+    const n = shell.annotating ? shell.gtSession.unsaved() : 0;
+    if (n && !confirm(`Unload the analysis of ${st.fileName}? Your ${n} unsaved action${n === 1 ? "" : "s"} will be lost. The draft kept on this device stays; ${remote.label} is not touched.`)) return;
     shell.annotating = false; shell.route = null; shell.viewing = null; shell.storeList = null; shell.editBase = null;
-    log.add("Reset the analysis of the image");
+    log.add("Unloaded the analysis of the image");
     restudyHeld();
   }
 
