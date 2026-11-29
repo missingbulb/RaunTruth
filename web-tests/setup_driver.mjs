@@ -4,10 +4,11 @@
 //   node web-tests/setup_driver.mjs ANSWERS STUDIES ROOT
 import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
+import { held } from "./held.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { drive, open, check, done } = await standIn({ answers, studies, rootDir });
+const { drive, open, check, done, origin } = await standIn({ answers, studies, rootDir });
 const T = "t@example.com";
 
 // the owner, on the study's own page: its menu offers Study Setup, and the page holds nothing of Data Management
@@ -29,21 +30,24 @@ await check(await page.evaluate(() => document.documentElement.dataset.mode === 
 await check(await page.evaluate(() => $("#title").textContent !== "" && document.title !== ""), "under the study's own title");
 await page.context().close();
 
-// the owner's token has run out by the page's own record when the item is clicked: the click renews it before the new page reads
-// anything, so Study Setup opens with no refused read and no word of a sign-in run out, there or on the page left behind
+// the owner's token has run out by the page's own record when the item is clicked: it opens Study Setup, which gives no verdict
+// but waits for Renew sign-in, and its click renews the token and the folders show, with no refused read
 {
   const main = await open(true, { prepare: (ctx) => ctx.clock.install() });
   await main.click("#user-menu summary");
   await main.waitForSelector("#open-setup:not([hidden])");
   await main.clock.fastForward("01:05:00");
-  const refused = [], said = [];
+  const refused = [];
   main.context().on("response", (r) => { if (r.status() === 401) refused.push(r.url()); });
-  main.context().on("console", (m) => { if (/run out|click again/.test(m.text())) said.push(m.text()); });
   const [late] = await Promise.all([main.waitForEvent("popup"), main.click("#open-setup")]);
-  await late.waitForFunction(() => location.pathname === "/web/setup" && document.querySelectorAll("#data-tree .tree-folder").length === 2, null, { timeout: 20000 })
-    .catch(async () => check(false, "with a token run out, Study Setup still opens on the study's folders", await late.evaluate(() => [location.href, document.querySelector("#setup-note")?.textContent, document.querySelector("#status")?.textContent])));
+  await late.waitForSelector("#setup-note button");
+  const says = await late.evaluate(() => [location.pathname, $("#setup-note").textContent, $("#data-col").hidden]);
+  await check(says[0] === "/web/setup" && !/may not/.test(says[1]) && says[2], "with a token run out, Study Setup opens waiting for Renew sign-in, with no verdict", says);
+  await late.click("#setup-note button");
+  await late.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
+    .catch(async () => check(false, "Renew sign-in renews the token and the folders show", await late.evaluate(() => $("#setup-note").textContent)));
   await idle(late);
-  await check(!refused.length && !said.length, "the click renewed the token first: no read was refused and nothing said the sign-in had run out", { refused, said });
+  await check(!refused.length, "no read was refused", refused);
   await main.context().close();
 }
 
@@ -57,6 +61,35 @@ page = await open(true, { email: T, setup: true });
 await idle(page);
 const note = await page.evaluate(() => [$("#data-col").hidden, $("#setup-note").hidden, $("#setup-note").textContent]);
 await check(note[0] && !note[1] && /may write/.test(note[2]), "and its address says it is for those who may write the root", note);
+await page.context().close();
+
+// what the note says of the account waits for Drive's answer: while Drive is asked, the note is the page's waiting control, saying
+// what is checked, with no verdict in it
+{
+  const roles = held();
+  drive.hold = (c) => (c.kind === "details" && /capabilities/.test(c.fields || "") ? roles.hold() : null);
+  page = await open(true, { email: T, at: `${origin}/web/setup?study=fixture` });
+  await roles.asked;
+  const asking = await page.evaluate(() => ({ hidden: $("#setup-note").hidden, busy: $("#setup-note").getAttribute("aria-busy"),
+    bar: $("#setup-note [role=progressbar]")?.textContent.trim() || null, text: $("#setup-note").textContent }));
+  await check(!asking.hidden && asking.busy === "true" && /^Checking/.test(asking.bar) && !/may not/.test(asking.text),
+    "while Drive is asked, the note shows the waiting control saying what it checks, and no verdict", asking);
+  drive.hold = () => null; roles.release();
+  await page.waitForFunction(() => /may not/.test($("#setup-note").textContent));
+  await check(await page.evaluate(() => !$("#setup-note").hasAttribute("aria-busy") && !$("#setup-note [role=progressbar]")), "Drive's answer replaces the waiting control with the verdict");
+  await page.context().close();
+}
+
+// the token run out by the page's own record, Study Setup opened by its address: Drive cannot be asked without a click, so the note
+// waits with a Renew sign-in button and gives no verdict; its click renews the token and the folders show
+page = await open(true, { setup: true, until: Date.now() - 1000 });
+await idle(page);
+const ran = await page.evaluate(() => ({ text: $("#setup-note").textContent, button: $("#setup-note button")?.textContent.trim() || null, data: $("#data-col").hidden }));
+await check(!/may not/.test(ran.text) && /sign-in/.test(ran.text) && ran.button === "Renew sign-in" && ran.data,
+  "with the token run out, the note waits for a renewed sign-in, offering Renew sign-in, and says no verdict", ran);
+await page.click("#setup-note button");
+await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
+  .catch(async () => check(false, "Renew sign-in renews the token and the folders show", await page.evaluate(() => $("#setup-note").textContent)));
 await page.context().close();
 
 // offline: it says it needs the internet and asks Drive nothing

@@ -149,22 +149,37 @@ const place = studyPlace(remote, () => manifest);
 // what the store lets the signed-in user write in the study on show (req/shell/data/roles), read as the study comes in
 let storeRoles = { manager: false, tagger: false };
 // While the sign-in's token has run out, or the store does not answer, they are the ones it last gave this user here,
-// marked as such: stale until the next renewal reads them again, failed when it was asked and did not say
+// marked as such: stale until the next renewal reads them again, failed when it was asked and did not say. While Study Setup
+// waits for them in place of its folders, its note is the page's waiting control, saying what is checked
 async function readRoles() {
   if (setupOffline()) return { manager: false, tagger: false };
   const name = "roles:" + manifest.id, last = () => signIn.learned(name) || { manager: false, tagger: false };
   if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
+  const slot = SETUP && !setupLive && signIn.signedIn()
+    ? calls.fill($("#setup-note"), "store", "", { says: `Checking with ${remote.label} whether this account may write this study's folder…` }) : null;
+  if (slot) $("#setup-note").hidden = false;
   try {
     const got = await place.roles();
     signIn.learn(name, got);
+    slot?.done();
     return got;
   } catch (e) {
     console.warn("roles not read:", e);
+    slot?.failed(e);
     return { ...last(), failed: true };
   }
 }
+// whether the roles held are the store's answer to this sign-in, not a guess kept from before
+const rolesHeard = () => !storeRoles.stale && !storeRoles.failed;
+// a sign-in run out, renewed in the person's click, the roles then read again (signIn's changed)
+function renewSignIn(e) {
+  const b = e.currentTarget; b.disabled = true; b.classList.add("working");
+  signIn.forRead().catch(() => null).then((t) => { if (!t) { b.disabled = false; b.classList.remove("working"); } });
+}
 const truth = truthTagger({ account: signIn, remote, place,
-  image: () => (st.img ? { name: st.fileName, sha256: st.sha, source: st.source } : null), on: () => !!manifest && makesTruth(), may: () => maySave() });
+  image: () => (st.img ? { name: st.fileName, sha256: st.sha, source: st.source } : null), on: () => !!manifest && makesTruth(),
+  may: () => (maySave() ? true : !signIn.signedIn() || rolesHeard() ? false : storeRoles.stale ? null : undefined),
+  awaiting: (el, says) => calls.awaiting(el, says, { label: "Renew sign-in", run: renewSignIn }) });
 
 function readJSON(key, fallback = {}) {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
@@ -407,7 +422,8 @@ const mayManage = () => signIn.signedIn() && storeRoles.manager && remote.ready;
 // the user's access, or the study's roots, changed: what they may do shows again, the annotation mode kept
 function showAccess() {
   if (!manifest) return;
-  const manage = mayManage() && !setupOffline();
+  // Study Setup shows its folders on the store's answer alone, never on one kept from before the sign-in ran out
+  const manage = mayManage() && !setupOffline() && (!SETUP || setupLive || !storeRoles.stale);
   const link = $("#open-setup");
   link.hidden = !manage;
   // Study Setup opens in a page of its own, and says so; leaving it stays in this one
@@ -421,22 +437,14 @@ function showAccess() {
   wantList();
   drawAnnotate();
 }
-// Study Setup, entered from the avatar's menu by those the store lets write the study's root (req/setup/page): the click renews a token
-// run out, as the store's reads do. It opens in a page of its own: the link's own doing while the token lasts; with the token run out
-// the page is opened empty within the click and sent to Study Setup once the sign-in has answered, so that it reads with the new token.
-// Leaving it waits for the sign-in's answer
+// Study Setup, entered from the avatar's menu by those the store lets write the study's root (req/setup/page), opens in a page of its
+// own, the link's own doing: a click may open one window, so a sign-in run out is renewed there, by its Renew sign-in. Leaving it
+// waits for the sign-in's answer
 $("#open-setup").onclick = (e) => {
   if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  if (!SETUP) {
-    $("#user-menu").open = false;
-    if (signIn.token()) { signIn.forRead().catch(() => {}); return; }
-    e.preventDefault();
-    const tab = window.open("", "_blank"), to = new URL($("#open-setup").getAttribute("href"), location.href).href;
-    const send = () => { if (!tab) return location.assign(to); tab.opener = null; tab.location.replace(to); };
-    signIn.forRead().then(send, send);
-    return;
-  }
-  e.preventDefault(); $("#user-menu").open = false;
+  $("#user-menu").open = false;
+  if (!SETUP) return;
+  e.preventDefault();
   const go = () => location.assign($("#open-setup").href);
   signIn.forRead().then(go, go);
 };
@@ -447,8 +455,15 @@ const setupOffline = () => SETUP && !setupLive && document.documentElement.class
 // what Study Setup says in place of its folders, to whom it is not for or while it cannot reach the store
 function setupNote(manage) {
   const note = $("#setup-note");
+  // no verdict on the account but the store's: with the sign-in run out it is asked once the person renews it, in their click
+  if (!manage && !setupOffline() && signIn.signedIn() && storeRoles.stale) {
+    note.hidden = false;
+    return calls.awaiting(note, `Checking whether this account may write this study's folder in ${remote.short} waits for your Google sign-in, which has run out.`,
+      { label: "Renew sign-in", run: renewSignIn });
+  }
   const says = setupOffline() ? "Study Setup needs the internet: you are offline."
     : manage ? "" : !signIn.signedIn() ? `Study Setup is for those who may write this study's folder in ${remote.short}: sign in with an account that may.`
+    : storeRoles.failed ? `${remote.label} did not answer whether this account may write this study's folder. Reload the page to ask again.`
     : `Study Setup is for those who may write this study's folder in ${remote.short}, and this account may not.`;
   note.textContent = says; note.hidden = !says;
 }
