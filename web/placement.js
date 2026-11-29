@@ -1,0 +1,152 @@
+// Where every popup, menu and floating panel of the page opens (req/shell/popups/placement): on its preferred side of
+// its anchor, an element, a rectangle or a point; on the other side where that one has no room, then shifted along the
+// anchor to stay inside the window, a margin from each edge; and where it still does not fit, its size capped, its
+// content scrolling. It places again as it opens, as its content changes, and as the window, the left bar or the
+// page's scrolling move its anchor. A popup the page shows takes part by being registered here, the shell's or a
+// study's through the shell; its data-side says the side it opened on, for a pointer drawn on its edge.
+//   const at = popup(menu, { side: "bottom", align: "start", gap: 0 });   anchored where at.at() says
+//   at.at({ x: e.clientX, y: e.clientY });                                and placed there now
+//   popup(pop, { anchor: button, side: "top", align: "end", gap: 10 });    anchored to an element, a rect, or a function of either;
+//                                                                          side "center" over its middle, "over" from its top corner
+//   menusIn(root);                                                         each details.menu's .pop under root, under its summary
+"use strict";
+
+export const MARGIN = 8;
+const OTHER = { top: "bottom", bottom: "top", left: "right", right: "left" };
+// each popup registered: {anchor, side, align, gap, width, watch}
+const all = new Map();
+
+// the anchor as a rectangle in the window, null where it is none or not on the page
+function rectOf(a) {
+  if (typeof a === "function") a = a();
+  if (!a) return null;
+  if (a instanceof Element) return a.isConnected && a.getClientRects().length ? a.getBoundingClientRect() : null;
+  if ("left" in a) return { left: a.left, top: a.top, right: a.right, bottom: a.bottom, width: a.right - a.left, height: a.bottom - a.top };
+  return { left: a.x, top: a.y, right: a.x, bottom: a.y, width: 0, height: 0 };
+}
+
+// where a box of length size starts along one axis: before (lo) or after (hi) an anchor's edges, on the side preferred
+// unless only the other has room, its length capped to the room of the side taken
+function along(lo, hi, size, gap, view, after) {
+  const roomBefore = lo - gap - MARGIN, roomAfter = view - MARGIN - (hi + gap);
+  if (after ? size > roomAfter && roomBefore > roomAfter : size > roomBefore && roomAfter > roomBefore) after = !after;
+  const room = Math.max(0, after ? roomAfter : roomBefore), cap = size > room ? room : null;
+  const len = cap ?? size;
+  return { at: clamp(after ? hi + gap : lo - gap - len, len, view), after, cap };
+}
+// where a box of length size starts across: lined up with the anchor's start, end or middle, the other end where the
+// one asked runs past the window, then shifted inside it
+function across(lo, hi, size, view, align) {
+  const start = lo, end = hi - size, fits = (x) => x >= MARGIN && x + size <= view - MARGIN;
+  const x = align === "center" ? (lo + hi - size) / 2 : align === "end" ? (fits(end) || !fits(start) ? end : start) : (fits(start) || !fits(end) ? start : end);
+  return clamp(x, size, view);
+}
+const clamp = (x, size, view) => Math.max(MARGIN, Math.min(x, view - MARGIN - size));
+
+const PLACED = ["position", "inset", "left", "top", "margin", "width", "max-width", "max-height", "overflow", "visibility", "--anchor-x", "--anchor-y"];
+// an element anchor, or a function of one, which can leave the page while the popup is open
+const follows = (s) => s.anchor instanceof Element || typeof s.anchor === "function";
+
+function place(pop, s) {
+  if (pop.isConnected) s.joined = true;
+  // closed, it keeps nothing of where it was last open
+  if (!pop.isConnected || !pop.checkVisibility()) {
+    if (pop.style.position) { for (const k of PLACED) pop.style.removeProperty(k); pop.dataset.side = s.side; }
+    return;
+  }
+  const a = rectOf(s.anchor), st = pop.style, scroll = [pop.scrollLeft, pop.scrollTop];
+  // what it is about not shown: neither is it, till that is back
+  if (s.anchor instanceof Element) watchAround(s.anchor);
+  if (!a) { if (follows(s)) st.visibility = "hidden"; return; }
+  st.visibility = "";
+  const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  Object.assign(st, { position: "fixed", inset: "auto", left: "0px", top: "0px", margin: "0px", width: s.width ? `${a.width}px` : "", maxWidth: "", maxHeight: "", overflow: "" });
+  // its width as it is at the window's left, kept wherever it goes: a box that shrinks to fit would wrap at the right
+  st.width = `${Math.min(pop.offsetWidth, vw - 2 * MARGIN)}px`;
+  if (pop.offsetHeight > vh - 2 * MARGIN) st.maxHeight = `${vh - 2 * MARGIN}px`;
+  let w = pop.offsetWidth, h = pop.offsetHeight, x, y, side = s.side, capped = !!st.maxHeight || w < pop.scrollWidth;
+  if (side === "center") {
+    x = clamp((a.left + a.right - w) / 2, w, vw); y = clamp((a.top + a.bottom - h) / 2, h, vh);
+  } else if (side === "over") {
+    // over its anchor from its top corner, kept as near each edge as the anchor itself is, up to the margin
+    const m = (d) => Math.max(0, Math.min(MARGIN, d));
+    x = Math.max(m(a.left), Math.min(s.align === "end" ? a.right - w : a.left, vw - m(vw - a.right) - w));
+    y = Math.max(m(a.top), Math.min(a.top, vh - m(vh - a.bottom) - h));
+  } else if (side === "top" || side === "bottom") {
+    const m = along(a.top, a.bottom, h, s.gap, vh, side === "bottom");
+    if (m.cap != null) { st.maxHeight = `${m.cap}px`; h = m.cap; capped = true; }
+    side = m.after ? "bottom" : "top"; y = m.at; x = across(a.left, a.right, w, vw, s.align);
+  } else {
+    const m = along(a.left, a.right, w, s.gap, vw, side === "right");
+    if (m.cap != null) { st.width = `${m.cap}px`; w = m.cap; h = pop.offsetHeight; capped = true; }
+    if (h > vh - 2 * MARGIN) { st.maxHeight = `${vh - 2 * MARGIN}px`; h = pop.offsetHeight; }
+    side = m.after ? "right" : "left"; x = m.at; y = across(a.top, a.bottom, h, vh, s.align);
+  }
+  if (capped) st.overflow = "auto";
+  // where a left and top of 0 put it: off the window's corner inside a box that moves what it holds (a dialog as it grows)
+  const o = pop.getBoundingClientRect();
+  Object.assign(st, { left: `${Math.round(x - o.left)}px`, top: `${Math.round(y - o.top)}px` });
+  st.setProperty("--anchor-x", `${Math.round((a.left + a.right) / 2 - x)}px`);
+  st.setProperty("--anchor-y", `${Math.round((a.top + a.bottom) / 2 - y)}px`);
+  pop.dataset.side = side;
+  [pop.scrollLeft, pop.scrollTop] = scroll;
+}
+
+// an element anchor and what it sits in, watched for a change of size: a box above it folding or a list redrawn moves
+// it, and its going hides it, with no resize or scroll of the window's
+const moves = new ResizeObserver(() => everyOpen()), watched = new WeakSet();
+function watchAround(el) {
+  for (let e = el; e && !watched.has(e); e = e.parentElement) { watched.add(e); moves.observe(e); }
+}
+
+// placed in a microtask, once whatever opened or changed the popup is done, before the page is painted
+const due = new Set();
+function soon(pop) {
+  if (!due.size) queueMicrotask(() => { const now = [...due]; due.clear(); for (const p of now) if (all.has(p)) place(p, all.get(p)); });
+  due.add(pop);
+}
+function everyOpen(e) {
+  for (const [pop, s] of all) {
+    // one the page has taken away, once it had it: an editor closed, a study gone
+    if (!pop.isConnected && s.joined) { s.watch.disconnect(); all.delete(pop); continue; }
+    if (e?.type === "scroll" && e.target instanceof Node && pop.contains(e.target)) continue;
+    soon(pop);
+  }
+}
+addEventListener("resize", everyOpen);
+addEventListener("scroll", everyOpen, { capture: true, passive: true });
+const bars = new ResizeObserver(() => everyOpen());
+const watchBar = () => { const bar = document.getElementById("left"); if (bar) bars.observe(bar); };
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchBar, { once: true }); else watchBar();
+
+// pop placed by its anchor from now on, opts as the head of this file says; registering it again changes them, and
+// popup(pop) alone, of one registered, is its handle as it was
+export function popup(pop, opts) {
+  let s = all.get(pop);
+  const handle = { at(to) { s.anchor = to; place(pop, s); return handle; }, place: () => place(pop, s) };
+  if (s && !opts) return handle;
+  if (!s) {
+    const watch = new MutationObserver(() => soon(pop));
+    watch.observe(pop, { attributes: true, attributeFilter: ["hidden", "open"], childList: true, subtree: true, characterData: true });
+    const details = pop.closest("details");
+    if (details) watch.observe(details, { attributes: true, attributeFilter: ["open"] });
+    // a popover the browser opens itself (an interest invoker's) is open only once its beforetoggle's microtasks have
+    // run: placed again before the frame that first shows it
+    pop.addEventListener("beforetoggle", (e) => { soon(pop); if (e.newState === "open") requestAnimationFrame(() => soon(pop)); });
+    s = { watch };
+    all.set(pop, s);
+  }
+  const { anchor = null, side = "bottom", align = "start", gap = 4, width = false } = opts ?? {};
+  Object.assign(s, { anchor, side, align, gap, width });
+  pop.dataset.side = side;
+  soon(pop);
+  return handle;
+}
+
+// each details.menu under root, its .pop under its summary: lined up with its start, or its end for a .pop.right
+export function menusIn(root) {
+  for (const pop of root.querySelectorAll("details.menu > .pop")) {
+    if (all.has(pop)) continue;
+    popup(pop, { anchor: pop.parentElement.querySelector(":scope > summary"), align: pop.classList.contains("right") ? "end" : "start" });
+  }
+}

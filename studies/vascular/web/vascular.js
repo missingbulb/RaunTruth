@@ -13,7 +13,7 @@ export function mount(shell) {
   // (req/shell/analysis/modes)
   const { $ } = shell, V = shell.viewer.three, truth = () => shell.makesTruth;
   let algorithms = [], ran = null, running = null, zStep = null;
-  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), () => shell.page.get("modelShown"));
+  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), () => shell.page.get("modelShown"), shell.popup);
   shell.page.watch("modelShown", MV.markingsChanged, { signal: shell.signal });
   shell.signal.addEventListener("abort", () => MV.leave());
   pictures.init(V);

@@ -10,6 +10,7 @@ import { remote } from "./drive.js";
 import { work } from "./pending.js";
 import { annotateChoice, savedAt } from "./annotate_choice.js";
 import { frozen } from "./stages.js";
+import { popup } from "./placement.js";
 import { cell as csvCell } from "./summary_download.js";
 import { historyKey } from "./truth_folders.js";
 import { unsavedOver, lastBy } from "./truth_actions.js";
@@ -365,6 +366,7 @@ export function analysisBox(shell) {
       log.add(`Downloaded ${t.label}`);
     } }))];
   const dlMenu = $("#analysis-dl-menu");
+  popup(dlMenu, { anchor: $("#analysis-dl"), align: "end", gap: 2 });
   function shutDownloads() { dlMenu.hidden = true; dlMenu.replaceChildren(); $("#analysis-dl").setAttribute("aria-expanded", "false"); }
   function drawDownloads() {
     $("#analysis-dl").hidden = !downloadsNow().length;

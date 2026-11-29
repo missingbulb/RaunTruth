@@ -18,6 +18,7 @@ import { drag } from "./drag.js";
 import { rulerMarks, rulerText } from "./viewer2d.js";
 import { PALETTES, paletteAt, rgb } from "./depth_palettes.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
+import { popup } from "./placement.js";
 
 const MAX_SIDE = 640; // the GPU's budget: a ray samples every voxel it crosses, so a wider volume is binned to this
 const CHANNELS = 4;   // the most channels the 3D view adds together
@@ -202,6 +203,7 @@ export function viewer3d(shell, flat) {
   // colour picker's place; the palettes in one popup the picker opens
   const palettes = html("div", { className: "v3-palettes", popover: "auto" });
   palettes.setAttribute("aria-label", "Depth palettes");
+  const palettesAt = popup(palettes, { align: "end", gap: 4 });
   palettes.innerHTML = Object.entries(PALETTES).map(([k, p]) => `<button type="button" data-palette="${k}"><span class="v3-swatch" style="--scale: ${gradient(k)}"></span>${p.name}</button>`).join("");
   let choosing = null; // the channel whose palette the popup chooses
   palettes.onclick = (e) => { const b = e.target.closest("[data-palette]"); if (!b || !choosing) return; choosing.depth = b.dataset.palette; palettes.hidePopover(); depthRows(); };
@@ -221,7 +223,7 @@ export function viewer3d(shell, flat) {
         // a palette another channel coloured by depth has is not offered, so the two read apart
         const others = flat.levels().filter((x) => x !== c && PALETTES[x.depth]).map((x) => x.depth);
         for (const o of palettes.querySelectorAll("[data-palette]")) o.disabled = others.includes(o.dataset.palette);
-        choosing = c; const r = picker.getBoundingClientRect(); palettes.style.left = `${Math.max(8, r.right - 160)}px`; palettes.style.top = `${r.bottom + 4}px`; palettes.showPopover(); };
+        choosing = c; palettes.showPopover(); palettesAt.at(picker); };
     }
     const end = html("span", { className: "v3-pickers" });
     pick.replaceWith(end); end.append(tick, picker);

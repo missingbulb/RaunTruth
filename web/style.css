@@ -51,8 +51,7 @@ h1 { font-size: 16px; font-weight: 600; margin: 0; }
 #study-menu summary:hover h1, #study-menu[open] h1, #study-menu summary:hover #title-icon, #study-menu[open] #title-icon { background: color-mix(in srgb, var(--text) 12%, var(--bg)); }
 #study-menu summary:hover .caret, #study-menu[open] .caret { background: color-mix(in srgb, var(--text) 18%, var(--bg)); }
 #study-menu summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#study-menu .caret { anchor-name: --study-caret; }
-#study-menu .pop { left: anchor(--study-caret left); top: calc(100% + 8px); width: 320px; max-width: calc(100vw - 32px); min-width: 0; padding: 0 0 8px; gap: 0; border-radius: var(--r-panel);
+#study-menu .pop { width: 320px; max-width: calc(100vw - 32px); min-width: 0; padding: 0 0 8px; gap: 0; border-radius: var(--r-panel);
   background: var(--panel); box-shadow: 0 8px 24px #0006; }
 #study-menu .pop h2 { font-size: 14px; font-weight: 600; padding: 16px 16px 8px; margin: 0; }
 #study-menu .search { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; padding: 0 8px; height: 32px; border: 1px solid var(--line); border-radius: var(--r-chip);
@@ -398,9 +397,6 @@ button.icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 #stage[data-view=side] { display: flex; gap: 8px; }
 #beside { display: block; image-rendering: pixelated; pointer-events: none; }
 #minimap-pop:popover-open { display: flex; }
-/* a toolbar's hover popup, under its button (the popup's anchor), their right edges lined up, turned the other way at the window's edge */
-#minimap-pop { position-area: bottom span-left; margin: 6px 0 0; position-try-fallbacks: flip-inline; }
-@supports not (anchor-name: --a) { #minimap-pop { inset: 96px 16px auto auto; } }
 #minimap-btn { interest-delay: 0s 300ms; }
 #minimap-pop { position: fixed; inset: auto; padding: 10px 14px; flex-direction: column; gap: 4px; font-size: 13px;
   background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px #0004; }
@@ -587,23 +583,14 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
 
 .tip-bubble { position: fixed; z-index: 35; display: flex; align-items: flex-start; gap: 4px; max-width: 260px; padding: 8px 6px 8px 10px; background: var(--panel);
   color: var(--text); border: 1px solid var(--accent); border-radius: var(--r-ctl); box-shadow: 0 4px 16px #0004; font-size: 13px; }
-.tip-bubble::before { content: ""; position: absolute; left: 16px; top: -7px; width: 12px; height: 12px; background: var(--panel);
-  border-left: 1px solid var(--accent); border-top: 1px solid var(--accent); transform: rotate(45deg); }
-/* under the element it is about (its --anchor), turned the other way at the window's edge, its arrow at the element's middle */
-@supports (anchor-name: --a) {
-  .tip-bubble { position-anchor: var(--anchor); position-area: bottom span-right; margin-top: 10px; position-try-fallbacks: flip-inline; }
-  .tip-bubble::before { position: fixed; position-anchor: var(--anchor); left: calc(anchor(center) - 6px); top: calc(anchor(bottom) + 3px); }
-}
-@supports not (anchor-name: --a) { .tip-bubble { top: 48px; right: 8px; } }
+/* its arrow at the middle of the element it is about, on the edge facing it */
+.tip-bubble::before { content: ""; position: absolute; left: clamp(8px, calc(var(--anchor-x, 22px) - 6px), calc(100% - 20px)); top: -7px; width: 12px; height: 12px;
+  background: var(--panel); border-left: 1px solid var(--accent); border-top: 1px solid var(--accent); transform: rotate(45deg); }
+.tip-bubble[data-side=top]::before { top: auto; bottom: -7px; transform: rotate(225deg); }
 .tip-bubble .x { padding: 0 6px; border: 0; background: none; color: var(--dim); font-size: 16px; line-height: 1; cursor: pointer; }
 .tip-bubble .x:hover { color: var(--text); }
-#tip, [data-help]:is(:hover, :focus-visible)::before { position: fixed; pointer-events: none; background: var(--tipbg); color: var(--text); border: 1px solid var(--line);
-  border-radius: var(--r-ctl); padding: 8px 10px; font-size: 12px; max-width: 320px; z-index: 10; white-space: pre-line; }
-/* a [data-help] element's help, while it is hovered or focused: beside it, or above it in the status bar */
-[data-help]:is(:hover, :focus-visible) { anchor-name: --help; }
-[data-help]:is(:hover, :focus-visible)::before { content: attr(data-help); width: max-content; font-weight: 400; line-height: normal; text-align: left;
-  position-anchor: --help; position-area: right span-bottom; margin-left: 8px; position-try-fallbacks: flip-inline; }
-#statusbar [data-help]:is(:hover, :focus-visible)::before { position-area: top span-right; margin: 0 0 6px; }
+#tip { position: fixed; pointer-events: none; background: var(--tipbg); color: var(--text); border: 1px solid var(--line);
+  border-radius: var(--r-ctl); padding: 8px 10px; font-size: 12px; font-weight: 400; line-height: normal; text-align: left; max-width: 320px; z-index: 10; white-space: pre-line; }
 
 @media (max-width: 1300px) {
   #layout { --lw: 260px; }
@@ -804,13 +791,10 @@ kbd { font: 12px ui-monospace, monospace; padding: 1px 5px; border: 1px solid va
 #whats-new { position: fixed; right: 10px; bottom: calc(1cm + 10px); z-index: 35; display: flex; align-items: flex-start; gap: 4px; max-width: min(300px, calc(100vw - 20px));
   padding: 8px 6px 8px 12px; color: var(--text); background: var(--panel); border: 1px solid var(--accent); border-radius: var(--r-ctl); box-shadow: 0 8px 24px #0007; font-size: 13px; }
 #whats-new[hidden] { display: none; }
-#whats-new::after { content: ""; position: absolute; right: 24px; bottom: -7px; width: 12px; height: 12px; background: var(--panel);
-  border-right: 1px solid var(--accent); border-bottom: 1px solid var(--accent); transform: rotate(45deg); }
-#sb-version { anchor-name: --version; }
-@supports (anchor-name: --a) {
-  #whats-new { right: max(8px, anchor(--version right)); }
-  #whats-new::after { position: fixed; right: auto; left: calc(anchor(--version center) - 6px); bottom: calc(1cm + 3px); }
-}
+/* its arrow at the version's middle, on the edge facing it */
+#whats-new::after { content: ""; position: absolute; left: clamp(8px, calc(var(--anchor-x, 100%) - 6px), calc(100% - 20px)); bottom: -7px; width: 12px; height: 12px;
+  background: var(--panel); border-right: 1px solid var(--accent); border-bottom: 1px solid var(--accent); transform: rotate(45deg); }
+#whats-new[data-side=bottom]::after { bottom: auto; top: -7px; transform: rotate(225deg); }
 #whats-new-open { flex: 1; min-width: 0; white-space: normal; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 #whats-new-open:hover { color: var(--accent); }
 #whats-new .x { padding: 0 6px; border: 0; background: none; color: var(--dim); font-size: 16px; line-height: 1; cursor: pointer; }

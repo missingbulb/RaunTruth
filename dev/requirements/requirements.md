@@ -352,9 +352,9 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-03. The page supports Chrome, Edge, Firefox and Safari on a desktop or laptop computer, each
-  from the version `web/browsers.json` names, the one place the list is kept; the floor is the first version that
-  places the page's popups by CSS anchor positioning (Chrome and Edge 125, Firefox 147, Safari 26; an older one
-  shows each popup at a fixed spot). Firefox and Safari joined on 2026-11-03, the owner's call once the nightly
+  from the version `web/browsers.json` names, the one place the list is kept; the floor is the first version with
+  CSS anchor positioning (Chrome and Edge 125, Firefox 147, Safari 26), which places the page's notice over the
+  view; its popups the page places itself (`req/shell/popups/placement`). Firefox and Safari joined on 2026-11-03, the owner's call once the nightly
   run on their engines (`req/checks/other-engines`) was green. A phone or tablet, iPhone and iPad included, is not supported, nor is any
   other browser (Opera, Samsung Internet), whatever engine it runs; one that names
   itself as Chrome (Brave, Vivaldi) counts as Chrome. In a browser not supported, the status bar's report
@@ -2075,6 +2075,23 @@ nobody has decided: what the page does there is not a requirement yet.
   details, the channels, the view, the minimap and its toolbar button) redraws from it; no control
   reaches into another to change it. The steps (`req/shell/steps`) are a state of the same kind. Test:
   `web-tests/test_image_box_page.py`.
+  </details>
+
+- `req/shell/popups/placement` Every popup, menu and floating panel opens inside the window, whatever the place of what opened it.
+  <details>
+
+  Set by the owner on 2026-11-29, after NoR's card options opened past the window's left edge: "solve this once and
+  for all, for all popups". One piece of the shell places them all (`web/placement.js`), the shell's and each
+  study's, which a study reaches through the shell: a menu, a popover, a context menu at the point clicked, a hover
+  popup, a tip's bubble, a help text and the floating editor over an image. Each opens on its own side of what opened
+  it (under a menu's button, beside a help mark, at the point of a right-click); where that side has no room it opens
+  on the other, then shifts along to stay at least 8 px inside each edge of the window; where it still does not fit,
+  its size is capped and its content scrolls. One that opens over what opened it, as the avatar's menu does
+  (`req/shell/header`), keeps that margin only as far as what opened it does, so that its picture does not move. It is placed again as it opens, as its content changes, and as the
+  window, the left bar or a scroll moves what opened it. The same placement holds in every engine the page supports
+  (`req/shell/browsers/supported`): it is the page's own, not the browser's anchor positioning. Test:
+  `web-tests/test_popups_page.py`, opening every popup of every study's page and Study Setup's with what opened it
+  at each corner of a small window.
   </details>
 
 - `req/shell/processing/algorithms` A study's list of algorithms marks one default, which is the one the page runs; a (?) beside Run algorithm says how it works and how it scored.
