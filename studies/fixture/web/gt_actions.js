@@ -61,6 +61,9 @@ export function where(a, model) {
   return at ? [at[0] - 3, at[1] - 3, at[0] + 3, at[1] + 3] : null;
 }
 
+// whether the model is final (req/shell/ground-truth/final): its count checked, the study's one task
+export const final = (model) => !!model?.checked;
+
 export function document(model) {
   return { labels: [{ threshold: model.threshold, count: model.count }], marks: model.marks.map(({ id, x, y }) => ({ id, x, y })), checked: model.checked };
 }

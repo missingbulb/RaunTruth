@@ -14,6 +14,7 @@ import { until } from "./page_until.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { storedDrafts, seedDrafts } from "./device_storage.mjs";
 import { fromScratch } from "./annotating.mjs";
+import { edgeColours } from "./left_bar_edges.mjs";
 
 import { personFile } from "../web/truth_folders.js";
 
@@ -115,10 +116,11 @@ await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^G
 // Open file (req/shell/analysis/from-file): an analysis file from this computer, of this image, is drawn in view mode like one of
 // the store's; one of another image is refused, nothing loaded
 {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "analysis-")), doc = (s) => JSON.stringify({ created: "2026-11-02T10:00:00Z", tagger: OWNER,
-    image: { name: path.basename(image), sha256: s }, labels: [{ threshold: 100, count: 5 }], marks: [{ id: "m1", x: 30, y: 30 }], checked: false });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "analysis-")), doc = (s, checked = false) => JSON.stringify({ created: "2026-11-02T10:00:00Z", tagger: OWNER,
+    image: { name: path.basename(image), sha256: s }, labels: [{ threshold: 100, count: 5 }], marks: [{ id: "m1", x: 30, y: 30 }], checked });
   fs.writeFileSync(path.join(dir, "other_analysis.json"), doc("0".repeat(64)));
   fs.writeFileSync(path.join(dir, "mine_analysis.json"), doc(sha));
+  fs.writeFileSync(path.join(dir, "final_analysis.json"), doc(sha, true));
   await check(await shown(page, "#annotate-file") && (await page.textContent("#annotate-file")).trim() === "Open file", "beside Start and Open saved analysis, Open file");
   await page.setInputFiles("#annotate-file-input", path.join(dir, "other_analysis.json"));
   await page.waitForFunction(() => /another image/.test(document.querySelector("#status").textContent));
@@ -127,6 +129,13 @@ await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^G
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
   await check(/^Ground truth: 5 pixels/.test(await page.textContent("#fx-result")) && /mine_analysis\.json/.test(await page.textContent("#annotate-say")) && await editMode(page) === "Enter Edit Mode" && !(await annotating(page)),
     "one of this image is drawn in view mode, the line naming the file, Enter Edit Mode offered", { result: await page.textContent("#fx-result"), say: await page.textContent("#annotate-say") });
+  // the edge says whether the model on view is final, by the study's rule, in view mode as in edit mode (req/shell/ground-truth/final)
+  await check((await edgeColours(page))[1] === "orange", "its count not checked, the model is not final: Analysis's edge orange", await edgeColours(page));
+  await page.click("#annotate-clear");
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
+  await page.setInputFiles("#annotate-file-input", path.join(dir, "final_analysis.json"));
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
+  await check((await edgeColours(page))[1] === "green", "a file whose count is checked is final, shown read-only: Analysis's edge green", await edgeColours(page));
   await page.click("#annotate-clear");
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
 }

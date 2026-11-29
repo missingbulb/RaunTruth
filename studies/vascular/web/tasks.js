@@ -10,10 +10,9 @@ import * as MV from './model_view.js';
 import { build, junctionPicture, junctionArms, vesselPicture } from './items.js';
 import { umText } from './widths.js';
 import { widthOf } from './width_card.js';
+import { STEP, STEPS_BEFORE, hundredths, within } from './gt_actions.js';
 
 const $ = (id) => document.getElementById(id);
-// an area done is kept with this step; a file from the earlier three steps did it with all of these
-const STEP = 'area', STEPS_BEFORE = ['lines', 'missed', 'junctions'];
 // an area done: every one of these points across it, each way, lies in a box kept for it
 const PROBES = 4;
 // a junction's picture, as wide as the box, and no narrower than this
@@ -36,7 +35,7 @@ const count = () => n * n;
 const keyOf = (a) => `a${a}`;
 // an area's box in µm, {x0, y0, x1, y1}
 function areaBox(m, a) {
-  const [W, H] = size(m), q = (v) => Math.round(v * 100) / 100, [x0, y0, x1, y1] = T.areas.box(a, W, H).map(q);
+  const [W, H] = size(m), [x0, y0, x1, y1] = T.areas.box(a, W, H).map(hundredths);
   return { x0, y0, x1, y1 };
 }
 // the area a point lies in; a curve running past the field's edge is in the area at that edge
@@ -44,14 +43,10 @@ function areaOf(m, p) {
   const [W, H] = size(m);
   return T.areas.areaAt(p.x / W, p.y / H);
 }
-// a box kept before the steps had names was an area checked for missed vessels
-const stepOf = (g) => g.step || 'missed';
 function covered(m, a, step) {
-  const b = areaBox(m, a), gs = (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2 && stepOf(g) === step);
-  if (!gs.length) return false;
+  const b = areaBox(m, a);
   for (let i = 0; i < PROBES; i++) for (let j = 0; j < PROBES; j++) {
-    const x = b.x0 + (b.x1 - b.x0) * (i + .5) / PROBES, y = b.y0 + (b.y1 - b.y0) * (j + .5) / PROBES;
-    if (!gs.some((g) => x >= g.x[0] && x <= g.x[1] && y >= g.y[0] && y <= g.y[1])) return false;
+    if (!within(m, step, b.x0 + (b.x1 - b.x0) * (i + .5) / PROBES, b.y0 + (b.y1 - b.y0) * (j + .5) / PROBES)) return false;
   }
   return true;
 }

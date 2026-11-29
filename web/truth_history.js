@@ -32,6 +32,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   let old = null, oldTaken = false;
   // the person's own extraction in the remote store, as the image's opening found it: {id, modified}
   let filed = null;
+  // what the study said of each model, or document shown read-only, whether it is final
+  let finals = new WeakMap();
   const listeners = new Set();
   // the page's root says whether the look for the open image's draft is under way or over, for a test to wait on
   const lookup = (state) => { document.documentElement.dataset.gtLookup = state; };
@@ -163,7 +165,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     // the controls and the window drawn again, as the role or the image changed what shows
     paint,
     mount(m) {
-      module = m; log = m ? actionLog(m, { author }) : null; replayState = "verified";
+      module = m; log = m ? actionLog(m, { author }) : null; replayState = "verified"; finals = new WeakMap();
       stored = null; lastSaved = null; savedSigs = []; old = null; oldTaken = false; filed = null;
       paint();
     },
@@ -233,6 +235,18 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     unsaved,
     // whether the study keeps its ground truth as GT actions
     on: () => !!log,
+    // whether the model is final, by the study's own rule (req/shell/ground-truth/final): the log's model, or, given doc, a
+    // document shown read-only, its history aside; false where there is no model or the study cannot tell
+    final(doc) {
+      const key = doc ?? log?.model;
+      if (!module?.final || !key) return false;
+      if (!finals.has(key)) {
+        let is = false;
+        try { const { history: _, ...plain } = doc ?? {}; is = !!module.final(doc ? module.load(plain) : key); } catch (e) { console.warn("whether the model is final could not be told:", e); }
+        finals.set(key, is);
+      }
+      return finals.get(key);
+    },
     // the file the person saves or exports: the study's document of the model, and the log that made it; named false, as
     // a batch run's file is, names no one as the author of an action
     async fileDoc({ named = true } = {}) {

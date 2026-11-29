@@ -251,7 +251,7 @@ try {
   const saved = await page.evaluate(() => ({ finder: st.meta.finder, places: [...nor.model().cands, ...nor.model().deleted].map((c) => `${Math.round(c.x)},${Math.round(c.y)}`).sort() }));
   mustHold(draft.stored.length === 1 && JSON.stringify(draft.stored[0].model) === JSON.stringify(draft.doc) && draft.stored[0].model.finder === saved.finder,
     `Save Draft again replaces the device's draft with the work on ${saved.finder}'s candidates`, draft.stored.map((r) => r.model.finder));
-  // a session that does nothing but approve is a change worth saving: each approval is unsaved until Save Draft (req/shell/ground-truth/save-draft)
+  // a session that does nothing but approve is a change worth saving: each approval is unsaved until Save Draft (req/shell/ground-truth/final)
   const undecided = await page.evaluate(() => nor.model().cands.filter((c) => !c.approved).slice(0, 3).map((c) => c.i));
   for (const i of undecided) await page.evaluate((i) => nor.decide(i, "approve"), i);
   await settle(page);

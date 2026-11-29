@@ -14,6 +14,7 @@ import { record, begun, moved } from "./page_motions.mjs";
 import { pw, launch, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
+import { edgeColours } from "./left_bar_edges.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,20 +69,8 @@ await mustHold(gaps.length === 2 && gaps.every((g) => g >= 6), "the three boxes 
 const borders = await page.evaluate(() => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => { const c = getComputedStyle(b);
   return [c.borderTopWidth, c.borderBottomWidth, c.borderTopLeftRadius, c.borderBottomLeftRadius].every((v) => parseFloat(v) > 0); }));
 await mustHold(borders.every(Boolean), "each box has its own border and rounded corners, top and bottom", borders);
-// each box's left edge in the colour of its state (req/shell/left-bar/edges): green, orange, red or none, read off the drawn
-// edge against the page's own colours
-const edgeColours = () => page.evaluate(() => {
-  const probe = document.createElement("i"); document.body.append(probe);
-  const tone = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
-  const named = { [tone("--yes")]: "green", [tone("--orange")]: "orange", [tone("--no")]: "red" };
-  probe.remove();
-  return [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => {
-    const sh = getComputedStyle(b).boxShadow;
-    if (sh === "none") return "none";
-    return named[sh.match(/rgba?\([^)]*\)/)?.[0]] || `other ${sh}`;
-  });
-});
-const edgesAre = async (want, what) => { const e = await edgeColours(); await mustHold(e.join() === want.join(), what, e); };
+// each box's left edge in the colour of its state (req/shell/left-bar/edges)
+const edgesAre = async (want, what) => { const e = await edgeColours(page); await mustHold(e.join() === want.join(), what, e); };
 
 const marks = await page.evaluate(() => document.querySelectorAll("#left .step-mark, #left .sec-head h2 img, #left .sec-head h2 canvas").length);
 await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "before an image the three drawers are there: Image open, Analysis and Summary folded to their titles, waiting");

@@ -969,6 +969,29 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_gt_resume_page.py`, `web-tests/test_truth_folders.py`.
   </details>
 
+- `req/shell/ground-truth/final` A model is Final once the study's own rule says its work is complete; it is computed from the model, never set by hand.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md` §4). Each study's GT actions module
+  says it, `final(model)`, a pure function its tasks use too, so the page in view mode and in edit mode agrees with
+  the tasks:
+  - **NoR**: a verdict on every candidate the finder numbered, filtered out or not, at least one verdict given, every
+    NoR the tagger added approved, and every pixel of the image checked for missed NoRs, whatever the areas.
+  - **Shelves**: at least one book, every book right (a wrong one is taken out), and None missed.
+  - **Vascular**: every area of the field done, whatever the areas it was walked in; a file from the earlier steps
+    counts an area done where its three steps all are.
+  - **The fixture**: its count checked.
+
+  An algorithm's output saved without approvals is not final, nor is a model with any open task. Every approval is a GT
+  action like any other, so a session that only approves is unsaved until saved (`req/shell/ground-truth/save-draft`),
+  and Submit stays possible for a model that is not final. The page says **Final**: never "verified" (a second person may
+  verify a final model later) and never "ground truth". The Analysis box's edge shows it
+  (`req/shell/left-bar/edges`). Tentative: for a document shown read-only, the shell asks the study about the model it
+  loads from it; where the study cannot tell, the model is not final. Tests: `studies/nor/tests/test_nor_gt_actions.py`,
+  `studies/shelves/tests/test_gt_actions.py`, `studies/vascular/tests/test_model_js.py`,
+  `web-tests/test_truth_actions.py`, `web-tests/test_annotate_mode_page.py`, `studies/nor/tests/test_gt_actions_page.py`.
+  </details>
+
 - `req/shell/ground-truth/folders` A study's annotations live in one Extractions folder under its root, read by anyone and written by those Drive lets.
   <details>
 
@@ -1507,11 +1530,11 @@ nobody has decided: what the page does there is not a requirement yet.
   | Box | Green | Orange | Red | No colour |
   |---|---|---|---|---|
   | Image | an image of the study's store | | an image from this computer | no image |
-  | Analysis | the model is final: the study says every one of its tasks is done | a model that is not final | | no model on the image |
+  | Analysis | the model is Final (`req/shell/ground-truth/final`), on view or being edited | a model that is not Final | | no model on the image |
   | Summary | the area it counts is the study's | | the area it counts is not the study's (the mask warning shows) | no model, or no Summary |
 
-  **Tentative**: a model shown read-only, whose tasks are not walked, is orange until the page can tell from its
-  history that it is final (`docs/future-directions/analysis-modes/README.md`, phase D). Test:
+  Changed on 2026-11-29 (phase D of `docs/future-directions/analysis-modes/README.md`): the Analysis edge is the
+  model's own, a file shown read-only and a model in view mode included, no longer what the tasks last said. Test:
   `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`.
   </details>
 

@@ -1,6 +1,7 @@
 // The fixture study's page: the shell's two algorithms run at a fixed threshold, the count, and the counted pixels drawn over
 // the image; the count and its marks are its ground truth, kept as GT actions (gt_actions.js), and checking the count is right
 // its one task. Everything the page draws of that comes from the shell's log, through shell.gt.on.
+import { final } from "./gt_actions.js";
 // the grey level the count is above: the algorithm's own, never a setting on the page
 const THRESHOLD = 128;
 
@@ -18,7 +19,7 @@ export function mount(shell) {
   };
   // its one task, checking the count, open once there is one and the tagger tags
   const task = (m) => {
-    const done = !!m?.checked;
+    const done = !!m && final(m);
     shell.tasks.count("check", done ? 1 : 0, 1);
     shell.tasks.ready(!!m, m ? (done ? "done" : "todo") : undefined);
     $("#fx-check").hidden = $("#fx-marks-tools").hidden = !m;

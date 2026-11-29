@@ -133,12 +133,16 @@ def test_an_action_keeps_its_time_or_takes_the_clock_given(out):
     assert c['open']['type'] == 'open' and c['open']['study'] == 'fixture' and c['run']['algorithm']['key'] == 'count'
 
 
-def test_every_studys_gt_actions_load_without_a_page_and_export_the_six(out):
+def test_every_studys_gt_actions_load_without_a_page_and_export_the_seven(out):
     found = out['studies']
     # raised as each study names its GT actions
     assert len(found) >= 3 and {'fixture', 'vascular', 'shelves'} <= set(found)
     for study, fns in found.items():
-        assert fns == {n: 'function' for n in ['start', 'run', 'describe', 'where', 'document', 'load']}, study
+        assert fns == {n: 'function' for n in ['start', 'run', 'describe', 'where', 'document', 'load', 'final']}, study
+
+
+def test_the_fixtures_model_is_final_once_its_count_is_checked(out):
+    assert out['final'] == {'before': False, 'after': True, 'loaded': True}
 
 
 def test_a_run_lists_what_it_could_not_carry_over_from_the_log_alone(out):

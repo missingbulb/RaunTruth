@@ -220,7 +220,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 
 // 16. every study's GT actions load without a page
 {
-  const names = ["start", "run", "describe", "where", "document", "load"], found = {};
+  const names = ["start", "run", "describe", "where", "document", "load", "final"], found = {};
   for (const dir of fs.readdirSync(path.join(repo, "studies")).sort()) {
     const file = path.join(repo, "studies", dir, "study.json");
     if (!fs.existsSync(file)) continue;
@@ -293,6 +293,13 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     v1Check: (await ta.check(fx, v1, fx.document(first.model))).replay, v2Check: (await ta.check(fx, h2, fx.document(second.model))).replay,
     odd: odd.map((a) => a.at), none: (await ta.readHistory({ format: "something/9", actions: [] })).length,
   };
+}
+
+// 20. the fixture's model is final once its count is checked (req/shell/ground-truth/final)
+{
+  const log = fresh(), before = fx.final(log.model);
+  log.act({ type: "check", on: true });
+  out.final = { before, after: fx.final(log.model), loaded: fx.final(fx.load({ labels: [{ threshold: 5, count: 2 }], marks: [], checked: true })) };
 }
 
 console.log(JSON.stringify(out));
