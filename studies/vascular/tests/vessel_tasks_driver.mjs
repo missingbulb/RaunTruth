@@ -54,7 +54,7 @@ try {
   const quality = JSON.parse(fs.readFileSync(path.join(repo, "studies", "vascular", "web", "algorithm_metrics.json"), "utf8"));
   const two = (x) => x.toFixed(2).replace(/^0/, "");
   await page.waitForFunction(() => !!$("#algorithm-note strong"));
-  const algos = await page.evaluate(() => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, title: $("#algorithm-pick > summary").textContent,
+  const algos = await page.evaluate(() => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, title: $("#algorithm-help").getAttribute("aria-label"),
     note: $("#algorithm-note").textContent, run: $("#run").disabled, own: !$("#processing-box [data-study-panel]"),
     nested: !!$("#algorithm-note").querySelector("ul > li > ul > li"), bold: $("#algorithm-note").lastElementChild?.querySelector("strong")?.textContent || "" }));
   check(!algos.lists, "the page lists no algorithms to choose from", algos.lists);

@@ -100,8 +100,8 @@ await check(await page.evaluate(() => $("#image-box").dataset.edge === "green" &
   "an image of the study's store: the Image box's edge is green (req/shell/left-bar/edges)", await page.evaluate(() => $("#image-box").dataset.edge));
 await check(await page.evaluate(() => !document.querySelector("#annotate-ask") && !$("#annotate-say").checkVisibility()), "with no line asking how, and none saying where the analysis is from");
 await check(askedStore() === 1 && listings(sub.id) === 0, "as the image opened the store was asked once, in one request, whether it has Analysis Files, and listed none", { asked: askedStore(), listed: listings(sub.id) });
-await check(!(await shown(page, "#processing-box")) && !(await shown(page, "#run")) && !(await annotating(page)),
-  "the algorithm runner is not there, and the page is not in annotation mode", { runner: await shown(page, "#run") });
+await check(await shown(page, "#run") && !(await annotating(page)),
+  "with no model on the image Run algorithm is there, beside Start, and the page is not in annotation mode (req/shell/processing/runner)", { runner: await shown(page, "#run") });
 await check(!(await shown(page, "#tasks-box")) && await page.evaluate(() => $("#summary-box").classList.contains("waits") && $("#summary-box").classList.contains("folded")),
   "with no model on the image, there are no Analysis Tasks and Summary waits, folded");
 
@@ -177,8 +177,8 @@ await check(changed.same && changed.sent.length === 0 && changed.holds.length ==
 // loading another image asks again
 const asked = await ask(page, true, () => page.click("#fx-add").then(() => opened(page, second)));
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done");
-await check(/unsaved/.test(asked || "") && !(await annotating(page)) && JSON.stringify(await choices(page)) === NO_LOAD && !(await shown(page, "#run")),
-  "loading another image leaves annotation mode and offers Start again, Load off for an image with no Analysis File, the runner gone", { asked, choices: await choices(page) });
+await check(/unsaved/.test(asked || "") && !(await annotating(page)) && JSON.stringify(await choices(page)) === NO_LOAD && await shown(page, "#run"),
+  "loading another image leaves annotation mode and offers Start again, Load off for an image with no Analysis File, and Run algorithm with no model on it", { asked, choices: await choices(page) });
 await page.context().close();
 
 // ---- Start, a draft kept on the device, Unload analysis
@@ -209,8 +209,8 @@ await check(/^Made by the algorithm · last edit by you, today \d\d:\d\d\.$/.tes
 await page.click("#edit-mode");
 await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
 await check((await model(page)).marks.length === ranMarks + 1, "and Enter Edit Mode again carries on from it", (await model(page)).marks.length);
-await check(await shown(page, "#run") && await shown(page, "#tasks-box") && await shown(page, "#summary-box") && await shown(page, "#algorithm-pick") && !(await page.evaluate(() => $("#algorithm-pick").open || !!document.querySelector("#algorithm"))),
-  "the Analysis box then shows the study's runner, its Analysis Tasks and a shut fold on how the analysis works, with no list of algorithms; Summary shows beside it");
+await check(!(await shown(page, "#run")) && !(await shown(page, "#algorithm-help")) && await shown(page, "#tasks-box") && await shown(page, "#summary-box") && !(await page.evaluate(() => !!document.querySelector("#algorithm"))),
+  "the Analysis box then shows its Analysis Tasks, and with the model on the image no runner and no (?), no list of algorithms; Summary shows beside it");
 await check(await page.evaluate(() => !$("#annotate-say").checkVisibility()), "no line says the analysis started from scratch");
 await page.click("#fx-add"); await page.click("#fx-add");
 await page.click("#gt-save-draft");

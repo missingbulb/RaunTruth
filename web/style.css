@@ -290,7 +290,11 @@ details.fold[open] > summary::before, .box.foldable:not(.folded) > .sec-head h2:
 #scoring-note p { margin: 0 0 4px; font-weight: 600; }
 #scoring-note ul, #scoring-note ol { margin: 4px 0 0; padding-left: 16px; }
 #scoring-note li > ul, #scoring-note li > ol { margin-top: 2px; }
-#algorithm-pick[hidden], #scoring-fold[hidden] { display: none; }
+/* Run algorithm with its (?) beside it, which opens how the analysis works (req/shell/processing/algorithms) */
+.run-row { display: flex; align-items: center; gap: 6px; }
+#algorithm-pop { width: min(360px, calc(100vw - 16px)); padding: 10px 12px; }
+#algorithm-pop h3 { font-size: 13px; margin: 10px 0 0; }
+#algorithm-help[hidden], #scoring-part[hidden] { display: none; }
 #algorithm-note { margin: 8px 0 0; }
 #algorithm-note p { margin: 6px 0 0; }
 #algorithm-note ul, #algorithm-note ol { margin: 4px 0 0; padding-left: 16px; }

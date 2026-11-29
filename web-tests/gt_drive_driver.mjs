@@ -104,7 +104,6 @@ const wanted = await page.waitForFunction((id) => document.querySelector(`#remot
 const other = await page.evaluate((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .gt-tag`)?.textContent || "", beta.id);
 await check(wanted === "GT wanted" && !other, "to the tagger, the Drive dialog tags the marked image GT wanted, the other nothing", { wanted, other });
 await page.keyboard.press("Escape");
-await page.click("#run");
 // a study that says nothing of what is left: Upload's tooltip names the tasks still open, from the tasks the shell draws
 const openTitle = await page.evaluate(() => $("#gt-submit").title);
 await check(/Count checked/.test(openTitle) && /still open/i.test(openTitle), "with a task still open, Upload's tooltip names it", openTitle);
@@ -217,7 +216,7 @@ page.on("request", (q) => { const u = new URL(q.url()); if (u.searchParams.get("
 await openPng(page);
 await page.waitForFunction(() => document.querySelector("#annotate-load")?.checkVisibility());
 const beforeGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden }));
-await check(!beforeGt.processing, "before choosing an annotation, Processing is not shown: only starting from scratch shows it", beforeGt);
+await check(beforeGt.processing, "before choosing an annotation, with no model on the image, Run algorithm is shown (req/shell/processing/runner)", beforeGt);
 await page.click("#annotate-load");
 await check(downloads.every((d) => d === png.id || d === settings.id), "before a row is chosen, only the image and the root's study file (which holds the study index and the marks) are downloaded: the two listings alone offer it", downloads);
 const rows = await page.evaluate(() => [...document.querySelectorAll("#annotate-list button[data-key]")].map((b) => b.textContent));

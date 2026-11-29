@@ -11,7 +11,7 @@
 // req/shell/waiting/visible (the light sweeping the photo while the study works). The real
 // engines' readings are test_reading.py's. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/shelves/tests/shelves_page_driver.mjs STUDIES
-import { fromScratch, defaultIs } from "../../../web-tests/annotating.mjs";
+import { fromScratch, defaultIs, startAgain } from "../../../web-tests/annotating.mjs";
 import { noisePng } from "../../../web-tests/png_fixture.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -191,11 +191,11 @@ try {
   check(await page.evaluate(() => !$("#mask-row").checkVisibility() && !$("#mask-add").checkVisibility()), "Summary offers no Define Area of Interest");
 
   // req/shelves/books/versions: the page runs the study's default finder, the text-guided one, and offers no other; how it
-  // works, how well and how a book is scored are in the fold of the Analysis box
-  const fold = await page.evaluate(() => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, shown: $("#algorithm-pick").checkVisibility(),
-    bold: $("#algorithm-note strong")?.textContent || "", scoring: !$("#scoring-fold").hidden && $("#scoring-note").textContent }));
-  check(!fold.lists && fold.shown && /^It shows precision of 0\.\d\d and recall of 0\.\d\d /.test(fold.bold), "no finder is offered to choose; a fold says how the default one did", fold);
-  check(/A book/.test(fold.scoring) && /title/.test(fold.scoring), "and within it how a book's box and its title are scored", fold.scoring);
+  // works, how well and how a book is scored are in the popup of the (?) beside Run algorithm
+  const fold = await page.evaluate(() => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, inBox: !!$("#processing-box #algorithm-help"),
+    bold: $("#algorithm-note strong")?.textContent || "", scoring: !$("#scoring-part").hidden && $("#scoring-note").textContent }));
+  check(!fold.lists && fold.inBox && /^It shows precision of 0\.\d\d and recall of 0\.\d\d /.test(fold.bold), "no finder is offered to choose; the (?) says how the default one did", fold);
+  check(/A book/.test(fold.scoring) && /title/.test(fold.scoring), "and after it how a book's box and its title are scored", fold.scoring);
   await page.context().close();
 
   // the edge-only finder, where the study's list marks it default, finds without the text finder
@@ -218,7 +218,8 @@ try {
   // the titles; a book flipped while tagging is then read on the page's own engines with no Python, and the next run
   // starts it again
   const python = (page) => page.evaluate(() => [pyStarted, pyEnded].join());
-  const findBooks = async (page, n) => { await page.click("#run"); await page.waitForFunction((n) => $("#status").textContent.startsWith("Titles read") && pyEnded === n, n); };
+  // the next run: Unload analysis, then Start (req/shell/processing/runner)
+  const findBooks = async (page, n) => { await startAgain(page, "#run", { edit: false }); await page.waitForFunction((n) => $("#status").textContent.startsWith("Titles read") && pyEnded === n, n); };
   page = await open("viewer", { ...KEPT, "nor-unload-python": "true" });
   check(await page.evaluate(() => $("#unload-python").checked), "the setting kept shows checked in the CPU tab");
   await page.waitForFunction(() => pyEnded === 1);

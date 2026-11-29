@@ -135,12 +135,12 @@ await mustHold(parts.runner === "analysis-box" && parts.tasks === "analysis-box"
 // the tasks split by purpose (req/shell/ground-truth/tasks): progress a strip under the header, the open task alone under the
 // runner, Undo and Redo in the image's toolbar, the unsaved count beside Upload
 const split = await page.evaluate(() => {
-  const q = (sel) => document.querySelector(sel), top = (sel) => q(sel).getBoundingClientRect().top;
+  const q = (sel) => document.querySelector(sel);
   // under the header, and under the mode row the owner put there on 2026-11-29
   return { strip: !!q("#gt-strip")?.checkVisibility() && q("#gt-strip").previousElementSibling === q("#mode-row") && q("#mode-row").previousElementSibling === q("#analysis-box > .sec-head"),
     holds: ["#tasks-title", "#gt-areas-row", "#gt-bar", "#gt-counters"].filter((sel) => !q("#gt-strip")?.contains(q(sel))),
     counters: [...document.querySelectorAll("#gt-counters > button")].map((b) => b.textContent.trim().replace(/\s+/g, " ")),
-    aboveRunner: !!q("#gt-strip") && top("#gt-strip") < top("#run"),
+    aboveRunner: !!q("#gt-strip") && !!(q("#gt-strip").compareDocumentPosition(q("#processing-box")) & Node.DOCUMENT_POSITION_FOLLOWING),
     rows: [...document.querySelectorAll("#gt-tasks > li")].filter((li) => li.checkVisibility()).map((li) => li.dataset.task),
     tools: [q("#history-btn").nextElementSibling?.id, q("#history-btn").nextElementSibling?.nextElementSibling?.id], toolsShown: !!q("#gt-undo").checkVisibility() && !!q("#gt-redo").checkVisibility(),
     keys: [q("#gt-undo").title, q("#gt-redo").title], unsavedBy: q("#gt-unsaved").closest("li")?.dataset.task };

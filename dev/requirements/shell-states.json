@@ -313,11 +313,17 @@
                 {"name": "The study's runner", "select": "#processing-box", "req": "req/shell/left-bar/shells",
                   "rule": [
                     {"when": {"image": ["none"]}, "is": "hidden", "unwalked": "the Analysis box is folded, waiting, until an image is open"},
-                    {"when": {"route": ["none", "local", "drive"]}, "is": "hidden", "req": "req/shell/annotate/choice"}
+                    {"when": {"counted": [true]}, "is": "hidden", "req": "req/shell/processing/runner"},
+                    {"when": {"route": ["local", "drive"]}, "is": "hidden", "req": "req/shell/processing/runner"}
                   ],
                   "children": [
                     {"name": "Run algorithm", "select": "#run", "control": true, "req": "req/shell/processing/runner"},
-                    {"name": "How the analysis works", "select": "#algorithm-pick", "req": "req/shell/processing/algorithms"}
+                    {"name": "How the analysis works", "select": "#algorithm-help", "control": true, "req": "req/shell/processing/algorithms"},
+                    {"name": "How the analysis works' popup", "select": "#algorithm-pop", "req": "req/shell/processing/algorithms", "steady": "shown only once its (?) is pressed, which no path does",
+                      "rule": [
+                        {"is": "hidden"}
+                      ]
+                    }
                   ]
                 },
                 {"name": "Analysis Tasks", "select": "#tasks-box", "req": "req/shell/left-bar/shells",

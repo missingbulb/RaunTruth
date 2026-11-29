@@ -28,7 +28,8 @@ const controls = (page) => page.evaluate(() => {
   const words = (e) => (e.textContent || "").replace(/\s+/g, " ").trim();
   const out = [];
   for (const e of scope.querySelectorAll("button, input[type=text], input[type=search], input[type=number], input:not([type]), select, a[href]")) {
-    if (!seen(e) || e.matches(ROWS) || e.closest("[data-list-rows]")) continue;
+    // a help (?), round and small, is a kind of its own, the same wherever it is
+    if (!seen(e) || e.matches(ROWS) || e.closest("[data-list-rows]") || e.matches(".help")) continue;
     const cs = getComputedStyle(e), r = e.getBoundingClientRect(), bordered = parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none";
     const kind = e.matches("a[href], button.link") ? "link" : e.matches("input, select") ? "field"
       : !bordered ? null : words(e) ? "button" : "icon";

@@ -8,7 +8,7 @@
   "shellStates": {"openedBy": [
     {"select": "#file-info", "by": "#file-name", "why": "the image's name unfolds the details (req/shell/image/file-info), which the rules leave at hidden"},
     {"select": "#lasso-hint", "by": "#mask-add", "why": "Define Area of Interest starts a lasso (req/shell/summary/mask), which no path of the rules takes"},
-    {"select": "#scoring-note", "by": "#scoring-help", "why": "the (?) shows how the study scores (req/shell/processing/scoring), which the rules leave at hidden"},
+    {"select": "#algorithm-pop", "by": "#algorithm-help", "why": "the (?) beside Run algorithm opens how the analysis works and how the study scores (req/shell/processing/algorithms), which the rules leave at hidden"},
     {"select": "#whats-new", "by": "#settings-save", "why": "Settings lets the person type the version they saw last (req/shell/account/settings); an older one saved earns the notice (req/shell/version-history), which no path of the rules takes"},
     {"select": "#gt-save-draft", "by": "#fx-add", "why": "a mark added is an action not yet saved (req/shell/ground-truth/save-draft), which no path of the rules makes"},
     {"select": "#gt-unsaved", "by": "#fx-add", "why": "a mark added is an action not yet saved (req/shell/ground-truth/save-draft), which no path of the rules makes"},

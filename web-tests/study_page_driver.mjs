@@ -151,7 +151,6 @@ try {
   if (base.join() !== "80,60") problems.push(`the viewer drew ${base} for an 80 x 60 image`);
   const opened = await page.evaluate(() => [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join());
   if (opened !== "Grey") problems.push("the opened image's channels are not the study's: " + opened);
-  await page.click("#run");
   await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
   const result = await page.evaluate(() => [document.querySelector("#fx-result").textContent, !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask')]);
   console.log(result[0]);
@@ -318,31 +317,37 @@ try {
   await live.waitForFunction(() => !document.querySelector("#run").disabled);
   if (await live.evaluate(() => window.__workers) !== 0) problems.push("Python started before the first run");
   await fromScratch(live, "#run", { edit: false });
-  await live.click("#run");
   await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
   const said = await live.textContent("#fx-result");
   console.log("real worker: " + said);
   if (said !== "400 pixels above the threshold") problems.push("the real worker answered " + said);
   const held = await live.evaluate(() => window.__held), file = [...fs.readFileSync(image)];
   if (held.length !== 1 || held[0].length !== file.length || held[0].some((b, i) => b !== file[i])) problems.push(`Python was not handed the file as stored: ${held.map((h) => h.length)} bytes, the file ${file.length}`);
+  // a second Count is Unload analysis, then Start, the channel hidden between (req/shell/processing/runner)
+  await live.click("#annotate-clear");
+  await live.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
   await live.$eval("#show-0", (b) => b.click());
-  await live.evaluate(() => { document.querySelector("#fx-result").textContent = ""; document.querySelector("#run").click(); });
+  await fromScratch(live, "#run", { edit: false });
   await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
   const hidden = await live.textContent("#fx-result");
   if (hidden !== said) problems.push("with its channel hidden the real worker answered " + hidden);
-  if (await live.evaluate(() => [window.__workers, window.__held.length].join()) !== "1,1") problems.push("a second Count started Python or handed it the file again");
+  // the study opens afresh on the image as the analysis is unloaded, so the file is handed again, but Python is not started again
+  if (await live.evaluate(() => window.__workers) !== 1) problems.push("a second Count started Python again");
+  const heldBase = await live.evaluate(() => window.__held.length);
   // Unload Python after each run (req/shell/resources-dialog/unload-python): Python, idle, shut down as soon as it is
   // checked; then started again by each Count, handed the file again, answering as before, and shut down as it ends
   if (await live.evaluate(() => window.__ended) !== 0) problems.push("Python was shut down with Unload Python after each run off");
   await live.evaluate(() => { const c = document.querySelector("#unload-python"); c.checked = true; c.dispatchEvent(new Event("change")); });
   if (await live.evaluate(() => [window.__workers, window.__ended].join()) !== "1,1") problems.push("checked with Python idle, Unload Python after each run did not shut it down at once");
   for (let k = 1; k <= 2; k++) {
-    await live.evaluate(() => { document.querySelector("#fx-result").textContent = ""; document.querySelector("#run").click(); });
+    await live.click("#annotate-clear");
+    await live.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
+    await fromScratch(live, "#run", { edit: false });
     await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
     const again = await live.textContent("#fx-result");
     await orMissed(live.waitForFunction((n) => window.__ended === n, 1 + k, { timeout: 5000 }));
-    const seen = await live.evaluate(() => [window.__workers, window.__ended, window.__held.length].join());
-    if (again !== said || seen !== `${1 + k},${1 + k},${1 + k}`)
+    const seen = await live.evaluate((b) => [window.__workers, window.__ended, window.__held.length - b].join(), heldBase);
+    if (again !== said || seen !== `${1 + k},${1 + k},${k}`)
       problems.push(`with Unload Python after each run, Count ${k} answered ${again}, workers started, shut down and handed the file: ${seen}`);
   }
 } catch (e) {

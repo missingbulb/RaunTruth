@@ -88,12 +88,12 @@ const ACTIONS = {
     await page.waitForFunction(() => document.querySelector("#view").hasAttribute("data-v3"));
     await page.waitForFunction(opened, first?.button);
   },
-  // the study's first step run, and the step done: by Start and Run where nothing was started yet, which shows the runner and, in
-  // a study of one step, presses it; else its button pressed
+  // the study's first step run, and the step done: by Start where nothing was started yet, which in a study of one step
+  // presses Run algorithm; Start's run done already where it was (req/shell/processing/runner); else its button pressed
   async count(page, first, files, study) {
-    const started = await page.evaluate(() => !document.querySelector("#processing-box").hidden);
+    const started = await page.evaluate(() => shellForTests.page.get("analysis") !== "none");
     if (!started) await fromScratch(page, first.button, { run: oneRun(study) });
-    if (started || !oneRun(study)) await page.click(first.button);
+    if (!oneRun(study)) await page.click(first.button);
     await page.waitForFunction((k) => shellForTests.steps.find((p) => p.key === k)?.done, first.key, { timeout: 60000 });
   },
   // annotation mode (req/shell/annotate/choice): the study opens afresh on the same image in it

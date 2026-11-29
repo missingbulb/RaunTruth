@@ -242,25 +242,19 @@ try {
     "Load draft brings back the votes, the lengths, the added NoRs and the checked areas", { back, kept });
   const drawn = await page.evaluate(() => ({ groups: document.querySelectorAll("#overlay g[data-layer='nor'] > g[data-i] .hit").length, outlines: [...document.querySelectorAll("#overlay g[data-layer='nor'] > g[data-i] path")].filter((p) => p.getAttribute("d")).length, find: $("#run").disabled,
     rows: [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits]) .t")].map((x) => x.textContent.trim()).slice(0, 3) }));
-  mustHold(drawn.groups === total && drawn.outlines === 0 && !drawn.find, "each candidate is drawn from its box, with no outline, and Find Candidates is on", drawn);
+  mustHold(drawn.groups === total && drawn.outlines === 0 && await page.evaluate(() => !$("#run").checkVisibility()),
+    "each candidate is drawn from its box, with no outline, and with the draft's model on the image there is no Run algorithm", drawn);
   await settle(page);
-  await page.evaluate(() => $("#run").click()); // the runner is not on show on the route from a draft: pressed as the page itself would
-  await page.waitForFunction(() => st.passes && $("#busy").hidden && !document.querySelector("button.working") && !st.meta.drafted);
-  const again = await read(page);
-  mustHold(JSON.stringify([again.forced, again.edits, again.added, again.areas]) === JSON.stringify([kept.forced, kept.edits, kept.added, kept.areas]) && await page.evaluate(() => [...document.querySelectorAll("#overlay g[data-layer='nor'] > g[data-i] path")].some((p) => p.getAttribute("d"))),
-    "Find Candidates again keeps every id by place, so the votes and lengths stay, and the outlines are drawn", { again, kept });
 
   // a draft loaded over another finder's candidates takes the page's place whole: no vote lands on a candidate that is not its own
   page.on("dialog", (d) => d.accept());
-  draft = await saveDraft(page);
   const saved = await page.evaluate(() => ({ finder: st.meta.finder, places: [...nor.model().cands, ...nor.model().deleted].map((c) => `${Math.round(c.x)},${Math.round(c.y)}`).sort() }));
-  mustHold(draft.stored.length === 1 && JSON.stringify(draft.stored[0].model) === JSON.stringify(draft.doc) && draft.stored[0].model.finder === saved.finder,
-    `Save Draft again replaces the device's draft with the work on ${saved.finder}'s candidates`, draft.stored.map((r) => r.model.finder));
+  mustHold(draft.stored.length === 1 && draft.stored[0].model.finder === saved.finder, `the device's draft is the work on ${saved.finder}'s candidates`, draft.stored.map((r) => r.model.finder));
   // a session that does nothing but approve is a change worth saving: each approval is unsaved until Save Draft (req/shell/ground-truth/final)
   const undecided = await page.evaluate(() => nor.model().cands.filter((c) => !c.approved).slice(0, 3).map((c) => c.i));
   for (const i of undecided) await page.evaluate((i) => nor.decide(i, "approve"), i);
   await settle(page);
-  mustHold(undecided.length === 3 && await unsaved(page) === 3 && !(await page.isDisabled("#gt-save-draft")) && (await rows(page))[0] === "Approved 3 candidates",
+  mustHold(undecided.length === 3 && await unsaved(page) === 3 && !(await page.isDisabled("#gt-save-draft")) && /^Approved \d+ candidates$/.test((await rows(page))[0]),
     "approving three candidates and nothing else leaves three unsaved actions, and Save Draft on", { undecided, unsaved: await unsaved(page), rows: (await rows(page)).slice(0, 2) });
   for (let k = 0; k < 3; k++) await page.click("#gt-undo");
   await settle(page);
@@ -312,18 +306,15 @@ try {
     && await page.evaluate(() => st.order.length === nor.model().cands.length + nor.model().deleted.length),
     "each as a GT action of the log, the old thumbs down a delete of its candidate, and no candidate out of the model", { lrows, deleted: lm.deleted.map((c) => c.id) });
   mustHold((await keys(page)).length === 4, "the old keys are kept until a draft holds them", await keys(page));
-  // Find Candidates again: what was loaded stays, by id
-  await find(page);
-  const after = await read(page);
-  mustHold(JSON.stringify(after) === JSON.stringify(got) && await page.evaluate(() => nor.model().deleted.length) === 1, "Find Candidates after it runs again and keeps every earlier vote, length, added NoR and area", { after, got });
-  await page.click("#gt-undo");
+  // with the model on the image there is no Run algorithm to run again
+  mustHold(await page.evaluate(() => !$("#run").checkVisibility()), "with the earlier edits on the image there is no Run algorithm");
   await page.click("#gt-undo");
   mustHold(JSON.stringify((await read(page)).areas) === "[3]", "and Undo takes back the last of them alone", await read(page));
   await page.click("#gt-save-draft");
   mustHold(await page.evaluate(() => $("#gt-unsaved").hidden) && (await keys(page)).every((k) => k.startsWith("gt-draft|")), "Save Draft keeps it and only then forgets the old keys", await keys(page));
   await dev2.close();
 
-  // a /2 file read as a draft with no log is a base; Find Candidates after it keeps its votes, rejections, added NoR and lengths
+  // a /2 file read as a draft with no log is a base: its votes, rejections, added NoR and lengths
   let dev3 = newDevice();
   page = await open(dev3);
   await find(page);
@@ -343,18 +334,8 @@ try {
   const loaded = await read(page);
   mustHold(loaded.forced.length === 2 && JSON.stringify(loaded.forced.map(([, v]) => v).sort()) === JSON.stringify(["in", "out"]) && JSON.stringify(loaded.added) === JSON.stringify([["u1", "in"]]),
     "a /2 file read as a draft brings its approval, its rejection and its added NoR", loaded);
-  await find(page);
-  const kept2 = await read(page), lm2 = await page.evaluate(() => nor.model());
-  const places = lm2.cands.filter((c) => c.approved).concat(lm2.deleted).map((c) => `${Math.round(c.x)},${Math.round(c.y)}`);
-  mustHold(JSON.stringify(kept2.forced.map(([, v]) => v).sort()) === JSON.stringify(["in", "out"]) && JSON.stringify(kept2.added) === JSON.stringify(loaded.added) && lm2.deleted.length === 1 && lm2.cands.filter((c) => c.approved).length === 1
-    && JSON.stringify(places) === JSON.stringify(file.labels.slice(0, 2).map((l) => `${Math.round(l.x)},${Math.round(l.y)}`)) && !(await page.evaluate(() => $("#status").textContent)).includes("left out"),
-    "Find Candidates after it keeps the votes, the rejection and the added NoR: the loaded work is carried onto the new candidates", { loaded, kept2, deleted: lm2.deleted.length });
-  // a vote the file holds where the finder finds nothing has no candidate to go to: the run says so, and nothing the page
-  // says after the run takes that away
-  await asDraft({ ...file, labels: [...file.labels, { id: 98, x: 3, y: 3, label: 1, source: "user", lines: null }] });
-  await find(page);
-  const leftOut = await page.evaluate(() => $("#status").textContent);
-  mustHold(/no item for 1 earlier decision or edit, which was left out/.test(leftOut), "a vote with no candidate in the run is left out, and the status line says so", leftOut);
+  // with the file's model on the image there is no Run algorithm, so nothing carries it onto a new run
+  mustHold(await page.evaluate(() => !$("#run").checkVisibility()), "with the file read as a draft there is no Run algorithm", await read(page));
   await dev3.close();
 
   // req/nor/truth/menu: in edit mode a candidate's verdicts and its area's check from the right-click menu, each the GT

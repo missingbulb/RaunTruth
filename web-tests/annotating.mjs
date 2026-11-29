@@ -32,8 +32,9 @@ export async function fromScratch(page, button, { run = true, edit = true } = {}
   await page.click("#annotate-scratch");
   await page.waitForFunction(([b, r]) => {
     const steps = window.shellForTests.steps, first = steps[1];
+    // run, the model is on the image and the runner gone (req/shell/processing/runner); not run, the runner waits to be pressed
     return !!window.shellForTests.page.get("image") && document.querySelector("#busy").hidden && !document.documentElement.hasAttribute("data-held")
-      && !!document.querySelector("#processing-box")?.checkVisibility() && (!first || first.done || !r) && (!b || document.querySelector(b)?.disabled === false);
+      && (r ? !first || first.done : !!document.querySelector("#processing-box")?.checkVisibility() && (!b || document.querySelector(b)?.disabled === false));
   }, [button, run]);
   // Start leaves the model in view mode; where the stage lets the user annotate, Enter Edit Mode takes it on into edit mode
   if (!run || !edit) return;
@@ -41,8 +42,18 @@ export async function fromScratch(page, button, { run = true, edit = true } = {}
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") !== "none");
   if (!(await page.evaluate(() => !!document.querySelector("#edit-mode")?.checkVisibility()))) return;
   await page.click("#edit-mode");
-  await page.waitForFunction((b) => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden
-    && !!document.querySelector("#processing-box")?.checkVisibility() && (!b || document.querySelector(b)?.disabled === false), button);
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);
+}
+
+// the analysis unloaded and started again (req/shell/processing/runner): the one way to run the algorithm once a model is
+// on the image; a confirm about unsaved actions accepted
+export async function startAgain(page, button, opts) {
+  const ok = (d) => d.accept();
+  page.once("dialog", ok);
+  await page.click("#annotate-clear");
+  page.off("dialog", ok);
+  await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none" && !!document.querySelector("#annotate-scratch")?.checkVisibility());
+  await fromScratch(page, button, opts);
 }
 
 // an Analysis File of the store loaded read-only, as a person does: Load once it is on, the file chosen in its dialog (the one

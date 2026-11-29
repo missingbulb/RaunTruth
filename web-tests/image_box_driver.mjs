@@ -281,7 +281,6 @@ await mustHold((await rows()).length === 0, "and no channel rows are left, with 
 // ---- after Unload, the next image's tasks open again once annotation starts (req/shell/ground-truth/tasks, req/shell/ground-truth/tagging) ----
 await loadImage();
 await fromScratch(page, "#run");
-await page.click("#run");
 await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);
 const tasksAfter = await page.evaluate(() => ({ open: document.querySelector('#gt-tasks > li[data-task="check"]').classList.contains("now"),
   row: document.querySelector('#gt-tasks > li[data-task="check"] .t').textContent.trim() }));

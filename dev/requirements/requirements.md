@@ -2077,8 +2077,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_box_page.py`.
   </details>
 
-- `req/shell/processing/algorithms` A study's list of algorithms marks one default, which is the one the page runs; a fold in the Analysis box says how it works and how it scored.
+- `req/shell/processing/algorithms` A study's list of algorithms marks one default, which is the one the page runs; a (?) beside Run algorithm says how it works and how it scored.
   <details>
+
+  Changed by the owner on 2026-11-29: "Don't remove 'How the analysis works.' Collapse it into a (?) popup button beside
+  Run algorithm." The fold and the fold within it are gone; a (?) beside Run algorithm, the page's help button, opens a
+  popup holding the default's description, its precision and recall and its stamp as below, and then how precision and
+  recall are scored (`req/shell/processing/scoring`), one after the other. It shows wherever Run algorithm does
+  (`req/shell/processing/runner`), and a study with no algorithms has none. Where what follows says fold, it now reads
+  the popup. Test: `web-tests/test_algorithm_choice_page.py`.
 
   Set by the owner on 2026-11-25 (`req/shell/analysis/start`): the page offers no choice of algorithm. The study's `list`
   marks exactly one entry `"default": true`, stated and never taken from the order; a list marking none, or several, is the
@@ -2107,8 +2114,14 @@ nobody has decided: what the page does there is not a requirement yet.
   list of its own. Test: `web-tests/test_study_contract.py`, `web-tests/test_algorithm_choice_page.py`.
   </details>
 
-- `req/shell/processing/runner` The Analysis box's runner is the shell's: one Run algorithm button runs the study's default algorithm, its steps in order; a study adds no control to it.
+- `req/shell/processing/runner` The Analysis box's runner is the shell's: one Run algorithm button runs the study's default algorithm, its steps in order, only while the image carries no model; a study adds no control to it.
   <details>
+
+  Changed by the owner on 2026-11-29: Run algorithm shows only while the page's analysis is none, the image carrying no
+  model, and while Start's run is under way; once a model is on the image, in view mode or edit mode, there is none,
+  and running the algorithm again is Unload analysis, then Start. **Tentative**: before an analysis has started, Run
+  algorithm, beside Start, starts one as Start does, which runs it; Start is still the step that shines. Test:
+  `web-tests/test_algorithm_choice_page.py`.
 
   Set by the owner on 2026-11-29: "The algorithm 'execute' button in Analysis should be uniform. The actual algorithm to
   execute should be from each study, but the control, and the runner code (the pyodide and libraries loading) should be
@@ -2124,8 +2137,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_contract.py`, `web-tests/test_study_runs.py`.
   </details>
 
-- `req/shell/processing/scoring` Within the fold How the analysis works, a second fold shows how the study scores its precision and recall.
+- `req/shell/processing/scoring` The popup of How the analysis works says, after the description, how the study scores its precision and recall.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/processing/algorithms`): no fold; the popup beside Run algorithm holds
+  How precision and recall are scored after the algorithm's description, shown whenever the study's metrics carry it.
 
   Changed by the owner on 2026-11-25 (`req/shell/analysis/start`): with no list to stand beside, the (?) is a fold, How
   precision and recall are scored, inside How the analysis works, shut until opened; a study whose metrics carry no
