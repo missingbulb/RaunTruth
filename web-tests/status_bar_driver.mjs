@@ -20,7 +20,7 @@ import { serveSite } from "./site_server.mjs";
 import { orMissed, idle } from "./page_until.mjs";
 import { world } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
-import { atRest } from "./page_motions.mjs";
+import { atRest, hasten } from "./page_motions.mjs";
 
 
 const [answers, image, studies, shots] = process.argv.slice(2);
@@ -229,6 +229,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
     warn: getComputedStyle(document.documentElement).getPropertyValue("--warn") }));
   await mustHold(cpuSeen.spiked, "the CPU's sharp rise flashes it", cpuSeen);
   await mustHold(cpuSeen.rolled > 0 && cpuSeen.anim.every((a) => a === "roll") && /^\d+%$/.test(cpuSeen.text), "the CPU rolls its changed digits, reading its number all the while", cpuSeen);
+  await hasten(page, "#sb-cpu", "spike");
   await orMissed(page.waitForFunction(() => !document.querySelector("#sb-cpu").classList.contains("spike"), null, { timeout: 6000 }));
   await mustHold(!(await page.evaluate(() => document.querySelector("#sb-cpu").classList.contains("spike"))), "and the flash fades after a few seconds");
   await shines(page, ["#gt-submit"]);
@@ -374,6 +375,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
     await seeded.close();
   }
   await mustHold(still.spin === "spin" && still.working === "spin", "but a spinner still turns", still);
+  await hasten(page, "#sb-net", "spike");
   await page.waitForFunction(() => !document.querySelector("#sb-net").classList.contains("spike"), null, { timeout: 6000 });
   const net0 = await page.evaluate(() => { const s = window.seen["sb-net"]; s.spiked = false; return s.rolled; });
   await page.evaluate((u) => fetch(u, { cache: "no-store" }).then((r) => r.arrayBuffer()), origin + "/big");
