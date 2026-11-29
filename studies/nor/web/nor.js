@@ -293,11 +293,11 @@ export function mount(shell) {
     svg.append(g);
     renderTasks();
   }
-  // right-clicking the image offers to add a NoR there, or to remove the added one under the pointer; in edit mode the
-  // verdicts on the candidate under it and its area's check too, each the GT action its card or #area-ok makes
-  // (req/nor/truth/menu)
+  // in edit mode alone (req/shell/image/edits), right-clicking the image offers to add a NoR there, or to remove the added
+  // one under the pointer, and the verdicts on the candidate under it and its area's check, each the GT action its card or
+  // #area-ok makes (req/nor/truth/menu)
   function menuAt(e) {
-    if (!st.img) return [];
+    if (!st.img || !truth()) return [];
     const [x, y] = shell.viewer.toImage(e);
     if (x < 0 || y < 0 || x > st.W || y > st.H) return [];
     const k = addedCands().findIndex((c) => Math.hypot(c.cx - x, c.cy - y) <= radiusOf(c));
@@ -520,18 +520,17 @@ export function mount(shell) {
     const wrap = document.createElement("div"); wrap.className = "crop-wrap";
     // a task's crop takes the box's whole width
     wrap.append(crop(c, where === "task" ? Math.max(160, Math.round($("#gt-tasks").clientWidth || 280)) : 320));
-    const show = () => { select(c.i); showView("image"); focusOn(c); };
+    const show = () => { select(c.i); focusOn(c); };
     if (where !== "task") {
       wrap.insertAdjacentHTML("beforeend", `<button class="goto" title="Show it on the image" aria-label="Show it on the image">${GOTO}</button>`);
       wrap.querySelector(".goto").onclick = show;
     }
     d.append(wrap);
     const e = st.edits.get(c.i) || {};
-    // on a task's card, the task says what is measured: a button alone puts the finder's lengths back
-    if (e.length || e.red || e.width) {
-      d.insertAdjacentHTML("beforeend", where === "task" ? `<button class="link reset-lines" type="button">Reset measurements</button>`
-        : `<div class="tag">Lengths adjusted <button class="link">reset</button></div>`);
-      d.querySelector(".reset-lines, .tag button").onclick = () => edit(c, null);
+    // on a task's card the task says what is measured, and Undo puts the finder's lengths back
+    if ((e.length || e.red || e.width) && where !== "task") {
+      d.insertAdjacentHTML("beforeend", `<div class="tag">Lengths adjusted <button class="link">reset</button></div>`);
+      d.querySelector(".tag button").onclick = () => edit(c, null);
     }
     // a task's card: the crop, the thumbs under it; no number or state
     if (where === "task") {
@@ -663,8 +662,6 @@ export function mount(shell) {
   }
   function gtButton() {
     const { state, items } = gtState(), open = items.filter((t) => t.grade && !t.ok);
-    // the items: every finalist and every NoR the user added
-    shell.views.count(st.meta ? (st.passes || []).filter((c) => !c.added).length + addedCands().length : null);
     shell.tasks.ready(!!st.img, st.img ? state : undefined,
       (open.length ? open.map((t) => t.text + ".").join(" ") : truth() ? "Every task is done." : "Every finalist has your verdict.") + " Click to export or submit.");
     steps();
@@ -769,7 +766,7 @@ export function mount(shell) {
     if (Math.abs(x) > sc.clientWidth * 0.35 || Math.abs(y) > sc.clientHeight * 0.35) focusOn(c);
   }
   // the area the walk is in, framed on the image; brought into view, filling much of it. It is the shell's current area, which
-  // its key 5 frames or leaves for the whole image (req/shell/analysis/area-key)
+  // its key 4 frames or leaves for the whole image (req/shell/analysis/area-key)
   function frameArea(go) {
     let f = $("#overlay").querySelector(".area-frame");
     const on = tagging() && st.area != null && !!st.W;
@@ -787,8 +784,8 @@ export function mount(shell) {
     shell.viewer.frame(box, 0.6);
   }
   // the keys (req/nor/truth/keys, req/shell/image/keys), wired by the shell from study.json's actions: it presses the
-  // open item's buttons itself, and the states the keys wait on are told as they change; showing the NoRs over the
-  // image is the shell's key 1 (req/shell/image/model-key)
+  // open item's buttons itself, and the states the keys wait on are told as they change; hiding the NoRs over the
+  // image is the shell's key 2 (req/shell/image/markings-key)
   function tellKeys() {
     shell.actions.report({ tagging: tagging(), step: !!st.cur });
   }
@@ -917,7 +914,7 @@ export function mount(shell) {
     let s = `${nameOf(c)} ` + (c.added ? "added by you, " : "") + (r === null ? "finalist" : BY_YOU);
     if (c.m) s += "\n" + measures(c).slice(0, 3).map(([l, v]) => `${l}: ${fmt(v)}`).join("\n");
     t.textContent = s; t.hidden = false;
-    t.style.left = Math.min(e.clientX + 14, innerWidth - 330) + "px"; t.style.top = e.clientY + 14 + "px";
+    shell.popup(t, { anchor: { x: e.clientX, y: e.clientY }, gap: 14 }).place();
   }
   $("#overlay").addEventListener("mousemove", tip, here);
   $("#overlay").addEventListener("mouseleave", () => ($("#tip").hidden = true), here);
@@ -961,8 +958,6 @@ export function mount(shell) {
     sum.innerHTML = COG; sum.title = "Card options"; sum.setAttribute("aria-label", "Card options");
   }
 
-  const showView = (v) => shell.views.show(v);
-
   // the Edit History window yields to the selected candidate's card at the top right: how much of that corner the card holds, and the gap under it
   {
     const box = $("#selected-box"), view = $("#view");
@@ -973,7 +968,7 @@ export function mount(shell) {
   }
 
   // for the study's page tests, which drive it from outside
-  window.nor = { taskItems, walk, goTo, focusOn, model: () => shell.gt.model(), document: () => shell.gt.document(), imageInfo, candOf, addedCands, linesOf, showView, decide, numOf, result, summaryRows, inMask, fmt, card };
+  window.nor = { taskItems, walk, goTo, focusOn, model: () => shell.gt.model(), document: () => shell.gt.document(), imageInfo, candOf, addedCands, linesOf, decide, numOf, result, summaryRows, inMask, fmt, card };
 
   // the file's channels in the study's order, Nav, Caspr, DAPI (data/README.md): Caspr the one the file displays
   // green, DAPI the other with the larger blobs, Nav the rest; none for a file not shaped so
@@ -1021,6 +1016,8 @@ export function mount(shell) {
       svg.append(g);
       return `${nors.length} NoR${nors.length === 1 ? "" : "s"} (${added} added by hand)${not == null ? "" : `, ${not} candidate${not === 1 ? "" : "s"} judged not NoRs`}`;
     },
+    // what showTruth drew let go, as the model shown read-only is taken into edit mode
+    dropTruth() { $("#overlay").querySelector(".truth-marks")?.remove(); },
     opened() {
       updateFind(); drawAdded();
       status(truth() ? "Image loaded. Press Find Candidates." : "Image loaded. Press Start.");
@@ -1041,7 +1038,6 @@ export function mount(shell) {
       if (st.running) await until("result:run");
     },
     idle: updateFind,
-    showImage: () => showView("image"),
     pickAt: candAt,
     menuAt,
     pick: (c) => (truth() ? c && tagging() && takeUp(c) : select(c && st.sel !== c.i ? c.i : null)),

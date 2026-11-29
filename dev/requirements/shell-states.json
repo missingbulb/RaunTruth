@@ -6,13 +6,11 @@
     "signedIn": [false, true],
     "image": ["none", "local", "preview", "original"],
     "counted": [false, true],
-    "view": ["image", "items"],
     "selected": ["nothing", "folder", "image"],
     "online": [true, false],
     "stack": [false, true],
     "fromComputer": [false, true],
     "hasSteps": [false, true],
-    "itemView": [false, true],
     "notice": [false, true],
     "imageFits": [true, false],
     "imageLarge": [false, true],
@@ -52,8 +50,8 @@
     {"root": "Setup, Annotator", "actions": ["load", "scratch", "count"]},
     {"root": "Analyze, Annotator", "actions": ["load", "scratch", "count"]},
     {"root": "Review, signed out", "actions": ["load", "count"]},
-    {"root": "Review, Annotator", "actions": ["load", "count", "items"]},
-    {"root": "Public, signed in", "actions": ["load", "count", "items"]},
+    {"root": "Review, Annotator", "actions": ["load", "count"]},
+    {"root": "Public, signed in", "actions": ["load", "count"]},
     {"root": "Develop, Annotator", "actions": ["load", "offline", "online"]},
     {"root": "Develop, Study owner", "actions": ["data", "folder", "preview", "original", "offline"]},
     {"root": "Develop, Study owner", "actions": ["data", "folder", "offline", "online"]},
@@ -213,6 +211,37 @@
                     {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative"}
                   ]
                 },
+                {"name": "The mode row", "select": "#mode-row", "req": "req/shell/analysis/modes", "about": "the row of the mode button, Edit History, Undo and Redo; there while the mode button is",
+                  "rule": [
+                    {"when": {"annotating": [true]}, "is": "shown"},
+                    {"when": {"route": ["drive"]}, "is": "shown"},
+                    {"is": "hidden", "approval": "tentative"}
+                  ],
+                  "children": [
+                    {"name": "Enter Edit Mode / Back to View Mode", "select": "#edit-mode", "control": true, "req": "req/shell/analysis/modes",
+                      "rule": [
+                        {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"}
+                      ]
+                    },
+                    {"name": "Edit History button", "select": "#history-btn", "control": true, "req": "req/shell/ground-truth/history",
+                      "rule": [
+                        {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "only someone annotating has a log to show"}
+                      ]
+                    },
+                    {"name": "Undo a GT action", "select": "#gt-undo", "control": true, "req": "req/shell/ground-truth/history",
+                      "rule": [
+                        {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
+                        {"when": {"edited": [false]}, "is": "disabled", "approval": "tentative", "about": "nothing is made to undo until a mark is added, or a draft of one loaded"}
+                      ]
+                    },
+                    {"name": "Redo a GT action", "select": "#gt-redo", "control": true, "req": "req/shell/ground-truth/history",
+                      "rule": [
+                        {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
+                        {"is": "disabled", "approval": "tentative", "about": "no path makes a GT action"}
+                      ]
+                    }
+                  ]
+                },
                 {"name": "Tasks' progress", "select": "#gt-strip", "req": "req/shell/ground-truth/tasks",
                   "rule": [
                     {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "the strip is there while the tasks are listed"}
@@ -284,11 +313,17 @@
                 {"name": "The study's runner", "select": "#processing-box", "req": "req/shell/left-bar/shells",
                   "rule": [
                     {"when": {"image": ["none"]}, "is": "hidden", "unwalked": "the Analysis box is folded, waiting, until an image is open"},
-                    {"when": {"route": ["none", "local", "drive"]}, "is": "hidden", "req": "req/shell/annotate/choice"}
+                    {"when": {"counted": [true]}, "is": "hidden", "req": "req/shell/processing/runner"},
+                    {"when": {"route": ["local", "drive"]}, "is": "hidden", "req": "req/shell/processing/runner"}
                   ],
                   "children": [
                     {"name": "Run algorithm", "select": "#run", "control": true, "req": "req/shell/processing/runner"},
-                    {"name": "How the analysis works", "select": "#algorithm-pick", "req": "req/shell/processing/algorithms"}
+                    {"name": "How the analysis works", "select": "#algorithm-help", "control": true, "req": "req/shell/processing/algorithms"},
+                    {"name": "How the analysis works' popup", "select": "#algorithm-pop", "req": "req/shell/processing/algorithms", "steady": "shown only once its (?) is pressed, which no path does",
+                      "rule": [
+                        {"is": "hidden"}
+                      ]
+                    }
                   ]
                 },
                 {"name": "Analysis Tasks", "select": "#tasks-box", "req": "req/shell/left-bar/shells",
@@ -320,9 +355,10 @@
                                 {"is": "hidden", "approval": "tentative", "about": "no path saves while the store does not answer"}
                               ]
                             },
-                            {"name": "Upload", "select": "#gt-submit", "control": true, "req": "req/shell/ground-truth/tasks",
+                            {"name": "Update Model", "select": "#gt-submit", "control": true, "req": "req/shell/extractions/save",
                               "rule": [
                                 {"when": {"maySave": [false]}, "is": "hidden", "req": "req/shell/annotate/no-save"},
+                                {"when": {"route": ["drive"], "edited": [false]}, "is": "disabled", "req": "req/shell/extractions/save", "about": "a model as the store has it has nothing to update there (owner, 2026-11-29)"},
                                 {"when": {"hasModel": [false]}, "is": "disabled", "unwalked": "annotating, an image carries no model only while Start's run is under way, which no walk settles on"}
                               ]
                             },
@@ -372,64 +408,20 @@
         {"name": "Left bar gutter", "select": "#gutter-left", "req": "req/shell/left-bar/width"},
         {"name": "Main view", "select": "#view", "req": "req/shell/image/minimap",
           "children": [
-            {"name": "Tasks/Items switch", "select": "#switch", "control": true, "req": "req/shell/views/second",
-              "rule": [
-                {"when": {"itemView": [false]}, "is": "hidden"},
-                {"when": {"makesTruth": [true]}, "is": "hidden"},
-                {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
-                {"when": {"route": ["drive"], "annotating": [false]}, "is": "hidden", "req": "req/shell/annotate/choice"},
-                {"when": {"counted": [false]}, "is": "hidden"}
-              ]
-            },
-            {"name": "Enter Edit Mode / Back to View Mode", "select": "#edit-mode", "control": true, "req": "req/shell/analysis/modes",
-              "rule": [
-                {"when": {"keepsLog": [false]}, "is": "hidden"},
-                {"when": {"managing": [true]}, "is": "hidden", "req": "req/shell/data/mode", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"},
-                {"when": {"annotating": [true]}, "is": "shown"},
-                {"when": {"route": ["drive"]}, "is": "shown"},
-                {"is": "hidden", "approval": "tentative", "about": "a model Start made in a stage that annotates is in view mode too; no path here stops there"}
-              ]
-            },
-            {"name": "Show", "select": "#show", "req": "req/shell/image/toolbar",
-              "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"}
-              ]
-            },
+            {"name": "Show", "select": "#show", "req": "req/shell/image/toolbar"},
             {"name": "Model", "select": "#model", "req": "req/shell/image/toolbar",
               "rule": [
-                {"when": {"declaresModel": [false]}, "is": "hidden"},
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"}
+                {"when": {"declaresModel": [false]}, "is": "hidden"}
               ]
             },
             {"name": "Ruler", "select": "#ruler-btn", "control": true, "req": "req/shell/tools/ruler",
               "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
                 {"when": {"image": ["none"]}, "is": "disabled", "req": "req/shell/image/idle"}
               ]
             },
             {"name": "Minimap button", "select": "#minimap-btn", "control": true, "req": "req/shell/image/minimap", "steady": "hidden unless a study hands the minimap its areas",
               "rule": [
                 {"is": "hidden", "approval": "tentative", "about": "shown only while a study hands the minimap the areas of its walk"}
-              ]
-            },
-            {"name": "Edit History button", "select": "#history-btn", "control": true, "req": "req/shell/ground-truth/history",
-              "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
-                {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "only someone annotating has a log to show"}
-              ]
-            },
-            {"name": "Undo a GT action", "select": "#gt-undo", "control": true, "req": "req/shell/ground-truth/history",
-              "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
-                {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
-                {"when": {"edited": [false]}, "is": "disabled", "approval": "tentative", "about": "nothing is made to undo until a mark is added, or a draft of one loaded"}
-              ]
-            },
-            {"name": "Redo a GT action", "select": "#gt-redo", "control": true, "req": "req/shell/ground-truth/history",
-              "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
-                {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
-                {"is": "disabled", "approval": "tentative", "about": "no path makes a GT action"}
               ]
             },
             {"name": "Reset view group", "select": "#v3-tools", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d",
@@ -443,21 +435,15 @@
             },
             {"name": "Zoom out", "select": "#zoom-out", "control": true, "req": "req/shell/image/minimap",
               "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
                 {"when": {"image": ["none"]}, "is": "disabled"}
               ]
             },
             {"name": "Zoom in", "select": "#zoom-in", "control": true, "req": "req/shell/image/minimap",
               "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
                 {"when": {"image": ["none"]}, "is": "disabled"}
               ]
             },
-            {"name": "Zoom", "select": "#zoom-label", "req": "req/shell/image/minimap",
-              "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"}
-              ]
-            },
+            {"name": "Zoom", "select": "#zoom-label", "req": "req/shell/image/minimap"},
             {"name": "Lasso hint", "select": "#lasso-hint", "req": "req/shell/summary/mask", "steady": "shows only while a mask is being lassoed, which no path does",
               "rule": [
                 {"is": "hidden"}
@@ -478,9 +464,8 @@
                 {"name": "Busy's time", "select": "#busy-time", "req": "req/shell/waiting/visible"}
               ]
             },
-            {"name": "Image view", "select": "#image-view", "req": "req/shell/views/second",
+            {"name": "Image view", "select": "#image-view", "req": "req/shell/image/open",
               "rule": [
-                {"when": {"view": ["items"]}, "is": "hidden"},
                 {"when": {"selected": ["folder"]}, "is": "hidden", "req": "req/shell/data/folder", "unwalked": "on Study Setup the image view is in the image's dialog, which no path opens"}
               ],
               "children": [
@@ -551,7 +536,21 @@
                 },
                 {"name": "Keys legend", "select": "#keys-legend", "made": "by the shell, as the page starts", "req": "req/shell/image/keys",
                   "children": [
-                    {"name": "Model's key", "select": "#model-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/model-key",
+                    {"name": "2D Model alone's key", "select": "#alone-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
+                      "rule": [
+                        {"when": {"shows3d": [true]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 2D viewer's alone; a study in the 3D viewer gives its own"},
+                        {"when": {"image": ["none"]}, "is": "hidden"},
+                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in the 2D viewer while the image carries a model, as No markings is"}
+                      ]
+                    },
+                    {"name": "2D Side by side's key", "select": "#side-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
+                      "rule": [
+                        {"when": {"shows3d": [true]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 2D viewer's alone; a study in the 3D viewer gives its own"},
+                        {"when": {"image": ["none"]}, "is": "hidden"},
+                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in the 2D viewer while the image carries a model, as No markings is"}
+                      ]
+                    },
+                    {"name": "No markings' key", "select": "#markings-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/markings-key",
                       "rule": [
                         {"when": {"image": ["none"]}, "is": "hidden"},
                         {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown while the image carries a model, always for a study that keeps no GT actions"}

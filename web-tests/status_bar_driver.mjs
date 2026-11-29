@@ -134,12 +134,6 @@ const tabIs = async (page, tab) => {
   const title = await page.evaluate(() => { const d = document.querySelector("#usage-dlg"), h = document.getElementById(d.getAttribute("aria-labelledby")); return h && d.contains(h) && h.textContent; });
   await mustHold(title === "Resource Usage", `the dialog is open on ${tab}, titled Resource Usage`, title);
 };
-// the shell's switch to the item view: first in the toolbar, what it reads, whether it can be pressed
-const switchIs = async (page, want, on, what) => {
-  await orMissed(page.waitForFunction((w) => document.querySelector("#switch")?.textContent.replace(/\s+/g, " ").trim() === w, want));
-  const s = await page.evaluate(() => { const b = document.querySelector("#switch"); return b && { text: b.textContent.replace(/\s+/g, " ").trim(), on: !b.disabled, shown: !!b.offsetParent, first: b === document.querySelector(".toolbar").firstElementChild }; });
-  await mustHold(s && s.text === want && s.on === on && s.shown && s.first, `the switch, first in the toolbar, reads "${want}"${on ? "" : ", off"}${what ? ": " + what : ""}`, s);
-};
 const loadImage = async (page) => { await page.setInputFiles("#file", image); await page.waitForFunction(() => !!window.shellForTests?.page.get("image") && document.querySelector("#busy").hidden && document.querySelector("#run")?.disabled === false); };
 // Start, and Run in its dialog: the study's Count runs
 const count = async (page) => { await fromScratch(page, "#run"); await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent)); };
@@ -220,7 +214,6 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await loadImage(page);
   await shines(page, ["#annotate-scratch"]);
   await count(page);
-  await mustHold(await page.evaluate(() => document.querySelector("#switch").hidden), "while the user annotates there is no item view and no switch to one");
   // Python worked about WORK ms of the last two seconds
   await orMissed(page.waitForFunction(() => parseInt(document.querySelector("#sb-cpu").textContent) >= 30, null, { timeout: STEP }));
   await mustHold(parseInt(await page.textContent("#sb-cpu")) >= 30, "the CPU shows Python at work", await page.textContent("#sb-cpu"));
@@ -242,7 +235,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
       filled: +part.style.getPropertyValue("--done"), submit: !s.disabled, state: s.dataset.state || "" };
   });
   const l0 = await list();
-  await mustHold(l0.rows.join() === "0/1 Count checked,Upload" && l0.last && l0.submit && l0.state === "todo",
+  await mustHold(l0.rows.join() === "0/1 Count checked,Update Model" && l0.last && l0.submit && l0.state === "todo",
     "the study's task is a row, 0 of 1 done, and Upload, on, is the last", l0);
   await mustHold(l0.open, "annotating, the study's task is open (req/shell/ground-truth/tagging)", l0);
   const lt = await list();
@@ -594,13 +587,9 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await page.evaluate((m) => { document.documentElement.dataset.motion = m; }, was);
   await page.evaluate(() => { document.querySelector("#study-menu").open = false; });
   await loadImage(page);
-  await mustHold(await page.evaluate(() => document.querySelector("#switch").hidden), "the shell shows no switch until the study has counted its items");
   await count(page);
   await shines(page, []);
-  await switchIs(page, "Items 1", true, "a Review study's item view shows what was found, how many");
-  await page.click("#switch");
-  await mustHold(await page.evaluate(() => !document.querySelector("#switch").classList.contains("working") && !document.querySelector("#items-view").hidden && /pixels/.test(document.querySelector("#fx-item").textContent)),
-    "pressing it shows the item view, its card what was found");
+  await mustHold(await page.evaluate(() => !document.querySelector("#switch") && !document.querySelector("#items-view")), "a Review study's count shows on the image, with no item view and no switch to one");
   await mustHold(await page.evaluate(() => document.querySelector("#gt-submit").offsetParent === null), "and no Save");
   await ctx.close();
   stage = null;
@@ -613,7 +602,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await stageIs(page, "Public");
   await loadImage(page); await count(page);
   await shines(page, []);
-  await switchIs(page, "Items 1", true, "its item view shows what was found, how many");
+  await mustHold(await page.evaluate(() => !document.querySelector("#switch")), "it shows what it found on the image, with no switch to an item view");
   await ctx.close();
   stage = null;
 }

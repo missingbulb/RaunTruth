@@ -10,6 +10,7 @@ import { remote } from "./drive.js";
 import { work } from "./pending.js";
 import { annotateChoice, savedAt } from "./annotate_choice.js";
 import { frozen } from "./stages.js";
+import { popup } from "./placement.js";
 import { cell as csvCell } from "./summary_download.js";
 import { historyKey } from "./truth_folders.js";
 import { unsavedOver, lastBy } from "./truth_actions.js";
@@ -18,11 +19,13 @@ import { unsavedOver, lastBy } from "./truth_actions.js";
 export const OUTBOX = "nor-gt-outbox";
 
 export function analysisBox(shell) {
-  const { $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+  const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
     writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
-    heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges() });
+    heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges(),
+    // Update Model has something to send only where the model differs from the store's copy (owner, 2026-11-29)
+    changed: () => !shell.gtSession.on() || shell.gtSession.differsFromStore() });
 
   const algorithms = algorithmChoice({ $, outline, status, repo: REPO });
 
@@ -41,11 +44,6 @@ export function analysisBox(shell) {
     return doc;
   }
 
-  function showingTruth(on) {
-    shell.truthShown = on;
-    if (on) views.show("image");
-    views.draw();
-  }
   // Whether the user may read the study's root, as the studies' list last said: the list shows who made each extraction to them, and to
   // someone who is not one only the marked, by algorithm version or by hand (req/shell/extractions/outsiders). Not known counts as not.
   const isMember = () => !!shell.manifest && signIn.signedIn() && !!shell.memberIds?.includes(shell.manifest.id);
@@ -116,11 +114,11 @@ export function analysisBox(shell) {
   }
   // an analysis document drawn read-only, in view mode (req/shell/analysis/modes): label names it, id is its file in the
   // store or null, from: where it came from, "stored" | "file"
+  const withoutHistory = ({ history: _, ...plain }) => plain;
   function showRead(doc, label, id, from) {
-    const { history: _, ...plain } = doc;
-    const counts = shell.study.showTruth ? shell.study.showTruth(plain) : "";
+    const counts = shell.study.showTruth ? shell.study.showTruth(withoutHistory(doc)) : "";
     shell.viewing = { label, doc, id, counts, from };
-    showingTruth(true); showBoxes(); drawAnnotate();
+    showBoxes(); drawAnnotate();
     log.add(`Loaded ${label}, read-only`);
   }
   // Open file (req/shell/analysis/from-file): an analysis file from this computer, read-only, refused where it names another image
@@ -144,13 +142,13 @@ export function analysisBox(shell) {
   }
   // Enter Edit Mode and Back to View Mode (req/shell/analysis/modes): the model on view taken into edit mode, or the edited
   // model back to view mode, in place, the study and the session kept as they are; leaving edit mode keeps what was unsaved
-  // as the device's draft. A model shown read-only is loaded into the session first, the study mounted again on the image.
+  // as the device's draft. A model shown read-only is loaded into the session first, in place too.
   async function toggleEdit() {
     if (!(await mayEditOver())) return;
     if (!st.img || !stageAllows("annotate")) return;
     if (!shell.annotating) {
       const v = shell.viewing;
-      if (v) { shell.editBase = v.id; return enterAnnotating(v.from, () => shell.gtSession.loadDocument(v.doc, v.from === "file" ? "The file" : "Analysis File")); }
+      if (v) return editRead(v);
       if (shell.analysisNow() !== "view") return;
       log.add("Entered edit mode");
       return editing(true);
@@ -158,6 +156,19 @@ export function analysisBox(shell) {
     if (shell.gtSession.unsaved()) await shell.gtSession.save({ ask: false });
     log.add("Back to view mode");
     editing(false);
+  }
+  // the model shown read-only taken into edit mode: what the study drew of it let go, its document the session's, and the
+  // study, its panels and Python as they are; refused, the model stays on view as it was
+  async function editRead(v) {
+    shell.study.dropTruth?.();
+    if (!(await shell.gtSession.loadDocument(v.doc, v.from === "file" ? "The file" : "Analysis File", { fromStore: v.from === "stored" }))) {
+      if (shell.viewing === v) shell.study.showTruth?.(withoutHistory(v.doc));
+      return;
+    }
+    if (shell.viewing !== v || shell.annotating) return;
+    shell.viewing = null; shell.editBase = v.id; shell.route = v.from;
+    log.add(`Entered edit mode on ${v.label}`);
+    editing(true); drawAnnotate();
   }
   // Someone else's model (req/shell/analysis/others-model): the model of the store last saved by another person, as this page
   // loaded it; whoever is not signed in counts as another
@@ -355,6 +366,9 @@ export function analysisBox(shell) {
       log.add(`Downloaded ${t.label}`);
     } }))];
   const dlMenu = $("#analysis-dl-menu");
+  popup(dlMenu, { anchor: $("#analysis-dl"), align: "end", gap: 2 });
+  // the (?) beside Run algorithm: how the algorithm works and how it is scored, under the button (req/shell/processing/algorithms)
+  popup($("#algorithm-pop"), { anchor: $("#algorithm-help"), align: "end", gap: 2 });
   function shutDownloads() { dlMenu.hidden = true; dlMenu.replaceChildren(); $("#analysis-dl").setAttribute("aria-expanded", "false"); }
   function drawDownloads() {
     $("#analysis-dl").hidden = !downloadsNow().length;
@@ -383,5 +397,5 @@ export function analysisBox(shell) {
   $("#gt-close").onclick = () => $("#gt-dlg").close();
 
   $("#edit-mode").onclick = () => toggleEdit();
-  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel };
+  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel, startAnalysis };
 }

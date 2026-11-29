@@ -124,7 +124,6 @@
 #task-tools #card-menu summary { padding: 2px 4px; border: 0; background: none; color: var(--dim); display: inline-flex; }
 #task-tools #card-menu summary::after { content: none; }
 #task-tools #card-menu summary:hover, #task-tools #card-menu[open] summary { color: var(--accent); }
-#task-tools #card-menu .pop { left: auto; right: 0; }
 /* the card: the crop taking most of it, big thumbs beside it; the next card slides in over the last */
 #task-stage { position: relative; overflow: hidden; }
 #task-stage .leaving { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }

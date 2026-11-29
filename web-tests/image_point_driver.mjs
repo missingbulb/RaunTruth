@@ -79,7 +79,7 @@ await rest();
 const corner = await page.evaluate(() => { const sc = $("#scroller"), v = sc.getBoundingClientRect(); return [v.left + sc.clientWidth - 20, v.top + sc.clientHeight - 20]; });
 await page.mouse.click(...corner, { button: "right" });
 m = await menu();
-check(m?.shown && m.right <= 900 && m.bottom <= 640 && (m.left < corner[0] || m.top < corner[1]), "near the window's corner it opens inside the window", [m, corner]);
+check(m?.shown && m.right <= 900 - 8 && m.bottom <= 640 - 8 && (m.left < corner[0] || m.top < corner[1]), "near the window's corner it opens inside the window, 8 px from its edges", [m, corner]);
 await page.keyboard.press("Escape");
 
 // the page's own glide, under way when the right click lands, leaves the menu open, and its item acts on the point clicked

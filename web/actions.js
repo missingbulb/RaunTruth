@@ -11,6 +11,9 @@ const nameOf = (code) => NAMES[code] || code.replace(/^(Key|Digit|Numpad)/, "");
 // "Alt+ArrowLeft" → {code: "ArrowLeft", mods: ["Alt"]}
 function parse(key) { const parts = key.split("+"), code = parts.pop(); return { code, mods: parts }; }
 const hintOf = (keys) => { const { code, mods } = parse(keys[0]); return [...mods, nameOf(code)].join("+"); };
+// the number a view's key is on, null for a key of no number: the numbered rows lead the legend in their numbers' order
+const numberOf = (code) => { const m = /^(?:Digit|Numpad)(\d)$/.exec(code); return m ? +m[1] : null; };
+const rank = (a) => (a.number == null ? 0 : a.number - 10);
 // the modifiers held with the key, those it is itself aside, exactly those it names
 function matches({ code, mods }, e) {
   if (e.code !== code) return false;
@@ -36,7 +39,9 @@ export function actions(legend) {
   function add(spec, order, signal) {
     if (typeof spec.legend !== "boolean") return console.error(`the action ${spec.id} says nothing of the legend: give it legend true or false`);
     const keys = spec.keys.map(parse);
-    const a = { spec, keys, order, codes: keys.map((k) => k.code), held: false };
+    const a = { spec, keys, order, codes: keys.map((k) => k.code), held: false, number: numberOf(keys[0].code) };
+    // every numbered view behaves alike: its key shows it while held, a click on its row keeps it
+    if (spec.legend && a.number != null && spec.kind !== "hold") return console.error(`the action ${spec.id} is a numbered view: give it kind hold, not ${spec.kind}`);
     a.control = () => (typeof spec.control === "string" ? document.querySelector(spec.control) : null);
     a.active = () => (typeof spec.active === "function" ? spec.active() : (spec.when || []).every(holds)) && (!spec.control || shown(a.control()));
     a.on = () => {
@@ -45,12 +50,12 @@ export function actions(legend) {
       const c = a.control();
       return spec.kind === "toggle" && !!c && (c.getAttribute("aria-pressed") === "true" || !!c.checked);
     };
-    a.label = html("button", { type: "button", className: "key-chip", textContent: spec.label, title: spec.title || "" });
+    a.label = html("button", { type: "button", className: a.number != null && spec.legend ? "key-chip numbered" : "key-chip", textContent: spec.label, title: spec.title || "" });
     a.label.id = Number.isFinite(order) ? `key-${spec.id}` : spec.id;
     a.label.onclick = () => { act(a, "click"); paint(); };
     a.hint = html("span", { className: "key-hint", textContent: spec.hint || hintOf(spec.keys) });
     a.row = html("div", { className: "key-row" }); a.row.append(a.label, a.hint);
-    list.push(a); list.sort((x, y) => x.order - y.order);
+    list.push(a); list.sort((x, y) => rank(x) - rank(y) || x.order - y.order);
     legend.append(...list.filter((x) => x.spec.legend).map((x) => x.row));
     signal?.addEventListener("abort", () => { list.splice(list.indexOf(a), 1); a.row.remove(); a.control()?.querySelector(":scope > kbd.key-on")?.remove(); });
     paint();
@@ -107,8 +112,8 @@ export function actions(legend) {
   });
 
   return {
-    // a viewer's own action, its handler with it, below every study's, or with first above them, until signal ends it
-    add: (spec, signal, { first = false } = {}) => add(spec, first ? -Infinity : Infinity, signal),
+    // a viewer's own action, its handler with it, below every study's, until signal ends it
+    add: (spec, signal) => add(spec, Infinity, signal),
     // a study's declared actions, until signal (the study's) ends them
     mount(declared, signal) {
       handlers = {}; state = {};

@@ -1,0 +1,130 @@
+// Drives shell/popups/placement in headless Chromium: on every study's page and Study Setup's, in a small window, every
+// popup the page holds is one the shell places (it carries the side it opened on), and each opens inside the window
+// with what opened it at each corner: an anchored one with its anchor pinned there, one opened where the user points
+// with the point there. Exits 1 on a failed check.
+//   node web-tests/popups_driver.mjs
+import { pw, launch, check, mustHold } from "./harness.mjs";
+import { serveSite } from "./site_server.mjs";
+import { world } from "./world.mjs";
+import { idle } from "./page_until.mjs";
+import { frames } from "./page_frames.mjs";
+
+const VIEW = { width: 640, height: 400 }, MARGIN = 8;
+// what a page holds that pops up over it
+const POPUP = '[popover], .pop, [role="menu"], [role="dialog"]:not(dialog), #tip, .tip-bubble, #whats-new, .bs-text-edit';
+// each popup anchored to a control, by that control's box, which the sweep pins at each corner; the avatar's tip first,
+// which the avatar's menu opening closes
+const ANCHORED = {
+  ".tip-bubble": "#user-menu",
+  "#study-menu > .pop": "#study-menu",
+  "#user-menu > .pop": "#user-menu",
+  "#image-menu > .pop": "#image-menu",
+  "#analysis-dl-menu": "#analysis-dl",
+  "#algorithm-pop": "#algorithm-help",
+  "#show-pop": "#show",
+  "#model-pop": "#model",
+  "#minimap-pop": "#minimap-btn",
+  "#whats-new": "#sb-version",
+  "#card-menu > .pop": "#card-menu",
+  "#task-opts": "#task-menu",
+};
+// each popup placed where the user points, or at what they hover at that moment: the sweep points at each corner
+const AT_POINT = ["#point-menu", "#ctx", "#tip", "#stage-pop", ".v3-palettes"];
+const NAMES = [...Object.keys(ANCHORED), ...AT_POINT];
+// the popups the pages hold, the sweep's whole count
+const EVERY = 17;
+
+const { origin, server } = await serveSite({ "/web/worker.js": "" });
+const browser = await launch(pw), w = world(browser, origin);
+w.site.withGoogle();
+
+// each popup of the page now, by the sweep's name for it, and whether the shell places it
+const inventory = (page) => page.evaluate(([sel, names]) => [...document.querySelectorAll(sel)].map((e) => ({
+  name: names.find((n) => e.matches(n)) ?? (e.id ? "#" + e.id : e.className), placed: e.hasAttribute("data-side") })), [POPUP, NAMES]);
+
+// the popup named opened with its anchor (or the point) at corner [right, bottom], in the state of the page that offers
+// it (its box unfolded, what holds it shown, its dialog open), as a user's opening opens it: its box and the window's,
+// or that this page never shows it
+async function openAt(page, name, corner) {
+  const there = await page.evaluate(async ([name, anchor, [right, bottom], VIEW]) => {
+    const pop = document.querySelector(name);
+    if (!pop) return false;
+    const undo = [];
+    for (const from of [anchor && document.querySelector(anchor), pop].filter(Boolean)) {
+      for (let e = from; e && e !== document.body; e = e.parentElement) {
+        if (e.hidden && !(e !== pop && e.matches("details:not([open]) *"))) { e.hidden = false; undo.push(() => { e.hidden = true; }); }
+        if (e.classList.contains("folded")) { e.classList.remove("folded"); undo.push(() => e.classList.add("folded")); }
+        if (e.matches("dialog:not([open])")) { e.showModal(); undo.push(() => e.close()); }
+      }
+    }
+    if (!pop.innerText.trim()) {
+      const filler = Object.assign(document.createElement("div"), { textContent: "An item of the popup\nAnother item\nA third" });
+      pop.append(filler); undo.push(() => filler.remove());
+    }
+    if (anchor) {
+      const pin = document.querySelector(anchor), at = { position: "fixed", [right ? "right" : "left"]: "2px", [bottom ? "bottom" : "top"]: "2px", [right ? "left" : "right"]: "auto", [bottom ? "top" : "bottom"]: "auto", "z-index": "50" };
+      for (const [k, v] of Object.entries(at)) pin.style.setProperty(k, v, "important");
+      undo.push(() => { for (const k of Object.keys(at)) pin.style.removeProperty(k); });
+    }
+    const details = pop.closest("details");
+    if (details) details.open = true; else if (pop.popover) pop.showPopover(); else pop.hidden = false;
+    undo.push(() => { if (details) details.open = false; else if (pop.popover) pop.hidePopover(); else pop.hidden = true; });
+    if (!anchor) (await import("/web/placement.js")).popup(pop).at({ x: right ? VIEW.width - 2 : 2, y: bottom ? VIEW.height - 2 : 2 });
+    window.sweepUndo = undo.reverse();
+    return true;
+  }, [name, ANCHORED[name] ?? null, corner, VIEW]);
+  if (!there) return { missing: true };
+  await frames(page);
+  const seen = await page.evaluate((name) => {
+    const pop = document.querySelector(name), r = pop.getBoundingClientRect();
+    const seen = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, side: pop.dataset.side,
+      shown: pop.checkVisibility({ visibilityProperty: true }), vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight };
+    for (const u of window.sweepUndo) u();
+    return seen;
+  }, name);
+  await frames(page);
+  return seen;
+}
+
+// a visitor who chose to go on anonymously, whom the avatar's tip waits for, with animations off: a dialog that holds a
+// popup open at its own size, not growing to it
+const visitor = () => w.device().welcomed("anonymous").keeps({ "nor-motion": "false" }).with({ viewport: VIEW });
+// the study's own popups, in panels the page mounts once the study is read
+const PANEL = { nor: "#card-menu", vascular: "#task-menu" };
+const covered = new Set();
+async function sweep(page, where) {
+  await idle(page);
+  const found = await inventory(page);
+  check(found.length && found.every((p) => p.placed), `${where}: every popup the page holds is placed by the shell`, found.filter((p) => !p.placed));
+  check(found.every((p) => NAMES.includes(p.name)), `${where}: and each is one the sweep knows`, found.map((p) => p.name));
+  for (const name of NAMES.filter((n) => found.some((p) => p.name === n))) {
+    for (const corner of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const r = await openAt(page, name, corner);
+      if (r.shown === false) break; // a popup in a part this page never shows: Study Setup's left bar
+      // one over what opened it keeps the margin only as far as what opened it does: here at the window's very edge
+      const m = (r.side === "over" ? 0 : MARGIN) - 0.5;
+      const inside = r.left >= m && r.top >= m && r.right <= r.vw - m && r.bottom <= r.vh - m;
+      check(inside, `${where}: ${name}, opened from the ${corner[1] ? "bottom" : "top"} ${corner[0] ? "right" : "left"}, lies inside the window`, r);
+      covered.add(name);
+    }
+  }
+}
+
+for (const study of ["fixture", "nor", "vascular", "shelves", "viewer"]) {
+  const device = visitor();
+  const page = await device.opens(study, { until: "title" });
+  await page.waitForFunction(() => document.querySelector("#study-list a"));
+  if (PANEL[study]) await page.waitForFunction((s) => document.querySelector(s), PANEL[study]);
+  await sweep(page, study);
+  await device.close();
+}
+{
+  const device = visitor();
+  const page = await device.opensSetup("fixture", { until: "title" });
+  await page.waitForFunction(() => document.querySelector("#study-list a"));
+  await sweep(page, "Study Setup");
+  await device.close();
+}
+mustHold(covered.size === EVERY && NAMES.length === EVERY, `the sweep opened every popup the pages hold, ${EVERY} of them`, [...covered]);
+await browser.close();
+server.close();

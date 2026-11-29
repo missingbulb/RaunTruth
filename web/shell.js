@@ -1,7 +1,7 @@
 // The page's shell: it runs the study the address names (/<id>, the default at the bare address), and knows
 // none of them; the header's switcher offers the ones the build lists and swaps one in without a reload. What it gives a study, as shell in mount(shell): loading images (from the
 // computer or the remote store), Python (the study's own, run in worker.js), the viewer the study asks for,
-// the page's state its controls are drawn from (page: get, set, watch(key, fn, {signal})), the status line and the busy screen, the steps whose button shines (step(key, done) for the study's own), the algorithm chosen among the study's own (algorithm: ready, key, title, on(fn)), the switch to its item view (views), the ground-truth tasks listed in the left bar (tasks), the keys of the actions its study.json declares (actions: handle, report) and the boxes' titles (boxDone(box, summary) once a box's task is done), a Markdown outline as HTML (outline(text)), an SVG element to draw over the image with (svg(tag, attrs)), every drag the study makes (drag, so Escape cancels it: req/shell/drag/escape), notices, the user's saved settings, downloads and ground-truth
+// the page's state its controls are drawn from (page: get, set, watch(key, fn, {signal})), the status line and the busy screen, the steps whose button shines (step(key, done) for the study's own), the algorithm chosen among the study's own (algorithm: ready, key, title, on(fn)), the ground-truth tasks listed in the left bar (tasks), the keys of the actions its study.json declares (actions: handle, report) and the boxes' titles (boxDone(box, summary) once a box's task is done), a Markdown outline as HTML (outline(text)), an SVG element to draw over the image with (svg(tag, attrs)), every drag the study makes (drag, so Escape cancels it: req/shell/drag/escape), notices, the user's saved settings, downloads and ground-truth
 // submission; and around them the theme, the left bar, foldable boxes, the resources dialog (storage, memory,
 // network and CPU) and the version history. The page is the shell of two addresses: the study's own, and Study Setup
 // (setup.html, which loads setup.js, which attaches Data Management, data_mode.js, to the shell); the shell lends setup.js
@@ -12,8 +12,7 @@
 // meta, bytes, echo) for each call; error() when Python failed; settled() a promise for the study's own
 // work still running, holds(message) while a result is not the last of its kind, and idle() once a held
 // button is free again; painter, a preview
-// painter for an image's bytes as they arrive; showImage() when the shell brings the image back into
-// view; stored(key), what one of the study's browser keys holds, for the Storage tab:
+// painter for an image's bytes as they arrive; stored(key), what one of the study's browser keys holds, for the Storage tab:
 // {group: "settings", what} or {group: "images", image, what}, null for a key not its own; memory(), the
 // study's own large holdings for the Memory tab, [{name, what, size}]; and the viewer's hooks (viewer2d.js).
 // A listener a study adds outside its own panels takes shell.signal, which ends it when the study leaves.
@@ -23,6 +22,7 @@ import { svgEl } from "./svg.js";
 import { viewer as viewer2d, MINIMAP, closesOnLeave } from "./viewer2d.js";
 import { every, within, after } from "./pacing.js";
 import { work } from "./pending.js";
+import { popup, menusIn } from "./placement.js";
 import { imageMenus } from "./image_menus.js";
 import { viewer3d } from "./viewer3d.js";
 import { pageState } from "./page_state.js";
@@ -51,6 +51,7 @@ import { openImage, inOrder } from "./image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
 import { asLoaded } from "./as_loaded.js";
 import { actions } from "./actions.js";
+import { viewToggles } from "./image_layers.js";
 import { summaryBox } from "./summary_box.js";
 import { imageKeeping, IMAGES, IMAGE_NAME, IMAGE_STUDY, HOLDS, THUMBS_CACHE, FOLDER_PREVIEWS, IMAGE_AT } from "./image_keeping.js";
 import { imageDialog, REMOTE_LINK, REMOTE_LINKS, THUMBS, STUDY_INDEX, LISTINGS, THROTTLE } from "./image_dialog.js";
@@ -198,14 +199,32 @@ const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: nu
   ready: false, readyInfo: null, held: null, kept: null, busySince: 0, peeked: false, peek: null };
 // What the shell's controls are drawn from (page_state.js): image, the image open ({name, source, W, H, um, umY,
 // info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
-// modelShown, whether the user has the model drawn over the image (req/shell/image/layers); and the viewer's own fields.
-const page = pageState({ image: null, opening: null, modelShown: true });
+// modelShown, whether the user has the model drawn over the image (req/shell/image/layers); imageView, the 2D viewer's view
+// over it, null, "alone" (the model alone) or "side" (side by side, req/shell/image/views-2d); and the viewer's own fields.
+const page = pageState({ image: null, opening: null, modelShown: true, imageView: null });
 // what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
 // what it measures, which stay
 const SHELL_STATE = new Set(Object.keys(st)), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
+// the shell's own popups, placed as every popup is (req/shell/popups/placement): the switcher's list from its caret, the
+// avatar's menu over the avatar, the list of recent images as wide as its selector, the tip by the pointer, and every
+// other menu under its button, before the page as it loaded is taken
+{
+  const study = $("#study-menu"), user = $("#user-menu"), card = $("#user-menu > .pop");
+  popup($("#study-menu > .pop"), { gap: 8, anchor: () => {
+    const c = study.querySelector(".caret").getBoundingClientRect(), s = study.querySelector("summary").getBoundingClientRect();
+    return { left: c.left, right: c.right, top: s.top, bottom: s.bottom };
+  } });
+  popup(card, { side: "over", align: "end", anchor: () => {
+    const d = user.getBoundingClientRect(), p = getComputedStyle(card), x = parseFloat(p.paddingRight) + 1, y = parseFloat(p.paddingTop) + 1;
+    return { left: d.left - x, right: d.right + x, top: d.top - y, bottom: d.bottom + y };
+  } });
+  popup($("#image-menu > .pop"), { anchor: $("#image-menu"), width: true, gap: 6 });
+  popup($("#tip"), { gap: 14 });
+  menusIn(document);
+}
 // what a study leaving puts back as the page loaded: the parts of the page an image or a study changes, the holds
 // offline puts on a control kept
-const asStarted = asLoaded(["#busy", "#notice", "#load", "#switch"].map((s) => $(s)), holdOwns);
+const asStarted = asLoaded(["#busy", "#notice", "#load"].map((s) => $(s)), holdOwns);
 // and what is out of view read again, which putting a class back forgets
 function restoreLoaded() {
   const out = [...document.querySelectorAll(".offscreen")];
@@ -391,8 +410,23 @@ async function fillStageLines(stage, id) {
   $("#stage-gates").replaceChildren(...gates(stage, facts).map((t) => item(t)));
   $("#stage-actions").replaceChildren(...stageLines(stage, { save: maySave(), manage: mayManage() }, facts).map(([action, text]) => item(text, action)));
 }
+// a [data-help] element's help, while it is hovered or has the keyboard's focus: in the tip box beside it, or above it in
+// the status bar
+{
+  const box = $("#tip"), helped = (e) => e.target.closest?.("[data-help]");
+  const show = (e) => {
+    const el = helped(e);
+    if (!el || (e.type === "focusin" && !el.matches(":focus-visible"))) return;
+    box.textContent = el.dataset.help; box.hidden = false;
+    popup(box, el.closest("#statusbar") ? { anchor: el, side: "top", gap: 6 } : { anchor: el, side: "right", gap: 8 }).place();
+  };
+  const hide = (e) => { const el = helped(e); if (el && !el.contains(e.relatedTarget) && box.textContent === el.dataset.help) box.hidden = true; };
+  document.addEventListener("pointerover", show); document.addEventListener("focusin", show);
+  document.addEventListener("pointerout", hide); document.addEventListener("focusout", hide);
+}
 // the stages pop up beside the switcher while a study's stage label is hovered, about that study
 const stagePop = $("#stage-pop"), stageClose = closesOnLeave(stagePop, () => stagePop.matches(":hover"));
+const stageAt = popup(stagePop, { side: "right", gap: 8 });
 function stageHover(tag) {
   tag.addEventListener("mouseenter", () => {
     if (!tag.dataset.stage) return;
@@ -400,8 +434,7 @@ function stageHover(tag) {
     fillStages(tag.dataset.stage, tag.closest("a").dataset.id);
     const menu = $("#study-menu .pop").getBoundingClientRect(), row = tag.closest("a").getBoundingClientRect();
     if (!stagePop.matches(":popover-open")) stagePop.showPopover();
-    stagePop.style.left = Math.max(8, Math.min(menu.right + 8, innerWidth - stagePop.offsetWidth - 8)) + "px";
-    stagePop.style.top = Math.max(8, Math.min(row.top - 12, innerHeight - stagePop.offsetHeight - 8)) + "px";
+    stageAt.at({ left: menu.left, right: menu.right, top: row.top - 12, bottom: row.bottom });
   });
   tag.addEventListener("mouseleave", stageClose.leave);
 }
@@ -435,7 +468,6 @@ function editing(on) {
   menus.mode(makesTruth());
   tasks.tagging(makesTruth());
   if (makesTruth()) { gtSession.edited(); if (st.source?.kind === "local") notice(LOCAL_GT(remote)); }
-  if (makesTruth() && views.now !== "image") views.show("image"); else views.draw();
   makeSteps(true); truth.draw();
   showBoxes(); gtSession.paint(); keys.refresh();
 }
@@ -497,33 +529,6 @@ function setupNote(manage) {
   note.textContent = says; note.hidden = !says;
 }
 
-// ---------- the image and the item view ----------
-// A study with an item view gets the switch between it and the image (req/shell/views/second), on once the study
-// has counted its items: count(total), null until it has any; on(fn) hears the view now shown, "image" or "items".
-// While the study makes ground truth there is none, its tasks being in the left bar.
-const itemsView = () => { const v = $("#items-view"); return v && !makesTruth() && !truthShown ? v : null; };
-const views = {
-  now: "image", total: null, heard: [],
-  show(v) {
-    views.now = v; $("#tip").hidden = true;
-    $("#image-view").hidden = v !== "image"; if ($("#items-view")) $("#items-view").hidden = v !== "items" || !itemsView();
-    $("#view").dataset.view = v; views.draw();
-    for (const fn of views.heard) fn(v);
-  },
-  on(fn) { views.heard.push(fn); lifetime.signal.addEventListener("abort", () => views.heard.splice(views.heard.indexOf(fn), 1)); },
-  count(total) { views.total = total ?? null; views.draw(); },
-  draw() {
-    const b = $("#switch");
-    b.disabled = views.total === null; b.hidden = !itemsView() || b.disabled;
-    b.querySelector(".name").textContent = views.now === "items" ? "Image" : "Items";
-    b.querySelector(".count").textContent = views.now === "items" || views.total === null ? "" : String(views.total);
-  },
-  mount() {
-    slow($("#switch"));
-    views.total = null; views.show("image");
-  },
-};
-$("#switch").onclick = () => views.show(views.now === "image" ? "items" : "image");
 // The study's steps, in order, in one state that the shining button is drawn from (req/shell/steps):
 // [{key, name, button, done}]. Load image and Save are the shell's, the study's own come from its
 // study.json; the step to do now is the first not done.
@@ -561,7 +566,7 @@ function drawSteps() {
   for (const b of shone.splice(0)) b.classList.remove("shine");
   steps.forEach((p, k) => {
     // a step of the study's whose button waits behind Start: Start is what to press now
-    const own = p.button && $(p.button), b = own && $("#processing-box").hidden && $("#processing-box").contains(own) && !$("#annotate-box").hidden ? ($("#annotate-local").hidden ? $("#annotate-scratch") : $("#annotate-local")) : own;
+    const own = p.button && $(p.button), b = own && route !== "scratch" && $("#processing-box").contains(own) && !$("#annotate-box").hidden ? ($("#annotate-local").hidden ? $("#annotate-scratch") : $("#annotate-local")) : own;
     if (b && k === now && !b.disabled && !b.hidden) { b.classList.add("shine"); shone.push(b); }
   });
 }
@@ -620,7 +625,8 @@ async function runAlgorithm() {
 }
 // Run algorithm waits for an image, and for a study with an algorithm to run
 function drawRun() { const b = $("#run"); if (!b.classList.contains("working")) b.disabled = !runs() || !page.get("image"); }
-$("#run").onclick = () => runAlgorithm();
+// before an analysis has started, Run algorithm starts one as Start does, which runs it
+$("#run").onclick = () => (route === "scratch" ? runAlgorithm() : startAnalysis());
 // once only: the shell's own buttons outlive a study, so a study slowing one again on its next mount would hold
 // it from inside its own hold, and the click would do nothing
 const slow = (btn) => {
@@ -911,7 +917,7 @@ function tip(id, anchor, text) {
     document.body.append(t);
   }
   t.querySelector("span").textContent = text;
-  anchor.style.anchorName = "--tip-" + id; t.style.setProperty("--anchor", "--tip-" + id);
+  popup(t, { anchor, gap: 10 });
 }
 function closeTip(id) {
   const t = document.querySelector(`.tip-bubble[data-tip="${id}"]`);
@@ -1199,9 +1205,9 @@ function saveFile(name, text, type) {
 }
 // the shell's icons, by name, as SVG markup: done, part, todo
 const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
-const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel } = analysisBox({ $, icon, outline, status, REPO, views, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel, startAnalysis } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, get manifest() { return manifest; }, get steps() { return steps; },
-  get view() { return view; }, get truthShown() { return truthShown; }, set truthShown(v) { truthShown = v; }, get memberIds() { return memberIds; },
+  get view() { return view; }, get memberIds() { return memberIds; },
   get listedReady() { return listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
   set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; }, get storeRows() { return storeRows; },
   set storeRows(v) { storeRows = v; }, get annotating() { return annotating; }, set annotating(v) { annotating = v; }, get study() { return study; },
@@ -1210,7 +1216,6 @@ const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawD
   get editBase() { return editBase; }, set editBase(v) { editBase = v; }, get studyTables() { return studyTables; } });
 // whether the open image shows an Analysis File of the store read-only (req/shell/annotate/choice), which takes the place of the
 // Items view
-let truthShown = false;
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; mine, the user's own file there or null, once a listing read it; a save, or another opening, lets it go
 let storeRows = new Map(), listing = 0, listedFor = null;
@@ -1246,7 +1251,7 @@ function pageNow() {
     ["Python", st.ready ? "ready" : st.worker ? "loading" : "not started"],
     ["Steps", steps.map((p) => p.name + (p.done ? " (done)" : "")).join(" → ") || "none"],
     ["Image", im ? `from ${from(im.source)}, ${im.W} × ${im.H} px, ${im.channels?.length ?? "?"} channel(s), ${im.Z} slice(s)` : page.get("opening") ? "opening" : "none open"],
-    ["View", `${views.now}, ${manifest?.viewer || "no viewer"}`],
+    ["View", manifest?.viewer || "no viewer"],
     ["Online", navigator.onLine ? "yes" : "no"],
     ["Signed in", $("#sign-out").hidden ? "no" : "yes"],
     ["Window", `${innerWidth} × ${innerHeight}, pixel ratio ${devicePixelRatio}`],
@@ -1301,7 +1306,17 @@ function drawEdges() {
   const edge = { "image-box": !im ? null : remote.owns(st.source) ? "green" : "red",
     "analysis-box": !model ? null : annotating && othersModel() ? "red" : gtSession.final(viewing?.doc) ? "green" : "orange",
     "summary-box": !model || $("#summary-box").hidden ? null : !$("#mask-warning").hidden ? "red" : "green" };
-  for (const b of boxes()) { const e = edge[b.id]; if (e) b.dataset.edge = e; else delete b.dataset.edge; }
+  // why each edge has its colour, and what changes it, on the box's title (a tooltip)
+  const why = {
+    "image-box": { green: `An image of the study's ${remote.label}.`, red: `Opened from this computer, not from the study's ${remote.label}: work on it cannot be uploaded to the study. Open the image from ${remote.label} to save to the study.` },
+    "analysis-box": { green: "The model is final: every task the study asks for is done.", orange: "The model is not final yet: finish its tasks (Enter Edit Mode, then the Analysis Tasks) to make it final.",
+      red: "Another person saved this model last: you are editing over their work. Upload yours to make it your own, or leave edit mode." },
+    "summary-box": { green: "The summary counts the study's area.", red: `The summary counts an area you drew, not the study's area: ${$("#mask-clear").textContent || "Clear mask"} counts it again.` } };
+  for (const b of boxes()) {
+    const e = edge[b.id], h = b.querySelector(":scope > .sec-head h2");
+    if (e) b.dataset.edge = e; else delete b.dataset.edge;
+    if (e && why[b.id]?.[e]) h.title = why[b.id][e]; else h.removeAttribute("title");
+  }
 }
 function unfoldFirst() { boxes().forEach((b) => b.classList.toggle("folded", waits(b))); drawBoxes(); }
 // an image just in: the Load box folds, but for a preview, Load Original being what comes next, and a study with no step after it
@@ -1373,8 +1388,8 @@ function toolbarMenus() {
   }
 }
 page.watch("image", toolbarMenus);
-// the image back in view, from whichever of the study's views is on show
-function showImage() { study.showImage?.(); view.minimapView(); }
+// the image back in view
+function showImage() { view.minimapView(); }
 
 // ---------- the left bar and theme ----------
 // the left bar takes the width it is dragged to, never narrower than its narrowest; a double click puts it back.
@@ -1462,6 +1477,7 @@ async function showHistory(since) {
 }
 {
   const v = $("#sb-version"), bubble = $("#whats-new");
+  popup(bubble, { anchor: v, side: "top", align: "end", gap: 10 });
   const seen = readJSON(SEEN_VERSION, null);
   const dismiss = () => { bubble.hidden = true; writeJSON(SEEN_VERSION, VERSION); };
   v.onclick = () => {
@@ -1694,26 +1710,27 @@ async function mountNow(id, read) {
       for (const n of nodes) if (n.nodeType === 1) n.dataset.studyPanel = "";
       $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes); mounted.push(...nodes);
     }
+    menusIn(document);
   }
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
   menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
-  // the model on or off (req/shell/image/model-key): the menu's toggle and key 1 draw from the page's state
-  if ($("#show-model")) {
-    $("#show-model").checked = page.get("modelShown");
-    $("#show-model").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
-    $("#show-model").disabled = !runs();
+  // the markings on or off (req/shell/image/markings-key): the menu's Markings and key 2 draw from the page's state
+  if ($("#show-markings")) {
+    $("#show-markings").checked = page.get("modelShown");
+    $("#show-markings").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
+    $("#show-markings").disabled = !runs();
   }
+  $("#show-pop #model-mode")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled && manifest?.viewer === "image2d") views2d.act(b.dataset.v, "click"); });
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
   view = viewers[manifest.viewer] ||= VIEWERS[manifest.viewer](shell);
   for (const v of new Set(Object.values(viewers))) v.active?.(v === view);
   view.channels(manifest.channels);
-  views.mount();
   algorithms.mount(manifest, base, lifetime.signal);
   keys.mount(manifest.actions, lifetime.signal);
   gtSession.mount(manifest.groundTruth?.actions ? await import(base + manifest.groundTruth.actions) : null);
   // the Summary box follows whether the image carries a model
-  gtSession.api.on(() => showBoxes(), lifetime.signal); showBoxes();
+  gtSession.api.on(() => { showBoxes(); tasks.stepped(); }, lifetime.signal); showBoxes();
   tasks.mount(manifest.groundTruth?.areas);
   // the colour of Edit History's ring, where the study's image or marks carry the shell's
   if (manifest.groundTruth?.ring) $("#view").style.setProperty("--gt-ring", manifest.groundTruth.ring);
@@ -1737,33 +1754,51 @@ const hasModel = () => !!viewing || !gtSession.on() || !!gtSession.api.model();
 function showBoxes() {
   if (!manifest) return;
   const filled = (sel) => !!$(sel).querySelector("[data-study-panel]");
-  $("#processing-box").hidden = !runs() || !page.get("image") || route !== "scratch";
+  // the runner only while the image carries no model: before an analysis, and while Start's run is under way
+  // (req/shell/processing/runner)
+  $("#processing-box").hidden = !runs() || !page.get("image") || !!viewing || (gtSession.on() && !!gtSession.api.model());
   drawRun();
   $("#tasks-box").hidden = !filled("#tasks-box") || !makesTruth();
   $("#summary-box").hidden = !filled("#summary-box");
   $("#analysis-box").hidden = !(runs() || filled("#tasks-box") || runsFirst() || stageAllows("annotate"));
   drawDownloads();
-  drawBoxes(); drawSteps(); drawMode();
+  drawBoxes(); drawSteps(); drawMode(); drawViews2d();
   summaryFollows();
 }
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
 const viewers = {};
-const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, views, drawEdges,
+const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges,
   get manifest() { return manifest; }, get view() { return view; } });
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const keys = actions($("#image-view").appendChild(Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" })));
-// key 1, the shell's in every study: the model over the image on or off, so the user sees the original (req/shell/image/model-key)
-keys.add({ id: "model-key", label: "Model", title: "Press 1 to hide the model and see the original image, again to show it", keys: ["Digit1", "Numpad1"],
-  kind: "toggle", legend: true, active: () => !!manifest && !!page.get("image") && hasModel(), on: () => page.get("modelShown"),
-  handler: (phase) => { if (phase !== "up") page.set({ modelShown: !page.get("modelShown") }); } }, null, { first: true });
-page.watch("modelShown", (on) => { if ($("#show-model")) $("#show-model").checked = on; keys.refresh(); });
-// key 5, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
+// key 2, the shell's in every study with a model: No markings, the image without the model drawn over it
+// (req/shell/image/markings-key); held it flips the markings until let go, and a click on its row keeps them flipped
+keys.add({ id: "markings-key", label: "No markings", title: "Hold 2 to see the image without the markings while held; click to keep it", keys: ["Digit2", "Numpad2"],
+  kind: "hold", legend: true, active: () => !!manifest && !!page.get("image") && hasModel(), on: () => !page.get("modelShown"),
+  handler: () => page.set({ modelShown: !page.get("modelShown") }) });
+page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
+// keys 1 and 3, the shell's in the 2D viewer with a model: the model alone and side by side (req/shell/image/views-2d), the
+// Show menu's Views the same; each image opens with neither
+const views2d = viewToggles((v) => page.set({ imageView: v }));
+const in2d = () => !!manifest && manifest.viewer === "image2d" && !!page.get("image") && hasModel();
+for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Side by side", 3, "side", "the image beside the image with the model"]]) {
+  keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
+    kind: "hold", legend: true, active: in2d, on: () => page.get("imageView") === name, handler: (phase) => views2d.act(name, phase) });
+}
+function drawViews2d() {
+  const g = $("#show-pop #model-mode");
+  if (!g || manifest?.viewer !== "image2d") return;
+  for (const b of g.querySelectorAll("button")) { b.disabled = !in2d(); b.setAttribute("aria-pressed", String(in2d() && page.get("imageView") === b.dataset.v)); }
+}
+page.watch("imageView", () => { drawViews2d(); keys.refresh(); });
+page.watch("image", () => views2d.reset());
+// key 4, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {
   let frame = null, framed = true;
-  keys.add({ id: "area-key", label: "Area", title: "Press 5 for the whole image, again for the area you are working on", keys: ["Digit5", "Numpad5"],
-    kind: "toggle", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
-    handler: (phase) => { if (phase === "up" || !frame) return; framed = !framed; frame(framed); } });
+  keys.add({ id: "area-key", label: "Area", title: "Hold 4 to see the whole image while held; click to keep it", keys: ["Digit4", "Numpad4"],
+    kind: "hold", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
+    handler: () => { if (!frame) return; framed = !framed; frame(framed); } });
   return {
     current(fn) { frame = fn || null; framed = true; keys.refresh(); },
     get framed() { return framed; },
@@ -1785,7 +1820,7 @@ function leaveStudy() {
   for (const asked of pyCalls) asked.left = true;
   // tagging ends while the study's panels are still there for it to put away
   tasks.tagging(false);
-  lifetime.abort(); lifetime = new AbortController(); truthShown = false;
+  lifetime.abort(); lifetime = new AbortController();
   menus.clear();
   truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left();
   for (const n of mounted.splice(0)) n.remove();
@@ -1798,7 +1833,6 @@ function leaveStudy() {
   for (const k of SHELL_STATE) if (!PYTHON_STATE.includes(k)) st[k] = ST_LOADED[k];
   for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(Object.assign(new Error("the study left"), { cancelled: true })));
   busy(false); $("#notice").hidden = true; $("#tip").hidden = true;
-  $("#image-view").hidden = false; delete $("#view").dataset.view; $("#switch").hidden = true; views.now = "image";
   tasks.leave(); gtSession.leave(); remoteLeft(); area.current(null);
   restoreLoaded();
 }
@@ -1806,13 +1840,15 @@ function leaveStudy() {
 const shell = {
   $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl,
+  // a popup of the study's placed by the shell (req/shell/popups/placement): popup(el, {anchor, side, align, gap}) or, of one
+  // placed already, popup(el), each a handle whose at(anchor) places it there now
+  popup,
   // the study's own work that nothing awaits, counted as the page's: work.during(promise, what), work.counting(what, fn)
   work: { during: work.during, counting: work.counting },
   // a stack shows as its slices flattened, with no 3D view (req/setup/image)
   flatOnly: SETUP,
-  views: { show: (v) => views.show(v), on: (fn) => views.on(fn), count: (total) => views.count(total), get now() { return views.now; } },
   tasks, algorithm: algorithms.api,
-  // the walk's current area, which key 5 frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
+  // the walk's current area, which key 4 frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
   // new current area, framed, or current(null) for none; framed, whether it is framed now
   area: { current: (fn) => area.current(fn), get framed() { return area.framed; } },
   // the study's GT actions (req/shell/ground-truth/history): act(action), ran({algorithm, output}), model(), document(), count(), on(fn(model, why), signal)
@@ -1875,7 +1911,7 @@ const batchRunner = {
 export const lent = {
   batchRunner, stageAllows, setStage, readStage, saveFile, calls,
   $, esc, sizeText, still, status, remote, account: signIn, place, working, sha256, savedImage, folderPreviews, throttle,
-  page, views, summaryMasks, st, drawBoxes, loadOriginal, minimapView: () => view?.minimapView(),
+  page, summaryMasks, st, drawBoxes, loadOriginal, minimapView: () => view?.minimapView(),
   studyId: () => manifest?.id ?? null,
   // the image itself, by its id, is open
   originalOpen: (id) => !!st.source && st.source.id === id && st.source.kind !== "preview" && !!page.get("image"),

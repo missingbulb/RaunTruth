@@ -130,14 +130,8 @@ file.bytes = Buffer.from(JSON.stringify(far));
 page = await open(true);
 await tagger(page);
 await page.click("#gt-load-submission");
-await check(await page.evaluate(() => $("#gt-load-submission").hidden && !!window.fixture.model()), "the base loads");
-await page.click("#run");
-await check(await page.evaluate(() => window.fixture.model().marks.some((m) => m.x > 8 && m.x < 22)), "the run moves a mark where the algorithm puts it");
-const said = await page.textContent("#status");
-list = await rows(page);
-const ran = await page.evaluate(() => [...document.querySelectorAll("#eh-list li")].find((li) => /Algorithm ran/.test(li.textContent))?.title);
-await check(/no item for 2 earlier decisions or edits/.test(said) && list.some((r) => /Algorithm ran: .* · 2 not carried over/.test(r.text)) && /m1, m2/.test(ran || ""),
-  "a run after a loaded base says on the status line and on its row how many edits it could not carry over, the row's tooltip naming them", { said, list, ran });
+await check(await page.evaluate(() => $("#gt-load-submission").hidden && !!window.fixture.model() && !$("#run").checkVisibility()),
+  "the base loads, and with its model on the image there is no Run algorithm to carry it over to");
 await page.context().close();
 
 // a file whose model was altered after its history was written says mismatch, and the stored model is what loads

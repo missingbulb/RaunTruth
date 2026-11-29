@@ -18,8 +18,12 @@ owner's decisions on the stacks and the vessel model, are
   `files.drive` in the study's `study.json`, under `req/shell/drive/dialog`'s rule.
   </details>
 
-- `req/vascular/model/cards` Items shows each junction and vessel of the model as a card, outside a ground-truth stage.
+- `req/vascular/model/cards` Removed by the owner on 2026-11-29 with the shell's item view (`req/shell/views/second`): no card shows each junction and vessel of the model.
   <details>
+
+  Removed by the owner on 2026-11-29: the item cards go with the Items mode. Looking at a junction from the side stays,
+  from the Junctions task's cogwheel (`req/vascular/truth/tasks`), and the tasks' cards keep their pictures of a
+  junction or a vessel. What follows is the cards as they were, kept for the record.
 
   A card for each junction (three or more live branches) and each vessel (junction or tip to the
   next): the stack around it flattened over the slices shown, the rest of the model thin in green
@@ -34,6 +38,11 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/model/correct` A stack's vessel model, to correct by hand over the stack or beside it.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/image/edits`): the model is corrected in edit mode alone. In view mode
+  the right-click menu on a vessel or a point offers none of the edits below, only the look from the side at a
+  junction; a click on a faded vessel opens nothing, its A and D approve and decline nothing, and a right-drag connects
+  nothing. Test: `studies/vascular/tests/test_vessel_menu_page.py`. What follows holds in edit mode.
 
   Moved from the 3D MicroViewer (`studies/vascular/docs/3D-STACKS.md`, the owner's decisions of
   2026-10-03 to 10-29). The model Execute draws (`req/vascular/model/run`), or any `vessel-model/2`
@@ -202,12 +211,17 @@ owner's decisions on the stacks and the vessel model, are
   nothing toggled the step's own view shows: 3D on the whole stack and in an area, 2D in an area's widths step;
   each opens with nothing toggled, and the whole stack's toggles are back once an area is left. A digit is read by its place, on the number row or the number pad, never while typing in a field or with a menu or dialog open,
   never with Ctrl, Alt or ⌘. Vessel widths, Detected and Missed have no key. While an area of the
-  Analysis Tasks is open, the shell's key 5 shows the whole stack and again the area (`req/shell/analysis/area-key`), the Show menu kept. Changed by the owner on 2026-11-07, the low-confidence
+  Analysis Tasks is open, the shell's key 4 shows the whole stack while held, and its row clicked keeps it (`req/shell/analysis/area-key`), the Show menu kept. Changed by the owner on 2026-11-07, the low-confidence
   vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks.
-  Changed by the owner on 2026-11-29: 1 is the shell's Model (`req/shell/image/model-key`), which hides the model and
-  its glyphs to show the stack alone, and shows them again; Vascular declares no key on 1. 2, 3 and 4 stay as above.
-  **Tentative**: the model alone stays one of the Show menu's views, named Model alone, with no key and no row in the
-  keys legend. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
+  Changed by the owner on 2026-11-29: 1 was the shell's Model, which hid the model and its glyphs to show the stack
+  alone, and the model alone was the Show menu's Model alone, with no key. Changed by the owner the same day, correcting
+  that: 1 is the model alone again, Model in the Show menu and the keys legend, as above; 2 is the shell's No markings
+  (`req/shell/image/markings-key`), which hides the lines and the widths whichever view is on, the Show menu's Markings
+  unticked, so No markings is no longer one of the study's own views; 3 and 4 stay as above.
+  **Tentative**: with No markings on, Model and Side by side stay kept but the stack shows alone, as 2 held over 1 or 3
+  showed it before. Changed by the owner on 2026-11-29, one numbering for the view keys in every study
+  (`req/shell/image/keys`): 3D / 2D is on **5**, last, and the shell's Area on 4 (`req/shell/analysis/area-key`); where
+  what is above says 4 for the other picture, it is now 5. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
   </details>
 
 - `req/vascular/stack-view` A z-stack opens in 3D in the owner's approved view; 2D shows it flattened.
@@ -288,8 +302,13 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_summary.mjs`, `studies/vascular/tests/test_model_page.py`.
   </details>
 
-- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step, S skips, B goes back.
+- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step, S skips, B goes back; − + and ⌫ step the chosen vessel's width.
   <details>
+
+  Changed by the owner on 2026-11-29: there is no slice to step, so `,` and `.` are no keys; and − and + make the width
+  of the vessel chosen on the image 0.25 µm narrower or wider, and ⌫ puts it at its half-height width, whatever task is
+  open (`req/vascular/truth/widths`), each one width set; with no vessel chosen they are the width card's buttons, as
+  below.
 
   Set by the owner on 2026-11-15, one scheme for every study's ground-truth tasks, the keys read by their place on the
   keyboard so they work in any layout: F gives the verdict the box offers first, J the other. In the four steps of
@@ -317,8 +336,14 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
-- `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict and Area done.
+- `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict, the width card's Agree and Can't tell, Nothing else missing and Area done.
   <details>
+
+  Changed by the owner on 2026-11-29: Agree with this width and Can't tell this width apply on any vessel not declined,
+  whatever task is open, Agree recording its half-height width (the width card's own vessel as the card shows it); and
+  Nothing else missing, one answer, on any point of an area whose look for what was missed is not yet given, at any time.
+  Where what follows says the width's items apply only on the card's vessel, or Nothing else missing waits for every
+  slice, it no longer holds.
 
   Set by the owner on 2026-11-29 (`req/shell/image/edits`): the walk guides the owner through the areas, and its answers
   can be given from the view too. While the owner tags, the menu on every vessel and point (`req/vascular/model/correct`)
@@ -326,7 +351,14 @@ owner's decisions on the stacks and the vessel model, are
   low-confidence vessel (its line, or a point that is one vessel's alone); Junction and Can't tell, the Junctions card's,
   on a junction of the area, and Take back the verdict, the cogwheel's, on one judged either way (They cross is the
   menu's Wrong junction already); and Area done, the area's own button, on any point of an area whose every step is
-  done. As the menu's other items, each that does not apply stays, greyed, saying why. An answer on the walk's own item
+  done. Then the width card's two answers, on the vessel it asks about (its line, or a point that is that vessel's alone):
+  Agree with this width, the card's Agree, recording the width the card shows now, as it was got (at half height, or
+  stepped), and greyed while the card has no width to give; and Can't tell this width, the card's Can't tell. And the
+  Missed step's Nothing else missing, its own button, on any vessel or point of the area that step is looking over,
+  greyed until every slice has been seen, saying how many are. **Tentative**: the width's two items are named for the
+  width ("Agree with this width", "Can't tell this width") and not as the card words them, so that they are not read
+  as the junction's Can't tell; and they apply only on the vessel the card asks about, since its width is the card's
+  own, as it was measured and stepped there. As the menu's other items, each that does not apply stays, greyed, saying why. An answer on the walk's own item
   moves the walk on, as its card does; Area done on the area open moves to the next. In view mode the menu lists none of
   them. Each is one GT action. Test: `studies/vascular/tests/test_vessel_menu_page.py`.
   </details>
@@ -345,6 +377,16 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/truth/tasks` Analysis Tasks, in the shell's box under Processing: a row per area of the stack, then Submit.
   <details>
+
+  Changed by the owner on 2026-11-29, correcting what follows. Every task of the area is listed at the head of its work,
+  Doubts, Junctions, Missed and Vessels, each with how far it has come, and each can be opened at any time, in any
+  order: none is hidden or locked behind another. The walk opens the first not done. **Tentative**: after an answer it
+  goes on in the task opened until nothing is left in it, then to the first not done; and each task's row reads its
+  name and its answers given of those asked ("Junctions 2/5"), "none" where it has none, Missed "to do" or "done". An area is done once all four are, whatever
+  order they were done in: Area done is then on, on any of them. Missed has no slice-by-slice phase: the view shows the
+  stack as anywhere, and Nothing else missing is one answer, given at any time, recording the area's `missed` box
+  (with no slices seen or seconds; a file from before keeps them). Widths are set from the image in any task
+  (`req/vascular/truth/widths`). Where what follows says otherwise, this holds.
 
   Set by the owner on 2026-11-07, replacing the three steps per area (Lines, Missed vessels, Junctions) set earlier
   that day, which replaced the vessel-by-vessel tasks of 2026-11-04. The tasks are the stack's areas
@@ -390,9 +432,8 @@ owner's decisions on the stacks and the vessel model, are
   answer a new one replaces; Skip leaves the area for the next one not done. An area done accepts every confident
   vessel whose middle lies in it and declines every low-confidence one not kept.
 
-  The model alone is the Show menu's Model alone, and 1 the shell's Model, hiding the model over the stack (owner,
-  2026-11-29, `req/shell/image/model-key`); Ctrl does nothing, and 2 hides the lines over the stack
-  (`req/vascular/model/view`). The shell's key 5 leaves the area for the whole stack, and pressed again returns to the
+  1 shows the model alone and 2, the shell's No markings, hides the lines over the stack (owner, 2026-11-29,
+  `req/vascular/model/view`, `req/shell/image/markings-key`); Ctrl does nothing. The shell's key 4 (5 until the owner's renumbering of 2026-11-29) leaves the area for the whole stack while held, its row clicked keeping it, and let go returns to the
   area alone (owner, 2026-11-29, `req/shell/analysis/area-key`, in place of the Back to image and Back to task button that
   took the Show menu's place); the Show menu stays. Each area
   done is kept in the model's `reviewed_regions` as the area's box, with its `step`, `area`; its Missed step as a box with
@@ -401,8 +442,18 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
-- `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height.
+- `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height; in edit mode any vessel chosen on the image has its width set from the image.
   <details>
+
+  Changed by the owner on 2026-11-29: "all adjustments should be reachable from the image itself." In edit mode,
+  whatever task is open, clicking a vessel on the image chooses it, drawn whole with its two rims at its width (its
+  answer, else its half-height width, else the algorithm's); **Tentative**: clicking where no vessel is chooses none,
+  and the width card's own vessel is never chosen apart from it. Its width is
+  then set from the image: dragging a rim sets it where dropped, − and + step it 0.25 µm (`req/vascular/truth/keys`),
+  ⌫ puts it at its half-height width, and the right-click menu's width items give their answers
+  (`req/vascular/truth/menu`). Each change is one `set-width` GT action, as the card records it (`nudge`, or `measured`
+  at half height), one row of Edit History. The width card stays the Vessels task's guide, and its own vessel is set
+  by the card as below; no width change needs it. Test: `studies/vascular/tests/test_vessel_steps_page.py`.
 
   Set by the owner on 2026-11-28: every vessel gets a card (`req/vascular/truth/tasks`), replacing the area's widths
   step of 2026-11-16, whose "These widths look right" recorded every width nobody touched as looked at. The card shows

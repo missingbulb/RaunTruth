@@ -174,7 +174,7 @@ let ch = await rows();
 await mustHold(ch.length === 1 && ch[0].name === "Grey" && ch[0].colour === "#ffffff" && ch[0].levels === 2, "one row per channel, with a slider of two points", ch);
 await mustHold(ch[0].help === (await page.evaluate(async () => (await (await fetch("../studies/fixture/study.json")).json()).channels[0].about)), "its (?) shows the study's description", ch[0].help);
 const help = await helpTip(page, "#channels .channel .help");
-await mustHold(help.text === ch[0].help && help.side === "right", "hovering the (?) shows the description beside it", help);
+await mustHold(help.text === ch[0].help && help.side === "right" && help.inside, "hovering the (?) shows the description beside it, inside the window", help);
 await page.mouse.move(5, 5);
 // the squares are 200 and 250 in the image, the rest 0
 await mustHold((await pixel(15, 15)).join() === "200,200,200", "the image as it is at first", await pixel(15, 15));
@@ -281,7 +281,6 @@ await mustHold((await rows()).length === 0, "and no channel rows are left, with 
 // ---- after Unload, the next image's tasks open again once annotation starts (req/shell/ground-truth/tasks, req/shell/ground-truth/tagging) ----
 await loadImage();
 await fromScratch(page, "#run");
-await page.click("#run");
 await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);
 const tasksAfter = await page.evaluate(() => ({ open: document.querySelector('#gt-tasks > li[data-task="check"]').classList.contains("now"),
   row: document.querySelector('#gt-tasks > li[data-task="check"] .t').textContent.trim() }));

@@ -23,25 +23,23 @@ EXPECT = os.path.join(ROOT, 'web-tests', 'shell-states.GENERATED.json')
 # an image coming in ends annotation mode: Start and Load are offered for it again (req/shell/annotate/choice)
 ASK = {'annotating': False, 'route': 'none', 'edited': False}
 # a page opened afresh: no image, nothing chosen, no annotation mode
-FRESH = {'image': 'none', 'stack': False, 'counted': False, 'view': 'image', 'imageLarge': False, 'selected': 'nothing', 'notice': False,
+FRESH = {'image': 'none', 'stack': False, 'counted': False, 'imageLarge': False, 'selected': 'nothing', 'notice': False,
          'imageFits': True, 'hasDraft': False, **ASK}
 ACTIONS = {
-    'load': ('Load', {'image': 'local', 'stack': False, 'counted': False, 'view': 'image', 'imageLarge': False, **ASK}),
-    'stack': ('Load a stack', {'image': 'local', 'stack': True, 'counted': False, 'view': 'image', 'imageLarge': False, **ASK}),
+    'load': ('Load', {'image': 'local', 'stack': False, 'counted': False, 'imageLarge': False, **ASK}),
+    'stack': ('Load a stack', {'image': 'local', 'stack': True, 'counted': False, 'imageLarge': False, **ASK}),
     # an image larger than the view, which opens below 100% (req/shell/image/opens-fitted)
-    'large': ('Load a large image', {'image': 'local', 'imageLarge': True, 'stack': False, 'counted': False, 'view': 'image', **ASK}),
+    'large': ('Load a large image', {'image': 'local', 'imageLarge': True, 'stack': False, 'counted': False, **ASK}),
     # the study's first step run: by Start and Run where nothing was started yet, which shows the runner (req/shell/analysis/start)
     'count': ('Count', lambda s: {'counted': True, 'route': 'scratch' if s['route'] == 'none' else s['route']}),
-    'items': ('Items', {'view': 'items'}),
-    'image': ('Image', {'view': 'image'}),
     # how the image open gets its analysis (req/shell/annotate/choice): the study opens afresh on the same image in
     # annotation mode, from Start and Run, which presses the first step of a study that has one such step
     # (req/shell/analysis/start), from the work this device kept, or from an Analysis File of the store; the store's
     # alone is first shown read-only
-    'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['runs'], 'view': 'image', 'edited': False}),
-    'local': ('Continue local work', {'annotating': True, 'route': 'local', 'counted': False, 'view': 'image', 'edited': True}),
-    'viewdrive': ('Load an Analysis File', {'route': 'drive', 'annotating': False, 'counted': False, 'view': 'image', 'edited': False}),
-    'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'view': 'image', 'edited': False}),
+    'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['runs'], 'edited': False}),
+    'local': ('Continue local work', {'annotating': True, 'route': 'local', 'counted': False, 'edited': True}),
+    'viewdrive': ('Load an Analysis File', {'route': 'drive', 'annotating': False, 'counted': False, 'edited': False}),
+    'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'edited': False}),
     'draft': ('Save Draft', {'hasDraft': True, 'edited': True}),
     'folder': ('Folder', {'selected': 'folder'}),
     'preview': ('Preview', {'selected': 'image', 'image': 'preview', 'stack': False, 'counted': False, 'imageLarge': False, **ASK}),
@@ -49,20 +47,20 @@ ACTIONS = {
     'original': ('Load Original', {'image': 'original', **ASK}),
     'offline': ('Offline', {'online': False}),
     'online': ('Online', {'online': True}),
-    'unload': ('Unload', {'image': 'none', 'stack': False, 'counted': False, 'view': 'image', 'imageLarge': False, **ASK}),
+    'unload': ('Unload', {'image': 'none', 'stack': False, 'counted': False, 'imageLarge': False, **ASK}),
     # the study's images in its Drive folder, the one a user of a study that opens none from the computer takes
-    'drive': ('Load from Drive', {'image': 'original', 'stack': False, 'counted': False, 'view': 'image', 'imageLarge': False, **ASK}),
+    'drive': ('Load from Drive', {'image': 'original', 'stack': False, 'counted': False, 'imageLarge': False, **ASK}),
     # Study Setup, the study's other page, from the avatar's menu and back (req/setup/page): each opens its page afresh, with no image
     'data': ('Open Study Setup', {'managing': True, **FRESH}),
     'leave': ('Leave Study Setup', {'managing': False, **FRESH}),
     # to another study and Back to this one, which opens afresh, with no image
-    'restudy': ('Away and back', {'image': 'none', 'stack': False, 'counted': False, 'view': 'image', 'imageLarge': False, **ASK}),
+    'restudy': ('Away and back', {'image': 'none', 'stack': False, 'counted': False, 'imageLarge': False, **ASK}),
     'ok': ('OK', {'notice': False}),
     'zoom': ('Zoom in', {'imageFits': False}),
 }
 # the actions after which the study has opened afresh on the same image
 AFRESH = ('scratch', 'local', 'edit')
-START = {'image': 'none', 'counted': False, 'view': 'image', 'selected': 'nothing', 'online': True, 'stack': False,
+START = {'image': 'none', 'counted': False, 'selected': 'nothing', 'online': True, 'stack': False,
          'notice': False, 'imageFits': True, 'imageLarge': False, 'managing': False, 'annotating': False, 'route': 'none',
          'hasDraft': False, 'maySave': False, 'edited': False}
 STATES = ('shown', 'disabled', 'held', 'folded', 'hidden')
@@ -111,14 +109,13 @@ def check_rules(rules, tree, roots, paths):
 
 def facts(study):
     """What the study itself says, from its study.json and its panels: whether it opens images from the computer,
-    has steps of its own after Load, has an item view (req/shell/views/second),
+    has steps of its own after Load,
     shows a z-stack in 3D (req/shell/viewer-3d), offers the summary's mask (req/shell/summary/mask), walks its ground
     truth by areas (req/shell/ground-truth/areas), names an article (req/shell/study/article), and has an algorithm
     for the shell's Run algorithm to run, which Start presses (req/shell/processing/runner), and declares controls for the
     toolbar's Model menu (req/shell/image/toolbar)."""
     d = study['study']
-    view = re.search(r'<[^>]*\bid="items-view"[^>]*>', study.get('panels', ''))
-    return {'fromComputer': 'local' in d['files']['from'], 'hasSteps': bool(d['phases']), 'itemView': bool(view),
+    return {'fromComputer': 'local' in d['files']['from'], 'hasSteps': bool(d['phases']),
             'shows3d': d.get('viewer') == 'image3d', 'masks': (d.get('summary') or {}).get('mask') is True,
             'walksAreas': 'areas' in (d.get('groundTruth') or {}), 'namesArticle': bool(d.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
             'runs': any(ph.get('action') for ph in d['phases']), 'declaresModel': bool(d.get('model'))}

@@ -19,7 +19,7 @@ spec.loader.exec_module(shell_states)
 PAGE = {
     'study': 'acme',
     'vars': {'stage': ['Develop'], 'signedIn': [True], 'annotating': [False, True], 'image': ['none', 'local'],
-             'counted': [False, True], 'view': ['image'], 'selected': ['nothing']},
+             'counted': [False, True], 'selected': ['nothing']},
     'roots': {'acme': {'stage': 'Develop', 'signedIn': True}},
     'paths': [{'root': 'acme', 'actions': ['load', 'count', 'scratch']}],
     'tree': [
@@ -102,9 +102,9 @@ def test_an_action_no_path_takes_and_a_value_no_state_has_are_reported():
     assert 'load' not in gaps['actions no path takes'] and 'stack' in gaps['actions no path takes']
     assert 'values of the vars no state has' not in gaps
     rules = copy.deepcopy(PAGE)
-    rules['vars']['view'] = ['image', 'items']
+    rules['vars']['counted'] = [False, True, 'twice']
     _, _, gaps = expected(rules)
-    assert gaps['values of the vars no state has'] == ['view "items"']
+    assert gaps['values of the vars no state has'] == ['counted "twice"']
 
 
 def test_a_study_restates_a_shell_element_where_it_differs():
@@ -236,7 +236,7 @@ def test_every_element_of_a_studys_panels_is_in_its_tree():
         seen += len(p.state)
         if [x for x in p.state if x not in held]:
             left[i] = [x for x in p.state if x not in held]
-    assert seen > 50, f'{seen} ids in the studies\' panels: the sweep is not reading them'
+    assert seen > 40, f'{seen} ids in the studies\' panels: the sweep is not reading them'
     assert not left, f'not in the studies\' states.json: {left}'
 
 
@@ -293,10 +293,10 @@ def test_the_shell_tree_holds_only_the_shells_page():
 
 
 @pytest.mark.parametrize('study, panels, says', [
-    ({'files': {'from': ['local', 'drive']}, 'phases': []}, '', {'fromComputer': True, 'hasSteps': False, 'itemView': False}),
+    ({'files': {'from': ['local', 'drive']}, 'phases': []}, '', {'fromComputer': True, 'hasSteps': False}),
     ({'files': {'from': ['drive']}, 'phases': [], 'groundTruth': {'areas': 4}}, '', {'walksAreas': True}),
     ({'files': {'from': ['drive']}, 'phases': [], 'groundTruth': {'actions': 'web/gt_actions.js'}}, '', {'walksAreas': False}),
-    ({'files': {'from': ['drive']}, 'phases': [{}]}, '<div id="items-view" hidden>', {'fromComputer': False, 'hasSteps': True, 'itemView': True}),
+    ({'files': {'from': ['drive']}, 'phases': [{}]}, '', {'fromComputer': False, 'hasSteps': True}),
 ])
 def test_what_a_study_says_of_itself_is_read_from_its_descriptor_and_panels(study, panels, says):
     got = shell_states.facts({'study': study, 'panels': panels})

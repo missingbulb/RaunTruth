@@ -1,9 +1,10 @@
 // Drives the vascular study's page in a GT stage in headless Chromium against the stand-in worker (stand_in.mjs), on a
 // stack drawn here with vessels of known widths: req/vascular/truth/tasks, req/vascular/truth/widths and
-// req/vascular/truth/keys. The first area's four steps one after another, each answered by its keys: a faint vessel
-// rejected (J), a junction nobody can tell (Q), the slices stepped (, and .) until Nothing else missing turns on (Space),
-// then each vessel's width: agreed at half height (F), stepped and agreed (+, F), can't tell (Q), a drawn vessel
-// not a vessel (J), Back (B) to one answered before; Area done (Space) moves on, and the export carries every answer.
+// req/vascular/truth/keys. The first area's four tasks, each listed and open at any time, in any order: a faint vessel
+// rejected (J); Missed opened before the junctions and Nothing else missing (Space) given at once, one answer; a junction
+// nobody can tell (Q), and in that step a vessel's width set by dragging its rim on the image; then each vessel's width:
+// agreed at half height (F), stepped and agreed (+, F), can't tell (Q), a vessel not a vessel (J), Back (B) to one
+// answered before; Area done (Space) moves on, and the export carries every answer.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/vessel_steps_driver.mjs STUDIES [SHOTS_DIR]
 import { fromScratch } from "../../../web-tests/annotating.mjs";
@@ -90,62 +91,75 @@ try {
   check(t.area === 0 && t.step === "doubts" && t.items === 1 && !!t.key, `the area opens on its doubts, the one faint vessel: ${JSON.stringify(t)}`);
   check(await page.evaluate(() => !!$("#task-card canvas") && /Keep/.test($("#task-card .verdict .yes").textContent) && /Reject/.test($("#task-card .verdict .no").textContent)),
     "... pictured in the box, Keep and Reject under it");
-  check(await page.evaluate(() => /Doubts/.test($("#step-head").textContent)), "the box says which step it is");
+  const steps = () => page.evaluate(() => [...document.querySelectorAll("#step-head button")].map((b) => ({ step: b.dataset.step, on: b.getAttribute("aria-pressed") === "true", off: b.disabled })));
+  let tabs = await steps();
+  check(tabs.map((x) => x.step).join() === "doubts,junctions,missed,vessels" && tabs.every((x) => !x.off) && tabs[0].on,
+    `the area's four tasks are listed, each open to pick, Doubts the one on: ${JSON.stringify(tabs)}`);
+  // any task at any time: Vessels picked first shows a width card, and Doubts picked again its doubt
+  await page.click('#step-head button[data-step="vessels"]');
+  t = await tasks();
+  check(t.step === "vessels" && !!t.key && await page.evaluate(() => !!$("#w-um")), `Vessels picked before the doubts asks a vessel's width: ${JSON.stringify(t)}`);
+  await page.click('#step-head button[data-step="doubts"]');
+  await page.mouse.click(vx, vy);
+  check((await tasks()).step === "doubts", "and Doubts picked again shows the doubt");
   await shot("step-doubts.png");
   await press("j");
   check(edgeOf(await doc(), [40, 115], [100, 115]).state === "rejected", "J rejects the faint vessel");
 
-  // 2. Junctions: the junction of three, grey and coloured by depth, each arm's depth written; Q says can't tell
+  // 2. Missed before the junctions: one answer, Nothing else missing, with every slice shown as before
   t = await tasks();
-  check(t.step === "junctions" && t.key === `j${JUNCTION}`, `with no doubt left the junctions come: ${JSON.stringify(t)}`);
+  check(t.step === "junctions" && t.key === `j${JUNCTION}`, `with no doubt left the walk suggests the junctions: ${JSON.stringify(t)}`);
+  const slab = () => page.evaluate(() => { const S = window.shellForTests.viewer.three.S; return [S.z0, S.z1]; });
+  await page.click('#step-head button[data-step="missed"]');
+  await page.mouse.click(vx, vy);
+  t = await tasks();
+  let b = await button();
+  check(t.step === "missed" && b.text === "Nothing else missing" && !b.off && b.shown && JSON.stringify(await slab()) === `[0,${Z - 1}]`,
+    `Missed picked: Nothing else missing on at once, every slice still shown: ${JSON.stringify({ t, b, slab: await slab() })}`);
+  check(await page.evaluate(() => !$("#slice-prev") && !$("#slice-next")), "no slice to step through");
+  await shot("step-missed.png");
+  await press("Space");
+  let d = await doc();
+  const missed = d.reviewed_regions.find((g) => g.step === "missed");
+  check(!!missed && missed.area === 0 && !("slices_seen" in missed), `Nothing else missing keeps the area's missed box: ${JSON.stringify(missed)}`);
+
+  // 3. Junctions: the junction of three, grey and coloured by depth, each arm's depth written; Q says can't tell
+  t = await tasks();
+  check(t.step === "junctions" && t.key === `j${JUNCTION}`, `the walk goes back to the junctions, the first task not done: ${JSON.stringify(t)}`);
   const card = await page.evaluate(() => ({ pictures: document.querySelectorAll("#task-card canvas").length, arms: document.querySelectorAll("#task-card .arm-z").length,
     can: /Can.t tell/.test($("#task-card .verdict").textContent) }));
   check(card.pictures === 2 && card.arms === 3 && card.can, `the junction is pictured twice, grey and by depth, its three arms' depths written, Can't tell offered: ${JSON.stringify(card)}`);
   await shot("step-junctions.png");
-  // the stack's own range, before the Missed step stretches it
-  const before = await page.evaluate(() => { const c = window.shellForTests.viewer.levels().find((x) => x.on); return [c.black, c.white]; });
+  // in the junctions step, the drawn vessel chosen by a click on the image, its two rims shown: a drag on one sets its
+  // width at the drop, and + widens it a step, each a width set as the card sets one
+  {
+    const ends = await page.evaluate(([a, b]) => { const P = window.vascular.model().points, r = $("#mcv").getBoundingClientRect();
+      return [P[a], P[b]].map(([x, y]) => [r.left + x, r.top + y]); }, [node([20, 140]), node([110, 140])]);
+    const [a, b2] = ends, L = Math.hypot(b2[0] - a[0], b2[1] - a[1]), k = L / 90, n = [-(b2[1] - a[1]) / L, (b2[0] - a[0]) / L];
+    const mid = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2];
+    const none = await page.evaluate(() => window.vascular.model().rim);
+    await page.mouse.click(...mid.map(Math.round)); await frames();
+    const from = await page.evaluate(() => window.vascular.model().rim);
+    check(none === null && Number.isFinite(from) && (await tasks()).step === "junctions", `a click on a vessel chooses it, its rims at its width, the junctions step kept: ${from}`);
+    const out = (um) => [mid[0] + n[0] * um / 2 * k, mid[1] + n[1] * um / 2 * k].map(Math.round);
+    const end = out(from + 2), meant = 2 * ((end[0] - mid[0]) * n[0] + (end[1] - mid[1]) * n[1]) / k;
+    await page.mouse.move(...out(from)); await page.mouse.down(); await page.mouse.move(...end, { steps: 4 }); await page.mouse.up(); await frames();
+    const w = edgeOf(await doc(), [20, 140], [110, 140]).width;
+    check(Number.isFinite(from) && w?.how === "nudge" && Math.abs(w.um - meant) <= 0.25 && (await tasks()).step === "junctions",
+      `in the junctions step a vessel's rim dragged sets its width, the step kept: ${JSON.stringify({ from, w, meant })}`);
+    await press("Equal");
+    const wider = edgeOf(await doc(), [20, 140], [110, 140]).width;
+    check(wider?.how === "nudge" && Math.abs(wider.um - w.um - 0.25) < 1e-6 && (await tasks()).key === `j${JUNCTION}`,
+      `+ widens the chosen vessel a step, the junction still asked: ${JSON.stringify({ w, wider })}`);
+  }
+  await page.mouse.click(vx, vy);
   await press("q");
-  let d = await doc();
-  check((d.unclear_junctions ?? []).includes(JUNCTION) && !(d.checked_junctions ?? []).includes(JUNCTION), "Q keeps the junction as one nobody can tell");
-
-  // 3. Missed: the slices stepped one at a time; Nothing else missing only once every slice has been seen
-  t = await tasks();
-  let b = await button();
-  check(t.step === "missed" && b.text === "Nothing else missing" && b.off && t.seen === 1 && t.slices === Z,
-    `then the look for what was missed, its button off with one slice of ${Z} seen: ${JSON.stringify({ t, b })}`);
-  const slab = () => page.evaluate(() => { const S = window.shellForTests.viewer.three.S; return [S.z0, S.z1]; });
-  check(JSON.stringify(await slab()) === "[0,0]", `... the view showing one slice: ${await slab()}`);
-  // each slice stretched to its own range while it shows (slice 0 holds only dim vessel edges), and the range put back after
-  const levels = () => page.evaluate(() => { const c = window.shellForTests.viewer.levels().find((x) => x.on); return [c.black, c.white]; });
-  // the model's lines through every depth, dimmed, so what is traced shows beside what is not
-  // (the 4 µm vessel lies at slice 2: its middle, on the model's canvas, while slice 0 shows)
-  const lines = await page.evaluate((id) => {
-    const c = $("#mcv"), k = c.width / c.clientWidth, [x, y] = window.vascular.model().points[id] ?? [NaN, NaN];
-    const d = testCopy(c).getImageData(Math.floor(x * k) - 3, Math.floor(y * k) - 3, 7, 7).data;
-    let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) lit++;
-    return { dim: c.classList.contains("dim"), lit };
-  }, node([20, 90]));
-  check(lines.dim && lines.lit > 0, `... the model's lines still drawn, dimmed, at a depth the slice shown is not: ${JSON.stringify(lines)}`);
-  await press("Space");
-  check((await tasks()).step === "missed", "Space does nothing while the button is off");
-  const dim = await levels();
-  check(dim[1] < before[1], `the first slice, dim, is shown in its own brighter range: ${dim} vs the stack's ${before}`);
-  for (let k = 1; k < Z; k++) await press("Period");
-  t = await tasks(); b = await button();
-  check(t.seen === Z && !b.off && JSON.stringify(await slab()) === `[${Z - 1},${Z - 1}]`, `stepping through every slice turns the button on: ${JSON.stringify({ t, b })}`);
-  await press("Comma");
-  check(JSON.stringify(await slab()) === `[${Z - 2},${Z - 2}]`, "comma steps back a slice");
-  await shot("step-missed.png");
-  await press("Space");
   d = await doc();
-  const missed = d.reviewed_regions.find((g) => g.step === "missed");
-  check(JSON.stringify(await levels()) === JSON.stringify(before), `... and the stack's own range is back once the step ends: ${await levels()} vs ${before}`);
-  check(!!missed && missed.slices_seen === Z && missed.seconds >= 0 && missed.area === 0, `Nothing else missing keeps the area's missed box with what was seen: ${JSON.stringify(missed)}`);
-  check(JSON.stringify(await slab()) === `[0,${Z - 1}]`, `... and the view has every slice again: ${await slab()}`);
+  check((d.unclear_junctions ?? []).includes(JUNCTION) && !(d.checked_junctions ?? []).includes(JUNCTION), "Q keeps the junction as one nobody can tell");
 
   // 4. Vessels: each live vessel of the area, its width at half height beside the algorithm's
   t = await tasks();
-  check(t.step === "vessels" && t.items === 5, `then the vessels, each of the five left: ${JSON.stringify(t)}`);
+  check(t.step === "vessels" && t.items === 5, `then the vessels, the five left: ${JSON.stringify(t)}`);
   const seen = new Set();
   const widthCard = () => page.evaluate(() => ({ key: window.vascular.tasks().key, measured: +($("#w-measured")?.dataset.um ?? NaN), estimate: $("#w-estimate")?.dataset.um ?? null,
     profile: !!$("#task-card svg.profile"), strip: !!$("#task-card canvas.strip") }));
@@ -167,9 +181,9 @@ try {
     await page.click("#w-reset");
   }
   // in the walk's order, each by its middle top to bottom: the upper branch F, the 5 µm vessel + and F, the lower branch
-  // Q, the 4 µm vessel J, the drawn one F
+  // Q, the 4 µm vessel J; the drawn one has its width from the junctions step
   const answered = [];
-  for (const keys of [["f"], ["Equal", "f"], ["q"], ["j"], ["f"]]) {
+  for (const keys of [["f"], ["Equal", "f"], ["q"], ["j"]]) {
     wc = await widthCard();
     check(!seen.has(wc.key), `each vessel is asked once: ${wc.key}`);
     seen.add(wc.key); answered.push(wc);
@@ -183,15 +197,15 @@ try {
     `+ then F records the half-height width, near the true 5 µm and not the estimate's 3, a step wider: ${JSON.stringify(wide.width)} from ${answered[1].measured}`);
   check(lower.width?.how === "unclear" && !("um" in lower.width), `Q records can't tell, with no µm: ${JSON.stringify(lower.width)}`);
   check(four.state === "rejected" && !four.width, `J declines the vessel: ${four.state}`);
-  check(drawn.width?.how === "measured", `a vessel the person drew is asked too: ${JSON.stringify(drawn.width)}`);
+  check(drawn.width?.how === "nudge", `the drawn vessel keeps the width its rim was dragged to: ${JSON.stringify(drawn.width)}`);
 
   // Back: B returns to the vessel answered before
   t = await tasks(); b = await button();
   check(t.step === "vessels" && b.text === "Area done" && !b.off, `every vessel answered, Area done is on: ${JSON.stringify({ t, b })}`);
   await press("b");
   t = await tasks();
-  check(t.key === answered[4].key, `B goes back to the vessel answered last: ${t.key} vs ${answered[4].key}`);
-  await press("f");
+  check(t.key === answered[3].key, `B goes back to the vessel answered last: ${t.key} vs ${answered[3].key}`);
+  await press("j");
   check((await button()).text === "Area done", "the same answer again moves on");
 
   // Area done: the area kept and the walk moves to the next one

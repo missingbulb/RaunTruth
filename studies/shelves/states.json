@@ -41,7 +41,7 @@
         {"is": "hidden", "req": "req/shell/image/toolbar", "about": "the study hides it: its view.hide names it"}
       ]
     },
-    "Upload": {
+    "Update Model": {
       "rule": [
         {"is": "disabled", "req": "req/shelves/truth/task",
           "about": "until every book is decided and none is left missed, which no path does"}

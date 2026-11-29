@@ -50,6 +50,11 @@ const holds = (ctx) => ctx.addInitScript(() => {
     });
   };
 });
+// each message the page sends its Python, by type, for the checks that a mode changed in place asks it nothing
+const pyMessages = (ctx) => ctx.addInitScript(() => {
+  const W = window.Worker; window.pySent = [];
+  window.Worker = class extends W { postMessage(m, t) { window.pySent.push(m?.type); return super.postMessage(m, t); } };
+});
 // how many times the store was asked to list the folder
 const listings = (id) => drive.calls.filter((c) => c.kind === "list" && c.parent === id).length;
 // how many times the store was asked whether the extractions folder holds a subfolder of that name: the one request an image's opening makes
@@ -73,10 +78,19 @@ const ask = async (page, accept, act) => {
 const opened = async (page, file = image) => { await openFromDrive(page, file); await loaded(page, path.basename(file)); };
 // Start, then Run in its dialog: the study opens afresh on the same image in annotation mode, and its count has run
 const scratch = async (page) => { await fromScratch(page, "#run"); await until(page, () => !!window.fixture.model()); };
-const unsaved = (page) => page.evaluate(() => ($("#gt-unsaved").hidden ? "" : $("#gt-unsaved").textContent.trim()));
+// Enter Edit Mode pressed on a model shown read-only: whether the study's panel is the node it was, what the page sent its
+// Python and which holds it started meanwhile, and what the study keeps of the read-only drawing
+const inPlace = async (page) => {
+  await page.evaluate(() => { window.holdsBefore = window.holds?.length ?? 0; window.sentBefore = window.pySent?.length ?? 0; window.panelBefore = $("#fx-result"); });
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!window.fixture?.model());
+  return page.evaluate(() => ({ same: $("#fx-result") === window.panelBefore, sent: window.pySent?.slice(window.sentBefore) ?? null,
+    holds: window.holds?.slice(window.holdsBefore) ?? null, truth: window.fixture.truth() }));
+};
+const unsaved = (page) =>page.evaluate(() => ($("#gt-unsaved").hidden ? "" : $("#gt-unsaved").textContent.trim()));
 
 // ---- no role menu; a signed-in tagger gets Start and Load, the runner only from Start
-let page = await open(true, { email: OTHER, prepare: async (ctx) => { await holds(ctx); } });
+let page = await open(true, { email: OTHER, prepare: async (ctx) => { await holds(ctx); await pyMessages(ctx); } });
 await check(await page.evaluate(() => !document.querySelector("#role-menu, #role-name, header .as")), "the header has no role menu");
 await check(!(await shown(page, "#annotate-box")), "before an image loads there is nothing to choose");
 await opened(page);
@@ -86,8 +100,8 @@ await check(await page.evaluate(() => $("#image-box").dataset.edge === "green" &
   "an image of the study's store: the Image box's edge is green (req/shell/left-bar/edges)", await page.evaluate(() => $("#image-box").dataset.edge));
 await check(await page.evaluate(() => !document.querySelector("#annotate-ask") && !$("#annotate-say").checkVisibility()), "with no line asking how, and none saying where the analysis is from");
 await check(askedStore() === 1 && listings(sub.id) === 0, "as the image opened the store was asked once, in one request, whether it has Analysis Files, and listed none", { asked: askedStore(), listed: listings(sub.id) });
-await check(!(await shown(page, "#processing-box")) && !(await shown(page, "#run")) && !(await annotating(page)),
-  "the algorithm runner is not there, and the page is not in annotation mode", { runner: await shown(page, "#run") });
+await check(await shown(page, "#run") && !(await annotating(page)),
+  "with no model on the image Run algorithm is there, beside Start, and the page is not in annotation mode (req/shell/processing/runner)", { runner: await shown(page, "#run") });
 await check(!(await shown(page, "#tasks-box")) && await page.evaluate(() => $("#summary-box").classList.contains("waits") && $("#summary-box").classList.contains("folded")),
   "with no model on the image, there are no Analysis Tasks and Summary waits, folded");
 
@@ -131,6 +145,9 @@ await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^G
     "one of this image is drawn in view mode, the line naming the file, Enter Edit Mode offered", { result: await page.textContent("#fx-result"), say: await page.textContent("#annotate-say") });
   // the edge says whether the model on view is final, by the study's rule, in view mode as in edit mode (req/shell/ground-truth/final)
   await check((await edgeColours(page))[1] === "orange", "its count not checked, the model is not final: Analysis's edge orange", await edgeColours(page));
+  const fromFile = await inPlace(page);
+  await check(fromFile.same && fromFile.sent.length === 0 && fromFile.holds.length === 0 && fromFile.truth === null && (await model(page))?.marks.length === 1 && /^Ground truth: 5 pixels|5 pixels/.test(await page.textContent("#fx-result")),
+    "on a file of this computer, Enter Edit Mode changes the mode in place too, the file's model loaded into the session", { ...fromFile, marks: (await model(page))?.marks });
   await page.click("#annotate-clear");
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
   await page.setInputFiles("#annotate-file-input", path.join(dir, "final_analysis.json"));
@@ -143,19 +160,25 @@ await page.click("#annotate-load");
 await page.click(`#annotate-list button[data-key="${ownersFile.id}"]`);
 await page.click("#load-go");
 await page.waitForFunction(() => document.querySelector("#edit-mode").checkVisibility());
-const holdsBefore = await page.evaluate(() => window.holds.length);
-await page.click("#edit-mode");
+const changed = await inPlace(page);
 await check(await page.evaluate(() => window.fixture?.model()?.marks.length === 2) && await annotating(page) && !(await shown(page, "#run")) && await shown(page, "#tasks-box") && await shown(page, "#summary-box") && await shown(page, "#annotate-clear") && !(await shown(page, "#annotate-choices")),
   "Enter Edit Mode enters edit mode on it: the tools and Summary show, the runner does not, the choices give way", { marks: (await model(page))?.marks });
-// the study coming in afresh on the same image is held on screen: the page as it was until the image is open again
-// (req/shell/annotate/held). What the hold looks like on the way is not checked.
-const hold = await page.evaluate((n) => window.holds.slice(n).filter((h) => !h.annotatingBefore && h.annotatingAfter), holdsBefore);
-await check(hold.length === 1 && hold[0].imageAfter, "the page was held as it was while the study came in again, until the image was open in it", await page.evaluate((n) => window.holds.slice(n), holdsBefore));
+// a model just loaded from the store, its tasks done, has nothing to update there until it is changed (owner, 2026-11-29)
+const update = () => page.evaluate(() => ({ text: $("#gt-submit").textContent.trim(), off: $("#gt-submit").disabled }));
+const asLoaded = await update();
+await page.click("#fx-add");
+const afterAdd = await update();
+await check(asLoaded.text === "Update Model" && asLoaded.off && !afterAdd.off, "Update Model is off on a model as the store has it, and on once it is changed", { asLoaded, afterAdd });
+await page.click("#gt-undo");
+await check((await update()).off, "and off again once the change is undone, the model as the store has it", await update());
+await check(changed.same && changed.sent.length === 0 && changed.holds.length === 0 && changed.truth === null,
+  "on a model shown read-only, Enter Edit Mode changes the mode in place: the study's panel is the same, Python is sent nothing, the page is not held, and the read-only drawing is let go",
+  changed);
 // loading another image asks again
 const asked = await ask(page, true, () => page.click("#fx-add").then(() => opened(page, second)));
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done");
-await check(/unsaved/.test(asked || "") && !(await annotating(page)) && JSON.stringify(await choices(page)) === NO_LOAD && !(await shown(page, "#run")),
-  "loading another image leaves annotation mode and offers Start again, Load off for an image with no Analysis File, the runner gone", { asked, choices: await choices(page) });
+await check(/unsaved/.test(asked || "") && !(await annotating(page)) && JSON.stringify(await choices(page)) === NO_LOAD && await shown(page, "#run"),
+  "loading another image leaves annotation mode and offers Start again, Load off for an image with no Analysis File, and Run algorithm with no model on it", { asked, choices: await choices(page) });
 await page.context().close();
 
 // ---- Start, a draft kept on the device, Unload analysis
@@ -170,6 +193,8 @@ await check(!(await annotating(page)) && await analysisIs(page) === "view" && !(
 // the line naming the model on view (req/shell/analysis/whose): where it came from, then its last edit, by whom and when
 const sayIs = (page) => page.evaluate(() => ($("#annotate-say").checkVisibility() ? $("#annotate-say").textContent.trim() : ""));
 await check(await sayIs(page) === "Made by the algorithm.", "the model Start made is named as the algorithm's, no edit yet", await sayIs(page));
+await check(await page.evaluate(() => ["#edit-mode", "#history-btn", "#gt-undo", "#gt-redo"].every((sel) => !!$(sel).closest("#analysis-box") && !$(sel).closest(".toolbar"))),
+  "Enter Edit Mode, Edit History, Undo and Redo are in the Analysis box, not the image's toolbar (req/shell/analysis/modes)");
 const ranMarks = (await model(page)).marks.length;
 await page.click("#edit-mode");
 await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
@@ -184,8 +209,8 @@ await check(/^Made by the algorithm · last edit by you, today \d\d:\d\d\.$/.tes
 await page.click("#edit-mode");
 await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
 await check((await model(page)).marks.length === ranMarks + 1, "and Enter Edit Mode again carries on from it", (await model(page)).marks.length);
-await check(await shown(page, "#run") && await shown(page, "#tasks-box") && await shown(page, "#summary-box") && await shown(page, "#algorithm-pick") && !(await page.evaluate(() => $("#algorithm-pick").open || !!document.querySelector("#algorithm"))),
-  "the Analysis box then shows the study's runner, its Analysis Tasks and a shut fold on how the analysis works, with no list of algorithms; Summary shows beside it");
+await check(!(await shown(page, "#run")) && !(await shown(page, "#algorithm-help")) && await shown(page, "#tasks-box") && await shown(page, "#summary-box") && !(await page.evaluate(() => !!document.querySelector("#algorithm"))),
+  "the Analysis box then shows its Analysis Tasks, and with the model on the image no runner and no (?), no list of algorithms; Summary shows beside it");
 await check(await page.evaluate(() => !$("#annotate-say").checkVisibility()), "no line says the analysis started from scratch");
 await page.click("#fx-add"); await page.click("#fx-add");
 await page.click("#gt-save-draft");

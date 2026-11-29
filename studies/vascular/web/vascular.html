@@ -4,9 +4,9 @@
 </template>
 <template data-slot="tasks">
     <div id="vm-tasks" hidden>
-      <span id="task-tools"><details class="menu" id="task-menu"><summary title="This junction's options" aria-label="This junction's options"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g></svg></summary><div class="pop" id="task-opts"></div></details><button id="task-back" class="link" type="button" title="The item answered before: a new answer replaces it" disabled>‹ Back</button><button id="task-skip" class="link" type="button" title="The next area, leaving this one for later">Skip ›</button></span>
+      <span id="task-tools"><details class="menu" id="task-menu"><summary title="This junction's options" aria-label="This junction's options"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g></svg></summary><div class="pop right" id="task-opts"></div></details><button id="task-back" class="link" type="button" title="The item answered before: a new answer replaces it" disabled>‹ Back</button><button id="task-skip" class="link" type="button" title="The next area, leaving this one for later">Skip ›</button></span>
       <div id="task-now">
-        <p class="step-head" id="step-head" hidden></p>
+        <div class="step-head" id="step-head" role="group" aria-label="The area's tasks" hidden></div>
         <p class="hint">Drag a point to move it; right-click a line or a point to delete, bend, connect or split, or the image to draw a missed vessel.</p>
         <p class="note" id="junctions-note"></p>
         <p class="note" id="widths-note"></p>
@@ -17,33 +17,6 @@
     </div>
 </template>
 <template data-slot="over-image">
-</template>
-<template data-slot="views">
-    <div id="items-view" hidden>
-      <div class="items-bar">
-        <div class="seg" id="item-kind">
-          <button type="button" data-v="junctions" aria-pressed="true">Junctions <span class="count"></span></button>
-          <button type="button" data-v="vessels" aria-pressed="false">Vessels <span class="count"></span></button>
-        </div>
-        <select id="item-filter" aria-label="Which items">
-          <option value="all" data-for="junctions vessels">All</option>
-          <option value="review" data-for="junctions vessels">Worth a look</option>
-          <option value="declined" data-for="vessels">Declined</option>
-        </select>
-        <select id="item-sort" aria-label="Order">
-          <option value="file" data-for="junctions vessels">In file order</option>
-          <option value="short" data-for="vessels">Shortest first</option>
-          <option value="wide" data-for="vessels">Widest first</option>
-          <option value="branches" data-for="junctions">Most branches first</option>
-          <option value="crowd" data-for="junctions">Most crowded first</option>
-        </select>
-        <span class="dim" id="items-note"></span>
-      </div>
-      <div class="items-scroll">
-        <p class="hint" id="items-empty">Execute the algorithm, or load a vessel model, to see it item by item: a card for each junction and each vessel.</p>
-        <div class="cards" id="item-list"></div>
-      </div>
-    </div>
 </template>
 <template data-slot="body">
 <div id="ctx" class="pop" role="menu" hidden></div>

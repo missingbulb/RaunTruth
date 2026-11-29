@@ -148,7 +148,7 @@ await check(dialog.modal && dialog.wide > 0.9 && dialog.tall > 0.9, "... the pag
 const fills = await page.evaluate(() => $("#view").getBoundingClientRect().width / $("#image-dlg").getBoundingClientRect().width);
 await check(fills > 0.9, "... the image's view as wide as the dialog", fills);
 const bare = [];
-for (const s of ["#left", "#channels", "#gutter-left", "#switch", "#history-btn"]) if (await seen(page, s)) bare.push(s);
+for (const s of ["#left", "#channels", "#gutter-left", "#history-btn"]) if (await seen(page, s)) bare.push(s);
 await check(!bare.length && (await seen(page, ".toolbar .zoom")) && !(await seen(page, "#minimap-btn")), "... with the zoom and the image's tools, and no left bar, channel rows or study tools", bare);
 await shot(page, "4-image");
 // a notice raised meanwhile can be answered

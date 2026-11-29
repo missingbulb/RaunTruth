@@ -5,6 +5,7 @@
 //   node web-tests/gt_legacy_driver.mjs ANSWERS STUDIES ROOT
 import { standIn } from "./stand_in_drive.mjs";
 import { kit } from "./gt_history_kit.mjs";
+import { fromScratch } from "./annotating.mjs";
 import { until } from "./page_until.mjs";
 import { readHistory } from "../web/truth_actions.js";
 
@@ -12,7 +13,7 @@ const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
 const { GT, FILES, open, check, done } = drive;
 const png = FILES.find((f) => /\.png$/.test(f.name));
-const { tagger, openKept, marks, label, records, ask } = kit({ drive, png });
+const { openImage, openKept, marks, label, records, ask } = kit({ drive, png });
 
 const KEY = `fx-legacy:${png.name}`;
 const OLD = { edits: 3, model: { labels: [{ threshold: 5, count: 3 }], marks: [{ id: "m1", x: 11, y: 12 }, { id: "m2", x: 30, y: 31 }, { id: "m9", x: 5, y: 5 }], checked: true } };
@@ -21,11 +22,11 @@ const offers = (page) => page.evaluate(() => ({ box: !$("#gt-offers").hidden, le
 const kept = (page) => page.evaluate((k) => localStorage.getItem(k) !== null, KEY);
 
 let page = await open(true);
-await tagger(page);
+await openImage(page);
 await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, OLD]);
 
-// offered once the run is in the log, and never loaded unasked
-await page.click("#run");
+// offered once the run is in the log, and never loaded unasked: the run Start makes, the one there is with no model
+await fromScratch(page, "#run");
 await until(page, () => !!window.fixture.model());
 const fromRun = await marks(page);
 await check(await page.evaluate(() => !$("#gt-offers").hidden), "the earlier work is offered");
@@ -57,7 +58,6 @@ await check(left === JSON.stringify(OLD), "the old store is kept as it was until
 const drafts = await records(page);
 await page.context().close();
 page = await openKept({ drafts, seed: { [KEY]: left } });
-await page.click("#run");
 await until(page, () => !!window.fixture.model());
 await until(page, () => !$("#gt-offers").hidden);
 o = await offers(page);
@@ -76,7 +76,6 @@ await check(!(await kept(page)) && !o.box && recs.length === 1 && drafted.at(-1)
 // a page opened on what the device keeps now: nothing of the old store is offered, the draft is, and it brings the base back with its replay verified
 await page.context().close();
 page = await openKept({ drafts: recs });
-await page.click("#run");
 await until(page, () => !!window.fixture.model());
 await until(page, () => !$("#gt-offers").hidden);
 o = await offers(page);
@@ -89,11 +88,11 @@ await page.context().close();
 // an old store handed over as the GT actions it implies: recorded on the run's model at the click, each the tagger's own
 {
   const page = await open(true);
-  await tagger(page);
+  await openImage(page);
   const ACTIONS = [{ type: "move-mark", mark: "m1", to: [40, 41] }, { type: "delete-mark", mark: "m7" }, { type: "check", on: true }];
   await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, { actions: ACTIONS }]);
   const there = () => kept(page);
-  await page.click("#run");
+  await fromScratch(page, "#run");
   await until(page, () => !!window.fixture.model());
   await until(page, () => !$("#gt-offers").hidden);
   let o = await offers(page);

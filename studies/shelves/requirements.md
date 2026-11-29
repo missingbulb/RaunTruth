@@ -83,8 +83,8 @@ read for a title matcher; matching the titles is not part of it.
   it, its light ink on a dark colour chosen once per photo against the photo's own colours (`req/shell/image/layers`; the
   research-project pack's annotation-colour rule): of three dark hues, the first whose hue fewer than one in twenty of
   the photo's lit pixels carry, within the cosine of 0.9 Edit History's ring is kept apart by. A line wider in its font
-  than its backing is pressed to fit it. The text is model, so it shows wherever the outlines do and key 1 hides both
-  (`req/shell/image/model-key`); it takes no pointer, so a click on it is the book's. Test:
+  than its backing is pressed to fit it. The text is model, so it shows wherever the outlines do and key 2 hides both
+  (`req/shell/image/markings-key`; key 1 until the owner's correction of 2026-11-29); it takes no pointer, so a click on it is the book's. Test:
   `studies/shelves/tests/test_book_text.py`, `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
@@ -127,8 +127,8 @@ read for a title matcher; matching the titles is not part of it.
   from the top; Download for the matcher saves `<image>_books.json`: the image, its size, and per
   book an id, its view, its text (empty when nothing was read; every field joined), its fields
   (`req/shelves/read/fields`), the reader's confidence (0 to 1,
-  null when it was not read) and the reader's name, and its corners. With a summary mask on, the list and the file hold
-  only the books inside it, each keeping its number (`req/shelves/summary`). Test:
+  null when it was not read) and the reader's name, and its corners: every book of the photo, since the study takes no
+  summary mask (`req/shelves/summary`). Test:
   `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
@@ -189,8 +189,11 @@ read for a title matcher; matching the titles is not part of it.
   `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
-- `req/shelves/summary` Summary counts the books, spines and covers, and lists each one's text, over the books the mask touches.
+- `req/shelves/summary` Summary counts the books, spines and covers, and lists each one's text, over the whole photo.
   <details>
+
+  Changed by the owner on 2026-11-29: the study takes no area of interest (its `summary.mask` is false), so Summary
+  counts every book of the photo and Define Area of Interest is not offered. What follows of a mask is history.
 
   Set by the owner on 2026-11-16. Outside ground truth, once books are found, the Summary box says how many books it
   counts, how many of them spines and how many covers, above the list of their texts. A book counts when any part of
@@ -306,7 +309,8 @@ read for a title matcher; matching the titles is not part of it.
   - A book not yet approved opens with its title's text box focused and all its text selected, to retype.
   - Flip alone turns the picture: no Turn 90°, and no language choice, the title's language being plain from what is
     typed; a book read again is read in Hebrew and English.
-  - The approved books are cut out of the photo while tagging (`req/shell/ground-truth/tagging`).
+  - Removed by the owner on 2026-11-29: approved books are no longer cut out of the photo while tagging; each book's text on
+    its backing (`req/shelves/books/text`) keeps it legible.
   - Each book has an id, kept in the model and in the file and never shown; a book the tagger adds has an id of its
     own kind, so that finding again never gives two books one id. The tagger's work is the shell's GT actions
     (`req/shell/ground-truth/history`): a corner's drop (one action, none while it is dragged or when Escape cancels

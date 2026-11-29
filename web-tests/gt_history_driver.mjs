@@ -172,11 +172,8 @@ await counted(page);
 await moved(page, "m1", 12, 12);
 await page.click("#gt-save-draft");
 await check(await page.isHidden("#gt-unsaved"), "Save Draft leaves nothing unsaved");
-// a run after the draft was saved is unsaved too
-await page.evaluate(() => $("#run").click());
-await until(page, () => !$("#gt-save-draft").disabled);
-l = await label(page);
-await check(l.text === "· 1 unsaved" && !(await page.isDisabled("#gt-save-draft")), "a run after Save Draft counts as unsaved, and Save Draft is on", l);
+// with the model on the image there is no run to make after the draft was saved
+await check(await page.evaluate(() => !$("#run").checkVisibility()), "with the model on the image there is no Run algorithm");
 await until(page, () => !document.activeViewTransition);
 // opening another image, or unloading this one, with an action unsaved asks first
 await moved(page, await page.evaluate(() => window.fixture.model().marks[0].id), 9, 9);

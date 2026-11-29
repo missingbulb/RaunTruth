@@ -1,7 +1,7 @@
 // Drives the vascular study's page (web/) in a Review stage in headless Chromium against a stand-in worker
 // (stand_in.mjs) whose Execute answers with a model fixture. Checks req/vascular/model/view: Image, Model, Overlay and
 // Side by side, colour by depth painting the model too, and vessel widths; req/vascular/model/correct: Detected keeps
-// only the signal near the model; req/vascular/model/cards: Items shows the model's cards
+// only the signal near the model; req/vascular/model/cards: there is no item view, its cards gone
 // outside a ground-truth stage and approves a low-confidence vessel from one; and the model's canvas leaves the 3D
 // view with the study. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/model_page_driver.mjs STUDIES
@@ -19,7 +19,7 @@ import { world } from "../../../web-tests/world.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
 const model = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_frontal_x20_r_1_slices1-12.vessels.json"), "utf8"));
-// the item views only show what was found, so they are driven in a Review study (req/shell/views/second)
+// what a published study shows of the model is driven in a Review study
 const site = await serve(studies, model), origin = site.origin;
 
 const browser = await launch(pw), w = world(browser, site.origin);
@@ -146,8 +146,9 @@ try {
   };
   const shown = () => page.evaluate(() => ({ pressed: window.vascular.model().view, split: $("#v3-stage").classList.contains("split"), over: !!$("#v3-stage #mcv") }));
   check(JSON.stringify(await shown()) === JSON.stringify({ pressed: "overlay", split: false, over: true }), "the model opens over the stack");
-  await page.click(await inMenu('#model-mode [data-v="bare"]'));
-  check((await drawn()).lit === 0, "No markings shows the stack alone");
+  await page.click(await inMenu("#show-markings"));
+  check((await drawn()).lit === 0 && (await shown()).pressed === "image", "Markings unticked shows the stack alone");
+  await page.click(await inMenu("#show-markings"));
   await page.click(await inMenu('#model-mode [data-v="side"]'));
   check((await shown()).split, "Side by side splits the view in two");
   await page.click(await inMenu('#model-mode [data-v="alone"]'));
@@ -190,14 +191,7 @@ try {
       .filter((e) => { const r = e.getBoundingClientRect(); return r.right > t.right + 0.5 || r.bottom > t.bottom + 0.5 || r.left < t.left - 0.5; })
       .map((e) => e.id || e.textContent.trim()); });
   check(!out.length, `every toolbar control is inside the toolbar: ${out}`);
-  await page.click("#switch");
-  await page.click('#item-kind [data-v="vessels"]');
-  await page.selectOption("#item-filter", "review");
-  const cards = await page.locator("#item-list .card:not(.placeholder)").count();
-  check(cards > 0, `Items shows the low-confidence vessels as cards: ${cards}`);
-  await page.click("#item-list .card:not(.placeholder) button.yes");
-  check(/1 approved/.test(await facts()), "a card's Approve approves the vessel");
-  await page.click("#switch");
+  check(await page.evaluate(() => !$("#switch") && !$("#items-view")), "there is no item view and no switch to one");
   check(await page.evaluate(() => !document.querySelector("#m-undo, #m-redo, #m-reset") && !/Discard edits/.test($("#processing-box").textContent)), "the model has no Undo, Redo or Discard edits of its own: the shell's log undoes its edits");
 
   // the switcher lists the studies once it has read them

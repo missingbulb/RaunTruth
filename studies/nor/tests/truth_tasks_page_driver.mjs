@@ -15,7 +15,7 @@ import path from "node:path";
 import { world } from "../../../web-tests/world.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { legend, legendRows, keepStudyKeyListeners, studyTakes } from "../../../web-tests/keys_legend.mjs";
-import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
+import { pw, launch, check, mustHold } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 
 const [answers, image] = process.argv.slice(2);
@@ -74,7 +74,6 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
 // ---- a GT study: the tasks in the left bar, the image alone in the main area ----
 let page = await open();
 mustHold(await shown(page, "#tasks-box") && await shown(page, "#summary-box"), "Ground Truth Tasks is in the left bar, beside Summary, the image carrying a model");
-mustHold(!(await shown(page, "#switch")), "no view switch over the image");
 // req/shell/study/article: the study's article, a link in the header that opens apart from the page
 const article = await page.$eval("#article-link", (a) => ({ shown: a.getClientRects().length > 0, href: a.href, target: a.target, rel: a.rel, text: a.textContent.trim() }));
 mustHold(article.shown && article.href === "https://docs.google.com/document/d/1bv3iQPHhjCzYWPgaxIca8qeHcz1cdgII0L1uc7PhdbU/edit?tab=t.0" && article.target === "_blank" && /noopener/.test(article.rel) && article.text === "Article",
@@ -154,8 +153,11 @@ const look = await page.evaluate(() => {
 mustHold(look.share >= 0.97 && look.under && look.big && !look.head && !look.ticks && look.cog && look.skip && look.back,
   "the open row has the cogwheel, Back and Skip; the crop takes the box's width, big thumbs side by side under it, no number or go-to, no marks on tasks not done", look);
 await page.click("#card-menu summary");
-mustHold(await page.evaluate(() => { const p = $("#card-menu .pop"), r = p.getBoundingClientRect(); return getComputedStyle(p).position === "absolute" && r.height > 40 && !!$("#opt-borders").offsetParent; }),
+mustHold(await page.evaluate(() => { const p = $("#card-menu .pop"), r = p.getBoundingClientRect(); return getComputedStyle(p).position === "fixed" && r.height > 40 && !!$("#opt-borders").offsetParent; }),
   "the cogwheel opens the options as a popup");
+// wholly inside the window, though the cogwheel is by the left bar's left edge (req/shell/popups/placement)
+const options = await page.evaluate(() => { const r = $("#card-menu .pop").getBoundingClientRect(); return { left: r.left, right: r.right, bottom: r.bottom, vw: innerWidth, vh: innerHeight }; });
+check(options.left >= 8 && options.right <= options.vw - 8 && options.bottom <= options.vh - 8, "and the options open inside the window", options);
 await page.click("#card-menu summary");
 
 // req/nor/truth/marks: waiting, a faint outline and nothing else; decided, its outline gone and nothing cut out
@@ -208,7 +210,7 @@ mustHold(await shown(page, "#show") && await shown(page, "#model"), "the Show an
 const rowsOf = (menu) => page.$$eval(`${menu} .pop label`, (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
 await page.click("#show summary");
 const shows = await rowsOf("#show");
-mustHold(JSON.stringify(shows) === JSON.stringify(["Model", "Frame the area"]), "Show's rows: Model, Frame the area", shows);
+mustHold(JSON.stringify(shows) === JSON.stringify(["Markings", "Frame the area"]), "Show's rows: Markings, Frame the area", shows);
 await page.click("#show summary");
 await page.click("#model summary");
 const rows = await rowsOf("#model");
@@ -254,7 +256,7 @@ mustHold(!(await isDone({ key: skipFrom })), "and leaves the skipped one without
 await page.click("#task-back");
 mustHold((await now()).cur === skipFrom, "Back returns to the skipped one");
 
-// a task's card: turned level, with the bars and the adjusters; changed, it can be reset
+// a task's card: turned level, with the bars and the adjusters; changed, Undo takes it back, and no Reset measurements
 await page.evaluate((k) => nor.goTo(k), W.filter((x) => x.t === "pass").at(-1).key);
 const rcard = await page.evaluate(() => ({ bars: document.querySelectorAll("#task-card .marks .bar").length, handles: document.querySelectorAll("#task-card .handle").length, tag: !!document.querySelector("#task-card .tag"), reset: !!document.querySelector("#task-card .reset-lines") }));
 mustHold(rcard.bars === 3 && rcard.handles === 6 && !rcard.tag && !rcard.reset, "a task's card has the measurement bars and the six adjusters", rcard);
@@ -264,9 +266,9 @@ mustHold(rcard.bars === 3 && rcard.handles === 6 && !rcard.tag && !rcard.reset, 
   await page.mouse.move(b.x + b.width / 2 + 15, b.y + b.height / 2 - 10, { steps: 5 }); await page.mouse.up();
 }
 const changed = await page.evaluate(() => ({ edits: st.edits.has(st.sel), text: $("#task-card .card").textContent, reset: $("#task-card .reset-lines")?.textContent.trim() }));
-mustHold(changed.edits && /^Reset measurements\b/.test(changed.reset) && !/Lengths adjusted/.test(changed.text), "its lengths changed, a Reset measurements button shows, and nothing else says so", changed);
-await page.click("#task-card .reset-lines");
-mustHold(await page.evaluate(() => !st.edits.has(st.sel) && !document.querySelector("#task-card .reset-lines")), "Reset measurements puts the finder's lengths back");
+mustHold(changed.edits && !changed.reset && !/Lengths adjusted/.test(changed.text), "its lengths changed, no Reset measurements button shows, and nothing else says so", changed);
+await page.click("#gt-undo");
+mustHold(await page.evaluate(() => !st.edits.has(st.sel)), "Undo puts the finder's lengths back");
 
 // a candidate clicked on the image becomes the current one; the Edit History window floats over the image's corner, where the candidate may be, so the
 // tagger's own switch puts it away first
@@ -361,10 +363,10 @@ const key = async (code, o = {}) => {
 };
 // the key a button shows at its end, while it is shown
 const chip = (sel) => page.$eval(sel, (b) => b.offsetParent ? b.querySelector(":scope > kbd.key-on")?.textContent ?? null : null).catch(() => null);
-// the legend's rows while tagging: the one view of the whole image, the NoRs over it shown or not, on 1; the Show menu's other rows
+// the legend's rows while tagging: the one view of the whole image, the NoRs over it shown or not, on 2; the Show menu's other rows
 // have no row and no key; the buttons' keys on the buttons
 const shownOn = (sel) => page.evaluate((s) => { const b = document.querySelector(s); return !!b && !b.disabled && b.checkVisibility(); }, sel);
-const expectRows = async () => "Model 1, Area 5";
+const expectRows = async () => "Model 1, No markings 2, Side by side 3, Area 4";
 const KEYS = ["KeyF", "KeyJ", "Space", "Backspace", "KeyS", "KeyR", "Digit1", "Digit2", "Digit3", "Digit4"].map((code) => ({ code }));
 const verdictNow = (i) => page.evaluate((i) => st.forced.get(i) || null, i);
 let took;
@@ -372,7 +374,7 @@ await page.evaluate(() => document.activeElement?.blur());
 await page.evaluate((k) => nor.goTo(k), first.key);
 const chips = { up: await chip("#task-card .verdict .up"), down: await chip("#task-card .verdict .down"), skip: await chip("#task-skip"), back: await chip("#task-back") };
 mustHold(chips.up === "F" && chips.down === "J" && chips.skip === "S" && (chips.back === "⌫" || !(await shownOn("#task-back"))), "each button shows its key: F on the thumbs up, J on the thumbs down, S on Skip, ⌫ on Back", chips);
-mustHold(await legendRows(page) === await expectRows(), "tagging a candidate, the legend lists the shell's Model on 1 and Area on 5 alone, with F, J and S on their buttons", await legendRows(page));
+mustHold(await legendRows(page) === await expectRows(), "tagging a candidate, the legend lists the shell's numbered views alone, 1 to 4, with F, J and S on their buttons", await legendRows(page));
 const heard = await studyTakes(page, KEYS);
 mustHold(heard.took.length === 0, "the study takes no shortcut key itself: the shell is the only one wiring them", heard);
 s = await now();
@@ -405,19 +407,16 @@ await page.evaluate(() => document.activeElement?.blur());
 took = await key("KeyS");
 s2 = await now();
 mustHold(took && s2.cur === await nextOpen(second2.key) && await verdictNow(j2) === "out", "S is Skip: the walk's next item not done", s2);
-// R: a finalist's measurements changed, put back
+// R is no key: a finalist's measurements changed stay, and Undo takes them back
 await page.evaluate((k) => nor.goTo(k), W.filter((x) => x.t === "pass").at(-1).key);
-took = await key("KeyR");
-mustHold(!took, "with nothing measured differently, R does nothing");
 {
   const h = page.locator('#task-card .handle[data-k="length"][data-j="1"]'); await h.scrollIntoViewIfNeeded();
   const b = await h.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2 + 15, b.y + b.height / 2 - 10, { steps: 5 }); await page.mouse.up();
 }
-const rChip = await chip("#task-card .reset-lines");
-mustHold(await chip("#task-card .reset-lines") === "R" && await legendRows(page) === await expectRows(), "measured differently, Reset measurements shows its key, off the legend", await legendRows(page));
 took = await key("KeyR");
-mustHold(rChip === "R" && took && await page.evaluate(() => !st.edits.has(st.sel) && !document.querySelector("#task-card .reset-lines")), "R is Reset measurements, its chip R", rChip);
+mustHold(!took && await page.evaluate(() => st.edits.has(st.sel)) && await legendRows(page) === await expectRows(), "measured differently, R does nothing and the change stays", await legendRows(page));
+await page.click("#gt-undo");
 // Space: the area's check, even with a button focused
 took = await key("Space");
 mustHold(!took, "away from an area's check, Space does nothing of the page's");
@@ -429,41 +428,47 @@ took = await key("Space");
 s2 = await now();
 mustHold(okChip === "Space" && took && await page.evaluate((a) => st.areas.has(a), A2) && s2.cur === await nextOpen("a:" + A2),
   "Space is No missed NoRs here, the area checked and the walk on", { okChip, s2 });
-// 1 is the shell's Model (req/shell/image/model-key): it hides the whole model over the image, the finalists and the added
-// NoRs among it, the Model menu's own rows left as they are and the area's frame, a tool, still shown; 2, 3 and 4 switch nothing
+// 2 is the shell's No markings (req/shell/image/markings-key): held, it hides the whole model over the image, the finalists
+// and the added NoRs among it, the Model menu's own rows left as they are and the area's frame, a tool, still shown
 const norsShown = () => page.evaluate(() => { const shows = (sel) => !!document.querySelector(sel)?.checkVisibility();
   return { model: [...document.querySelectorAll('#overlay g[data-kind="model"]')].map((g) => getComputedStyle(g).display).join(), pass: $("#show-gt-pass").checked, added: $("#show-gt-added").checked,
     frame: shows("#overlay .area-frame"), framed: $("#show-gt-frame").checked }; });
-await page.keyboard.press("Digit1");
-const offRow = (await legend(page))[0], hid = await norsShown();
-mustHold(hid.model === "none" && hid.pass && hid.added && hid.frame && !offRow.lit, "1 hides the NoRs with the whole model, its row grey, the frame of the area still shown", { hid, offRow });
-for (const k of ["Digit2", "Digit3", "Digit4"]) await page.keyboard.press(k);
-const others = await norsShown();
-mustHold(others.framed && others.model === "none", "2, 3 and 4 switch nothing", others);
-await page.click("#model-key");
+await page.keyboard.down("Digit2");
+const offRow = (await legend(page))[1], hid = await norsShown();
+await page.keyboard.up("Digit2");
+mustHold(hid.model === "none" && hid.pass && hid.added && hid.frame && offRow.label === "No markings" && offRow.lit && (await norsShown()).model !== "none",
+  "2 held hides the NoRs with the whole model, its row blue, the frame of the area still shown, and let go shows them", { hid, offRow });
+await page.click("#markings-key");
+const off = await norsShown();
+await page.click("#markings-key");
 const back = await norsShown();
-mustHold(back.model !== "none" && back.pass && back.added && (await legend(page))[0].lit, "clicking its row shows the NoRs again, its row blue", back);
-// 5 is the shell's (req/shell/analysis/area-key): the whole image fitted, and again the area framed; the walk and the mode stay
+mustHold(off.model === "none" && back.model !== "none" && back.pass && back.added && !(await legend(page))[1].lit, "clicking its row keeps the NoRs hidden, again shows them, its row grey", { off, back });
+// 4 is the shell's (req/shell/analysis/area-key): held, the whole image fitted, and let go the area framed again; a click
+// on its row keeps the whole image; the walk and the mode stay
 {
   const at = () => page.evaluate(() => ({ zoom: st.zoom, area: st.area, cur: st.cur, analysis: window.shellForTests.page.get("analysis"),
     row: document.querySelector("#area-key")?.getAttribute("aria-pressed") }));
   await page.evaluate(() => document.activeElement?.blur());
   const framed = await at();
-  await page.keyboard.press("Digit5");
+  await page.keyboard.down("Digit4");
   const whole = await at(), fitted = await page.evaluate(() => { const sc = $("#scroller"); return Math.min(1, sc.clientWidth / st.W, sc.clientHeight / st.H); });
   mustHold(framed.row === "true" && whole.row === "false" && Math.abs(whole.zoom - fitted) < 1e-6 && whole.zoom < framed.zoom && whole.area === framed.area && whole.cur === framed.cur && whole.analysis === "edit",
-    "5 shows the whole image, its Area row grey, the walk where it was, still in edit mode", { framed, whole, fitted });
-  await page.keyboard.press("Digit5");
+    "4 held shows the whole image, its Area row grey, the walk where it was, still in edit mode", { framed, whole, fitted });
+  await page.keyboard.up("Digit4");
   const again = await at();
-  mustHold(again.row === "true" && again.zoom > whole.zoom && again.cur === framed.cur, "5 again frames the area, its row blue", { framed, whole, again });
+  mustHold(again.row === "true" && again.zoom > whole.zoom && again.cur === framed.cur, "let go, 4 frames the area again, its row blue", { framed, whole, again });
+  await page.click("#area-key");
+  const kept = await at();
+  await page.click("#area-key");
+  mustHold(kept.row === "false" && Math.abs(kept.zoom - fitted) < 1e-6 && (await at()).row === "true", "a click on Area keeps the whole image, another frames the area", { kept });
 }
 await page.close();
 
 // ---- a Review study: the summary and its mask, the Show menu's viewing rows, no tasks and no item view ----
 page = await open("Review", { article: null });
 mustHold(!(await shown(page, "#article-link")), "a study naming no article shows no link to one");
-mustHold(await shown(page, "#summary-box") && !(await shown(page, "#tasks-box")) && !(await shown(page, "#switch")) && await shown(page, "#show") && await shown(page, "#model"),
-  "a Review study has its summary and its Show and Model menus, no tasks and no switch to an item view");
+mustHold(await shown(page, "#summary-box") && !(await shown(page, "#tasks-box")) && await shown(page, "#show") && await shown(page, "#model"),
+  "a Review study has its summary and its Show and Model menus, no tasks");
 mustHold(await page.evaluate(() => !!document.querySelector("#overlay .mask-marks .edge")), "the summary's mask is drawn with the summary");
 await page.click("#model summary");
 const vrows = await page.$$eval("#model .pop label", (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));

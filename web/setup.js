@@ -15,7 +15,7 @@ import { setupResults } from "./setup_results.js";
 import { sharingPanel } from "./setup_sharing.js";
 import { setupLiterature } from "./setup_literature.js";
 
-const { $, views, summaryMasks, st, drawBoxes, openBytes, minimapView, calls, page } = lent;
+const { $, summaryMasks, st, drawBoxes, openBytes, minimapView, calls, page } = lent;
 const imageDialog = $("#image-dlg");
 
 // the marks and the selection's actions (req/setup/marks, req/setup/batch), told what Data Management has chosen
@@ -52,7 +52,6 @@ attach(data = dataMode({
   imageOpen: () => (page.get("image") ? st.source : null),
   modeChanged(on) {
     drawBoxes(); $("#tip").hidden = true;
-    if (!on && views.now !== "image") views.show("image");
     minimapView();
   },
   // the drawers on show changed: their numbers again

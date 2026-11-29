@@ -5,7 +5,7 @@
 // shows whenever the page runs out of memory; the status bar shows the memory in use. Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node tests/slow_machine_page_driver.mjs ANSWERS IMAGE [SHOTS]
-import { fromScratch } from "../../../web-tests/annotating.mjs";
+import { fromScratch, startAgain } from "../../../web-tests/annotating.mjs";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
 import { EARLY } from "../../../web-tests/early_messages.mjs";
 import { fileURLToPath } from "node:url";
@@ -117,7 +117,7 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   mustHold(selector.taken.held && !selector.taken.open, "the image selector is held while the image opens");
   mustHold(!selector.let.held && selector.let.open, "the selector is free again once the image is open");
   await free(page, "#image-pick");
-  await fromScratch(page, "#run");
+  // with no model on the image Run algorithm starts the analysis and runs (req/shell/processing/runner)
   const detected = answered(page, "run");
   await unsettled(page).click("#run");
   mustHold(await held(page, "#run"), "Find Candidates is held at once, with its spinner");
@@ -154,7 +154,9 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   await openFromDrive(page, image); await free(page, "#image-pick");
   // the stand-in's third run answers out of memory, which the page tells in its popup and status line
   await fromScratch(page, "#run");
-  for (let k = 0; k < 2; k++) { await unfold(page, "#analysis-box"); await page.click("#run"); await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: 4 * LATE + 2000 }); }
+  await startAgain(page, "#run");
+  await startAgain(page, "#run", { run: false });
+  await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: 4 * LATE + 2000 });
   const oom = await page.evaluate(() => $("#memory-dlg").open && $("#memory-never").hidden && $("#memory-why").textContent);
   mustHold(oom && /ran out of memory/.test(oom), `running out of memory shows it, whatever the user chose: "${oom}"`);
   mustHold(await page.evaluate(() => !$("#run").disabled), "Find Candidates is free again after the failure");

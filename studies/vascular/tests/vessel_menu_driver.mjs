@@ -1,8 +1,10 @@
 // Drives the vascular study's page in a GT stage (web/) in headless Chromium against a stand-in worker (stand_in.mjs) whose
 // Execute answers with a model fixture. Checks req/vascular/truth/menu: in edit mode the view's right-click menu offers the
 // answers only the tasks gave before, Keep and Reject on a low-confidence vessel, Junction, Can't tell and Take back the
-// verdict on a junction, and Area done, each greyed saying why where it does not apply, each the GT action its card makes,
-// one row of Edit History; in view mode it offers none of them. Exits 1 on a failed check, 2 when it cannot run.
+// verdict on a junction, Agree with this width and Can't tell this width on any vessel, Nothing else missing in any area
+// at any time, and Area done, each greyed saying why where it does not apply, each the GT action its card makes,
+// one row of Edit History; in view mode it offers none of them, and, as req/vascular/model/correct has it, no edit of the model
+// at all, by its menu, its A and D or a right-drag. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/vessel_menu_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { fileURLToPath } from "node:url";
@@ -23,7 +25,7 @@ const site = await serve(studies, model);
 const browser = await launch(pw), w = world(browser, site.origin);
 atStage(browser, "Develop");
 let failed = false, page;
-const ANSWERS = ["Keep", "Reject", "Junction", "Can't tell", "Take back the verdict", "Area done"];
+const ANSWERS = ["Keep", "Reject", "Junction", "Can't tell", "Take back the verdict", "Agree with this width", "Can't tell this width", "Nothing else missing", "Area done"];
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
 
 const tasks = () => page.evaluate(() => window.vascular.tasks());
@@ -67,7 +69,20 @@ try {
   const any = Object.keys(s.kinds).find((k) => onScreen(s.points[k]));
   const viewMenu = await menuAt(any);
   check(!viewMenu.some((x) => ANSWERS.includes(x.label)), `in view mode the menu offers none of the tasks' answers: ${viewMenu.map((x) => x.label)}`);
+  // nor any edit of the model (req/shell/image/edits): what is left is the look from the side
+  check(viewMenu.length && viewMenu.every((x) => x.label.startsWith("Look at it from the side")), `in view mode the menu offers no edit of the model: ${viewMenu.map((x) => x.label)}`);
   await page.keyboard.press("Escape");
+  // a low-confidence vessel hovered: its A approves nothing in view mode, and a right-drag between two points connects nothing
+  const before0 = JSON.stringify(await doc());
+  const [vx, vy] = await canvas(), faded = Object.keys(s.kinds).find((k) => s.kinds[k] === "candidate-curve" && onScreen(s.points[k]));
+  await page.mouse.move(vx + s.points[faded][0], vy + s.points[faded][1]);
+  await page.keyboard.press("a");
+  const [p0, p1] = Object.keys(s.kinds).filter((k) => onScreen(s.points[k]) && s.kinds[k].endsWith("-end")).map((k) => s.points[k]);
+  await page.mouse.move(vx + p0[0], vy + p0[1]); await page.mouse.down({ button: "right" });
+  await page.mouse.move(vx + (p0[0] + p1[0]) / 2, vy + (p0[1] + p1[1]) / 2, { steps: 4 }); await page.mouse.move(vx + p1[0], vy + p1[1], { steps: 4 });
+  await page.mouse.up({ button: "right" });
+  await page.keyboard.press("Escape");
+  check(JSON.stringify(await doc()) === before0 && await page.evaluate(() => $("#gt-unsaved").hidden), "in view mode neither A on a faded vessel nor a right-drag between points edits the model");
 
   // edit mode, the stack in four areas, the first open
   await page.click("#edit-mode");
@@ -115,7 +130,65 @@ try {
   await page.keyboard.press("Escape");
   await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "doubts"; k++) document.querySelector("#task-card .verdict .no").click(); });
   await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "junctions"; k++) document.querySelector("#task-card .verdict .yes").click(); });
-  await page.evaluate(() => { for (let k = 0; k < 100 && $("#area-ok").disabled; k++) $("#slice-next").click(); $("#area-ok").click(); });
+
+  // the Missed step's Nothing else missing: one answer, offered at once, its button's action, the walk on to the vessels
+  check((await tasks()).step === "missed", `the walk is on the Missed step: ${(await tasks()).step}`);
+  s = await shown();
+  const anyIn = () => ids.find((k) => s.points[k] && onScreen(s.points[k]) && s.at[k] && inArea(s.at[k]));
+  m = await menuAt(anyIn());
+  check(!item(m, "Nothing else missing")?.off, `Nothing else missing is offered at once, with no slice to step through: ${JSON.stringify(m.slice(-3))}`);
+  await page.keyboard.press("Escape");
+  let n1 = await unsaved();
+  await choose(anyIn(), "Nothing else missing");
+  d = await doc();
+  check(d.reviewed_regions?.filter((g) => g.step === "missed").length === 1 && (await tasks()).step === "vessels" && await unsaved() === n1 + 1 && await latest() === "Nothing else missing in area 1",
+    `Nothing else missing is the step's button: the area's look recorded, one GT action, the walk on to the vessels: ${(await tasks()).step}, ${await latest()}`);
+
+  // the width card's Agree and Can't tell, on the vessel it asks about as its card gives them, and on any other vessel too
+  // the file's edge holding the vessel an item's key names, by its first segment ("v" and the segment's id)
+  const edgeOf = (d, key) => d.edges.find((x) => x.segment_ids?.includes(key.slice(1)));
+  // a point inside the file's edge, on screen
+  const insideOf = (e) => Object.keys(s.at).find((k) => onScreen(s.points[k]) && s.kinds[k]?.endsWith("-curve")
+    && e.via.some((p) => Math.hypot(p.x - s.at[k].x, p.y - s.at[k].y) < 1e-6 && p.z === s.at[k].z));
+  // a point inside the vessel the card asks about, on screen; the card answered by its own button until one has such a point
+  const pointOfAsked = async () => {
+    for (let k = 0; k < 400; k++) {
+      const key = (await tasks()).key;
+      if (!key) return null;
+      await flat(); s = await shown();
+      const e = edgeOf(s.model, key), p = e && insideOf(e);
+      if (p != null) return { key, p, e };
+      await page.evaluate(() => document.querySelector("#task-card .verdict .yes").click());
+    }
+    return null;
+  };
+  let asked = await pointOfAsked();
+  check(!!asked, "a vessel the width card asks about, with a point of its own on screen");
+  m = await menuAt(asked.p);
+  check(!item(m, "Agree with this width").off && !item(m, "Can't tell this width").off && item(m, "Nothing else missing").off,
+    `on the vessel the width card asks about, Agree with this width and Can't tell this width: ${JSON.stringify(m.slice(-4))}`);
+  const otherEdge = s.model.edges.find((x) => x !== asked.e && x.state !== "rejected" && insideOf(x) && !x.width);
+  const mo = await menuAt(insideOf(otherEdge));
+  check(!item(mo, "Agree with this width").off && !item(mo, "Can't tell this width").off,
+    `on another vessel they are offered too: ${JSON.stringify(mo.slice(-4))}`);
+  await page.keyboard.press("Escape");
+  n1 = await unsaved();
+  await choose(insideOf(otherEdge), "Can't tell this width");
+  check((await doc()).edges.find((x) => JSON.stringify(x.segment_ids) === JSON.stringify(otherEdge.segment_ids))?.width?.how === "unclear" && await unsaved() === n1 + 1 && (await tasks()).key === asked.key,
+    `Can't tell this width on another vessel sets that vessel's width, the card still on its own: ${(await tasks()).key}`);
+  const said = await page.evaluate(() => +$("#w-um").textContent.match(/[\d.]+/)[0]);
+  n1 = await unsaved();
+  await choose(asked.p, "Agree with this width");
+  let width = edgeOf(await doc(), asked.key)?.width;
+  check(width?.um != null && Math.abs(width.um - said) < 0.01 && await unsaved() === n1 + 1 && /^Set (a width: |\d+ widths$)/.test(await latest()) && (await tasks()).key !== asked.key,
+    `Agree with this width is the card's Agree: the width it shows set, one GT action, the walk on: ${JSON.stringify(width)} for ${said}, ${await latest()}`);
+  asked = await pointOfAsked();
+  check(!!asked, "a next vessel the width card asks about, with a point of its own on screen");
+  n1 = await unsaved();
+  await choose(asked.p, "Can't tell this width");
+  width = edgeOf(await doc(), asked.key)?.width;
+  check(width?.how === "unclear" && await unsaved() === n1 + 1 && /^(Said can't tell of a width|Set \d+ widths)$/.test(await latest()) && (await tasks()).key !== asked.key,
+    `Can't tell this width is the card's Can't tell: one GT action, the walk on: ${JSON.stringify(width)}, ${await latest()}`);
   await page.evaluate(() => { for (let k = 0; k < 400 && window.vascular.tasks().key; k++) document.querySelector("#task-card .verdict .yes").click(); });
   check(!(await page.evaluate(() => $("#area-ok").disabled || $("#area-ok").hidden)), "every step of the area done by its cards");
   await flat();

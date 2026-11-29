@@ -4,7 +4,7 @@
   "description": "Each book on a photo of bookshelves boxed and its title read, in Hebrew and English.",
   "visibility": "listed",
   "stage": "Develop",
-  "summary": {"mask": true},
+  "summary": {"mask": false},
   "results": {"measures": [{"title": "Books", "count": ["books"]}]},
   "icon": "web/icon.svg",
   "poster": "web/poster.jpg",

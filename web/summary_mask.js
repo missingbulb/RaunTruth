@@ -34,8 +34,8 @@ function complex(mask) {
 }
 
 // $: the page's lookup; viewer(): the viewer on show; image(): the image open ({W, H, Z}); study(): its study.json;
-// shows(): whether the summary shows now; drag, readJSON, writeJSON and views: the shell's
-export function summaryMask({ $, viewer, image, fileName, study, shows, drag, readJSON, writeJSON, views, restated }) {
+// shows(): whether the summary shows now; drag, readJSON and writeJSON: the shell's
+export function summaryMask({ $, viewer, image, fileName, study, shows, drag, readJSON, writeJSON, restated }) {
   // owned: the study owner's areas of the image open; mine: whether the mask is the viewer's own, kept on this device
   let mask = [], key = null, lasso = null, over3d = null, listening = false, owned = { damaged: [], interest: [] }, mine = false;
   const heard = [];
@@ -116,7 +116,6 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
   function start(done, hint) {
     if ((!done && !offered()) || !image()) return;
     $("#lasso-hint").textContent = done ? hint : HINT;
-    views?.show("image");
     if (stack()) {
       const S = three().S;
       lasso = { pts: null, was: { rot: S.rot, held: S.held } };

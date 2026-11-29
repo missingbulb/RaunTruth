@@ -168,7 +168,7 @@ class Panels(HTMLParser):
 
 # the slots inside the shell's own left-bar boxes, and the slots elsewhere on the page
 BOX_SLOTS = {'summary', 'tasks'}
-PAGE_SLOTS = {'toolbar', 'toolbar-end', 'view-top', 'views', 'over-image', 'body'}
+PAGE_SLOTS = {'toolbar', 'toolbar-end', 'view-top', 'over-image', 'body'}
 
 
 def test_the_left_bar_is_the_shells_and_a_study_fills_its_boxes():
@@ -212,8 +212,6 @@ def test_the_shell_lists_the_ground_truth_tasks_and_their_submit():
             for what in ('id="gt-tasks"', 'id="gt-bar"', 'data-viewing'):
                 assert what not in html, f"{m['id']} draws {what}: the shell lists the tasks"
             assert not re.search(r'>[^<]*Submit ground truth', html, re.I), f"{m['id']} has a Submit Ground Truth of its own"
-        for js in glob.glob(os.path.join(base, 'web', '*.js')):
-            assert not re.search(r'["\']#switch["\']', open(js, encoding='utf8').read()), f'{js}: the shell turns its switch on and off'
     assert seen >= 4
 
 

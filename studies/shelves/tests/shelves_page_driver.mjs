@@ -11,7 +11,7 @@
 // req/shell/waiting/visible (the light sweeping the photo while the study works). The real
 // engines' readings are test_reading.py's. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/shelves/tests/shelves_page_driver.mjs STUDIES
-import { fromScratch, defaultIs } from "../../../web-tests/annotating.mjs";
+import { fromScratch, defaultIs, startAgain } from "../../../web-tests/annotating.mjs";
 import { noisePng } from "../../../web-tests/png_fixture.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -187,34 +187,15 @@ try {
   let summaryRows = await csv();
   check((await count()) === "3 books: 2 spines, 1 covers." && summaryRows[0][3] === "Books" && summaryRows[0][5] === "3" && summaryRows.length === 6
     && summaryRows[3][3] === "Book 1 (spine)" && summaryRows[3][5] === "Title 240x35", "Summary counts the books and the CSV lists each one's text", [await count(), summaryRows]);
-  // req/shell/summary/mask: a lasso over part of the first book alone keeps that book and no other
-  const first = await page.evaluate(() => {
-    const q = document.querySelector('#overlay g[data-layer="bs"] g.bs-book polygon.over').getAttribute("points").split(" ").map((v) => v.split(",").map(Number));
-    const r = $("#base").getBoundingClientRect(), xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    // the box's left half, a little wider than the box at its top and bottom: partly inside, partly out
-    const at = (x, y) => [r.left + x * st.zoom, r.top + y * st.zoom];
-    return [at(x0 - 4, y0 + 4), at((x0 + x1) / 2, y0 + 4), at((x0 + x1) / 2, y1 - 4), at(x0 - 4, y1 - 4)];
-  });
-  await page.click("#mask-add");
-  await page.mouse.move(...first[0]); await page.mouse.down();
-  for (const p of [...first.slice(1), first[0]]) await page.mouse.move(...p, { steps: 6 });
-  await page.mouse.up();
-  check(await page.evaluate(() => /inside the mask/.test($("#bs-count").textContent)), "the count is of the books inside the mask");
-  summaryRows = await csv();
-  const inside = await saved(page, "#bs-export");
-  check((await count()) === "1 book inside the mask: 1 spines, 0 covers." && await page.$$eval("#bs-list li", (l) => l.map((x) => x.value).join()) === "1"
-    && summaryRows[0][5] === "1" && /books partly inside counted/.test(summaryRows[0][2]) && inside.doc.books.map((b) => b.id).join() === "1",
-  "with a mask over part of the first book, the summary, its CSV and the matcher's file hold that book alone", [await count(), summaryRows, inside.doc.books.map((b) => b.id)]);
-  await page.click("#mask-clear");
-  check((await count()) === "3 books: 2 spines, 1 covers.", "Clear mask counts every book again", await count());
+  // req/shelves/summary: the study takes no area of interest (owner, 2026-11-29): Summary offers none, and counts every book
+  check(await page.evaluate(() => !$("#mask-row").checkVisibility() && !$("#mask-add").checkVisibility()), "Summary offers no Define Area of Interest");
 
   // req/shelves/books/versions: the page runs the study's default finder, the text-guided one, and offers no other; how it
-  // works, how well and how a book is scored are in the fold of the Analysis box
-  const fold = await page.evaluate(() => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, shown: $("#algorithm-pick").checkVisibility(),
-    bold: $("#algorithm-note strong")?.textContent || "", scoring: !$("#scoring-fold").hidden && $("#scoring-note").textContent }));
-  check(!fold.lists && fold.shown && /^It shows precision of 0\.\d\d and recall of 0\.\d\d /.test(fold.bold), "no finder is offered to choose; a fold says how the default one did", fold);
-  check(/A book/.test(fold.scoring) && /title/.test(fold.scoring), "and within it how a book's box and its title are scored", fold.scoring);
+  // works, how well and how a book is scored are in the popup of the (?) beside Run algorithm
+  const fold = await page.evaluate(() => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, inBox: !!$("#processing-box #algorithm-help"),
+    bold: $("#algorithm-note strong")?.textContent || "", scoring: !$("#scoring-part").hidden && $("#scoring-note").textContent }));
+  check(!fold.lists && fold.inBox && /^It shows precision of 0\.\d\d and recall of 0\.\d\d /.test(fold.bold), "no finder is offered to choose; the (?) says how the default one did", fold);
+  check(/A book/.test(fold.scoring) && /title/.test(fold.scoring), "and after it how a book's box and its title are scored", fold.scoring);
   await page.context().close();
 
   // the edge-only finder, where the study's list marks it default, finds without the text finder
@@ -237,7 +218,8 @@ try {
   // the titles; a book flipped while tagging is then read on the page's own engines with no Python, and the next run
   // starts it again
   const python = (page) => page.evaluate(() => [pyStarted, pyEnded].join());
-  const findBooks = async (page, n) => { await page.click("#run"); await page.waitForFunction((n) => $("#status").textContent.startsWith("Titles read") && pyEnded === n, n); };
+  // the next run: Unload analysis, then Start (req/shell/processing/runner)
+  const findBooks = async (page, n) => { await startAgain(page, "#run", { edit: false }); await page.waitForFunction((n) => $("#status").textContent.startsWith("Titles read") && pyEnded === n, n); };
   page = await open("viewer", { ...KEPT, "nor-unload-python": "true" });
   check(await page.evaluate(() => $("#unload-python").checked), "the setting kept shows checked in the CPU tab");
   await page.waitForFunction(() => pyEnded === 1);
@@ -294,9 +276,9 @@ try {
     return e.defaultPrevented;
   }, spec);
   const ENTER = { key: "Enter", code: "Enter" };
-  // req/shell/image/keys: the legend lists the view's states alone, of which the study has none: only the shell's Model (req/shell/image/model-key)
+  // req/shell/image/keys: the legend lists the view's states alone, of which the study has none: only the shell's numbered views (req/shell/image/views-2d)
   await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
-  check(await legendRows(page) === "Model 1", "a book open, the legend lists only the shell's Model, each key on its button", await legendRows(page));
+  check(await legendRows(page) === "Model 1, No markings 2, Side by side 3", "a book open, the legend lists only the shell's numbered views, each key on its button", await legendRows(page));
   const KEYS = [{ code: "Enter" }, { code: "ArrowLeft", altKey: true }, { code: "ArrowRight", altKey: true }, { code: "ArrowUp", ctrlKey: true }, { code: "Backspace", ctrlKey: true }];
   const heard = await studyTakes(page, KEYS);
   check(heard.listeners >= 1 && heard.took.length === 0, "the study takes no shortcut key itself: the shell is the only one wiring them", heard);
@@ -442,11 +424,12 @@ try {
   check(await page.evaluate((n) => tess.reads - n, reads) === 1 && await page.evaluate(() => tess.langs.every((l) => l === "heb+eng")),
     "Flip turns the book upside down and reads it again at that turn alone, in Hebrew and English", await page.evaluate(() => tess.langs));
   await page.fill(".bs-item input", "הארי פוטר");
-  const cut = () => page.$$eval("#overlay .done-mask polygon", (p) => p.length);
-  const cutShown = () => page.evaluate(() => { const g = document.querySelector("#overlay .done-mask"); return !!g && getComputedStyle(g).display !== "none"; });
+  // nothing is blacked out of the photo: an approved book stays as the photo shows it, its text on its backing enough
+  // (owner, 2026-11-29)
+  const cut = () => page.$$eval("#overlay .done-mask, #overlay [clip-path]", (p) => p.length);
   await page.click('.bs-verdicts [data-do="right"]');
   check((await rows())[0] === "1/3 Books" && await value() === "Title 240x35", "a verdict moves on to the next book along the shelf", [await rows(), await value()]);
-  check(await cut() === 1 && await cutShown(), "the approved book is cut out of the photo while tagging", await cut());
+  check(await cut() === 0, "the approved book is not cut out of the photo while tagging", await cut());
   await page.click('.bs-tools [data-do="back"]');
   check((await rows())[0] === "1/3 Books" && await value() === "הארי פוטר" && await page.$eval('.bs-verdicts [data-do="right"]', (b) => b.getAttribute("aria-pressed")) === "true",
     "Back goes to the book left of this one, its verdict kept and shown", await rows());
@@ -454,7 +437,7 @@ try {
   await expecting(/not recorded/, () => page.click('.bs-verdicts [data-do="right"]'));
   check((await rows())[0] === "1/3 Books" && await value() === "Title 240x35", "a verdict given again there moves on to the next book still open", await value());
   await page.click('.bs-verdicts [data-do="right"]');
-  check((await rows())[0] === "2/3 Books" && await value() === "Title 180x180" && await cut() === 2, "the next verdict moves on along the shelf");
+  check((await rows())[0] === "2/3 Books" && await value() === "Title 180x180" && await cut() === 0, "the next verdict moves on along the shelf, and still nothing is cut out");
   // pressed as a hand presses it: what the press set off has run before the button comes up
   await page.hover('.bs-tools [data-do="next"]'); await page.mouse.down(); await idle(page); await page.mouse.up();
   check(await value() === "הארי פוטר", "Next goes to the next book along the shelves, round to the first", await value());
@@ -648,7 +631,7 @@ try {
   await page.context().close();
 
   // req/shelves/books/text: each book's text drawn over it on the photo, in the model layer, on an opaque backing, along
-  // a tall spine; in view mode and in edit mode alike, and key 1 hides it with the outlines (req/shell/image/model-key)
+  // a tall spine; in view mode and in edit mode alike, and key 2 held hides it with the outlines (req/shell/image/markings-key)
   page = await open("tagger", KEPT, {}, [], null, { edit: false });
   await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && shellForTests.page.get("analysis") === "view" && $("#busy").hidden);
   const labels = (page) => page.$$eval('#overlay > g[data-kind="model"] g[data-layer="bs"] g.bs-label', (gs) => gs.map((g) => {
@@ -662,10 +645,10 @@ try {
     "in view mode each book's text is drawn over it, on an opaque backing, in the model layer", drawnText);
   check(drawnText.map((l) => l.angle).join() === "-90,-90,0", "a tall spine's text runs along it, as it was read; the cover's across it", drawnText.map((l) => l.angle));
   await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.press("Digit1");
-  check((await labels(page)).every((l) => !l.shown), "key 1 hides the text with the outlines, to show the photo", await labels(page));
-  await page.keyboard.press("Digit1");
-  check((await labels(page)).every((l) => l.shown), "and shows it again");
+  await page.keyboard.down("Digit2");
+  check((await labels(page)).every((l) => !l.shown), "key 2 held hides the text with the outlines, to show the photo", await labels(page));
+  await page.keyboard.up("Digit2");
+  check((await labels(page)).every((l) => l.shown), "and let go shows it again");
   const editor = (page) => page.evaluate(() => { const f = document.querySelector(".bs-text-edit"); return f && !f.hidden ? [...f.querySelectorAll("input")].map((i) => [i.dataset.field, i.value]) : null; });
   // the first book found and the cover, in the photo's pixels: where they are on the screen is read at each click
   const r1 = [77, 200], r3 = [210, 190], at = (p) => toScreenOf(page, ...p);

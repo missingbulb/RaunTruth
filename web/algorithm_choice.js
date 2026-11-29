@@ -1,6 +1,6 @@
 // The study's algorithm (req/shell/processing/algorithms): of the list its study.json names, the one the list marks `default`
-// is the one the page runs, with no choice of it on the page. Once an analysis has started, a fold in the Analysis box says how
-// it works, how well it did where measured, and how the study scores (req/shell/processing/scoring). The study reads which
+// is the one the page runs, with no choice of it on the page. A (?) beside Run algorithm opens a popup saying how it works,
+// how well it did where measured, and how the study scores (req/shell/processing/scoring). The study reads which
 // one it is; whoever runs each of them in turn (a batch, req/setup/batch) chooses through the same reading.
 const measured = (a) => typeof a.precision === "number" && typeof a.recall === "number";
 
@@ -12,7 +12,7 @@ const stampOf = (v) => {
 };
 
 export function algorithmChoice({ $, outline, status, repo }) {
-  const box = $("#algorithm-pick"), scoring = $("#scoring-note"), heard = [];
+  const box = $("#algorithm-help"), scoring = $("#scoring-note"), heard = [];
   let list = [], doc = null, ready = Promise.resolve([]), key = null;
   const chosen = () => list.find((a) => a.key === key);
   function about() {
@@ -57,7 +57,7 @@ export function algorithmChoice({ $, outline, status, repo }) {
           if (defaults.length !== 1) throw new Error(`${named.list} marks ${defaults.length} algorithms default, where it must mark one`);
           doc = { measured: m.measured };
           list = own.map((a) => { const v = m.versions?.[a.key]; return v ? { ...a, precision: v.precision, recall: v.recall, note: v.note, stamp: stampOf(v) } : a; });
-          $("#scoring-fold").hidden = !m.scoring;
+          $("#scoring-part").hidden = !m.scoring;
           scoring.replaceChildren(...(m.scoring ? [outline(m.scoring)] : []));
           key = defaults[0].key; about();
           return list;
@@ -65,8 +65,9 @@ export function algorithmChoice({ $, outline, status, repo }) {
     },
     // the study leaving: as before any study came in
     leave() {
-      heard.length = 0; list = []; doc = null; key = null; box.hidden = true; box.open = false; $("#algorithm-stamp").hidden = true;
-      $("#scoring-fold").hidden = true; $("#scoring-fold").open = false; scoring.replaceChildren(); $("#algorithm-note").replaceChildren();
+      heard.length = 0; list = []; doc = null; key = null; box.hidden = true; $("#algorithm-stamp").hidden = true;
+      if ($("#algorithm-pop").matches(":popover-open")) $("#algorithm-pop").hidePopover();
+      $("#scoring-part").hidden = true; scoring.replaceChildren(); $("#algorithm-note").replaceChildren();
     },
     // what the study is handed: the list once fetched, the key and title of the one that runs, and each change of it
     api: {

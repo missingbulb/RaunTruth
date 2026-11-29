@@ -116,8 +116,13 @@ nobody has decided: what the page does there is not a requirement yet.
   follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
   </details>
 
-- `req/shell/analysis/area-key` In edit mode, key 5, the shell's, switches the view between the area being worked and the whole image; it changes what is framed, never the mode.
+- `req/shell/analysis/area-key` In edit mode, key 4, the shell's, shows the whole image while held, and a click on its row keeps it, in place of the area being worked; it changes what is framed, never the mode.
   <details>
+
+  Changed by the owner on 2026-11-29, correcting what follows: the key is **4**, in the one numbering of the view keys
+  (`req/shell/image/keys`), and like every numbered view it shows the whole image only while held, the area framed again
+  as it is let go; a click on the Area row keeps the whole image, and another frames the area. Where what follows says
+  5, or pressed and pressed again, it now reads so.
 
   Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the whole-image /
   current-area switch is a plain view toggle on key **5**, in edit mode, the same in every study that walks its model
@@ -146,6 +151,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/analysis/modes` An analysis is in none, view or edit mode, held in the page state; Enter Edit Mode in the toolbar takes the model on view into edit mode, and Back to View Mode back.
   <details>
 
+  Changed by the owner on 2026-11-29: the mode button is in the Analysis box, across it under its header, with Edit
+  History, Undo and Redo beside it, not in the image's toolbar. Where what follows says the toolbar, read the Analysis
+  box. Test: `web-tests/test_annotate_mode_page.py`.
+
   Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`). Having a model on the image is
   one thing, editing it another. **None**: no model on the image. **View**: a model drawn on the image, from Start,
   Continue or an opened Analysis File; Summary and Unload analysis show, and no tool for editing does. **Edit**: the
@@ -159,12 +168,15 @@ nobody has decided: what the page does there is not a requirement yet.
   tasks, Undo, Redo, Edit History, Save Draft, Upload, the area map, the keys and the Model menu's controls), and the
   study is told through its tasks' tagging, showing its edit glyphs only in edit mode. Back to View Mode keeps any
   unsaved actions as this device's draft first (**Tentative**: so that leaving edit mode loses nothing). Enter Edit Mode
-  on a model shown read-only (an Analysis File of the store, or a file of this computer) loads it into the session,
-  the study mounted again on the same image. **Tentative**: an analysis Start began counts as a model on view from
+  on a model shown read-only (an Analysis File of the store, or a file of this computer) loads it into the session in
+  place as well: what the study drew of it read-only goes (the study's `dropTruth`, beside its `showTruth`), the
+  document becomes the session's model, and the study is not mounted again; where the user declines to replace unsaved
+  actions, the model stays on view as it was. **Tentative**: an analysis Start began counts as a model on view from
   Start on, so that, as Bookshelf Reader's spec allows, it can be edited from the image alone before the run answers.
   The toolbar's button takes the place of the Analysis box's Edit this analysis. Test:
   `web-tests/test_annotate_mode_page.py`, and `studies/shelves/tests/test_shelves_page.py`, that a press asks Python
-  nothing and keeps the study as it is.
+  nothing and keeps the study as it is, and `studies/nor/tests/test_gt_actions_page.py`, that so does a press on a file
+  of this computer shown read-only.
   </details>
 
 - `req/shell/analysis/others-model` Entering edit mode on the store's model that another person saved last says so once first, and the user may stay in view; in edit mode on it the Analysis box's edge is red.
@@ -258,7 +270,7 @@ nobody has decided: what the page does there is not a requirement yet.
   algorithm run (`req/shell/ground-truth/view`), a line saying which is shown; the toolbar's **Enter Edit Mode**
   (`req/shell/analysis/modes`, which took the place of Edit this analysis on 2026-11-29) enters annotation mode with it
   as the base. Annotation mode is the page an annotator had, for the one image: the
-  study opens afresh on it (on the model already on view, the mode changes in place instead), Analysis Tasks, Undo, Redo, Save Draft, Upload and every tool show, the study's
+  study opens afresh on it (on a model already on view, read-only or not, the mode changes in place instead), Analysis Tasks, Undo, Redo, Save Draft, Upload and every tool show, the study's
   postprocessing shows, and the walk of the tasks is open from the first model on
   (`req/shell/ground-truth/tagging`); the root carries `data-annotating`. Nothing of it shows outside the mode. Opening
   another image leaves the mode and offers the choice again, so does Unload, and the mode is not kept across a reload.
@@ -289,8 +301,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-11-29 (`req/shell/analysis/modes`): Enter Edit Mode and Back to View Mode on the model
-  on view change the mode in place, with no study coming in again and so nothing held; Enter Edit Mode on a model shown
-  read-only still loads it with the study come in again, held as below.
+  on view change the mode in place, with no study coming in again and so nothing held, and so does Enter Edit Mode on a
+  model shown read-only.
 
   Changed after the walk of 2026-11-25: unload image holds the page the same way, until the study is back with no image,
   so the box's controls do not show for a moment as those of a study that opens from this computer.
@@ -340,9 +352,9 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-03. The page supports Chrome, Edge, Firefox and Safari on a desktop or laptop computer, each
-  from the version `web/browsers.json` names, the one place the list is kept; the floor is the first version that
-  places the page's popups by CSS anchor positioning (Chrome and Edge 125, Firefox 147, Safari 26; an older one
-  shows each popup at a fixed spot). Firefox and Safari joined on 2026-11-03, the owner's call once the nightly
+  from the version `web/browsers.json` names, the one place the list is kept; the floor is the first version with
+  CSS anchor positioning (Chrome and Edge 125, Firefox 147, Safari 26), which places the page's notice over the
+  view; its popups the page places itself (`req/shell/popups/placement`). Firefox and Safari joined on 2026-11-03, the owner's call once the nightly
   run on their engines (`req/checks/other-engines`) was green. A phone or tablet, iPhone and iPad included, is not supported, nor is any
   other browser (Opera, Samsung Internet), whatever engine it runs; one that names
   itself as Chrome (Brave, Vivaldi) counts as Chrome. In a browser not supported, the status bar's report
@@ -995,6 +1007,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/save` Upload writes the image's one model to the study's extractions folder, keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
   <details>
 
+  Changed by the owner on 2026-11-29: the task row's button reads **Update Model**, not Upload, and it is on only while
+  the model in hand differs from the store's copy: off on a model just loaded from the store or just sent there, on
+  once it is changed, off again once the change is undone. Test: `web-tests/test_annotate_mode_page.py`,
+  `web-tests/test_gt_drive_page.py`.
+
   Changed by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`): what Upload writes is
   the image's model, the same file for everyone (`req/shell/extractions/model`), never over newer work
   (`req/shell/extractions/save-safe`), and no longer the person's own `x_<key>.json`. The dialog says it goes "as the model
@@ -1176,6 +1193,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/ground-truth/history` A tagger's ground truth is an ordered log of GT actions, undone and redone one at a time down to the algorithm's run.
   <details>
+
+  Changed by the owner on 2026-11-29: Edit History's switch, Undo and Redo are in the Analysis box, in the row of its
+  mode button (`req/shell/analysis/modes`), no longer in the image's toolbar. Test:
+  `web-tests/test_gt_history_page.py`, `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-24: Edit History's switch is not a checkbox in the left bar but a button among the
   toolbar's tools, after the minimap's, a small numbered list, pressed while the window shows, as the minimap's button
@@ -1359,7 +1380,8 @@ nobody has decided: what the page does there is not a requirement yet.
   menu's rows for them are off out of it. Set by the owner on 2026-11-10, what is cut out can be the viewer's: a study
   gives it the shapes its tagger has decided, and the viewer cuts them out of the image while the tagger tags, black
   where it is cut out, and gives the image back whole out of the mode; changed by the owner on 2026-11-19, no picture
-  shows behind it; since 2026-11-29 NoR and Vascular cut nothing out (owner), Shelves still does. A study hears the mode through its tasks' `tagging` hook, which runs when the mode begins, which
+  shows behind it; since 2026-11-29 NoR and Vascular cut nothing out (owner), and later that day Shelves neither (owner: the text on its
+  backing is legible enough), so the viewer cuts nothing out of the image and offers no way to. A study hears the mode through its tasks' `tagging` hook, which runs when the mode begins, which
   may be before it has a model, and `tasks.tagging()`. Test: `web-tests/test_gt_drive_page.py`,
   `studies/nor/tests/test_truth_tasks_page.py`, `studies/vascular/tests/test_vessel_tasks_page.py`,
   `studies/shelves/tests/test_shelves_page.py`.
@@ -1549,7 +1571,13 @@ nobody has decided: what the page does there is not a requirement yet.
   state of the view whose shortcut acts just now, in the study's order, the viewer's own last (the 3D view's Panning,
   `req/shell/viewer-3d`): what it does in a small label, its key beside it in a faded grey. A row is filled blue while
   its key is held, and a toggle's or a hold's while it is on, as Panning is; clicking a row does what its key does,
-  a hold's click keeping it on or off. A row whose shortcut does not act just now is not shown, and with none the
+  a hold's click keeping it on or off. Changed by the owner on 2026-11-29: the views on number keys are numbered the same
+  in every study, and the legend lists them first, in that order: 1 Model alone, 2 No markings, 3 Side by side, 4 Area
+  (in edit mode, `req/shell/analysis/area-key`) and 5 3D / 2D (only where there is a stack); every view of the five that
+  makes sense for the study is offered. Each is a `hold`: its key shows the view only while held, the view as it was
+  once let go, and a click on its row keeps it on or off, kept until clicked again; a numbered view declared as
+  anything else is refused with an error naming it, never wired. A held row is ringed dashed, and unfilled with a blue
+  border while holding it turns its view off. A row whose shortcut does not act just now is not shown, and with none the
   legend is empty. Set by the owner on 2026-11-17, the shell's own: Undo (Ctrl+Z, ⌘Z) and Redo (Ctrl+Shift+Z, ⌘⇧Z, Ctrl+Y)
   press their buttons in Analysis Tasks and so act only while those show and are on; typed in a field they are the
   browser's own text undo, and during a drag they do nothing. Test: `web-tests/test_keys_page.py`, and the vascular
@@ -1581,6 +1609,30 @@ nobody has decided: what the page does there is not a requirement yet.
   **Tentative**: the walk's area frame is a tool, not an edit glyph as the design's table has it, so that it still
   says where the walk is with the model turned off. **Tentative**: NoR's selection ring is model, since it marks a
   candidate in view mode too. Test: `web-tests/test_image_layers_page.py`.
+  </details>
+
+- `req/shell/image/markings-key` Key 2, the shell's in every study with a model, No markings, shows the image without what is drawn over it; the Show menu's Markings is the same toggle.
+  <details>
+
+  Changed by the owner on 2026-11-29, correcting what the same day's change below made of key 1: that change was really
+  the old 2D Markings, the overlay dropped, and it took key 1 from Vascular's model alone. Key **2**, the shell's own
+  action (`req/shell/image/keys`), is No markings in the keys legend, filled blue while the markings are hidden,
+  whenever the image carries a model, in view mode and edit mode alike; it hides the model and edit layers together and
+  leaves the tools (`req/shell/image/layers`). The Show menu's first item, in the 2D and the 3D viewer, is Markings,
+  ticked while they show, as it was in 2D before; key, legend row and menu item draw from one state. Key 1 is the
+  model alone (`req/shell/image/views-2d` in the 2D viewer, Vascular's own in 3D, `req/vascular/model/view`). No study
+  declares an action on 2. Held, 2 hides the markings only until let go, and a click on its row keeps them hidden
+  (`req/shell/image/keys`). **Tentative**: the
+  markings' being turned off stays for the visit, across Enter Edit Mode, another image and another study, and the page
+  opens with them on. Test: `web-tests/test_image_layers_page.py`; in 3D, `studies/vascular/tests/test_vessel_keys_page.py`;
+  NoR's, `studies/nor/tests/test_truth_tasks_page.py`.
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §1), as it was until the correction
+  above: the model layer is drawn while a model is loaded and Show has it on, and key 1 toggles it. The key was the
+  shell's own action, listed first in the keys legend as Model, filled blue while the model showed; the Show menu's
+  first item was the same toggle, Model, in the 2D and the 3D viewer. NoR's NoRs on 1 was folded into it, and
+  Vascular's model-alone view left 1 for the Show menu, as Model alone. Until the correction this requirement was
+  key 1's, named for the model.
   </details>
 
 - `req/shell/image/menu` Right-clicking the image opens the study's menu for that point; the shell opens, places and closes it.
@@ -1627,23 +1679,6 @@ nobody has decided: what the page does there is not a requirement yet.
   area's toolbar holds the zoom at its right, and its tools wait for an image; a preview opened in Data
   Management (`req/shell/data/preview-images`) is one (set by the owner on 2026-11-04). Test:
   `web-tests/test_image_box_page.py`.
-  </details>
-
-- `req/shell/image/model-key` Key 1, the shell's in every study with a model, shows or hides the model over the image, so the user sees the original.
-  <details>
-
-  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §1): the model layer is drawn
-  while a model is loaded and Show has it on, and key **1** toggles it. The key is the shell's own action
-  (`req/shell/image/keys`), listed first in the keys legend as Model, filled blue while the model shows, whenever the image
-  carries a model, in view mode and edit mode alike; it hides the model and edit layers together and leaves the
-  tools (`req/shell/image/layers`). The Show menu's first item is the same toggle, Model, in the 2D and the 3D viewer,
-  ticked while the model shows; key, legend row and menu item draw from one state. No study declares an action on 1:
-  NoR's NoRs on 1 is folded into it, and Vascular's model-alone view leaves 1, its 2, 3 and 4 kept as they were.
-  **Tentative**: the Show menu's 3D view that shows the model with no stack under it reads Model alone, so that it is
-  not confused with the Model toggle, and is reached from the menu alone. **Tentative**: the model's being turned off
-  stays for the visit, across Enter Edit Mode, another image and another study, and the page opens with it on. Test:
-  `web-tests/test_image_layers_page.py`; in 3D, `studies/vascular/tests/test_vessel_keys_page.py`; NoR's,
-  `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/shell/image/open` The page reads and shows the image itself, the same way in every study; no study's code and no Python stands between a file and its view.
@@ -1719,10 +1754,11 @@ nobody has decided: what the page does there is not a requirement yet.
   should be from the viewer. Moreover - the contents of 'Show' should be uniform by viewer. The controls that each study
   adds for the showing/editing of the model should be a second button, and it too should be in the shell, and each
   study should just supply the controls it wants rendered inside that dropdown button." Show is the viewer's own menu,
-  holding the same items in every study that uses that viewer: first in both, Model (the model over the image, on or
-  off, on key 1, `req/shell/image/model-key`; it was Markings in the 2D viewer until the same day); then in the 2D
-  viewer Frame the area (the ground-truth walk's, `req/shell/ground-truth/area-map`); in the 3D viewer
-  Model alone, No markings and Side by side, and 3D or 2D. An item that does not
+  holding the same items in every study that uses that viewer: first in both, Markings (what is drawn over the image,
+  on or off, on key 2, `req/shell/image/markings-key`; changed by the owner on 2026-11-29 back from Model, which it was
+  for a few hours of that day); then in the 2D viewer Frame the area (the ground-truth walk's,
+  `req/shell/ground-truth/area-map`); in the 3D viewer Model (the model alone; Model alone for those hours) and Side by
+  side, and 3D or 2D, No markings having become the shell's Markings. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
   controls a study declares in its `study.json` (`model`: toggles, a row of choices, a slider, a colour, each with its
   key, label and tooltip, and groups of them), drawn by the shell in one look and heard by the study's code; a study
@@ -1739,6 +1775,19 @@ nobody has decided: what the page does there is not a requirement yet.
   does not show, and the shell reads it there: the Bookshelf Reader's photos have no scale, so it hides the ruler.
   Set by the owner on 2026-11-27: the viewer has no grid; the ruler measures what a grid was for. Test: `studies/vascular/tests/test_model_page.py`, `web-tests/test_viewer3d_page.py`,
   `studies/shelves/tests/test_shelves_page.py`.
+  </details>
+
+- `req/shell/image/views-2d` In the 2D viewer with a model, key 1 shows the model alone and key 3 the image alone beside the image with the model, the shell's in every study.
+  <details>
+
+  Set by the owner on 2026-11-29, with the one numbering of the view keys (`req/shell/image/keys`): Model alone and Side
+  by side work in the 2D viewer too, once in the shell for every study that uses it (NoR, the Bookshelf Reader, the
+  shell's test study), as Vascular's do in 3D. Model alone, on **1**, hides the image and keeps the model's layers over
+  black; Side by side, on **3**, puts the image alone beside the image with the model, at the same zoom, in one view. At
+  most one of the two is on. Each is a hold: its key shows it while held, a click on its legend row keeps it, and the
+  Show menu's Views, Model and Side by side, are the same two, greyed out while there is no model. Each image opens
+  with neither. **Tentative**: the image alone is to the right of the image with the model, which keeps its place, and
+  turning Side by side on does not change the zoom. Test: `web-tests/test_image_layers_page.py`.
   </details>
 
 - `req/shell/image-viewer` The Image Viewer: the page with no study's tools, the one it opens on.
@@ -1772,6 +1821,11 @@ nobody has decided: what the page does there is not a requirement yet.
   model's own, a file shown read-only and a model in view mode included, no longer what the tasks last said. Changed on
   2026-11-29 (phase E): red in edit mode on a model another person saved last, over green or orange. Test:
   `web-tests/test_left_bar_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_extractions_page.py`.
+  Set by the owner on 2026-11-29, after the release: nothing said why a box had its colour or what would change it.
+  Hovering a box's title says both, for each colour: Image red, opened from this computer so nothing uploads, and
+  opening it from the store saves to the study; Analysis orange, not final until its tasks are done, red, another
+  person saved it last, green, final; Summary red, an area the user drew is counted and the mask's button counts the
+  study's again. A tooltip, so not page text for approval (`ui-text-approved`). Test: `web-tests/test_left_bar_page.py`.
   </details>
 
 - `req/shell/left-bar/folding` The left bar's three boxes are always there; one waits, folded to its title and inert, until the stage before it is done, and opens as that ends.
@@ -2023,8 +2077,32 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_box_page.py`.
   </details>
 
-- `req/shell/processing/algorithms` A study's list of algorithms marks one default, which is the one the page runs; a fold in the Analysis box says how it works and how it scored.
+- `req/shell/popups/placement` Every popup, menu and floating panel opens inside the window, whatever the place of what opened it.
   <details>
+
+  Set by the owner on 2026-11-29, after NoR's card options opened past the window's left edge: "solve this once and
+  for all, for all popups". One piece of the shell places them all (`web/placement.js`), the shell's and each
+  study's, which a study reaches through the shell: a menu, a popover, a context menu at the point clicked, a hover
+  popup, a tip's bubble, a help text and the floating editor over an image. Each opens on its own side of what opened
+  it (under a menu's button, beside a help mark, at the point of a right-click); where that side has no room it opens
+  on the other, then shifts along to stay at least 8 px inside each edge of the window; where it still does not fit,
+  its size is capped and its content scrolls. One that opens over what opened it, as the avatar's menu does
+  (`req/shell/header`), keeps that margin only as far as what opened it does, so that its picture does not move. It is placed again as it opens, as its content changes, and as the
+  window, the left bar or a scroll moves what opened it. The same placement holds in every engine the page supports
+  (`req/shell/browsers/supported`): it is the page's own, not the browser's anchor positioning. Test:
+  `web-tests/test_popups_page.py`, opening every popup of every study's page and Study Setup's with what opened it
+  at each corner of a small window.
+  </details>
+
+- `req/shell/processing/algorithms` A study's list of algorithms marks one default, which is the one the page runs; a (?) beside Run algorithm says how it works and how it scored.
+  <details>
+
+  Changed by the owner on 2026-11-29: "Don't remove 'How the analysis works.' Collapse it into a (?) popup button beside
+  Run algorithm." The fold and the fold within it are gone; a (?) beside Run algorithm, the page's help button, opens a
+  popup holding the default's description, its precision and recall and its stamp as below, and then how precision and
+  recall are scored (`req/shell/processing/scoring`), one after the other. It shows wherever Run algorithm does
+  (`req/shell/processing/runner`), and a study with no algorithms has none. Where what follows says fold, it now reads
+  the popup. Test: `web-tests/test_algorithm_choice_page.py`.
 
   Set by the owner on 2026-11-25 (`req/shell/analysis/start`): the page offers no choice of algorithm. The study's `list`
   marks exactly one entry `"default": true`, stated and never taken from the order; a list marking none, or several, is the
@@ -2053,8 +2131,14 @@ nobody has decided: what the page does there is not a requirement yet.
   list of its own. Test: `web-tests/test_study_contract.py`, `web-tests/test_algorithm_choice_page.py`.
   </details>
 
-- `req/shell/processing/runner` The Analysis box's runner is the shell's: one Run algorithm button runs the study's default algorithm, its steps in order; a study adds no control to it.
+- `req/shell/processing/runner` The Analysis box's runner is the shell's: one Run algorithm button runs the study's default algorithm, its steps in order, only while the image carries no model; a study adds no control to it.
   <details>
+
+  Changed by the owner on 2026-11-29: Run algorithm shows only while the page's analysis is none, the image carrying no
+  model, and while Start's run is under way; once a model is on the image, in view mode or edit mode, there is none,
+  and running the algorithm again is Unload analysis, then Start. **Tentative**: before an analysis has started, Run
+  algorithm, beside Start, starts one as Start does, which runs it; Start is still the step that shines. Test:
+  `web-tests/test_algorithm_choice_page.py`.
 
   Set by the owner on 2026-11-29: "The algorithm 'execute' button in Analysis should be uniform. The actual algorithm to
   execute should be from each study, but the control, and the runner code (the pyodide and libraries loading) should be
@@ -2070,8 +2154,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_contract.py`, `web-tests/test_study_runs.py`.
   </details>
 
-- `req/shell/processing/scoring` Within the fold How the analysis works, a second fold shows how the study scores its precision and recall.
+- `req/shell/processing/scoring` The popup of How the analysis works says, after the description, how the study scores its precision and recall.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/processing/algorithms`): no fold; the popup beside Run algorithm holds
+  How precision and recall are scored after the algorithm's description, shown whenever the study's metrics carry it.
 
   Changed by the owner on 2026-11-25 (`req/shell/analysis/start`): with no list to stand beside, the (?) is a fold, How
   precision and recall are scored, inside How the analysis works, shut until opened; a study whose metrics carry no
@@ -2788,8 +2875,12 @@ nobody has decided: what the page does there is not a requirement yet.
   2026-11-20). Test: `web-tests/test_viewer3d_page.py`, and the vascular study's `req/vascular/model/correct`.
   </details>
 
-- `req/shell/views/second` A study's item view shows what was found, behind the shell's Items switch; there is none while ground truth is made.
+- `req/shell/views/second` Removed by the owner on 2026-11-29: there is no item view and no Items switch; what was found shows on the image alone.
   <details>
+
+  Removed by the owner on 2026-11-29: the Items mode goes, the toolbar's switch, the shell's `views` and the studies'
+  `views` slot with it; a study shows what it found on the image, its Analysis Tasks and its Summary. What follows is
+  the item view as it was set, kept for the record.
 
   Set by the owner on 2026-11-02. A study with an item view (`#items-view` in its `views` slot) gets
   the shell's switch at the toolbar's left. The cards are small viewers of what was found; the switch reads

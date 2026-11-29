@@ -215,7 +215,9 @@ function apply(m, a) {
     }
     case 'unclear-junction': return m.nodes.has(a.node) ? Mo.markUnclear(m, a.node, a.on) : GONE_POINT;
     case 'missed-checked': return { ...m, reviewed_regions: [...(m.reviewed_regions || []),
-      { ...region(a.box, a.slices, a.at.slice(0, 10)), step: 'missed', area: a.area, slices_seen: a.seen, seconds: a.seconds }] };
+      { ...region(a.box, a.slices, a.at.slice(0, 10)), step: 'missed', area: a.area,
+        // an older file's answer came once every slice was seen, and says how many and how long it took
+        ...(a.seen != null ? { slices_seen: a.seen } : {}), ...(a.seconds != null ? { seconds: a.seconds } : {}) }] };
     case 'area-done': return areaDone(m, a);
     // an area's widths step of 2026-11-16, kept so the logs made with it replay
     case 'widths-right': return widthsRight(m, a);

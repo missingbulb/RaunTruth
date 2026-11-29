@@ -211,10 +211,12 @@ await counted(page);
 const pressed = () => page.getAttribute("#history-btn", "aria-pressed");
 await check(await hiddenNow() && await pressed() === "false", "a page opened afresh has the window closed and the button up");
 await page.click("#history-btn");
-const place = await page.evaluate(() => ({ toolbar: !!$("#history-btn").closest("#view > .toolbar"), tool: $("#history-btn").classList.contains("tool"), icon: !!$("#history-btn svg") && !$("#history-btn").textContent.replace(/[123\s]/g, ""),
-  afterMinimap: !!($("#minimap-btn").compareDocumentPosition($("#history-btn")) & Node.DOCUMENT_POSITION_FOLLOWING), box: !!document.querySelector("#left input[type=checkbox]#gt-history-on") }));
-await check(place.toolbar && place.tool && place.icon && place.afterMinimap && !place.box && await page.isVisible("#edit-history") && await pressed() === "true",
-  "Edit History's switch is an icon button among the toolbar's tools, after the minimap's, pressed while the window shows; the left bar has no checkbox for it", place);
+// changed by the owner on 2026-11-29: the switch is in the Analysis box, beside the mode button, Undo and Redo after it
+const place = await page.evaluate(() => ({ analysis: !!$("#history-btn").closest("#analysis-box") && !$("#history-btn").closest(".toolbar"), tool: $("#history-btn").classList.contains("tool"),
+  icon: !!$("#history-btn svg") && !$("#history-btn").textContent.replace(/[123\s]/g, ""),
+  afterMode: !!($("#edit-mode").compareDocumentPosition($("#history-btn")) & Node.DOCUMENT_POSITION_FOLLOWING), box: !!document.querySelector("#left input[type=checkbox]#gt-history-on") }));
+await check(place.analysis && place.tool && place.icon && place.afterMode && !place.box && await page.isVisible("#edit-history") && await pressed() === "true",
+  "Edit History's switch is an icon button in the Analysis box, after the mode button, pressed while the window shows; there is no checkbox for it", place);
 const kept = await page.evaluate(() => [sessionStorage.getItem("nor-gt-history"), localStorage.getItem("nor-gt-history")]);
 await check(kept[0] === "on" && kept[1] === null, "the choice is kept for the visit, in the tab's storage, and not on the device", kept);
 await page.reload(); // visits again on purpose (a reload is the subject): the choice is the visit's, kept by the tab across a reload

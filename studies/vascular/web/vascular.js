@@ -1,9 +1,8 @@
 // The vascular study's page: the stack in the shell's 3D viewer; Processing runs an extraction algorithm in the page's
 // Python and opens the vessel model it draws over the stack or beside it, to correct (model_view.js); while the study
-// makes ground truth its tasks are in the left bar (tasks.js), and outside it the model's junctions and vessels are
-// cards (items.js). The corrected model is sent as ground truth.
+// makes ground truth its tasks are in the left bar (tasks.js). The corrected model is sent as ground truth.
 import * as MV from "./model_view.js";
-import * as items from "./items.js";
+import * as pictures from "./item_pictures.js";
 import * as tasks from "./tasks.js";
 import * as summary from "./summary_view.js";
 import { order } from "./channel_order.js";
@@ -14,13 +13,13 @@ export function mount(shell) {
   // (req/shell/analysis/modes)
   const { $ } = shell, V = shell.viewer.three, truth = () => shell.makesTruth;
   let algorithms = [], ran = null, running = null, zStep = null;
-  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err));
+  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), () => shell.page.get("modelShown"), shell.popup);
+  shell.page.watch("modelShown", MV.markingsChanged, { signal: shell.signal });
   shell.signal.addEventListener("abort", () => MV.leave());
-  shell.views.on((v) => { items.visibleNow(v === "items"); if (v === "image") V.redraw(); });
-  items.init(V, () => shell.views.show("image"), shell.views.count);
+  pictures.init(V);
   // the summary and its mask show only while the study does not make ground truth
   summary.init(V, shell, () => (truth() ? null : MV.current()));
-  tasks.init(V, shell.tasks, () => { steps(); summary.changed(); }, submit, shell.actions, () => shell.viewer.levels(), (map) => shell.viewer.areaMap(map), shell.area);
+  tasks.init(V, shell.tasks, () => { steps(); summary.changed(); }, submit, shell.actions, (map) => shell.viewer.areaMap(map), shell.area);
 
   // ---------- the shell's Run algorithm (req/shell/processing/runner): the stack's file and its z-step with the call ----------
   function starting() {
@@ -76,6 +75,8 @@ export function mount(shell) {
       steps();
       return m ? `${m.segments.length} vessel segments` : "a vessel model that could not be read";
     },
+    // what showTruth drew let go, as the model shown read-only is taken into edit mode
+    dropTruth() { MV.stackOpened(); steps(); },
     starting,
     error() { if (running) { running = null; shell.busy(false); } },
     async settled() { if (running) await shell.until("result:run"); },

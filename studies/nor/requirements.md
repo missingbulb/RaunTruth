@@ -10,8 +10,13 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 [`studies/nor/algorithm/nor_finder.py`](algorithm/nor_finder.py), tested by
 [`studies/nor/tests/test_algorithm.py`](tests/test_algorithm.py).
 
-- `req/nor/candidates/add-missed` Right-clicking the image adds a NoR the finder missed.
+- `req/nor/candidates/add-missed` In edit mode, right-clicking the image adds a NoR the finder missed.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/image/edits`): adding a NoR is an edit, so Add a NoR Here and Remove
+  Added NoR are offered in edit mode alone. In view mode, and in a stage with no edit mode (Review, Public), a
+  right-click on the image offers nothing of the study's and leaves the browser's own menu. Test:
+  `studies/nor/tests/test_gt_actions_page.py`, `studies/nor/tests/test_ground_truth_page.py`.
 
   Right-clicking the image offers "Add a NoR Here" (the shell's menu, `req/shell/image/menu`): a NoR the finder proposed nothing for. It is not
   drawn as a mask; it gets measuring lines (level, centred where clicked, as long and wide as the
@@ -57,7 +62,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Each of them is one of the shell's GT actions (`req/shell/ground-truth/history`; owner, 2026-11-17, with the Edit
   History): approving a candidate, rejecting it (which deletes it from the candidates that remain), taking a verdict
   back, a length, red length or width end dropped (one action at the drop, none while it is dragged or when Escape
-  cancels it) or Reset measurements, adding a NoR, and "No missed NoRs here". They live in the page until Save Draft
+  cancels it) or a reset of its lengths (Reset measurements on a task's card until the owner removed it on 2026-11-29,
+  Undo taking a change back; a file holding one still reads), adding a NoR, and "No missed NoRs here". They live in the page until Save Draft
   (`req/shell/ground-truth/save-draft`), not in the browser per file name. A candidate keeps its id from the run
   (c87), and a run again from Find Candidates gives each candidate at the
   same place the same id and carries the tagger's actions over, skipping any whose candidate has gone; an added NoR's
@@ -98,8 +104,9 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 
   Each candidate cropped on a card: its number, state and decision buttons on top, the crop below
   (on the selected candidate's card, with a faint go-to button in its corner that shows it on the
-  image), then "Lengths adjusted" with a reset (on a task's card, only a Reset measurements button:
-  the task says the rest; set by the owner on 2026-11-04), and the rest. A card the user rejected
+  image), then "Lengths adjusted" with a reset (on a task's card nothing: the task says the rest, set by the owner on
+  2026-11-04; its Reset measurements button removed by the owner on 2026-11-29, redundant now that Undo is there), and
+  the rest. A card the user rejected
   says so. The options set the crop's context padding, turn each crop so the NoR lies level,
   and show or hide the NoR borders, the measurement bars, the lengths on the crop, the lengths on
   the card and the measurement adjusters. They open with a 4 px padding and everything on but the
@@ -283,8 +290,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   <details>
 
   Set by the owner on 2026-11-15, one scheme for every study. F is a NoR (the thumbs up), J is not
-  (the thumbs down), Space is the area's "No missed NoRs here", Backspace is Back, S is Skip and R is
-  Reset measurements. A key is read by where it sits on the keyboard, so it works in any layout
+  (the thumbs down), Space is the area's "No missed NoRs here", Backspace is Back and S is Skip. R was
+  Reset measurements until the owner removed it on 2026-11-29, with its button. A key is read by where it sits on the keyboard, so it works in any layout
   (Hebrew too), and does just what clicking its button does, and nothing while that button is not
   shown or is off. Keys act only while tagging (`req/shell/ground-truth/tagging`) with an item or an
   area's check open, never while typing in a field, holding a key down, with Ctrl, Alt or Cmd held, or with a
@@ -295,9 +302,10 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   2026-11-24, the legend holds one view alone, the one that changes the whole image: NoRs, on 1, which shows and hides
   the NoRs drawn over the image, the finalists and the added ones together, its row filled blue while they show. The
   Show menu's other ground-truth row (Frame the area) is in the menu only, with no key and no
-  row in the legend. Changed by the owner on 2026-11-29: 1 is the shell's Model (`req/shell/image/model-key`), which
-  shows and hides the whole model over the image, the NoRs among it; the study declares no key of its own on 1, and
-  the Model menu's Finalists and Added NoRs still show or hide each apart. Test:
+  row in the legend. Changed by the owner on 2026-11-29: 1 was the shell's Model, which showed and hid the whole model
+  over the image, the NoRs among it; changed by the owner the same day, that is the shell's No markings on 2
+  (`req/shell/image/markings-key`), and NoR, with no view of the model alone, has no 1. The study declares no key of its
+  own for it, and the Model menu's Finalists and Added NoRs still show or hide each apart. Test:
   `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 
@@ -328,7 +336,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   thumb pressed again does). A right-click anywhere in an area not yet checked offers No missed NoRs here, the same
   check-area action as the area's own button, while no NoR added there waits for a verdict, as that button waits. A
   verdict or a check on the walk's own step moves the walk on, as the card and the button do; on another, the walk
-  stays where it is. In view mode the menu offers none of them. Each is one GT action, one row of Edit History. Test:
+  stays where it is. In view mode the page offers no menu at all, Add a NoR Here included
+  (`req/nor/candidates/add-missed`). Each is one GT action, one row of Edit History. Test:
   `studies/nor/tests/test_gt_actions_page.py`.
   </details>
 

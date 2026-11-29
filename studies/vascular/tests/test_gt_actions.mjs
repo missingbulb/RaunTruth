@@ -359,7 +359,12 @@ Object.assign(tests, {
     const unsure = S.run(right, act({ type: 'unclear-junction', node: 2, on: true }));
     assert.ok(!Mo.checkedJunction(unsure, 2) && unsure.unclear_junctions.includes(2));
   },
-  'Nothing else missing keeps the area\'s missed box with the slices seen and the seconds spent'() {
+  'Nothing else missing, one answer, keeps the area\'s missed box, and no slices seen or seconds it does not say'() {
+    const m = start(), box = { x0: 0, y0: 0, x1: 50, y1: 50 };
+    const got = S.run(m, act({ type: 'missed-checked', area: 0, box, slices: [0, 3] }));
+    assert.deepEqual(got.reviewed_regions.at(-1), { x: [0, 50], y: [0, 50], z: [0, 3], on: '2026-11-17', step: 'missed', area: 0 });
+  },
+  'Nothing else missing from an older file keeps the area\'s missed box with the slices seen and the seconds spent'() {
     const m = start(), box = { x0: 0, y0: 0, x1: 50, y1: 50 };
     const got = S.run(m, act({ type: 'missed-checked', area: 0, box, slices: [0, 3], seen: 4, seconds: 95 }));
     assert.deepEqual(got.reviewed_regions.at(-1), { x: [0, 50], y: [0, 50], z: [0, 3], on: '2026-11-17', step: 'missed', area: 0, slices_seen: 4, seconds: 95 });
@@ -408,4 +413,4 @@ Object.assign(tests, {
 
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { fn(); n++; console.log('ok', name); }
-assert.equal(n, 30);
+assert.equal(n, 31);

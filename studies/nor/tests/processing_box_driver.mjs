@@ -49,19 +49,19 @@ try {
   // the page offers no choice of finder: no list of them anywhere, before an image or after
   const lists = await page.evaluate(() => document.querySelectorAll("#algorithm, select[aria-label=Algorithm]").length);
   if (lists) problems.push(`the page lists ${lists} options, where it offers no choice of algorithm`);
-  // how the default finder works is a fold of the Analysis box, as the shell draws it once the study's list is read
+  // how the default finder works is the popup of the (?) beside Run algorithm, as the shell fills it once the study's list is read
   const k = Object.values(LISTED).find((a) => a.default === true)?.key;
   if (!k) problems.push("the study's list marks no default");
   await orMissed(page.waitForFunction(() => !!document.querySelector("#algorithm-note strong")));
   const note = await page.evaluate(() => {
-    const n = document.querySelector("#algorithm-note"), fold = document.querySelector("#algorithm-pick");
+    const n = document.querySelector("#algorithm-note"), help = document.querySelector("#algorithm-help");
     return {
-      title: fold.querySelector(":scope > summary").textContent, inBox: !!document.querySelector("#processing-box #algorithm-pick"), nested: !!n.querySelector("li > ul > li, li > ol > li"),
+      title: help.getAttribute("aria-label"), inBox: !!document.querySelector("#processing-box #algorithm-help") && !!document.querySelector("#processing-box #algorithm-pop #algorithm-note"), nested: !!n.querySelector("li > ul > li, li > ol > li"),
       text: n.textContent, strong: n.querySelector("strong")?.textContent, line: n.querySelector("strong")?.parentElement.textContent, raw: /(^|\n)\s*- /.test(n.textContent),
     };
   });
   console.log(k, JSON.stringify(note));
-  if (note.title !== "How the analysis works" || !note.inBox) problems.push(`the fold is not How the analysis works, in the Analysis box: ${note.title}`);
+  if (note.title !== "How the analysis works" || !note.inBox) problems.push(`the (?) is not How the analysis works, beside Run algorithm: ${note.title}`);
   if (!note.nested) problems.push("the default finder's note draws no step with steps of its own");
   if (note.raw) problems.push("the note shows its list's markup instead of a list");
   // the bold line gives the finder as the page runs it and what it was measured on; its note follows, not bold

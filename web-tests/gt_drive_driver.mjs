@@ -104,7 +104,6 @@ const wanted = await page.waitForFunction((id) => document.querySelector(`#remot
 const other = await page.evaluate((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .gt-tag`)?.textContent || "", beta.id);
 await check(wanted === "GT wanted" && !other, "to the tagger, the Drive dialog tags the marked image GT wanted, the other nothing", { wanted, other });
 await page.keyboard.press("Escape");
-await page.click("#run");
 // a study that says nothing of what is left: Upload's tooltip names the tasks still open, from the tasks the shell draws
 const openTitle = await page.evaluate(() => $("#gt-submit").title);
 await check(/Count checked/.test(openTitle) && /still open/i.test(openTitle), "with a task still open, Upload's tooltip names it", openTitle);
@@ -142,6 +141,9 @@ await check(gtDoc.tagger === "tester@example.com" && !Number.isNaN(Date.parse(gt
 const run = (await readHistory(gtDoc.history)).find((a) => a.type === "run");
 await check(run?.version?.site === (await page.evaluate(() => $("#site-version").title.replace(/^version /, ""))) && run.version.code === "standin0",
   "its run records the site's version and the code version the worker reported", run?.version);
+// Update Model sends only a model that differs from the store's copy (owner, 2026-11-29): a mark added to send again
+await check(await page.evaluate(() => $("#gt-submit").disabled), "just uploaded, Update Model is off: the store has the model in hand");
+await page.click("#fx-add");
 msg = await submit();
 await check(/^Uploaded/.test(msg) && !writes.some(([w, n]) => w === "folder" && n === sub) && JSON.stringify(writes.slice(-1)) === JSON.stringify([["replace", file.name]]) && keptForever.includes(file.name),
   "saving again replaces the model, keeping the old version, and writes nothing else", writes);
@@ -213,8 +215,8 @@ const downloads = [];
 page.on("request", (q) => { const u = new URL(q.url()); if (u.searchParams.get("alt") === "media") downloads.push(decodeURIComponent(u.pathname.split("/").pop())); });
 await openPng(page);
 await page.waitForFunction(() => document.querySelector("#annotate-load")?.checkVisibility());
-const beforeGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden, items: !$("#switch").hidden }));
-await check(!beforeGt.processing, "before choosing an annotation, Processing is not shown: only starting from scratch shows it", beforeGt);
+const beforeGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden }));
+await check(beforeGt.processing, "before choosing an annotation, with no model on the image, Run algorithm is shown (req/shell/processing/runner)", beforeGt);
 await page.click("#annotate-load");
 await check(downloads.every((d) => d === png.id || d === settings.id), "before a row is chosen, only the image and the root's study file (which holds the study index and the marks) are downloaded: the two listings alone offer it", downloads);
 const rows = await page.evaluate(() => [...document.querySelectorAll("#annotate-list button[data-key]")].map((b) => b.textContent));
@@ -224,9 +226,9 @@ await page.click("#load-go");
 const summed = await page.textContent("#annotate-say"), shown = await page.textContent("#fx-result");
 await check(/GT/.test(summed) && !/@/.test(summed) && /pixels counted/.test(summed), "its line says it is the GT one, with the study's counts and no name", summed);
 await check(/^Ground truth: \d+ pixels/.test(shown) && await page.evaluate(() => !document.querySelector("#busy") || $("#busy").hidden), "the study shows the final result, with nothing run", shown);
-// ground truth loaded or the algorithm run, never both: Processing is not shown, nor the Items switch
-const afterGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden, items: !$("#switch").hidden, view: $("#view").dataset.view }));
-await check(!afterGt.processing && !afterGt.items && afterGt.view === "image", "with an extraction loaded, Processing and the Items switch are gone, the image in view", afterGt);
+// ground truth loaded or the algorithm run, never both: Processing is not shown
+const afterGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden, image: !$("#image-view").hidden }));
+await check(!afterGt.processing && afterGt.image, "with an extraction loaded, Processing is gone, the image in view", afterGt);
 await page.context().close();
 
 // a study whose folder still has its name of before: Ground Truth says the name it has in the store
