@@ -20,7 +20,7 @@ const MIN_PX = 160;
 
 // tools: the open area's cogwheel and Skip, for its row; work: what is done in it, under its row
 // n: the areas across the field each way, the shell's Areas menu's (req/shell/ground-truth/areas); framing: the shell's current area,
-// which its key 5 frames alone or leaves for the whole stack (req/shell/analysis/area-key)
+// which its key 4 frames alone or leaves for the whole stack (req/shell/analysis/area-key)
 let V = null, framing = null, areaMap = () => {}, LEVELS = () => [], keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
 // step and key: the step and item asked, null for the first not answered; history: the items answered, for Back;
 // adjust: µm the person stepped the current width; seen, slice, since: the Missed step's slices seen, the one shown and
@@ -457,7 +457,7 @@ function show(moved) {
   const rims = step === 'vessels' && item ? widthNow(m, item) : null;
   MV.mark(item ? (step === 'junctions' ? { node: item.id } : { segments: item.segments,
     ...(rims?.now != null ? { width: { um: rims.now, set: (um) => widthTo(rims.base, um) } } : {}) }) : null, box);
-  // the area alone in the main view, or the whole stack once it is left or key 5 shows it
+  // the area alone in the main view, or the whole stack once it is left or key 4 shows it
   const focus = !!framing?.framed && box, f = MV.focusedArea();
   if (focus && (moved || !f || JSON.stringify(f.box) !== JSON.stringify(box))) MV.focusArea(box);
   else if (!focus && f) MV.focusArea(null);

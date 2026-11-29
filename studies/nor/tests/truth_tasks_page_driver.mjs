@@ -364,7 +364,7 @@ const chip = (sel) => page.$eval(sel, (b) => b.offsetParent ? b.querySelector(":
 // the legend's rows while tagging: the one view of the whole image, the NoRs over it shown or not, on 2; the Show menu's other rows
 // have no row and no key; the buttons' keys on the buttons
 const shownOn = (sel) => page.evaluate((s) => { const b = document.querySelector(s); return !!b && !b.disabled && b.checkVisibility(); }, sel);
-const expectRows = async () => "No markings 2, Area 5";
+const expectRows = async () => "Model 1, No markings 2, Side by side 3, Area 4";
 const KEYS = ["KeyF", "KeyJ", "Space", "Backspace", "KeyS", "KeyR", "Digit1", "Digit2", "Digit3", "Digit4"].map((code) => ({ code }));
 const verdictNow = (i) => page.evaluate((i) => st.forced.get(i) || null, i);
 let took;
@@ -372,7 +372,7 @@ await page.evaluate(() => document.activeElement?.blur());
 await page.evaluate((k) => nor.goTo(k), first.key);
 const chips = { up: await chip("#task-card .verdict .up"), down: await chip("#task-card .verdict .down"), skip: await chip("#task-skip"), back: await chip("#task-back") };
 mustHold(chips.up === "F" && chips.down === "J" && chips.skip === "S" && (chips.back === "⌫" || !(await shownOn("#task-back"))), "each button shows its key: F on the thumbs up, J on the thumbs down, S on Skip, ⌫ on Back", chips);
-mustHold(await legendRows(page) === await expectRows(), "tagging a candidate, the legend lists the shell's No markings on 2 and Area on 5 alone, with F, J and S on their buttons", await legendRows(page));
+mustHold(await legendRows(page) === await expectRows(), "tagging a candidate, the legend lists the shell's numbered views alone, 1 to 4, with F, J and S on their buttons", await legendRows(page));
 const heard = await studyTakes(page, KEYS);
 mustHold(heard.took.length === 0, "the study takes no shortcut key itself: the shell is the only one wiring them", heard);
 s = await now();
@@ -430,37 +430,38 @@ s2 = await now();
 mustHold(okChip === "Space" && took && await page.evaluate((a) => st.areas.has(a), A2) && s2.cur === await nextOpen("a:" + A2),
   "Space is No missed NoRs here, the area checked and the walk on", { okChip, s2 });
 // 2 is the shell's No markings (req/shell/image/markings-key): held, it hides the whole model over the image, the finalists
-// and the added NoRs among it, the Model menu's own rows left as they are and the area's frame, a tool, still shown; NoR
-// has no model-alone view, so 1, 3 and 4 switch nothing
+// and the added NoRs among it, the Model menu's own rows left as they are and the area's frame, a tool, still shown
 const norsShown = () => page.evaluate(() => { const shows = (sel) => !!document.querySelector(sel)?.checkVisibility();
   return { model: [...document.querySelectorAll('#overlay g[data-kind="model"]')].map((g) => getComputedStyle(g).display).join(), pass: $("#show-gt-pass").checked, added: $("#show-gt-added").checked,
     frame: shows("#overlay .area-frame"), framed: $("#show-gt-frame").checked }; });
 await page.keyboard.down("Digit2");
-const offRow = (await legend(page))[0], hid = await norsShown();
+const offRow = (await legend(page))[1], hid = await norsShown();
 await page.keyboard.up("Digit2");
 mustHold(hid.model === "none" && hid.pass && hid.added && hid.frame && offRow.label === "No markings" && offRow.lit && (await norsShown()).model !== "none",
   "2 held hides the NoRs with the whole model, its row blue, the frame of the area still shown, and let go shows them", { hid, offRow });
-for (const k of ["Digit1", "Digit3", "Digit4"]) await page.keyboard.press(k);
-const others = await norsShown();
-mustHold(others.framed && others.model !== "none", "1, 3 and 4 switch nothing", others);
 await page.click("#markings-key");
 const off = await norsShown();
 await page.click("#markings-key");
 const back = await norsShown();
-mustHold(off.model === "none" && back.model !== "none" && back.pass && back.added && !(await legend(page))[0].lit, "clicking its row keeps the NoRs hidden, again shows them, its row grey", { off, back });
-// 5 is the shell's (req/shell/analysis/area-key): the whole image fitted, and again the area framed; the walk and the mode stay
+mustHold(off.model === "none" && back.model !== "none" && back.pass && back.added && !(await legend(page))[1].lit, "clicking its row keeps the NoRs hidden, again shows them, its row grey", { off, back });
+// 4 is the shell's (req/shell/analysis/area-key): held, the whole image fitted, and let go the area framed again; a click
+// on its row keeps the whole image; the walk and the mode stay
 {
   const at = () => page.evaluate(() => ({ zoom: st.zoom, area: st.area, cur: st.cur, analysis: window.shellForTests.page.get("analysis"),
     row: document.querySelector("#area-key")?.getAttribute("aria-pressed") }));
   await page.evaluate(() => document.activeElement?.blur());
   const framed = await at();
-  await page.keyboard.press("Digit5");
+  await page.keyboard.down("Digit4");
   const whole = await at(), fitted = await page.evaluate(() => { const sc = $("#scroller"); return Math.min(1, sc.clientWidth / st.W, sc.clientHeight / st.H); });
   mustHold(framed.row === "true" && whole.row === "false" && Math.abs(whole.zoom - fitted) < 1e-6 && whole.zoom < framed.zoom && whole.area === framed.area && whole.cur === framed.cur && whole.analysis === "edit",
-    "5 shows the whole image, its Area row grey, the walk where it was, still in edit mode", { framed, whole, fitted });
-  await page.keyboard.press("Digit5");
+    "4 held shows the whole image, its Area row grey, the walk where it was, still in edit mode", { framed, whole, fitted });
+  await page.keyboard.up("Digit4");
   const again = await at();
-  mustHold(again.row === "true" && again.zoom > whole.zoom && again.cur === framed.cur, "5 again frames the area, its row blue", { framed, whole, again });
+  mustHold(again.row === "true" && again.zoom > whole.zoom && again.cur === framed.cur, "let go, 4 frames the area again, its row blue", { framed, whole, again });
+  await page.click("#area-key");
+  const kept = await at();
+  await page.click("#area-key");
+  mustHold(kept.row === "false" && Math.abs(kept.zoom - fitted) < 1e-6 && (await at()).row === "true", "a click on Area keeps the whole image, another frames the area", { kept });
 }
 await page.close();
 

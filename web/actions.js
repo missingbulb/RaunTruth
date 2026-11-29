@@ -40,6 +40,8 @@ export function actions(legend) {
     if (typeof spec.legend !== "boolean") return console.error(`the action ${spec.id} says nothing of the legend: give it legend true or false`);
     const keys = spec.keys.map(parse);
     const a = { spec, keys, order, codes: keys.map((k) => k.code), held: false, number: numberOf(keys[0].code) };
+    // every numbered view behaves alike: its key shows it while held, a click on its row keeps it
+    if (spec.legend && a.number != null && spec.kind !== "hold") return console.error(`the action ${spec.id} is a numbered view: give it kind hold, not ${spec.kind}`);
     a.control = () => (typeof spec.control === "string" ? document.querySelector(spec.control) : null);
     a.active = () => (typeof spec.active === "function" ? spec.active() : (spec.when || []).every(holds)) && (!spec.control || shown(a.control()));
     a.on = () => {
@@ -48,7 +50,7 @@ export function actions(legend) {
       const c = a.control();
       return spec.kind === "toggle" && !!c && (c.getAttribute("aria-pressed") === "true" || !!c.checked);
     };
-    a.label = html("button", { type: "button", className: "key-chip", textContent: spec.label, title: spec.title || "" });
+    a.label = html("button", { type: "button", className: a.number != null && spec.legend ? "key-chip numbered" : "key-chip", textContent: spec.label, title: spec.title || "" });
     a.label.id = Number.isFinite(order) ? `key-${spec.id}` : spec.id;
     a.label.onclick = () => { act(a, "click"); paint(); };
     a.hint = html("span", { className: "key-hint", textContent: spec.hint || hintOf(spec.keys) });

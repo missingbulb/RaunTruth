@@ -1,7 +1,8 @@
 // Drives the image's layers (req/shell/image/layers, req/shell/image/markings-key) in headless Chromium on the fixture study, against the stand-in Google
 // of stand_in_drive.mjs: the overlay's three kinds in their order, each study layer inside its kind's, a layer asked for with
 // no kind or another refused, and which kinds show in view mode, in edit mode and with the markings turned off, by the Show
-// menu's Markings or by key 2 (req/shell/image/markings-key); a study with no model-alone view has no key 1.
+// menu's Markings or by key 2 (req/shell/image/markings-key); the 2D viewer's Model alone on 1 and Side by side on 3
+// (req/shell/image/views-2d), each held or kept by a click.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_layers_driver.mjs ANSWERS STUDIES ROOT
 import { fromScratch } from "./annotating.mjs";
@@ -43,19 +44,44 @@ await page.click("#show-markings");
 await page.click("#show summary");
 await check(await shownKinds(page) === "tools model", "turned on again, the model shows", await kinds(page));
 
-// key 2, the shell's (req/shell/image/markings-key): the same toggle, its row No markings, blue while the markings are hidden;
-// the fixture has no model-alone view, so no key 1
+// the numbered views (req/shell/image/keys, req/shell/image/views-2d): 1 Model alone, 2 No markings, 3 Side by side, the
+// shell's in the 2D viewer; each held shows its view until let go, and a click on its row keeps it
 const ticked = () => page.evaluate(() => $("#show-markings").checked);
+const look = () => page.evaluate(() => ({ image: getComputedStyle($("#base")).visibility !== "hidden" && getComputedStyle($("#shrunk")).visibility !== "hidden",
+  beside: !!$("#beside")?.checkVisibility(), right: $("#beside") ? $("#beside").getBoundingClientRect().left >= $("#base").getBoundingClientRect().right : null }));
 let rows = await legend(page);
-await check(rows[0]?.label === "No markings" && rows[0].key === "2" && !rows[0].lit && !rows.some((r) => r.key === "1"),
-  "with a model on the image, the keys legend's first row is No markings, on 2, grey, and there is no 1", rows);
-await page.keyboard.press("Digit1");
-await check(await shownKinds(page) === "tools model", "1 does nothing in a study with no model-alone view", await kinds(page));
+await check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Model 1, No markings 2, Side by side 3" && !rows.some((r) => r.lit),
+  "with a model on the image, the keys legend lists Model on 1, No markings on 2 and Side by side on 3, none blue", rows);
+await page.keyboard.down("Digit1");
+const alone = { look: await look(), kinds: await shownKinds(page), lit: (await legend(page))[0].lit };
+await page.keyboard.up("Digit1");
+await check(!alone.look.image && alone.kinds === "tools model" && alone.lit && (await look()).image,
+  "1 held hides the image and keeps the model over it, its row blue; let go, the image is back", alone);
+await page.click("#alone-key");
+const keptAlone = await look();
+await page.click("#alone-key");
+await check(!keptAlone.image && (await look()).image, "a click on Model keeps the model alone, another shows the image again", keptAlone);
+await page.keyboard.down("Digit3");
+const side = { look: await look(), kinds: await shownKinds(page) };
+await page.keyboard.up("Digit3");
+await check(side.look.image && side.look.beside && side.look.right && side.kinds === "tools model" && !(await look()).beside,
+  "3 held shows the image alone beside the image with the model; let go, one image", side);
+await page.click("#side-key");
+const keptSide = await look();
+await page.click("#side-key");
+await check(keptSide.beside && !(await look()).beside, "a click on Side by side keeps the two, another one", keptSide);
+await page.keyboard.down("Digit2");
+const bare = { kinds: await shownKinds(page), ticked: await ticked(), lit: (await legend(page))[1].lit };
+await page.keyboard.up("Digit2");
+await check(bare.kinds === "tools" && !bare.ticked && bare.lit && await shownKinds(page) === "tools model" && await ticked(),
+  "2 held hides the markings, Markings unticked and its row blue; let go, they are back", bare);
+await page.keyboard.press("Numpad2");
+await check(await shownKinds(page) === "tools model", "2 pressed and let go on the number pad leaves the markings as they were", await kinds(page));
 await page.click("#markings-key");
 rows = await legend(page);
-await check(await shownKinds(page) === "tools" && rows[0].lit && !(await ticked()), "clicking No markings hides the model, its row blue and the Show menu's Markings unticked", { kinds: await kinds(page), rows });
+await check(await shownKinds(page) === "tools" && rows[1].lit && !(await ticked()), "clicking No markings hides the model, its row blue and the Show menu's Markings unticked", { kinds: await kinds(page), rows });
 await page.click("#markings-key");
-await check(await shownKinds(page) === "tools model" && !(await legend(page))[0].lit && await ticked(), "clicking it again shows the markings, row and menu with it", await kinds(page));
+await check(await shownKinds(page) === "tools model" && !(await legend(page))[1].lit && await ticked(), "clicking it again shows the markings, row and menu with it", await kinds(page));
 await page.click("#markings-key");
 await check(await shownKinds(page) === "tools" && !(await ticked()), "and again hides them", await kinds(page));
 

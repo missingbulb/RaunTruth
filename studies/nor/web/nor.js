@@ -769,7 +769,7 @@ export function mount(shell) {
     if (Math.abs(x) > sc.clientWidth * 0.35 || Math.abs(y) > sc.clientHeight * 0.35) focusOn(c);
   }
   // the area the walk is in, framed on the image; brought into view, filling much of it. It is the shell's current area, which
-  // its key 5 frames or leaves for the whole image (req/shell/analysis/area-key)
+  // its key 4 frames or leaves for the whole image (req/shell/analysis/area-key)
   function frameArea(go) {
     let f = $("#overlay").querySelector(".area-frame");
     const on = tagging() && st.area != null && !!st.W;

@@ -170,7 +170,7 @@ export function viewer(shell) {
     ruler.reset(); clear();
     const c = $("#base"); c.width = c.height = 0; shrinkLater();
     $("#empty").hidden = false; $("#stage").hidden = true;
-    choose(declared.length, null); tools();
+    choose(declared.length, null); tools(); showView();
   }
   // the channels added, each in its colour between its points: list [{on, colour, black, white}] in plane order
   function composite(list) {
@@ -193,7 +193,7 @@ export function viewer(shell) {
     // for its own crops
     if (!st.plain) st.plain = composite(atFirst((ch) => ch.shown));
     minimap.draw(c);
-    shrinkLater();
+    shrinkLater(); showView();
     for (const fn of drawnHeard) fn();
   }
   // Below 100% the screen shows the image averaged down to the pixels it has there, over the base: the browser's own
@@ -326,7 +326,7 @@ export function viewer(shell) {
     svg.style.fontSize = 12 / st.zoom + "px";
     sc.scrollLeft = ix * st.zoom - ax; sc.scrollTop = iy * st.zoom - ay;
     $("#zoom-label").textContent = Math.round(st.zoom * 100) + "%";
-    ruler.draw(); ringDraw(); hooks.zoomed?.(); minimap.place(); shrinkLater();
+    ruler.draw(); ringDraw(); hooks.zoomed?.(); minimap.place(); shrinkLater(); showView();
   }
   // the whole image in view, at most at 100%; a view another one covers (the 3D view, say) has no size, and the
   // image is fitted once it has
@@ -393,6 +393,19 @@ export function viewer(shell) {
     for (const g of $("#overlay").querySelectorAll(":scope > g[data-kind]")) g.style.display = on[g.dataset.kind] ? "" : "none";
   }
   for (const key of ["modelShown", "analysis"]) page.watch(key, showKinds);
+  // the shell's view over the image (req/shell/image/views-2d): the model alone hides the image under it; side by side
+  // puts the image alone beside the image with the model, at the same zoom
+  function showView() {
+    const v = st.img ? page.get("imageView") : null, stage = $("#stage");
+    if (v) stage.dataset.view = v; else delete stage.dataset.view;
+    let b = $("#beside");
+    if (v !== "side") { b?.remove(); return; }
+    if (!b) { b = Object.assign(document.createElement("canvas"), { id: "beside" }); b.setAttribute("aria-hidden", "true"); stage.append(b); }
+    if (b.width !== st.W || b.height !== st.H) { b.width = st.W; b.height = st.H; }
+    b.getContext("2d").drawImage($("#base"), 0, 0);
+    Object.assign(b.style, { width: $("#base").style.width, height: $("#base").style.height });
+  }
+  page.watch("imageView", showView);
   // a group of the overlay for the study to draw into, inside its kind's, made the first time it is asked for
   function layer(name, kind) {
     const parent = kindGroups()[kindOf(kind)], svg = $("#overlay");

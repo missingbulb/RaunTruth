@@ -708,7 +708,7 @@ export function tagging(on) {
   if (!tagOn && widthStep) { widthStep = false; look.setBox(null); if (FLAT.has(mode)) { kept = base(); show(); } }
   refreshMask(true); V?.redraw(); tellKeys();
 }
-// The view is three toggles in the Show menu, on 1, 3 and 4 and in the keys legend: Model (the model alone) and Side by
+// The view is three toggles in the Show menu, on 1, 3 and 5 and in the keys legend: Model (the model alone) and Side by
 // side over what the view's content is, at most one of them on, and 3D | 2D (swap), from straight above in the stack's
 // own pixels. A click keeps a toggle on or off; a held number flips it over what is kept while held, numbers held
 // together in the order pressed. The shell's No markings, on 2 (req/shell/image/markings-key), shows the picture without

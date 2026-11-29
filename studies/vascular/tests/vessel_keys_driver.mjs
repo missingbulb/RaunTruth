@@ -101,13 +101,13 @@ try {
   const keptSide = await mode();
   await page.click("#key-side");
   check(keptSide === "side" && (await mode()) === "overlay", `clicking the 3 row keeps side by side on, again off: ${keptSide} → ${await mode()}`);
-  // 4 is the grey picture with the widths on the whole stack too, and 5 no key; no key switches Vessel widths or Missed
+  // 5 is the grey picture with the widths on the whole stack too, and 4, the area's, no key out of an area; no key switches Vessel widths or Missed
   const w0 = await page.evaluate(() => $("#m-widths").checked);
   const seen = [];
-  for (const k of ["4", "5"]) { await page.keyboard.down(k); seen.push(await page.evaluate(() => window.vascular.model().view)); await page.keyboard.up(k); }
+  for (const k of ["5", "4"]) { await page.keyboard.down(k); seen.push(await page.evaluate(() => window.vascular.model().view)); await page.keyboard.up(k); }
   check(seen.join() === "widths,overlay" && (await mode()) === "overlay" && (await page.evaluate(() => $("#m-widths").checked)) === w0
     && (await page.evaluate(() => $("#review-mode [aria-pressed=true]").dataset.v)) === "all",
-    `holding 4 shows the whole stack grey with its widths, 5 nothing, and no key switches Vessel widths or Missed: ${seen}`);
+    `holding 5 shows the whole stack grey with its widths, 4 nothing, and no key switches Vessel widths or Missed: ${seen}`);
 
   // req/vascular/model/view, 2026-11-18: the Show menu and the legend hold the same four toggles, a click on either
   // keeps one for both, and a held number flips its toggle over what is kept, whatever the view
@@ -131,11 +131,11 @@ try {
     check(await pan() && (await pivot()) !== before && !hint, `in 2D Panning is on by itself and a drag pans the view, with no Escape hint: ${JSON.stringify({ pan: await pan(), before, after: await pivot(), hint })}`);
     await page.click("#v3-reset");
   }
-  await page.keyboard.down("4");
+  await page.keyboard.down("5");
   const inverse4 = await mode(), ring4 = await ring("swap");
-  await page.keyboard.up("4");
+  await page.keyboard.up("5");
   check(inverse4 === "overlay" && ring4.held && ring4.dashed && ring4.pressed === "false" && (await mode()) === "widths",
-    `with 2D kept, holding 4 shows 3D, its chip ringed and unfilled, letting go 2D again: ${inverse4} ${JSON.stringify(ring4)} → ${await mode()}`);
+    `with 2D kept, holding 5 shows 3D, its chip ringed and unfilled, letting go 2D again: ${inverse4} ${JSON.stringify(ring4)} → ${await mode()}`);
   await page.click("#key-side");
   t = await toggles();
   check((await mode()) === "wside" && t.menu === "Model Side by side* 3D 2D*", `Side by side clicked in the legend shows in the Show menu too: ${await mode()} ${t.menu}`);

@@ -46,6 +46,8 @@ w.studies.edit("fixture", (m) => {
     { id: "zoom", label: "Zoom in", keys: ["KeyZ"], kind: "press", control: "#zoom-in", legend: false },
     // saying nothing of the legend: refused, never wired
     { id: "unsaid", label: "Zoom out", keys: ["KeyX"], kind: "press", control: "#zoom-out" },
+    // a numbered view that is no hold (req/shell/image/keys): refused, never wired
+    { id: "seventh", label: "Pins", keys: ["Digit7"], kind: "toggle", control: "#fx-pins", legend: true },
   ];
 });
 const device = w.device();
@@ -76,7 +78,7 @@ const press = (code, { on = null, repeat = false, altKey = false, ctrlKey = fals
 
 try {
   // the study's action saying nothing of the legend is refused as the study comes in, with an error naming it
-  await expecting(/unsaid/, async () => {
+  await expecting(/unsaid|seventh/, async () => {
     page = await device.opens("fixture");
   });
   // no image: the Ruler button is off, so its key does nothing and the legend lists neither
@@ -99,6 +101,8 @@ try {
   check(!(await press("KeyX")) && (await page.textContent("#zoom-label")) === x0 && !(await page.evaluate(() => $("#zoom-out kbd")))
     && consoleErrors.some((t) => /unsaid/.test(t)),
     "an action saying nothing of the legend is refused, never wired, with an error naming it", consoleErrors);
+  check(!(await press("Digit7")) && !(await pins()) && consoleErrors.some((t) => /seventh is a numbered view: give it kind hold/.test(t)),
+    "a numbered view declared as anything but a hold is refused, never wired, with an error naming it", consoleErrors);
 
   check(await press("KeyR") && (await ruler()) && (await legend())[0].lit, "R presses Ruler, kept from the page, its row filled blue while it is on");
   check(!(await press("KeyR", { repeat: true })) && (await ruler()), "R held down presses it once");

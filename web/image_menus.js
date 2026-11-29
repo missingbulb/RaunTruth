@@ -4,20 +4,22 @@
 "use strict";
 
 // the viewer's own items, by the viewer a study names: first the markings over the image, on or off, key 2's
-// (req/shell/image/markings-key); then in 2D the walk's frame (req/shell/ground-truth/area-map), greyed out until the study
-// turns it on while it is tagged; in 3D, the model alone or the picture and the model side by side, and the stack in 3D or
-// flattened, greyed out until the study has a model to show
+// (req/shell/image/markings-key); then the model alone or the image and the model side by side, on 1 and 3, greyed out
+// until there is a model to show; then in 2D the walk's frame (req/shell/ground-truth/area-map), greyed out until the
+// study turns it on while it is tagged; in 3D the stack in 3D or flattened, greyed out until the study has a model to show
 const MARKINGS = { kind: "toggle", key: "show-markings", label: "Markings", on: true, title: "What is drawn over the image; off, the image alone (2)" };
+const VIEWS = (beside) => ({ kind: "choice", key: "model-mode", label: "Views", disabled: true, options: [
+  { value: "alone", label: "Model", title: "The model alone; click again for the model over the image (1)" },
+  { value: "side", label: "Side by side", title: `${beside}; click again for one view (3)` }] });
 const SHOW = {
   image2d: [
     MARKINGS,
+    VIEWS("The image alone beside the image with the model"),
     { kind: "toggle", key: "show-gt-frame", label: "Frame the area", on: true, disabled: true, title: "The area you are working on, framed" },
   ],
   image3d: [
     MARKINGS,
-    { kind: "choice", key: "model-mode", label: "Views", disabled: true, options: [
-      { value: "alone", label: "Model", title: "The model alone; click again for the model over the stack" },
-      { value: "side", label: "Side by side", title: "The picture and the model side by side, turning together; click again for one view" }] },
+    VIEWS("The picture and the model side by side, turning together"),
     { kind: "choice", key: "model-dim", label: "3D or 2D", value: "3d", disabled: true, options: [
       { value: "3d", label: "3D", title: "The stack in colour in 3D" },
       { value: "2d", label: "2D", title: "Grey from straight above in the stack's own pixels, every slice flattened" }] },

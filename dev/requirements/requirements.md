@@ -116,8 +116,13 @@ nobody has decided: what the page does there is not a requirement yet.
   follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
   </details>
 
-- `req/shell/analysis/area-key` In edit mode, key 5, the shell's, switches the view between the area being worked and the whole image; it changes what is framed, never the mode.
+- `req/shell/analysis/area-key` In edit mode, key 4, the shell's, shows the whole image while held, and a click on its row keeps it, in place of the area being worked; it changes what is framed, never the mode.
   <details>
+
+  Changed by the owner on 2026-11-29, correcting what follows: the key is **4**, in the one numbering of the view keys
+  (`req/shell/image/keys`), and like every numbered view it shows the whole image only while held, the area framed again
+  as it is let go; a click on the Area row keeps the whole image, and another frames the area. Where what follows says
+  5, or pressed and pressed again, it now reads so.
 
   Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the whole-image /
   current-area switch is a plain view toggle on key **5**, in edit mode, the same in every study that walks its model
@@ -1560,7 +1565,13 @@ nobody has decided: what the page does there is not a requirement yet.
   state of the view whose shortcut acts just now, in the study's order, the viewer's own last (the 3D view's Panning,
   `req/shell/viewer-3d`): what it does in a small label, its key beside it in a faded grey. A row is filled blue while
   its key is held, and a toggle's or a hold's while it is on, as Panning is; clicking a row does what its key does,
-  a hold's click keeping it on or off. A row whose shortcut does not act just now is not shown, and with none the
+  a hold's click keeping it on or off. Changed by the owner on 2026-11-29: the views on number keys are numbered the same
+  in every study, and the legend lists them first, in that order: 1 Model alone, 2 No markings, 3 Side by side, 4 Area
+  (in edit mode, `req/shell/analysis/area-key`) and 5 3D / 2D (only where there is a stack); every view of the five that
+  makes sense for the study is offered. Each is a `hold`: its key shows the view only while held, the view as it was
+  once let go, and a click on its row keeps it on or off, kept until clicked again; a numbered view declared as
+  anything else is refused with an error naming it, never wired. A held row is ringed dashed, and unfilled with a blue
+  border while holding it turns its view off. A row whose shortcut does not act just now is not shown, and with none the
   legend is empty. Set by the owner on 2026-11-17, the shell's own: Undo (Ctrl+Z, ⌘Z) and Redo (Ctrl+Shift+Z, ⌘⇧Z, Ctrl+Y)
   press their buttons in Analysis Tasks and so act only while those show and are on; typed in a field they are the
   browser's own text undo, and during a drag they do nothing. Test: `web-tests/test_keys_page.py`, and the vascular
@@ -1603,8 +1614,9 @@ nobody has decided: what the page does there is not a requirement yet.
   whenever the image carries a model, in view mode and edit mode alike; it hides the model and edit layers together and
   leaves the tools (`req/shell/image/layers`). The Show menu's first item, in the 2D and the 3D viewer, is Markings,
   ticked while they show, as it was in 2D before; key, legend row and menu item draw from one state. Key 1 is the
-  study's model alone, where it has a view of the model alone (Vascular's, `req/vascular/model/view`); a study with none
-  (NoR, the Bookshelf Reader, the shell's test study) has no key 1. No study declares an action on 2. **Tentative**: the
+  model alone (`req/shell/image/views-2d` in the 2D viewer, Vascular's own in 3D, `req/vascular/model/view`). No study
+  declares an action on 2. Held, 2 hides the markings only until let go, and a click on its row keeps them hidden
+  (`req/shell/image/keys`). **Tentative**: the
   markings' being turned off stays for the visit, across Enter Edit Mode, another image and another study, and the page
   opens with them on. Test: `web-tests/test_image_layers_page.py`; in 3D, `studies/vascular/tests/test_vessel_keys_page.py`;
   NoR's, `studies/nor/tests/test_truth_tasks_page.py`.
@@ -1757,6 +1769,19 @@ nobody has decided: what the page does there is not a requirement yet.
   does not show, and the shell reads it there: the Bookshelf Reader's photos have no scale, so it hides the ruler.
   Set by the owner on 2026-11-27: the viewer has no grid; the ruler measures what a grid was for. Test: `studies/vascular/tests/test_model_page.py`, `web-tests/test_viewer3d_page.py`,
   `studies/shelves/tests/test_shelves_page.py`.
+  </details>
+
+- `req/shell/image/views-2d` In the 2D viewer with a model, key 1 shows the model alone and key 3 the image alone beside the image with the model, the shell's in every study.
+  <details>
+
+  Set by the owner on 2026-11-29, with the one numbering of the view keys (`req/shell/image/keys`): Model alone and Side
+  by side work in the 2D viewer too, once in the shell for every study that uses it (NoR, the Bookshelf Reader, the
+  shell's test study), as Vascular's do in 3D. Model alone, on **1**, hides the image and keeps the model's layers over
+  black; Side by side, on **3**, puts the image alone beside the image with the model, at the same zoom, in one view. At
+  most one of the two is on. Each is a hold: its key shows it while held, a click on its legend row keeps it, and the
+  Show menu's Views, Model and Side by side, are the same two, greyed out while there is no model. Each image opens
+  with neither. **Tentative**: the image alone is to the right of the image with the model, which keeps its place, and
+  turning Side by side on does not change the zoom. Test: `web-tests/test_image_layers_page.py`.
   </details>
 
 - `req/shell/image-viewer` The Image Viewer: the page with no study's tools, the one it opens on.

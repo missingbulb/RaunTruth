@@ -51,6 +51,7 @@ import { openImage, inOrder } from "./image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
 import { asLoaded } from "./as_loaded.js";
 import { actions } from "./actions.js";
+import { viewToggles } from "./image_layers.js";
 import { summaryBox } from "./summary_box.js";
 import { imageKeeping, IMAGES, IMAGE_NAME, IMAGE_STUDY, HOLDS, THUMBS_CACHE, FOLDER_PREVIEWS, IMAGE_AT } from "./image_keeping.js";
 import { imageDialog, REMOTE_LINK, REMOTE_LINKS, THUMBS, STUDY_INDEX, LISTINGS, THROTTLE } from "./image_dialog.js";
@@ -198,8 +199,9 @@ const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: nu
   ready: false, readyInfo: null, held: null, kept: null, busySince: 0, peeked: false, peek: null };
 // What the shell's controls are drawn from (page_state.js): image, the image open ({name, source, W, H, um, umY,
 // info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
-// modelShown, whether the user has the model drawn over the image (req/shell/image/layers); and the viewer's own fields.
-const page = pageState({ image: null, opening: null, modelShown: true });
+// modelShown, whether the user has the model drawn over the image (req/shell/image/layers); imageView, the 2D viewer's view
+// over it, null, "alone" (the model alone) or "side" (side by side, req/shell/image/views-2d); and the viewer's own fields.
+const page = pageState({ image: null, opening: null, modelShown: true, imageView: null });
 // what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
 // what it measures, which stay
 const SHELL_STATE = new Set(Object.keys(st)), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
@@ -1713,6 +1715,7 @@ async function mountNow(id, read) {
     $("#show-markings").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
     $("#show-markings").disabled = !runs();
   }
+  $("#show-pop #model-mode")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled && manifest?.viewer === "image2d") views2d.act(b.dataset.v, "click"); });
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
   view = viewers[manifest.viewer] ||= VIEWERS[manifest.viewer](shell);
@@ -1753,7 +1756,7 @@ function showBoxes() {
   $("#summary-box").hidden = !filled("#summary-box");
   $("#analysis-box").hidden = !(runs() || filled("#tasks-box") || runsFirst() || stageAllows("annotate"));
   drawDownloads();
-  drawBoxes(); drawSteps(); drawMode();
+  drawBoxes(); drawSteps(); drawMode(); drawViews2d();
   summaryFollows();
 }
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
@@ -1768,13 +1771,28 @@ keys.add({ id: "markings-key", label: "No markings", title: "Hold 2 to see the i
   kind: "hold", legend: true, active: () => !!manifest && !!page.get("image") && hasModel(), on: () => !page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
-// key 5, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
+// keys 1 and 3, the shell's in the 2D viewer with a model: the model alone and side by side (req/shell/image/views-2d), the
+// Show menu's Views the same; each image opens with neither
+const views2d = viewToggles((v) => page.set({ imageView: v }));
+const in2d = () => !!manifest && manifest.viewer === "image2d" && !!page.get("image") && hasModel();
+for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Side by side", 3, "side", "the image beside the image with the model"]]) {
+  keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
+    kind: "hold", legend: true, active: in2d, on: () => page.get("imageView") === name, handler: (phase) => views2d.act(name, phase) });
+}
+function drawViews2d() {
+  const g = $("#show-pop #model-mode");
+  if (!g || manifest?.viewer !== "image2d") return;
+  for (const b of g.querySelectorAll("button")) { b.disabled = !in2d(); b.setAttribute("aria-pressed", String(in2d() && page.get("imageView") === b.dataset.v)); }
+}
+page.watch("imageView", () => { drawViews2d(); keys.refresh(); });
+page.watch("image", () => views2d.reset());
+// key 4, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {
   let frame = null, framed = true;
-  keys.add({ id: "area-key", label: "Area", title: "Press 5 for the whole image, again for the area you are working on", keys: ["Digit5", "Numpad5"],
-    kind: "toggle", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
-    handler: (phase) => { if (phase === "up" || !frame) return; framed = !framed; frame(framed); } });
+  keys.add({ id: "area-key", label: "Area", title: "Hold 4 to see the whole image while held; click to keep it", keys: ["Digit4", "Numpad4"],
+    kind: "hold", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
+    handler: () => { if (!frame) return; framed = !framed; frame(framed); } });
   return {
     current(fn) { frame = fn || null; framed = true; keys.refresh(); },
     get framed() { return framed; },
@@ -1823,7 +1841,7 @@ const shell = {
   flatOnly: SETUP,
   views: { show: (v) => views.show(v), on: (fn) => views.on(fn), count: (total) => views.count(total), get now() { return views.now; } },
   tasks, algorithm: algorithms.api,
-  // the walk's current area, which key 5 frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
+  // the walk's current area, which key 4 frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
   // new current area, framed, or current(null) for none; framed, whether it is framed now
   area: { current: (fn) => area.current(fn), get framed() { return area.framed; } },
   // the study's GT actions (req/shell/ground-truth/history): act(action), ran({algorithm, output}), model(), document(), count(), on(fn(model, why), signal)

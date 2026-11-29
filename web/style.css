@@ -393,6 +393,12 @@ button.icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 #base { image-rendering: pixelated; display: block; }
 #shrunk { position: absolute; left: 0; top: 0; pointer-events: none; }
 #overlay { position: absolute; left: 0; top: 0; }
+/* the shell's views over the image (req/shell/image/views-2d): the model alone over black, or the image alone beside the
+   image with the model */
+#stage[data-view=alone] { background: #000; }
+#stage[data-view=alone] :is(#base, #shrunk) { visibility: hidden; }
+#stage[data-view=side] { display: flex; gap: 8px; }
+#beside { display: block; image-rendering: pixelated; pointer-events: none; }
 #minimap-pop:popover-open { display: flex; }
 /* a toolbar's hover popup, under its button (the popup's anchor), their right edges lined up, turned the other way at the window's edge */
 #minimap-pop { position-area: bottom span-left; margin: 6px 0 0; position-try-fallbacks: flip-inline; }
@@ -919,6 +925,9 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 .key-row > .key-chip { padding: 2px 10px; font-size: 12px;
   color: #b4b9c0; background: #000a; border: 1px solid #6b7078; border-radius: var(--r-chip); cursor: pointer; }
 .key-row > .key-chip[aria-pressed="true"], .key-row > .key-chip.held { color: #fff; background: var(--blue); border-color: var(--blue); }
+/* a numbered view's chip while its key is held: ringed dashed, unfilled with a blue border while holding it turns its view off */
+.key-row > .key-chip.numbered.held { outline: 1px dashed #fff; outline-offset: 2px; }
+.key-row > .key-chip.numbered.held[aria-pressed="false"] { color: #b4b9c0; background: #000a; border-color: var(--blue); }
 .key-hint { font-size: 11px; color: var(--dim); opacity: .6; }
 .key-row[hidden] { display: none; }
 /* a button's key, small at its end */

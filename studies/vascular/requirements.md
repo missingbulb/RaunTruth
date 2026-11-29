@@ -207,7 +207,7 @@ owner's decisions on the stacks and the vessel model, are
   nothing toggled the step's own view shows: 3D on the whole stack and in an area, 2D in an area's widths step;
   each opens with nothing toggled, and the whole stack's toggles are back once an area is left. A digit is read by its place, on the number row or the number pad, never while typing in a field or with a menu or dialog open,
   never with Ctrl, Alt or ⌘. Vessel widths, Detected and Missed have no key. While an area of the
-  Analysis Tasks is open, the shell's key 5 shows the whole stack and again the area (`req/shell/analysis/area-key`), the Show menu kept. Changed by the owner on 2026-11-07, the low-confidence
+  Analysis Tasks is open, the shell's key 4 shows the whole stack while held, and its row clicked keeps it (`req/shell/analysis/area-key`), the Show menu kept. Changed by the owner on 2026-11-07, the low-confidence
   vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks.
   Changed by the owner on 2026-11-29: 1 was the shell's Model, which hid the model and its glyphs to show the stack
   alone, and the model alone was the Show menu's Model alone, with no key. Changed by the owner the same day, correcting
@@ -215,7 +215,9 @@ owner's decisions on the stacks and the vessel model, are
   (`req/shell/image/markings-key`), which hides the lines and the widths whichever view is on, the Show menu's Markings
   unticked, so No markings is no longer one of the study's own views; 3 and 4 stay as above.
   **Tentative**: with No markings on, Model and Side by side stay kept but the stack shows alone, as 2 held over 1 or 3
-  showed it before. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
+  showed it before. Changed by the owner on 2026-11-29, one numbering for the view keys in every study
+  (`req/shell/image/keys`): 3D / 2D is on **5**, last, and the shell's Area on 4 (`req/shell/analysis/area-key`); where
+  what is above says 4 for the other picture, it is now 5. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
   </details>
 
 - `req/vascular/stack-view` A z-stack opens in 3D in the owner's approved view; 2D shows it flattened.
@@ -406,7 +408,7 @@ owner's decisions on the stacks and the vessel model, are
   vessel whose middle lies in it and declines every low-confidence one not kept.
 
   1 shows the model alone and 2, the shell's No markings, hides the lines over the stack (owner, 2026-11-29,
-  `req/vascular/model/view`, `req/shell/image/markings-key`); Ctrl does nothing. The shell's key 5 leaves the area for the whole stack, and pressed again returns to the
+  `req/vascular/model/view`, `req/shell/image/markings-key`); Ctrl does nothing. The shell's key 4 (5 until the owner's renumbering of 2026-11-29) leaves the area for the whole stack while held, its row clicked keeping it, and let go returns to the
   area alone (owner, 2026-11-29, `req/shell/analysis/area-key`, in place of the Back to image and Back to task button that
   took the Show menu's place); the Show menu stays. Each area
   done is kept in the model's `reviewed_regions` as the area's box, with its `step`, `area`; its Missed step as a box with

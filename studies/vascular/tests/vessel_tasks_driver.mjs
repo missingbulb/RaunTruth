@@ -103,8 +103,8 @@ try {
     "no Draw a missed vessel, No missed vessels here, Area done, Mark a damaged area or Ctrl note on the page");
   v = await view();
   check(v.open === "a0", `the first area's row is open: ${v.open}`);
-  check(!v.button && v.show && v.area?.label === "Area" && v.area.on && v.area.key === "5",
-    `in an area no Back to image button: the shell's Area on 5 is in the keys legend, blue, and the Show menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
+  check(!v.button && v.show && v.area?.label === "Area" && v.area.on && v.area.key === "4",
+    `in an area no Back to image button: the shell's Area on 4 is in the keys legend, blue, and the Show menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
   check(v.rot[2][2] > 0.99 && !v.held && v.mode === "overlay" && !!v.clip, `the area shows alone, from straight above, the lines over the stack, free to turn: ${JSON.stringify({ z: v.rot[2][2], held: v.held, mode: v.mode, clip: v.clip })}`);
   const mini = () => page.evaluate(() => { const el = $("#minimap"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
     return el && { shown: el.checkVisibility(), cells: el.querySelectorAll(".mm-body button").length, now: [...el.querySelectorAll(".mm-body button")].findIndex((b) => b.classList.contains("now")),
@@ -406,12 +406,12 @@ try {
   check((await doneRows()).join() === "a0,a1,a6,a7", `the top-left quarter done is four areas of 4 × 4: ${await doneRows()}`);
   await page.selectOption("#gt-areas", "2");
 
-  // 5, the shell's (req/shell/analysis/area-key): the whole stack, the map still over it, edit mode kept; 5 again returns
-  await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.press("Digit5");
+  // 4, the shell's (req/shell/analysis/area-key), its row clicked: the whole stack kept, the map still over it, edit mode
+  // kept; a click again returns
+  await page.click("#area-key");
   v = await view(); t = await tasks();
   check(!t.focused && !v.clip && !v.held && v.show && !v.area.on && v.analysis === "edit" && t.area === 1,
-    `5 shows the whole stack, its Area row grey, still in edit mode on the same area: ${JSON.stringify({ clip: v.clip, area: v.area, analysis: v.analysis, at: t.area })}`);
+    `the Area row clicked shows the whole stack, its row grey, still in edit mode on the same area: ${JSON.stringify({ clip: v.clip, area: v.area, analysis: v.analysis, at: t.area })}`);
   check((await mini()).shown, "the map of the areas shows over the whole stack too");
   const gl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
   if (gl) {
@@ -422,10 +422,9 @@ try {
     check(Math.abs(done - before) < 1e-6, `an area done stays in the stack: brightness ${before.toFixed(2)} → ${done.toFixed(2)}`);
   } else console.log(`not checked in this ${ENGINE}: the stack in the 3D view, which needs the WebGL2 it lacks`);
   check(await page.evaluate(() => !/Cut out/i.test($("#show").textContent + $("#model").textContent)), "the Show menu offers no Cut out what is done");
-  await page.evaluate(() => document.activeElement?.blur());
-  await page.keyboard.press("Digit5");
+  await page.click("#area-key");
   v = await view(); t = await tasks();
-  check(t.focused && !!v.clip && v.area.on && v.analysis === "edit" && t.area === 1, "5 again returns to the area alone, its row blue", { area: v.area, at: t.area });
+  check(t.focused && !!v.clip && v.area.on && v.analysis === "edit" && t.area === 1, "clicked again it returns to the area alone, its row blue", { area: v.area, at: t.area });
 
   t = await tasks();
 
