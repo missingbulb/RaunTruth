@@ -304,7 +304,7 @@ nobody has decided: what the page does there is not a requirement yet.
   once Load Original has opened it, never on its preview, whose pixels are not the image's; Clear takes it off. The
   page keeps it in the study file and its study index (`req/shell/data/index`). Opened by anyone, the image shows the
   area outlined, whether or not the summary shows, and its summary's mask starts as the area. A viewer may draw their
-  own mask in its place; while the summary counts a mask of the viewer's own, a warning line at the bottom of the view
+  own mask in its place; while the summary counts a mask of the viewer's own, a warning line on top of the summary
   says so, and Clear mask, named "Use the study's area" then, puts the study's area back. Tentative: an image with no
   area of interest counts the whole image, with no warning, until the viewer draws a mask of their own, which is
   warned of. Test: `web-tests/test_study_index_page.py`.
