@@ -317,6 +317,20 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
+- `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict and Area done.
+  <details>
+
+  Set by the owner on 2026-11-29 (`req/shell/image/edits`): the walk guides the owner through the areas, and its answers
+  can be given from the view too. While the owner tags, the menu on every vessel and point (`req/vascular/model/correct`)
+  lists after its edits, in one order, worded as the cards word them: Keep and Reject, the Doubts card's decide, on a
+  low-confidence vessel (its line, or a point that is one vessel's alone); Junction and Can't tell, the Junctions card's,
+  on a junction of the area, and Take back the verdict, the cogwheel's, on one judged either way (They cross is the
+  menu's Wrong junction already); and Area done, the area's own button, on any point of an area whose every step is
+  done. As the menu's other items, each that does not apply stays, greyed, saying why. An answer on the walk's own item
+  moves the walk on, as its card does; Area done on the area open moves to the next. In view mode the menu lists none of
+  them. Each is one GT action. Test: `studies/vascular/tests/test_vessel_menu_page.py`.
+  </details>
+
 - `req/vascular/truth/order` The areas come one after another, all of an area's work before the next.
   <details>
 
