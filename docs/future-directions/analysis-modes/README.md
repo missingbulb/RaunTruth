@@ -202,7 +202,9 @@ Today each action carries a full ISO time and nothing about its author. The hist
 
 Built so far:
 - **A** is built.
-- **B1** is built: the modes, the toolbar's mode button, and Open file.
+- **B1** is built: the modes, the toolbar's mode button, and Open file. Its Tentative calls are in
+  `req/shell/analysis/modes`: edit mode is offered from Start on, and the algorithm runs again after each remount until
+  the mode changes in place.
 - **B2** (the image-space layers, keys 1 and 5) and **D** (history v2, final) are under way.
 
 | | Phase | Needs |
