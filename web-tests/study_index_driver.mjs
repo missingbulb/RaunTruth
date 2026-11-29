@@ -287,7 +287,7 @@ await check(m.n === 1 && !m.warned && m.middle && !m.damaged && !m.out, "the sum
 await shoot("#image-view", "viewer-areas.png");
 await page.click("#mask-add"); await lasso(30, 30, 50, 50);
 m = await maskNow();
-await check(m.warned && /not set by the study/.test(await page.textContent("#mask-warning")), "a mask of the viewer's own is warned of at the view's bottom", [m, await page.textContent("#mask-warning")]);
+await check(m.warned && /not set by the study/.test(await page.textContent("#mask-warning")), "a mask of the viewer's own is warned of on top of the summary", [m, await page.textContent("#mask-warning")]);
 await shoot("#image-view", "own-mask.png");
 await page.click("#mask-clear");
 m = await maskNow();

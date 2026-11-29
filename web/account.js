@@ -179,12 +179,12 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   // while Google still remembers their consent; the new token syncs at once. A token from before the page read
   // Drive is renewed too, Google then asking for that, and so is one from before it asked to add files there (a user
   // who then leaves that box unticked is not asked again), and one in its last minutes. Google is asked once until
-  // it answers
+  // it answers. Offline, it is not asked: its window could show only the browser's offline page
   const fresh = () => !!(me && me.token && Date.now() < me.until - EARLY_MS) && holds(DRIVE_READ)
     && (holds(DRIVE_FILE) || (me.asked || "").split(" ").includes(DRIVE_FILE));
   const renew = () => {
     if (renewal) return true;
-    if (!me || fresh() || !client || !navigator.userActivation?.isActive) return false;
+    if (!me || fresh() || !client || !navigator.userActivation?.isActive || document.documentElement.classList.contains("offline")) return false;
     let done;
     renewal = { promise: new Promise((ok) => { done = ok; }), done };
     client.requestAccessToken({ prompt: "", login_hint: me.user.email });

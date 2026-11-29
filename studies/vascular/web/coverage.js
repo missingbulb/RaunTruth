@@ -9,9 +9,8 @@ import { sampleSegment } from './model.js';
 // µm and z is slices; zStepUm is how many µm one slice stands for, which sets how far the tube reaches
 // in depth. reachOfWidth is the reach as a share of the vessel's own width at each point, so a narrow
 // vessel allows less room for error than a thick one. A point the file gives no radius is drawn with
-// the model's median radius. points, each {x, y, z, r} in the model's units, are painted as balls of radius r, and
-// boxes, each {x0, y0, x1, y1} in µm, as columns through every slice.
-export function coverage(m, shape, { zStepUm, reachOfWidth, which, points = [], boxes = [] }) {
+// the model's median radius.
+export function coverage(m, shape, { zStepUm, reachOfWidth, which }) {
   const [Z, Y, X] = shape, [W, H] = m.size_px, um = m.um_per_px;
   const vx = (W * um) / X, vy = (H * um) / Y, vz = zStepUm;
   const mask = new Uint8Array(Z * Y * X);
@@ -27,11 +26,6 @@ export function coverage(m, shape, { zStepUm, reachOfWidth, which, points = [], 
       ball(p, r + reachOfWidth * 2 * r);
     }
   });
-  for (const p of points) ball(p, Number.isFinite(p.r) ? p.r : fallback);
-  for (const b of boxes) {
-    const x0 = Math.max(0, Math.floor(b.x0 / vx)), x1 = Math.min(X, Math.ceil(b.x1 / vx)), y0 = Math.max(0, Math.floor(b.y0 / vy)), y1 = Math.min(Y, Math.ceil(b.y1 / vy));
-    for (let z = 0; z < Z; z++) for (let y = y0; y < y1; y++) mask.fill(255, (z * Y + y) * X + x0, (z * Y + y) * X + x1);
-  }
   return mask;
 
   // an ellipsoid of radius R µm around p, at least the voxel p is in, however thin

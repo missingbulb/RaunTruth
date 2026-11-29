@@ -38,8 +38,8 @@ owner's decisions on the stacks and the vessel model, are
   Moved from the 3D MicroViewer (`studies/vascular/docs/3D-STACKS.md`, the owner's decisions of
   2026-10-03 to 10-29). The model Execute draws (`req/vascular/model/run`), or any `vessel-model/2`
   file loaded, shows as the toolbar says (`req/vascular/model/view`): white tubes in a view of its
-  own that turns with the stack's, or green over the stack (owner, 2026-11-28, in place of magenta, which the
-  red end of the depth palettes swallowed: green is the hue furthest from all four palettes). On the model: drag a point to move it, its handle shown
+  own that turns with the stack's, or over the stack green, or the depth palette's own colour while the stack is
+  coloured by depth (`req/vascular/model/view`; owner, 2026-11-28 and 11-29). On the model: drag a point to move it, its handle shown
   only while ground truth is tagged, never on the main view out of tagging (owner, 2026-11-08),
   right-click a segment or a point to delete it (one menu on every vessel, the same options in one order, what does not
   apply to what was clicked greyed with why, never hidden; owner, 2026-11-15), add or remove a bend (a point on any vessel, low-confidence ones
@@ -166,8 +166,10 @@ owner's decisions on the stacks and the vessel model, are
   Set by the owner on 2026-11-04. The toolbar chooses what the main view shows: Image (the stack
   alone), Model (the model alone), Overlay (the model over the stack, in green) and Side by side
   (the stack and the model each in a half, turning together). While CD31 is coloured by depth
-  (`req/shell/viewer-3d`) the model is painted by depth in CD31's palette, as the stack is; over the stack the model stays green,
-  a colour the depth scale never gives, so it never vanishes into the signal it marks. Vessel widths draws each
+  (`req/shell/viewer-3d`) the model is painted by depth in CD31's palette, as the stack is; over the stack the model is drawn
+  in that palette's own colour, the hue furthest from it and apart from the marks drawn with the lines: magenta over
+  Turbo, red over Viridis, teal over Plasma, lime over Cool (owner, 2026-11-29); over a channel in its own colour it
+  stays green, so it never vanishes into the signal it marks. Vessel widths draws each
   vessel as wide as the model says. Changed by the owner on 2026-11-07, everything that sets how the model shows
   is at the toolbar's left (`req/shell/image/toolbar`): Vessel widths and Everything, Detected and Missed, with the reach
   beyond the vessel wall while Detected or Missed is on (`req/vascular/model/correct`). Changed by the owner on 2026-11-07, as NoR's
@@ -191,13 +193,13 @@ owner's decisions on the stacks and the vessel model, are
   number flips its toggle over what is kept, so holding the number of a view already on turns it off until let go;
   numbers held together apply in the order pressed. Each toggle is filled blue while its view is the one on screen,
   3D | 2D as two halves with the one shown filled, and a toggle whose number is held carries a dashed ring, unfilled
-  with a blue border when holding it turns its view off. In 2D, Model is the model alone from straight above. With
+  with a blue border when holding it turns its view off. In 2D, Model is the model alone from straight above, and a
+  plain drag pans it, Panning shown on without being pressed (owner, 2026-11-29). With
   nothing toggled the step's own view shows: 3D on the whole stack and in an area, 2D in an area's widths step;
-  each opens with nothing toggled, and the whole stack's toggles are back once an area is left. Cut out what is done has no key: its Show menu row switches it
-  while tagging on the whole stack (`req/vascular/truth/marks`). A digit is read by its place, on the number row or the number pad, never while typing in a field or with a menu or dialog open,
+  each opens with nothing toggled, and the whole stack's toggles are back once an area is left. A digit is read by its place, on the number row or the number pad, never while typing in a field or with a menu or dialog open,
   never with Ctrl, Alt or ⌘. Vessel widths, Detected and Missed have no key. While an area of the
   Analysis Tasks is open, a Back to image button takes the Show menu's place (`req/vascular/truth/tasks`). Changed by the owner on 2026-11-07, the low-confidence
-  vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks. Test: `studies/vascular/tests/test_model_page.py`.
+  vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
   </details>
 
 - `req/vascular/stack-view` A z-stack opens in 3D in the owner's approved view; 2D shows it flattened.
@@ -297,15 +299,13 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_keys_page.py`.
   </details>
 
-- `req/vascular/truth/marks` While tagging, an area done is cut out of the stack, blacked out through every slice.
+- `req/vascular/truth/marks` While tagging, the current area is framed and its item marked; nothing done is cut out of the stack.
   <details>
 
-  Changed by the owner on 2026-11-07: an area done is blacked
-  out of the 3D stack in the whole-image view, so what is left to review stands out and the work shows as it is done.
-  Inside an area nothing is cut out, since the work there needs the signal it judges. It is a progress mark for
-  tagging, not for viewing (owner, 2026-11-07): the Show menu's Cut out what is done switches it, and out of tagging
-  (`req/shell/ground-truth/tagging`) nothing is cut out and the row is off. The current area is framed
-  on the whole image, and the current junction is drawn white over a dark rim, which reads over any signal. Test:
+  Changed by the owner on 2026-11-29, in place of the cut out of 2026-11-07 (an area done blacked out of the stack in
+  the whole-image view, switched by the Show menu's Cut out what is done): the owner no longer needs it, so the stack
+  is always whole and the Show menu has no such row. The current area is framed on the whole image, and the current
+  junction is drawn white over a dark rim, which reads over any signal. Test:
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
@@ -389,7 +389,8 @@ owner's decisions on the stacks and the vessel model, are
   that line, the **half-height width**, written beside the algorithm's, which is drawn too, dotted in another colour; the width the
   buttons record is named with where it starts and how far it was stepped. Where the two differ by more than 15% it says
   so; where the profile has a second peak inside its window it says that, draws no edges, and the width starts from
-  the algorithm's. The main view draws the vessel whole. Agree (F) records the half-height width; − and + step it
+  the algorithm's. The main view draws the vessel whole, with its two rims at the width the buttons record; dragging either rim moves
+  both, mirrored about the vessel's line, setting that width in the same 0.25 µm steps (owner, 2026-11-29). Agree (F) records the half-height width; − and + step it
   0.25 µm narrower or wider and Agree then records that; Not a vessel (J) declines it, or deletes one the person
   drew; Can't tell (Q) records that; ⌫ puts back the algorithm's width. Widths are values in µm, never classes. Each
   vessel's `width` in the file is `{um, how, on}`: `how` is `measured` (Agree on the half-height width), `nudge` (stepped

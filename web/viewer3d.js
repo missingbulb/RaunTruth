@@ -169,7 +169,7 @@ export function viewer3d(shell, flat) {
   let active = false, gl = null, U = {}, tex = [], frame = 0, vol = null, mode3d = false;
   // clip: [x0, y0, x1, y1] in world units, the part of the stack shown, or null for all; spot: {x, y, r}, the part of the
   // screen kept clear while the rest dims (x and y fractions of the width and height, r of the height), or null;
-  // held: a drag neither turns nor pans the view, which only zooms
+  // held: the view stays looking straight down, a drag panning it, never turning it
   const S = { mode: 0, iso: 0.35, z0: 0, z1: 0, zs: 1, rot: facing(0, 0), dist: FIT_DIST, pivot: [0, 0, 0], dragging: false, clip: null, spot: null, held: false };
   let mask = null, keepSide = 0;
   // loaded: counts the volumes and masks handed to the GPU; drawnFrom: what the picture on the canvas was drawn from
@@ -238,7 +238,7 @@ export function viewer3d(shell, flat) {
   function panKey(on) {
     panRow?.abort(); panRow = on ? new AbortController() : null;
     if (on) shell.actions.add({ id: "v3-pan", label: "Panning", title: "Press Shift to pan, or click to keep panning on", keys: ["ShiftLeft", "ShiftRight"],
-      hint: "shift", kind: "toggle", legend: true, wired: false, active: () => !stage.hidden, on: panning, handler: (phase) => { if (phase === "click") panOn = !panOn; } }, panRow.signal);
+      hint: "shift", kind: "toggle", legend: true, wired: false, active: () => !stage.hidden, on: () => panning() || S.held, handler: (phase) => { if (phase === "click") panOn = !panOn; } }, panRow.signal);
   }
   const rulerSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   rulerSvg.id = "v3-ruler";
@@ -417,9 +417,8 @@ export function viewer3d(shell, flat) {
       if (pts.size === 2) {
         const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (last) zoomAt(el, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (S.dist * last) / d);
-        last = d; if (!S.held) pan((-dx * k * S.dist) / 6, (dy * k * S.dist) / 6);
-      } else if (S.held) return;
-      else if (panning() || e.shiftKey || e.buttons === 2) pan((-dx * k * S.dist) / 3, (dy * k * S.dist) / 3);
+        last = d; pan((-dx * k * S.dist) / 6, (dy * k * S.dist) / 6);
+      } else if (S.held || panning() || e.shiftKey || e.buttons === 2) pan((-dx * k * S.dist) / 3, (dy * k * S.dist) / 3);
       else { S.rot = turn(S.rot, 1, -dx * TURN_PER_PX); S.rot = turn(S.rot, 0, -dy * TURN_PER_PX); }
       redraw();
     }
@@ -516,7 +515,7 @@ export function viewer3d(shell, flat) {
   ui("v3-zs-down").onclick = () => spacing(S.zs - ZS.step);
   slicesRow.querySelector(".levels").ondblclick = () => { if (vol) { S.z0 = 0; S.z1 = vol.Z - 1; sync(); } };
   // a study showing part of the stack may put it back to its own view instead
-  const resetView = () => { if (resetHeard.some((fn) => fn())) return redraw(); Object.assign(S, { rot: facing(0, 0), pivot: [0, 0, 0], clip: null, dist: Math.max(S.dist, 2) }); redraw(); };
+  const resetView = () => { if (resetHeard.some((fn) => fn())) return redraw(); Object.assign(S, { rot: facing(0, 0), pivot: [0, 0, 0], clip: null, dist: FIT_DIST }); redraw(); };
   ui("v3-reset").onclick = resetView;
   // who stated the spacing between slices, S.zsFrom: "file", "you", the one the study names, or null for a guess; the
   // spacing's tooltip says so
@@ -669,8 +668,12 @@ export function viewer3d(shell, flat) {
     // the depth colours of the first shown channel coloured by depth, as the 3D view paints them: a depth (0..1
     // through the slices shown) to [r, g, b] of 0 to 1; null while no shown channel is coloured by depth
     depthPalette() {
-      const c = vol && flat.levels().find((x, k) => k < vol.vols.length && x.on && PALETTES[x.depth]);
-      return c ? (x) => paletteAt(c.depth, x) : null;
+      const key = this.depthKey();
+      return key ? (x) => paletteAt(key, x) : null;
+    },
+    // the key of that palette (depth_palettes.js), or null
+    depthKey() {
+      return (vol && flat.levels().find((x, k) => k < vol.vols.length && x.on && PALETTES[x.depth]))?.depth ?? null;
     },
     lut2d(v, z) {
       const c = flat.levels()[first()], w = Math.min(Math.max((v - c.black) / Math.max(1, c.white - c.black), 0), 1);

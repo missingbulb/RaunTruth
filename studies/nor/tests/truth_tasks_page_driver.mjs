@@ -119,14 +119,13 @@ const same = (p, q) => !!p && !!q && p.every((v, k) => Math.abs(v - q[k]) < 1e-6
 // req/shell/ground-truth/tagging: found, annotating, the walk is open at its first item
 const ring = () => page.$eval("#overlay .ring", (r) => ({ shown: r.style.display !== "none" && getComputedStyle(r).display !== "none", stroke: getComputedStyle(r).stroke })).catch(() => ({ shown: false }));
 const frame = () => page.evaluate(() => { const f = document.querySelector("#overlay .area-frame"); return f && f.style.display !== "none" && getComputedStyle(f).display !== "none" ? ["x", "y", "width", "height"].map((k) => +f.getAttribute(k)) : null; });
-const cutShown = () => page.evaluate(() => { const g = document.querySelector("#overlay .done-mask"); return !!g && getComputedStyle(g).display !== "none"; });
-const tagRows = () => page.evaluate(() => ["show-gt-cut", "show-gt-frame"].map((id) => $("#" + id).disabled));
+const tagRows = () => page.evaluate(() => ["show-gt-frame"].map((id) => $("#" + id).disabled));
 let s = await now();
 mustHold(W[0].cy != null, "the walk's first step is a candidate's, so a card opens with it", W[0]);
 mustHold(await page.evaluate(() => !document.querySelector("#gt-start")), "there is no Start GT tagging: annotating is the walk");
 mustHold(s.cur === W[0].key && !s.back && s.open === W[0].t && (W[0].cy == null || (await ring()).shown) && same(await frame(), rectOf(W[0].a)),
   "found, annotating opens the walk's first item in its framed area (ringed when it is a candidate), with nothing to go back to", s);
-mustHold(!(await tagRows()).some(Boolean), "and the Show menu's Cut out and Frame rows are on", await tagRows());
+mustHold(!(await tagRows()).some(Boolean), "and the Show menu's Frame row is on", await tagRows());
 mustHold(s.rows[0].startsWith(`0/${P} Finalists`), "the rows count the tasks", s.rows);
 // one row per task, each counting once, never saying "review"
 mustHold(s.rows[0].startsWith(`0/${P} Finalists`) && s.rows[1].startsWith("0/100 Areas") && /Save/.test(s.rows[2])
@@ -159,7 +158,7 @@ mustHold(await page.evaluate(() => { const p = $("#card-menu .pop"), r = p.getBo
   "the cogwheel opens the options as a popup");
 await page.click("#card-menu summary");
 
-// req/nor/truth/marks: waiting, a faint outline and nothing else; decided, cut out of the image
+// req/nor/truth/marks: waiting, a faint outline and nothing else; decided, its outline gone and nothing cut out
 const holes = () => page.evaluate(() => [...document.querySelectorAll("#done-mask-clip polygon")].map((p) => { const q = p.getAttribute("points").split(" ").map((v) => v.split(",").map(Number)), xs = q.map((v) => v[0]), ys = q.map((v) => v[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; }));
 const mark = (i) => page.evaluate((i) => {
   const g = document.querySelector(`#overlay g[data-i="${i}"]`), out = g.querySelector("path:not(.red)"), cs = getComputedStyle(out);
@@ -207,37 +206,26 @@ mustHold(await page.evaluate(() => st.mask.length === 1 && !!document.querySelec
 mustHold(await shown(page, "#show-menu"), "the Show menu is above the image");
 await page.click("#show-menu summary");
 const rows = await page.$$eval("#show-menu .pop label", (l) => l.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
-mustHold(JSON.stringify(rows) === JSON.stringify(["Finalists", "Added NoRs", "Cut out what is done", "Frame the area"]), "its rows: Finalists, Added NoRs, Cut out what is done, Frame the area", rows);
+mustHold(JSON.stringify(rows) === JSON.stringify(["Finalists", "Added NoRs", "Frame the area"]), "its rows: Finalists, Added NoRs, Frame the area", rows);
 const toggle = (label) => page.locator("#show-menu .pop label:visible", { hasText: label }).locator("input").click();
 const hidden = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].every((e) => getComputedStyle(e).display === "none"), sel);
 await toggle("Frame the area");
 mustHold(!(await frame()), "Frame the area off: no frame");
 await toggle("Frame the area");
-await toggle("Cut out what is done");
-mustHold(await hidden("#overlay .done-mask"), "Cut out what is done off: the image whole");
-await toggle("Cut out what is done");
 await toggle("Finalists");
 mustHold(await hidden(`#overlay g.pass.todo[data-i="${second.key.slice(2)}"]`), "Finalists off: no outline on a waiting finalist");
 await toggle("Finalists");
-mustHold(!(await hidden(`#overlay g.pass.todo[data-i="${second.key.slice(2)}"]`)) && await page.evaluate(() => JSON.parse(localStorage.getItem("nor-show-v1")).gtCut === true), "and back on, remembered");
+mustHold(!(await hidden(`#overlay g.pass.todo[data-i="${second.key.slice(2)}"]`)) && await page.evaluate(() => JSON.parse(localStorage.getItem("nor-show-v1")).gtPass === true), "and back on, remembered");
 await page.click("#show-menu summary");
 
-// a verdict moves on along the walk, and cuts the reviewed one out
+// a verdict moves on along the walk, and cuts nothing out of the image
 const i0 = +first.key.slice(2);
 await page.click("#task-card .verdict .up");
 s = await now();
 let want = await nextOpen(first.key);
 mustHold(s.cur === want && s.rows[0].startsWith(`1/${P} Finalists`) && s.bar[0].fill > 0 && s.back, "a thumbs up moves on to the walk's next item and fills the bar", { s, want });
 m = await mark(i0);
-mustHold(/\byes\b/.test(m.cls) && m.cut && m.outline === "none", "voted up, its area is cut out of the image", m);
-// where it is cut out, black, and no picture behind it
-const cut = await page.evaluate(() => { const g = document.querySelector("#overlay .done-mask"), bg = g?.querySelector(".done-bg"); return { pictures: g?.querySelectorAll("image").length, bg: bg && getComputedStyle(bg).fill, bgClip: bg?.getAttribute("clip-path"), w: +bg?.getAttribute("width") }; });
-mustHold(cut.pictures === 0 && !pictures.length && /done-mask-clip/.test(cut.bgClip) && cut.bg === "rgb(0, 0, 0)" && cut.w === IW, "what is cut out shows black, over the whole image's width, and no picture is asked for", { ...cut, asked: pictures });
-await page.click("#show-menu summary");
-await toggle("Cut out what is done");
-mustHold(await page.evaluate(() => !!document.querySelector("#overlay .done-mask")) && await hidden("#overlay .done-mask"), "with something cut out, Cut out what is done off: the image whole");
-await toggle("Cut out what is done");
-await page.click("#show-menu summary");
+mustHold(/\byes\b/.test(m.cls) && !m.cut && m.outline === "none" && !(await holes()).length && !pictures.length, "voted up, its outline goes and nothing is cut out of the image", m);
 // Back: the item before, to change a verdict
 await page.click("#task-back");
 s = await now();
@@ -245,7 +233,7 @@ mustHold(s.cur === first.key && s.card === String(i0) && await page.$eval("#task
 await page.click("#task-card .verdict .down");
 m = await mark(i0);
 s = await now();
-mustHold(/\bno\b/.test(m.cls) && m.cut && s.cur === want, "its verdict changed, voted down it is cut out too, and the walk goes on", { m, s });
+mustHold(/\bno\b/.test(m.cls) && !m.cut && s.cur === want, "its verdict changed, voted down nothing is cut out either, and the walk goes on", { m, s });
 // Skip: the walk's next item not done, with no verdict
 const skipFrom = s.cur, slide = await page.evaluate(() => { $("#task-skip").click(); return { cur: st.cur, anims: $("#task-card").getAnimations({ subtree: true }).length, leaving: document.querySelectorAll("#task-stage .leaving").length, cards: document.querySelectorAll("#task-card .card").length }; });
 want = await nextOpen(skipFrom);
@@ -280,7 +268,7 @@ s = await now();
 mustHold(s.task === "pass" && s.sel === target && s.card === String(target), "a candidate clicked on the image is the current task's", s);
 mustHold(!(await shown(page, "#selected-box")), "no card hovers over the image");
 
-// an area done: every candidate in it decided, then its check; the whole area is cut out, and the walk enters the next.
+// an area done: every candidate in it decided, then its check; nothing of it is cut out, and the walk enters the next.
 // The area is one with a finalist near the image's middle, clear of what floats over the view's corners (the minimap)
 const A = W.filter((x) => x.t === "pass").sort((p, q) => Math.hypot(p.cx - IW / 2, p.cy - IH / 2) - Math.hypot(q.cx - IW / 2, q.cy - IH / 2))[0].a, inA = W.filter((x) => x.a === A && x.key.startsWith("c:"));
 await page.evaluate((ks) => { for (const k of ks.slice(1)) if (!st.forced.get(+k.slice(2))) nor.decide(+k.slice(2), "reject"); }, inA.map((x) => x.key));
@@ -288,7 +276,6 @@ await page.evaluate((k) => nor.goTo(k), inA[0].key);
 await page.click("#task-card .verdict .up");
 s = await now();
 mustHold(s.cur === "a:" + A && s.task === "missed" && s.open === "missed" && same(await frame(), rectOf(A)) && !(await page.isDisabled("#area-ok")), "every candidate in the area decided, the walk comes to its check, the area framed", s);
-mustHold(!(await holes()).some((h) => same(h, rectOf(A))), "the area is not cut out before it is checked");
 // a NoR the finder missed, added in the area, waits for its verdict there; the view framing the area first comes to
 // rest
 await framedAtRest();
@@ -314,8 +301,8 @@ mustHold(s.cur !== null && s.cur !== "c:u1" && s.task !== "submit", "Back passes
 await page.evaluate((k) => nor.goTo(k), "a:" + A);
 await page.click("#area-ok");
 s = await now();
-mustHold((await holes()).some((h) => same(h, rectOf(A))) && s.rows[1].startsWith("1/100 Areas") && s.cur === await nextOpen("a:" + A),
-  "No missed NoRs here cuts the whole area out and goes on to the walk's next item", s);
+mustHold(!(await holes()).length && s.rows[1].startsWith("1/100 Areas") && s.cur === await nextOpen("a:" + A),
+  "No missed NoRs here checks the area, cutting nothing out, and goes on to the walk's next item", s);
 am = await areaMap();
 mustHold(am.done.includes(A) && am.now[0] === await page.evaluate(() => st.area), "the area done is marked done on the minimap, the walk's next one current", am);
 // a click on an area of the minimap opens it; the walk then goes back to where it was
@@ -341,7 +328,7 @@ await page.selectOption("#gt-areas", "10");
 s = await now();
 const inQuarter = (a) => { const r = Math.floor(a / 10), k = r % 2 ? 9 - (a % 10) : a % 10; return r < 5 && k >= 5; };
 const quarterWant = 25 + (inQuarter(A) ? 0 : 1);
-mustHold(s.rows[1].startsWith(`${quarterWant}/100 Areas`) && (await holes()).some((h) => same(h, rectOf(A))),
+mustHold(s.rows[1].startsWith(`${quarterWant}/100 Areas`),
   `back at 10 × 10, the quarter checked is its 25 areas, with the one checked before: ${quarterWant}`, s);
 
 // everything decided and every area checked: Submit
@@ -433,7 +420,7 @@ mustHold(okChip === "Space" && took && await page.evaluate((a) => st.areas.has(a
 // 1 shows and hides the NoRs over the image, the finalists and the added ones together, its legend row filled blue while it is
 // held and while they show; 2, 3 and 4 switch nothing
 const norsShown = () => page.evaluate(() => ({ pass: $("#show-gt-pass").checked, added: $("#show-gt-added").checked, off: $("#overlay").classList.contains("no-gt-pass") && $("#overlay").classList.contains("no-gt-added"),
-  cut: $("#show-gt-cut").checked, frame: $("#show-gt-frame").checked }));
+  frame: $("#show-gt-frame").checked }));
 await page.keyboard.down("Digit1");
 const heldRow = (await legend(page))[0], hid = await norsShown();
 await page.keyboard.up("Digit1");
@@ -441,7 +428,7 @@ const offRow = (await legend(page))[0];
 mustHold(!hid.pass && !hid.added && hid.off && heldRow.lit && !offRow.lit, "1 hides the NoRs, finalists and added alike: its row blue while 1 is held, grey once let go", { hid, heldRow, offRow });
 for (const k of ["Digit2", "Digit3", "Digit4"]) await page.keyboard.press(k);
 const others = await norsShown();
-mustHold(others.cut && others.frame && !others.pass && !others.added, "2, 3 and 4 switch nothing: cutting out what is done and framing the area have no key", others);
+mustHold(others.frame && !others.pass && !others.added, "2, 3 and 4 switch nothing: framing the area has no key", others);
 await page.click("#key-show-nors");
 const back = await norsShown();
 mustHold(back.pass && back.added && !back.off && (await legend(page))[0].lit, "clicking its row shows the NoRs again, its row blue", back);

@@ -152,6 +152,18 @@ try {
   let wc = await widthCard();
   check(wc.profile && wc.strip && Number.isFinite(wc.measured), `the vessel's card: straightened, its profile, its width at half height: ${JSON.stringify(wc)}`);
   await shot("step-vessels.png");
+  // on the image, the vessel's two rims at the card's width: a drag on one sets the width the card records, in its steps
+  {
+    const ends = await page.evaluate(([a, b]) => { const P = window.vascular.model().points, r = $("#mcv").getBoundingClientRect();
+      return [P[a], P[b]].map(([x, y]) => [r.left + x, r.top + y]); }, [node([110, 40]), node([150, 15])]);
+    const [a, b] = ends, L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = L / Math.hypot(40, 25), n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], out = (um) => [mid[0] + n[0] * um / 2 * k, mid[1] + n[1] * um / 2 * k];
+    const from = wc.measured;
+    await page.mouse.move(...out(from)); await page.mouse.down(); await page.mouse.move(...out(from + 2), { steps: 4 }); await page.mouse.up(); await frames();
+    const said = await page.textContent("#w-um");
+    check(/\+ 2\.00\)$|\+ 1\.75\)$|\+ 2\.25\)$/.test(said), `a rim dragged 1 µm out widens the width the card records by 2 µm: ${said} from ${from}`);
+    await page.click("#w-reset");
+  }
   // in the walk's order, each by its middle top to bottom: the upper branch F, the 5 µm vessel + and F, the lower branch
   // Q, the 4 µm vessel J, the drawn one F
   const answered = [];

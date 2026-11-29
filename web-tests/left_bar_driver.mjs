@@ -91,7 +91,7 @@ await mustHold((await beside(0)).join() === "unload", "open, the Load drawer's h
 await title(0);
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "and folds it again");
 // a folded drawer opens from anywhere on it, not only its title: a click at the far end of its row; an open one folds
-// only from its title
+// from anywhere on its header row too
 const rowEnd = async (k) => { const r = await page.locator("#left > .box.foldable:visible > .sec-head").nth(k).boundingBox();
   await page.mouse.click(r.x + r.width - 4, r.y + r.height / 2); await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")); };
 await rowEnd(0);
@@ -101,6 +101,9 @@ await title(1);
 await boxes(["Image folded", "Analysis folded", "Summary folded waits"], "a drawer no longer waiting folds from its title");
 await rowEnd(1);
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "and opens again");
+await rowEnd(1);
+await boxes(["Image folded", "Analysis folded", "Summary folded waits"], "an open drawer folds from a click anywhere on its header row, not only its title");
+await rowEnd(1);
 // Start, Run: the study's runner and its tasks are parts of the one Analysis drawer, and Summary opens with the model
 await fromScratch(page, "#fx-count");
 await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
@@ -132,6 +135,10 @@ await mustHold((await beside(1)).join() === "annotate-clear,analysis-dl" && (awa
 const edges = await page.evaluate(() => { const h = document.querySelector("#analysis-box > .sec-head").getBoundingClientRect(), t = document.querySelector("#analysis-box h2").getBoundingClientRect(),
   d = document.querySelector("#analysis-dl").getBoundingClientRect(); return { title: Math.round(t.left - h.left), icon: Math.round(h.right - d.right) }; });
 await mustHold(edges.title <= 14 && edges.icon <= 14, "the title at the header's near edge, the download icon at its far one", edges);
+// a control in the header is its own: pressing it folds nothing
+await page.click("#analysis-dl");
+await boxes(["Image folded", "Analysis open", "Summary open"], "a press on a header's control does not fold its drawer");
+await page.keyboard.press("Escape");
 await loadImage();
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "another image starts over: Summary waits again");
 await title(0); await page.click("#unload");

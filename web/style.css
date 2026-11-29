@@ -299,7 +299,8 @@ details.fold[open] > summary::before, .box.foldable:not(.folded) > .sec-head h2:
 .sec-head h2, .sec-head button { margin: 0; white-space: nowrap; }
 .box > .sec-head { margin-bottom: 10px; }
 .box.foldable.folded > .sec-head { margin-bottom: 0; }
-.box.foldable.folded { cursor: pointer; }
+.box.foldable.folded, .box.foldable > .sec-head { cursor: pointer; }
+.box.foldable.waits > .sec-head { cursor: default; }
 .study-box[hidden] { display: none; }
 .sec-head button { padding: 3px 10px; font-size: 12px; }
 button.link { border: 0; background: none; padding: 0; color: var(--accent); font-size: 12px; }
@@ -1291,9 +1292,8 @@ html:not(.offline) #welcome-offline { display: none; }
 #lasso-hint { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 6; padding: 5px 14px; border-radius: 999px;
   background: var(--shade); border: 1px solid var(--line); font-weight: 600; font-size: 13px; pointer-events: none; }
 #lasso-hint[hidden] { display: none; }
-/* a mask of the viewer's own, warned of at the view's bottom (req/shell/data/area-of-interest) */
-#mask-warning { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 6; padding: 5px 14px; border-radius: 999px;
-  background: #b45309; color: #fff; font-size: 12px; pointer-events: none; white-space: nowrap; }
+/* a mask of the viewer's own, warned of on top of the summary (req/shell/data/area-of-interest) */
+#mask-warning { margin: 0 0 8px; padding: 6px 8px; border-left: 3px solid var(--warn); font-size: 12px; color: var(--text); }
 #mask-warning[hidden] { display: none; }
 /* the study owner's areas: damaged ones darkened inside a dotted line, the area of interest a solid line over a dark one */
 #overlay .study-areas, #mask-3d .study-areas { pointer-events: none; }
