@@ -1317,12 +1317,13 @@ html:not(.offline) #welcome-offline { display: none; }
 .study-areas .interest { fill: none; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .study-areas .interest.under { stroke: #000; stroke-width: 3; stroke-opacity: .5; }
 
-/* the Analysis box's choice, Start and Load side by side, and the Start and Load dialogs (req/shell/annotate/choice) */
+/* the Analysis box's choice, Start, Open saved analysis and Open file one under the other, peers of one width
+   (req/shell/annotate/choice, req/shell/analysis/from-file), and the Start and Load dialogs */
 #annotate-box[hidden], #annotate-choices[hidden] { display: none; }
 #annotate-choices { display: flex; flex-direction: column; gap: 6px; }
 #annotate-choices > button { width: 100%; }
-#annotate-choices .pair { display: flex; gap: 6px; }
-#annotate-choices .pair > button { flex: 1 1 auto; min-width: 0; padding-inline: 8px; white-space: nowrap; }
+#annotate-choices .pair { display: flex; flex-direction: column; gap: 6px; }
+#annotate-choices .pair > button { min-width: 0; padding-inline: 8px; white-space: nowrap; }
 /* the kept work's button says when and how much on one line, cut short where the bar is narrow */
 #annotate-local { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline: 8px; }
 #annotate-choices .pair > button[hidden] { display: none; }

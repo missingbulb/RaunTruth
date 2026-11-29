@@ -34,7 +34,8 @@ export function annotateChoice({ $, remote, start, local, load, pick, clear }) {
     // list: null | {busy} | {failed} | {sub}: the store has some, not listed yet | {rows: [{key, label, detail, group}]}, why: what holds Load while the list cannot be
     // read, asks: the list is read at Load's press, so Load is on until it is known, viewing: the line saying which Analysis File is shown read-only, or null, say: a line of the mode, or ""}
     draw(v) {
-      $("#annotate-choices").hidden = v.annotating;
+      // a model on the image: the choices give way, Unload analysis bringing them back (req/shell/analysis/modes)
+      $("#annotate-choices").hidden = v.annotating || v.model;
       // the work kept on this device leads where there is some: Continue is the primary, and Start starts over
       $("#annotate-local").hidden = !v.draft;
       $("#annotate-local").replaceChildren("Continue", ...(v.draft ? [text("small", ` · saved ${savedAt(v.draft.saved)} · ${v.draft.count} edit${v.draft.count === 1 ? "" : "s"}`)] : []));
@@ -62,8 +63,8 @@ export function annotateChoice({ $, remote, start, local, load, pick, clear }) {
       go.disabled = !chosen;
       $("#load-dlg-msg").textContent = v.readFailed || "";
       const say = v.annotating ? v.say : v.viewing;
-      // annotating with nothing to say of where the analysis came from, the part has nothing to show
-      $("#annotate-box").hidden = !v.shown || (v.annotating && !say);
+      // a model on the image with nothing to say of where it came from, the part has nothing to show
+      $("#annotate-box").hidden = !v.shown || ((v.annotating || v.model) && !say);
       $("#annotate-say").hidden = !say; $("#annotate-say").textContent = say || "";
       $("#annotate-clear").hidden = !v.annotating && !v.model;
     },
