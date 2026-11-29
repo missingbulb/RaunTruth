@@ -46,9 +46,8 @@ if (first.default !== true || LIST.length < 2) { console.error("the fixture's li
 const started = async (device) => {
   const page = await device.opens("fixture");
   await page.setInputFiles("#file", image);
-  await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Image loaded") && document.querySelector("#fx-count")?.disabled === false);
   await fromScratch(page, "#fx-count");
-  await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result")?.textContent));
+  await mustHold(/pixels/.test(await page.textContent("#fx-result")), "the analysis runs", await page.textContent("#fx-result"));
   return page;
 };
 const seen = (page) => page.evaluate(() => {
@@ -99,10 +98,8 @@ const none = w.device().signedInAs(w.tagger());
 (await none.context()).route("**/studies/fixture/web/algorithms.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(LIST.map(({ default: _, ...a }) => a)) }));
 page = await none.opens("fixture");
 await page.setInputFiles("#file", image);
-await page.waitForFunction(() => !!document.querySelector("#annotate-scratch")?.checkVisibility() && document.querySelector("#busy").hidden);
 await page.click("#annotate-scratch");
-await page.waitForFunction(() => /names no default algorithm/.test(document.querySelector("#status").textContent));
-mustHold(await page.evaluate(() => !/pixels/.test(document.querySelector("#fx-result")?.textContent || "") && !document.documentElement.hasAttribute("data-annotating")),
+mustHold(await page.evaluate(() => /names no default algorithm/.test(document.querySelector("#status").textContent) && !/pixels/.test(document.querySelector("#fx-result")?.textContent || "") && !document.documentElement.hasAttribute("data-annotating")),
   "a list marking no algorithm default: Start runs nothing and the status line says the study names no default", await page.textContent("#status"));
 await none.close();
 
