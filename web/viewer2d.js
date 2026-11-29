@@ -19,6 +19,7 @@ import { resolve, ramp } from "./channels.js";
 import { asLoaded } from "./as_loaded.js";
 import { drag } from "./drag.js";
 import { areaMap } from "./gt_area_map.js";
+import { svgEl } from "./svg.js";
 
 // the user's minimap: {mode: "open" | "collapsed" | "hidden", opacity: 0.1 to 1, how opaque it is at rest}
 export const MINIMAP = "nor-minimap";
@@ -56,7 +57,7 @@ export function hoverPop(btn, pop, fill) {
 // channel rows
 const HIDEABLE = { ruler: "#ruler-btn" };
 
-const make = (tag, attrs) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+const make = svgEl;
 
 // a ruler's length as it reads: d in µm when the unit is "µm", else in pixels
 export function rulerText(d, unit) {
@@ -371,7 +372,7 @@ export function viewer(shell) {
     const svg = $("#overlay");
     svg.setAttribute("viewBox", `0 0 ${st.W} ${st.H}`);
     let g = svg.querySelector(`:scope > g[data-layer="${name}"]`);
-    if (!g) { g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.dataset.layer = name; svg.append(g); }
+    if (!g) { g = make("g"); g.dataset.layer = name; svg.append(g); }
     return g;
   }
 

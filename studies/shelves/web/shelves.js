@@ -11,7 +11,6 @@ const CDN = "https://cdn.jsdelivr.net/npm/";
 const TESSERACT = CDN + "tesseract.js@7.0.0/dist/", CORE = CDN + "tesseract.js-core@7.0.0", ORT = CDN + "onnxruntime-web@1.31.1/dist/";
 const MODEL_FILES = CDN + "@gutenye/ocr-models@1.4.2/assets/";
 const READER = "shelves-reader"; // the reader last chosen, by its key in READERS
-const SVG = "http://www.w3.org/2000/svg";
 
 // the engines, from pinned builds
 function engines() {
@@ -273,7 +272,7 @@ export function mount(shell) {
 
   // ---------- drawing on the photo ----------
   const layer = () => shell.viewer.layer("bs");
-  const el = (tag, attrs) => { const n = document.createElementNS(SVG, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+  const el = shell.svg;
   function drawBoxes() {
     const g = layer(), pts = (b) => b.corners.map((p) => p.join(",")).join(" ");
     g.replaceChildren(...books.map((b) => {

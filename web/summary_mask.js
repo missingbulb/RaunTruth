@@ -5,7 +5,7 @@
 // Outlines are [[x, y], ...] in the image's pixels. The study owner's areas of the image (req/shell/data/damaged,
 // req/shell/data/area-of-interest) are drawn here too, whoever views it: its damaged areas, which no summary counts,
 // and its area of interest, which the summary starts from; a mask of the viewer's own in its place is warned of.
-const svgEl = (tag, attrs) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+import { svgEl } from "./svg.js";
 
 // whether x, y lies inside one polygon: a ray from it crosses the border an odd number of times
 export function inPolygon(poly, x, y) {
