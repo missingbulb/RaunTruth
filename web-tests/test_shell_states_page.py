@@ -1,8 +1,8 @@
 """req/checks/shell-states, req/checks/shell-states/renders: every state the paths reach, walked in a browser on the study
 each opens against a stand-in Google (shell_states_driver.mjs), each element what the rules say there. A stand-in
 worker answers for each study what its own Python answers on loading and on opening the image. The pictures of the
-states go to SHELL_STATES_RENDERS when it is set, else to the test's own temporary directory. The paths are walked in
-shards side by side, one browser each; with SHELL_STATES_RENDERS set, in one, so its index.html shows every path."""
+states go to SHELL_STATES_RENDERS when it is set, else to the test's own temporary directory. Each path is walked in
+a test of its own, one browser each; with SHELL_STATES_RENDERS set, all in one, so its index.html shows every path."""
 import importlib
 import importlib.util
 import json
@@ -19,7 +19,10 @@ from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXPECT = os.path.join(HERE, 'shell-states.GENERATED.json')
-SHARDS = 1 if os.environ.get('SHELL_STATES_RENDERS') else 4
+with open(EXPECT, encoding='utf-8') as _f:
+    PATHS = json.load(_f)['paths']
+SHARDS = 1 if os.environ.get('SHELL_STATES_RENDERS') else len(PATHS)
+NAMES = ['every-path'] if SHARDS == 1 else [f"{k}-{p['study']}-{p['root']}" for k, p in enumerate(PATHS)]
 
 
 def samples(i, d, out):
@@ -79,7 +82,7 @@ def own_answers(answers, png, tif, stack, out):
     return str(out)
 
 
-@pytest.mark.parametrize('shard', range(SHARDS))
+@pytest.mark.parametrize('shard', range(SHARDS), ids=NAMES)
 def test_every_state_is_what_the_rules_say(answers, png, tmp_path, shard):
     root = tmp_path / 'drive'
     (root / 'sub').mkdir(parents=True)
