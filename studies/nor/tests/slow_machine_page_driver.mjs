@@ -14,7 +14,7 @@ import path from "node:path";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { studies as studiesOf } from "../../../web-tests/fakes/studies.mjs";
 import { siteSettings } from "../../../web-tests/fakes/site_settings.mjs";
-import { pw, launch, expecting, mustHold } from "../../../web-tests/harness.mjs";
+import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
 import { world, TAGGER } from "../../../web-tests/world.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
 import { stepsOf } from "../../../web-tests/page_steps.mjs";
@@ -152,11 +152,9 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   mustHold(!(await page.evaluate(() => $("#memory-dlg").open)), "a page opened with the popup turned off does not show it");
   // running out of memory shows it anyway, without the opt-out
   await openFromDrive(page, image); await free(page, "#image-pick");
-  // the stand-in's third run answers out of memory, which the page warns of
-  await expecting(/MemoryError/, async () => {
-    await fromScratch(page, "#run");
-    for (let k = 0; k < 2; k++) { await unfold(page, "#analysis-box"); await page.click("#run"); await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: 4 * LATE + 2000 }); }
-  });
+  // the stand-in's third run answers out of memory, which the page tells in its popup and status line
+  await fromScratch(page, "#run");
+  for (let k = 0; k < 2; k++) { await unfold(page, "#analysis-box"); await page.click("#run"); await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: 4 * LATE + 2000 }); }
   const oom = await page.evaluate(() => $("#memory-dlg").open && $("#memory-never").hidden && $("#memory-why").textContent);
   mustHold(oom && /ran out of memory/.test(oom), `running out of memory shows it, whatever the user chose: "${oom}"`);
   mustHold(await page.evaluate(() => !$("#run").disabled), "Find Candidates is free again after the failure");
