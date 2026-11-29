@@ -11,6 +11,8 @@ import { work } from "./pending.js";
 import { annotateChoice } from "./annotate_choice.js";
 import { frozen } from "./stages.js";
 import { cell as csvCell } from "./summary_download.js";
+import { historyKey } from "./truth_folders.js";
+import { unsavedOver, lastBy } from "./truth_actions.js";
 
 // the saves the store did not take, waiting on this device for the next click online (req/shell/annotate/survives)
 export const OUTBOX = "nor-gt-outbox";
@@ -23,6 +25,21 @@ export function analysisBox(shell) {
     heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges() });
 
   const algorithms = algorithmChoice({ $, outline, status, repo: REPO });
+
+  // the image's model on the store as this page last loaded or saved it, by the image's SHA-256: {key: its historyKey, by: who
+  // made its last action, or null, at: when it was saved} (req/shell/extractions/save-safe)
+  const known = new Map();
+  async function knew(sha, doc) {
+    const last = await lastBy(doc?.history).catch(() => ({ by: null }));
+    known.set(sha, { key: historyKey(doc), by: last.by ?? doc?.tagger ?? null, at: doc?.created ?? last.at ?? null });
+  }
+  const knownKey = (sha = st.sha) => known.get(sha)?.key ?? null;
+  // an Analysis File read for the image open, the model's remembered as the one this page loaded
+  async function readStored(id, model) {
+    const doc = await truth.read(id);
+    if (model ?? (shell.storeRows?.get(id)?.model || (shell.listedFor?.mine?.id === id && !!shell.listedFor.mine.model))) await knew(st.sha, doc);
+    return doc;
+  }
 
   function showingTruth(on) {
     shell.truthShown = on;
@@ -43,7 +60,8 @@ export function analysisBox(shell) {
   }
   function rowOf(r) {
     return ({ key: r.id, label: r.label, group: r.group, detail: r.modified ? new Date(r.modified).toLocaleString() : "",
-      read: async () => ({ doc: await truth.read(r.id), id: r.id, label: r.mine ? "your Analysis File" : `the Analysis File ${r.label}` }) });
+      model: r.group === "model", read: async () => ({ doc: await readStored(r.id, r.group === "model"), id: r.id,
+        label: r.group === "model" ? `the model${r.label.slice("Model".length)}` : r.mine ? "your Analysis File" : `the Analysis File ${r.label}` }) });
   }
 
   // Load's press: the image's subfolder listed, the study file read again for its marks
@@ -232,11 +250,18 @@ export function analysisBox(shell) {
     sending = true;
     try {
       for (const w of outbox().filter((x) => x.study === shell.manifest.id)) {
-        try { await truth.save(w.doc, { name: w.name, sha256: w.sha256, source: w.source }, w.base); } catch (e) { console.warn("a waiting save did not go:", e); break; }
-        noteSaved(w.sha256);
+        let r;
+        try { r = await truth.save(w.doc, { name: w.name, sha256: w.sha256, source: w.source }, w.base, w.known ?? null); } catch (e) { console.warn("a waiting save did not go:", e); break; }
         writeJSON(OUTBOX, outbox().filter((x) => !(x.study === w.study && x.sha256 === w.sha256)));
         drawWaiting();
         shell.listedFor = null;
+        // newer work on the store is left as it is; the draft kept on this device as the save was queued holds this one
+        if (r.moved) {
+          log.add(`The waiting analysis of ${w.name} was not uploaded: a newer model is on ${remote.short}`);
+          status(`The waiting analysis of ${w.name} was not uploaded: someone saved a newer model on ${remote.short}. It is kept on this device: Continue it and upload, and your edits are replayed on theirs.`, true);
+          continue;
+        }
+        noteSaved(w.sha256); await knew(w.sha256, r.doc);
         log.add(`Uploaded the waiting analysis of ${w.name}`);
       }
     } finally { sending = false; }
@@ -255,8 +280,8 @@ export function analysisBox(shell) {
       return li;
     }));
     // what is known without asking the store again: a file its listing found, or one this device uploaded
-    const replaces = (shell.listedFor?.sha === st.sha && !!shell.listedFor.mine) || savedHere().has(st.sha);
-    const goes = `Goes to the study's Analysis Files, as your analysis of ${st.fileName}${replaces ? ": it replaces the one you uploaded before" : ""}.`;
+    const replaces = (shell.listedFor?.sha === st.sha && !!shell.listedFor.mine?.model) || savedHere().has(st.sha) || known.has(st.sha);
+    const goes = `Goes to the study's Analysis Files, as the model of ${st.fileName}${replaces ? ", adding to the one there" : ""}.`;
     $("#gt-msg").textContent = n ? why() || (maySave() ? goes : "") : gt.empty;
     send.hidden = !maySave();
     send.disabled = !n || !!why() || !maySave(); send.title = why();
@@ -268,20 +293,21 @@ export function analysisBox(shell) {
       send.disabled = true; $("#gt-msg").textContent = "Uploading…";
       const doc = await docOf(), image = { name: st.fileName, sha256: st.sha, source: st.source };
       try {
-        await truth.save(doc, image, shell.editBase);
-        noteSaved(image.sha256); shell.listedFor = null;
+        const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256));
+        if (r.moved) return replayOver(r.moved, doc);
+        noteSaved(image.sha256); shell.listedFor = null; await knew(image.sha256, r.doc);
         if (shell.gtSession.on()) { shell.gtSession.submitted(); await shell.gtSession.save({ ask: false }); }
         // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote)
         const late = frozen(await readStage({ fresh: true }));
-        $("#gt-msg").textContent = `Uploaded to the study's Analysis Files, as your analysis of ${st.fileName}${late ? ", after the freeze, not counted" : ""}.`;
+        $("#gt-msg").textContent = `Uploaded to the study's Analysis Files, as the model of ${st.fileName}${late ? ", after the freeze, not counted" : ""}.`;
         step("submit", true);
         log.add(late ? "Uploaded the analysis, after the freeze: not counted" : "Uploaded the analysis");
-        status(`Uploaded your analysis of ${st.fileName}${late ? ", after the freeze: not counted" : ""}.`);
+        status(`Uploaded the model of ${st.fileName}${late ? ", after the freeze: not counted" : ""}.`);
         done(true);
       } catch (e) {
         // the store refusing is final; a sign-in run out, or no network, is not: the save waits on this device for the next click
         if (!e.status) {
-          queueSave({ study: shell.manifest.id, ...image, doc, base: shell.editBase });
+          queueSave({ study: shell.manifest.id, ...image, doc, base: shell.editBase, known: knownKey(image.sha256) });
           if (shell.gtSession.on()) { shell.gtSession.submitted(); await shell.gtSession.save({ ask: false }); }
           $("#gt-msg").textContent = `${remote.label} could not be reached, so the analysis of ${st.fileName} waits on this device and goes with your next click online.`;
           step("submit", true);
@@ -292,6 +318,20 @@ export function analysisBox(shell) {
         send.disabled = false;
       }
     });
+    // Someone saved the model after this page loaded it (req/shell/extractions/save-safe): nothing was written over it. Their
+    // model is taken as the image's, this session's edits that it lacks replayed on it, one whose target is gone skipped as a
+    // replay skips it, and the user reviews it before uploading again.
+    async function replayOver(moved, ours) {
+      await knew(st.sha, moved.doc);
+      shell.listedFor = null;
+      const tail = moved.doc && shell.gtSession.on() ? await unsavedOver(moved.doc.history, ours.history) : null;
+      const r = tail && await shell.gtSession.replayOnto(moved.doc, tail);
+      log.add(`The model on ${remote.short} had moved ahead: nothing was written over it`);
+      $("#gt-msg").textContent = r
+        ? `Someone saved this model after you loaded it, so nothing was written over their work. Their model is loaded now with your ${r.replayed} edit${r.replayed === 1 ? "" : "s"} replayed on it${r.skipped ? `, ${r.skipped} skipped` : ""}: review it, then upload again.`
+        : `Someone saved this model after you loaded it, so nothing was written over their work. Download Analysis keeps yours.`;
+      send.disabled = !r;
+    }
     $("#gt-dlg").showModal();
   }
   // Download Analysis, on the Analysis box's header: the model's document with its history, as a file; where nothing can be
@@ -333,5 +373,5 @@ export function analysisBox(shell) {
   $("#gt-close").onclick = () => $("#gt-dlg").close();
 
   $("#edit-mode").onclick = () => toggleEdit();
-  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth };
+  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored };
 }

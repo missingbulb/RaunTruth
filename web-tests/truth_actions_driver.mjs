@@ -302,4 +302,33 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   out.final = { before, after: fx.final(log.model), loaded: fx.final(fx.load({ labels: [{ threshold: 5, count: 2 }], marks: [], checked: true })) };
 }
 
+// 21. a save adds to the model and never replaces newer work (req/shell/extractions/save-safe): whether the history on the store
+// is held by the one being saved, by its sessions' hashes; what of ours it lacks, to replay on it; who saved last
+{
+  let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "a@x.org";
+  const now = () => new Date(t += 1000).toISOString(), author = () => who;
+  const a = ta.actionLog(fx, { now, author }); a.open({ name: "a.png" }, "fixture"); a.ran(runOf(TWO));
+  a.act({ type: "check", on: true });
+  const saved = await ta.writeHistory(a.actions);
+  // the same session goes on: what was saved is held by what is saved next
+  a.act({ type: "move-mark", mark: "m1", to: [12, 12] });
+  const grown = await ta.writeHistory(a.actions);
+  // b loads what a saved and adds a session of its own
+  who = "b@y.org";
+  const b = ta.actionLog(fx, { now, author }); b.load(await ta.readHistory(saved));
+  b.act({ type: "add-mark", mark: "m3", to: [70, 70] });
+  const theirs = await ta.writeHistory(b.actions);
+  // a undoes what it had saved: nothing of the store is held any more
+  const c = ta.actionLog(fx, { now, author }); c.load(await ta.readHistory(saved)); c.undo();
+  const undone = await ta.writeHistory(c.actions);
+  const tail = await ta.unsavedOver(theirs, grown);
+  out.safeSave = {
+    grown: await ta.extendsHistory(saved, grown), same: await ta.extendsHistory(saved, saved), other: await ta.extendsHistory(theirs, grown),
+    onTheirs: await ta.extendsHistory(saved, theirs), undone: await ta.extendsHistory(saved, undone), empty: await ta.extendsHistory(await ta.writeHistory([]), grown),
+    tail: tail.map((x) => [x.type, x.mark ?? null, x.by]), none: (await ta.unsavedOver(grown, grown)).length,
+    replayed: ta.replay(fx, [...await ta.readHistory(theirs), ...tail]).model.marks.map((m) => [m.id, m.x]),
+    last: await ta.lastBy(theirs), nobody: await ta.lastBy(await ta.writeHistory(a.actions, { named: false })), blank: await ta.lastBy(null),
+  };
+}
+
 console.log(JSON.stringify(out));

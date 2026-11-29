@@ -837,6 +837,24 @@ nobody has decided: what the page does there is not a requirement yet.
   marked here. Tests: `web-tests/test_study_index_page.py`, `web-tests/test_gt_drive_page.py`.
   </details>
 
+- `req/shell/extractions/model` Each image's subfolder holds one model, `model.json`, the same file for everyone, which every Upload adds to; the files of before it stay readable as earlier files.
+  <details>
+
+  Set by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`). Upload writes the image's
+  model, `model.json`, in its subfolder `<stem>__<sha8>` of the extractions folder, whoever uploads it: it creates the file the
+  first time and replaces it after, keeping Drive's old revision (`keepRevisionForever`), and never writes over newer work
+  (`req/shell/extractions/save-safe`). Who made each edit is in its history, its people and sessions
+  (`req/shell/ground-truth/history-file`), not in the file's name. The files of before it, a person's `x_<key>.json` (and
+  `gt_<email>.json`) and a batch run's `run_<algorithm>__<version>.json`, are not written by Upload any more, and the page
+  goes on reading them as before, so nothing breaks until the owner has migrated each image. Load's dialog lists the model first, labelled Model with its marks ("Model · GT"),
+  then every file of before it folded under "Earlier files (n)", each labelled as before and opened read-only as before; an
+  image with no model yet is listed as before (`req/shell/extractions/list`). Tentative: the fold's words "Earlier files"; the
+  model is listed to someone who is not a member too, as it names no one in its label; and the offer of the person's own
+  file as annotating starts (`req/shell/ground-truth/draft-offer`) offers the model where there is one, as "Load the model ·
+  saved 29 Nov, 14:08", and the person's own file of before only where there is none. Tests: `web-tests/test_truth_folders.py`,
+  `web-tests/test_extractions_page.py`, `web-tests/test_gt_resume_page.py`.
+  </details>
+
 - `req/shell/extractions/outsiders` Someone who is not a member is listed their own extraction and the GT and official ones, with no person's name.
   <details>
 
@@ -852,8 +870,14 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_extractions_page.py`, `web-tests/test_truth_folders.py`.
   </details>
 
-- `req/shell/extractions/save` Upload writes the person's one Analysis File for the image to the study's extractions folder, replacing their own and keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
+- `req/shell/extractions/save` Upload writes the image's one model to the study's extractions folder, keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
   <details>
+
+  Changed by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`): what Upload writes is
+  the image's model, the same file for everyone (`req/shell/extractions/model`), never over newer work
+  (`req/shell/extractions/save-safe`), and no longer the person's own `x_<key>.json`. The dialog says it goes "as the model
+  of <image>", "adding to the one there" where the page knows of one, and once uploaded "Uploaded to the study's Analysis
+  Files, as the model of <image>." Tentative: those words. What follows is the requirement before it, kept for the record.
 
   Corrected after the walk of 2026-11-25: before the press the dialog says where the analysis goes and of which image, and that it
   replaces the person's earlier one where the page knows of one (its listing found it, or this device uploaded it); once uploaded,
@@ -882,6 +906,31 @@ nobody has decided: what the page does there is not a requirement yet.
   owner (study-stages-spec.md, approvals): the write of the person's extraction is the one call Save makes beyond the
   listings. Tests: `web-tests/test_gt_drive_page.py`, `web-tests/test_annotate_mode_page.py`,
   `web-tests/test_extractions_page.py`, `web-tests/test_truth_folders.py`.
+  </details>
+
+- `req/shell/extractions/save-safe` An Upload adds to the model on Drive and never writes over newer work: where Drive moved ahead, the newer model is loaded, this session's edits replayed on it, for the user to review and upload again.
+  <details>
+
+  Set by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`, and the owner's call of
+  that day on a save that finds Drive moved ahead). Before it writes, Upload lists the image's subfolder and reads the model
+  there, if any, with the time Drive last changed it (`modifiedTime`, which the listing already asks for). It writes only
+  where that model's history is the one this page last loaded or saved for the image, or where the history being saved holds
+  every session of it: its last session has the same parent hash, author and start, and its actions begin ours (by the
+  session hashes of `req/shell/ground-truth/history-file`). It then lists the subfolder again just before the write: a
+  model that changed meanwhile is read and judged again. Drive offers no write conditional on a file's content, so this
+  narrows the race and does not close it. Where Drive moved ahead, nothing is written: the newer model is taken as the
+  image's, the edits of this session that it lacks replayed on top of it in order (the image's opening and any base set
+  aside), an edit whose target is gone skipped and shown greyed as a replay already shows it
+  (`req/shell/ground-truth/history-replay`), and only those edits count as unsaved. The Upload dialog says "Someone saved
+  this model after you loaded it, so nothing was written over their work. Their model is loaded now with your 2 edits
+  replayed on it, 1 skipped: review it, then upload again." and Upload stays on; a study that keeps no GT actions is told
+  to Download Analysis instead. The calls are the kinds Upload made before: listings of the subfolder, the download of
+  the model, and its create or replace. A save waiting on this device (`req/shell/annotate/survives`) goes through the
+  same check as it is sent, against the model as it was when the save was queued; one that finds Drive moved ahead is
+  taken off the waiting count unwritten, and the status line says so, the work kept in the device's draft, where
+  Continue and Upload replay it on the newer model. Tentative: every sentence of the dialog's and the status line's above;
+  and an undo of edits already uploaded is written over the model only while the model is the one this page last loaded
+  or saved. Tests: `web-tests/test_truth_actions.py`, `web-tests/test_truth_folders.py`, `web-tests/test_extractions_page.py`.
   </details>
 
 - `req/shell/ground-truth/area-map` While the user annotates, the areas of the walk show as a map, each done, begun or not started; clicking one opens it.
@@ -1096,8 +1145,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_truth_actions.py`.
   </details>
 
-- `req/shell/ground-truth/layout` The folder holds one subfolder per image and one file per author in it.
+- `req/shell/ground-truth/layout` The folder holds one subfolder per image, and in it the image's model beside the files of before it.
   <details>
+
+  Changed by the owner on 2026-11-29: the subfolder holds the image's one model, `model.json`, which every save writes
+  (`req/shell/extractions/model`); the per-person and batch-run files below are what it held before, still read.
 
   Set by the owner on 2026-11-05, changed on 2026-11-21. An image's subfolder is named `<image name>__<first 8 hex of its
   SHA-256>`; in it, a person's file is `x_<key>.json`, the key the first 16 hex of the SHA-256 of their lower-cased email (set by the

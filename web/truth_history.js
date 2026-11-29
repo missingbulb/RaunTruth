@@ -71,7 +71,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     const offer = $("#gt-load-draft"), offered = !!stored && stored.saved !== lastSaved, earlier = on && !!old && !oldTaken, sent = !!filed;
     $("#gt-offers").hidden = !offered && !earlier && !sent;
     $("#gt-load-submission").hidden = !sent;
-    if (sent) $("#gt-load-submission").textContent = `Load your Analysis File${filed.modified ? ` · saved ${stamp(filed.modified)}` : ""}`;
+    if (sent) $("#gt-load-submission").textContent = `${filed.model ? "Load the model" : "Load your Analysis File"}${filed.modified ? ` · saved ${stamp(filed.modified)}` : ""}`;
     offer.hidden = !offered;
     offer.textContent = offered ? `Load draft · saved ${clock(stored.saved)}, ${nameOfCount(heldBy(stored))}` : "";
     $("#gt-load-legacy").hidden = !earlier;
@@ -212,6 +212,18 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     async loadDocument(doc, what) {
       if (!module || !log || !mayReplace(`the ${what.toLowerCase()}`)) return false;
       return take({ log: doc?.history, model: doc, saved: doc?.created || new Date().toISOString() }, what);
+    },
+    // a newer model of the store taken as the image's, the replay checked, and the actions of this session it lacks replayed
+    // on it (req/shell/extractions/save-safe): those whose target is gone are skipped, as a replay skips them, and only they
+    // are unsaved. {replayed, skipped}: how many of them there were, and how many were skipped
+    async replayOnto(doc, tail) {
+      if (!module || !log) return null;
+      const { replay, actions } = await check(module, doc?.history, doc);
+      try { log.load([...actions, ...tail]); } catch (e) { notice(`The newer model could not be loaded: ${e?.message || e}`); return null; }
+      replayState = replay; lastSaved = doc?.created ?? null; savedSigs = actions.map(sig); oldTaken = false; filed = null;
+      const skipped = tail.filter((_, k) => log.skipped.has(actions.length + k)).length;
+      mutated("load");
+      return { replayed: tail.length, skipped };
     },
     // the session as it stands, to carry over the study mounting again on the same image (req/shell/analysis/modes): its
     // log's actions, what of them was last saved and the old store on offer; carryOn(record) takes it back as it was

@@ -8,7 +8,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { until } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { fromScratch } from "./annotating.mjs";
-import { personFile } from "../web/truth_folders.js";
+import { MODEL } from "../web/truth_folders.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
@@ -73,7 +73,7 @@ await moved(page, "m1", 20, 14); await moved(page, "m2", -16, 10);
 const edited = await marks(page);
 await submit(page);
 const file = submitted();
-await check(!!file && file.name === await personFile("tester@example.com"), "the person's file is in the image's subfolder of the extractions folder", file?.name);
+await check(!!file && file.name === MODEL, "the image's model is in the image's subfolder of the extractions folder", file?.name);
 await check(!(await offer(page)).shown, "a submission made in this visit withdraws its offer");
 await page.context().close();
 const original = JSON.parse(file.bytes.toString());
@@ -83,8 +83,8 @@ page = await open(true);
 seen = await tagger(page);
 const subFolder = FILES.find((f) => f.folder && f.name === sub && f.parent === GT.extractions);
 let o = await offer(page);
-await check(o.shown && !o.draft && o.above === "gt-list" && /^Load your Analysis File · saved \d{1,2} [A-Z][a-z]{2}, \d\d:\d\d$/.test(o.text),
-  "another device is offered the tagger's own submission above Start GT tagging, with when it was submitted, and no draft of its own", o);
+await check(o.shown && !o.draft && o.above === "gt-list" && /^Load the model · saved \d{1,2} [A-Z][a-z]{2}, \d\d:\d\d$/.test(o.text),
+  "another device is offered the image's model above Start GT tagging, with when it was submitted, and no draft of its own", o);
 await check(JSON.stringify(seen.lists) === JSON.stringify([GT.extractions, subFolder.id]) && seen.reads.length === 0,
   "the image's opening made two listings, the extractions folder then the image's subfolder, each once, and downloaded no file", seen);
 await check((await marks(page)) !== edited && !(await page.evaluate(() => $("#analysis-box").classList.contains("folded"))), "nothing of it is loaded unasked, and the box is open with the image");
@@ -161,7 +161,7 @@ page = await open(true);
 seen = await tagger(page);
 await check(!(await offer(page)).shown && JSON.stringify(listed(seen)) === JSON.stringify([GT.extractions, subFolder.id]) && seen.reads.length === 0, "another tagger's file is not the tagger's: no offer, and still no file read", { lists: seen.lists, reads: seen.reads });
 await page.context().close();
-file.name = await personFile("tester@example.com");
+file.name = MODEL;
 page = await open(true);
 seen = watch(page);
 await page.click("#load-remote");

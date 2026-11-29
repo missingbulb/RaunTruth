@@ -1,8 +1,9 @@
-"""req/shell/extractions/save, req/shell/extractions/list, req/shell/extractions/outsiders: the one store of extractions, on the
-fixture study in headless Chromium against a stand-in Google (extractions_driver.mjs): Save writing the person's one file per
-image and replacing it keeping the old revision, the list of an image's extractions in its order with its labels, Edit this
-annotation saving as the user's own with its base and the other's file untouched, and someone who is not a member listed the
-marked alone with no name. The count of images waiting to upload is test_annotate_mode_page.py's, against this Save."""
+"""req/shell/extractions/save, req/shell/extractions/list, req/shell/extractions/outsiders, req/shell/extractions/model,
+req/shell/extractions/save-safe: the one store of extractions, on the fixture study in headless Chromium against a stand-in
+Google (extractions_driver.mjs): Save writing the image's one model and replacing it keeping the old revision, the list of an
+image's extractions in its order with its labels, the model first once there is one, Edit this annotation saving the model
+with its base and the other's file untouched, a save that finds the model moved ahead replaying its edits on it and writing
+nothing over it, and someone who is not a member listed the model and the marked alone with no name. The count of images waiting to upload is test_annotate_mode_page.py's, against this Save."""
 import numpy as np
 import pytest
 from PIL import Image

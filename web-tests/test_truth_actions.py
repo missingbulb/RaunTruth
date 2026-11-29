@@ -183,3 +183,17 @@ def test_a_run_records_the_version_that_made_it_and_an_old_file_says_unknown(out
     # a file from before has none: it still loads, its run's version is unknown and never a guess
     assert v['old'] is None and v['oldLabel'] == 'version unknown' and v['oldLoads'] == 'verified'
     assert v['notARun'] == ''
+
+
+def test_a_save_holds_what_the_store_has_and_replays_the_rest_on_newer_work(out):
+    # req/shell/extractions/save-safe: by the hash each session records of those before it
+    s = out['safeSave']
+    # the same session grown since, or the same history: held; another person's session after it, or an undo of what was
+    # saved: not held; a history of no session is held by none
+    assert s['grown'] and s['same'] and not s['other'] and s['onTheirs'] and not s['undone'] and not s['empty']
+    # what ours holds that theirs lacks is the one move made after the save, by its author; nothing where theirs holds it all
+    assert s['tail'] == [['move-mark', 'm1', 'a@x.org']] and s['none'] == 0
+    # replayed on theirs, both the other's mark and the move are in the model
+    assert ['m3', 70] in s['replayed'] and ['m1', 12] in s['replayed']
+    assert s['last'] == {'by': 'b@y.org', 'at': '2026-11-29T10:00:05.000Z'}
+    assert s['nobody']['by'] is None and s['blank'] == {'by': None, 'at': None}
