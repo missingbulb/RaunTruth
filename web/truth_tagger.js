@@ -12,12 +12,16 @@ const SAY = {
   view: "View only: the store lets you only view the study's Analysis folder. Ask its owner for edit access.",
   unpermitted: "No permission: you did not let this site add files for you. Sign out, then sign in again and tick that box.",
   unknown: "Your sign-in ran out. Sign in again to save.",
+  renew: "Checking whether you may save to this study waits for your sign-in, which has run out, to be renewed.",
+  unanswered: "The store did not answer whether you may save to this study. Reload the page to ask again.",
 };
 export const LOCAL_GT = (remote) => `Only an image from ${remote.label} can be saved, not local files.`;
 
 // account: the sign-in; remote: the remote store; place: the study's place in it (study_root.js studyPlace); image() the image open, {name, sha256, source} or null; on() whether the user makes ground truth now;
-// may() whether the store lets this user save to the study's extractions folder, as far as last read
-export function truthTagger({ account, remote, place, image, on, may }) {
+// may() whether the store lets this user save to the study's extractions folder, as far as last read: true, false, null while that
+// waits for the sign-in to be renewed, undefined where the store did not answer; awaiting(el, says) puts the page's waiting control
+// in el, with the button that renews the sign-in
+export function truthTagger({ account, remote, place, image, on, may, awaiting }) {
   const sd = remote.writer(account);
   const reader = place.reader;
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace };
@@ -41,6 +45,7 @@ export function truthTagger({ account, remote, place, image, on, may }) {
       // a tagger who may write, or whose access is still being read, is told nothing
       el.hidden = !on() || !SAY[access];
       if (el.hidden) { el.replaceChildren(); continue; }
+      if (access === "renew") { awaiting(el, SAY.renew); continue; }
       el.innerHTML = `<span class="gt-say"></span>`;
       el.querySelector(".gt-say").textContent = SAY[access];
     }
@@ -50,7 +55,9 @@ export function truthTagger({ account, remote, place, image, on, may }) {
     const mine = ++epoch;
     access = null; paint();
     if (!on()) return;
-    if (!may()) { access = account.signedIn() ? "nosave" : "signedout"; return paint(); }
+    // no verdict but the store's: a sign-in run out waits for its renewal, a store that did not answer is said to have not
+    const m = may();
+    if (m !== true) { access = m === null ? "renew" : m === undefined ? "unanswered" : account.signedIn() ? "nosave" : "signedout"; return paint(); }
     const got = await read();
     if (mine === epoch) { access = got; paint(); }
   }

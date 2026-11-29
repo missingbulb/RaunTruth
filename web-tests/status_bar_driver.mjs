@@ -17,7 +17,7 @@ import path from "node:path";
 
 import { pw, launch, expecting, NETWORK_GONE, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
-import { orMissed } from "./page_until.mjs";
+import { orMissed, idle } from "./page_until.mjs";
 import { world } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
 import { atRest } from "./page_motions.mjs";
@@ -386,6 +386,8 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await mustHold(quiet.rolled > net0 && quiet.anim.slice(-1)[0] === "none" && !quiet.spiked, "a fast download neither rolls nor flashes the network", quiet);
   const alike = (a, b) => a.total && b.total && a.name === b.name && a.size === b.size && (!a.what || !b.what || a.what === b.what);
   await mustHold([memLook, netLook, cpuLook].every((l) => alike(l, storeLook) && alike(l, memLook)), "the four tabs look alike", [storeLook, memLook, netLook, cpuLook]);
+  // its settings saved first: a save still on its way would land after the next device's user is reset
+  await idle(page);
   await ctx.close();
 }
 
@@ -399,7 +401,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   const block = () => page.evaluate(() => ({ items: Math.round(document.querySelector("#sb-res-items").getBoundingClientRect().width),
     icon: Math.round(document.querySelector("#sb-res-icon").getBoundingClientRect().width),
     raised: document.querySelector("#sb-res").classList.contains("raised"), hovered: document.querySelector("#sb-res").matches(":hover"),
-    classes: document.querySelector("#sb-res").className, mode: document.querySelector("#sb-res").dataset.mode,
+    classes: document.querySelector("#sb-res").className, mode: document.querySelector("#sb-res").dataset.mode, kept: localStorage.getItem("nor-resources"),
     maxWidth: getComputedStyle(document.querySelector("#sb-res-items")).maxWidth }));
   const isOpen = async (want, what, ms = 1500) => {
     await orMissed(page.waitForFunction((w) => (document.querySelector("#sb-res-items").getBoundingClientRect().width > 150) === w, want, { timeout: ms }));
