@@ -66,7 +66,7 @@ try {
   check(algos.run && algos.last === "vm-run", "Execute ends the box, off until a stack is open");
 
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
-  check(await page.evaluate(() => !$("#vm-run").disabled), "the stack opened, Run is on");
+  await page.waitForFunction(() => !$("#vm-run").disabled);
   await page.evaluate(() => { $("#notice").hidden = true; });
   const before = await page.evaluate(() => ({ model: !$("#vm-review").hidden, tasks: !$("#vm-tasks").hidden,
     modes: [...document.querySelectorAll("#model-mode button")].filter((b) => !b.disabled).map((b) => b.dataset.v),

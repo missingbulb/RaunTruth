@@ -4,6 +4,7 @@
 // opened afresh until then. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/gt_legacy_driver.mjs ANSWERS STUDIES ROOT
 import { standIn } from "./stand_in_drive.mjs";
+import { until } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -24,16 +25,16 @@ await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY
 
 // offered once the run is in the log, and never loaded unasked
 await page.click("#fx-count");
-await check(await page.evaluate(() => !!window.fixture.model()), "the run lands, a model with it");
+await until(page, () => !!window.fixture.model());
 const fromRun = await marks(page);
-await check(await page.evaluate(() => !$("#gt-offers").hidden), "the earlier work is offered");
+await until(page, () => !$("#gt-offers").hidden);
 let o = await offers(page);
 await check(o.box && o.legacy && !o.draft && /^Load earlier edits/.test(o.text) && /marks kept in this browser/.test(o.title), "the old store is offered beside Load draft once the run lands, saying where it came from", o);
 await check(JSON.parse(fromRun).length === 2 && (await kept(page)), "nothing is loaded unasked, and the old store is still there");
 
 // loaded as a base, counted as unsaved, and not yet forgotten
 await page.click("#gt-load-legacy");
-await check(await page.evaluate(() => window.fixture.model().marks.length === 3), "the three marks are loaded");
+await until(page, () => window.fixture.model().marks.length === 3);
 const loaded = (await page.evaluate(() => window.fixture.model())).marks.map((m) => m.id).join();
 const l = await label(page);
 o = await offers(page);
@@ -45,7 +46,7 @@ await check(rows.some((r) => /marks kept in this browser/.test(r)), "Edit Histor
 
 // Clear all history keeps the base it was loaded as, and says so
 await ask(page, true, () => page.click("#eh-clear"));
-await check(await page.evaluate(() => /History cleared/.test($("#status").textContent)), "the status says the history is cleared");
+await until(page, () => /History cleared/.test($("#status").textContent));
 await check(/back to the earlier edits/.test(await page.textContent("#status")) && (await page.evaluate(() => window.fixture.model().marks.length)) === 3,
   "Clear all history goes back to the earlier edits, not to the algorithm's output, and says so", await page.textContent("#status"));
 
@@ -56,16 +57,16 @@ const drafts = await records(page);
 await page.context().close();
 page = await openKept({ drafts, seed: { [KEY]: left } });
 await page.click("#fx-count");
-await check(await page.evaluate(() => !!window.fixture.model()), "the run lands, a model with it");
-await check(await page.evaluate(() => !$("#gt-offers").hidden), "the earlier work is offered");
+await until(page, () => !!window.fixture.model());
+await until(page, () => !$("#gt-offers").hidden);
 o = await offers(page);
 await check(o.legacy && await kept(page), "the page closed before a draft held the base: the old store is still there and offered again", o);
 
 // loaded and saved: forgotten, and the draft holds the base
 await page.click("#gt-load-legacy");
-await check(await page.evaluate(() => window.fixture.model().marks.length === 3), "the three marks are loaded");
+await until(page, () => window.fixture.model().marks.length === 3);
 await page.click("#gt-save-draft");
-await check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
+await until(page, () => $("#gt-unsaved").hidden);
 o = await offers(page);
 const recs = await records(page);
 await check(!(await kept(page)) && !o.box && recs.length === 1 && recs[0].log.at(-1).type === "base" && recs[0].model.marks.length === 3,
@@ -75,12 +76,12 @@ await check(!(await kept(page)) && !o.box && recs.length === 1 && recs[0].log.at
 await page.context().close();
 page = await openKept({ drafts: recs });
 await page.click("#fx-count");
-await check(await page.evaluate(() => !!window.fixture.model()), "the run lands, a model with it");
-await check(await page.evaluate(() => !$("#gt-offers").hidden), "the earlier work is offered");
+await until(page, () => !!window.fixture.model());
+await until(page, () => !$("#gt-offers").hidden);
 o = await offers(page);
 await check(!o.legacy && o.draft, "the old store is gone and the draft is offered", o);
 await page.click("#gt-load-draft");
-await check(await page.evaluate(() => window.fixture.model().marks.length === 3), "the three marks are loaded");
+await until(page, () => window.fixture.model().marks.length === 3);
 await check(/verified/.test(await page.textContent("#status")) && (await page.evaluate(() => window.fixture.model().marks.map((m) => m.id).join())) === "m1,m2,m9", "the draft brings the base back, its replay verified");
 await page.context().close();
 
@@ -92,12 +93,12 @@ await page.context().close();
   await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, { actions: ACTIONS }]);
   const there = () => kept(page);
   await page.click("#fx-count");
-  await check(await page.evaluate(() => !!window.fixture.model()), "the run lands, a model with it");
-  await check(await page.evaluate(() => !$("#gt-offers").hidden), "the earlier work is offered");
+  await until(page, () => !!window.fixture.model());
+  await until(page, () => !$("#gt-offers").hidden);
   let o = await offers(page);
   await check(o.legacy && /3 actions/.test(o.title) && !(await page.evaluate(() => window.fixture.model().checked)), "actions of an old store are offered, and none is done unasked", o);
   await page.click("#gt-load-legacy");
-  await check(await page.evaluate(() => window.fixture.model().checked), "the old store's actions are done");
+  await until(page, () => window.fixture.model().checked);
   const m = await page.evaluate(() => window.fixture.model());
   const rows = await page.evaluate(() => [...document.querySelectorAll("#eh-list .what")].map((x) => x.textContent));
   const l = await label(page);
@@ -108,7 +109,7 @@ await page.context().close();
   await page.click("#gt-undo");
   await check(!(await page.evaluate(() => window.fixture.model().checked)) && (await page.evaluate(() => window.fixture.model().marks.find((x) => x.id === "m1").x)) === 40, "and Undo takes back the last of them alone");
   await page.click("#gt-save-draft");
-  await check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
+  await until(page, () => $("#gt-unsaved").hidden);
   await check(!(await there()), "Save Draft keeps them and only then forgets the old store");
   await page.context().close();
 }

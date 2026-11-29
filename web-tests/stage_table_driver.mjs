@@ -43,8 +43,10 @@ for (const [k, stage] of TABLE.stages.entries()) {
     await check(await here(page, a.control.selector) === want(action), `${stage}: ${action} is ${want(action) ? "open" : "closed"}: ${a.control.selector} is ${want(action) ? "there" : "not there"}`);
   }
   await openFromStudy(page, image);
-  await check(await page.evaluate(() => st.fileName === "img1.png" && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent) && document.querySelector("#busy").hidden),
-    `${stage}: the study's image opens`);
+  await page.waitForFunction(() => st.fileName === "img1.png" && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent));
+  // where annotating is open the choice of how to start waits for the lookup of the image's annotations; where it is closed there is nothing to wait for
+  if (want("annotate")) await page.waitForSelector("#annotate-load", { state: "visible" });
+  else await page.waitForFunction(() => document.querySelector("#busy").hidden);
   for (const [action, a] of where("main").filter(([, x]) => x.control.after)) {
     await check(await here(page, a.control.selector) === want(action), `${stage}: ${action} is ${want(action) ? "open" : "closed"}: ${a.control.selector} is ${want(action) ? "there" : "not there"}`);
   }

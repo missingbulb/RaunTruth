@@ -61,7 +61,7 @@ const quiet = async ({ page } = main) => {
 };
 const open = async (s = main) => {
   await pressDrive(s.page);
-  check(await s.page.evaluate((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length - 1), "the dialog lists the folder's files");
+  await s.page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length - 1);
   await quiet(s);
 };
 // each row: its name, what it holds and whether it shows a picture

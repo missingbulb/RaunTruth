@@ -69,7 +69,7 @@ async function open(drive, stage) {
   } else {
     await page.setInputFiles("#file", image);
   }
-  mustHold(await page.evaluate(() => !document.querySelector("#find").disabled), "the image opened, Find is on");
+  await page.waitForFunction(() => !document.querySelector("#find").disabled);
   await annotateIfAsked(page, "#find");
   return { device, page };
 }

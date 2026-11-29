@@ -48,7 +48,7 @@ async function found(width, stage) {
   const page = await device.opens("nor", { until: "none" });
   await page.waitForFunction(() => !!document.querySelector("#find") && document.querySelector("#status").textContent.startsWith("Ready"));
   await openFromDrive(page, image);
-  if (await page.evaluate(() => document.querySelector("#find").disabled)) mustHold(false, "the image opened, Find is on");
+  await page.waitForFunction(() => !document.querySelector("#find").disabled);
   await annotateIfAsked(page, "#find");
   await page.click("#find");
   if (!(await page.evaluate(() => st.passes && $("#busy").hidden))) mustHold(false, "Find runs to its end");

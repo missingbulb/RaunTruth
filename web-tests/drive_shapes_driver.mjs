@@ -73,7 +73,7 @@ const quiet = async (p = page) => {
 };
 const open = async (p = page) => {
   await pressDrive(p);
-  check(await p.evaluate((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length), "the dialog lists every file");
+  await p.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length);
   await quiet(p);
 };
 // each row's badge text, "" where it has none
@@ -133,7 +133,8 @@ try {
 
   // opening the stack saves its 3D thumbnail at once; opening the flat image does not (its waits for the image to show)
   await page.dblclick("#remote-list .item:nth-child(3)");
-  check(await page.evaluate(() => !$("#remote-dlg").open && st.fileName === "c stack.tif"), "the stack opens, the dialog shut");
+  await page.waitForFunction(() => !$("#remote-dlg").open);
+  await page.waitForFunction(() => st.fileName === "c stack.tif");
   await thumbSaved(2);
   const pic = await thumbOf(2);
   check(reads().some((r) => r.k === 2 && !r.range), "opening the stack downloads the whole file");
@@ -145,7 +146,7 @@ try {
   check(await page.evaluate(() => !!document.querySelector("#remote-list .item:nth-child(3) .pic img")), "the dialog shows it on the stack's row");
   // a two-channel stack: each channel in its own colour
   await page.dblclick("#remote-list .item:nth-child(4)");
-  check(await page.evaluate(() => st.fileName === "c two.tif"), "the two-channel stack opens");
+  await page.waitForFunction(() => st.fileName === "c two.tif");
   await thumbSaved(3);
   const two = await thumbOf(3);
   const hues = two && await page.evaluate((u) => new Promise((ok) => {
@@ -163,8 +164,9 @@ try {
   if (shots && two) fs.writeFileSync(path.join(shots, "two_preview.png"), Buffer.from(two.split(",")[1], "base64"));
   await open();
   await page.dblclick("#remote-list .item:nth-child(1)");
+  await page.waitForFunction(() => st.fileName === "a flat.tif");
   // its shape remembered last: the moment, as it opens, that a stack's thumbnail is saved
-  check(await page.evaluate((id) => st.fileName === "a flat.tif" && Object.keys(JSON.parse(localStorage.getItem("nor-drive-holds") || "{}")).at(-1) === id, FILES[0].id), "the flat image opens, its shape remembered last");
+  await page.waitForFunction((id) => Object.keys(JSON.parse(localStorage.getItem("nor-drive-holds") || "{}")).at(-1) === id, FILES[0].id);
   const shownFirst = (await thumbOf(0)) === "" || (await page.evaluate(() => !!st.img));
   const thumbed = await thumbSaved(0, 10000);
   check(shownFirst && thumbed, "a flat image's thumbnail is saved once it shows, never before");

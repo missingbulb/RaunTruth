@@ -67,10 +67,12 @@ try {
   const lister = w.device().remembersDriveLink(cache);
   const shelf = await lister.opens(undefined, { until: "title" });
   await pressDrive(shelf);
+  await shelf.waitForFunction(() => document.querySelectorAll("#remote-list .item").length);
   const listed = await shelf.$$eval("#remote-list .item", (rs) => rs.map((r) => [r.dataset.id, r.textContent.trim()]));
   check(listed.length === 1 && listed[0][0] === aPng.id && listed[0][1].includes("a.png"), "a public folder holds the image it was given, and the Drive dialog lists it", listed);
   await shelf.dblclick("#remote-list .item");
-  check(await shelf.evaluate(() => window.st?.fileName === "a.png"), "and opens it");
+  await shelf.waitForFunction(() => window.st?.fileName === "a.png");
+  check(true, "and opens it");
   await lister.close();
   const top = w.file(image.bytes("top.vsi", 4));
   check(top.parent === null && w.drive.get(top.id) === top && top.bytes.length === 4, "a file given at Drive's top is in no folder", top);

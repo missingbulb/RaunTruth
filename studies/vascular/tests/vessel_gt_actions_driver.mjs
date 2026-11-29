@@ -12,6 +12,7 @@ import path from "node:path";
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { serve, atStage, drawnStack, STACK_PX } from "./stand_in.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
+import { until } from "../../../web-tests/page_until.mjs";
 import { viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { oldKey } from "../web/old_edits.js";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
@@ -42,9 +43,9 @@ const nodeOf = async (id) => (await doc()).nodes.find((n) => n.id === id) ?? (aw
 const stack = { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) };
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
 // Execute has run: Start's Run pressed it
-const execute = async () => check(await page.evaluate(() => !$("#vm-review").hidden), "Execute has run, its review showing");
+const execute = () => page.waitForFunction(() => !$("#vm-review").hidden);
 // the stack opened and, unless told not to, an analysis started on it, its algorithm run
-const opened = async (start = true) => { await openFromDrive(page, stack); check(await page.evaluate(() => !$("#vm-run").disabled), "the stack opened, Run is on"); if (start) await fromScratch(page, "#vm-run"); await page.evaluate(() => { $("#notice").hidden = true; }); };
+const opened = async (start = true) => { await openFromDrive(page, stack); await page.waitForFunction(() => !$("#vm-run").disabled); if (start) await fromScratch(page, "#vm-run"); await page.evaluate(() => { $("#notice").hidden = true; }); };
 
 try {
   await open();
@@ -125,7 +126,7 @@ try {
 
   // Save Draft stores the stack's draft on the device; a page opened with it there: Load draft brings the model back and nothing runs
   await page.click("#gt-save-draft");
-  check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
+  await until(page, () => $("#gt-unsaved").hidden);
   const saved = JSON.stringify(await doc());
   const drafts = await storedDrafts(page), { history: filed, ...file } = out;
   check(drafts.length === 1 && drafts[0].study === "vascular" && drafts[0].name === stack.name && JSON.stringify(drafts[0].model) === JSON.stringify(file)
@@ -133,9 +134,11 @@ try {
   await device.close();
   await open({ drafts });
   await opened(false);
-  check(await page.evaluate(() => $("#annotate-local").checkVisibility() && !!window.vascular.model().model === false), "a page opened with the draft there offers it, as Continue local work, and shows no model: Execute has not run");
+  await page.waitForFunction(() => $("#annotate-local").checkVisibility());
+  check(await page.evaluate(() => !!window.vascular.model().model === false), "a page opened with the draft there offers it, as Continue local work, and shows no model: Execute has not run");
   await page.click("#annotate-local");
-  check(await page.evaluate(() => !!window.vascular.model().model) && JSON.stringify(await doc()) === saved && (await page.textContent("#status")).includes("verified") && await page.evaluate(() => !$("#vm-review").hidden), "Load draft brings the model back with its replay verified, and no Execute");
+  await page.waitForFunction(() => !!window.vascular.model().model);
+  check(JSON.stringify(await doc()) === saved && (await page.textContent("#status")).includes("verified") && await page.evaluate(() => !$("#vm-review").hidden), "Load draft brings the model back with its replay verified, and no Execute");
 
   // the edits kept before Edit History: offered once, as a base, forgotten when a draft holds them
   const run = await doc();
@@ -147,7 +150,7 @@ try {
   await open({ drafts, keys: { [key]: JSON.stringify({ edits: 2, model: earlier }) } });
   await opened();
   await execute();
-  check(await page.evaluate(() => !$("#gt-load-legacy").hidden), "the old draft is offered");
+  await page.waitForFunction(() => !$("#gt-load-legacy").hidden);
   const accepted = async () => (await doc()).edges.filter((e) => e.state === "accepted").length;
   const had = await accepted();
   const offered = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").title }));
@@ -159,7 +162,8 @@ try {
     "Load earlier edits makes them the base, counted as unsaved, the old key still there");
   page.once("dialog", (d) => d.accept());
   await page.click("#gt-save-draft");
-  check(await page.evaluate((k) => $("#gt-unsaved").hidden && localStorage.getItem(k) === null, key), "Save Draft keeps the base and only then forgets the old key");
+  await until(page, () => $("#gt-unsaved").hidden);
+  check(await page.evaluate((k) => localStorage.getItem(k) === null, key), "Save Draft keeps the base and only then forgets the old key");
 } catch (e) {
   failed = true; console.error(e);
 }

@@ -111,7 +111,7 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 const sorted = (a) => [...new Set(a)].sort((x, y) => x - y);
 const open = async () => {
   await pressDrive(page);
-  check(await page.evaluate((n) => document.querySelectorAll("#remote-list .item:not(.folder)").length === n, N), "the dialog lists every image");
+  await page.waitForFunction((n) => document.querySelectorAll("#remote-list .item:not(.folder)").length === n, N);
 };
 
 try {

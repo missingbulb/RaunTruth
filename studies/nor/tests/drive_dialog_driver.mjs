@@ -56,6 +56,7 @@ async function start({ keys = {}, thumbs = [] } = {}) {
 }
 const page = await start();
 await page.click("#load-remote");
+await page.waitForSelector("#remote-list .item");
 const rows = await page.$$eval("#remote-list .item", (b) => b.map((e) => e.querySelector(".name").textContent));
 console.log("rows:", rows.join(" | "));
 if (rows.length !== files.length + 2) await done(1, `expected ${files.length + 2} rows`);
@@ -87,13 +88,13 @@ if (shot && shot !== "-") await page.locator("#remote-dlg").screenshot({ path: s
 // a double click enters a folder, and its thumbnail is kept from before
 const served = thumbsServed;
 await page.dblclick("#remote-list .item:nth-child(1)");
-if (!(await page.evaluate(() => document.querySelector("#remote-path").textContent.includes("More slides") && document.querySelectorAll("#remote-list .item").length === 1))) await done(1, "a double click on a folder did not open it");
+await page.waitForFunction(() => document.querySelector("#remote-path").textContent.includes("More slides") && document.querySelectorAll("#remote-list .item").length === 1);
 await page.waitForSelector("#remote-list .item .pic img");
 if (thumbsServed !== served) await done(1, "a thumbnail was fetched again");
 // Open loads the selected image
 await page.click("#remote-list .item");
 await page.click("#remote-open");
-if (await page.evaluate(() => document.querySelector("#remote-dlg").open)) await done(1, "Open left the dialog open");
+await page.waitForFunction(() => !document.querySelector("#remote-dlg").open);
 if (!(await askedWhole(files[0].id, 5000).then(() => true, () => false))) await done(1, "Open did not load the image");
 console.log("select, double click and Open all work");
 
