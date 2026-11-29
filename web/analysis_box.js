@@ -367,6 +367,8 @@ export function analysisBox(shell) {
     } }))];
   const dlMenu = $("#analysis-dl-menu");
   popup(dlMenu, { anchor: $("#analysis-dl"), align: "end", gap: 2 });
+  // the (?) beside Run algorithm: how the algorithm works and how it is scored, under the button (req/shell/processing/algorithms)
+  popup($("#algorithm-pop"), { anchor: $("#algorithm-help"), align: "end", gap: 2 });
   function shutDownloads() { dlMenu.hidden = true; dlMenu.replaceChildren(); $("#analysis-dl").setAttribute("aria-expanded", "false"); }
   function drawDownloads() {
     $("#analysis-dl").hidden = !downloadsNow().length;

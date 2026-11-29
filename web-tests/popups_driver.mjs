@@ -20,6 +20,7 @@ const ANCHORED = {
   "#user-menu > .pop": "#user-menu",
   "#image-menu > .pop": "#image-menu",
   "#analysis-dl-menu": "#analysis-dl",
+  "#algorithm-pop": "#algorithm-help",
   "#show-pop": "#show",
   "#model-pop": "#model",
   "#minimap-pop": "#minimap-btn",
@@ -31,7 +32,7 @@ const ANCHORED = {
 const AT_POINT = ["#point-menu", "#ctx", "#tip", "#stage-pop", ".v3-palettes"];
 const NAMES = [...Object.keys(ANCHORED), ...AT_POINT];
 // the popups the pages hold, the sweep's whole count
-const EVERY = 16;
+const EVERY = 17;
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
