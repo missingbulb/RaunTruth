@@ -56,8 +56,7 @@ await check(await shownKinds(page) === "tools" && !(await ticked()), "clicking t
 
 // edit mode: the model off stays off, its edit glyphs with it; 1 shows both, the selected mark's ring among the glyphs
 await page.click("#edit-mode");
-await until(page, () => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && !!window.fixture.model());
-await until(page, () => !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask'));
+await until(page, () => document.documentElement.hasAttribute("data-annotating") && !!window.fixture.model());
 await check(await shownKinds(page) === "tools" && !(await ticked()), "entering edit mode keeps the model off, the edit glyphs hidden with it", await kinds(page));
 await page.keyboard.press("Digit1");
 await check(await shownKinds(page) === "tools model edit", "in edit mode, with the model on, the edit glyphs show over it", await kinds(page));

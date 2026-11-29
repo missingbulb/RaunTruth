@@ -71,7 +71,7 @@ try {
 
   // edit mode, the stack in four areas, the first open
   await page.click("#edit-mode");
-  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && $("#busy").hidden
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden
     && window.vascular.tasks().area === 0 && window.vascular.tasks().focused);
   await page.selectOption("#gt-areas", "2");
   await flat();

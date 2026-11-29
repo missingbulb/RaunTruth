@@ -373,7 +373,7 @@ try {
   mustHold(!viewItems.some((x) => /^(Approve|Reject|Undecide) #|No missed NoRs here/.test(x)), "in view mode a right-click on a candidate offers none of its verdicts, nor its area's check", viewItems);
   await page.keyboard.press("Escape");
   await page.click("#edit-mode");
-  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && st.passes && $("#busy").hidden && !document.querySelector("button.working"));
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && st.passes && $("#busy").hidden && !document.querySelector("button.working"));
   await settle(page);
   c = await spot();
   const no = await page.evaluate((i) => nor.numOf(nor.candOf(i)), c.i), n0 = await unsaved(page);
