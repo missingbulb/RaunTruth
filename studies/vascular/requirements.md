@@ -191,13 +191,14 @@ owner's decisions on the stacks and the vessel model, are
   number flips its toggle over what is kept, so holding the number of a view already on turns it off until let go;
   numbers held together apply in the order pressed. Each toggle is filled blue while its view is the one on screen,
   3D | 2D as two halves with the one shown filled, and a toggle whose number is held carries a dashed ring, unfilled
-  with a blue border when holding it turns its view off. In 2D, Model is the model alone from straight above. With
+  with a blue border when holding it turns its view off. In 2D, Model is the model alone from straight above, and a
+  plain drag pans it, Panning shown on without being pressed (owner, 2026-11-29). With
   nothing toggled the step's own view shows: 3D on the whole stack and in an area, 2D in an area's widths step;
   each opens with nothing toggled, and the whole stack's toggles are back once an area is left. Cut out what is done has no key: its Show menu row switches it
   while tagging on the whole stack (`req/vascular/truth/marks`). A digit is read by its place, on the number row or the number pad, never while typing in a field or with a menu or dialog open,
   never with Ctrl, Alt or ⌘. Vessel widths, Detected and Missed have no key. While an area of the
   Analysis Tasks is open, a Back to image button takes the Show menu's place (`req/vascular/truth/tasks`). Changed by the owner on 2026-11-07, the low-confidence
-  vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks. Test: `studies/vascular/tests/test_model_page.py`.
+  vessels always show, faded, with no option to hide them; hiding vessels to help ground truth belongs in the Analysis Tasks. Test: `studies/vascular/tests/test_model_page.py`, `studies/vascular/tests/test_vessel_keys_page.py`.
   </details>
 
 - `req/vascular/stack-view` A z-stack opens in 3D in the owner's approved view; 2D shows it flattened.

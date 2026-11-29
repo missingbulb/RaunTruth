@@ -410,7 +410,7 @@ function handed(m, why) {
 }
 
 function grab(e) {
-  if (look?.on) return mode === 'wside' ? null : look.grab(e);
+  if (look?.on) return null;
   // the widths step in another view: a drag only turns and pans it
   if (widthStep) return null;
   if (!model || (mode === 'image' && !focused)) return null;
@@ -479,6 +479,7 @@ function grab(e) {
 
 // A left click on a faded vessel asks for its verdict.
 function clicked(e) {
+  if (look?.on && mode !== 'wside') return look.click(e);
   if (!model || (mode === 'image' && !focused) || widthStep || look.on) return;
   if (drawing) return drawClick(e);
   // while the study makes ground truth a junction picked on the view is the current task's
@@ -865,7 +866,7 @@ export function init(view, signal, makesTruth, actions, gts) {
   look = widthsLook({ V, get canvas() { return wCanvas(); }, model: () => model, act: (action) => act(action), ids, plane, msg: (t) => msg(t), chose: () => widthPicked(), selecting: () => widthStep });
   V.onDraw(draw, signal);
   V.controls(cv, grab, clicked);
-  V.controls(wcv, (e) => look.grab(e));
+  V.controls(wcv, null, (e) => look.click(e));
   wcv.addEventListener('pointermove', (e) => { if (look.on && !e.buttons) look.move(e); });
   wcv.addEventListener('pointerleave', () => look.leave());
   cv.addEventListener('pointermove', (e) => {

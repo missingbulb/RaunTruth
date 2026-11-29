@@ -169,7 +169,7 @@ export function viewer3d(shell, flat) {
   let active = false, gl = null, U = {}, tex = [], frame = 0, vol = null, mode3d = false;
   // clip: [x0, y0, x1, y1] in world units, the part of the stack shown, or null for all; spot: {x, y, r}, the part of the
   // screen kept clear while the rest dims (x and y fractions of the width and height, r of the height), or null;
-  // held: a drag neither turns nor pans the view, which only zooms
+  // held: the view stays looking straight down, a drag panning it, never turning it
   const S = { mode: 0, iso: 0.35, z0: 0, z1: 0, zs: 1, rot: facing(0, 0), dist: FIT_DIST, pivot: [0, 0, 0], dragging: false, clip: null, spot: null, held: false };
   let mask = null, keepSide = 0;
   // loaded: counts the volumes and masks handed to the GPU; drawnFrom: what the picture on the canvas was drawn from
@@ -238,7 +238,7 @@ export function viewer3d(shell, flat) {
   function panKey(on) {
     panRow?.abort(); panRow = on ? new AbortController() : null;
     if (on) shell.actions.add({ id: "v3-pan", label: "Panning", title: "Press Shift to pan, or click to keep panning on", keys: ["ShiftLeft", "ShiftRight"],
-      hint: "shift", kind: "toggle", legend: true, wired: false, active: () => !stage.hidden, on: panning, handler: (phase) => { if (phase === "click") panOn = !panOn; } }, panRow.signal);
+      hint: "shift", kind: "toggle", legend: true, wired: false, active: () => !stage.hidden, on: () => panning() || S.held, handler: (phase) => { if (phase === "click") panOn = !panOn; } }, panRow.signal);
   }
   const rulerSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   rulerSvg.id = "v3-ruler";
@@ -417,9 +417,8 @@ export function viewer3d(shell, flat) {
       if (pts.size === 2) {
         const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (last) zoomAt(el, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (S.dist * last) / d);
-        last = d; if (!S.held) pan((-dx * k * S.dist) / 6, (dy * k * S.dist) / 6);
-      } else if (S.held) return;
-      else if (panning() || e.shiftKey || e.buttons === 2) pan((-dx * k * S.dist) / 3, (dy * k * S.dist) / 3);
+        last = d; pan((-dx * k * S.dist) / 6, (dy * k * S.dist) / 6);
+      } else if (S.held || panning() || e.shiftKey || e.buttons === 2) pan((-dx * k * S.dist) / 3, (dy * k * S.dist) / 3);
       else { S.rot = turn(S.rot, 1, -dx * TURN_PER_PX); S.rot = turn(S.rot, 0, -dy * TURN_PER_PX); }
       redraw();
     }
