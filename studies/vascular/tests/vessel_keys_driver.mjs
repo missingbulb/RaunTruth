@@ -38,7 +38,7 @@ async function begin(stage) {
   await page.waitForFunction(() => !$("#run").disabled);
   await annotateIfAsked(page, "#run");
   await page.evaluate(() => { $("#notice").hidden = true; });
-  await page.waitForFunction(() => !$("#vm-review").hidden);
+  check(await page.evaluate(() => !$("#vm-review").hidden), "the review shows");
 }
 
 const tasks = () => page.evaluate(() => window.vascular.tasks());
@@ -166,7 +166,7 @@ try {
 
   await device.close();
   await begin("Develop");
-  await page.waitForFunction(() => window.vascular.tasks().key);
+  check(!!(await tasks()).key, "a task item is up");
   // the area's doubts first: F keeps each faint line, until its junctions come
   for (let k = 0; k < 50 && (await tasks()).step === "doubts"; k++) await press("KeyF");
   check((await tasks()).step === "junctions", `F keeps each doubt, then the junctions come: ${(await tasks()).step}`);

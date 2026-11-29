@@ -32,7 +32,7 @@ const page = await w.device().with({ deviceScaleFactor: 1 }).opens("fixture");
 async function open(file) {
   await page.evaluate(() => { document.querySelector("#status").textContent = ""; });
   await page.setInputFiles("#file", file);
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+  await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
   return page.evaluate(() => {
     const v = document.querySelector("#scroller").getBoundingClientRect(), b = document.querySelector("#base").getBoundingClientRect();
     return { zoom: st.zoom, W: st.W, H: st.H, left: b.left - v.left, right: v.right - b.right, top: b.top - v.top, bottom: v.bottom - b.bottom,

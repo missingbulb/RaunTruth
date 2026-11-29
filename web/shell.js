@@ -1742,6 +1742,8 @@ function leaveStudy() {
 const shell = {
   $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline,
+  // the study's own work that nothing awaits, counted as the page's: work.during(promise, what), work.counting(what, fn)
+  work: { during: work.during, counting: work.counting },
   // a stack shows as its slices flattened, with no 3D view (req/setup/image)
   flatOnly: SETUP,
   views: { show: (v) => views.show(v), on: (fn) => views.on(fn), count: (total) => views.count(total), get now() { return views.now; } },

@@ -26,7 +26,10 @@ const seed = ({ root = "named", others = "public", members = [EMAIL, Y], writers
   drive.refuseSharing = false;
   studyFile({ stage });
 };
-const settled = (page, was = 0) => page.waitForFunction((n) => $("#sharing-box").dataset.state === "done" && +$("#sharing-box").dataset.checks > n, was);
+// the sharing check an aspect's choice in the rail starts, ended
+const checked = (page) => page.waitForFunction(() => $("#sharing-box").dataset.state === "done" && +$("#sharing-box").dataset.checks > 0);
+const settled = async (page, was = 0) => check(await page.evaluate((n) => $("#sharing-box").dataset.state === "done" && +$("#sharing-box").dataset.checks > n, was),
+  "the sharing check has ended, once more than before", { was, now: await page.evaluate(() => ({ ...$("#sharing-box").dataset })) });
 const checks = (page) => page.evaluate(() => +$("#sharing-box").dataset.checks);
 const shown = (page) => page.evaluate(() => ({
   state: $("#sharing-state").textContent,
@@ -37,7 +40,7 @@ const shown = (page) => page.evaluate(() => ({
 }));
 const permissionWrites = () => drive.writes.filter((w) => w[0] === "share" || w[0] === "unshare");
 const opened = async (seeds) => { seed(seeds); const page = await open(true, { setup: true });
-await aspect(page, "people"); await aspect(page, "people"); await settled(page); return page; };
+await aspect(page, "people"); await aspect(page, "people"); await checked(page); return page; };
 const recheck = async (page) => { const n = await checks(page); await page.click("#sharing-recheck"); await settled(page, n); };
 
 // a Develop root shared by link: one correction, naming the root; the pictures and the link to its sharing dialog with it
@@ -77,7 +80,7 @@ await page.context().close();
 seed({ members: [Z, Y], writers: [Y] });
 page = await open(true, { setup: true });
 await aspect(page, "people");
-await settled(page);
+await checked(page);
 const people = await page.evaluate(() => ({
   rows: Object.fromEntries([...document.querySelectorAll("#people-list [data-email]")].map((li) => [li.dataset.email, [...li.querySelectorAll(".holds")].map((x) => x.textContent)])),
   links: [...document.querySelectorAll("#people-list a")].map((a) => a.href) }));
@@ -103,8 +106,7 @@ await page.context().close();
 // Fix, then Cancel: nothing is written
 page = await opened({ stage: "Review" });
 await page.click("#sharing-corrections .sharing-fix");
-await page.waitForSelector("#sharing-corrections .sharing-confirm");
-const asks = await page.evaluate(() => document.querySelector("#sharing-corrections .sharing-confirm").textContent);
+const asks = await page.evaluate(() => document.querySelector("#sharing-corrections .sharing-confirm")?.textContent);
 await check(/anyone with the link/i.test(asks), "Fix asks to confirm, saying what will change", asks);
 await page.click("#sharing-corrections .sharing-confirm-cancel");
 s = await shown(page);
@@ -134,7 +136,7 @@ await page.context().close();
 // a study file with no link of its own would lose the root's: the root's confirmation says so, and the one Confirm shares it by link too
 seed({ root: "link" }); study.sharedAsItsFolder();
 page = await open(true, { setup: true });
-await aspect(page, "people"); await aspect(page, "people"); await settled(page);
+await aspect(page, "people"); await aspect(page, "people"); await checked(page);
 const both = await checks(page), wroteBefore = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
 const foretold = await page.textContent("#sharing-corrections .sharing-confirm p");

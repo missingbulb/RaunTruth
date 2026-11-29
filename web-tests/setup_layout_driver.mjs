@@ -26,7 +26,6 @@ const holdListing = (id) => { const h = held(); drive.hold = (call) => (call.kin
 // the study's own page: its menu item opens Study Setup in a new page, and says so
 let page = await open(true, SHARP);
 await page.click("#user-menu summary");
-await page.waitForSelector("#open-setup:not([hidden])");
 await shot(page, "0-menu");
 const item = await page.evaluate(() => { const a = $("#open-setup"); return [a.target, a.rel, !!a.querySelector("svg.new-page"), a.lastElementChild?.matches("svg.new-page")]; });
 await check(item[0] === "_blank" && /noopener/.test(item[1]) && item[2] && item[3], "Study Setup… opens in a new page and carries the new-page icon at its end", item);
@@ -68,7 +67,7 @@ await check((await seen(page, "#data-tree")) && !(await seen(page, "#sharing-box
 await shot(page, "1-opens");
 if (shots && at < 4) {
   await page.hover("#stage-up"); await shot(page, "1-promote-hovered"); await page.mouse.move(0, 0);
-  await page.click("#stage-up"); await page.waitForFunction(() => document.querySelector("#stage-change-dlg, #stage-freeze-dlg[open]")?.open || document.querySelector("#stage-freeze-dlg").open);
+  await page.click("#stage-up");
   await shot(page, "1-promote-asked"); await page.keyboard.press("Escape");
 }
 
@@ -76,8 +75,7 @@ if (shots && at < 4) {
 const [top, sub] = await page.evaluate(() => [...document.querySelectorAll("#data-tree .tree-folder")].map((f) => f.dataset.id));
 const name = (id) => `#data-tree .tree-folder[data-id="${id}"] > .row .name`;
 await page.click(name(top));
-await page.waitForFunction(() => document.querySelectorAll("#folder-items .cell").length > 1);
-await idle(page);
+await check(await page.evaluate(() => document.querySelectorAll("#folder-items .cell").length > 1), "the top folder's images listed");
 const first = await cells(page);
 let h = holdListing(sub);
 await unsettled(page).click(name(sub));
@@ -121,8 +119,7 @@ await check((await cells(page)).join() === "c.png" && !(await chip(page)) && (aw
 // a late answer: the folder chosen since keeps the place
 h = holdListing(sub);
 await page.click(name(top));
-await page.waitForFunction((n) => document.querySelectorAll("#folder-items .cell").length === n, first.length);
-await idle(page);
+await check(await page.evaluate((n) => document.querySelectorAll("#folder-items .cell").length === n, first.length), "the top folder's images listed again");
 h = holdListing(sub);
 await unsettled(page).click(name(sub));
 await h.asked;
@@ -139,14 +136,12 @@ await shot(page, "3-folder");
 const openSays = () => page.evaluate(() => $("#image-open").title);
 await check(/choose one image/i.test(await openSays()), "with no image chosen, Open image… says to choose one", await openSays());
 await page.click("#folder-items .cell");
-await page.waitForFunction(() => !$("#image-panel").hidden && !$("#image-open").disabled);
-await check((await openSays()) === "", "... and says nothing more once it can be pressed", await openSays());
+await check(await page.evaluate(() => !$("#image-panel").hidden && !$("#image-open").disabled) && (await openSays()) === "", "... and says nothing more once it can be pressed", await openSays());
 await check((await seen(page, "#folder-items .cell.chosen")) && (await cells(page)).join() === first.join() && !(await seen(page, "#view")), "an image chosen is outlined in its grid, which stays, and no viewer shows", await cells(page));
 const said = await page.evaluate(() => $("#status").textContent);
 await check(said === "Ready.", "the status line asks for no image and tells of none loaded: the page has no Load", said);
 await page.click("#image-open");
-await page.waitForFunction(() => $("#image-dlg").open);
-await check((await seen(page, "#view")) && (await seen(page, "#stage")) && (await seen(page, "#areas")), "Open image… shows it in a dialog, with its areas to mark");
+await check(await page.evaluate(() => $("#image-dlg").open) && (await seen(page, "#view")) && (await seen(page, "#stage")) && (await seen(page, "#areas")), "Open image… shows it in a dialog, with its areas to mark");
 await atRest(page, "#image-dlg");
 const dialog = await page.evaluate(() => { const d = $("#image-dlg"), r = d.getBoundingClientRect(); return { modal: d.matches(":modal"), wide: r.width / innerWidth, tall: r.height / innerHeight }; });
 await check(dialog.modal && dialog.wide > 0.9 && dialog.tall > 0.9, "... the page behind it held, and as large as the window allows", dialog);
@@ -161,10 +156,9 @@ await page.evaluate(() => { $("#notice-text").textContent = "A notice over the d
 await page.click("#notice-ok");
 await check(!(await seen(page, "#notice")) && (await page.evaluate(() => $("#image-dlg").open)), "a notice raised while it is open shows over it and is answered there");
 await page.keyboard.press("Escape");
-await page.waitForFunction(() => !$("#image-dlg").open);
-await check(!(await seen(page, "#view")), "Esc shuts it");
+await check(await page.evaluate(() => !$("#image-dlg").open) && !(await seen(page, "#view")), "Esc shuts it");
 await page.click("#image-open");
-await page.waitForFunction(() => $("#image-dlg").open);
+await check(await page.evaluate(() => $("#image-dlg").open), "Open image… opens it again");
 await page.click("#image-close");
 await check(!(await page.evaluate(() => $("#image-dlg").open)) && !(await seen(page, "#view")), "Close shuts it");
 

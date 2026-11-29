@@ -28,7 +28,7 @@ async function open({ motion = true, reducedMotion = "no-preference", sizeKeywor
 }
 // the motions since `n` on what `sel` names, by name, with whether each ended
 const on = (page, n, sel) => page.evaluate(([n, sel]) => window.cssMotions.slice(n).filter((m) => m.target.matches?.(sel)).map((m) => [m.name, m.ended]), [n, sel]);
-const usage = async (page) => { await page.click("#sb-res-icon"); await page.waitForFunction(() => $("#usage-dlg").open); await atRest(page, "#usage-dlg"); };
+const usage = async (page) => { await page.click("#sb-res-icon"); await atRest(page, "#usage-dlg"); };
 const gone = (page, sel) => page.evaluate((s) => !document.querySelector(s).checkVisibility(), sel);
 
 // ---- with animations on ----
@@ -43,11 +43,11 @@ const gone = (page, sel) => page.evaluate((s) => !document.querySelector(s).chec
   // a part that makes room for itself: the image's details, as an image opens
   let n = await played(page);
   await page.setInputFiles("#file", PNG);
-  await page.waitForFunction(() => !$("#file-box").hidden);
+  await mustHold(await page.evaluate(() => !$("#file-box").hidden), "the image open, its part shows");
   const unfolded = await ran(page, n, [{}]);
   // the Image box folds to its title once the image is open: the part is measured with its box open again
   if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) await page.click("#image-box .sec-head h2");
-  await page.waitForFunction(() => !$("#image-box").classList.contains("folded"));
+  await mustHold(await page.evaluate(() => !$("#image-box").classList.contains("folded")), "the Image box is open");
   await atRest(page, "#file-box");
   await mustHold(!unfolded.missing && (await on(page, n, "#file-box")).some(([, ended]) => ended) && await page.evaluate(() => $("#file-box").getBoundingClientRect().height > 10),
     "a part that makes room for itself opens with a motion that ends, at its own height at the end", { unfolded, on: await on(page, n, "#file-box") });
@@ -76,7 +76,7 @@ for (const [how, opts] of [["animations off", { motion: false }], ["reduced moti
   const { ctx, page } = await open(opts);
   const n = await played(page);
   await page.setInputFiles("#file", PNG);
-  await page.waitForFunction(() => !$("#file-box").hidden);
+  await mustHold(await page.evaluate(() => !$("#file-box").hidden), "the image open, its part shows");
   await usage(page);
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !$("#usage-dlg").checkVisibility());
@@ -92,7 +92,7 @@ for (const [how, opts] of [["animations on", {}], ["animations off", { motion: f
   await page.evaluate(() => { new MutationObserver(() => $("#image-box").classList.remove("folded")).observe($("#image-box"), { attributeFilter: ["class"] }); });
   let n = await scripted(page);
   await page.setInputFiles("#file", PNG);
-  await page.waitForFunction(() => !$("#file-box").hidden);
+  await mustHold(await page.evaluate(() => !$("#file-box").hidden), "the image open, its part shows");
   if (moves) {
     const opened = await animated(page, n, "#file-box", "height");
     await atRest(page, "#file-box");
@@ -113,7 +113,6 @@ for (const [how, opts] of [["animations on", {}], ["animations off", { motion: f
     seen.observe(document.body, { subtree: true, attributeFilter: ["hidden"] });
   });
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => $("#file-box").hidden);
   await mustHold(await page.evaluate(() => $("#file-box").hidden), "a part closed is hidden at once to the page");
   if (moves) {
     const closed = await animated(page, n, "#file-box", "height");

@@ -13,7 +13,6 @@ import { watchReads, readsDone } from "./page_reads.mjs";
 import { pw, launch, expecting, mustHold } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
-import { orMissed } from "./page_until.mjs";
 
 const [shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -51,8 +50,8 @@ const historyRead = async (page) => {
 };
 const bubble = (page) => page.evaluate(() => !$("#whats-new").hidden && $("#whats-new-open").textContent);
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("nor-seen-version")));
-// the releases listed once the history has arrived: [version, marked new]
-const tags = async (page) => (await page.waitForFunction(() => !/Loading/.test($("#history-list").textContent)), page.evaluate(() => [...document.querySelectorAll("#history-list section")].map((s) => [s.querySelector("h3").firstChild.textContent, !!s.querySelector(".tag")])));
+// the releases listed: [version, marked new]
+const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#history-list section")].map((s) => [s.querySelector("h3").firstChild.textContent, !!s.querySelector(".tag")]));
 
 // ---- a first visit: no bubble; the version box opens the full history ----
 {
@@ -138,7 +137,7 @@ const tags = async (page) => (await page.waitForFunction(() => !/Loading/.test($
     const { ctx, page } = await open("0.10928.2");
     await mustHold(!(await bubble(page)) && await stored(page) === "0.10928.2", "no history: no bubble, and the version seen is kept for next time");
     await page.click("#sb-version");
-    const msg = await orMissed(page.waitForFunction(() => /could not be loaded/.test($("#history-list").textContent)));
+    const msg = await page.evaluate(() => /could not be loaded/.test($("#history-list").textContent));
     await mustHold(msg, "the popup says the history could not be loaded");
     await ctx.close();
   });

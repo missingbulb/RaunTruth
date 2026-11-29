@@ -89,7 +89,7 @@ const menu = async () => {
 let m = await menu();
 check(!m.open && m.greyed, "with no image, a toolbar menu is greyed out and a click on it opens nothing", m);
 await page.setInputFiles("#file", image);
-await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+check(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 m = await menu();
 check(m.open && !m.greyed, "with an image open, the toolbar menu opens", m);
 at = await idle();

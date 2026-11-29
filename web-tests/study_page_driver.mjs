@@ -191,7 +191,7 @@ try {
     noHelp: !document.querySelector("#channels .help"), icon: document.querySelector("#favicon").href,
   }));
   await page.click("#study-menu summary");
-  const focused = await orMissed(page.waitForFunction(() => document.activeElement?.type === "search"));
+  const focused = await page.evaluate(() => document.activeElement?.type === "search");
   if (!focused) problems.push("the switcher does not open on its search box");
   const lined = await page.evaluate(() => $("#study-menu .pop").getBoundingClientRect().left - $("#study-menu .caret").getBoundingClientRect().left);
   if (Math.abs(lined) > 1) problems.push(`the switcher's popup does not open under its caret: ${lined} px off`);
