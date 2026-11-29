@@ -79,7 +79,7 @@ await held(page, "Open Image");
 await page.keyboard.press("Escape");
 await openFromDrive(page, image);
 await held(page, "image open");
-await fromScratch(page, "#fx-count");
+await fromScratch(page, "#run");
 await held(page, "after a run");
 await page.evaluate(() => document.querySelector("#fx-done").click());
 await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);

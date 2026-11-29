@@ -96,8 +96,8 @@ const SQUARES = greyPng(80, 60, (x, y) => ((x >= 10 && x < 20 && y >= 10 && y < 
 async function count(p, timeout = 180000) {
   await p.waitForFunction(() => window.$ && /^Ready/.test($("#status").textContent), null, { timeout: 60000 });
   await p.setInputFiles("#file", { name: "squares.png", mimeType: "image/png", buffer: SQUARES });
-  await p.waitForFunction(() => !$("#fx-count").disabled, null, { timeout: 60000 });
-  await p.evaluate(() => { $("#fx-result").textContent = ""; $("#fx-count").click(); });
+  await p.waitForFunction(() => !$("#run").disabled, null, { timeout: 60000 });
+  await p.evaluate(() => { $("#fx-result").textContent = ""; $("#run").click(); });
 }
 const counted = (timeout = 180000) => page.waitForFunction(() => /pixels/.test($("#fx-result").textContent), null, { timeout });
 const statusText = () => page.textContent("#status");

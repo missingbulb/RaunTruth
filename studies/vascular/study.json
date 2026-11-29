@@ -12,7 +12,7 @@
     {
       "key": "find",
       "name": "Run algorithm",
-      "button": "#vm-run"
+      "action": "run"
     },
     {
       "key": "review",

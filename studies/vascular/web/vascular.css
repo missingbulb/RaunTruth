@@ -17,9 +17,6 @@
 #v3-stage.split #mcv { background: #000; }
 #v3-stage:not(.split) #mcv { background: transparent; }
 
-/* Processing: the algorithm, how it works, and Execute at the box's end */
-#model-set .row { align-items: center; }
-#vm-marks { margin-top: 10px; }
 
 /* the toolbar's Show menu, as NoR's: what the main view shows and how the model is drawn over the stack */
 #vm-show .pop { gap: 10px; }

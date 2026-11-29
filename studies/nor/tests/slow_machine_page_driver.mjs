@@ -68,7 +68,7 @@ const shot = async (page, name, sel) => { if (shots) await (sel ? page.locator(s
 
 // the page's own start has run: the study mounted, the status bar filled and the low-memory popup asked for; the
 // algorithm list, fetched without the page waiting on it, can be ready before it
-const started = (page) => page.waitForFunction(() => !!document.querySelector("#find") && document.querySelector("#status").textContent === "Ready. Load an image.");
+const started = (page) => page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent === "Ready. Load an image.");
 // an annotator's computer reporting gb of memory, on a deploy with Google; seed: browser keys kept before the
 // page opens
 async function open(gb, seed = {}) {
@@ -117,13 +117,13 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   mustHold(selector.taken.held && !selector.taken.open, "the image selector is held while the image opens");
   mustHold(!selector.let.held && selector.let.open, "the selector is free again once the image is open");
   await free(page, "#image-pick");
-  await fromScratch(page, "#find");
+  await fromScratch(page, "#run");
   const detected = answered(page, "run");
-  await unsettled(page).click("#find");
-  mustHold(await held(page, "#find"), "Find Candidates is held at once, with its spinner");
-  await shot(page, "find_working", ".row:has(#find)");
+  await unsettled(page).click("#run");
+  mustHold(await held(page, "#run"), "Find Candidates is held at once, with its spinner");
+  await shot(page, "find_working", ".row:has(#run)");
   await detected;
-  await page.waitForFunction(() => !$("#find").classList.contains("working"), null, { timeout: 4 * LATE + 2000 });
+  await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: 4 * LATE + 2000 });
   mustHold(await page.evaluate(() => st.meta && !!st.passes), "it lets go once the candidates are drawn");
   const playing = () => page.evaluate(() => $("#far").getAnimations({ subtree: true })[0].playState);
   await page.evaluate(() => $("#left").insertAdjacentHTML("beforeend", '<div style="height:3000px"></div><div id="far" class="shine">x</div>'));
@@ -154,12 +154,12 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
   await openFromDrive(page, image); await free(page, "#image-pick");
   // the stand-in's third run answers out of memory, which the page warns of
   await expecting(/MemoryError/, async () => {
-    await fromScratch(page, "#find");
-    for (let k = 0; k < 2; k++) { await unfold(page, "#analysis-box"); await page.click("#find"); await page.waitForFunction(() => !$("#find").classList.contains("working"), null, { timeout: 4 * LATE + 2000 }); }
+    await fromScratch(page, "#run");
+    for (let k = 0; k < 2; k++) { await unfold(page, "#analysis-box"); await page.click("#run"); await page.waitForFunction(() => !$("#run").classList.contains("working"), null, { timeout: 4 * LATE + 2000 }); }
   });
   const oom = await page.evaluate(() => $("#memory-dlg").open && $("#memory-never").hidden && $("#memory-why").textContent);
   mustHold(oom && /ran out of memory/.test(oom), `running out of memory shows it, whatever the user chose: "${oom}"`);
-  mustHold(await page.evaluate(() => !$("#find").disabled), "Find Candidates is free again after the failure");
+  mustHold(await page.evaluate(() => !$("#run").disabled), "Find Candidates is free again after the failure");
   await device.close();
 }
 // ---- an image opened before the study's code has come: once the study is in, the image is loaded and its first

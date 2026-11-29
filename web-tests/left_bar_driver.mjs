@@ -57,7 +57,7 @@ const title = async (k) => { await page.locator("#left > .box.foldable:visible >
 const loadImage = async () => {
   await page.evaluate(() => { document.querySelector("#status").textContent = ""; });
   await page.setInputFiles("#file", image);
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded." && document.querySelector("#fx-count")?.disabled === false);
+  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded." && document.querySelector("#run")?.disabled === false);
 };
 const name = path.basename(image);
 
@@ -102,10 +102,10 @@ await boxes(["Image folded", "Analysis folded", "Summary folded waits"], "a draw
 await rowEnd(1);
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "and opens again");
 // Start, Run: the study's runner and its tasks are parts of the one Analysis drawer, and Summary opens with the model
-await fromScratch(page, "#fx-count");
+await fromScratch(page, "#run");
 await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
 await boxes(["Image folded", "Analysis open", "Summary open"], "the algorithm run: Analysis stays open and Summary, the image carrying a model, opens");
-const parts = await page.evaluate(() => ({ runner: document.querySelector("#fx-count").closest(".box").id, tasks: document.querySelector("#gt-tasks").closest(".box").id,
+const parts = await page.evaluate(() => ({ runner: document.querySelector("#run").closest(".box").id, tasks: document.querySelector("#gt-tasks").closest(".box").id,
   title: document.querySelector("#tasks-title").checkVisibility() && document.querySelector("#tasks-title").textContent.trim(), drawers: document.querySelectorAll("#left > .box.foldable").length }));
 await mustHold(parts.runner === "analysis-box" && parts.tasks === "analysis-box" && parts.title === "Analysis Tasks" && parts.drawers === 3,
   "the study's runner and its tasks, titled Analysis Tasks, are in the Analysis drawer: the bar has three drawers and no more", parts);
@@ -116,7 +116,7 @@ const split = await page.evaluate(() => {
   return { strip: !!q("#gt-strip")?.checkVisibility() && q("#gt-strip").previousElementSibling === q("#analysis-box > .sec-head"),
     holds: ["#tasks-title", "#gt-areas-row", "#gt-bar", "#gt-counters"].filter((sel) => !q("#gt-strip")?.contains(q(sel))),
     counters: [...document.querySelectorAll("#gt-counters > button")].map((b) => b.textContent.trim().replace(/\s+/g, " ")),
-    aboveRunner: !!q("#gt-strip") && top("#gt-strip") < top("#fx-count"),
+    aboveRunner: !!q("#gt-strip") && top("#gt-strip") < top("#run"),
     rows: [...document.querySelectorAll("#gt-tasks > li")].filter((li) => li.checkVisibility()).map((li) => li.dataset.task),
     tools: [q("#history-btn").nextElementSibling?.id, q("#history-btn").nextElementSibling?.nextElementSibling?.id], toolsShown: !!q("#gt-undo").checkVisibility() && !!q("#gt-redo").checkVisibility(),
     keys: [q("#gt-undo").title, q("#gt-redo").title], unsavedBy: q("#gt-unsaved").closest("li")?.dataset.task };

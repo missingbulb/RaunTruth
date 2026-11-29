@@ -1,14 +1,6 @@
 {
   "about": "The Vascular Measurements study's own elements in the shell's states (req/checks/shell-states, req/checks/spec-layout): each graft puts its tree under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths open this study. `samples` names the module writing the image or z-stack its paths load; `differ` says where a shell element shows otherwise in this study. `counted` is its first step, Run algorithm, done.",
   "grafts": [
-    {"under": "The study's runner", "tree": [
-      {"name": "The model", "select": "#model-set", "req": "req/vascular/model/run",
-        "children": [
-          {"name": "Run algorithm", "select": "#vm-run", "control": true, "req": "req/vascular/model/run"},
-          {"name": "Model's message", "select": "#model-msg", "req": "req/vascular/model/run"}
-        ]
-      }
-    ]},
     {"under": "Analysis Tasks", "tree": [
       {"name": "The tasks", "select": "#vm-tasks", "req": "req/vascular/truth/tasks"},
       {"name": "Task tools", "select": "#task-tools", "req": "req/vascular/truth/order",

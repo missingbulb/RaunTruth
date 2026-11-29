@@ -38,7 +38,7 @@ ACTIONS = {
     # annotation mode, from Start and Run, which presses the first step of a study that has one such step
     # (req/shell/analysis/start), from the work this device kept, or from an Analysis File of the store; the store's
     # alone is first shown read-only
-    'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['oneRun'], 'view': 'image', 'edited': False}),
+    'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['runs'], 'view': 'image', 'edited': False}),
     'local': ('Continue local work', {'annotating': True, 'route': 'local', 'counted': False, 'view': 'image', 'edited': True}),
     'viewdrive': ('Load an Analysis File', {'route': 'drive', 'annotating': False, 'counted': False, 'view': 'image', 'edited': False}),
     'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'view': 'image', 'edited': False}),
@@ -113,14 +113,14 @@ def facts(study):
     """What the study itself says, from its study.json and its panels: whether it opens images from the computer,
     has steps of its own after Load, has an item view (req/shell/views/second),
     shows a z-stack in 3D (req/shell/viewer-3d), offers the summary's mask (req/shell/summary/mask), walks its ground
-    truth by areas (req/shell/ground-truth/areas), names an article (req/shell/study/article), and has one step with a
-    button, which Start's Run presses (req/shell/analysis/start)."""
+    truth by areas (req/shell/ground-truth/areas), names an article (req/shell/study/article), and has an algorithm
+    for the shell's Run algorithm to run, which Start presses (req/shell/processing/runner)."""
     d = study['study']
     view = re.search(r'<[^>]*\bid="items-view"[^>]*>', study.get('panels', ''))
     return {'fromComputer': 'local' in d['files']['from'], 'hasSteps': bool(d['phases']), 'itemView': bool(view),
             'shows3d': d.get('viewer') == 'image3d', 'masks': (d.get('summary') or {}).get('mask') is True,
             'walksAreas': 'areas' in (d.get('groundTruth') or {}), 'namesArticle': bool(d.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
-            'oneRun': sum(1 for ph in d['phases'] if ph.get('button')) == 1}
+            'runs': any(ph.get('action') for ph in d['phases'])}
 
 
 def walk(study, roots, paths):

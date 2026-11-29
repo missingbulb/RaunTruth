@@ -7,7 +7,7 @@ import * as N from "./gt_actions.js";
 import { oldMarks, OLD_KEYS } from "./old_marks.js";
 
 export function mount(shell) {
-  const { $, status, busy, slow, until, readJSON, writeJSON } = shell, st = shell.state;
+  const { $, status, busy, until, readJSON, writeJSON } = shell, st = shell.state;
   // a listener outside the study's own panels lasts only while the study is on show
   const here = { signal: shell.signal };
   const SVGNS = "http://www.w3.org/2000/svg";
@@ -140,10 +140,10 @@ export function mount(shell) {
 
   const fmt = (v, d = 2) => (v == null || !isFinite(v) ? "–" : Number(v).toFixed(d));
 
-  function detect() {
-    st.running = shell.algorithm.key; $("#find").disabled = true;
+  // the shell's Run algorithm starting the finder (req/shell/processing/runner)
+  function starting() {
+    st.running = shell.algorithm.key;
     busy(true, "Finding candidates…");
-    shell.call("run", { algorithm: st.running });
   }
 
 
@@ -327,7 +327,6 @@ export function mount(shell) {
   const runKey = () => shell.algorithm.key;
   function updateFind() {
     if (!shell.algorithm.key) return;
-    $("#find").disabled = !st.img || !!st.running;
     steps();
   }
   // the study's steps: Run algorithm is done while the image was searched with the finder now chosen (Find Candidates
@@ -908,7 +907,6 @@ export function mount(shell) {
 
   shell.algorithm.on(updateFind);
   shell.algorithm.ready.then(() => { if (!shell.signal.aborted) updateFind(); });
-  $("#find").onclick = detect;
 
   // ---------- the Show and Options menus, remembered in this browser ----------
   function applyShow() {
@@ -962,9 +960,6 @@ export function mount(shell) {
 
   // for the study's page tests, which drive it from outside
   window.nor = { taskItems, walk, goTo, focusOn, model: () => shell.gt.model(), document: () => shell.gt.document(), imageInfo, candOf, addedCands, linesOf, showView, decide, numOf, result, summaryRows, inMask, fmt, card };
-
-  // the buttons whose action can take a while on a slow computer
-  slow($("#find"));
 
   // the file's channels in the study's order, Nav, Caspr, DAPI (data/README.md): Caspr the one the file displays
   // green, DAPI the other with the larger blobs, Nav the rest; none for a file not shaped so
@@ -1028,6 +1023,7 @@ export function mount(shell) {
       }
     },
     error() { st.running = null; updateFind(); },
+    starting,
     // a button held for a finder run is held until that is done
     async settled() {
       if (st.running) await until("result:run");

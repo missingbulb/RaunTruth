@@ -50,14 +50,14 @@ const study = JSON.parse(fs.readFileSync(path.join(repo, "studies/nor/study.json
 // start: Start pressed; false leaves the image just opened
 async function open(dev, start = true) {
   const page = await dev.opens("nor", { until: "none" });
-  await page.waitForFunction(() => !!document.querySelector("#find") && document.querySelector("#status").textContent.startsWith("Ready"));
+  await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
   await loadImage(page, start);
   return page;
 }
 async function loadImage(page, start = true) {
   await page.setInputFiles("#file", image);
-  await page.waitForFunction(() => !document.querySelector("#find").disabled);
-  if (start) await fromScratch(page, "#find");
+  await page.waitForFunction(() => !document.querySelector("#run").disabled);
+  if (start) await fromScratch(page, "#run");
 }
 // drafts, keys: what the device keeps before the page opens; the tagger's Drive holding no settings of the site's yet
 function newDevice({ drafts = [], keys = {} } = {}) {
@@ -68,7 +68,7 @@ const unfold = async (page, box) => { await page.evaluate((b) => { const e = $(b
 // Find Candidates pressed: by the user where the runner is on show, and as the page itself would on a route that hides it
 async function find(page) {
   await unfold(page, "#analysis-box");
-  if (await page.isVisible("#find")) await page.click("#find"); else await page.evaluate(() => $("#find").click());
+  if (await page.isVisible("#run")) await page.click("#run"); else await page.evaluate(() => $("#run").click());
   await page.waitForFunction(() => st.passes && $("#busy").hidden && !document.querySelector("button.working"));
 }
 // the log as Edit History words it, newest first, the actions not yet saved, and what the page reads of the model
@@ -234,11 +234,11 @@ try {
   const back = await read(page);
   mustHold(JSON.stringify(back) === JSON.stringify({ ...kept, count: 0 }) || JSON.stringify([back.forced, back.edits, back.added, back.areas]) === JSON.stringify([kept.forced, kept.edits, kept.added, kept.areas]),
     "Load draft brings back the votes, the lengths, the added NoRs and the checked areas", { back, kept });
-  const drawn = await page.evaluate(() => ({ groups: document.querySelectorAll("#overlay > g[data-i] .hit").length, outlines: [...document.querySelectorAll("#overlay > g[data-i] path")].filter((p) => p.getAttribute("d")).length, find: $("#find").disabled,
+  const drawn = await page.evaluate(() => ({ groups: document.querySelectorAll("#overlay > g[data-i] .hit").length, outlines: [...document.querySelectorAll("#overlay > g[data-i] path")].filter((p) => p.getAttribute("d")).length, find: $("#run").disabled,
     rows: [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits]) .t")].map((x) => x.textContent.trim()).slice(0, 3) }));
   mustHold(drawn.groups === total && drawn.outlines === 0 && !drawn.find, "each candidate is drawn from its box, with no outline, and Find Candidates is on", drawn);
   await settle(page);
-  await page.evaluate(() => $("#find").click()); // the runner is not on show on the route from a draft: pressed as the page itself would
+  await page.evaluate(() => $("#run").click()); // the runner is not on show on the route from a draft: pressed as the page itself would
   await page.waitForFunction(() => st.passes && $("#busy").hidden && !document.querySelector("button.working") && !st.meta.drafted);
   const again = await read(page);
   mustHold(JSON.stringify([again.forced, again.edits, again.added, again.areas]) === JSON.stringify([kept.forced, kept.edits, kept.added, kept.areas]) && await page.evaluate(() => [...document.querySelectorAll("#overlay > g[data-i] path")].some((p) => p.getAttribute("d"))),
@@ -280,7 +280,7 @@ try {
     [`nor-added-v1:${seen.name}`]: JSON.stringify(old.added), [`nor-areas-v1:${seen.name}`]: JSON.stringify(old.areas) } });
   page = await open(dev2, false);
   mustHold(await page.evaluate(() => $("#gt-load-legacy").hidden), "what the older keys hold is not offered before Find Candidates has run");
-  await fromScratch(page, "#find");
+  await fromScratch(page, "#run");
   await unfold(page, "#analysis-box");
   await page.waitForFunction(() => !$("#gt-load-legacy").hidden);
   const offer = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").title }));

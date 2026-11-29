@@ -27,7 +27,7 @@
     "maySave": [false, true],
     "keepsLog": [false, true],
     "edited": [false, true],
-    "oneRun": [false, true]
+    "runs": [false, true]
   },
   "roots": {
     "Develop, signed out": {"stage": "Develop", "signedIn": false},
@@ -277,6 +277,7 @@
                     {"when": {"route": ["none", "local", "drive"]}, "is": "hidden", "req": "req/shell/annotate/choice"}
                   ],
                   "children": [
+                    {"name": "Run algorithm", "select": "#run", "control": true, "req": "req/shell/processing/runner"},
                     {"name": "How the analysis works", "select": "#algorithm-pick", "req": "req/shell/processing/algorithms"}
                   ]
                 },
@@ -312,7 +313,7 @@
                             {"name": "Upload", "select": "#gt-submit", "control": true, "req": "req/shell/ground-truth/tasks",
                               "rule": [
                                 {"when": {"maySave": [false]}, "is": "hidden", "req": "req/shell/annotate/no-save"},
-                                {"when": {"hasModel": [false]}, "is": "disabled", "unwalked": "annotating, an image carries no model only in a study of several steps before its first, where the tasks list is not yet shown"}
+                                {"when": {"hasModel": [false]}, "is": "disabled", "unwalked": "annotating, an image carries no model only while Start's run is under way, which no walk settles on"}
                               ]
                             },
                             {"name": "Actions not yet saved", "select": "#gt-unsaved", "req": "req/shell/ground-truth/save-draft", "steady": "shown, signed in or out, whenever a GT action is unsaved (decided by the owner on 2026-11-23); hidden while none is",
@@ -384,15 +385,13 @@
             {"name": "Edit History button", "select": "#history-btn", "control": true, "req": "req/shell/ground-truth/history",
               "rule": [
                 {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
-                {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "only someone annotating has a log to show"},
-                {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "the log has no run yet"}
+                {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "only someone annotating has a log to show"}
               ]
             },
             {"name": "Undo a GT action", "select": "#gt-undo", "control": true, "req": "req/shell/ground-truth/history",
               "rule": [
                 {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
                 {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
-                {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative"},
                 {"when": {"edited": [false]}, "is": "disabled", "approval": "tentative", "about": "nothing is made to undo until a mark is added, or a draft of one loaded"}
               ]
             },
@@ -400,7 +399,6 @@
               "rule": [
                 {"when": {"view": ["items"]}, "is": "hidden", "req": "req/shell/views/second"},
                 {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative"},
-                {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative"},
                 {"is": "disabled", "approval": "tentative", "about": "no path makes a GT action"}
               ]
             },

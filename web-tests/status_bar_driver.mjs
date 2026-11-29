@@ -141,9 +141,9 @@ const switchIs = async (page, want, on, what) => {
   const s = await page.evaluate(() => { const b = document.querySelector("#switch"); return b && { text: b.textContent.replace(/\s+/g, " ").trim(), on: !b.disabled, shown: !!b.offsetParent, first: b === document.querySelector(".toolbar").firstElementChild }; });
   await mustHold(s && s.text === want && s.on === on && s.shown && s.first, `the switch, first in the toolbar, reads "${want}"${on ? "" : ", off"}${what ? ": " + what : ""}`, s);
 };
-const loadImage = async (page) => { await page.setInputFiles("#file", image); await page.waitForFunction(() => !!window.shellForTests?.page.get("image") && document.querySelector("#busy").hidden && document.querySelector("#fx-count")?.disabled === false); };
+const loadImage = async (page) => { await page.setInputFiles("#file", image); await page.waitForFunction(() => !!window.shellForTests?.page.get("image") && document.querySelector("#busy").hidden && document.querySelector("#run")?.disabled === false); };
 // Start, and Run in its dialog: the study's Count runs
-const count = async (page) => { await fromScratch(page, "#fx-count"); await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent)); };
+const count = async (page) => { await fromScratch(page, "#run"); await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent)); };
 
 // ---- a Develop study: Load image, its Count, Save; the resources block always open, as it was before it could fold ----
 {

@@ -97,7 +97,7 @@ const zoomIn = async () => { for (let k = 0; k < 13; k++) await page.click("#zoo
 await zoomIn();
 await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")), "an image open with no analysis under way, even zoomed past the view: no minimap, nor its button");
 // the minimap is for the areas of an analysis: the page annotating, and a study that hands the viewer its walk's areas
-await fromScratch(page, "#fx-count");
+await fromScratch(page, "#run");
 await page.waitForFunction(() => !!window.fixture.model());
 await title(); // the image opening again in the analysis folded the box
 await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")), "annotating in a study with no areas to walk: still none");
@@ -281,8 +281,8 @@ await mustHold((await rows()).length === 0, "and no channel rows are left, with 
 
 // ---- after Unload, the next image's tasks open again once annotation starts (req/shell/ground-truth/tasks, req/shell/ground-truth/tagging) ----
 await loadImage();
-await fromScratch(page, "#fx-count");
-await page.click("#fx-count");
+await fromScratch(page, "#run");
+await page.click("#run");
 await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);
 const tasksAfter = await page.evaluate(() => ({ open: document.querySelector('#gt-tasks > li[data-task="check"]').classList.contains("now"),
   row: document.querySelector('#gt-tasks > li[data-task="check"] .t').textContent.trim() }));

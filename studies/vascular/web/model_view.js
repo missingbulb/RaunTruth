@@ -775,7 +775,9 @@ function facts() {
 }
 // how many edits the log holds
 const edits = () => gt?.count() ?? 0;
-const msg = (t, err) => { $('model-msg').textContent = t; $('model-msg').classList.toggle('err', !!err); };
+// what the model view has to say, on the shell's status line
+let say = () => {};
+const msg = (t, err) => { if (t) say(t, !!err); };
 
 // a model shown for looking at only, with no log behind it: the curated ground truth a viewer is shown
 export function drawn(text, name) {
@@ -801,7 +803,7 @@ export function stackOpened() {
   model = null; task = null; area = null; focused = null; kept = outside = BASE3D; held.length = 0;
   $('vm-show').hidden = false;
   $('vm-review').hidden = true; msg(''); setMode('image');
-  $('model-facts').textContent = 'No vessel model yet: Execute the algorithm.';
+  $('model-facts').textContent = 'No vessel model yet: Run algorithm draws one.';
   if (drawing) setDrawing(false);
   maskKey = null; refreshMask(true);
   tell();
@@ -848,7 +850,8 @@ function tellKeys() {
 // view: the shell's 3D view; signal ends the listeners outside the study's own panels when the study leaves;
 // makesTruth: the study makes ground truth, so what is decided is cut out of the stack; actions: the shell's keys;
 // gts: the shell's GT actions (shell.gt)
-export function init(view, signal, makesTruth, actions, gts) {
+export function init(view, signal, makesTruth, actions, gts, status) {
+  say = status;
   V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = !!makesTruth; tagOn = false; cutOn = true;
   $('m-cut-row').hidden = !makingTruth; $('m-cut').checked = true; $('m-cut').disabled = true;
   $('m-cut').onchange = (e) => { cutOn = e.target.checked; refreshMask(true); tellKeys(); };

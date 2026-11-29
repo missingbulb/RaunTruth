@@ -35,8 +35,8 @@ async function begin(stage) {
   device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withStudy("vascular", { stage });
   page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
-  await page.waitForFunction(() => !$("#vm-run").disabled);
-  await annotateIfAsked(page, "#vm-run");
+  await page.waitForFunction(() => !$("#run").disabled);
+  await annotateIfAsked(page, "#run");
   await page.evaluate(() => { $("#notice").hidden = true; });
   await page.waitForFunction(() => !$("#vm-review").hidden);
 }

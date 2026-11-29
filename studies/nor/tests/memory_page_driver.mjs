@@ -79,7 +79,7 @@ async function open() {
 async function find() {
   for (let k = 0; k < 2; k++) {
     const done = next("run");
-    await page.evaluate(() => $("#find").click());
+    await page.evaluate(() => $("#run").click());
     await done; await settled();
   }
 }

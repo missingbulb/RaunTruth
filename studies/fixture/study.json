@@ -11,7 +11,7 @@
     {
       "key": "count",
       "name": "Count",
-      "button": "#fx-count"
+      "action": "run"
     }
   ],
   "viewer": "image2d",

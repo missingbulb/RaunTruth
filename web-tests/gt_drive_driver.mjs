@@ -23,9 +23,9 @@ const line = (page) => page.waitForFunction(() => { const e = document.querySele
 const openPng = async (page) => {
   await page.click("#load-remote");
   await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
-  await check(await page.evaluate((n) => st.fileName === n && !$("#fx-count").disabled, png.name), "the study's image opened from its folder");
+  await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled, png.name), "the study's image opened from its folder");
 };
-const asTagger = async (page) => { await openPng(page); await fromScratch(page, "#fx-count"); return line(page); };
+const asTagger = async (page) => { await openPng(page); await fromScratch(page, "#run"); return line(page); };
 // an image's ground-truth subfolder, and what Needs GT writes for it
 const subOf = (f) => `${f.name.replace(/\.[^.]*$/, "")}__${createHash("sha256").update(f.bytes).digest("hex").slice(0, 8)}`;
 const neededOf = (f) => subOf(f) + ".needs_gt";
@@ -104,7 +104,7 @@ const wanted = await page.waitForFunction((id) => document.querySelector(`#remot
 const other = await page.evaluate((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .gt-tag`)?.textContent || "", beta.id);
 await check(wanted === "GT wanted" && !other, "to the tagger, the Drive dialog tags the marked image GT wanted, the other nothing", { wanted, other });
 await page.keyboard.press("Escape");
-await page.click("#fx-count");
+await page.click("#run");
 // a study that says nothing of what is left: Upload's tooltip names the tasks still open, from the tasks the shell draws
 const openTitle = await page.evaluate(() => $("#gt-submit").title);
 await check(/Count checked/.test(openTitle) && /still open/i.test(openTitle), "with a task still open, Upload's tooltip names it", openTitle);

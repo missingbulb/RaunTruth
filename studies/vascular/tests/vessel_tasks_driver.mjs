@@ -55,7 +55,7 @@ try {
   const two = (x) => x.toFixed(2).replace(/^0/, "");
   await page.waitForFunction(() => !!$("#algorithm-note strong"));
   const algos = await page.evaluate(() => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, title: $("#algorithm-pick > summary").textContent,
-    note: $("#algorithm-note").textContent, run: $("#vm-run").disabled, last: $("#model-set .row").lastElementChild.id,
+    note: $("#algorithm-note").textContent, run: $("#run").disabled, last: $("#model-set .row").lastElementChild.id,
     nested: !!$("#algorithm-note").querySelector("ul > li > ul > li"), bold: $("#algorithm-note").lastElementChild?.querySelector("strong")?.textContent || "" }));
   check(!algos.lists, "the page lists no algorithms to choose from", algos.lists);
   check(algos.title === "How the analysis works" && algos.note.includes("touches no junction") && algos.nested,
@@ -66,7 +66,7 @@ try {
   check(algos.run && algos.last === "vm-run", "Execute ends the box, off until a stack is open");
 
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
-  await page.waitForFunction(() => !$("#vm-run").disabled);
+  await page.waitForFunction(() => !$("#run").disabled);
   await page.evaluate(() => { $("#notice").hidden = true; });
   const before = await page.evaluate(() => ({ model: !$("#vm-review").hidden, tasks: !$("#vm-tasks").hidden,
     modes: [...document.querySelectorAll("#model-mode button")].filter((b) => !b.disabled).map((b) => b.dataset.v),
@@ -74,7 +74,7 @@ try {
   check(!before.model && !before.tasks && before.modes.join() === "", `a stack opens with no model until Execute: ${JSON.stringify(before)}`);
   check(!before.switch && !before.items, "while the study makes ground truth there is no item view and no switch to one");
 
-  await fromScratch(page, "#vm-run");
+  await fromScratch(page, "#run");
   await page.waitForFunction(() => !$("#vm-review").hidden);
   const ran = await doc();
   check(ran.algorithm === ALGORITHMS[0].name && ran.asked?.algorithm === ALGORITHMS[0].key && ran.asked.z_step === 1 && ran.asked.source === model.source,
@@ -455,7 +455,7 @@ try {
   // study's own line about the run does not take that away
   await page.evaluate(() => { const m = window.vascular.model().model; window.vascular.base({ ...m, checked_junctions: [987654] }); });
   // Execute's box is folded while the tagger tags
-  await page.evaluate(() => { $("#status").textContent = ""; $("#vm-run").click(); });
+  await page.evaluate(() => { $("#status").textContent = ""; $("#run").click(); });
   await page.waitForFunction(() => $("#status").textContent.trim() !== "" && $("#busy").hidden);
   const left = await page.textContent("#status");
   // (the junction among them: the area done holds more of the tagger's words than one)

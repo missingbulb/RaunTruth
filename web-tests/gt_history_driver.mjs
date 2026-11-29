@@ -94,10 +94,12 @@ await page.keyboard.press("Control+Shift+KeyZ");
 await check((await marks(page)) === m2, "Ctrl+Shift+Z redoes");
 await page.keyboard.press("Control+KeyZ"); await page.keyboard.press("Control+KeyY");
 await check((await marks(page)) === m2, "Ctrl+Z then Ctrl+Y leaves it as it was");
-await page.focus("#fx-threshold");
+// a field of the test's own: the fixture keeps none beside the image
+await page.evaluate(() => document.body.append(Object.assign(document.createElement("input"), { id: "test-field" })));
+await page.focus("#test-field");
 await page.keyboard.press("Control+KeyZ");
 await check((await marks(page)) === m2, "typed in a field, Ctrl+Z is the browser's own, not the log's");
-await page.evaluate(() => document.activeElement.blur());
+await page.evaluate(() => { document.activeElement.blur(); document.querySelector("#test-field").remove(); });
 // a drag: Escape puts the mark back and records nothing; Ctrl+Z mid-drag does nothing; a drop is one action
 await dragMark(page, "m1", 30, 20, { hold: true });
 await page.keyboard.press("Control+KeyZ");
@@ -152,7 +154,7 @@ await page.context().close();
 page = await open(false);
 await page.click("#load-remote");
 await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
-await check(await page.evaluate((n) => st.fileName === n && !$("#fx-count").disabled, png.name), "a viewer opens the image from the Drive dialog");
+await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled, png.name), "a viewer opens the image from the Drive dialog");
 await loadStored(page, file.id);
 await until(page, () => !!window.fixture.truth());
 const shown = await page.evaluate(() => Object.keys(window.fixture.truth()));
@@ -166,7 +168,7 @@ await moved(page, "m1", 12, 12);
 await page.click("#gt-save-draft");
 await check(await page.isHidden("#gt-unsaved"), "Save Draft leaves nothing unsaved");
 // a run after the draft was saved is unsaved too
-await page.evaluate(() => $("#fx-count").click());
+await page.evaluate(() => $("#run").click());
 await until(page, () => !$("#gt-save-draft").disabled);
 l = await label(page);
 await check(l.text === "· 1 unsaved" && !(await page.isDisabled("#gt-save-draft")), "a run after Save Draft counts as unsaved, and Save Draft is on", l);
@@ -220,7 +222,7 @@ await expecting(/storage refused/, async () => {
   await openImage(page);
   await page.waitForFunction(() => /could not be read/.test($("#status").textContent));
   await check(true, "a draft that cannot be looked up is said on the status line", await page.textContent("#status"));
-  await fromScratch(page, "#fx-count");
+  await fromScratch(page, "#run");
   await counted(page);
   await moved(page, "m1", 12, 12);
   await page.click("#gt-save-draft");

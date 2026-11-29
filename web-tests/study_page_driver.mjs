@@ -77,9 +77,9 @@ ctx.on("weberror", (e) => { if (!cutShort(e.error())) problems.push("page error:
 try {
   const page = await device.visits("/web/index.html?study=fixture");
   const seen = await page.evaluate(() => ({
-    title: document.title, h1: document.querySelector("#title").textContent, threshold: document.querySelector("#fx-threshold").value,
+    title: document.title, h1: document.querySelector("#title").textContent,
     channels: [...document.querySelectorAll("#channels label")].map((l) => l.textContent), accept: document.querySelector("#file").accept,
-    other: !!document.querySelector("#finder-box"), path: location.pathname, icon: document.querySelector("#favicon").href,
+    other: !!document.querySelector("#nor-summary"), path: location.pathname, icon: document.querySelector("#favicon").href,
   }));
   console.log(JSON.stringify(seen));
   if (seen.title !== "Fixture" || seen.h1 !== "Fixture") problems.push("the page does not carry the study's title");
@@ -145,13 +145,13 @@ try {
     if (got.src !== want || got.generic === !!s.icon) problems.push(`the switcher shows ${s.id} with ${got.src || (got.generic ? "the generic icon" : "no icon")}, not ${want || "the generic icon"}`);
   }
   await page.setInputFiles("#file", image);
-  await page.waitForFunction(() => !document.querySelector("#fx-count").disabled);
-  await fromScratch(page, "#fx-count");
+  await page.waitForFunction(() => !document.querySelector("#run").disabled);
+  await fromScratch(page, "#run");
   const base = await page.evaluate(() => [document.querySelector("#base").width, document.querySelector("#base").height]);
   if (base.join() !== "80,60") problems.push(`the viewer drew ${base} for an 80 x 60 image`);
   const opened = await page.evaluate(() => [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join());
   if (opened !== "Grey") problems.push("the opened image's channels are not the study's: " + opened);
-  await page.click("#fx-count");
+  await page.click("#run");
   await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
   const result = await page.evaluate(() => [document.querySelector("#fx-result").textContent, !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask')]);
   console.log(result[0]);
@@ -225,7 +225,7 @@ try {
   // into NoR Finder by a click, then back: NoR's panels and listeners leave with it
   await page.click("#study-menu summary");
   await page.click("#study-list a >> text=NoR Finder");
-  await page.waitForSelector("#finder-box", { state: "attached" });
+  await page.waitForSelector("#nor-summary", { state: "attached" });
   await page.waitForFunction(() => document.querySelector("#status").textContent !== "Reading the image…" && document.querySelector("#busy").hidden);
   const inNor = await shown();
   console.log(JSON.stringify(inNor), "listeners", await listeners());
@@ -236,19 +236,19 @@ try {
   if (!inNor.icon.endsWith("/studies/nor/web/icon.svg")) problems.push("switching to NoR Finder did not swap in its icon: " + inNor.icon);
   await headIcon("/studies/nor/web/icon.svg");
   await page.goBack();
-  await page.waitForFunction(() => document.title === "Image Viewer" && !document.querySelector("#finder-box"));
+  await page.waitForFunction(() => document.title === "Image Viewer" && !document.querySelector("#nor-summary"));
   const back = await shown(), after = await listeners();
   console.log(JSON.stringify(back), "listeners", after);
   if (!back.stayed || back.path !== "/web/") problems.push("Back did not return to the Image Viewer in place: " + JSON.stringify(back));
   if (after !== alone) problems.push(`NoR Finder left listeners behind: ${after} on the shell, ${alone} before it came`);
   if (back.css.length) problems.push("NoR Finder left its stylesheet behind: " + back.css);
   await page.goForward();
-  await page.waitForSelector("#finder-box", { state: "attached" });
+  await page.waitForSelector("#nor-summary", { state: "attached" });
   if (!(await shown()).stayed) problems.push("Forward reloaded the page");
 
   // a study's own path opens it fresh
   await device.visits("/web/fixture", { in: page, until: "none" });
-  await page.waitForSelector("#fx-count", { state: "attached" });
+  await page.waitForSelector("#run", { state: "attached" });
   if (await page.title() !== "Fixture") problems.push("the fixture's path does not open the fixture");
   await device.visits("/web/index.html", { in: page, until: "none" });
   await page.waitForFunction(() => document.title === "Image Viewer");
@@ -273,7 +273,7 @@ try {
   await slow[CHOSEN].asked;
   slow[CHOSEN].release();
   const swapped = await orMissed(early.waitForFunction(() => document.title === "Image Viewer" && document.querySelector("#busy").hidden && document.querySelector("#status").textContent === "Ready. Load an image."));
-  const chosen = await early.evaluate(() => ({ title: document.title, path: location.pathname, fixture: !!document.querySelector("#fx-box, #fx-result, #fx-count"),
+  const chosen = await early.evaluate(() => ({ title: document.title, path: location.pathname, fixture: !!document.querySelector("#fx-box, #fx-result, #run"),
     errors: window.statuses.filter((t) => /^Error/.test(t)) }));
   console.log("chosen while another came in: " + JSON.stringify(chosen));
   if (!swapped || chosen.path !== "/web/" || chosen.fixture) problems.push("a study chosen while another was coming in is not the one on show, alone: " + JSON.stringify(chosen));
@@ -287,8 +287,8 @@ try {
     await page.click("#study-menu summary");
     await page.click("#study-list a >> text=Image Viewer");
     await page.waitForFunction(() => /^Error/.test(document.querySelector("#status").textContent));
-    await orMissed(page.waitForFunction(() => document.title === "Fixture" && !!document.querySelector("#fx-count")));
-    const failed = await page.evaluate(() => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, fixture: !!document.querySelector("#fx-count"), status: document.querySelector("#status").textContent }));
+    await orMissed(page.waitForFunction(() => document.title === "Fixture" && !!document.querySelector("#run")));
+    const failed = await page.evaluate(() => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, fixture: !!document.querySelector("#run"), status: document.querySelector("#status").textContent }));
     console.log("a study chosen offline: " + JSON.stringify(failed));
     if (failed.path !== "/web/fixture" || failed.title !== "Fixture" || failed.head !== "Fixture" || !failed.fixture) problems.push("a study that could not come in left the page in neither study: " + JSON.stringify(failed));
   });
@@ -315,11 +315,10 @@ try {
   const ready = await live.textContent("#status");
   if (!ready.startsWith("Ready")) throw new Error("the real worker did not start: " + ready);
   await live.setInputFiles("#file", image);
-  await live.waitForFunction(() => !document.querySelector("#fx-count").disabled);
+  await live.waitForFunction(() => !document.querySelector("#run").disabled);
   if (await live.evaluate(() => window.__workers) !== 0) problems.push("Python started before the first run");
-  await fromScratch(live, "#fx-count");
-  await live.evaluate(() => { document.querySelector("#fx-threshold").value = 100; });
-  await live.click("#fx-count");
+  await fromScratch(live, "#run");
+  await live.click("#run");
   await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
   const said = await live.textContent("#fx-result");
   console.log("real worker: " + said);
@@ -327,7 +326,7 @@ try {
   const held = await live.evaluate(() => window.__held), file = [...fs.readFileSync(image)];
   if (held.length !== 1 || held[0].length !== file.length || held[0].some((b, i) => b !== file[i])) problems.push(`Python was not handed the file as stored: ${held.map((h) => h.length)} bytes, the file ${file.length}`);
   await live.$eval("#show-0", (b) => b.click());
-  await live.evaluate(() => { document.querySelector("#fx-result").textContent = ""; document.querySelector("#fx-count").click(); });
+  await live.evaluate(() => { document.querySelector("#fx-result").textContent = ""; document.querySelector("#run").click(); });
   await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
   const hidden = await live.textContent("#fx-result");
   if (hidden !== said) problems.push("with its channel hidden the real worker answered " + hidden);
@@ -338,7 +337,7 @@ try {
   await live.evaluate(() => { const c = document.querySelector("#unload-python"); c.checked = true; c.dispatchEvent(new Event("change")); });
   if (await live.evaluate(() => [window.__workers, window.__ended].join()) !== "1,1") problems.push("checked with Python idle, Unload Python after each run did not shut it down at once");
   for (let k = 1; k <= 2; k++) {
-    await live.evaluate(() => { document.querySelector("#fx-result").textContent = ""; document.querySelector("#fx-count").click(); });
+    await live.evaluate(() => { document.querySelector("#fx-result").textContent = ""; document.querySelector("#run").click(); });
     await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
     const again = await live.textContent("#fx-result");
     await orMissed(live.waitForFunction((n) => window.__ended === n, 1 + k, { timeout: 5000 }));
