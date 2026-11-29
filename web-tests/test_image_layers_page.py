@@ -11,4 +11,4 @@ pytestmark = pytest.mark.full
 def test_layers_have_kinds_the_shell_shows(answers, png, tmp_path):
     root = tmp_path / 'drive'
     folder(root, png)
-    run('image_layers_driver.mjs', answers[0], answers[1], str(root), timeout=180)
+    run('image_layers_driver.mjs', answers[0], answers[1], str(root))
