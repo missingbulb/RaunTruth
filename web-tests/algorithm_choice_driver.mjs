@@ -46,8 +46,8 @@ if (first.default !== true || LIST.length < 2) { console.error("the fixture's li
 const started = async (device) => {
   const page = await device.opens("fixture");
   await page.setInputFiles("#file", image);
-  await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Image loaded") && document.querySelector("#fx-count")?.disabled === false);
-  await fromScratch(page, "#fx-count");
+  await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Image loaded") && document.querySelector("#run")?.disabled === false);
+  await fromScratch(page, "#run");
   await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result")?.textContent));
   return page;
 };

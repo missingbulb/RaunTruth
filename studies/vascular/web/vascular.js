@@ -12,24 +12,23 @@ import { oldEdits } from "./old_edits.js";
 export function mount(shell) {
   const { $ } = shell, V = shell.viewer.three, truth = shell.makesTruth;
   let algorithms = [], ran = null, running = null, zStep = null;
-  MV.init(V, shell.signal, truth, shell.actions, shell.gt);
+  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err));
   shell.signal.addEventListener("abort", () => MV.leave());
   shell.views.on((v) => { items.visibleNow(v === "items"); if (v === "image") V.redraw(); });
   items.init(V, () => shell.views.show("image"), shell.views.count);
-  if (truth) tasks.init(V, shell.tasks, steps, submit, shell.actions, () => shell.viewer.levels());
+  if (truth) tasks.init(V, shell.tasks, steps, submit, shell.actions, () => shell.viewer.levels(), (map) => shell.viewer.areaMap(map));
   // the summary and its mask show only while the study does not make ground truth
   else summary.init(V, shell, MV.current);
 
-  // ---------- Processing: Execute, with the algorithm chosen above it (the shell's) ----------
+  // ---------- the shell's Run algorithm (req/shell/processing/runner): the stack's file and its z-step with the call ----------
+  function starting() {
+    const a = chosen();
+    running = a?.key ?? null; zStep = V.S.zsFrom ? V.S.zs : null;
+    shell.busy(true, `Drawing the vessel model with ${a?.title ?? "the algorithm"}…`);
+    return { source: shell.state.fileName, z_step: zStep };
+  }
   const chosen = () => algorithms.find((a) => a.key === shell.algorithm.key);
-  const canRun = () => { $("#vm-run").disabled = !algorithms.length || !shell.page.get("image") || !!running; };
   shell.algorithm.on(() => steps());
-  $("#vm-run").onclick = () => {
-    const a = chosen(), im = shell.page.get("image"); if (!a || !im) return;
-    running = a.key; zStep = V.S.zsFrom ? V.S.zs : null; canRun();
-    shell.busy(true, `Drawing the vessel model with ${a.title}…`);
-    shell.call("run", { algorithm: a.key, source: shell.state.fileName, z_step: zStep });
-  };
 
   // ---------- the study's steps ----------
   function steps() {
@@ -51,12 +50,12 @@ export function mount(shell) {
   // act: a GT action from a page test; base: a document taken as the log's base
   window.vascular = { tasks: tasks.inspect, model: MV.inspect, summary: summary.inspect, act: (a) => shell.gt.act(a), base: (doc) => shell.gt.base(doc, { note: "a test" }) };
 
-  shell.algorithm.ready.then((list) => { algorithms = list; canRun(); });
+  shell.algorithm.ready.then((list) => { algorithms = list; });
 
   return {
     order,
-    opening() { ran = null; MV.stackOpened(); canRun(); },
-    opened() { canRun(); shell.status(truth ? "Stack loaded. Press Execute to draw its vessel model." : "Stack loaded. Press Start to draw its vessel model."); },
+    opening() { ran = null; MV.stackOpened(); },
+    opened() { shell.status(truth ? "Stack loaded. Press Run algorithm to draw its vessel model." : "Stack loaded. Press Start to draw its vessel model."); },
     result(action, meta) {
       if (action !== "run") return;
       shell.busy(false);
@@ -65,7 +64,7 @@ export function mount(shell) {
       shell.status(`The vessel model is drawn: ${meta.edges.length} vessels, in ${meta.score?.seconds ?? "?"} s.`);
       shell.gt.ran({ algorithm: { key: ran, params: { z_step: zStep } }, output: meta });
       shell.gt.legacy(oldEdits(meta));
-      canRun(); steps();
+      steps();
     },
     // a curated ground truth's final results (req/shell/ground-truth/view): the corrected model drawn as a model is,
     // with none of the tasks' marks
@@ -75,7 +74,8 @@ export function mount(shell) {
       steps();
       return m ? `${m.segments.length} vessel segments` : "a vessel model that could not be read";
     },
-    error() { if (running) { running = null; shell.busy(false); canRun(); } },
+    starting,
+    error() { if (running) { running = null; shell.busy(false); } },
     async settled() { if (running) await shell.until("result:run"); },
   };
 }

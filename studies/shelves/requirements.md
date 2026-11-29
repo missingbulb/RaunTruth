@@ -141,8 +141,14 @@ read for a title matcher; matching the titles is not part of it.
   `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
-- `req/shelves/read/readers` Find books reads each book's title in the same run; Read titles reads every book again with the reader chosen, in Hebrew and English.
+- `req/shelves/read/readers` The algorithm reads each book's title in the same run; a book is read again while tagged with the algorithm's own reader, in Hebrew and English.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/processing/runner`: "There are no parameter settings or choices in the
+  UI"): the shell's one Run algorithm button finds the books and reads their titles; the reader choice and Read titles
+  are gone, and a book read again while it is tagged (added, or flipped) is read with the algorithm's reader, lines. A
+  reading the book already carries records no GT action. What follows of a choice of reader and of Read titles is kept
+  for the record.
 
   Set by the owner on 2026-11-04, three readers are offered, kept side by side until the ground
   truth chooses: Tesseract on the whole book (Hebrew and English), PaddleOCR's text finder marking

@@ -35,8 +35,8 @@ async function begin(stage) {
   device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D }).withStudy("vascular", { stage });
   page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
-  await page.waitForFunction(() => !$("#vm-run").disabled);
-  await annotateIfAsked(page, "#vm-run");
+  await page.waitForFunction(() => !$("#run").disabled);
+  await annotateIfAsked(page, "#run");
   await page.evaluate(() => { $("#notice").hidden = true; });
   await page.waitForFunction(() => !$("#vm-review").hidden);
 }
@@ -86,9 +86,9 @@ try {
   await page.click("#key-outlines");
   check(keptBare === "image" && (await mode()) === "overlay", `clicking the 2 row keeps the lines hidden, again shows them: ${keptBare} → ${await mode()}`);
   check(!(await press("Digit2", { on: "#gt-areas" })) && (await mode()) === "overlay", "2 typed in a field does nothing");
-  await page.evaluate(() => { $("#vm-show").open = true; });
+  await page.evaluate(() => { $("#show").open = true; });
   check(!(await press("Digit2")) && (await mode()) === "overlay", "2 with the Show menu open does nothing");
-  await page.evaluate(() => { $("#vm-show").open = false; });
+  await page.evaluate(() => { $("#show").open = false; });
   // 3 held: side by side; let go, the view as it was; clicking its row keeps side by side on
   await page.keyboard.down("3");
   const side = await mode(), sideRow = await row("3");
@@ -112,9 +112,9 @@ try {
   let t = await toggles();
   check(t.menu === "Model No markings Side by side 3D* 2D" && t.legend === "Model No markings Side by side 3D* 2D",
     `the Show menu and the keys legend hold the same toggles, 3D shown: ${JSON.stringify(t)}`);
-  await page.evaluate(() => { $("#vm-show").open = true; });
+  await page.evaluate(() => { $("#show").open = true; });
   await page.click('#model-dim [data-v="2d"]');
-  await page.evaluate(() => { $("#vm-show").open = false; });
+  await page.evaluate(() => { $("#show").open = false; });
   t = await toggles();
   check((await mode()) === "widths" && t.legend.endsWith("3D 2D*") && t.menu.endsWith("3D 2D*"), `2D clicked in the Show menu shows 2D, the legend's 3D | 2D too: ${await mode()} ${JSON.stringify(t)}`);
   // in 2D a plain drag pans, Panning shown on without being pressed, and it is a view's drag: no Escape hint
@@ -151,11 +151,11 @@ try {
   await page.keyboard.up("1");
   check(over1 === "wmodel" && over12 === "grey" && back1 === "wmodel" && ring1.held && ring1.pressed === "true" && (await mode()) === "wside",
     `held numbers apply in the order pressed over what is kept, 1 in 2D the model from straight above: ${over1} → ${over12} → ${back1} → ${await mode()}`);
-  await page.evaluate(() => { $("#vm-show").open = true; });
+  await page.evaluate(() => { $("#show").open = true; });
   await page.click('#model-mode [data-v="side"]');
   const menuOff = await mode();
   await page.click('#model-dim [data-v="3d"]');
-  await page.evaluate(() => { $("#vm-show").open = false; });
+  await page.evaluate(() => { $("#show").open = false; });
   check(menuOff === "widths" && (await mode()) === "overlay", `clicking an on toggle in the Show menu turns it off, as in the legend: ${menuOff} → ${await mode()}`);
   await page.click("#key-swap span:last-child");
   const half2 = await mode();

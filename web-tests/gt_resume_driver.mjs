@@ -40,13 +40,13 @@ const openImage = async (page, seen) => {
   await page.click("#load-remote");
   seen.lists.length = 0; seen.reads.length = 0;
   await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
-  await check(await page.evaluate((n) => st.fileName === n && !$("#fx-count").disabled && document.documentElement.dataset.gtLookup === "done", png.name), "the image opened from the Drive dialog, its drafts and submission looked up");
+  await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled && document.documentElement.dataset.gtLookup === "done", png.name), "the image opened from the Drive dialog, its drafts and submission looked up");
 };
 // the image opened, then annotation from scratch chosen for it, which opens it again with the submission looked up
 const tagger = async (page) => {
   const seen = watch(page);
   await openImage(page, seen);
-  await fromScratch(page, "#fx-count");
+  await fromScratch(page, "#run");
   await until(page, () => document.documentElement.dataset.gtLookup === "done");
   return seen;
 };
@@ -104,7 +104,7 @@ await page.evaluate(() => $("#unload").click());
 await page.waitForFunction(() => !st.img);
 seen.lists.length = 0; seen.reads.length = 0;
 await openImage(page, seen);
-await fromScratch(page, "#fx-count");
+await fromScratch(page, "#run");
 await until(page, () => document.documentElement.dataset.gtLookup === "done");
 await check(JSON.stringify(seen.lists) === JSON.stringify([GT.extractions, subFolder.id]) && seen.reads.length === 0 && (await offer(page)).shown, "opened again, the image is listed again, each folder once: nothing is cached", seen);
 // loading over actions not yet made saved asks first
@@ -133,7 +133,7 @@ page = await open(true);
 await tagger(page);
 await page.click("#gt-load-submission");
 await check(await page.evaluate(() => $("#gt-load-submission").hidden && !!window.fixture.model()), "the base loads");
-await page.click("#fx-count");
+await page.click("#run");
 await check(await page.evaluate(() => window.fixture.model().marks.some((m) => m.x > 8 && m.x < 22)), "the run moves a mark where the algorithm puts it");
 const said = await page.textContent("#status");
 list = await rows(page);
@@ -167,7 +167,7 @@ seen = watch(page);
 await page.click("#load-remote");
 seen.lists.length = 0;
 await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
-await check(await page.evaluate((n) => st.fileName === n && !$("#fx-count").disabled && document.documentElement.dataset.gtLookup === "done", png.name) && JSON.stringify(seen.lists.filter((id) => id === GT.extractions || id === subFolder.id)) === JSON.stringify([GT.extractions]) && !(await offer(page)).shown,
+await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled && document.documentElement.dataset.gtLookup === "done", png.name) && JSON.stringify(seen.lists.filter((id) => id === GT.extractions || id === subFolder.id)) === JSON.stringify([GT.extractions]) && !(await offer(page)).shown,
   "outside annotation mode the image's opening asks the extractions folder once, for Load, lists no subfolder and offers no submission", seen.lists);
 await page.context().close();
 await done(0);

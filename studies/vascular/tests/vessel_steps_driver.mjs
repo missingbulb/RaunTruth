@@ -76,8 +76,8 @@ try {
   page = await device.opens("vascular");
   page.setDefaultTimeout(15000);
   await openFromDrive(page, stack(model.source));
-  await page.waitForFunction(() => !$("#vm-run").disabled);
-  await fromScratch(page, "#vm-run");
+  await page.waitForFunction(() => !$("#run").disabled);
+  await fromScratch(page, "#run");
   await page.evaluate(() => { $("#notice").hidden = true; });
   await page.waitForFunction(() => window.vascular.tasks().focused);
   // a click on the image where nothing is, so no button keeps the focus: Space presses a focused one (req/vascular/truth/keys)

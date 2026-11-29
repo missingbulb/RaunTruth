@@ -45,7 +45,7 @@ const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_
 // Execute has run: Start's Run pressed it
 const execute = () => page.waitForFunction(() => !$("#vm-review").hidden);
 // the stack opened and, unless told not to, an analysis started on it, its algorithm run
-const opened = async (start = true) => { await openFromDrive(page, stack); await page.waitForFunction(() => !$("#vm-run").disabled); if (start) await fromScratch(page, "#vm-run"); await page.evaluate(() => { $("#notice").hidden = true; }); };
+const opened = async (start = true) => { await openFromDrive(page, stack); await page.waitForFunction(() => !$("#run").disabled); if (start) await fromScratch(page, "#run"); await page.evaluate(() => { $("#notice").hidden = true; }); };
 
 try {
   await open();

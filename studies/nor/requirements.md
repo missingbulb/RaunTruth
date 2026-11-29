@@ -168,8 +168,11 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   `studies/nor/tests/test_processing_box.py`, `studies/nor/tests/test_algorithm.py`.
   </details>
 
-- `req/nor/find/one-slow-step` One image, one slow step: the finder runs only on Find Candidates.
+- `req/nor/find/one-slow-step` One image, one slow step: the finder runs only on the shell's Run algorithm.
   <details>
+
+  Changed by the owner on 2026-11-29 (`req/shell/processing/runner`): Find Candidates is gone; the shell's one Run
+  algorithm button runs the finder, and the rest stands with it in Find Candidates' place.
 
   Loading an image only reads it. The finder runs when the user presses Find Candidates, and that
   button shines while the finder differs from the last run's. Everything else

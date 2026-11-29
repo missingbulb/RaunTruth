@@ -119,6 +119,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/analysis/start` Start starts the analysis with the study's default algorithm, with no dialog and no choice of algorithm on the page.
   <details>
 
+  Changed by the owner on 2026-11-29 (`req/shell/processing/runner`): the runner is the shell's one Run algorithm button,
+  which runs every step of the algorithm in order, so Start presses it for every study, one step or several; a study
+  with several steps (Bookshelf Reader) no longer has its runner opened with no step pressed.
+
   Set by the owner on 2026-11-25, after the walk: "we don't need the algorithmic options in the UI. There shouldn't be a
   selection, algorithm names, or anything fancy. We can keep the explanation, we can keep the scoring explanation, and the
   precision/recall numbers, but the user will just get the 'most current' algorithm, as deemed by the repo's 'default'."
@@ -848,8 +852,12 @@ nobody has decided: what the page does there is not a requirement yet.
   says how far each area is, which one the walk is in, and what a click on one does. On a flat image the map is the
   minimap (`req/shell/image/minimap`): while the user annotates its title reads Areas, the areas lie over its picture,
   it shows even when the whole image is in view, and a click on an area opens it in place of moving the view; outside
-  annotation mode it is the minimap as ever. A study in the 3D view draws the map into a floating box of its own, over
-  its own picture of the stack (`req/vascular/truth/tasks`). Test: `studies/nor/tests/test_truth_tasks_page.py`,
+  annotation mode it is the minimap as ever. Changed by the owner on 2026-11-29 ("The GT 'Areas' should use a supplied
+  shell control (what used to be the 'minimap'). I think each study doesn't add anything special to the navigation with
+  the grid or coloring 'done' areas"): in the 3D view the map is the same minimap, over the shell's own picture of the
+  stack seen from above, every slice flattened; no study draws a map, a box or a picture of its own for it. What it set
+  before: a study in the 3D view drew the map into a floating box of its own, over its own picture of the stack
+  (`req/vascular/truth/tasks`). Test: `studies/nor/tests/test_truth_tasks_page.py`,
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
@@ -1231,7 +1239,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-27. From the page's first paint, before any study has arrived, until an image is open:
   the toolbar's Ruler, Zoom in and Zoom out are greyed out, the Minimap button is not there
-  (`req/shell/image/minimap`), and a menu a study puts in the toolbar (Vascular's Show, NoR's) is greyed out whole,
+  (`req/shell/image/minimap`), and the toolbar's Show and Model menus (`req/shell/image/toolbar`) are greyed out whole,
   its summary opening nothing, rather than opening on greyed-out items. The empty viewer's middle holds no
   instruction and no word about Python: it holds one line asking a little shamelessly for support, a link to star
   RaunTruth on GitHub or a nudge to tell others about it, one of a few, chosen afresh on each visit. Test:
@@ -1389,8 +1397,24 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_scaling_page.py`.
   </details>
 
-- `req/shell/image/toolbar` The toolbar's left is the study's, how its results show over the image; its right is the viewer's.
+- `req/shell/image/toolbar` The toolbar's Show menu is the viewer's, the same in every study; beside it the shell's Model menu holds the controls a study declares as data; its right is the viewer's tools.
   <details>
+
+  Changed by the owner on 2026-11-29: "The 'Show' button on the image viewer top bar should not be from a study, it
+  should be from the viewer. Moreover - the contents of 'Show' should be uniform by viewer. The controls that each study
+  adds for the showing/editing of the model should be a second button, and it too should be in the shell, and each
+  study should just supply the controls it wants rendered inside that dropdown button." Show is the viewer's own menu,
+  holding the same items in every study that uses that viewer: in the 2D viewer Markings (what the study draws over the
+  image, on or off) and Frame the area (the ground-truth walk's, `req/shell/ground-truth/area-map`); in the 3D viewer
+  Model alone, No markings and Side by side, and 3D or 2D. An item that does not
+  apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
+  controls a study declares in its `study.json` (`model`: toggles, a row of choices, a slider, a colour, each with its
+  key, label and tooltip, and groups of them), drawn by the shell in one look and heard by the study's code; a study
+  declaring none has no Model menu, so a study that brings only an algorithm adds no control there. A study fills no
+  toolbar slot with a menu of its own. Set by the owner the same day: NoR's candidate card keeps its own Options menu.
+  Test: `web-tests/test_study_contract.py`, `web-tests/test_toolbar_menus_page.py`.
+
+  What follows was set before, kept for the record.
 
   Set by the owner on 2026-11-07. At the toolbar's left the study chooses how what it extracted is drawn over the raw
   image (what to show, how wide, how faint); the left bar holds none of those. At its right, beside Zoom, are the
@@ -1692,6 +1716,23 @@ nobody has decided: what the page does there is not a requirement yet.
   and recall and what they were measured on, its `note` beside it. An algorithm with no precision and recall shows
   neither. The study reads the choice (`shell.algorithm`: `ready`, `key`, `title`, `on(fn)`) and runs it; it draws no
   list of its own. Test: `web-tests/test_study_contract.py`, `web-tests/test_algorithm_choice_page.py`.
+  </details>
+
+- `req/shell/processing/runner` The Analysis box's runner is the shell's: one Run algorithm button runs the study's default algorithm, its steps in order; a study adds no control to it.
+  <details>
+
+  Set by the owner on 2026-11-29: "The algorithm 'execute' button in Analysis should be uniform. The actual algorithm to
+  execute should be from each study, but the control, and the runner code (the pyodide and libraries loading) should be
+  uniform. A new study with a new algorithm and nothing else should add zero UI controls - only the algorithm to
+  execute." And: "Each study gives a chosen algorithm to execute. I'll live with several steps. There are no parameter
+  settings or choices in the UI." The shell draws one Run algorithm button in the Analysis box, the same in every study.
+  A step of the study's `phases` that the algorithm runs names its Python `action` in place of a button; Run algorithm
+  calls each such action in order with the default algorithm (`req/shell/processing/algorithms`), waiting for one to
+  answer before the next, and the study's code may add arguments to a call (`runArgs(action)`), never a control. The
+  study says when its own steps are done (`req/shell/steps`), as before. Its panels fill no `processing` slot: no run
+  button, no choice of reader, no threshold or other setting. Start presses Run algorithm for the user
+  (`req/shell/analysis/start`), and a batch run on Study Setup presses it too (`req/setup/batch`). Test:
+  `web-tests/test_study_contract.py`, `web-tests/test_study_runs.py`.
   </details>
 
 - `req/shell/processing/scoring` Within the fold How the analysis works, a second fold shows how the study scores its precision and recall.
@@ -2096,7 +2137,7 @@ nobody has decided: what the page does there is not a requirement yet.
   A study's steps are Load image, the study's own in order (its `study.json` `phases`; for NoR
   Run algorithm and Review all items), then Save while the study makes ground truth for the user: a
   user annotating in a Setup, Develop or Analyze study (`req/shell/annotate/choice`). The button that does
-  the first step not done shines blue (the `button` the step names; Load for Load image, the ground-truth button for Save), and once every step is done none shines. Load image is done
+  the first step not done shines blue (Run algorithm for a step the algorithm runs, `req/shell/processing/runner`; Load for Load image, the ground-truth button for Save), and once every step is done none shines. Load image is done
   once an image is open, Save once the extraction is saved or waits to be (for a local image, once its file is
   exported); the study says when its own steps are done (NoR: Run algorithm while the image was
   searched with the finder and settings now chosen, Review all items while the Save

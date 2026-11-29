@@ -100,7 +100,7 @@ async function open() {
 }
 async function findWith(f) {
   const done = next("run");
-  await page.evaluate((f) => { $("#algorithm").value = f; $("#algorithm").dispatchEvent(new Event("change")); $("#find").click(); }, f);
+  await page.evaluate((f) => { $("#algorithm").value = f; $("#algorithm").dispatchEvent(new Event("change")); $("#run").click(); }, f);
   await done; await settled();
 }
 async function find() { for (const f of FINDERS) await findWith(f); }

@@ -62,13 +62,13 @@ const drawnNow = () => page.evaluate(() => {
 try {
   page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
-  await page.waitForFunction(() => !$("#vm-run").disabled);
+  await page.waitForFunction(() => !$("#run").disabled);
   await page.evaluate(() => { $("#notice").hidden = true; });
   check(await page.evaluate(() => $("#v3-stage #mcv") === null && $("#vm-review").hidden), "a stack opens with no model");
   // req/vascular/model/run: the Processing box runs the algorithm on the image open, as NoR's; no model file is loaded
-  check(await page.evaluate(() => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#model-set").textContent + $("#model-facts").textContent)),
-    "the Processing box offers no model file to load, only Execute");
-  await fromScratch(page, "#vm-run");
+  check(await page.evaluate(() => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#processing-box").textContent + $("#model-facts").textContent)),
+    "the Processing box offers no model file to load, only Run algorithm");
+  await fromScratch(page, "#run");
   await page.waitForFunction(() => !$("#vm-review").hidden);
   check(/vessel edges/.test(await facts()), `Execute opens the model it draws: ${(await facts()).slice(0, 80)}`);
   // req/vascular/summary/metrics and req/vascular/summary/mask: the eight numbers, over the whole field and then inside a lassoed mask
@@ -126,17 +126,24 @@ try {
   await page.click("#mask-clear");
   await page.waitForFunction((t) => window.vascular.summary().summary?.tissueMm3 === t, whole.s.tissueMm3);
   check(true, "Clear mask counts the whole field again");
-  // req/vascular/model/view: every choice of how the model shows is in one Show menu at the toolbar's left, as NoR's
-  // (outside a ground-truth stage the tasks' Back to image button is not shown)
-  const menu = await page.evaluate(() => { const m = $("#vm-show");
-    return { menu: !!m && m.matches(".toolbar details.menu") && m.querySelector("summary").textContent.trim(),
-      inside: ["#model-mode", "#m-widths", "#review-mode", "#reach"].filter((s) => !$(s)?.closest("#vm-show .pop")),
-      hider: !!$("#m-candidates"),
-      loose: [...document.querySelectorAll(".toolbar [data-study-panel]")].filter((e) => e.id !== "vm-show" && !e.hidden).map((e) => e.id || e.tagName) }; });
-  check(menu.menu === "Show" && !menu.inside.length && !menu.loose.length, `a Show menu holds the views, Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
+  // req/vascular/model/view, req/shell/image/toolbar: the views are in the viewer's Show, Vessel widths and Everything,
+  // Detected, Missed in the shell's Model menu, as the study declares them; no menu of the study's own (outside a
+  // ground-truth stage the tasks' Back to image button is not shown)
+  const menu = await page.evaluate(() => ({ show: $("#show summary").textContent.trim(), model: $("#model summary").textContent.trim(),
+    inShow: ["#model-mode", "#model-dim"].filter((s) => !$(s)?.closest("#show .pop")),
+    inModel: ["#m-widths", "#review-mode", "#reach"].filter((s) => !$(s)?.closest("#model .pop")),
+    hider: !!$("#m-candidates"),
+    loose: [...document.querySelectorAll(".toolbar [data-study-panel]")].filter((e) => !e.hidden).map((e) => e.id || e.tagName) }));
+  check(menu.show === "Show" && menu.model === "Model" && !menu.inShow.length && !menu.inModel.length && !menu.loose.length,
+    `Show holds the views, Model Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
   check(!menu.hider, "the low-confidence vessels always show: no option hides them");
   // a control in the menu, reached as a person reaches it: the menu opened first
-  const inMenu = async (sel) => { if (!(await page.evaluate(() => $("#vm-show").open))) await page.click("#vm-show summary"); return sel; };
+  const inMenu = async (sel) => {
+    const id = await page.evaluate((s) => $(s.split(" ")[0]).closest("details.menu").id, sel);
+    await page.evaluate((id) => { for (const m of document.querySelectorAll(".toolbar details.menu[open]")) if (m.id !== id) m.open = false; }, id);
+    if (!(await page.evaluate((id) => $("#" + id).open, id))) await page.click(`#${id} summary`);
+    return sel;
+  };
   const shown = () => page.evaluate(() => ({ pressed: window.vascular.model().view, split: $("#v3-stage").classList.contains("split"), over: !!$("#v3-stage #mcv") }));
   check(JSON.stringify(await shown()) === JSON.stringify({ pressed: "overlay", split: false, over: true }), "the model opens over the stack");
   await page.click(await inMenu('#model-mode [data-v="bare"]'));
@@ -192,7 +199,7 @@ try {
   await page.click("#item-list .card:not(.placeholder) button.yes");
   check(/1 approved/.test(await facts()), "a card's Approve approves the vessel");
   await page.click("#switch");
-  check(await page.evaluate(() => !document.querySelector("#m-undo, #m-redo, #m-reset") && !/Discard edits/.test($("#model-set").textContent)), "the model has no Undo, Redo or Discard edits of its own: the shell's log undoes its edits");
+  check(await page.evaluate(() => !document.querySelector("#m-undo, #m-redo, #m-reset") && !/Discard edits/.test($("#processing-box").textContent)), "the model has no Undo, Redo or Discard edits of its own: the shell's log undoes its edits");
 
   // the switcher lists the studies once it has read them
   await page.waitForFunction(() => [...document.querySelectorAll("#study-list a")].some((x) => x.textContent.includes("Image Viewer")));

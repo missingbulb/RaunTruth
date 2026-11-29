@@ -17,32 +17,16 @@
 #v3-stage.split #mcv { background: #000; }
 #v3-stage:not(.split) #mcv { background: transparent; }
 
-/* Processing: the algorithm, how it works, and Execute at the box's end */
-#model-set .row { align-items: center; }
-#vm-marks { margin-top: 10px; }
 
-/* the toolbar's Show menu, as NoR's: what the main view shows and how the model is drawn over the stack */
-#vm-show .pop { gap: 10px; }
-#vm-show .seg button { flex: 1; padding: 5px 10px; white-space: nowrap; }
-#vm-show .seg button:disabled { opacity: .45; }
-#vm-show [hidden] { display: none; }
-#vm-show #reach { width: 110px; }
-#vm-show #reach-o { min-width: 9ch; font-size: 12px; color: var(--dim); }
 
 /* the open area's tools on its row, and its work under it */
-#vm-tasks[hidden], #task-now[hidden], #task-menu[hidden], #task-tools[hidden], #vm-focus[hidden], #gt-mini[hidden] { display: none; }
+#vm-tasks[hidden], #task-now[hidden], #task-menu[hidden], #task-tools[hidden], #vm-focus[hidden] { display: none; }
 #vm-tasks { display: flex; flex-direction: column; gap: 8px; }
 #task-now { display: flex; flex-direction: column; gap: 8px; }
 #task-now .hint, #task-now .note { margin: 0; }
 #task-now .note:empty { display: none; }
 #area-ok { width: 100%; }
 #area-ok:disabled { opacity: .5; }
-/* the areas while tagging: a map floating over the view's top left, the shell's minimap's size and frame */
-#gt-mini { position: absolute; top: 12px; left: 12px; z-index: 5; width: var(--mm-width); border: 2px solid #fff; border-radius: var(--r-ctl);
-  background: var(--panel); box-shadow: 0 4px 14px #0008; overflow: hidden; }
-#gt-mini .mm-head { display: flex; align-items: center; height: 24px; padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--dim); user-select: none; }
-#gt-mini .mm-body { position: relative; padding: 4px; background: #000; }
-#gt-mini-image { position: absolute; top: 4px; left: 4px; width: calc(100% - 8px); height: calc(100% - 8px); image-rendering: pixelated; }
 #task-tools { display: inline-flex; align-items: center; gap: 6px; }
 #task-tools .link { font-size: 12px; padding: 2px 0; white-space: nowrap; }
 #task-tools .link:disabled { opacity: .4; }

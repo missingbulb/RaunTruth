@@ -103,7 +103,10 @@ try {
   check(await press("KeyR") && (await ruler()) && (await legend())[0].lit, "R presses Ruler, kept from the page, its row filled blue while it is on");
   check(!(await press("KeyR", { repeat: true })) && (await ruler()), "R held down presses it once");
   check(!(await press("KeyR", { ctrlKey: true })) && (await ruler()), "Ctrl+R is not R");
-  check(!(await press("KeyR", { on: "#fx-threshold" })) && (await ruler()), "R in a field does nothing");
+  // a field of the test's own: the page's studies keep none of theirs beside the image
+  await page.evaluate(() => document.body.append(Object.assign(document.createElement("input"), { id: "test-field" })));
+  check(!(await press("KeyR", { on: "#test-field" })) && (await ruler()), "R in a field does nothing");
+  await page.evaluate(() => document.querySelector("#test-field").remove());
   await page.evaluate(() => { const m = document.querySelector("details.menu"); m.hidden = false; m.open = true; });
   // the menu open takes the keyboard to its search field; Escape there closes it, as a person closes it, and takes the
   // keyboard back out: a menu closed under a field still holding the keyboard leaves it there in WebKit

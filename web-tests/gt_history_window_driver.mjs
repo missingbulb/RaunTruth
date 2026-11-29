@@ -43,7 +43,7 @@ const loaded = async (page) => { await until(page, () => !$("#gt-offers").hidden
 let page = await open(true);
 await openImage(page);
 await check(await hiddenNow() && await page.isHidden("#history-btn"), "before an analysis starts there is no run: the window is not shown, nor its button");
-await fromScratch(page, "#fx-count");
+await fromScratch(page, "#run");
 await counted(page);
 await settle(page);
 await check(await hiddenNow() && await page.isVisible("#history-btn") && await page.getAttribute("#history-btn", "aria-pressed") === "false",

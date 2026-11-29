@@ -39,7 +39,7 @@ const page = await context.newPage();
 page.on("pageerror", (e) => problems.push("page error: " + e.message));
 try {
   await device.opens("nor", { until: "none" });
-  await page.waitForFunction(() => !!document.querySelector("#find") && document.querySelector("#status").textContent.startsWith("Ready"));
+  await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
   // the algorithm gives a list of NoRs and nothing else: no setting, filter or preset anywhere on the page
   const controls = await page.evaluate(() => ["#settings-box", "#filters-fold", "#filters", "#presets", "#main-params", "#detect-params", "#reset-detect"]
     .filter((id) => document.querySelector(id)));
