@@ -145,14 +145,13 @@ try {
     if (got.src !== want || got.generic === !!s.icon) problems.push(`the switcher shows ${s.id} with ${got.src || (got.generic ? "the generic icon" : "no icon")}, not ${want || "the generic icon"}`);
   }
   await page.setInputFiles("#file", image);
-  await page.waitForFunction(() => !document.querySelector("#fx-count").disabled);
+  if (await page.evaluate(() => document.querySelector("#fx-count").disabled)) problems.push("the image opened leaves the fixture's Count off");
   await fromScratch(page, "#fx-count");
   const base = await page.evaluate(() => [document.querySelector("#base").width, document.querySelector("#base").height]);
   if (base.join() !== "80,60") problems.push(`the viewer drew ${base} for an 80 x 60 image`);
   const opened = await page.evaluate(() => [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join());
   if (opened !== "Grey") problems.push("the opened image's channels are not the study's: " + opened);
   await page.click("#fx-count");
-  await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
   const result = await page.evaluate(() => [document.querySelector("#fx-result").textContent, !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask')]);
   console.log(result[0]);
   if (result[0] !== "400 pixels above the threshold" || !result[1]) problems.push("the call's answer did not reach the study, or its layer was not drawn");
@@ -191,7 +190,7 @@ try {
     noHelp: !document.querySelector("#channels .help"), icon: document.querySelector("#favicon").href,
   }));
   await page.click("#study-menu summary");
-  const focused = await orMissed(page.waitForFunction(() => document.activeElement?.type === "search"));
+  const focused = await page.evaluate(() => document.activeElement?.type === "search");
   if (!focused) problems.push("the switcher does not open on its search box");
   const lined = await page.evaluate(() => $("#study-menu .pop").getBoundingClientRect().left - $("#study-menu .caret").getBoundingClientRect().left);
   if (Math.abs(lined) > 1) problems.push(`the switcher's popup does not open under its caret: ${lined} px off`);
