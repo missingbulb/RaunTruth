@@ -115,11 +115,17 @@ await fromScratch(page, "#run");
 await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
 await boxes(["Image folded", "Analysis open", "Summary open"], "the algorithm run: Analysis stays open and Summary, the image carrying a model, opens");
 await edgesAre(["red", "orange", "green"], "a model the algorithm made: Analysis orange, not final; Summary green, its area the study's");
+// each coloured edge says why on its box's title, and what changes it (req/shell/left-bar/edges)
+const whys = await page.evaluate(() => ["image-box", "analysis-box", "summary-box"].map((id) => document.querySelector(`#${id} > .sec-head h2`).title));
+await mustHold(/this computer/.test(whys[0]) && /Drive/.test(whys[0]) && /not final/i.test(whys[1]) && /task/i.test(whys[1]) && /study's area/.test(whys[2]),
+  "hovering a box's title says why its edge has its colour, and how to change it", whys);
 await title(1); await title(2);
 await edgesAre(["red", "orange", "green"], "every box folded, each edge still says its state");
 await title(1); await title(2);
 await page.check("#fx-done");
 await edgesAre(["red", "green", "green"], "every task done: the model is final, and Analysis's edge turns green");
+await mustHold(/final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "title")) && !/not final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "title")),
+  "and its title says the model is final", await page.getAttribute("#analysis-box > .sec-head h2", "title"));
 await page.click("#gt-undo");
 await edgesAre(["red", "orange", "green"], "the check undone: orange again");
 const parts = await page.evaluate(() => ({ runner: document.querySelector("#run").closest(".box").id, tasks: document.querySelector("#gt-tasks").closest(".box").id,
