@@ -136,7 +136,8 @@ await mustHold(parts.runner === "analysis-box" && parts.tasks === "analysis-box"
 // runner, Undo and Redo in the image's toolbar, the unsaved count beside Upload
 const split = await page.evaluate(() => {
   const q = (sel) => document.querySelector(sel), top = (sel) => q(sel).getBoundingClientRect().top;
-  return { strip: !!q("#gt-strip")?.checkVisibility() && q("#gt-strip").previousElementSibling === q("#analysis-box > .sec-head"),
+  // under the header, and under the mode row the owner put there on 2026-11-29
+  return { strip: !!q("#gt-strip")?.checkVisibility() && q("#gt-strip").previousElementSibling === q("#mode-row") && q("#mode-row").previousElementSibling === q("#analysis-box > .sec-head"),
     holds: ["#tasks-title", "#gt-areas-row", "#gt-bar", "#gt-counters"].filter((sel) => !q("#gt-strip")?.contains(q(sel))),
     counters: [...document.querySelectorAll("#gt-counters > button")].map((b) => b.textContent.trim().replace(/\s+/g, " ")),
     aboveRunner: !!q("#gt-strip") && top("#gt-strip") < top("#run"),
@@ -144,7 +145,7 @@ const split = await page.evaluate(() => {
     tools: [q("#history-btn").nextElementSibling?.id, q("#history-btn").nextElementSibling?.nextElementSibling?.id], toolsShown: !!q("#gt-undo").checkVisibility() && !!q("#gt-redo").checkVisibility(),
     keys: [q("#gt-undo").title, q("#gt-redo").title], unsavedBy: q("#gt-unsaved").closest("li")?.dataset.task };
 });
-await mustHold(split.strip && !split.holds.length && split.aboveRunner, "the tasks' progress is a strip directly under the Analysis header, above the runner: the title, the Areas menu, the bar and the counters", split);
+await mustHold(split.strip && !split.holds.length && split.aboveRunner, "the tasks' progress is a strip under the Analysis header and its mode row, above the runner: the title, the Areas menu, the bar and the counters", split);
 await mustHold(split.counters.join() === "0/1 Count checked", "each task is a counter in the strip", split.counters);
 await mustHold(split.rows.join() === "check,submit", "under the runner the open task alone is drawn, and Upload's row last", split.rows);
 await mustHold(split.tools.join() === "gt-undo,gt-redo" && split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.test(split.keys[1]) && split.unsavedBy === "submit",

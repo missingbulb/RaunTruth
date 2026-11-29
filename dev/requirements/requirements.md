@@ -146,6 +146,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/analysis/modes` An analysis is in none, view or edit mode, held in the page state; Enter Edit Mode in the toolbar takes the model on view into edit mode, and Back to View Mode back.
   <details>
 
+  Changed by the owner on 2026-11-29: the mode button is in the Analysis box, across it under its header, with Edit
+  History, Undo and Redo beside it, not in the image's toolbar. Where what follows says the toolbar, read the Analysis
+  box. Test: `web-tests/test_annotate_mode_page.py`.
+
   Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`). Having a model on the image is
   one thing, editing it another. **None**: no model on the image. **View**: a model drawn on the image, from Start,
   Continue or an opened Analysis File; Summary and Unload analysis show, and no tool for editing does. **Edit**: the
@@ -1179,6 +1183,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/ground-truth/history` A tagger's ground truth is an ordered log of GT actions, undone and redone one at a time down to the algorithm's run.
   <details>
+
+  Changed by the owner on 2026-11-29: Edit History's switch, Undo and Redo are in the Analysis box, in the row of its
+  mode button (`req/shell/analysis/modes`), no longer in the image's toolbar. Test:
+  `web-tests/test_gt_history_page.py`, `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-24: Edit History's switch is not a checkbox in the left bar but a button among the
   toolbar's tools, after the minimap's, a small numbered list, pressed while the window shows, as the minimap's button

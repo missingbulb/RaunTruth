@@ -185,6 +185,8 @@ await check(!(await annotating(page)) && await analysisIs(page) === "view" && !(
 // the line naming the model on view (req/shell/analysis/whose): where it came from, then its last edit, by whom and when
 const sayIs = (page) => page.evaluate(() => ($("#annotate-say").checkVisibility() ? $("#annotate-say").textContent.trim() : ""));
 await check(await sayIs(page) === "Made by the algorithm.", "the model Start made is named as the algorithm's, no edit yet", await sayIs(page));
+await check(await page.evaluate(() => ["#edit-mode", "#history-btn", "#gt-undo", "#gt-redo"].every((sel) => !!$(sel).closest("#analysis-box") && !$(sel).closest(".toolbar"))),
+  "Enter Edit Mode, Edit History, Undo and Redo are in the Analysis box, not the image's toolbar (req/shell/analysis/modes)");
 const ranMarks = (await model(page)).marks.length;
 await page.click("#edit-mode");
 await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
