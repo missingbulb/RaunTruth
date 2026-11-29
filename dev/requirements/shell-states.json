@@ -351,9 +351,10 @@
                                 {"is": "hidden", "approval": "tentative", "about": "no path saves while the store does not answer"}
                               ]
                             },
-                            {"name": "Upload", "select": "#gt-submit", "control": true, "req": "req/shell/ground-truth/tasks",
+                            {"name": "Update Model", "select": "#gt-submit", "control": true, "req": "req/shell/extractions/save",
                               "rule": [
                                 {"when": {"maySave": [false]}, "is": "hidden", "req": "req/shell/annotate/no-save"},
+                                {"when": {"route": ["drive"], "edited": [false]}, "is": "disabled", "req": "req/shell/extractions/save", "about": "a model as the store has it has nothing to update there (owner, 2026-11-29)"},
                                 {"when": {"hasModel": [false]}, "is": "disabled", "unwalked": "annotating, an image carries no model only while Start's run is under way, which no walk settles on"}
                               ]
                             },

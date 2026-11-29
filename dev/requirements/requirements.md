@@ -1002,6 +1002,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/save` Upload writes the image's one model to the study's extractions folder, keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
   <details>
 
+  Changed by the owner on 2026-11-29: the task row's button reads **Update Model**, not Upload, and it is on only while
+  the model in hand differs from the store's copy: off on a model just loaded from the store or just sent there, on
+  once it is changed, off again once the change is undone. Test: `web-tests/test_annotate_mode_page.py`,
+  `web-tests/test_gt_drive_page.py`.
+
   Changed by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`): what Upload writes is
   the image's model, the same file for everyone (`req/shell/extractions/model`), never over newer work
   (`req/shell/extractions/save-safe`), and no longer the person's own `x_<key>.json`. The dialog says it goes "as the model

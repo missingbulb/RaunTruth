@@ -163,6 +163,14 @@ await page.waitForFunction(() => document.querySelector("#edit-mode").checkVisib
 const changed = await inPlace(page);
 await check(await page.evaluate(() => window.fixture?.model()?.marks.length === 2) && await annotating(page) && !(await shown(page, "#run")) && await shown(page, "#tasks-box") && await shown(page, "#summary-box") && await shown(page, "#annotate-clear") && !(await shown(page, "#annotate-choices")),
   "Enter Edit Mode enters edit mode on it: the tools and Summary show, the runner does not, the choices give way", { marks: (await model(page))?.marks });
+// a model just loaded from the store, its tasks done, has nothing to update there until it is changed (owner, 2026-11-29)
+const update = () => page.evaluate(() => ({ text: $("#gt-submit").textContent.trim(), off: $("#gt-submit").disabled }));
+const asLoaded = await update();
+await page.click("#fx-add");
+const afterAdd = await update();
+await check(asLoaded.text === "Update Model" && asLoaded.off && !afterAdd.off, "Update Model is off on a model as the store has it, and on once it is changed", { asLoaded, afterAdd });
+await page.click("#gt-undo");
+await check((await update()).off, "and off again once the change is undone, the model as the store has it", await update());
 await check(changed.same && changed.sent.length === 0 && changed.holds.length === 0 && changed.truth === null,
   "on a model shown read-only, Enter Edit Mode changes the mode in place: the study's panel is the same, Python is sent nothing, the page is not held, and the read-only drawing is let go",
   changed);
