@@ -150,6 +150,10 @@ await mustHold(split.counters.join() === "0/1 Count checked", "each task is a co
 await mustHold(split.rows.join() === "check,submit", "under the runner the open task alone is drawn, and Upload's row last", split.rows);
 await mustHold(split.tools.join() === "gt-undo,gt-redo" && split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.test(split.keys[1]) && split.unsavedBy === "submit",
   "Undo and Redo are tool buttons after Edit History's, each naming its key, and the unsaved count stands in Upload's row", split);
+// the mode row's tool buttons hold their icon alone, their key named in the tooltip: nothing spills past a button or the box
+const spill = await page.evaluate(() => { const box = document.querySelector("#analysis-box").getBoundingClientRect();
+  return [...document.querySelectorAll("#mode-row > .tool")].filter((b) => b.checkVisibility()).map((b) => ({ id: b.id, over: b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > box.right, key: [...b.querySelectorAll("kbd")].some((k) => k.checkVisibility()) })); });
+await mustHold(spill.length >= 3 && spill.every((b) => !b.over && !b.key), "the mode row's tool buttons hold their icon alone, nothing past their edge", spill);
 await mustHold((await beside(1)).join() === "annotate-clear,analysis-dl" && (await beside(2)).join() === "summary-dl", "the Analysis header carries Unload analysis and Download Analysis, the Summary header Download Summary",
   { analysis: await beside(1), summary: await beside(2) });
 // the header's controls sit at its far edge, the title at its near one (row-indicators-edges)
