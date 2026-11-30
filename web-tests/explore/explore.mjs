@@ -101,10 +101,12 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   page.on("dialog", (d) => { seen.dialogs.push(`${d.type()}: ${d.message()}`); (action?.confirm ? d.accept() : d.dismiss()).catch((e) => seen.dialogs.push("unanswered: " + e.message)); });
   page.on("filechooser", (fc) => fc.setFiles(prepared.files[action?.file || "png"]).catch((e) => seen.dialogs.push("chooser: " + e.message)));
   page.on("download", (d) => seen.downloads.push(d.suggestedFilename()));
+  // a tab is the step's that opened it, told as the browser opens it, before its page has come in
   ctx.on("page", async (p) => {
     if (p === page) return;
-    await p.waitForLoadState("domcontentloaded", { timeout: STEP / 4 }).catch((e) => seen.dialogs.push("popup: " + e.message));
-    seen.popups.push(p.url());
+    const into = seen, k = into.popups.push(p.url()) - 1;
+    await p.waitForLoadState("domcontentloaded", { timeout: STEP / 4 }).catch((e) => into.dialogs.push("popup: " + e.message));
+    into.popups[k] = p.url();
     await p.close();
   });
   const rnd = seeded(seed), tried = new Map(), steps = [], findings = new Map();
