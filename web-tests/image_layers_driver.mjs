@@ -7,7 +7,7 @@
 //   node web-tests/image_layers_driver.mjs ANSWERS STUDIES ROOT
 import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
-import { until, idle } from "./page_until.mjs";
+import { until } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { legend } from "./keys_legend.mjs";
 
@@ -23,24 +23,20 @@ const kinds = (page) => page.evaluate(() => [...document.querySelectorAll("#over
 const shownKinds = async (page) => (await kinds(page)).filter((k) => k.shown).map((k) => k.kind).join(" ");
 const refused = (page, ...args) => page.evaluate((a) => { try { window.shellForTests.viewer.layer(...a); return null; } catch (e) { return e.message; } }, args);
 
-// the keys legend's numbered views as tiles (req/shell/image/keys): in one row, each faded or not, and its picture as
-// pixels, to tell the views it shows apart
+// the keys legend's numbered views as tiles (req/shell/image/keys): in one row, each faded or not, whether its label lies
+// across its icon's lower edge, and what shows behind the tray
 const tiles = (page) => page.evaluate(() => [...document.querySelectorAll(".key-tiles > .key-row")].filter((r) => r.checkVisibility()).map((r) => {
-  const b = r.querySelector(".key-chip"), cv = b.querySelector(".key-thumb canvas"), box = b.getBoundingClientRect();
-  // read through a canvas of the test's own, made for reading, so the page's is never read back
-  const copy = cv && Object.assign(document.createElement("canvas"), { width: cv.width, height: cv.height }), g = copy?.getContext("2d", { willReadFrequently: true });
-  g?.drawImage(cv, 0, 0);
-  const px = g ? g.getImageData(0, 0, cv.width, cv.height).data : [];
-  let lit = 0, sum = 0;
-  for (let i = 0; i < px.length; i += 4) { const v = px[i] + px[i + 1] + px[i + 2]; if (v > 30) lit++; sum = (sum * 31 + v) % 1000003; }
+  const b = r.querySelector(".key-chip"), box = b.getBoundingClientRect();
+  const icon = b.querySelector(".key-thumb").getBoundingClientRect(), label = b.querySelector(".key-label").getBoundingClientRect();
   return { label: b.querySelector(".key-label").textContent, key: r.querySelector(".key-hint").textContent, faded: b.getAttribute("aria-disabled") === "true",
-    top: Math.round(box.top), left: Math.round(box.left), lit, sum };
+    top: Math.round(box.top), left: Math.round(box.left), onEdge: label.top < icon.bottom && label.bottom > icon.bottom,
+    tray: getComputedStyle(r.parentElement).backgroundColor };
 }));
 
 let page = await open(true);
 await openImage(page);
 const unmodelled = await tiles(page);
-await check(unmodelled.map((t) => `${t.label} ${t.key}`).join(", ") === "Model 1, No markings 2, Side by side 3" && unmodelled.every((t) => t.faded),
+await check(unmodelled.map((t) => `${t.label} ${t.key}`).join(", ") === "Model 1, Markings 2, Both 3" && unmodelled.every((t) => t.faded),
   "an image open with no model yet: the tiles of 1, 2 and 3 stay in the tray, faded", unmodelled);
 await fromScratch(page, "#run", { edit: false });
 await counted(page);
@@ -61,19 +57,18 @@ await page.click("#show-markings");
 await page.click("#show summary");
 await check(await shownKinds(page) === "tools model", "turned on again, the model shows", await kinds(page));
 
-// the numbered views (req/shell/image/keys, req/shell/image/views-2d): 1 Model alone, 2 No markings, 3 Side by side, the
+// the numbered views (req/shell/image/keys, req/shell/image/views-2d): 1 Model alone, 2 Markings, 3 Both, the
 // shell's in the 2D viewer; each held shows its view until let go, and a click on its row keeps it
 const ticked = () => page.evaluate(() => $("#show-markings").checked);
 const look = () => page.evaluate(() => ({ image: getComputedStyle($("#base")).visibility !== "hidden" && getComputedStyle($("#shrunk")).visibility !== "hidden",
   beside: !!$("#beside")?.checkVisibility(), right: $("#beside") ? $("#beside").getBoundingClientRect().left >= $("#base").getBoundingClientRect().right : null }));
 let rows = await legend(page);
-await idle(page);
 const drawn = await tiles(page);
-await check(drawn.every((t) => !t.faded && t.lit > 0 && t.top === drawn[0].top) && drawn[1].left > drawn[0].left && drawn[2].left > drawn[1].left,
-  "with a model, the three tiles sit in one row, none faded, each with a picture of the image", drawn);
-await check(new Set(drawn.map((t) => t.sum)).size === 3, "each tile's picture shows its own view: the model alone, the image bare, the two side by side", drawn);
-await check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Model 1, No markings 2, Side by side 3" && !rows.some((r) => r.lit),
-  "with a model on the image, the keys legend lists Model on 1, No markings on 2 and Side by side on 3, none blue", rows);
+await check(drawn.every((t) => !t.faded && t.top === drawn[0].top) && drawn[1].left > drawn[0].left && drawn[2].left > drawn[1].left,
+  "with a model, the three tiles sit in one row, none faded", drawn);
+await check(drawn.every((t) => t.onEdge && t.tray === "rgba(0, 0, 0, 0)"), "each tile's label lies across its icon's lower edge, the tray behind them clear", drawn);
+await check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Model 1, Markings 2, Both 3" && rows.map((r) => r.lit).join() === "false,true,false",
+  "with a model on the image, the keys legend lists Model on 1, Markings on 2 and Both on 3, only Markings blue, the markings showing", rows);
 await page.keyboard.down("Digit1");
 const alone = { look: await look(), kinds: await shownKinds(page), lit: (await legend(page))[0].lit };
 await page.keyboard.up("Digit1");
@@ -91,19 +86,19 @@ await check(side.look.image && side.look.beside && side.look.right && side.kinds
 await page.click("#side-key");
 const keptSide = await look();
 await page.click("#side-key");
-await check(keptSide.beside && !(await look()).beside, "a click on Side by side keeps the two, another one", keptSide);
+await check(keptSide.beside && !(await look()).beside, "a click on Both keeps the two, another one", keptSide);
 await page.keyboard.down("Digit2");
 const bare = { kinds: await shownKinds(page), ticked: await ticked(), lit: (await legend(page))[1].lit };
 await page.keyboard.up("Digit2");
-await check(bare.kinds === "tools" && !bare.ticked && bare.lit && await shownKinds(page) === "tools model" && await ticked(),
-  "2 held hides the markings, Markings unticked and its row blue; let go, they are back", bare);
+await check(bare.kinds === "tools" && !bare.ticked && !bare.lit && await shownKinds(page) === "tools model" && await ticked() && (await legend(page))[1].lit,
+  "2 held hides the markings, Markings unticked in the menu and off in the legend; let go, they are back, both on again", bare);
 await page.keyboard.press("Numpad2");
 await check(await shownKinds(page) === "tools model", "2 pressed and let go on the number pad leaves the markings as they were", await kinds(page));
 await page.click("#markings-key");
 rows = await legend(page);
-await check(await shownKinds(page) === "tools" && rows[1].lit && !(await ticked()), "clicking No markings hides the model, its row blue and the Show menu's Markings unticked", { kinds: await kinds(page), rows });
+await check(await shownKinds(page) === "tools" && !rows[1].lit && !(await ticked()), "clicking Markings hides the model, its tile off and the Show menu's Markings unticked", { kinds: await kinds(page), rows });
 await page.click("#markings-key");
-await check(await shownKinds(page) === "tools model" && !(await legend(page))[1].lit && await ticked(), "clicking it again shows the markings, row and menu with it", await kinds(page));
+await check(await shownKinds(page) === "tools model" && (await legend(page))[1].lit && await ticked(), "clicking it again shows the markings, tile and menu with it", await kinds(page));
 await page.click("#markings-key");
 await check(await shownKinds(page) === "tools" && !(await ticked()), "and again hides them", await kinds(page));
 
