@@ -209,7 +209,11 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
         .map((e) => ({ ...e, seen: now[e.name].seen }));
       shell = { vars: after.vars, checked: expect.length, wrong };
     }
-    const s = { i, action, family: fam, before, after, control, change: change(before, after, seen), heard, settled, writes: seen.writes, popups: [...seen.popups, ...lastPopups],
+    // a click on the control clicked last, nothing a person could see having changed since, asks again what was answered
+    const last = action.kind === "click" ? steps.findLastIndex((t) => t.action.kind === "click" && t.action.key === action.key) : -1;
+    const quiet = (c) => c.categories.every((k) => EFFECTS.always.includes(k)) && !c.controls.added.length && !c.controls.removed.length && !c.controls.changed.length;
+    const repeated = last >= 0 && steps.slice(last + 1).every((t) => quiet(t.change));
+    const s = { i, action, family: fam, before, after, control, repeated, change: change(before, after, seen), heard, settled, writes: seen.writes, popups: [...seen.popups, ...lastPopups],
       reads: seen.reads, shell, width,
       // while its token is refused, the page renews it in the person's next click, whatever the click was for
       always: [...EFFECTS.always, ...bookkeeping(EFFECTS, before, after, action), ...(refusing ? ["signin", "settings", "storage.nor-google-sign-in"] : [])], written, deadLinks: await deadLinks(after), previous: steps.length ? { ...steps.at(-1).full } : null };
