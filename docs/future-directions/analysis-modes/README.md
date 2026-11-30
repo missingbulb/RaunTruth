@@ -1,4 +1,4 @@
-# The analysis as a layer: view, edit, final (design, under review)
+# The analysis as a layer: view, edit, final (built; the screen-space layers still open)
 
 The owner's review of 2026-11-29 separated three things the page had folded together:
 
@@ -7,9 +7,9 @@ The owner's review of 2026-11-29 separated three things the page had folded toge
 3. **The model being final**: not a button. A model is final once the approvals recorded in its history cover
    everything the study's tasks require.
 
-This file is the design to review. Once it is approved, each part becomes requirements in
-[`dev/requirements/requirements.md`](../../../dev/requirements/requirements.md), each with its test, and the spec
-takes precedence over this file. Evidence for "today" was read in the repo on 2026-11-29 **[repo]**.
+Phases A to E are built (#1226, #1229) and are requirements in
+[`dev/requirements/requirements.md`](../../../dev/requirements/requirements.md), each with its test; the spec takes
+precedence over this file. The screen-space layers are the part still open. Its production review is #1238. Evidence for "today" was read in the repo on 2026-11-29 **[repo]**.
 
 ## Today, in short [repo]
 
