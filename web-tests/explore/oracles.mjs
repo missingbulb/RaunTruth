@@ -73,6 +73,9 @@ export const ORACLES = {
   // a control a person clicks and a dialog they close keep the keyboard somewhere: not lost to the page's body
   focusKept(s) {
     if (!["click", "key"].includes(s.action.kind) || !s.after.focus.body || s.before.focus.body) return [];
+    // a page of another address starts with the keyboard on its body
+    const path = (u) => u.split(/[?#]/)[0];
+    if (path(s.before.url) !== path(s.after.url)) return [];
     const gone = !s.after.controls.some((c) => c.key === s.before.focus.key), closed = s.before.dialogs.some((d) => !s.after.dialogs.includes(d));
     if (!gone && !closed) return [];
     return [{ class: "gap", sig: `focus lost ${s.before.focus.key}`, what: `focus fell to the page's body after ${where(s.action)}: ${closed ? "a dialog closed" : "the focused control went"} (${s.before.focus.key})` }];
