@@ -174,6 +174,7 @@ owner's decisions on the stacks and the vessel model, are
 
   Changed by the owner on 2026-11-30 (`req/shell/image/views-2d`): the view toggles on 1, 3 and 5, their legend rows and
   the Show menu's views are the shell's; the study tells the shell what each step opens with and draws the view on show.
+  The grey picture from straight above is the shell's flat view; the study draws the widths over it.
 
   Set by the owner on 2026-11-04. The toolbar chooses what the main view shows: Image (the stack
   alone), Model (the model alone), Overlay (the model over the stack, in green) and Side by side

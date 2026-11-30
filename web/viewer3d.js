@@ -23,6 +23,8 @@ import { popup } from "./placement.js";
 const MAX_SIDE = 640; // the GPU's budget: a ray samples every voxel it crosses, so a wider volume is binned to this
 const CHANNELS = 4;   // the most channels the 3D view adds together
 const FIT_DIST = 4.4, MIN_DIST = 0.15, CLICK_PX = 4, WHEEL_LINE_PX = 16;
+// the flat view's grey runs from this share of the shown part's pixels to this one
+const FLAT_LO = .01, FLAT_HI = .997;
 const TURN_PER_PX = 0.008, ROLL_PER_PX = 0.0025; // radians the view turns for a pixel dragged, and for a pixel scrolled sideways
 const TAN_HALF_FOV = Math.tan((15 * Math.PI) / 180);
 
@@ -231,7 +233,7 @@ export function viewer3d(shell, flat) {
   }
   const depthRows = () => { flat.rowsWith(mode3d ? depthRow : null); redraw(); };
   const stage = html("div", { id: "v3-stage", hidden: true });
-  const cv = html("canvas", { id: "v3-gl" }), hudCv = html("canvas", { id: "v3-hud" });
+  const cv = html("canvas", { id: "v3-gl" }), hudCv = html("canvas", { id: "v3-hud" }), flatCv = html("canvas", { id: "v3-flat" });
   // whether a plain drag pans rather than turns: its row's state in the keys legend, and shift held; kept only while
   // the page is open. Shift is heard here, wherever the focus is, its row only lit by it
   let panOn = false, shiftHeld = false;
@@ -251,7 +253,7 @@ export function viewer3d(shell, flat) {
   // the ring the Edit History window hovers, over the stage: a box of the image, [x0, y0, x1, y1], at the stack's middle depth
   const ringEl = html("div", { className: "v3-ring", hidden: true });
   let ringBox = null;
-  stage.append(cv, hudCv, rulerSvg, ringEl);
+  stage.append(cv, flatCv, hudCv, rulerSvg, ringEl);
 
   // ---------- GL ----------
   function initGL() {
@@ -328,7 +330,7 @@ export function viewer3d(shell, flat) {
     // the stack is drawn when what its picture is made from has changed: the picture stands through a redraw for
     // what lies over it alone (the ruler, a study's marks)
     const from = [loaded, ...inv, ...half, ...slab, ...clip, keepSide, S.mode, S.iso, step, ...on, ...col, ...lo, ...hi, ...dep, ...pal].join();
-    if (from !== drawnFrom) {
+    if (flatOn()) { drawnFrom = null; drawFlat(); } else if (from !== drawnFrom) {
       drawnFrom = from;
       gl.viewport(0, 0, w, h);
       gl.uniformMatrix4fv(U.uInvVP, false, new Float32Array(inv));
@@ -401,6 +403,65 @@ export function viewer3d(shell, flat) {
     redraw();
   }
   page.watch("imageView", showView);
+
+  // The stack flat from straight above (req/shell/image/views-2d), while the page's flat is on: every slice of the first
+  // shown channel flattened, each pixel its brightest, in grey at the stack's own pixels, of the part of the stack shown.
+  // The view looks straight down and never turns, a drag panning it; the camera before it is back after it, and a framing
+  // asked for meanwhile is what comes back.
+  let flatSaved = null, flatPic2d = null;
+  const flatOn = () => mode3d && !!page.get("flat");
+  function showFlat() {
+    const on = flatOn();
+    if (on && !flatSaved) { flatSaved = { rot: S.rot, pivot: S.pivot, dist: S.dist, clip: S.clip, held: S.held }; Object.assign(S, { rot: facing(0, 0), held: true }); }
+    else if (!on && flatSaved) { Object.assign(S, flatSaved); flatSaved = null; }
+    stage.classList.toggle("flat", on);
+    redraw();
+  }
+  page.watch("flat", showFlat);
+  // the camera set to `to`, or, while flat, kept to come back to with the view still from straight above
+  function aim(to) {
+    if (flatSaved) { flatSaved = { ...flatSaved, ...to }; Object.assign(S, { ...to, rot: facing(0, 0), held: true }); } else Object.assign(S, to);
+    redraw();
+  }
+  // the part of the stack shown, flattened, kept until it or the stack changes
+  function flattened() {
+    const P = three.pixels();
+    if (!P) return null;
+    const [cx0, cy0, cx1, cy1] = S.clip || [-half[0], -half[1], half[0], half[1]], X = vol.X * vol.bin, Y = vol.Y * vol.bin;
+    const x0 = Math.max(0, Math.floor((cx0 / half[0] + 1) / 2 * X)), x1 = Math.min(P.X, Math.ceil((cx1 / half[0] + 1) / 2 * X));
+    const y0 = Math.max(0, Math.floor((1 - cy1 / half[1]) / 2 * Y)), y1 = Math.min(P.Y, Math.ceil((1 - cy0 / half[1]) / 2 * Y));
+    const key = [x0, y0, x1, y1].join();
+    if (flatPic2d?.data === P.data && flatPic2d.key === key) return flatPic2d;
+    const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0), n = P.X * P.Y, top = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let mv = 0; const o = (y0 + y) * P.X + x0 + x;
+      for (let z = 0; z < P.Z; z++) { const v = P.data[z * n + o]; if (v > mv) mv = v; }
+      top[y * w + x] = mv;
+    }
+    const pic = html("canvas", { width: w, height: h });
+    if (w && h) {
+      const hist = new Uint32Array(256); for (const v of top) hist[v]++;
+      const q = (f) => { let s = 0; for (let i = 0; i < 256; i++) { s += hist[i]; if (s >= f * top.length) return i; } return 255; };
+      const lo = q(FLAT_LO), hi = Math.max(q(FLAT_HI), lo + 1), c = pic.getContext("2d"), img = c.createImageData(w, h), d = img.data;
+      for (let i = 0; i < top.length; i++) { const g = Math.round(Math.min(Math.max((top[i] - lo) / (hi - lo), 0), 1) * 255); d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = g; d[4 * i + 3] = 255; }
+      c.putImageData(img, 0, 0);
+    }
+    flatPic2d = { data: P.data, key, pic, at: [x0, y0, x1, y1] };
+    return flatPic2d;
+  }
+  function drawFlat() {
+    const dpr = window.devicePixelRatio || 1, W = flatCv.clientWidth, H = flatCv.clientHeight;
+    flatCv.width = Math.round(W * dpr); flatCv.height = Math.round(H * dpr);
+    const c = flatCv.getContext("2d"); c.scale(dpr, dpr);
+    c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+    const f = flattened();
+    if (!f || !W || !H) return;
+    const vp = camera(W / H), X = vol.X * vol.bin, Y = vol.Y * vol.bin;
+    const at = (x, y) => { const v = M.xf(vp, [half[0] * (2 * x / X - 1), half[1] * (1 - 2 * y / Y), 0]); return [(v[0] / v[3] + 1) / 2 * W, (1 - v[1] / v[3]) / 2 * H]; };
+    const [a, b] = at(f.at[0], f.at[1]), [d, e] = at(f.at[2], f.at[3]);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(f.pic, a, b, d - a, e - b);
+  }
 
   // ---------- turning, zooming and panning: drag turns about the screen's axes, a sideways scroll about the line of
   // sight, a drag pans while panning is on (or shift is held), as a right-drag does, wheel or pinch zooms ----------
@@ -566,7 +627,7 @@ export function viewer3d(shell, flat) {
     if (mode3d) $("#view").dataset.v3 = ""; else delete $("#view").dataset.v3;
     if (ringBox) { flat.ring(mode3d ? null : ringBox); placeRing(); }
     minimapPicture();
-    redraw();
+    showFlat();
   }
 
   // ---------- the image ----------
@@ -579,6 +640,7 @@ export function viewer3d(shell, flat) {
     const { vols, X, Y } = binned(im.planes, C * im.W * im.H, Math.min(C, CHANNELS), im.Z, im.W, im.H, bin);
     vol = { vols, X, Y, Z: im.Z, bin };
     const v = shell.study?.view || {};
+    flatSaved = null;
     Object.assign(S, { mode: v.render === "surface" ? 1 : 0, z0: 0, z1: im.Z - 1,
       rot: facing(0, 0), dist: FIT_DIST, pivot: [0, 0, 0], clip: null, spot: null, held: false });
     ui("v3-z0").max = ui("v3-z1").max = im.Z - 1;
@@ -621,11 +683,10 @@ export function viewer3d(shell, flat) {
       const um = page.get("image")?.um || 1, W = vol.X * vol.bin * um, H = vol.Y * vol.bin * um;
       const lo = [half[0] * (2 * x0 / W - 1), half[1] * (1 - 2 * y1 / H)], hi = [half[0] * (2 * x1 / W - 1), half[1] * (1 - 2 * y0 / H)];
       const h = Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2;
-      Object.assign(S, { rot: facing(0, 0), clip: [lo[0], lo[1], hi[0], hi[1]], pivot: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0],
+      aim({ rot: facing(0, 0), clip: [lo[0], lo[1], hi[0], hi[1]], pivot: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0],
         dist: Math.max(MIN_DIST, FIT_DIST * h / fill), held: false });
-      redraw();
     },
-    fit() { Object.assign(S, { clip: null, held: false, rot: facing(0, 0), pivot: [0, 0, 0], dist: FIT_DIST }); redraw(); },
+    fit() { aim({ clip: null, held: false, rot: facing(0, 0), pivot: [0, 0, 0], dist: FIT_DIST }); },
     // a canvas of the study's in the stack's camera, its layers: over the stack, or beside it while the view is side by side;
     // null for none
     place(el) {

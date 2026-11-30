@@ -57,10 +57,9 @@ let makingTruth = () => false, tagOn = false, task = null, area = null, picked =
 // point a handle, turning freely; null for the whole stack. outside: the whole stack's view as kept, back once the area
 // is left
 let focused = null, outside = null;
-// the widths view (widths.js), drawn while the mode is one of FLAT; widthStep: the area open is in its widths step, on
-// once its junctions are done; widthPicked hears a vessel selected there; flatSaved: the camera before a flat view, back
-// after it
-let look = null, widthStep = false, widthPicked = () => {}, flatSaved = null;
+// the widths view (widths.js), drawn while the mode is one of FLAT, over the shell's flat picture; widthStep: the area open
+// is in its widths step, on once its junctions are done; widthPicked hears a vessel selected there
+let look = null, widthStep = false, widthPicked = () => {};
 const FLAT = new Set(['widths', 'grey', 'wside', 'wmodel']);
 
 // ---------- the model's place in the stack's camera ----------
@@ -700,7 +699,7 @@ export const selectedWidth = () => (widthStep ? look.selected() : null);
 export const stepWidth = (dir) => widthStep && look.nudge(dir);
 export const resetWidth = () => widthStep && look.reset();
 // the flat view dropped at once, the camera left to the caller
-function dropFlat() { look?.display(false); if (!widthStep) look?.setBox(null); flatSaved = null; if (FLAT.has(mode)) mode = 'overlay'; }
+function dropFlat() { look?.display(false); if (!widthStep) look?.setBox(null); if (FLAT.has(mode)) mode = 'overlay'; }
 const field = () => ({ x0: 0, y0: 0, x1: model.size_px[0] * model.um_per_px, y1: model.size_px[1] * model.um_per_px });
 // the owner tags ground truth now or not
 export function tagging(on) {
@@ -810,16 +809,10 @@ function setMode(m) {
   mode = model ? m : 'image';
   const flat = FLAT.has(mode);
   if (flat) {
-    if (!was) {
-      flatSaved = { rot: V.S.rot, pivot: V.S.pivot, dist: V.S.dist, clip: V.S.clip, held: V.S.held };
-      if (!widthStep) look.setBox(focused?.box ?? field());
-      Object.assign(V.S, { rot: V.facing(0, 0), held: true });
-    }
+    if (!was && !widthStep) look.setBox(focused?.box ?? field());
     look.display(mode !== 'wmodel', mode === 'grey');
   } else if (was) {
     look.display(false); if (!widthStep) look.setBox(null);
-    if (flatSaved) Object.assign(V.S, flatSaved);
-    flatSaved = null;
   }
   // the model's canvas stays over the stack in every mode, for the tasks' marks; the shell hides the stack under it or
   // sets it beside the stack as the view says; beside the widths, the widths over the stack's half
@@ -947,6 +940,6 @@ export function init(view, signal, makesTruth, actions, gts, status, shown, popu
       const h = hover; closeMenu(); hover = null; act({ type: 'review', segment: ref(h).segment, verdict: k0 === 'a' ? 'accepted' : 'rejected' });
     }
   }, { signal });
-  V.onReset(() => { if (!focused || !model) return false; frameFocus(); if (FLAT.has(mode)) V.S.held = true; return true; }, signal);
+  V.onReset(() => { if (!focused || !model) return false; frameFocus(); return true; }, signal);
   document.addEventListener('pointerdown', (e) => { if (!$('ctx').contains(e.target) && e.target !== cv) closeMenu(); }, { signal });
 }

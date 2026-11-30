@@ -1847,7 +1847,10 @@ nobody has decided: what the page does there is not a requirement yet.
   keys legend rows (3D | 2D as two halves) and the Show menu's Views and 3D or 2D are the shell's in the 3D viewer too;
   the page's `imageView` and `flat` are the view on show. A study sets what a step of its own opens with (Vascular's
   widths step opens flat) through `shell.views`, the keys held still applying over it, and draws the view the shell
-  says is on. Test: `studies/vascular/tests/test_vessel_keys_page.py`, `web-tests/test_image_layers_page.py`.
+  says is on. The flat view's picture is the shell's too: the part of the stack shown, every slice flattened, grey at the
+  stack's own pixels, from straight above, never turning, the camera as it was back after it; a study draws only its
+  marks over it (Vascular's widths). Test: `studies/vascular/tests/test_vessel_keys_page.py`,
+  `web-tests/test_image_layers_page.py`, `web-tests/test_viewer3d_page.py`.
 
   Set by the owner on 2026-11-29, with the one numbering of the view keys (`req/shell/image/keys`): Model alone and Side
   by side work in the 2D viewer too, once in the shell for every study that uses it (NoR, the Bookshelf Reader, the
