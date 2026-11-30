@@ -136,6 +136,9 @@ mustHold(await page.$$eval("#gt-counters > button", (c) => c.every((b) => b.hidd
 // the bar, a part per area as long as its steps, filled as far as done
 const stepsIn = (a) => W.filter((x) => x.a === a).length;
 mustHold(s.bar.length === 100 && s.bar.every((b, a) => b.grow === stepsIn(a)) && s.bar.every((b) => b.fill === 0), "the bar has a part per area, as long as its steps", s.bar);
+const fits = await page.evaluate(() => { const b = $("#gt-bar"), r = b.getBoundingClientRect(), box = $("#analysis-box").getBoundingClientRect();
+  return { over: b.scrollWidth - b.clientWidth, right: Math.round(box.right - r.right), last: Math.round(box.right - b.lastElementChild.getBoundingClientRect().right) }; });
+mustHold(fits.over <= 0 && fits.right >= 0 && fits.last >= 0, "the hundred parts fit inside the Analysis box", fits);
 
 // a step clicked goes to its first item not done in the area
 await page.click('#gt-tasks > li.now .gt-steps button[data-step="missed"]');
