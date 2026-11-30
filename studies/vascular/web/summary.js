@@ -139,10 +139,16 @@ function walls(paths, cell) {
   return (x, y, z) => {
     if (!pieces.length) return null;
     const ci = Math.floor(x / cell), cj = Math.floor(y / cell), ck = Math.floor(z / cell);
-    let best = Infinity;
-    // rings of cubes outwards, until the next ring lies farther than the nearest wall found
+    let best = Infinity, looked = 0;
+    // rings of cubes outwards, until the next ring lies farther than the nearest wall found; once more cubes are looked in
+    // than there are pieces, as in a sparse model, every piece is measured instead, which finds the same nearest wall sooner
     for (let r = 0; ; r++) {
       if ((r - 1) * cell > best || r > 1000) break;
+      if (looked > pieces.length) {
+        for (let q = 0; q < pieces.length; q++) { const d = toPiece(pieces[q], x, y, z); if (d < best) best = d; }
+        break;
+      }
+      looked += r ? 8 * r * r + 2 : 1;
       for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) {
         const edge = i === ci - r || i === ci + r || j === cj - r || j === cj + r;
         // inside the ring's square, only its top and bottom cubes are new

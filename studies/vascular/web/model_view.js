@@ -56,14 +56,12 @@ let review = 'all', reach = .5, maskKey = null, maskTimer = null, drawing = null
 // {node}; area: the task's area, a box in µm
 let makingTruth = () => false, tagOn = false, task = null, area = null, picked = null, answers = null, chosen = null, choose = null;
 // focused: the main view shows one area of the ground-truth tasks alone, {box}: opening from straight above with every
-// point a handle, turning freely; null for the whole stack. kept: the view toggles as clicked, {content, flat};
-// outside: the whole stack's, back once the area is left; held: the toggles whose number is held, in the order pressed
-let focused = null, kept = null, outside = null;
-const held = [];
-// the widths view (widths.js), drawn while the mode is one of FLAT; widthStep: the area open is in its widths step, on
-// once its junctions are done; widthPicked hears a vessel selected there; flatSaved: the camera before a flat view, back
-// after it
-let look = null, widthStep = false, widthPicked = () => {}, flatSaved = null;
+// point a handle, turning freely; null for the whole stack. outside: the whole stack's view as kept, back once the area
+// is left
+let focused = null, outside = null;
+// the widths view (widths.js), drawn while the mode is one of FLAT, over the shell's flat picture; widthStep: the area open
+// is in its widths step, on once its junctions are done; widthPicked hears a vessel selected there
+let look = null, widthStep = false, widthPicked = () => {};
 const FLAT = new Set(['widths', 'grey', 'wside', 'wmodel']);
 
 // ---------- the model's place in the stack's camera ----------
@@ -210,7 +208,6 @@ function draw() {
   const dpr = window.devicePixelRatio || 1;
   cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
   const c = cv.getContext('2d'); c.scale(dpr, dpr);
-  if (alone()) { c.fillStyle = '#000'; c.fillRect(0, 0, cv.clientWidth, cv.clientHeight); }
   view = project();
   if (look.on && mode !== 'wside') return look.draw(c);
   if (mode === 'wside' && wcv.clientWidth) {
@@ -512,7 +509,8 @@ const listeners = [];
 export const onChange = (fn) => listeners.push(fn);
 // the study left: nothing hears the model any more, and its canvas leaves the 3D view
 export function leave() { listeners.length = 0; V?.place(null); wcv?.remove(); V = null; }
-const tell = () => listeners.forEach((fn) => fn(model));
+// anew: the model is another one (a run's, one loaded), not the same one changed
+const tell = (anew = false) => listeners.forEach((fn) => fn(model, anew));
 export const current = () => model;
 function changed() {
   tell(); facts(); refreshMask(); V.redraw();
@@ -529,7 +527,7 @@ function handed(m, why) {
   $('vm-review').hidden = false;
   maskKey = null; refreshMask(true);
   show();
-  facts(); tell();
+  facts(); tell(true);
 }
 
 function grab(e) {
@@ -714,13 +712,13 @@ export function focusArea(b) {
   widthStep = false; dropFlat();
   if (!b) {
     if (!focused) return;
-    focused = null; kept = outside;
-    Object.assign(V.S, { clip: null, held: false, rot: V.facing(0, 0), pivot: [0, 0, 0], dist: V.FIT_DIST });
+    focused = null; views.set(outside);
+    V.fit();
     show(); refreshMask(true);
     return;
   }
-  if (!focused) outside = kept;
-  focused = { box: b }; kept = BASE3D;
+  if (!focused) outside = views.get();
+  focused = { box: b }; views.set(BASE3D);
   frameFocus(); show(); refreshMask(true);
 }
 export const focusedArea = () => focused;
@@ -728,9 +726,9 @@ export const focusedArea = () => focused;
 export function widthsStep(on) {
   if (!model || !focused || !tagOn || !!on === widthStep) return;
   if (drawing) setDrawing(false);
-  closeMenu(); hover = null; held.length = 0;
+  closeMenu(); hover = null;
   widthStep = !!on; look.setBox(on ? focused.box : null);
-  kept = base(); show();
+  keep(base());
 }
 export const widthsOpen = () => widthStep;
 export const onWidthPick = (fn) => { widthPicked = fn; };
@@ -739,46 +737,40 @@ export const selectedWidth = () => (widthStep ? look.selected() : null);
 export const stepWidth = (dir) => widthStep && look.nudge(dir);
 export const resetWidth = () => widthStep && look.reset();
 // the flat view dropped at once, the camera left to the caller
-function dropFlat() { look?.display(false); if (!widthStep) look?.setBox(null); flatSaved = null; if (FLAT.has(mode)) mode = 'overlay'; }
+function dropFlat() { look?.display(false); if (!widthStep) look?.setBox(null); if (FLAT.has(mode)) mode = 'overlay'; }
 const field = () => ({ x0: 0, y0: 0, x1: model.size_px[0] * model.um_per_px, y1: model.size_px[1] * model.um_per_px });
 // the owner tags ground truth now or not
 export function tagging(on) {
   tagOn = !!on;
-  if (!tagOn && widthStep) { widthStep = false; look.setBox(null); if (FLAT.has(mode)) { kept = base(); show(); } }
+  if (!tagOn && widthStep) { widthStep = false; look.setBox(null); if (FLAT.has(mode)) keep(base()); }
   refreshMask(true); V?.redraw(); tellKeys();
 }
-// The view is three toggles in the Show menu, on 1, 3 and 5 and in the keys legend: Model (the model alone) and Side by
-// side over what the view's content is, at most one of them on, and 3D | 2D (swap), from straight above in the stack's
-// own pixels. A click keeps a toggle on or off; a held number flips it over what is kept while held, numbers held
-// together in the order pressed. The shell's No markings, on 2 (req/shell/image/markings-key), shows the picture without
-// the lines or widths, whichever is on, and leaves Side by side as it is. Each step's view opens with none on: 2D in an area's widths step, else 3D.
-const CONTENT = { alone: 'model', side: 'side' };
-const BASE3D = { content: 'overlay', flat: false };
-const base = () => ({ content: 'overlay', flat: widthStep });
-const flip = (v, n) => (n === 'swap' ? { ...v, flat: !v.flat } : { ...v, content: v.content === CONTENT[n] ? 'overlay' : CONTENT[n] });
-const shown3 = () => held.reduce(flip, kept);
+// The view on show is the shell's (req/shell/image/views-2d): Model (the model alone) or Side by side over what the view's
+// content is, and 3D | 2D, from straight above in the stack's own pixels, on its keys 1, 3 and 5 and in its Show menu. The
+// shell's No markings, on 2 (req/shell/image/markings-key), shows the picture without the lines or widths, whichever is
+// on, and leaves Side by side as it is. Each step's view opens with none on: 2D in an area's widths step, else 3D, which
+// the study tells the shell as what is kept; keys held then still apply over it.
+const BASE3D = { content: null, flat: false };
+const base = () => ({ content: null, flat: widthStep });
 const MODES = { false: { overlay: 'overlay', model: 'model', bare: 'image', side: 'side' },
   true: { overlay: 'widths', model: 'wmodel', bare: 'grey', side: 'wside' } };
-const show = () => { const v = shown3(); setMode(MODES[v.flat][markings() || v.content === 'side' ? v.content : 'bare']); };
-// whether the shell shows the markings now; told again each time it changes
+// the shell's views: get() what is kept, set(v) a step's own, now() the view on show
+let views = { get: () => ({ ...BASE3D }), set() {}, now: () => ({ ...BASE3D }) };
+const show = () => {
+  const v = views.now(), content = { alone: 'model', side: 'side' }[v.content] ?? 'overlay';
+  setMode(MODES[!!v.flat][markings() || content === 'side' ? content : 'bare']);
+};
+// whether the shell shows the markings now; told again each time it or the view changes
 let markings = () => true;
-export const markingsChanged = () => { if (V && kept) show(); };
-// the toggles kept as v, none held
-function keep(v) { kept = v; held.length = 0; show(); }
-// the area filling the view from straight above, the rest of the stack cut away
-const FILL = 1.05;
+export const markingsChanged = () => { if (V) show(); };
+export const viewChanged = () => { if (V) show(); };
+// the step's own view, what is kept
+function keep(v) { views.set(v); show(); }
+// the area filling the view from straight above, the rest of the stack cut away, as the shell's view frames a box
+const FILL = 1 / 1.05;
 function frameFocus() {
-  const b = focused.box, z = (model.slices - 1) / 2, lo = toWorld({ x: b.x0, y: b.y1, z }), hi = toWorld({ x: b.x1, y: b.y0, z });
-  const h = Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2;
-  Object.assign(V.S, { rot: V.facing(0, 0), clip: [lo[0], lo[1], hi[0], hi[1]],
-    pivot: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0], dist: Math.max(.15, V.FIT_DIST * h * FILL), held: false });
-  V.redraw();
-}
-// a number's toggle: flipped while its key is held, kept flipped by a click on its button
-function peekKey(name, phase) {
-  if (phase === 'click') kept = flip(kept, name);
-  else if (phase === 'down') { if (!held.includes(name)) held.push(name); } else if (held.includes(name)) held.splice(held.indexOf(name), 1);
-  show();
+  const b = focused.box;
+  V.frame([b.x0, b.y0, b.x1, b.y1], FILL);
 }
 function closeMenu() { if (!$('ctx').hidden) { $('ctx').hidden = true; hover = null; V.redraw(); } }
 
@@ -855,22 +847,14 @@ function setMode(m) {
   mode = model ? m : 'image';
   const flat = FLAT.has(mode);
   if (flat) {
-    if (!was) {
-      flatSaved = { rot: V.S.rot, pivot: V.S.pivot, dist: V.S.dist, clip: V.S.clip, held: V.S.held };
-      if (!widthStep) look.setBox(focused?.box ?? field());
-      Object.assign(V.S, { rot: V.facing(0, 0), held: true });
-    }
+    if (!was && !widthStep) look.setBox(focused?.box ?? field());
     look.display(mode !== 'wmodel', mode === 'grey');
   } else if (was) {
     look.display(false); if (!widthStep) look.setBox(null);
-    if (flatSaved) Object.assign(V.S, flatSaved);
-    flatSaved = null;
   }
-  const v = shown3(), on = { alone: v.content === 'model', side: v.content === 'side', '3d': !v.flat, '2d': v.flat };
-  for (const b of document.querySelectorAll('#model-mode button, #model-dim button')) { b.setAttribute('aria-pressed', String(!!model && on[b.dataset.v])); b.disabled = !model; }
-  // the model's canvas stays over the stack in every mode, for the tasks' marks; beside the widths, the widths over the
-  // stack's half
-  V.place(model ? cv : null, mode === 'side' || mode === 'wside');
+  // the model's canvas stays over the stack in every mode, for the tasks' marks; the shell hides the stack under it or
+  // sets it beside the stack as the view says; beside the widths, the widths over the stack's half
+  V.place(model ? cv : null);
   if (mode === 'wside') V.stage.append(wcv); else wcv?.remove();
   V.redraw();
   tellKeys();
@@ -917,7 +901,7 @@ export function truth() {
 // Called whenever a stack opens: it opens with no model until the algorithm draws one.
 export function stackOpened() {
   widthStep = false; dropFlat();
-  model = null; task = null; area = null; focused = null; kept = outside = BASE3D; held.length = 0;
+  model = null; task = null; area = null; focused = null; outside = { ...BASE3D };
   $('vm-review').hidden = true; msg(''); setMode('image');
   $('model-facts').textContent = 'No vessel model yet: Run algorithm draws one.';
   if (drawing) setDrawing(false);
@@ -938,38 +922,21 @@ export const inspect = () => ({ model: model && Mo.toJSON(model), points: view &
     return [id, `${st.size === 1 ? [...st][0] : 'mixed'}-${on.length === 2 ? 'curve' : 'end'}`];
   })) });
 
-// ---------- the keys: the study's declared actions (study.json), its part of them the handlers and the states ----------
-// what each action does; the shell hears the keys (req/shell/image/keys)
-const HANDLERS = {
-  model: (phase) => peekKey('alone', phase),
-  side: (phase) => peekKey('side', phase),
-  swap: (phase) => peekKey('swap', phase),
-};
-// the states the actions wait on, told the shell as they change
+// ---------- the keys: the states the study's declared actions (study.json) wait on, told the shell as they change ----------
 let keys = null;
-// each view toggle's state, as shown now, its key held or not; 3D | 2D as its two halves, the one shown filled
 function tellKeys() {
-  const v = kept && shown3(), on = { alone: v?.content === 'model', side: v?.content === 'side', swap: !!v?.flat };
-  keys?.report({ model: !!model, focused: !!focused, look: widthStep, ...on, truthTagging: makingTruth() && tagOn });
-  const c = $('key-swap');
-  if (c && !c.querySelector('span')) {
-    c.textContent = ''; c.setAttribute('aria-label', '2D');
-    for (const [label, flat] of [['3D', false], ['2D', true]]) {
-      const h = Object.assign(document.createElement('span'), { textContent: label });
-      h.addEventListener('click', (e) => { e.stopPropagation(); if (model && kept.flat !== flat) { kept = { ...kept, flat }; show(); } });
-      c.append(h);
-    }
-  }
+  keys?.report({ model: !!model, focused: !!focused, look: widthStep, truthTagging: makingTruth() && tagOn });
 }
 
 // view: the shell's 3D view; signal ends the listeners outside the study's own panels when the study leaves;
 // makesTruth(): whether the study makes ground truth now; actions: the shell's keys;
-// gts: the shell's GT actions (shell.gt); shown(): whether the shell shows the markings; popup: the shell's placement of a popup
-export function init(view, signal, makesTruth, actions, gts, status, shown, popup) {
-  say = status; markings = shown; menuAt = popup($('ctx'), { gap: 0 });
-  V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = makesTruth; tagOn = false;
+// gts: the shell's GT actions (shell.gt); shown(): whether the shell shows the markings; popup: the shell's placement of a popup;
+// shellViews: the shell's views, {get(), set(v), now()}
+export function init(view, signal, makesTruth, actions, gts, status, shown, popup, shellViews) {
+  say = status; markings = shown; menuAt = popup($('ctx'), { gap: 0 }); views = shellViews;
+  V = view; keys = actions; gt = gts; makingTruth = makesTruth; tagOn = false;
   model = null; mode = 'image'; task = null; area = null; picked = null; answers = null; chosen = null; choose = null;
-  focused = null; kept = outside = BASE3D; held.length = 0;
+  focused = null; outside = { ...BASE3D };
   cv = document.createElement('canvas'); cv.id = 'mcv';
   wcv = document.createElement('canvas'); wcv.id = 'wcv';
   Object.assign(wcv.style, { position: 'absolute', top: '0', left: '0', width: '50%', height: '100%' });
@@ -995,8 +962,6 @@ export function init(view, signal, makesTruth, actions, gts, status, shown, popu
   });
   cv.addEventListener('pointerleave', () => { if (look.on) look.leave(); });
   cv.addEventListener('pointerleave', () => { if (hover && $('ctx').hidden) { hover = null; V.redraw(); } });
-  $('model-mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) peekKey(b.dataset.v, 'click'); });
-  $('model-dim').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled && kept.flat !== (b.dataset.v === '2d')) peekKey('swap', 'click'); });
   $('review-mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setReview(b.dataset.v); });
   const reachOut = () => { $('reach-o').value = `${Math.round(reach * 100)}% of its width`; };
   $('reach').addEventListener('input', (e) => { reach = e.target.value / 100; reachOut(); refreshMask(); });
@@ -1013,6 +978,6 @@ export function init(view, signal, makesTruth, actions, gts, status, shown, popu
       const h = hover; closeMenu(); hover = null; act({ type: 'review', segment: ref(h).segment, verdict: k0 === 'a' ? 'accepted' : 'rejected' });
     }
   }, { signal });
-  V.onReset(() => { if (!focused || !model) return false; frameFocus(); if (FLAT.has(mode)) V.S.held = true; return true; }, signal);
+  V.onReset(() => { if (!focused || !model) return false; frameFocus(); return true; }, signal);
   document.addEventListener('pointerdown', (e) => { if (!$('ctx').contains(e.target) && e.target !== cv) closeMenu(); }, { signal });
 }

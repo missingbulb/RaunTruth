@@ -23,7 +23,8 @@ owner's decisions on the stacks and the vessel model, are
 
   Removed by the owner on 2026-11-29: the item cards go with the Items mode. Looking at a junction from the side stays,
   from the Junctions task's cogwheel (`req/vascular/truth/tasks`), and the tasks' cards keep their pictures of a
-  junction or a vessel. What follows is the cards as they were, kept for the record.
+  junction or a vessel. Changed by the owner on 2026-11-30: the cogwheel no longer offers it ("badly placed... drop
+  that button, no replacement needed"); the right-click menu's look from the side stays. What follows is the cards as they were, kept for the record.
 
   A card for each junction (three or more live branches) and each vessel (junction or tip to the
   next): the stack around it flattened over the slices shown, the rest of the model thin in green
@@ -83,34 +84,6 @@ owner's decisions on the stacks and the vessel model, are
   model's segment count. The summary also leaves out the damaged areas of the image open, whatever model is shown.
   The scorer leaves the steps of both models that lie in a damaged area out of the score, as it leaves the ground
   truth's excluded areas out. Test: `studies/vascular/tests/test_vascular_damaged.py`, `studies/vascular/tests/test_vessel_summary.mjs`.
-  </details>
-
-- `req/vascular/model/point-widths` A vessel's width is set on its points and runs straight from one point to the next; from a vessel's last point to a junction it is that point's.
-  <details>
-
-  Set by the owner on 2026-11-30: "The width for the vascular studies should be defined on the points on the middle of
-  the vessels. [...] there's a linear change in width between the points. [...] we'll consider the widths of a vessel
-  between point A and junction B to have the width of point A." A width point is a curve point (an edge's `via`), a tip,
-  or a point where only two vessels meet; a junction, where three or more meet, carries no vessel's width, so the
-  stretch of a vessel from a junction to its nearest width point has that point's width throughout, and a vessel from
-  one tip to another runs straight from one tip's width to the other's. Every vessel from a junction to a junction has a
-  curve point of its own: the extraction gives each one, and the page adds one at its middle when a person draws one or
-  sets its width. The algorithm's width at a point is its `r`, a radius in µm; a person's is the point's `width`
-  (`req/vascular/truth/widths`), which counts over `r` where it says a width. An edge carries no `r_a`, `r_b` or
-  `taper_known`. A junction's own `r` stays as the size it is drawn at, no vessel's width.
-
-  Files from before are not read for widths (owner, 2026-11-30: "No need to support 'old files'"): the ground-truth
-  files made so far hold only the widths the algorithm drew, which nobody approved, and they go. What they recorded of
-  the algorithms is marked down instead: the precision measured against them (`docs/scoring.md`, v5 P .831) was
-  scored on the algorithm's own widths, so it is too comfortable to be a bar a new version must pass.
-
-  The points are where the vessel needs them (owner, 2026-11-30: "If you need to make a change in width gradient rate -
-  add a point. The points are just a way to structure the widths detection"): the extraction measures the width across
-  the vessel all along it, at half height, and keeps a point where the curve bends or where the width changes its rate,
-  so that the width running straight between the points stays within a share of the width it measured; each point's
-  `r` is the width that fits the measured one best. The scorer's tubes (`algorithm/vascular.py`) and every width the page
-  draws or sums read a vessel's width by this rule. Test: `studies/vascular/tests/test_scoring.py`,
-  `studies/vascular/tests/test_extraction_score.py`, `studies/vascular/tests/test_vessel_model_edits.mjs`.
   </details>
 
 - `req/vascular/model/every-width` Every vessel of the model has a width from the moment it exists, a drawn one too.
@@ -173,6 +146,34 @@ owner's decisions on the stacks and the vessel model, are
   written `rejected` rather than `accepted`. Test: `studies/vascular/tests/test_gt_actions.mjs`.
   </details>
 
+- `req/vascular/model/point-widths` A vessel's width is set on its points and runs straight from one point to the next; from a vessel's last point to a junction it is that point's.
+  <details>
+
+  Set by the owner on 2026-11-30: "The width for the vascular studies should be defined on the points on the middle of
+  the vessels. [...] there's a linear change in width between the points. [...] we'll consider the widths of a vessel
+  between point A and junction B to have the width of point A." A width point is a curve point (an edge's `via`), a tip,
+  or a point where only two vessels meet; a junction, where three or more meet, carries no vessel's width, so the
+  stretch of a vessel from a junction to its nearest width point has that point's width throughout, and a vessel from
+  one tip to another runs straight from one tip's width to the other's. Every vessel from a junction to a junction has a
+  curve point of its own: the extraction gives each one, and the page adds one at its middle when a person draws one or
+  sets its width. The algorithm's width at a point is its `r`, a radius in µm; a person's is the point's `width`
+  (`req/vascular/truth/widths`), which counts over `r` where it says a width. An edge carries no `r_a`, `r_b` or
+  `taper_known`. A junction's own `r` stays as the size it is drawn at, no vessel's width.
+
+  Files from before are not read for widths (owner, 2026-11-30: "No need to support 'old files'"): the ground-truth
+  files made so far hold only the widths the algorithm drew, which nobody approved, and they go. What they recorded of
+  the algorithms is marked down instead: the precision measured against them (`docs/scoring.md`, v5 P .831) was
+  scored on the algorithm's own widths, so it is too comfortable to be a bar a new version must pass.
+
+  The points are where the vessel needs them (owner, 2026-11-30: "If you need to make a change in width gradient rate -
+  add a point. The points are just a way to structure the widths detection"): the extraction measures the width across
+  the vessel all along it, at half height, and keeps a point where the curve bends or where the width changes its rate,
+  so that the width running straight between the points stays within a share of the width it measured; each point's
+  `r` is the width that fits the measured one best. The scorer's tubes (`algorithm/vascular.py`) and every width the page
+  draws or sums read a vessel's width by this rule. Test: `studies/vascular/tests/test_scoring.py`,
+  `studies/vascular/tests/test_extraction_score.py`, `studies/vascular/tests/test_vessel_model_edits.mjs`.
+  </details>
+
 - `req/vascular/model/run` Processing says how the default extraction algorithm works and how well, and the shell's Run algorithm draws the vessel model in the browser.
   <details>
 
@@ -207,6 +208,10 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/model/view` The toolbar's left shows the image, the model, the model over the image, or both side by side, and how the model is drawn.
   <details>
+
+  Changed by the owner on 2026-11-30 (`req/shell/image/views-2d`): the view toggles on 1, 3 and 5, their legend rows and
+  the Show menu's views are the shell's; the study tells the shell what each step opens with and draws the view on show.
+  The grey picture from straight above is the shell's flat view; the study draws the widths over it.
 
   Set by the owner on 2026-11-04. The toolbar chooses what the main view shows: Image (the stack
   alone), Model (the model alone), Overlay (the model over the stack, in green) and Side by side
@@ -274,6 +279,9 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/summary/levels` Summary shows the model at three levels, as pictures: the whole image, each sub-network and each branch.
   <details>
 
+  Changed by the owner on 2026-11-30: Summary shows the model on the image in edit mode as in view mode; it no longer
+  empties while the owner tags. Test: `studies/vascular/tests/test_vessel_keys_page.py`.
+
   Asked by the study's researcher on 2026-11-27, as an initial direction only: **Tentative**, every definition below
   open to change, and none of it a choice about the analysis stage. A sub-network is a connected component of the
   confirmed branches counted (`req/vascular/summary/metrics`): branches joined where they share an end point, inside
@@ -337,11 +345,14 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_summary.mjs`, `studies/vascular/tests/test_model_page.py`.
   </details>
 
-- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step, S skips, B goes back; − + and ⌫ step the chosen point's width.
+- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step; − + and ⌫ step the chosen point's width.
   <details>
 
   Changed by the owner on 2026-11-30, widths are on points (`req/vascular/truth/widths`): − + and ⌫ act on the point
   chosen on the image, or with none every point of the vessel chosen.
+
+  Changed by the owner on 2026-11-30: the area walk has no Back or Skip, and S and B no key: the minimap moves between
+  the areas, and Undo takes an answer back. "I'm not sure we get so much from back and skip for grid-area work."
 
   Changed by the owner on 2026-11-29: there is no slice to step, so `,` and `.` are no keys; and − and + make the width
   of the vessel chosen on the image 0.25 µm narrower or wider, and ⌫ puts it at its half-height width, whatever task is
@@ -446,7 +457,7 @@ owner's decisions on the stacks and the vessel model, are
   every slice flattened, each pixel its brightest, in the colours the image box paints it, so the person sees where to
   go next; an area's mark is a tint the stack shows through (owner, 2026-11-10).
 
-  The open area's row holds its cogwheel, Back and Skip, and under it the area's work in four steps, one item at a time,
+  The open area's row holds its cogwheel (no Back or Skip since the owner's change of 2026-11-30, `req/vascular/truth/keys`), and under it the area's work in four steps, one item at a time,
   each answer moving on to the next by itself (owner, 2026-11-28, replacing the one pass of 2026-11-07; the brief, the
   design, the review and the trial behind it are in `studies/vascular/docs/gt-redesign/`). The step's name and how far
   it has come head the box: **Doubts**, then **Junctions**, then **Missed**, then **Vessels**, and an area is done once

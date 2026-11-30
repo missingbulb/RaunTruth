@@ -14,20 +14,28 @@ export function kindsShown(page) {
   return { tools: true, model, edit: model && page.get("analysis") === "edit" };
 }
 
-// The 2D viewer's views over the image (req/shell/image/views-2d), at most one of them: the model alone, its image hidden,
-// or side by side, the image alone beside the image with the model. A click keeps one on or off; a held key flips its
-// view over what is kept until let go, keys held together in the order pressed. show(view) hears each change: null,
-// "alone" or "side".
+// The views over the image, the shell's in either viewer (req/shell/image/views-2d, req/vascular/model/view): which content
+// shows, "alone" (the model alone), "side" (side by side) or null (the model over the image), and, in 3D, whether the stack
+// is flat, from straight above. A click keeps a toggle on or off ("alone", "side", "swap"); a held key flips its toggle over
+// what is kept until let go, keys held together in the order pressed. show({content, flat}) hears each change. set(v) puts
+// what is kept, the keys still held applying over it, as a study's step opens with a view of its own; get() is what is kept.
 export function viewToggles(show) {
-  let kept = null;
-  const held = [], now = () => held.reduce((v, n) => (v === n ? null : n), kept);
+  const NONE = { content: null, flat: false };
+  let kept = { ...NONE };
+  const held = [];
+  const flip = (v, n) => (n === "swap" ? { ...v, flat: !v.flat } : { ...v, content: v.content === n ? null : n });
+  const now = () => held.reduce(flip, kept);
+  const tell = () => show(now());
   return {
     act(name, phase) {
-      if (phase === "click") kept = kept === name ? null : name;
-      else if (phase === "down") held.push(name);
+      if (phase === "click") kept = flip(kept, name);
+      else if (phase === "down") { if (!held.includes(name)) held.push(name); }
       else if (held.includes(name)) held.splice(held.indexOf(name), 1);
-      show(now());
+      tell();
     },
-    reset() { kept = null; held.length = 0; show(null); },
+    set(v) { kept = { ...kept, ...v }; tell(); },
+    get: () => ({ ...kept }),
+    now,
+    reset() { kept = { ...NONE }; held.length = 0; tell(); },
   };
 }

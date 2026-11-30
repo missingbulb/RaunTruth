@@ -5,17 +5,11 @@
       {"name": "The tasks", "select": "#vm-tasks", "req": "req/vascular/truth/tasks"},
       {"name": "Task tools", "select": "#task-tools", "req": "req/vascular/truth/order",
         "children": [
-          {"name": "This junction's options", "select": "#task-menu", "req": "req/vascular/truth/tasks", "steady": "shows only for an area's current junction, and the first area of the walked stack holds none",
+          {"name": "This junction's options", "select": "#task-menu", "req": "req/vascular/truth/tasks", "steady": "shows only for an area's current junction judged already, and the first area of the walked stack holds none",
             "rule": [
               {"is": "hidden", "approval": "tentative"}
             ]
-          },
-          {"name": "Back", "select": "#task-back", "control": true, "req": "req/vascular/truth/tasks",
-            "rule": [
-              {"is": "disabled", "approval": "tentative"}
-            ]
-          },
-          {"name": "Skip", "select": "#task-skip", "control": true, "req": "req/vascular/truth/order"}
+          }
         ]
       },
       {"name": "The area now", "select": "#task-now", "req": "req/vascular/truth/tasks",
@@ -51,11 +45,7 @@
     ]},
     {"under": "Keys legend", "tree": [
       {"name": "Image alone's key", "select": "#key-image-alone", "made": "by the shell, from the study's actions", "control": true, "req": "req/vascular/truth/widths",
-        "unwalked": "shows only in the widths look", "rule": [{"is": "hidden", "approval": "tentative"}]},
-      {"name": "Model's key", "select": "#key-model", "made": "by the shell, from the study's actions", "control": true, "req": "req/vascular/model/view",
-        "rule": [{"when": {"counted": [false]}, "is": "hidden", "approval": "tentative"}]},
-      {"name": "Side by side's key", "select": "#key-side", "made": "by the shell, from the study's actions", "control": true, "req": "req/vascular/model/view",
-        "rule": [{"when": {"counted": [false]}, "is": "hidden", "approval": "tentative"}]}
+        "unwalked": "shows only in the widths look", "rule": [{"is": "hidden", "approval": "tentative"}]}
     ]}
   ],
   "samples": "tests/state_samples.py",
@@ -88,27 +78,8 @@
           "about": "it carries the walk's areas"
         },
         {
-          "is": "hidden"
-        }
-      ]
-    },
-    "Minimap button": {
-      "rule": [
-        {
-          "when": {
-            "makesTruth": [
-              true
-            ],
-            "counted": [
-              true
-            ]
-          },
-          "is": "shown",
-          "approval": "tentative",
-          "req": "req/shell/image/minimap"
-        },
-        {
-          "is": "hidden"
+          "is": "hidden",
+          "unwalked": "the tasks' strip, which holds it, is hidden wherever the walk's areas are not on it"
         }
       ]
     },

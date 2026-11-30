@@ -93,6 +93,17 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   out.twoRuns = { types: types(log), threshold: log.model.threshold, marks: log.model.marks.length, undone: log.undone.length };
 }
 
+// 6b. a run on the study's empty model with nothing marked takes its place; with a mark on it, it follows it
+{
+  const blank = () => { const log = ta.actionLog(fx); log.open({ name: "a.png" }, "fixture");
+    log.load([...log.actions, { type: "base", at: "t", from: { blank: true }, model: fx.document({ threshold: 128, count: 0, marks: [], checked: false }) }]); return log; };
+  const bare = blank(); bare.ran(runOf(TWO));
+  const marked = blank(); marked.act({ type: "add-mark", mark: "m1", to: [5, 5] }); marked.ran(runOf(TWO));
+  const other = ta.actionLog(fx); other.open({ name: "a.png" }, "fixture");
+  other.load([...other.actions, { type: "base", at: "t", from: {}, model: fx.document({ threshold: 128, count: 0, marks: [], checked: false }) }]); other.ran(runOf(TWO));
+  out.runOnBlank = { bare: types(bare), marked: types(marked), other: types(other) };
+}
+
 // 7. no action before a run, none for a missing item
 {
   const bare = ta.actionLog(fx); bare.open({ name: "a.png" }, "fixture");

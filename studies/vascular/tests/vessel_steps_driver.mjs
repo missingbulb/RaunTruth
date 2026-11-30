@@ -4,8 +4,8 @@
 // rejected (J); Missed opened before the junctions and Nothing else missing (Space) given at once, one answer; a junction
 // nobody can tell (Q), and in that step a vessel's width set at its points on the image, a dot on its rim dragged, its
 // points stepped together (+) and a point chosen and stepped alone (−); then each vessel's width: agreed at half height
-// (F), stepped and agreed (+, F), can't tell (Q), a vessel not a vessel (J), Back (B) to one answered before; Area done
-// (Space) moves on, and the export carries every answer.
+// (F), stepped and agreed (+, F), can't tell (Q), a vessel not a vessel (J); Area done (Space) moves on, and the export
+// carries every answer.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/vessel_steps_driver.mjs STUDIES [SHOTS_DIR]
 import { fromScratch } from "../../../web-tests/annotating.mjs";
@@ -220,14 +220,8 @@ try {
   check(drawn.every((w) => w?.how === "nudge"), `the drawn vessel keeps the widths its points were set to: ${JSON.stringify(drawn)}`);
   check(!widthAt(d, [110, 40]), "the junction carries no width");
 
-  // Back: B returns to the vessel answered before
   t = await tasks(); b = await button();
   check(t.step === "vessels" && b.text === "Area done" && !b.off, `every vessel answered, Area done is on: ${JSON.stringify({ t, b })}`);
-  await press("b");
-  t = await tasks();
-  check(t.key === answered[3].key, `B goes back to the vessel answered last: ${t.key} vs ${answered[3].key}`);
-  await press("j");
-  check((await button()).text === "Area done", "the same answer again moves on");
 
   // Area done: the area kept and the walk moves to the next one
   await press("Space");

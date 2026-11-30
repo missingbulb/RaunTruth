@@ -89,7 +89,7 @@ for (const width of [1000, 1600]) {
   if (Math.abs(layout.sel.r - layout.view.r) > 40 || Math.abs(layout.sel.t - layout.view.t) > 40) mustHold(false, "the selected card is not at the image's top right corner", layout);
   if (layout.mm && layout.mm.r > layout.sel.l) mustHold(false, "the minimap and the selected card overlap", layout);
   if (!layout.stepIn || layout.prev.b > layout.crop.b + 1 || layout.prev.t < layout.crop.t || layout.next.l < layout.prev.r - 1) mustHold(false, "previous and next do not hover side by side over the bottom of the selected crop", layout);
-  if (layout.gt !== "Update Model" || layout.gtShown) mustHold(false, "Update Model shows in the image view", layout);
+  if (layout.gt !== "Update Common Model" || layout.gtShown) mustHold(false, "Update Model shows in the image view", layout);
   if (layout.right) mustHold(false, "the right bar is still there", layout);
   if (process.env.SHOTS) { await page.evaluate(() => { $("#notice").hidden = true; }); await page.mouse.move(5, 5); await page.screenshot({ path: `${process.env.SHOTS}/${width}_image.png` }); }
   {

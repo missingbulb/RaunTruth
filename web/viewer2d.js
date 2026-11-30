@@ -25,12 +25,6 @@ import { svgEl } from "./svg.js";
 import { popup } from "./placement.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
 
-// the user's minimap: {mode: "open" | "collapsed" | "hidden", opacity: 0.1 to 1, how opaque it is at rest}
-export const MINIMAP = "nor-minimap";
-
-// a popup that opens while the pointer is over its button or itself, or the button has the keyboard's focus, and
-// stays while the user is at one of its fields; under its button, their right edges lined up. The
-// browser's own interest invoker does this where it has one. fill() writes the current values into it as it opens
 // a hover popup closes the stylesheet's moment after the pointer and the focus leave it and what opened it: .leaving
 // waits on its transition, and the end of it closes the popup unless the user came back (keep())
 export function closesOnLeave(pop, keep = () => false) {
@@ -42,20 +36,6 @@ export function closesOnLeave(pop, keep = () => false) {
   });
   pop.addEventListener("focusin", () => pop.classList.remove("leaving"));
   return { stay: () => pop.classList.remove("leaving"), leave: () => pop.classList.add("leaving") };
-}
-
-export function hoverPop(btn, pop, fill) {
-  popup(pop, { anchor: btn, align: "end", gap: 6 });
-  pop.addEventListener("beforetoggle", (e) => { if (e.newState === "open") fill(); });
-  const show = () => { if (!pop.matches(":popover-open")) pop.showPopover({ source: btn }); };
-  if ("interestForElement" in HTMLButtonElement.prototype) btn.interestForElement = pop;
-  else {
-    const { stay, leave } = closesOnLeave(pop, () => pop.matches(":hover, :focus-within") || btn.matches(":hover, :focus-visible"));
-    for (const on of ["mouseenter", "focus"]) btn.addEventListener(on, () => { stay(); show(); });
-    for (const off of ["mouseleave", "blur"]) btn.addEventListener(off, leave);
-    pop.addEventListener("mouseenter", stay); pop.addEventListener("mouseleave", leave);
-  }
-  return { show, refill: () => { if (pop.matches(":popover-open")) fill(); } };
 }
 
 // the viewer's tools a study may hide, by the names its study.json's view.hide gives them; "channels" there hides the
@@ -227,25 +207,19 @@ export function viewer(shell) {
   // the toolbar's tools wait for an image
   // and the ones the study names in its view.hide are not shown
   function tools() {
-    for (const id of ["#ruler-btn", "#minimap-btn", "#zoom-in", "#zoom-out"]) $(id).disabled = !st.img;
+    for (const id of ["#ruler-btn", "#zoom-in", "#zoom-out"]) $(id).disabled = !st.img;
     const hide = shell.study?.view?.hide || [];
     for (const [name, id] of Object.entries(HIDEABLE)) $(id).hidden = hide.includes(name);
     minimap.place();
   }
 
   // ---------- the minimap ----------
-  // Over the image's corner, a little see-through until the pointer is on it: the whole image, the part in view
-  // outlined, and the walk's areas over it, each a button. Its header's ^ collapses it to the header, and the
-  // same spot, now v, expands it again; the X across the title hides it, and the toolbar's button brings it back.
-  // It shows only while the walk's areas are on it.
-  // Its mode and opacity are the page's state, kept for the next visit.
+  // In the Analysis Tasks, under their strip's head: the whole image, the part in view outlined, and the walk's areas over
+  // it, each a button (req/shell/image/minimap). It shows only while the walk's areas are on it, and has no control of its own.
   // whether the user tags now: the minimap shows the walk's areas only then
   let tagging = false;
   const minimap = (() => {
-    const box = $("#minimap"), cv = $("#minimap-canvas"), btn = $("#minimap-btn"), fold = $("#minimap-fold"), range = $("#minimap-opacity");
-    const saved = { mode: "open", opacity: 1, ...shell.readJSON(MINIMAP) };
-    page.set({ minimap: ["open", "collapsed", "hidden"].includes(saved.mode) ? saved.mode : "open", minimapOpacity: saved.opacity });
-    const keep = () => shell.writeJSON(MINIMAP, { mode: page.get("minimap"), opacity: page.get("minimapOpacity") });
+    const box = $("#minimap"), cv = $("#minimap-canvas");
     // the areas of the walk over the picture while the user tags (req/shell/ground-truth/area-map), null for none
     let walked = null;
     const grid = $("#minimap-areas");
@@ -257,12 +231,9 @@ export function viewer(shell) {
       place();
     }
     function place() {
-      const mode = page.get("minimap");
-      // the map is for the walk's areas alone: with none on it, it and its button stay away (req/shell/image/minimap)
-      btn.hidden = grid.hidden;
-      box.hidden = !st.img || mode === "hidden" || grid.hidden; box.classList.toggle("collapsed", mode === "collapsed");
-      btn.setAttribute("aria-pressed", mode !== "hidden");
-      fold.ariaLabel = fold.title = mode === "open" ? "Collapse the minimap" : "Expand the minimap";
+      box.hidden = !st.img || grid.hidden;
+      // its height known before its picture is drawn, so nothing under it in the tasks moves when the picture comes
+      if (st.W && st.H) cv.style.aspectRatio = `${st.W} / ${st.H}`;
       view();
     }
     // the part of the image in view, outlined
@@ -284,35 +255,6 @@ export function viewer(shell) {
       view();
     }
     function picture(c) { if (c === own) return; own = c; draw(); }
-    const pop = hoverPop(btn, $("#minimap-pop"), () => {
-      range.value = Math.round(page.get("minimapOpacity") * 100); $("#minimap-opacity-text").textContent = range.value + "%";
-    });
-    // kept only once the user changes it: a setting nobody chose is not one of theirs
-    let primed = false;
-    page.watch("minimap", () => { place(); if (primed) keep(); });
-    page.watch("minimapOpacity", (o) => { box.style.setProperty("--mm-opacity", o); pop.refill(); if (primed) keep(); });
-    primed = true;
-    fold.onclick = () => page.set({ minimap: page.get("minimap") === "open" ? "collapsed" : "open" });
-    // hiding folds the minimap into the toolbar's button, and showing unfolds it from there; the motion is the
-    // stylesheet's, under the flight's name, between the two places only a snapshot of the page can know. A copy
-    // of the button over it is the flight's end there, so the button itself stands still throughout.
-    const fly = (minimap) => {
-      const still = !document.startViewTransition || shell.still();
-      if (still) return page.set({ minimap });
-      const root = document.documentElement, fold = minimap === "hidden";
-      const r = btn.getBoundingClientRect(), copy = btn.cloneNode(true);
-      copy.removeAttribute("id"); copy.className += " mm-flier"; copy.setAttribute("aria-hidden", "true"); copy.inert = true;
-      Object.assign(copy.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: 0, zIndex: 50 });
-      copy.hidden = fold; document.body.append(copy);
-      root.dataset.mmFly = fold ? "fold" : "unfold";
-      const t = document.startViewTransition(() => { page.set({ minimap }); copy.hidden = !fold; });
-      // a flight cut short, by the next click or a busy page, has still moved the minimap: only the motion is lost
-      t.ready.catch(() => {});
-      t.finished.finally(() => { delete root.dataset.mmFly; copy.remove(); });
-    };
-    $("#minimap-hide").onclick = () => fly("hidden");
-    btn.onclick = () => fly(page.get("minimap") === "hidden" ? "open" : "hidden");
-    range.addEventListener("input", () => page.set({ minimapOpacity: +range.value / 100 }));
     $("#scroller").addEventListener("scroll", view);
     addEventListener("resize", place);
     return { draw, view, place, areas, picture };

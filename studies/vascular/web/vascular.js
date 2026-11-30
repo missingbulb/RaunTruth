@@ -2,6 +2,7 @@
 // Python and opens the vessel model it draws over the stack or beside it, to correct (model_view.js); while the study
 // makes ground truth its tasks are in the left bar (tasks.js). The corrected model is sent as ground truth.
 import * as MV from "./model_view.js";
+import * as Mo from "./model.js";
 import * as pictures from "./item_pictures.js";
 import * as tasks from "./tasks.js";
 import * as summary from "./summary_view.js";
@@ -13,12 +14,15 @@ export function mount(shell) {
   // (req/shell/analysis/modes)
   const { $ } = shell, V = shell.viewer.three, truth = () => shell.makesTruth;
   let algorithms = [], ran = null, running = null, zStep = null;
-  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), () => shell.page.get("modelShown"), shell.popup);
+  // the view on show is the shell's, its imageView and flat (req/shell/image/views-2d)
+  const views = { ...shell.views, now: () => ({ content: shell.page.get("imageView"), flat: !!shell.page.get("flat") }) };
+  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), () => shell.page.get("modelShown"), shell.popup, views);
   shell.page.watch("modelShown", MV.markingsChanged, { signal: shell.signal });
+  for (const key of ["imageView", "flat"]) shell.page.watch(key, MV.viewChanged, { signal: shell.signal });
   shell.signal.addEventListener("abort", () => MV.leave());
   pictures.init(V);
-  // the summary and its mask show only while the study does not make ground truth
-  summary.init(V, shell, () => (truth() ? null : MV.current()));
+  // the summary and its mask show the model on the image, in view mode and edit mode alike
+  summary.init(V, shell, () => MV.current());
   tasks.init(V, shell.tasks, () => { steps(); summary.changed(); }, submit, shell.actions, (map) => shell.viewer.areaMap(map), shell.area);
 
   // ---------- the shell's Run algorithm (req/shell/processing/runner): the stack's file and its z-step with the call ----------
@@ -34,7 +38,7 @@ export function mount(shell) {
   // ---------- the study's steps ----------
   function steps() {
     const m = MV.current();
-    shell.step("find", !!m && (!ran || ran === shell.algorithm.key));
+    shell.step("find", !!m && !shell.gt.blank() && (!ran || ran === shell.algorithm.key));
     const open = truth() && tasks.open();
     shell.step("review", !!m && (!truth() || (!!open && open.every((t) => t.ok))));
   }
@@ -56,6 +60,13 @@ export function mount(shell) {
   return {
     order,
     opening() { ran = null; MV.stackOpened(); },
+    // the stack with no vessel, before any run; none where the stack does not record its µm per pixel
+    blank() {
+      const im = shell.page.get("image");
+      if (!(im?.um > 0)) return null;
+      return { format: Mo.FORMAT, status: "draft", source: im.name, slices: im.Z, size_px: [im.W, im.H], um_per_px: im.um,
+        z_step_um: im.spacing ?? null, nodes: [], edges: [], reviewed_regions: [], dense_regions: [], excluded_regions: [] };
+    },
     opened() { shell.status(truth() ? "Stack loaded. Press Run algorithm to draw its vessel model." : "Stack loaded. Press Start to draw its vessel model."); },
     result(action, meta) {
       if (action !== "run") return;

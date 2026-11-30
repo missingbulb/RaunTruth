@@ -43,7 +43,7 @@
         ]
       }
     ]},
-    {"under": "Image view", "after": "Minimap", "tree": [
+    {"under": "Image view", "after": "3D view", "tree": [
       {"name": "Selected item", "select": "#selected-box", "req": "req/nor/candidates/decide", "unwalked": "shows only once a candidate is picked",
         "rule": [
           {"is": "hidden"}
@@ -76,13 +76,7 @@
     "Minimap": {
       "rule": [
         {"when": {"makesTruth": [true], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/ground-truth/area-map", "about": "it carries the walk's areas"},
-        {"is": "hidden"}
-      ]
-    },
-    "Minimap button": {
-      "rule": [
-        {"when": {"makesTruth": [true], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/image/minimap"},
-        {"is": "hidden"}
+        {"is": "hidden", "unwalked": "the tasks' strip, which holds it, is hidden wherever the walk's areas are not on it"}
       ]
     },
     "Minimap's areas": {

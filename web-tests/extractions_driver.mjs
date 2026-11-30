@@ -1,10 +1,10 @@
-// Drives the one store of extractions (req/shell/extractions/save, req/shell/extractions/list, req/shell/extractions/outsiders,
-// req/shell/extractions/model, req/shell/extractions/save-safe, req/shell/analysis/others-model) in headless Chromium on the fixture study, against the stand-in
-// Google of stand_in_drive.mjs serving ROOT: Save writing the image's one model and replacing it, keeping the old revision; the
-// list of an image's extractions, mine then marked then others folded, and once the image has a model, it then the earlier
-// files folded; Edit this annotation saving the model with its base, the other's file left alone; a save that finds the model
-// moved ahead writing nothing, replaying this session's edits on the newer model and landing once uploaded again; and someone
-// not a member listed the marked alone, with no name. Exits 1 on a failed check, 2 when it cannot run.
+// Drives the one store of extractions (req/shell/extractions/save, req/shell/extractions/model, req/shell/extractions/save-safe,
+// req/shell/analysis/others-model, req/shell/annotate/choice) in headless Chromium on the fixture study, against the stand-in
+// Google of stand_in_drive.mjs serving ROOT: Save writing the image's one model and replacing it, keeping the old revision, the
+// files of before left alone; Load Common Model offered once the image has a model, and loading it; a save that finds the model
+// moved ahead writing nothing, replaying this session's edits on the newer model and landing once uploaded again; someone
+// else's model said before editing it; and someone signed out loading the model, its line naming nobody. Exits 1 on a failed
+// check, 2 when it cannot run.
 //   node web-tests/extractions_driver.mjs ANSWERS STUDIES ROOT IMAGE SECOND
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -37,7 +37,12 @@ studyFile({ marks: { [shaOf(image)]: { gt: { file: yael.id, by: YAEL } } } });
 
 const loaded = (page, name) => page.waitForFunction((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent), name);
 const opened = async (page, file) => { await openFromDrive(page, file); await loaded(page, path.basename(file)); };
-const rows = (page) => page.evaluate(() => [...document.querySelectorAll("#annotate-list > button[data-key], #annotate-list > details > summary")].map((e) => e.textContent.replace(/\d{1,2}\/\d{1,2}\/\d{4}.*$/, "").trim()));
+// Load Common Model pressed, and the model it loads on view
+const loadCommon = async (page) => {
+  await page.waitForFunction(() => !!$("#annotate-load").checkVisibility() && !$("#annotate-load").disabled);
+  await page.click("#annotate-load");
+  await page.waitForFunction(() => /^Showing/.test($("#annotate-say").textContent.trim()));
+};
 // the first upload's write held at Drive: the page counts the whole upload as its work, the steps before the write too
 let heldOnce = false;
 const saved = async (page) => {
@@ -61,38 +66,26 @@ const saved = async (page) => {
 };
 const bodyOf = (f) => JSON.parse(f.bytes.toString());
 
-// ---- a member: the list is mine, then the marked, then the others folded, each labelled
+// ---- an image whose store holds only files of before, no model: Load Common Model is not offered; Start New and Save write the
+// image's model, the files of before left alone; then the model is offered
 let page = await open(true, { email: ME });
 await opened(page, image);
-await page.waitForFunction(() => !$("#annotate-load").disabled);
-await page.click("#annotate-load");
-await check(await page.evaluate(() => document.querySelectorAll("#annotate-list button[data-key]").length === 3) && JSON.stringify(await rows(page)) === JSON.stringify(["Yours", "by hand · GT", "Others (1)"]),
-  "the list holds mine, then the marked by how it was made and its mark, naming no one, then the others folded", await rows(page));
-await page.click("#annotate-list .others summary");
-const run = await page.evaluate(() => document.querySelector("#annotate-list .others button[data-key]").textContent);
-await check(/^count 0\.1\.2/.test(run), "a batch run is named by its algorithm and version", run);
-
-// Edit this annotation on the other's: the next Save writes the user's own, recording its base, and the other's file is left alone
-await page.click(`#annotate-list button[data-key="${yael.id}"]`);
-await page.click("#load-go");
-await check(/^Showing/.test((await page.textContent("#annotate-say")).trim()), "the other's annotation is shown");
-await page.click("#edit-mode");
-await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && window.fixture?.model()?.marks.length === 2);
-await check(await page.evaluate(() => document.documentElement.hasAttribute("data-annotating") && window.fixture?.model()?.marks.length === 2 && document.querySelector("#busy").hidden), "Enter Edit Mode enters annotation mode on its two marks");
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-file").checkVisibility());
+await idle(page);
+await check(!(await page.evaluate(() => $("#annotate-load").checkVisibility())), "with files of before and no model, Load Common Model is not offered");
+await fromScratch(page, "#run");
+await until(page, () => !!window.fixture.model());
 await page.click("#fx-add");
 const w0 = writes.length;
-await check(/^Uploaded/.test(await saved(page)), "Save after Edit this annotation lands");
+await check(/^Uploaded/.test(await saved(page)), "Save on it lands");
 const model = () => drive.files.find((f) => f.parent === GT.extractions && f.name === `${subName(image)}.json`);
-await check(!!model() && bodyOf(model()).base === yael.id && bodyOf(model()).tagger === ME && bodyOf(model()).marks.length === 3,
-  "the edited one is written as the image's model, recording the other's file as its base", model() && bodyOf(model()));
+await check(!!model() && bodyOf(model()).tagger === ME,
+  "it is written as the image's model", model() && bodyOf(model()));
 await check(Buffer.compare(yael.bytes, yaelBytes) === 0 && JSON.stringify(writes.slice(w0)) === JSON.stringify([["create", `${subName(image)}.json`]]) && Buffer.compare(batch.bytes, Buffer.from(doc(null, [[30, 30]]))) === 0
   && bodyOf(mine).marks.length === 1, "the other's file, the user's own of before and the run's are unchanged, and the model alone was written", writes.slice(w0));
 await page.click("#annotate-clear");
-await page.waitForFunction(() => !$("#annotate-load").hidden && !$("#annotate-load").disabled);
-await page.click("#annotate-load");
-await page.waitForFunction(() => document.querySelectorAll("#annotate-list button[data-key]").length > 0);
-await check(JSON.stringify(await rows(page)) === JSON.stringify(["Model", "Earlier files (3)"]), "the list now leads with the model, the files of before folded as earlier ones", await rows(page));
-await page.click("#load-cancel");
+await page.waitForFunction(() => !!$("#annotate-load").checkVisibility());
+await check(await page.evaluate(() => !$("#annotate-load .badge").checkVisibility()), "the model is offered now, unmarked: the GT mark names a file of before");
 await page.context().close();
 
 // ---- Save twice on an image of no extraction: one file in the extractions folder, two revisions (req/shell/extractions/layout)
@@ -117,12 +110,7 @@ await page.context().close();
 const theModel = files[0];
 page = await open(true, { email: ME });
 await opened(page, second);
-await page.waitForFunction(() => !$("#annotate-load").disabled);
-await page.click("#annotate-load");
-await page.waitForFunction((id) => !!document.querySelector(`#annotate-list button[data-key="${id}"]`), theModel.id);
-await page.click(`#annotate-list button[data-key="${theModel.id}"]`);
-await page.click("#load-go");
-await page.waitForFunction(() => /^Showing/.test($("#annotate-say").textContent.trim()));
+await loadCommon(page);
 await page.click("#edit-mode");
 await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && window.fixture?.model()?.marks.length === n, marksNow);
 await page.click("#fx-add");
@@ -149,12 +137,7 @@ const later = new Date().toISOString(), hers = [...mergedActs, { type: "check", 
 w.rewriteFile(theModel, JSON.stringify({ ...fx.document(ta.replay(fx, hers).model), created: later, tagger: YAEL, image: merged.image, history: { ...await ta.writeHistory(hers), replay: "verified" } }));
 page = await open(true, { email: ME });
 await opened(page, second);
-await page.waitForFunction(() => !$("#annotate-load").disabled);
-await page.click("#annotate-load");
-await page.waitForFunction((id) => !!document.querySelector(`#annotate-list button[data-key="${id}"]`), theModel.id);
-await page.click(`#annotate-list button[data-key="${theModel.id}"]`);
-await page.click("#load-go");
-await page.waitForFunction(() => /^Showing/.test($("#annotate-say").textContent.trim()));
+await loadCommon(page);
 const asked = [];
 const answer = (accept) => page.once("dialog", (d) => { asked.push(d.message()); return accept ? d.accept() : d.dismiss(); });
 answer(false);
@@ -172,18 +155,12 @@ await check(/^Uploaded/.test(await saved(page)) && await page.evaluate(() => $("
   await page.evaluate(() => $("#analysis-box").dataset.edge));
 await page.context().close();
 
-// ---- someone who is not a member, signed out: the marked extractions alone, by hand or by version, with no name
-studyFile({ marks: { [shaOf(image)]: { gt: { file: yael.id, by: YAEL }, official: { file: batch.id, by: null } } } });
+// ---- someone who is not a member, signed out: the common model, marked official, loaded at Load Common Model's press, naming nobody
+studyFile({ marks: { [shaOf(second)]: { official: { file: theModel.id, by: null } } } });
 page = await open(false);
-await opened(page, image);
-await page.click("#annotate-load");
-const outsider = await page.evaluate(() => [...document.querySelectorAll("#annotate-list button[data-key]")].map((b) => b.textContent));
-await check(outsider.length === 3 && outsider.every((t) => !t.includes("@")) && JSON.stringify(await rows(page)) === JSON.stringify(["Model", "Earlier files (2)"]),
-  "signed out, the list holds the model, then two earlier rows folded, the GT and the official one, none with an @, and nobody's unmarked file", outsider);
-await check(/^by hand · GT/.test(outsider[1]) && /^count 0\.1\.2 · official/.test(outsider[2]), "labelled by hand or by algorithm version, with the mark", outsider);
-await page.click("#annotate-list .others summary");
-await page.click(`#annotate-list button[data-key="${yael.id}"]`);
-await page.click("#load-go");
-await check(/^Showing/.test((await page.textContent("#annotate-say")).trim()) && !(await page.textContent("#annotate-say")).includes("@") && !(await page.evaluate(() => document.body.innerText.includes("yael"))), "its line names nobody", await page.textContent("#annotate-say"));
+await opened(page, second);
+await loadCommon(page);
+await check(/official/i.test(await page.textContent("#annotate-say")) && !(await page.textContent("#annotate-say")).includes("@") && !(await page.evaluate(() => document.body.innerText.includes("yael"))),
+  "signed out, Load Common Model loads the model, its line saying it is the official one and naming nobody", await page.textContent("#annotate-say"));
 await page.context().close();
 await done(0);
