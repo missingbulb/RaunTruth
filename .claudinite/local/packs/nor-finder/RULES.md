@@ -105,6 +105,17 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   python3 dev/tools/build/test_census.py
   ```
 
+## The tests' speed
+
+- **Starting or finishing work on how long the tests take** - refresh `dev/tools/test-image/durations.json` from a
+  pull request's run on all its runners, with `--durations=0` set in `dev/tools/test-image/inside.sh` for that one
+  commit: first to see where the time goes, last so the runners split what the work left evenly. Feed their
+  logs to (test-times-refreshed)
+
+  ```
+  python3 dev/tools/test-image/durations.py shards.log
+  ```
+
 ## What the page reaches
 
 - **Planning a change that adds or alters a network call or a permission request** (the page's,

@@ -34,7 +34,8 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
   // Upload's tooltip: what the study says is left to do, else the tasks still open, by name
   let said = "";
   function retitle() {
-    const open = [...$("#gt-bar").children].filter((p) => !row(p.dataset.task)?.classList.contains("done")).map((p) => p.title);
+    const done = new Set(rows().filter((li) => li.classList.contains("done")).map((li) => li.dataset.task));
+    const open = [...$("#gt-bar").children].filter((p) => !done.has(p.dataset.task)).map((p) => p.title);
     if (!said && !$("#gt-bar").children.length) return $("#gt-submit").removeAttribute("title");
     $("#gt-submit").title = said || (open.length ? `Still open: ${open.join(", ")}` : "Upload your analysis to the study");
   }

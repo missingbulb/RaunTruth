@@ -56,14 +56,14 @@ jobs:
       contents: read
       packages: write
   # every test, on Chromium, before the pull request can merge (req/checks/ci-sets), in the test image, with no way off the
-  # machine: a third of them on each of three runners side by side
+  # machine: a quarter of them on each of four runners side by side
   shard:
     needs: image
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
-    name: tests (${{ matrix.shard }} of 3)
+        shard: [1, 2, 3, 4]
+    name: tests (${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -78,12 +78,12 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
           IMAGE: ${{ needs.image.outputs.image }}-chromium
-      - name: Run a third of the tests
+      - name: Run a quarter of the tests
         run: sh dev/tools/test-image/run.sh "$IMAGE"
         env:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
-          SHARD: ${{ matrix.shard }}/3
-  # the one check every test passed, the three runners' together
+          SHARD: ${{ matrix.shard }}/4
+  # the one check every test passed, the four runners' together
   tests:
     if: always() && github.event_name != 'push'
     needs: shard
