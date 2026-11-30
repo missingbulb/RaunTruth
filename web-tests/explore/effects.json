@@ -14,6 +14,8 @@
     {"select": "#gt-unsaved", "by": "#fx-add", "why": "a mark added is an action not yet saved (req/shell/ground-truth/save-draft), which no path of the rules makes"},
     {"select": "#gt-save-draft", "by": "#fx-check", "why": "a tick is an action not yet saved (req/shell/ground-truth/save-draft), which no path of the rules makes"},
     {"select": "#gt-unsaved", "by": "#fx-check", "why": "a tick is an action not yet saved (req/shell/ground-truth/save-draft), which no path of the rules makes"}
+  ], "hovered": [
+    {"select": "#tip", "while": "[data-help]", "why": "a control's help shows beside it while the pointer or the keyboard is on it (req/shell/channels/rows), which a click leaves the pointer on"}
   ], "unread": [
     {"html": {"tree": "folded"}, "under": "Folders", "why": "the person folded the folders, which no var of the shell-states rules says"}
   ]},

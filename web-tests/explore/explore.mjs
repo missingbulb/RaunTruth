@@ -216,7 +216,10 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
       const clicked = new Set([...steps.map((t) => t.action), action].filter((a) => a.kind === "click").map((a) => a.key));
       const opened = (e) => now[e.name].seen === "on" && EFFECTS.shellStates.openedBy.some((o) => o.select === e.select && clicked.has(o.by));
       const openedByClick = new Set(expect.filter(opened).map((e) => e.name));
-      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !e.path.some((p) => byHand.has(p) || openedByClick.has(p))
+      // an element shown while the pointer or the keyboard is on another, which the step left it on (effects.json's shellStates.hovered)
+      const held = new Set();
+      for (const h of EFFECTS.shellStates.hovered) if (await page.evaluate((w) => !!document.querySelector(`${w}:hover, ${w}:focus`), h.while)) held.add(h.select);
+      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !(held.has(e.select) && now[e.name].seen === "on") && !e.path.some((p) => byHand.has(p) || openedByClick.has(p))
         && !unread.some((u) => e.name === u || e.path.includes(u)))
         .map((e) => ({ ...e, seen: now[e.name].seen }));
       shell = { vars: after.vars, checked: expect.length, wrong };
