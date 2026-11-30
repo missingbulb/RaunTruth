@@ -18,6 +18,7 @@ import { until, orMissed } from "./page_until.mjs";
 import { pw, launch, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
+import { filePicker } from "./fakes/file_picker.mjs";
 import { image } from "./images.mjs";
 import { STEP } from "./deadlines.mjs";
 
@@ -63,18 +64,8 @@ let callsFrom = 0;
 // a device of its own remembering the folder's link and the images opened lately
 const device = w.visitorWithLink(slides).kept().keeps({ "nor-drive-recent": JSON.stringify(RECENT) }), ctx = await device.context();
 const calls = () => drive.calls.slice(callsFrom).map((c) => c.kind).filter((k) => k === "list" || k === "download");
-// the browser's own file picker, where the browser has one, stands in as one handing over picked.png, a file of the
-// page's private storage, so the reference the page keeps to it is a real one; picks counts the times it was shown
-await ctx.addInitScript((png) => {
-  if (typeof window.showOpenFilePicker !== "function") return;
-  window.picks = 0;
-  window.showOpenFilePicker = async () => {
-    window.picks++;
-    const dir = await navigator.storage.getDirectory(), h = await dir.getFileHandle("picked.png", { create: true }), w = await h.createWritable();
-    await w.write(Uint8Array.from(atob(png), (c) => c.charCodeAt(0))); await w.close();
-    return [h];
-  };
-}, PNG.toString("base64"));
+// the browser's own file picker hands over picked.png
+filePicker(ctx).picks("picked.png", PNG);
 const page = await device.opens();
 const shot = async (name, sel) => { if (shots) await page.locator(sel).screenshot({ path: path.join(shots, name + ".png") }); };
 const shown = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, sel);
@@ -98,7 +89,7 @@ try {
   if (await page.evaluate(() => typeof window.showOpenFilePicker === "function")) {
     await page.click("#load-main");
     await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
-    check(await page.evaluate(() => window.picks === 1 && st.fileName === "picked.png"), "the computer's button opens the image the browser's own picker hands over");
+    check(await page.evaluate(() => st.fileName === "picked.png") && filePicker(ctx).shown === 1, "the computer's button opens the image the browser's own picker hands over");
     await page.click("#unload");
     check(await page.evaluate(() => !window.st.img), "Unload lets the image go");
     await page.click("#image-pick");
@@ -108,7 +99,7 @@ try {
     await shot("viewer_line", "#left");
     await page.click("#image-menu .recent");
     await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded." && st.fileName === "picked.png");
-    check(await page.evaluate(() => window.picks === 1), "chosen there, the file opens again with no picker shown");
+    check(filePicker(ctx).shown === 1, "chosen there, the file opens again with no picker shown");
   } else {
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("#load-main")]);
     await chooser.setFiles({ name: "picked.png", mimeType: "image/png", buffer: PNG });
