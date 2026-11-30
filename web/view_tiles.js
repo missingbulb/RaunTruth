@@ -79,14 +79,15 @@ export function viewTiles({ page, viewer }) {
     };
     for (const [id, panes] of Object.entries(plans)) {
       const tile = document.querySelector(`#key-${id} .key-thumb, #${id} .key-thumb`);
-      if (!tile || tile.closest("[hidden]")) continue;
+      if (!tile) continue;
+      // a tile not shown, or with no image to picture, holds no picture, as on a fresh load
+      if (!parts || tile.closest("[hidden]")) { tile.querySelector("canvas")?.remove(); continue; }
       let cv = tile.querySelector("canvas");
       if (!cv) { cv = document.createElement("canvas"); tile.append(cv); }
       const dpr = Math.max(1, Math.round(devicePixelRatio || 1));
       if (cv.width !== SIZE * dpr) { cv.width = cv.height = SIZE * dpr; }
       const c = cv.getContext("2d");
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = "#000"; c.fillRect(0, 0, SIZE, SIZE);
-      if (!parts) continue;
       const w = SIZE / panes.length;
       for (const [i, p] of panes.entries()) {
         if (p.other) { if (parts.other) await pane(c, { picture: parts.other }, {}, [0, 0, SIZE, SIZE]); continue; }
