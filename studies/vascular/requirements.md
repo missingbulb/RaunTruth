@@ -238,6 +238,9 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/summary/levels` Summary shows the model at three levels, as pictures: the whole image, each sub-network and each branch.
   <details>
 
+  Changed by the owner on 2026-11-30: Summary shows the model on the image in edit mode as in view mode; it no longer
+  empties while the owner tags. Test: `studies/vascular/tests/test_vessel_keys_page.py`.
+
   Asked by the study's researcher on 2026-11-27, as an initial direction only: **Tentative**, every definition below
   open to change, and none of it a choice about the analysis stage. A sub-network is a connected component of the
   confirmed branches counted (`req/vascular/summary/metrics`): branches joined where they share an end point, inside

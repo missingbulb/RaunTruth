@@ -2846,8 +2846,8 @@ nobody has decided: what the page does there is not a requirement yet.
   inside is tinted a very transparent white only when areas overlap or nest. Clear mask, shown while a mask is on,
   removes it. The mask is kept in the image's pixels on this device, per study and file name, under the study's
   `<id>-mask-v1:<file>` key (NoR's mask from before keeps its key), and the Storage tab lists it with the image's
-  selections. It shows only while the summary does: while the study makes ground truth it is neither drawn nor
-  offered, and comes back with the summary. The study reads `shell.mask`: `polygons()`, `inside(x, y)`, `damaged()` and `on(fn)`
+  selections. It shows only while the summary does, which is in view mode and edit mode alike (owner, 2026-11-30: "Why
+  is the summary box contents affected by the fact we're in edit mode or view mode? It shouldn't"). The study reads `shell.mask`: `polygons()`, `inside(x, y)`, `damaged()` and `on(fn)`
   for each change; `inside` is false in a damaged area (`req/shell/data/damaged`). Set by the owner on 2026-11-17: an
   image with an area of interest starts with it as its mask (`req/shell/data/area-of-interest`), and a mask the
   viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`, `studies/nor/tests/test_ground_truth_page.py`,

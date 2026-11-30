@@ -18,8 +18,8 @@ export function mount(shell) {
   shell.page.watch("modelShown", MV.markingsChanged, { signal: shell.signal });
   shell.signal.addEventListener("abort", () => MV.leave());
   pictures.init(V);
-  // the summary and its mask show only while the study does not make ground truth
-  summary.init(V, shell, () => (truth() ? null : MV.current()));
+  // the summary and its mask show the model on the image, in view mode and edit mode alike
+  summary.init(V, shell, () => MV.current());
   tasks.init(V, shell.tasks, () => { steps(); summary.changed(); }, submit, shell.actions, (map) => shell.viewer.areaMap(map), shell.area);
 
   // ---------- the shell's Run algorithm (req/shell/processing/runner): the stack's file and its z-step with the call ----------
