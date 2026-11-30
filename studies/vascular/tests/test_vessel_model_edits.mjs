@@ -173,7 +173,7 @@ const tests = {
     assert.equal(m.segments.length, 5);
     assert.deepEqual([Mo.stats(m).junctions, Mo.stats(m).tips], [1, 3]);
     const out = Mo.toJSON(m);
-    assert.equal(out.format, 'vessel-model/2'); assert.equal('segments' in out, false);
+    assert.equal(out.format, Mo.FORMAT); assert.equal('segments' in out, false);
     assert.deepEqual(out.nodes, SAMPLE.nodes);
     // a curve point is written with the id it keeps
     const bare = (via) => via.map(({ id: _id, ...p }) => p);

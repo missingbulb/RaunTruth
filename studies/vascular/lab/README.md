@@ -21,7 +21,7 @@ How a model is scored against each kind of ground truth is `SCORING` in
 
 - **Every version writes its widths on the points** (`req/vascular/model/point-widths`): each confirmed edge's width
   is measured across the vessel all along it, a curve point is added where the width changes its rate, and each width
-  point's `r` is fitted to the measured width; plus the plausibility card as `score` (`algorithm/evidence.py`). The format stays `vessel-model/2`.
+  point's `r` is fitted to the measured width; plus the plausibility card as `score` (`algorithm/evidence.py`). The format is `vessel-model/3`; a `vessel-model/2` file is from before widths were on points.
 - **Flow direction is not inferred.** The edge field `flow` is reserved for when it is known: narrowing runs with the
   flow in arterioles but against it in venules, and CD31 alone does not tell them apart.
 - **v1** (the bare tracer, `vessel_model.model`) is no longer a version: it kept 24 of 74 judged non-vessels where

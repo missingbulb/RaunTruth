@@ -104,7 +104,12 @@ owner's decisions on the stacks and the vessel model, are
   add a point. The points are just a way to structure the widths detection"): the extraction measures the width across
   the vessel all along it, at half height, and keeps a point where the curve bends or where the width changes its rate,
   so that the width running straight between the points stays within a share of the width it measured; each point's
-  `r` is the width that fits the measured one best. The scorer's tubes (`algorithm/vascular.py`) and every width the page
+  `r` is the width that fits the measured one best. A file in this form is `vessel-model/3`; one from before is
+  `vessel-model/2` (or `/1`). The ground-truth files made before (`vessel-model/2`) hold only the widths the algorithm
+  drew, which nobody approved (owner, 2026-11-30: "we shouldn't score it based on what was extracted from the GT file,
+  because that's based on the algorithm that extracted it, and that would score too high"): the scorer gives each of
+  their vessels the file's mean width, by length ("Assume each vessel in the GT file has the width of the average
+  width"). The scorer's tubes (`algorithm/vascular.py`) and every width the page
   draws or sums read a vessel's width by this rule. Test: `studies/vascular/tests/test_scoring.py`,
   `studies/vascular/tests/test_extraction_score.py`, `studies/vascular/tests/test_vessel_model_edits.mjs`.
   </details>
@@ -140,7 +145,7 @@ owner's decisions on the stacks and the vessel model, are
   `r_a`, `r_b`, `taper_known`, this holds.
 
   Save (`req/shell/extractions/save`), the last of the Analysis Tasks
-  (`req/vascular/truth/tasks`), exports the corrected `vessel-model/2` file, `status` corrected and
+  (`req/vascular/truth/tasks`), exports the corrected `vessel-model/3` file, `status` corrected and
   labelled `vascular-ground-truth`; it is off until the model carries a
   correction, and its checklist says what of each task is still open. Each verdict is in the file:
   a vessel's `state` (`accepted` or `rejected`) beside `proposed`, the state the extractor gave it;

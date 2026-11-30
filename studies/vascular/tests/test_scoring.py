@@ -32,7 +32,7 @@ def model(lines, **top):
     for k, (pts, state, r) in enumerate(lines):
         via = [dict(x=p[0], y=p[1], z=p[2], **({} if r is None else {'r': r})) for p in pts[1:-1]]
         edges.append(dict(id=k + 1, a=node(pts[0], r), b=node(pts[-1], r), state=state, via=via))
-    return dict(um_per_px=UM, nodes=nodes, edges=edges, **{'z_step_um': 1, **top})
+    return dict(um_per_px=UM, nodes=nodes, edges=edges, **{'format': 'vessel-model/3', 'z_step_um': 1, **top})
 
 
 def line(a, b, z=5.0, n=5):
@@ -256,6 +256,24 @@ def test_an_older_file_s_vessel_widths_still_read():
     truth = truth_of()
     truth['edges'][7]['width'] = dict(um=6.0, how='measured')
     assert f(answer_of(as_set), truth) == pytest.approx(1.0, abs=1e-4) and f(answer_of(net), truth) < 0.99
+
+
+def test_a_ground_truth_file_from_before_point_widths_has_every_vessel_at_its_mean_width():
+    # req/vascular/model/point-widths: a file from before holds only the algorithm's widths, which nobody approved
+    net = network()
+    old = truth_of(format='vessel-model/2')
+    T = S._model_tubes(truth_of(), S.VESSEL)
+    mean = float(np.average(T.r, weights=T.len))
+    at_mean = [(p, st, mean) for p, st, r in net]
+    assert f(answer_of(at_mean), old) == pytest.approx(1.0, abs=1e-3), 'every vessel at the mean is the truth'
+    assert f(answer_of(net), old) < 0.97, 'the widths the file carries are no truth to match'
+    # an edge's own taper, or a whole vessel's width, in such a file counts no more than its points' r
+    tapered = truth_of(format='vessel-model/2')
+    tapered['edges'][7].update(r_a=9.0, r_b=9.0, width=dict(um=18.0, how='measured'))
+    T2 = S._model_tubes(tapered, S.VESSEL)
+    assert f(answer_of([(p, st, float(np.average(T2.r, weights=T2.len))) for p, st, r in net]), tapered) == pytest.approx(1.0, abs=1e-3)
+    # a file with widths on its points is read point by point
+    assert f(answer_of(net), truth_of()) == pytest.approx(1.0, abs=1e-4)
 
 
 def test_a_pair_barely_touching_costs_about_what_the_two_cost_apart():

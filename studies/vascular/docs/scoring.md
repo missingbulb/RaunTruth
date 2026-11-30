@@ -111,6 +111,10 @@ share: the answer's µm reaching one truth vessel (a run of edges between juncti
   point's. A file from before reads an edge's `width.um` as each of its points', and its `r_a`/`r_b` as a straight
   taper over them; an edge between two junctions with no point between reads the junctions' `r`. An edge with no
   width still takes the radius of the vessels it joins at the shared points, else the model's mean by length.
+- **Ground truth from before point widths** (`vessel-model/2`): its widths are the algorithm's, which no person
+  approved, so each of its vessels is scored at the file's mean width by length (owner, 2026-11-30). Considered and
+  turned down with the owner: a fixed 0.3 µm (an answer on the very line, 4 µm wide, scored precision 0.51, and 1 µm
+  off scored the same), and the answer's own width (width would then always agree).
 - **Provisional labels** (`tiles`): inside the judged tiles, the vessels are the curves judged vessel and the lines
   drawn as missed, at a capillary's 2.5 µm radius, no depth; `not` and `unsure` are not vessels.
 - **Chance level** (one stack's v5 against another stack's truth): F 0.013 with the tube alone, 0.030 with the

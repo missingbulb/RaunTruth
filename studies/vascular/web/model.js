@@ -1,5 +1,5 @@
 // A vessel model: junctions and tips joined by smooth curves, the format algorithm/vessel_model.py
-// writes (vessel-model/2). Each edge is a centripetal Catmull-Rom curve from node a to node b through
+// writes (vessel-model/3). Each edge is a centripetal Catmull-Rom curve from node a to node b through
 // its "via" points, which sit on the vessel. x, y and r (radius) are µm from the image's top-left
 // corner, z is in slices. Everything here is plain data in, data out, so the edits can be tested
 // without a browser.
@@ -20,8 +20,9 @@
 // each edge it drew ("vessel" or "candidate"), so the verdicts can be scored against it, and an edge
 // the owner drew has none.
 
-export const FORMAT = 'vessel-model/2';
-const FORMATS = ['vessel-model/1', FORMAT];
+export const FORMAT = 'vessel-model/3';
+// a file from before widths were on points is /2, or /1 with straight segments
+const FORMATS = ['vessel-model/1', 'vessel-model/2', FORMAT];
 
 export const STATES = ['vessel', 'candidate', 'accepted', 'rejected'];
 const CONFIRMED = new Set(['vessel', 'accepted']);
@@ -44,7 +45,7 @@ export function parse(j) {
   if (!j || !FORMATS.includes(j.format)) throw new ModelError(`it is not a vessel model (expected format "${FORMAT}")`);
   for (const k of ['slices', 'um_per_px']) if (!(j[k] > 0)) throw new ModelError(`it has no "${k}"`);
   if (!Array.isArray(j.size_px) || j.size_px.length !== 2) throw new ModelError('it has no "size_px"');
-  const v2 = j.format === FORMAT, list = v2 ? j.edges : j.segments;
+  const v2 = j.format !== 'vessel-model/1', list = v2 ? j.edges : j.segments;
   if (!Array.isArray(j.nodes) || !Array.isArray(list)) throw new ModelError(`it has no "nodes" or "${v2 ? 'edges' : 'segments'}"`);
   const { nodes: _n, segments: _s, edges: _e, ...rest } = j;
   const m = { ...rest, format: FORMAT, nodes: new Map(), segments: [] };

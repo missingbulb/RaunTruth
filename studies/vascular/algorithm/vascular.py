@@ -96,6 +96,9 @@ TIERS = ((1, 1.0), (2, 0.5), (4, 0.25))
 # A model with no width anywhere (the lab's provisional labels) is given a capillary's radius.
 BARE_RADIUS_UM = 2.5
 VESSEL = ('vessel', 'accepted')
+# A ground-truth file from before widths were on points holds only the widths the algorithm drew, which no person
+# approved: each of its vessels is scored at the file's mean width (the owner, 2026-11-30).
+BEFORE_POINT_WIDTHS = ('vessel-model/1', 'vessel-model/2')
 NEIGHBOURS = 8
 
 SCORING = """- Each model is its vessels as tubes: the centerline with its radius, in µm, depth by the µm between slices; how the vessels are cut into edges does not count
@@ -109,6 +112,7 @@ SCORING = """- Each model is its vessels as tubes: the centerline with its radiu
 - The ground truth's vessels are its edges marked accepted or vessel, anywhere in the stack; rejected and candidate edges are not vessels; excluded areas and the image's damaged areas are left out, on both sides
 - Widths are on the points: a curve point, a tip or a node where two vessels meet carries one (a person's width where they set one, else its r); between two the radius runs straight, and from a junction to the nearest point it is that point's
 - Every vessel has a width: one that carries none takes that of the vessels it joins, else the model's mean
+- A ground-truth file from before widths were on points (vessel-model/2) holds only the algorithm's widths, which no person approved: each of its vessels is scored at the file's mean width
 - Against the lab's provisional labels: inside the judged tiles only, the vessels are the curves judged vessel and the lines drawn as missed, at a capillary's 2.5 µm radius and without depth"""
 
 
@@ -248,6 +252,13 @@ def _give_widths(edges, rows):
         w[bare, 3] = np.mean(joined) if joined else np.mean(w[~bare, 3]) if (~bare).any() else mean
 
 
+def _at_mean(T):
+    """Every step of T at the mean radius of all of them, each by its length."""
+    ok = np.isfinite(T.r)
+    if ok.any():
+        T.r[:] = float(np.average(T.r[ok], weights=T.len[ok]))
+
+
 def _label_tubes(truth):
     """The lab's provisional labels as tubes without width or depth, and the judged tiles."""
     rows, edge, boxes = [], [], []
@@ -353,6 +364,8 @@ def score(answer, truth, damaged=()):
     else:
         T, z_um = _model_tubes(truth, VESSEL), truth.get('z_step_um')
         gone += truth.get('excluded_regions') or []
+        if truth.get('format') in BEFORE_POINT_WIDTHS:
+            _at_mean(T)
     T, A = T.keep(~_in_polygons(T.xyz, gone)), A.keep(~_in_polygons(A.xyz, gone))
 
     covered, t_touch, _ = _in(T, A, True, z_um)
