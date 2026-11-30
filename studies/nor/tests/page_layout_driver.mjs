@@ -88,6 +88,8 @@ for (const width of [1000, 1600]) {
   if (layout.title) mustHold(false, "the selected card has a title", layout.title);
   if (Math.abs(layout.sel.r - layout.view.r) > 40 || Math.abs(layout.sel.t - layout.view.t) > 40) mustHold(false, "the selected card is not at the image's top right corner", layout);
   if (layout.mm && layout.mm.r > layout.sel.l) mustHold(false, "the minimap and the selected card overlap", layout);
+  // its crop drawn whole, the card not squeezed narrower by the corner it is docked in (req/shell/image/screen-layers)
+  if (layout.sel.r - layout.sel.l < layout.crop.r - layout.crop.l || layout.crop.r - layout.crop.l < 200) mustHold(false, "the selected card is squeezed narrower than its crop", layout);
   if (!layout.stepIn || layout.prev.b > layout.crop.b + 1 || layout.prev.t < layout.crop.t || layout.next.l < layout.prev.r - 1) mustHold(false, "previous and next do not hover side by side over the bottom of the selected crop", layout);
   if (layout.gt !== "Update Model" || layout.gtShown) mustHold(false, "Update Model shows in the image view", layout);
   if (layout.right) mustHold(false, "the right bar is still there", layout);
