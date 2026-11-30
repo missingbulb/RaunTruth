@@ -19,7 +19,7 @@ from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXPECT = os.path.join(HERE, 'shell-states.GENERATED.json')
-SHARDS = 1 if os.environ.get('SHELL_STATES_RENDERS') else 4
+SHARDS = 1 if os.environ.get('SHELL_STATES_RENDERS') else 6
 
 
 def samples(i, d, out):
