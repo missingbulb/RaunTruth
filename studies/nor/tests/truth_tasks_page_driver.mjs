@@ -79,7 +79,7 @@ const article = await page.$eval("#article-link", (a) => ({ shown: a.getClientRe
 mustHold(article.shown && article.href === "https://docs.google.com/document/d/1bv3iQPHhjCzYWPgaxIca8qeHcz1cdgII0L1uc7PhdbU/edit?tab=t.0" && article.target === "_blank" && /noopener/.test(article.rel) && article.text === "Article",
   "the header links to the study's article, opening in a tab of its own", article);
 const tasks = await page.$$eval("#gt-tasks > li:not([data-task=edits])", (li) => li.map((l) => l.dataset.task));
-mustHold(JSON.stringify(tasks) === JSON.stringify(["pass", "missed", "submit"]), "the tasks in order: the finalists, the missed NoRs, Submit", tasks);
+mustHold(tasks.length === 101 && tasks.slice(0, 100).every((t, a) => t === "a" + a) && tasks[100] === "submit", "the tasks in order: an area each, along the walk, then Submit", tasks);
 mustHold(await page.$eval("#gt-submit", (b) => !!b.closest('#gt-tasks > li[data-task="submit"]')), "Save is the last task");
 
 // req/nor/truth/order: one walk through the areas, the rows of areas back and forth; in each its finalists, the NoRs
@@ -100,7 +100,6 @@ const [IW, IH] = await page.evaluate(() => [st.W, st.H]);
   mustHold(bad < 0 && areas === 100 && cands > 1 && W.filter((x) => x.t === "pass").length > 2,
     `one walk through the 100 areas, ${cands} of them holding candidates: finalists, added, then the area's check`, bad < 0 ? undefined : W.slice(Math.max(0, bad - 2), bad + 2));
 }
-const P = W.filter((x) => x.t === "pass").length;
 const isDone = (x) => page.evaluate((key) => nor.walk().find((y) => y.key === key)?.done, x.key);
 // the walk's next item not done after key
 const nextOpen = async (key) => {
@@ -109,8 +108,11 @@ const nextOpen = async (key) => {
 };
 
 const now = () => page.evaluate(() => ({ cur: st.cur, task: st.task, sel: st.sel, card: document.querySelector("#task-card .card")?.dataset.i,
-  rows: [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits])")].map((l) => l.querySelector(".task-head").textContent.replace(/\s+/g, " ").trim()),
+  rows: [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits])")].filter((l) => l.getClientRects().length).map((l) => l.querySelector(".task-head .t, .task-head #gt-submit").textContent.replace(/\s+/g, " ").trim()),
   open: document.querySelector("#gt-tasks > li.now")?.dataset.task, back: !$("#task-back").disabled,
+  steps: [...document.querySelectorAll("#gt-tasks > li.now .gt-steps button")].map((b) => b.textContent.trim()),
+  step: document.querySelector('#gt-tasks > li.now .gt-steps button[aria-pressed="true"]')?.dataset.step ?? null,
+  finalists: nor.walk().filter((x) => x.t === "pass" && x.done).length, checked: st.areas.size, areas: nor.walk().filter((x) => x.key.startsWith("a:")).length,
   bar: [...document.querySelectorAll("#gt-bar > span")].map((b) => ({ grow: +getComputedStyle(b).flexGrow, fill: +b.style.getPropertyValue("--done") })) }));
 // an area's rectangle in whole pixels, [x, y, w, h]: a pixel is in the area its column and row fall in
 const rectOf = (a, n = 10) => { const r = Math.floor(a / n), k = r % 2 ? n - 1 - (a % n) : a % n, e = (v, L) => Math.ceil(v * L / n); return [e(k, IW), e(r, IH), e(k + 1, IW) - e(k, IW), e(r + 1, IH) - e(r, IH)]; };
@@ -122,21 +124,27 @@ const tagRows = () => page.evaluate(() => ["show-gt-frame"].map((id) => $("#" + 
 let s = await now();
 mustHold(W[0].cy != null, "the walk's first step is a candidate's, so a card opens with it", W[0]);
 mustHold(await page.evaluate(() => !document.querySelector("#gt-start")), "there is no Start GT tagging: annotating is the walk");
-mustHold(s.cur === W[0].key && !s.back && s.open === W[0].t && (W[0].cy == null || (await ring()).shown) && same(await frame(), rectOf(W[0].a)),
+mustHold(s.cur === W[0].key && !s.back && s.open === "a" + W[0].a && s.step === W[0].t && (W[0].cy == null || (await ring()).shown) && same(await frame(), rectOf(W[0].a)),
   "found, annotating opens the walk's first item in its framed area (ringed when it is a candidate), with nothing to go back to", s);
 mustHold(!(await tagRows()).some(Boolean), "and the Show menu's Frame row is on", await tagRows());
-mustHold(s.rows[0].startsWith(`0/${P} Finalists`), "the rows count the tasks", s.rows);
-// one row per task, each counting once, never saying "review"
-mustHold(s.rows[0].startsWith(`0/${P} Finalists`) && s.rows[1].startsWith("0/100 Areas") && /Save/.test(s.rows[2])
-  && !s.rows.some((r) => /review/i.test(r)) && await page.$$eval("#tasks-box", (b) => !/\d+ of \d+/.test(b[0].textContent)), "one row per task: 0/N Finalists, 0/100 Areas, Submit", s.rows);
-// the bar, a part per task as long as the task, filled as far as done
-mustHold(s.bar.length === 2 && s.bar[0].grow === P && s.bar[1].grow === 100 && s.bar.every((b) => b.fill === 0), "the bar has a part per task, as long as the task", s.bar);
+// req/nor/truth/tasks: the open area's row alone, then Submit; its steps at its head, each saying how far it has come
+const inFirst = W.filter((x) => x.a === W[0].a && x.t === "pass").length;
+mustHold(s.rows.length === 2 && s.rows[0] === `Area ${W[0].a + 1}` && /Save|Update/.test(s.rows[1])
+  && JSON.stringify(s.steps) === JSON.stringify([`Finalists 0/${inFirst}`, "Missed to do"])
+  && !s.rows.some((r) => /review/i.test(r)) && await page.$$eval("#tasks-box", (b) => !/\d+ of \d+/.test(b[0].textContent)), "the open area's row, its steps Finalists and Missed, then Submit", s);
+mustHold(await page.$$eval("#gt-counters > button", (c) => c.every((b) => b.hidden)), "no counter per area");
+// the bar, a part per area as long as its steps, filled as far as done
+const stepsIn = (a) => W.filter((x) => x.a === a).length;
+mustHold(s.bar.length === 100 && s.bar.every((b, a) => b.grow === stepsIn(a)) && s.bar.every((b) => b.fill === 0), "the bar has a part per area, as long as its steps", s.bar);
 
-// clicking a task goes to its next item along the walk, after the one open
-await page.click('#gt-counters > [data-task="pass"]');
-const first = [...W.slice(1), W[0]].find((x) => x.t === "pass");
+// a step clicked goes to its first item not done in the area
+await page.click('#gt-tasks > li.now .gt-steps button[data-step="missed"]');
 s = await now();
-mustHold(s.cur === first.key && s.card === first.key.slice(2) && s.open === "pass", "clicking Finalists goes to the walk's next finalist, its row open", s);
+mustHold(s.cur === "a:" + W[0].a && s.step === "missed" && s.open === "a" + W[0].a, "Missed goes to the area's check", s);
+await page.click('#gt-tasks > li.now .gt-steps button[data-step="pass"]');
+const first = W[0];
+s = await now();
+mustHold(s.cur === first.key && s.card === first.key.slice(2) && s.step === "pass", "Finalists goes to the area's first finalist not done", s);
 // once the card it slid in over has gone
 await page.waitForFunction(() => !document.querySelector("#task-stage .leaving"));
 mustHold(await page.$$eval("#tasks-box .card", (c) => c.length) === 1, "one card at a time");
@@ -237,7 +245,7 @@ const i0 = +first.key.slice(2);
 await page.click("#task-card .verdict .up");
 s = await now();
 let want = await nextOpen(first.key);
-mustHold(s.cur === want && s.rows[0].startsWith(`1/${P} Finalists`) && s.bar[0].fill > 0 && s.back, "a thumbs up moves on to the walk's next item and fills the bar", { s, want });
+mustHold(s.cur === want && s.finalists === 1 && s.bar[first.a].fill > 0 && s.back, "a thumbs up moves on to the walk's next item and fills the bar", { s, want });
 m = await mark(i0);
 mustHold(/\byes\b/.test(m.cls) && !m.cut && m.outline === "none" && !(await holes()).length && !pictures.length, "voted up, its outline goes and nothing is cut out of the image", m);
 // Back: the item before, to change a verdict
@@ -289,7 +297,7 @@ await page.evaluate((ks) => { for (const k of ks.slice(1)) if (!st.forced.get(+k
 await page.evaluate((k) => nor.goTo(k), inA[0].key);
 await page.click("#task-card .verdict .up");
 s = await now();
-mustHold(s.cur === "a:" + A && s.task === "missed" && s.open === "missed" && same(await frame(), rectOf(A)) && !(await page.isDisabled("#area-ok")), "every candidate in the area decided, the walk comes to its check, the area framed", s);
+mustHold(s.cur === "a:" + A && s.task === "missed" && s.open === "a" + A && s.step === "missed" && same(await frame(), rectOf(A)) && !(await page.isDisabled("#area-ok")), "every candidate in the area decided, the walk comes to its check, the area framed", s);
 // a NoR the finder missed, added in the area, waits for its verdict there; the view framing the area first comes to
 // rest
 await framedAtRest();
@@ -297,7 +305,7 @@ const fr = await page.$eval("#overlay .area-frame", (f) => { const r = f.getBoun
 await page.mouse.click(fr.x, fr.y, { button: "right" });
 await page.click('#point-menu [role="menuitem"]');
 s = await now();
-mustHold(s.cur === "c:u1" && s.card === "u1" && s.open === "missed" && await page.isDisabled("#area-ok"), "an added NoR is the current item, in the Areas task, and the area waits for it", s);
+mustHold(s.cur === "c:u1" && s.card === "u1" && s.open === "a" + A && s.step === "missed" && await page.isDisabled("#area-ok"), "an added NoR is the current item, in the Areas task, and the area waits for it", s);
 await page.click("#task-card .verdict .up");
 s = await now();
 mustHold(s.cur === "a:" + A, "its verdict given, the walk is back at the area's check", s);
@@ -315,7 +323,7 @@ mustHold(s.cur !== null && s.cur !== "c:u1" && s.task !== "submit", "Back passes
 await page.evaluate((k) => nor.goTo(k), "a:" + A);
 await page.click("#area-ok");
 s = await now();
-mustHold(!(await holes()).length && s.rows[1].startsWith("1/100 Areas") && s.cur === await nextOpen("a:" + A),
+mustHold(!(await holes()).length && s.checked === 1 && s.cur === await nextOpen("a:" + A),
   "No missed NoRs here checks the area, cutting nothing out, and goes on to the walk's next item", s);
 am = await areaMap();
 mustHold(am.done.includes(A) && am.now[0] === await page.evaluate(() => st.area), "the area done is marked done on the minimap, the walk's next one current", am);
@@ -333,7 +341,7 @@ mustHold(await page.$eval("#gt-areas", (m) => m.value === "10" && m.options.leng
 await page.selectOption("#gt-areas", "2");
 s = await now();
 const W2 = await walk();
-mustHold(s.rows[1].startsWith("0/4 Areas") && W2.filter((x) => x.key.startsWith("a:")).length === 4 && W2.every((x) => x.cy == null || area(x, IW, IH, 2) === x.a)
+mustHold(s.checked === 0 && s.bar.length === 4 && W2.filter((x) => x.key.startsWith("a:")).length === 4 && W2.every((x) => x.cy == null || area(x, IW, IH, 2) === x.a)
   && s.cur === await page.evaluate(() => nor.walk().find((x) => !x.done)?.key), "2 × 2: four areas, the candidates in the quarter they lie in, one area checked of 100 too little of any", s);
 // the top right quarter, its candidates decided, checked under 2 × 2
 await page.evaluate(() => { for (const x of nor.walk()) if (x.a === 1 && x.c && !x.done) nor.decide(x.c.i, "reject"); nor.goTo("a:1"); });
@@ -342,15 +350,15 @@ await page.selectOption("#gt-areas", "10");
 s = await now();
 const inQuarter = (a) => { const r = Math.floor(a / 10), k = r % 2 ? 9 - (a % 10) : a % 10; return r < 5 && k >= 5; };
 const quarterWant = 25 + (inQuarter(A) ? 0 : 1);
-mustHold(s.rows[1].startsWith(`${quarterWant}/100 Areas`),
+mustHold(s.checked === quarterWant,
   `back at 10 × 10, the quarter checked is its 25 areas, with the one checked before: ${quarterWant}`, s);
 
 // everything decided and every area checked: Submit
 await page.evaluate(() => { for (const x of nor.walk()) if (x.c && !x.done) nor.decide(x.c.i, "reject"); nor.goTo(nor.walk().find((x) => !x.done)?.key ?? null); });
 for (let k = 0; k < 120 && await page.evaluate(() => st.task === "missed"); k++) await page.click("#area-ok");
 s = await now();
-mustHold(s.task === "submit" && s.rows[1] === "100/100 Areas" && (await page.$eval("#gt-submit", (b) => b.dataset.state)) === "done", "every task done: Submit, its icon a check", s);
-mustHold(await page.$$eval('#gt-tasks > li[data-task="missed"], #gt-tasks > li[data-task="pass"]', (l) => l.every((x) => x.classList.contains("done"))), "every task is checked done");
+mustHold(s.task === "submit" && s.checked === 100 && s.bar.every((b) => b.fill === 1) && (await page.$eval("#gt-submit", (b) => b.dataset.state)) === "done", "every task done: Submit, its icon a check", s);
+mustHold(await page.$$eval('#gt-tasks > li:not([data-task="submit"]):not([data-task="edits"])', (l) => l.length === 100 && l.every((x) => x.classList.contains("done"))), "every area is checked done");
 await page.close();
 
 // ---- req/nor/truth/keys: a key per button while tagging, read by its place on the keyboard ----
@@ -380,7 +388,7 @@ mustHold(heard.took.length === 0, "the study takes no shortcut key itself: the s
 s = await now();
 took = await key("KeyF");
 let s2 = await now();
-mustHold(took && await verdictNow(i0) === "in" && s2.cur === await nextOpen(first.key) && s2.rows[0].startsWith(`1/${P} Finalists`), "F is the thumbs up: the item is a NoR and the walk moves on", s2);
+mustHold(took && await verdictNow(i0) === "in" && s2.cur === await nextOpen(first.key) && s2.finalists === 1, "F is the thumbs up: the item is a NoR and the walk moves on", s2);
 // the next item: a finalist
 const second2 = W.filter((x) => x.t === "pass").find((x) => x.key !== first.key), j2 = +second2.key.slice(2);
 await page.evaluate((k) => nor.goTo(k), second2.key);

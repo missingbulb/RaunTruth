@@ -1383,6 +1383,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/ground-truth/tasks` The shell shows the study's tasks in the Analysis box, split by purpose: progress in a strip under the header, the open task under the runner, Upload last; how a task is worked through is the study's.
   <details>
 
+  Changed by the owner on 2026-11-30: a study walked by areas (`req/shell/ground-truth/areas`) has a task per area, and
+  the bar keeps a part per area, as wide as the area has steps and filled as far as they are done, a click on one going
+  there; the list shows the open area's row alone, "Area 23", no counter per area, and at the head of its work the
+  area's steps, which the study names and the shell draws, each with how far it has come ("Finalists 2/5", "Missed
+  to do"), the one on pressed and any opened by a click. Shelves is not walked by areas and keeps its tasks.
+
   Set by the owner on 2026-11-26, after the walk: a done task that says a count stays, under the open one, as one ticked
   line with its tools folded away; its tick takes it back where the study says how (the fixture unticks its check, a GT
   action like any other) and else opens the task again, as its name does. A task that says no count is its bar part

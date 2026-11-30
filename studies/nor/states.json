@@ -62,6 +62,17 @@
   ],
   "samples": "tests/state_samples.py",
   "differ": {
+    "Tasks' counters": {
+      "steady": "its tasks, the areas, say no count on every path",
+      "rule": [
+        {
+          "is": "hidden",
+          "approval": "tentative",
+          "req": "req/shell/ground-truth/tasks",
+          "about": "its tasks, the areas, say no count: each is its part of the bar alone"
+        }
+      ]
+    },
     "Minimap": {
       "rule": [
         {"when": {"makesTruth": [true], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/ground-truth/area-map", "about": "it carries the walk's areas"},

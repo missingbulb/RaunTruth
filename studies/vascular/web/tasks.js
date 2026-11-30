@@ -429,16 +429,13 @@ function show(moved) {
   if (item) st.key = item.key;
   // the area's tasks, each picked at any time, the one on pressed, each saying how far it has come
   if (open) {
-    $('step-head').replaceChildren(...STEPS.map((k) => {
+    T.steps(keyOf(st.area), STEPS.map((k) => {
       const list = stepItems(m, st.area, k), done = stepDone(m, st.area, k);
       const said = k === 'missed' ? (done ? 'done' : 'to do') : list.length ? `${list.filter((x) => x.answered).length}/${list.length}` : 'none';
-      const b = button(`${STEP_NAMES[k]} ${said}`, () => pickStep(k), done ? 'done' : '');
-      b.dataset.step = k; b.setAttribute('aria-pressed', String(k === step));
-      return b;
-    }));
-    $('step-head').hidden = false;
+      return { key: k, name: STEP_NAMES[k], said, done };
+    }), step, pickStep);
     $('task-back').disabled = !st.history.length;
-  } else $('step-head').hidden = true;
+  } else T.steps(null);
   // the step's own button: Nothing else missing while the look for what was missed is to give, Area done once every
   // task of the area is done, on whichever task is on
   const allDone = open && STEPS.every((k) => stepDone(m, st.area, k));

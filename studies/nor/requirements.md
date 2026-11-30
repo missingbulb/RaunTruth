@@ -352,8 +352,14 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   once any is; clicking one goes to its first step not done, else to its check. Test: `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 
-- `req/nor/truth/tasks` Analysis Tasks lists the tasks, one row each; the open one shows one item at a time.
+- `req/nor/truth/tasks` Analysis Tasks shows the open area, its steps at its head; the open step shows one item at a time.
   <details>
+
+  Changed by the owner on 2026-11-30, as the shell's areas read (`req/shell/ground-truth/tasks`): the tasks are the
+  image's areas, "Area 1" to "Area 100", the bar a part per area, and the open area's row alone is listed. At its head
+  its two steps, "Finalists 2/5" (its candidates with a verdict, "none" where it has none) and "Missed" ("to do" until
+  its check, then "done"), each opened by a click at its first item not done. An area is done once its candidates
+  are decided, its added NoRs too, and it is checked. Where what follows speaks of the Finalists and Areas rows, this holds.
 
   Set by the owner on 2026-11-03. In the left bar while the user annotates (`req/shell/annotate/choice`), counting
   once the candidates are found; the walk opens with annotation mode, as soon as the candidates are found

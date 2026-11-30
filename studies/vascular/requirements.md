@@ -370,8 +370,12 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
-- `req/vascular/truth/tasks` Analysis Tasks, in the shell's box under Processing: a row per area of the stack, then Submit.
+- `req/vascular/truth/tasks` Analysis Tasks, in the shell's box under Processing: the open area's row, then Submit.
   <details>
+
+  Changed by the owner on 2026-11-30, as the shell's areas read (`req/shell/ground-truth/tasks`): only the open area's
+  row is listed, the bar keeping a part per area, and the area's four tasks at its head are the shell's steps. Where
+  what follows speaks of a row per area, this holds.
 
   Changed by the owner on 2026-11-29, correcting what follows. Every task of the area is listed at the head of its work,
   Doubts, Junctions, Missed and Vessels, each with how far it has come, and each can be opened at any time, in any

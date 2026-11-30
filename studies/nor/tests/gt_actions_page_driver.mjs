@@ -140,7 +140,7 @@ try {
   s = await read(page);
   mustHold(s.forced.length === 1 && await unsaved(page) === 1, "and Ctrl+Y does it again", s);
   await page.click("#gt-undo");
-  await page.click('#gt-counters > [data-task="pass"]');
+  await page.evaluate(() => nor.goTo(nor.walk().find((x) => x.t === "pass" && x.c && !x.done)?.key ?? null));
   await settle(page);
 
   // a length end dragged and let go is one GT action; Escape in the middle of it records none
