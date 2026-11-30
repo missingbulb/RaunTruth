@@ -5,6 +5,7 @@
 // once as a base. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/vessel_gt_actions_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
+import { idle } from "../../../web-tests/page_until.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
@@ -37,8 +38,10 @@ async function open({ drafts = [], keys = {} } = {}) {
 }
 
 const doc = () => page.evaluate(() => window.vascular.model().model);
-// the actions made, none of them saved yet: the count beside Undo
-const count = async () => +(/\d+/.exec(await page.textContent("#gt-unsaved"))?.[0] ?? 0);
+// whether the log holds an action of the user's to take back
+const undoable = () => page.evaluate(() => !$("#gt-undo").disabled);
+// how many actions of the user's the log holds, as Edit History counts them
+const count = () => page.evaluate(() => +(/\d+/.exec($("#eh-count").textContent)?.[0] ?? 0));
 const nodeOf = async (id) => (await doc()).nodes.find((n) => n.id === id) ?? (await doc()).edges.flatMap((e) => e.via).find((n) => n.id === id);
 const stack = { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) };
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
@@ -63,13 +66,13 @@ try {
   const node = (await doc()).nodes.find((n) => points[n.id] && n.x > W * 0.1 && n.x < W * 0.4 && n.y > H * 0.1 && n.y < H * 0.4);
   const [px, py] = points[node.id];
   const before = JSON.stringify(await doc());
-  check((await count()) === 0, "no action yet");
+  check(!(await undoable()), "no action yet");
   await page.mouse.move(cv[0] + px, cv[1] + py); await page.mouse.down(); await page.mouse.move(cv[0] + px + 25, cv[1] + py + 15, { steps: 5 });
   const during = await nodeOf(node.id);
-  check((during.x !== node.x || during.y !== node.y) && (await count()) === 0, `while the point is dragged it is shown moved and the log holds nothing: (${node.x.toFixed(1)}, ${node.y.toFixed(1)}) → (${during.x.toFixed(1)}, ${during.y.toFixed(1)})`);
+  check((during.x !== node.x || during.y !== node.y) && !(await undoable()), `while the point is dragged it is shown moved and the log holds nothing: (${node.x.toFixed(1)}, ${node.y.toFixed(1)}) → (${during.x.toFixed(1)}, ${during.y.toFixed(1)})`);
   await page.keyboard.press("Escape");
   await page.mouse.up();
-  check(JSON.stringify(await doc()) === before && (await count()) === 0 && (await page.textContent("#gt-unsaved")) === "", "a drag cancelled with Escape leaves the model and the log as they were");
+  check(JSON.stringify(await doc()) === before && !(await undoable()), "a drag cancelled with Escape leaves the model and the log as they were");
   await page.mouse.move(cv[0] + px, cv[1] + py); await page.mouse.down(); await page.mouse.move(cv[0] + px + 25, cv[1] + py + 15, { steps: 5 });
   await page.mouse.move(cv[0] + px + 30, cv[1] + py + 18, { steps: 3 }); await page.mouse.up();
   const after = await nodeOf(node.id);
@@ -124,19 +127,18 @@ try {
     "the file carries each segment's and curve point's id, and no clock and no count of corrections");
   check(out.history.replay === "verified" && move?.node === node.id && move.to.x === after.x, `its history replays to it, and names the point by its id: ${JSON.stringify(move && { node: move.node })}`);
 
-  // Save Draft stores the stack's draft on the device; a page opened with it there: Load draft brings the model back and nothing runs
-  await page.click("#gt-save-draft");
-  check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
+  // the draft keeps itself on the device; a page opened with it there: Continue brings the model back and nothing runs
+  await idle(page);
   const saved = JSON.stringify(await doc());
   const drafts = await storedDrafts(page), { history: filed, ...file } = out;
   check(drafts.length === 1 && drafts[0].study === "vascular" && drafts[0].name === stack.name && JSON.stringify(drafts[0].model) === JSON.stringify(file)
-    && JSON.stringify(await readHistory(drafts[0].log)) === JSON.stringify(logged) && filed.format === drafts[0].log.format, `Save Draft stores the stack's draft on the device: the model and the log of the file: ${JSON.stringify(drafts.map((d) => [d.study, d.name, d.count]))}`);
+    && JSON.stringify(await readHistory(drafts[0].log)) === JSON.stringify(logged) && filed.format === drafts[0].log.format, `the stack's draft is on the device by itself: the model and the log of the file: ${JSON.stringify(drafts.map((d) => [d.study, d.name, d.count]))}`);
   await device.close();
   await open({ drafts });
   await opened(false);
   check(await page.evaluate(() => $("#annotate-local").checkVisibility() && !!window.vascular.model().model === false), "a page opened with the draft there offers it, as Continue local work, and shows no model: Execute has not run");
   await page.click("#annotate-local");
-  check(await page.evaluate(() => !!window.vascular.model().model) && JSON.stringify(await doc()) === saved && (await page.textContent("#status")).includes("verified") && await page.evaluate(() => !$("#vm-review").hidden), "Load draft brings the model back with its replay verified, and no Execute");
+  check(await page.evaluate(() => !!window.vascular.model().model) && JSON.stringify(await doc()) === saved && (await page.textContent("#status")).includes("verified") && await page.evaluate(() => !$("#vm-review").hidden), "Continue brings the model back with its replay verified, and no Execute");
 
   // the edits kept before Edit History: offered once, as a base, forgotten when a draft holds them
   const run = await doc();
@@ -156,11 +158,9 @@ try {
     `the old store is offered once Execute has run: ${JSON.stringify(offered)}`);
   check(had === run.edges.filter((e) => e.state === "accepted").length, "and is not loaded unasked");
   await page.click("#gt-load-legacy");
-  check((await accepted()) === had + 1 && (await count()) === 2 && await page.evaluate((k) => localStorage.getItem(k) !== null, key),
-    "Load earlier edits makes them the base, counted as unsaved, the old key still there");
-  page.once("dialog", (d) => d.accept());
-  await page.click("#gt-save-draft");
-  check(await page.evaluate((k) => $("#gt-unsaved").hidden && localStorage.getItem(k) === null, key), "Save Draft keeps the base and only then forgets the old key");
+  check((await accepted()) === had + 1, "Load earlier edits makes them the base");
+  await idle(page);
+  check(await page.evaluate((k) => localStorage.getItem(k) === null, key), "the draft keeps the base by itself, and only then the old key is forgotten");
 } catch (e) {
   failed = true; console.error(e);
 }

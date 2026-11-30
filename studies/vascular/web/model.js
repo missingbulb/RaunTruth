@@ -4,6 +4,9 @@
 // corner, z is in slices. Everything here is plain data in, data out, so the edits can be tested
 // without a browser.
 //
+// A vessel's width is on its points (req/vascular/model/point-widths): every point but a junction carries one, and
+// it runs straight from one point to the next; from a junction to a vessel's nearest point it is that point's.
+//
 // In memory the model is points joined by segments: an edge's via points are points where only that
 // edge passes, so moving a point drags the curve, adding one adds a bend, and removing one lets the
 // curve run smoother. Writing the model back collapses each run of such points into one edge again.
@@ -65,6 +68,7 @@ export function parse(j) {
   const freshSeg = () => { while (claimed.has(`s${nextSeg}`)) nextSeg++; claimed.add(`s${nextSeg}`); return `s${nextSeg++}`; };
   const freshPoint = () => { while (m.nodes.has(next) || reserved.has(next)) next++; return next++; };
   const taken = new Set();
+  for (const n of j.nodes) if (n.width != null) readWidth(n.width, `(point ${n.id})`);
   for (const [ei, s] of list.entries()) {
     if (!m.nodes.has(s.a) || !m.nodes.has(s.b)) throw new ModelError(`${v2 ? 'an edge' : 'a segment'} names a point that does not exist (${s.a}–${s.b})`);
     // a file written before segments had a state holds only the extractor's confident vessels
@@ -73,21 +77,20 @@ export function parse(j) {
     const ids = [s.a], flow = FLOWS.includes(s.flow) ? s.flow : null;
     // a verdict in a file written before "proposed": only a candidate could take one
     const proposed = ['vessel', 'candidate'].includes(s.proposed) ? s.proposed : state === 'vessel' || state === 'candidate' ? state : 'candidate';
-    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, vessel: _ve, r_a: _ra, r_b: _rb, flow: _f, proposed: _p, drawn: _d, width, ...rest } = s;
+    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, vessel: _ve, flow: _f, proposed: _p, drawn: _d, ...rest } = s;
     const extra = Object.keys(rest).length ? rest : null;
-    if (width != null) readWidth(width, s);
     for (const p of (v2 && s.via) || []) {
       if (![p.x, p.y, p.z].every(Number.isFinite)) throw new ModelError(`a curve point on edge ${s.a}–${s.b} has no position`);
+      if (p.width != null) readWidth(p.width, `(a curve point on edge ${s.a}–${s.b})`);
       const id = Number.isInteger(p.id) && reserved.has(p.id) && !taken.has(p.id) ? p.id : freshPoint();
       taken.add(id); m.nodes.set(id, pt(id, p)); ids.push(id);
     }
     ids.push(s.b);
-    const r = taperAlong(m, ids, s.r_a, s.r_b);
     for (let i = 1; i < ids.length; i++) {
       const k = key(ids[i - 1], ids[i]);
       if (ids[i - 1] !== ids[i] && !seen.has(k)) {
         seen.add(k);
-        m.segments.push(seg(ids[i - 1], ids[i], { id: given.get(ei)?.[i - 1] ?? freshSeg(), state, proposed: s.drawn ? null : proposed, confidence: s.confidence, vessel: s.vessel, ...(r && { ra: r[i - 1], rb: r[i] }), flow, extra, width }));
+        m.segments.push(seg(ids[i - 1], ids[i], { id: given.get(ei)?.[i - 1] ?? freshSeg(), state, proposed: s.drawn ? null : proposed, confidence: s.confidence, vessel: s.vessel, flow, extra }));
       }
     }
   }
@@ -100,37 +103,23 @@ export function parse(j) {
   return m;
 }
 
-// An edge narrows from its start width r_a to its end width r_b, steadily along its points. Blood flows
-// along it as "ab" (from a to b) or "ba"; with no flow the direction is unknown.
+// Blood flows along an edge as "ab" (from a to b) or "ba"; with no flow the direction is unknown.
 const FLOWS = ['ab', 'ba'];
-function taperAlong(m, ids, ra, rb) {
-  if (!Number.isFinite(ra) || !Number.isFinite(rb)) return null;
-  const P = ids.map((id) => m.nodes.get(id)), d = [0];
-  for (let i = 1; i < P.length; i++) d.push(d[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y, P[i].z - P[i - 1].z));
-  const L = d.at(-1) || 1;
-  return d.map((v) => ra + (rb - ra) * v / L);
-}
-// A segment carries its own radius at each end (ra at a, rb at b) when its edge tapers, and its flow
-// as "ab" or "ba" between its own ends. Seen from its end p: the radius there, at the far end, and
-// whether blood flows away from p.
-function from(s, p) {
-  const fwd = p === s.a;
-  return { r0: fwd ? s.ra : s.rb, r1: fwd ? s.rb : s.ra, out: s.flow == null ? null : (s.flow === 'ab') === fwd };
-}
+// A segment carries its flow as "ab" or "ba" between its own ends. Seen from its end p: whether blood flows away from p.
+const from = (s, p) => ({ out: s.flow == null ? null : (s.flow === 'ab') === (p === s.a) });
 // the fields of a segment running from p, given what `from` reports for it there
-const taper = ({ r0, r1, out }) => ({ ...(Number.isFinite(r0) && Number.isFinite(r1) && { ra: r0, rb: r1 }), ...(out != null && { flow: out ? 'ab' : 'ba' }) });
-const bare = ({ ra: _a, rb: _b, flow: _f, ...rest }) => rest;
+const flowing = ({ out }) => (out != null ? { flow: out ? 'ab' : 'ba' } : {});
+const bare = ({ flow: _f, ...rest }) => rest;
 
 const key = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
-// a radius the file does not give stays unknown rather than zero
-const pt = (id, p) => (Number.isFinite(p.r) ? { id, x: p.x, y: p.y, z: p.z, r: p.r } : { id, x: p.x, y: p.y, z: p.z });
+// a radius the file does not give stays unknown rather than zero; width is a person's word on the width there
+const pt = (id, p) => ({ id, x: p.x, y: p.y, z: p.z, ...(Number.isFinite(p.r) && { r: p.r }), ...(p.width && { width: p.width }) });
 // confidence is the extractor's score and vessel its guess at which branch continues a trunk; a
 // segment the owner drew has neither, and stays without them
 // extra holds the edge's fields this viewer has no use for, written back as they came
-// width is the person's word on the vessel's width (setWidth), one object shared by every segment of the vessel
-const seg = (a, b, { id, state, proposed, confidence, vessel, ra, rb, flow, extra, width }) => ({ ...(id != null && { id }), a, b, state, ...(proposed && { proposed }), ...(confidence != null && { confidence }),
-  ...(vessel != null && { vessel }), ...(Number.isFinite(ra) && Number.isFinite(rb) && { ra, rb }), ...(flow != null && { flow }), ...(extra && { extra }), ...(width && { width }) });
-const sameEdge = (p, q) => p.state === q.state && p.proposed === q.proposed && p.confidence === q.confidence && p.vessel === q.vessel && p.extra === q.extra && p.width === q.width;
+const seg = (a, b, { id, state, proposed, confidence, vessel, flow, extra }) => ({ ...(id != null && { id }), a, b, state, ...(proposed && { proposed }), ...(confidence != null && { confidence }),
+  ...(vessel != null && { vessel }), ...(flow != null && { flow }), ...(extra && { extra }) });
+const sameEdge = (p, q) => p.state === q.state && p.proposed === q.proposed && p.confidence === q.confidence && p.vessel === q.vessel && p.extra === q.extra;
 
 // The segments at each point, rejected ones included, since a recorded "no" keeps its own ends.
 function incidence(m) {
@@ -167,48 +156,52 @@ export function edges(m) {
   return out;
 }
 
-// The widths the algorithm estimated: a person's word on a width goes in the vessel's own "width" and never over these,
+// The widths the algorithm estimated: a person's word on a width goes in the point's own "width" and never over these,
 // so a submitted model names them in its "unchecked" list rather than passing them off as corrected.
-export const WIDTHS = ['r', 'r_a', 'r_b', 'taper_known'];
+export const WIDTHS = ['r'];
 
-// ---------- a vessel's width, as a person said it ----------
-// One width per vessel (junction or tip to the next), never a taper: {um, how, walls, on}. how is "walls" (a drag from
-// one wall to the other, walls its two ends [x, y] in µm), "nudge" (the estimate stepped), "cannot" (it cannot be told)
-// "looked" (its estimate looked at in an area found right, not measured), "measured" (the width at half height across
-// it, agreed) or "unclear" (the person could not tell); um, a diameter in µm, on "walls", "nudge" and "measured".
-// A vessel nobody said anything of has none, and its width is the algorithm's estimate.
-export const WIDTH_HOWS = ['walls', 'nudge', 'cannot', 'looked', 'measured', 'unclear'];
-const MEASURED = new Set(['walls', 'nudge', 'measured']);
+// ---------- a point's width, as a person said it ----------
+// {um, how, on}: how is "measured" (the width at half height across the vessel there, agreed), "nudge" (stepped from it)
+// or "unclear" (the person could not tell); um, a diameter in µm, on "measured" and "nudge". A point nobody said anything
+// of has none, and its width is the algorithm's.
+export const WIDTH_HOWS = ['measured', 'nudge', 'unclear'];
+const MEASURED = new Set(['measured', 'nudge']);
 export const measured = (w) => !!w && MEASURED.has(w.how);
-function readWidth(w, s) {
-  const at = `(${s.a}–${s.b})`;
-  if (!WIDTH_HOWS.includes(w?.how)) throw new ModelError(`an edge's width says neither of ${WIDTH_HOWS.join(', ')} ${at}`);
-  if (MEASURED.has(w.how) && !(w.um > 0)) throw new ModelError(`an edge's width set by hand has no µm ${at}`);
-  if (w.walls != null && !(w.walls.length === 2 && w.walls.every((p) => p?.length === 2 && p.every(Number.isFinite)))) throw new ModelError(`an edge's walls are not two points ${at}`);
+function readWidth(w, at) {
+  if (!WIDTH_HOWS.includes(w?.how)) throw new ModelError(`a width says neither of ${WIDTH_HOWS.join(', ')} ${at}`);
+  if (MEASURED.has(w.how) && !(w.um > 0)) throw new ModelError(`a width set by hand has no µm ${at}`);
 }
-export const widthOf = (m, segs) => m.segments[segs[0]]?.width ?? null;
-// the segments segs, one vessel's, given width w, or none with w null: the same object on each, so they stay one edge
-export function setWidth(m, segs, w) {
+// a point's radius: the person's where they said one, else the algorithm's; null when unknown
+export function radius(m, id) {
+  const n = m.nodes.get(id), w = n?.width;
+  if (measured(w)) return w.um / 2;
+  return Number.isFinite(n?.r) ? n.r : null;
+}
+// whether a point is a junction, three or more of the live vessels meeting there, which carries no vessel's width
+const junctionsOf = new WeakMap();
+export function isJunction(m, id) {
+  if (!junctionsOf.has(m)) { const d = degrees(m, live); junctionsOf.set(m, new Set([...d].filter(([, k]) => k >= 3).map(([k]) => k))); }
+  return junctionsOf.get(m).has(id);
+}
+// the points along segments segs, one vessel's, that carry its width, in their order along it
+export function widthPoints(m, segs) {
+  const out = [], seen = new Set();
+  for (const i of segs) for (const id of [m.segments[i]?.a, m.segments[i]?.b]) if (id != null && !seen.has(id)) { seen.add(id); if (!isJunction(m, id)) out.push(id); }
+  return out;
+}
+export const widthAt = (m, id) => m.nodes.get(id)?.width ?? null;
+// the points given each their width ([id, width] pairs), or none with width null
+export function setWidths(m, pairs) {
   const o = clone(m);
-  for (const i of segs) { if (!o.segments[i]) continue; const { width: _w, ...s } = o.segments[i]; o.segments[i] = w ? { ...s, width: w } : s; }
+  for (const [id, w] of pairs) { const n = o.nodes.get(id); if (!n) continue; delete n.width; if (w) n.width = w; }
   return o;
 }
-const day = (on) => (on ? { on } : {});
-// a drag from one wall to the other, [[x, y], [x, y]] in µm: the vessel's width is its length
-export const measure = (m, segs, walls, on) => setWidth(m, segs, { um: Math.hypot(walls[1][0] - walls[0][0], walls[1][1] - walls[0][1]), how: 'walls', walls, ...day(on) });
-// the width stepped by `by` µm: a measured one's walls each moved half of it, else from the width set or, with none, from
-// the estimate (µm, null when there is none, and then nothing changes)
-const LEAST_UM = .25;
-export function nudge(m, segs, by, estimate, on) {
-  const w = widthOf(m, segs);
-  if (w?.how === 'walls' && w.walls) {
-    const [p, q] = w.walls, L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, um = Math.max(LEAST_UM, L + by), k = (um - L) / 2 / L;
-    const d = [(q[0] - p[0]) * k, (q[1] - p[1]) * k];
-    return setWidth(m, segs, { ...w, um, walls: [[p[0] - d[0], p[1] - d[1]], [q[0] + d[0], q[1] + d[1]]], ...day(on) });
-  }
-  const from = measured(w) ? w.um : estimate;
-  if (!(from > 0)) return m;
-  return setWidth(m, segs, { um: Math.max(LEAST_UM, from + by), how: 'nudge', ...day(on) });
+// a vessel from a junction to a junction with no point of its own between: one at its middle, which takes its width there
+export function midpoint(m, segs) {
+  if (widthPoints(m, segs).length) return [m, null];
+  const i = segs[0], s = m.segments[i];
+  if (!s) return [m, null];
+  return splitSegment(m, i, .5);
 }
 
 export function toJSON(m, extra = {}) {
@@ -223,8 +216,7 @@ export function toJSON(m, extra = {}) {
       return { ...e.extra, id: k + 1, segment_ids: e.segments.map((i) => m.segments[i].id), a: e.ids[0], b: e.ids.at(-1), ...(e.vessel != null && { vessel: e.vessel }), state: e.state,
         ...(e.proposed ? { proposed: e.proposed } : { drawn: true }),
         ...(e.confidence != null && { confidence: e.confidence }),
-        ...(Number.isFinite(start.r0) && Number.isFinite(end.r0) && { r_a: start.r0, r_b: end.r0 }), ...(out != null && { flow: out ? 'ab' : 'ba' }),
-        ...(e.width && { width: e.width }), via: e.ids.slice(1, -1).map(at) };
+        ...(out != null && { flow: out ? 'ab' : 'ba' }), via: e.ids.slice(1, -1).map(at) };
     }) };
 }
 
@@ -249,10 +241,20 @@ export function curvePoint(m, i, t) {
   const P1 = m.nodes.get(s.a), P2 = m.nodes.get(s.b);
   const mirror = (p, q) => ({ x: 2 * p.x - q.x, y: 2 * p.y - q.y, z: 2 * p.z - q.z });
   const P0 = pa != null ? m.nodes.get(pa) : mirror(P1, P2), P3 = pb != null ? m.nodes.get(pb) : mirror(P2, P1);
-  const out = catmullRom(P0, P1, P2, P3, t);
-  const r1 = s.ra ?? P1.r, r2 = s.rb ?? P2.r;
-  if (Number.isFinite(r1) && Number.isFinite(r2)) out.r = r1 + (r2 - r1) * t;
+  const out = catmullRom(P0, P1, P2, P3, t), [r1, r2] = segmentRadii(m, i);
+  if (r1 != null && r2 != null) out.r = r1 + (r2 - r1) * t;
   return out;
+}
+
+// Segment i's radius at its two ends, the width running straight between them: a junction end takes the other end's;
+// null where unknown.
+export function segmentRadii(m, i) {
+  const s = m.segments[i], ja = isJunction(m, s.a), jb = isJunction(m, s.b);
+  const own = (id) => { const r = m.nodes.get(id)?.r; return Number.isFinite(r) ? r : null; };
+  // a segment between two junctions, a vessel with no point between: its ends' own size
+  if (ja && jb) return [own(s.a), own(s.b)];
+  const ra = radius(m, s.a), rb = radius(m, s.b);
+  return [ja ? rb : ra, jb ? ra : rb];
 }
 
 // Centripetal Catmull-Rom between P1 and P2 (Barry and Goldman's form), over x, y and z as stored.
@@ -335,16 +337,16 @@ export function removeBend(m, id) {
   const p = between(m, id, nb[0]), q = between(m, id, nb[1]), here = from(p, nb[0]), there = from(q, nb[1]);
   const o = deleteNode(m, id);
   for (const n of nb) if (!o.nodes.has(n)) o.nodes.set(n, { ...m.nodes.get(n) });
-  link(o, nb[0], nb[1], { ...bare(merged(p, q)), ...taper({ r0: here.r0, r1: there.r0, out: here.out ?? (there.out == null ? null : !there.out) }) });
+  link(o, nb[0], nb[1], { ...bare(merged(p, q)), ...flowing({ out: here.out ?? (there.out == null ? null : !there.out) }) });
   return o;
 }
 
-// A point placed on the curve of segment i at fraction t from its first end, so the curve keeps its
+// A point placed on the curve of segment i at fraction t from its first end, so the curve and its width keep their
 // shape until the point is moved; returns [model, new point id].
 export function splitSegment(m, i, t) {
   const o = clone(m), s = o.segments[i], p = curvePoint(m, i, t);
   const id = addNode(o, p);
-  o.segments.splice(i, 1, seg(s.a, id, { ...s, rb: p.r }), seg(id, s.b, { ...s, ra: p.r }));
+  o.segments.splice(i, 1, seg(s.a, id, s), seg(id, s.b, s));
   return [o, id];
 }
 
@@ -354,7 +356,7 @@ export function cutSegment(m, i, ta, tb) {
   const s = m.segments[i];
   if (!s || !(0 < ta && ta < tb && tb < 1)) return m;
   const o = clone(m), p = curvePoint(m, i, ta), q = curvePoint(m, i, tb), pa = addNode(o, p), qb = addNode(o, q);
-  o.segments.splice(i, 1, seg(s.a, pa, { ...s, rb: p.r }), seg(qb, s.b, { ...s, ra: q.r }));
+  o.segments.splice(i, 1, seg(s.a, pa, s), seg(qb, s.b, s));
   return o;
 }
 
@@ -386,10 +388,12 @@ export function splitJunction(m, id, zScale = 1) {
     const p = g.length === 2
       ? { x: N.x, y: N.y, z: (ps[0].z + ps[1].z) / 2 }
       : { x: N.x + (ps[0].x - N.x) * .25, y: N.y + (ps[0].y - N.y) * .25, z: N.z + (ps[0].z - N.z) * .25 };
-    if (Number.isFinite(N.r)) p.r = N.r;
+    // no longer a junction, the point takes the width its vessels had there
+    const rs = g.map((i) => curvePoint(m, m.segments.indexOf(like[i]), like[i].a === id ? 0 : 1).r).filter(Number.isFinite);
+    if (rs.length) p.r = rs.reduce((a, b) => a + b) / rs.length; else if (Number.isFinite(N.r)) p.r = N.r;
     const nid = addNode(o, p);
     // the pair is one vessel running through
-    for (const i of g) { if (!o.nodes.has(nb[i])) o.nodes.set(nb[i], { ...m.nodes.get(nb[i]) }); link(o, nid, nb[i], { ...bare(like[i]), vessel: like[g[0]].vessel, ...taper(from(like[i], id)) }); }
+    for (const i of g) { if (!o.nodes.has(nb[i])) o.nodes.set(nb[i], { ...m.nodes.get(nb[i]) }); link(o, nid, nb[i], { ...bare(like[i]), vessel: like[g[0]].vessel, ...flowing(from(like[i], id)) }); }
   }
   return o;
 }
@@ -411,6 +415,8 @@ export function attach(m, id, to) {
   const k = o.segments.findIndex((x) => live(x) && (x.a === id || x.b === id)), x = o.segments[k];
   o.segments[k] = { ...x, ...(x.a === id ? { a: at } : { b: at }) };
   prune(o);
+  const d = degrees(o, live);
+  if (d.get(at) >= 3 && d.get(nb) >= 3) [o] = splitSegment(o, k, .5);
   return o;
 }
 
@@ -435,13 +441,22 @@ function join(m, from, to) {
   if (o === m) o = clone(m);
   const joined = [from, to].map((e, k) => (e.point ? null : radiusAt(o, ids[k])));
   const lone = joined[0] ?? joined[1] ?? meanRadius(m), [ra, rb] = joined.map((r) => r ?? lone);
-  if (!link(o, ids[0], ids[1], { ...DRAWN, ra, rb })) return [m, ids];
+  // the curve and its junctions are kept per model, which is never changed once read: the segment goes on a copy
+  o = clone(o);
+  if (!link(o, ids[0], ids[1], DRAWN)) return [m, ids];
   [ra, rb].forEach((r, k) => { const n = o.nodes.get(ids[k]); if (Number.isFinite(r) && !Number.isFinite(n.r)) n.r = r; });
+  // between two junctions the drawn vessel has a point of its own, at the width between its ends'
+  const i = o.segments.length - 1, d = degrees(o, live);
+  if (d.get(ids[0]) >= 3 && d.get(ids[1]) >= 3) {
+    let mid; [o, mid] = splitSegment(o, i, .5);
+    if (Number.isFinite(ra) && Number.isFinite(rb)) o.nodes.get(mid).r = (ra + rb) / 2;
+  }
   return [o, ids];
 }
-// the radius of the model's vessels at a point: where their segments end there, else the point's own; null when unknown
+// the width of the model's vessels at a point: the radius their segments have where they end there, else the point's
+// own; null when unknown
 function radiusAt(m, id) {
-  const rs = m.segments.filter((s) => live(s) && (s.a === id || s.b === id)).map((s) => from(s, id).r0).filter(Number.isFinite);
+  const rs = m.segments.flatMap((s, i) => (live(s) && (s.a === id || s.b === id) ? [curvePoint(m, i, s.a === id ? 0 : 1).r] : [])).filter(Number.isFinite);
   if (rs.length) return rs.reduce((a, b) => a + b) / rs.length;
   const r = m.nodes.get(id)?.r;
   return Number.isFinite(r) ? r : null;
@@ -449,11 +464,11 @@ function radiusAt(m, id) {
 // the mean radius of the model's vessels, each segment by its length in the image plane; null when none has a width
 function meanRadius(m) {
   let sum = 0, length = 0;
-  for (const s of m.segments) {
-    if (!confirmed(s)) continue;
-    const a = m.nodes.get(s.a), b = m.nodes.get(s.b), ra = s.ra ?? a.r, rb = s.rb ?? b.r, L = Math.hypot(b.x - a.x, b.y - a.y);
+  m.segments.forEach((s, i) => {
+    if (!confirmed(s)) return;
+    const a = m.nodes.get(s.a), b = m.nodes.get(s.b), ra = curvePoint(m, i, 0).r, rb = curvePoint(m, i, 1).r, L = Math.hypot(b.x - a.x, b.y - a.y);
     if (Number.isFinite(ra) && Number.isFinite(rb)) { sum += (ra + rb) / 2 * L; length += L; }
-  }
+  });
   return length ? sum / length : null;
 }
 

@@ -100,9 +100,9 @@ const tests = {
   'connecting onto the middle of segments places a point on each'() {
     const m = Mo.parse(base([[1, 0, 0, 0], [2, 10, 0, 2], [3, 0, 20, 0], [4, 10, 20, 0]], [[1, 2], [3, 4]]));
     const o = Mo.connect(m, { segment: 0, t: .5 }, { segment: 1, t: .25 });
-    assert.equal(o.segments.length, 5);
+    assert.equal(o.segments.length, 6, 'and, junction to junction, one of its own between them');
     const added = [...o.nodes.values()].filter((n) => n.id > 4).sort((a, b) => a.y - b.y);
-    assert.deepEqual(added.map(({ x, y, z }) => [x, y, z].map(round)), [[5, 0, 1], [2.5, 20, 0]]);
+    assert.deepEqual([added[0], added.at(-1)].map(({ x, y, z }) => [x, y, z].map(round)), [[5, 0, 1], [2.5, 20, 0]]);
     assert.equal(Mo.stats(o).junctions, 2);
   },
   'toJSON round-trips through parse'() {
@@ -173,7 +173,7 @@ const tests = {
     assert.equal(m.segments.length, 5);
     assert.deepEqual([Mo.stats(m).junctions, Mo.stats(m).tips], [1, 3]);
     const out = Mo.toJSON(m);
-    assert.equal(out.format, 'vessel-model/2'); assert.equal('segments' in out, false);
+    assert.equal(out.format, Mo.FORMAT); assert.equal('segments' in out, false);
     assert.deepEqual(out.nodes, SAMPLE.nodes);
     // a curve point is written with the id it keeps
     const bare = (via) => via.map(({ id: _id, ...p }) => p);
@@ -214,34 +214,32 @@ const tests = {
     assert.equal(out.edges.length, 2, 'two vessels, each one edge through its own crossing point');
     assert.deepEqual(out.edges.map((e) => e.via.length), [1, 1]);
   },
-  'a vessel tapers from its start width to its end width, whatever the junctions it meets carry'() {
-    // edge 2-4 narrows from 2 µm at the junction to 1 µm at the tip, through its one via point
-    const j = { ...SAMPLE, edges: SAMPLE.edges.map((e) => (e.id === 3 ? { ...e, r_a: 2, r_b: 1, flow: 'ab' } : e)) };
-    const m = Mo.parse(j), radius = (i, t) => Mo.curvePoint(m, i, t).r;
+  'between a point and a junction a vessel has the point’s width, and runs straight from point to point'() {
+    // edge 2-4 of the sample: junction 2 (2.9 µm), via point (1.6 µm), tip 4 (1.4 µm)
+    const m = Mo.parse(SAMPLE), radius = (i, t) => Mo.curvePoint(m, i, t).r;
     const tip = m.segments.findIndex((s) => s.b === 4), root = m.segments.findIndex((s) => s.a === 2 && s.b === m.segments[tip].a);
-    assert.ok(tip >= 0 && root >= 0);
-    assert.equal(radius(root, 0), 2, 'the start width, not the 2.9 µm junction');
-    assert.equal(radius(tip, 1), 1, 'the end width, not the 1.4 µm tip');
-    const mid = radius(root, 1);
-    assert.ok(mid < 2 && mid > 1 && Math.abs(radius(tip, 0) - mid) < 1e-9, 'it narrows steadily through the via point');
-    const e = Mo.toJSON(m).edges.find((x) => x.b === 4);
-    assert.deepEqual([e.r_a, e.r_b, e.flow], [2, 1, 'ab'], 'the taper and flow are written back');
-    assert.equal(Mo.toJSON(m).edges.find((x) => x.b === 3).r_a, undefined, 'an edge without a taper is written without one');
+    assert.ok(Mo.isJunction(m, 2) && !Mo.isJunction(m, 4));
+    assert.equal(radius(root, 0), 1.6, 'at the junction, the via point’s width, not the junction’s 2.9');
+    assert.equal(radius(root, .5), 1.6, 'throughout the stretch to the junction');
+    assert.equal(round(radius(tip, .5)), 1.5, 'halfway from the via point to the tip, halfway between their widths');
+    assert.deepEqual(Mo.widthPoints(m, [root, tip]).sort(), [m.segments[tip].a, 4].sort(), 'the junction carries none');
   },
-  'edits keep a vessel’s taper and flow'() {
-    const m = Mo.parse({ ...SAMPLE, edges: [{ id: 1, a: 1, b: 2, vessel: 1, r_a: 3, r_b: 1, flow: 'ba', via: [] }, { id: 2, a: 2, b: 3, vessel: 2, via: [] }] });
+  'edits keep a vessel’s widths and flow'() {
+    const m = Mo.parse({ ...SAMPLE, nodes: SAMPLE.nodes.map((n) => (n.id === 1 ? { ...n, r: 3 } : n.id === 2 ? { ...n, r: 1 } : n)),
+      edges: [{ id: 1, a: 1, b: 2, vessel: 1, flow: 'ba', via: [] }, { id: 2, a: 2, b: 3, vessel: 2, via: [] }] });
     const [o, id] = Mo.splitSegment(m, 0, .5);
     assert.ok(Math.abs(Mo.curvePoint(o, 0, 1).r - Mo.curvePoint(m, 0, .5).r) < 1e-9, 'the new curve point sits at the width it was placed at');
-    let e = Mo.toJSON(o).edges.find((x) => x.a === 1);
-    assert.deepEqual([e.via.length, e.r_a, e.r_b, e.flow], [1, 3, 1, 'ba']);
-    e = Mo.toJSON(Mo.removeBend(o, id)).edges.find((x) => x.a === 1);
-    assert.deepEqual([e.via.length, e.r_a, e.r_b, e.flow], [0, 3, 1, 'ba'], 'and taking the point out again restores the edge');
+    assert.equal(Mo.toJSON(o).edges.find((x) => x.a === 1).flow, 'ba');
+    const back = Mo.removeBend(o, id);
+    const k = back.segments.findIndex((x) => x.a === 1 || x.b === 1), t = back.segments[k].a === 1 ? .25 : .75;
+    assert.ok(Math.abs(Mo.curvePoint(back, k, t).r - Mo.curvePoint(m, 0, .25).r) < 1e-9, 'taken out, the width runs straight between its neighbours again');
+    assert.equal(Mo.toJSON(back).edges.find((x) => x.a === 1).flow, 'ba');
   },
   'an edge keeps the fields the viewer does not know through edits and the download'() {
-    const m = Mo.parse({ ...SAMPLE, edges: [{ id: 1, a: 1, b: 2, vessel: 1, taper_known: true, bridged: true, via: [] }, { id: 2, a: 2, b: 3, vessel: 2, via: [] }] });
+    const m = Mo.parse({ ...SAMPLE, edges: [{ id: 1, a: 1, b: 2, vessel: 1, lumen: 'open', bridged: true, via: [] }, { id: 2, a: 2, b: 3, vessel: 2, via: [] }] });
     const [o] = Mo.splitSegment(m, 0, .5);
     const out = Mo.toJSON(o).edges;
-    assert.deepEqual([out[0].taper_known, out[0].bridged, out[0].via.length], [true, true, 1]);
+    assert.deepEqual([out[0].lumen, out[0].bridged, out[0].via.length], ['open', true, 1]);
     assert.equal(out[1].bridged, undefined);
   },
   'a missed vessel is drawn point by point, as one edge that joins the network where it ends'() {
@@ -261,25 +259,42 @@ const tests = {
     // req/vascular/model/every-width. Two vessels, 2 µm in radius along y = 0 (40 µm long) and 5 µm along y = 50 (20 µm long)
     const wide = { format: 'vessel-model/2', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1,
       nodes: [{ id: 1, x: 0, y: 0, z: 0, r: 2 }, { id: 2, x: 40, y: 0, z: 0, r: 2 }, { id: 3, x: 0, y: 50, z: 0, r: 5 }, { id: 4, x: 20, y: 50, z: 0, r: 5 }],
-      edges: [{ id: 1, a: 1, b: 2, state: 'vessel', r_a: 2, r_b: 2, via: [] }, { id: 2, a: 3, b: 4, state: 'vessel', r_a: 5, r_b: 5, via: [] }] };
+      edges: [{ id: 1, a: 1, b: 2, state: 'vessel', via: [] }, { id: 2, a: 3, b: 4, state: 'vessel', via: [] }] };
     const m = Mo.parse(wide);
-    const drawnEdges = (o) => Mo.toJSON(o).edges.filter((e) => e.drawn);
-    // from a point on the thin vessel out into the open: the thin vessel's width, on the edge and on its new point
+    const drawn = (o) => Mo.toJSON(o).edges.filter((e) => e.drawn);
+    const widths = (o, e) => [e.a, ...e.via.map((p) => p.id), e.b].map((id) => Mo.radius(o, id));
+    // from a point on the thin vessel out into the open: the thin vessel's width at its new points
     let [o, id] = Mo.drawSegment(m, { segment: 0, t: .5 }, { point: { x: 20, y: 20, z: 0 } });
-    assert.deepEqual([drawnEdges(o)[0].r_a, drawnEdges(o)[0].r_b, o.nodes.get(id).r], [2, 2, 2]);
-    // drawn on from there, it keeps that width; ending on the wide vessel, it runs from its own width to that vessel's
+    assert.deepEqual(widths(o, drawn(o)[0]), [2, 2]);
+    // drawn on from there, it keeps that width; ending on the wide vessel's tip, it runs to that vessel's width
     [o, id] = Mo.drawSegment(o, { node: id }, { point: { x: 20, y: 35, z: 0 } });
     [o] = Mo.drawSegment(o, { node: id }, { node: 4 });
-    const e = drawnEdges(o)[0];
-    assert.deepEqual([[e.r_a, e.r_b].sort(), e.via.map((p) => p.r)], [[2, 5], [2, 2]]);
+    assert.deepEqual(widths(o, drawn(o)[0]).sort(), [2, 2, 2, 5]);
     // in the open at both ends: the mean of the model's vessels by their length, (2 × 40 + 5 × 20) / 60
-    const [alone, end] = Mo.drawSegment(m, { point: { x: 70, y: 70, z: 0 } }, { point: { x: 90, y: 70, z: 0 } });
-    assert.deepEqual([drawnEdges(alone)[0].r_a, drawnEdges(alone)[0].r_b, alone.nodes.get(end).r], [3, 3, 3]);
+    const [alone] = Mo.drawSegment(m, { point: { x: 70, y: 70, z: 0 } }, { point: { x: 90, y: 70, z: 0 } });
+    assert.deepEqual(widths(alone, drawn(alone)[0]), [3, 3]);
     // a model with no width anywhere has none to give
     const bare = Mo.parse(base([[1, 0, 0, 0], [2, 20, 0, 0]], [[1, 2, 'vessel', .9]]));
-    assert.equal(drawnEdges(Mo.drawSegment(bare, { node: 2 }, { point: { x: 30, y: 10, z: 0 } })[0])[0].r_a, undefined);
+    const b = Mo.drawSegment(bare, { node: 2 }, { point: { x: 30, y: 10, z: 0 } })[0];
+    assert.deepEqual(widths(b, drawn(b)[0]), [null, null]);
     // a width is the vessel's own from then on: a person's word on it still goes in `width`, never over it
-    assert.equal(drawnEdges(alone)[0].width, undefined);
+    assert.ok(Mo.toJSON(alone).nodes.every((n) => !('width' in n)));
+  },
+  'a vessel drawn from a junction to a junction gets a point of its own at its middle'() {
+    // req/vascular/model/point-widths. Two vessels along y = 0 and y = 20, 2 and 4 µm wide; joined from middle to middle
+    const m = Mo.parse({ format: 'vessel-model/2', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1,
+      nodes: [{ id: 1, x: 0, y: 0, z: 0, r: 2 }, { id: 2, x: 40, y: 0, z: 0, r: 2 }, { id: 3, x: 0, y: 20, z: 0, r: 4 }, { id: 4, x: 40, y: 20, z: 0, r: 4 }],
+      edges: [{ id: 1, a: 1, b: 2, state: 'vessel', via: [] }, { id: 2, a: 3, b: 4, state: 'vessel', via: [] }] });
+    const [o] = Mo.drawSegment(m, { segment: 0, t: .5 }, { segment: 1, t: .5 });
+    const e = Mo.toJSON(o).edges.find((x) => x.drawn);
+    assert.equal(e.via.length, 1, 'its middle point');
+    assert.equal(Mo.radius(o, e.via[0].id), 3, 'at the width between its ends’');
+    // a tip attached across to another vessel, its far end already a junction, gets one too
+    const t = Mo.parse({ ...Mo.toJSON(m), nodes: [...Mo.toJSON(m).nodes, { id: 5, x: 20, y: 0, z: 0, r: 2 }, { id: 6, x: 20, y: 10, z: 0, r: 2 }, { id: 7, x: 60, y: 0, z: 0, r: 2 }],
+      edges: [{ id: 1, a: 1, b: 5, via: [] }, { id: 2, a: 5, b: 7, via: [] }, { id: 3, a: 5, b: 2, via: [] }, { id: 4, a: 3, b: 4, via: [] }, { id: 5, a: 5, b: 6, via: [] }] });
+    const at = Mo.attach(t, 6, { segment: t.segments.findIndex((s) => s.a === 3), t: .5 });
+    const across = Mo.toJSON(at).edges.find((x) => x.a === 5 && x.b !== 7 && x.b !== 2 && x.b !== 1);
+    assert.equal(across.via.length, 1);
   },
   'an area marked as damaged leaves the vessels inside it out of the counts'() {
     // a vessel 1-2-3 along y = 0 with a branch 2-4-5 down to y = 50, and a damaged area around the branch
@@ -302,45 +317,34 @@ const tests = {
     assert.throws(() => Mo.parse({ ...Mo.toJSON(o), excluded_regions: [{ polygon: [[0, 0], [1, 1]] }] }), Mo.ModelError);
     assert.throws(() => Mo.parse({ ...Mo.toJSON(o), excluded_regions: [{ polygon: [[0, 0], [1, 'x'], [2, 0]] }] }), Mo.ModelError);
   },
-  'a vessel has one width a person set, kept on every segment of it and written on its edge, the estimate untouched'() {
-    // one vessel 1-2-3 through a curve point, its estimate a taper, and a second vessel 3-4
-    const j = { ...base([[1, 0, 0, 0], [3, 20, 0, 0], [4, 20, 20, 0]], []), format: 'vessel-model/2',
-      edges: [{ a: 1, b: 3, via: [{ x: 10, y: 0, z: 0, r: 1.5 }], r_a: 1.4, r_b: 1.6, taper_known: false }, { a: 3, b: 4, via: [], r_a: 2, r_b: 2 }] };
+  'a person’s width is on the point it was set on, written there, the estimate untouched'() {
+    // one vessel 1-v-3 through a curve point, ending at a junction 3, and two more vessels from 3
+    const j = { ...base([[1, 0, 0, 0], [3, 20, 0, 0], [4, 20, 20, 0], [5, 40, 0, 0]], []), format: 'vessel-model/2',
+      edges: [{ a: 1, b: 3, via: [{ id: 9, x: 10, y: 0, z: 0, r: 1.5 }] }, { a: 3, b: 4, via: [{ x: 20, y: 10, z: 0, r: 2 }] }, { a: 3, b: 5, via: [{ x: 30, y: 0, z: 0, r: 2 }] }] };
     delete j.segments;
     const m = Mo.parse(j), first = Mo.edges(m).find((e) => e.ids.includes(1)).segments;
-    assert.equal(Mo.widthOf(m, first), null, 'nobody said anything of it: no width');
-    assert.ok(Mo.toJSON(m).edges.every((e) => !('width' in e)), 'and none is written');
-    const o = Mo.measure(m, first, [[10, -2.2], [10, 1.3]], '2026-11-15');
-    assert.equal(m.segments.find((s) => s.width), undefined, 'the model it was given is unchanged');
-    assert.deepEqual(Mo.widthOf(o, first), { um: 3.5, how: 'walls', walls: [[10, -2.2], [10, 1.3]], on: '2026-11-15' });
+    assert.deepEqual(Mo.widthPoints(m, first), [1, 9], 'its tip and its curve point; the junction has none');
+    assert.equal(Mo.widthAt(m, 9), null, 'nobody said anything of it: no width');
+    const o = Mo.setWidths(m, [[9, { um: 4, how: 'measured', on: '2026-11-30' }]]);
+    assert.equal(Mo.widthAt(m, 9), null, 'the model it was given is unchanged');
+    assert.equal(Mo.radius(o, 9), 2, 'the person’s width counts over the estimate');
+    const seg = o.segments.findIndex((s) => s.a === 9 || s.b === 9 ? (s.a === 3 || s.b === 3) : false);
+    assert.equal(Mo.curvePoint(o, seg, .5).r, 2, 'and on to the junction');
     const out = Mo.toJSON(o), e1 = out.edges.find((e) => e.a === 1 || e.b === 1);
-    assert.equal(out.edges.length, 2, 'the width keeps the vessel one edge');
-    assert.deepEqual(e1.width, { um: 3.5, how: 'walls', walls: [[10, -2.2], [10, 1.3]], on: '2026-11-15' });
-    assert.deepEqual([e1.r_a, e1.r_b, e1.taper_known, e1.via[0].r], [1.4, 1.6, false, 1.5], 'the estimate stays as the algorithm wrote it');
-    assert.ok(!('width' in out.edges.find((e) => e !== e1)), 'the other vessel has none');
+    assert.equal(out.edges.length, 3, 'a width keeps the vessel one edge');
+    assert.deepEqual([e1.via[0].width, e1.via[0].r, e1.width], [{ um: 4, how: 'measured', on: '2026-11-30' }, 1.5, undefined], 'on the point, beside the estimate');
     assert.deepEqual(Mo.toJSON(Mo.parse(out)), out, 'it reads back as written');
-    // a bend added keeps the width on both halves of the one vessel
-    const [bent] = Mo.splitSegment(o, first[0], .5);
-    assert.deepEqual(Mo.toJSON(bent).edges.find((e) => e.a === 1 || e.b === 1).width.um, 3.5);
-    assert.equal(Mo.widthOf(Mo.setWidth(o, first, null), first), null, 'taken back, the estimate again');
-  },
-  'a nudge steps the width a quarter of a µm: from the estimate, or a measured one by its walls'() {
-    const m = Mo.parse(base([[1, 0, 0, 0], [2, 20, 0, 0]], [[1, 2]])), segs = [0];
-    const a = Mo.nudge(m, segs, .25, 3, '2026-11-15');
-    assert.deepEqual(Mo.widthOf(a, segs), { um: 3.25, how: 'nudge', on: '2026-11-15' });
-    assert.equal(Mo.widthOf(Mo.nudge(a, segs, -.25, 3), segs).um, 3, 'a nudged width steps from itself, not the estimate');
-    const w = Mo.widthOf(Mo.nudge(Mo.measure(m, segs, [[5, -1], [5, 2]]), segs, .25, 3), segs);
-    assert.equal(w.how, 'walls'); assert.equal(round(w.um), 3.25);
-    assert.deepEqual(w.walls.map((p) => p.map(round)), [[5, -1.125], [5, 2.125]], 'its walls move apart evenly');
-    assert.equal(Mo.nudge(m, segs, .25, null), m, 'with no estimate and no width there is nothing to step from');
-    assert.equal(Mo.widthOf(Mo.nudge(Mo.setWidth(m, segs, { how: 'cannot' }), segs, -.25, 3), segs).um, 2.75, 'a "cannot" stepped is the estimate stepped');
+    assert.equal(Mo.widthAt(Mo.setWidths(o, [[9, null]]), 9), null, 'taken back, the estimate again');
   },
   'parse refuses a width it cannot read, and keeps one it can'() {
-    const one = (width) => ({ ...base([[1, 0, 0, 0], [2, 20, 0, 0]], []), format: 'vessel-model/2', segments: undefined, edges: [{ a: 1, b: 2, via: [], width }] });
+    const one = (width) => ({ ...base([[1, 0, 0, 0], [2, 20, 0, 0]], []), format: 'vessel-model/2', segments: undefined, edges: [{ a: 1, b: 2, via: [{ x: 10, y: 0, z: 0, width }] }] });
     assert.throws(() => Mo.parse(one({ how: 'guessed' })), Mo.ModelError);
-    assert.throws(() => Mo.parse(one({ how: 'walls' })), Mo.ModelError, 'a measured width carries its µm');
+    assert.throws(() => Mo.parse(one({ how: 'measured' })), Mo.ModelError, 'a measured width carries its µm');
     assert.throws(() => Mo.parse(one({ how: 'nudge', um: 0 })), Mo.ModelError, 'and never a zero');
-    assert.deepEqual(Mo.widthOf(Mo.parse(one({ how: 'looked' })), [0]), { how: 'looked' });
+    assert.throws(() => Mo.parse(one({ how: 'looked' })), Mo.ModelError, 'and only a width a person can give');
+    const m = Mo.parse(one({ how: 'unclear' }));
+    assert.deepEqual(Mo.toJSON(m).edges[0].via[0].width, { how: 'unclear' });
+    assert.throws(() => Mo.parse({ ...Mo.toJSON(m), nodes: Mo.toJSON(m).nodes.map((n) => ({ ...n, width: { how: 'x' } })) }), Mo.ModelError, 'on a tip too');
   },
 };
 

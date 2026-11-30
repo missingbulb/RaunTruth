@@ -159,10 +159,11 @@ const look = await page.evaluate(() => {
   return { share: crop.width / box.width, under: up.top >= crop.bottom - 1 && Math.abs(up.top - down.top) < 1 && down.left > up.left, big: up.width >= 60 && up.height >= 36,
     head: !!d.querySelector(".head, .num, .state, .goto"), ticks: [...document.querySelectorAll("#gt-tasks > li:not(.done) .tick")].filter((t) => t.offsetParent).length,
     cog: !!head.querySelector("#card-menu summary svg") && !$("#card-menu summary").textContent.trim() && !$("#card-menu").open,
-    skip: head.contains($("#task-skip")) && /skip/i.test($("#task-skip").textContent), back: head.contains($("#task-back")) && /back/i.test($("#task-back").textContent) };
+    skip: head.contains($("#task-skip")) && /skip/i.test($("#task-skip").textContent), back: head.contains($("#task-back")) && /back/i.test($("#task-back").textContent),
+    hints: [...head.querySelectorAll("#task-skip kbd, #task-back kbd")].filter((k) => k.checkVisibility()).length };
 });
-mustHold(look.share >= 0.97 && look.under && look.big && !look.head && !look.ticks && look.cog && look.skip && look.back,
-  "the open row has the cogwheel, Back and Skip; the crop takes the box's width, big thumbs side by side under it, no number or go-to, no marks on tasks not done", look);
+mustHold(look.share >= 0.97 && look.under && look.big && !look.head && !look.ticks && look.cog && look.skip && look.back && !look.hints,
+  "the open row has the cogwheel, Back and Skip, with no shortcut shown on them (owner, 2026-11-30); the crop takes the box's width, big thumbs side by side under it, no number or go-to, no marks on tasks not done", look);
 await page.click("#card-menu summary");
 mustHold(await page.evaluate(() => { const p = $("#card-menu .pop"), r = p.getBoundingClientRect(); return getComputedStyle(p).position === "fixed" && r.height > 40 && !!$("#opt-borders").offsetParent; }),
   "the cogwheel opens the options as a popup");
@@ -188,10 +189,10 @@ mustHold(/\btodo\b/.test(m.cls) && Math.abs(m.opacity - 0.8) < 0.01 && m.width =
   "a candidate waiting is a thin white outline, 80% opaque, with the cross of its length and width and no glyph", m);
 // req/shell/ground-truth/area-map: while tagging the minimap shows the areas, the walk's own marked
 const areaMap = () => page.evaluate(() => { const mm = $("#minimap"), b = [...mm.querySelectorAll(".mm-areas button")];
-  return { shown: mm.checkVisibility(), title: mm.querySelector(".mm-title").textContent, cells: b.length, now: b.filter((x) => x.classList.contains("now")).map((x) => +x.dataset.area),
+  return { shown: mm.checkVisibility(), inTasks: !!mm.closest("#gt-strip"), cells: b.length, now: b.filter((x) => x.classList.contains("now")).map((x) => +x.dataset.area),
     done: b.filter((x) => x.classList.contains("done")).map((x) => +x.dataset.area) }; });
 let am = await areaMap();
-mustHold(am.shown && am.title === "Areas" && am.cells === 100 && am.now.length === 1 && am.now[0] === first.a && !am.done.length, "while tagging the minimap shows the 100 areas, the walk's own marked, none done", am);
+mustHold(am.shown && am.inTasks && am.cells === 100 && am.now.length === 1 && am.now[0] === first.a && !am.done.length, "while tagging the minimap shows the 100 areas in the Analysis Tasks, the walk's own marked, none done", am);
 const rung = await ring();
 mustHold(rung.shown && rung.stroke === "rgb(255, 212, 0)", "the current candidate has a yellow ring", rung);
 // the view come to rest where it was sent: the image's point x, y at its centre, or as near as the image's edge lets it
@@ -294,7 +295,7 @@ mustHold(s.task === "pass" && s.sel === target && s.card === String(target), "a 
 mustHold(!(await shown(page, "#selected-box")), "no card hovers over the image");
 
 // an area done: every candidate in it decided, then its check; nothing of it is cut out, and the walk enters the next.
-// The area is one with a finalist near the image's middle, clear of what floats over the view's corners (the minimap)
+// The area is one with a finalist near the image's middle, clear of what floats over the view's corners
 const A = W.filter((x) => x.t === "pass").sort((p, q) => Math.hypot(p.cx - IW / 2, p.cy - IH / 2) - Math.hypot(q.cx - IW / 2, q.cy - IH / 2))[0].a, inA = W.filter((x) => x.a === A && x.key.startsWith("c:"));
 await page.evaluate((ks) => { for (const k of ks.slice(1)) if (!st.forced.get(+k.slice(2))) nor.decide(+k.slice(2), "reject"); }, inA.map((x) => x.key));
 await page.evaluate((k) => nor.goTo(k), inA[0].key);

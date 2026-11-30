@@ -43,9 +43,7 @@ const shot = async (page, name) => { if (shots) await page.locator("#view").scre
 // the page on the fixture with an image open; um: [width, height] of a pixel in µm, or nothing for a file without a scale
 async function open(um) {
   scale = um || [null, null];
-  // the minimap hidden, as a user would put it away: it hovers over the image's top left corner, where these
-  // checks point and click
-  const page = await w.device().keeps({ "nor-minimap": JSON.stringify({ mode: "hidden" }) }).opens("fixture");
+  const page = await w.device().opens("fixture");
   await page.setInputFiles("#file", um ? scaledImage(answers, um) : image);
   await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
   return page;

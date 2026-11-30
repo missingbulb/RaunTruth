@@ -7,7 +7,7 @@ import * as Areas from "./gt_areas.js";
 
 // started(): whether the study's first step is done; until it is, Submit stays off whatever the study says; heardBy(on):
 // the shell's own listener, told as the study is each time tagging starts or stops; restated(): told each time the study
-// says again how far its ground truth has got; changed(): whether the model differs from the store's copy, Update Model off where not
+// says again how far its ground truth has got; changed(): whether the model differs from the store's copy, Update Common Model off where not
 export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
   let pick = null, submit = null, heard = null, untick = null, wants = false, on = false;
   // the areas each way the study's walk takes, null for a study not walked by areas; who hears each change of it

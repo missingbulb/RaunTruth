@@ -56,27 +56,12 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
 {
   const d = memoryDrive(), sub = d.add({ parent: "EXT", name: tf.analysisName(IMG.name, IMG.sha256), folder: true });
   d.add({ parent: sub.id, name: "gt_Old@X.org.json", body: "{}" });
-  const alone = await tf.files(d.reader, "EXT", IMG), own = await tf.own(d.reader, "EXT", IMG, "old@x.org");
+  const alone = await tf.files(d.reader, "EXT", IMG);
   d.add({ parent: sub.id, name: await tf.personFile("old@x.org"), body: "{}" });
-  const both = await tf.files(d.reader, "EXT", IMG), ownBoth = await tf.own(d.reader, "EXT", IMG, "old@x.org");
-  out.older = { alone: alone.map((f) => [f.name, f.by]), own: own?.name ?? null, key: await tf.personKey("old@x.org"),
-    both: both.map((f) => f.name), ownBoth: ownBoth?.name ?? null, sub: sub.id,
+  const both = await tf.files(d.reader, "EXT", IMG);
+  out.older = { alone: alone.map((f) => [f.name, f.by]), key: await tf.personKey("old@x.org"),
+    both: both.map((f) => f.name), sub: sub.id,
     inSub: (await tf.files(d.reader, "EXT", IMG, { model: null, sub: sub.id, runs: null })).map((f) => f.name) };
-}
-
-// the person's own file, found from the two listings alone: the extractions folder, then the image's subfolder; nothing read
-{
-  const d = memoryDrive(), reads = [], text = d.reader.text;
-  d.reader.text = async (id) => (reads.push(id), text(id));
-  const sub = d.add({ parent: "EXT", name: tf.analysisName(IMG.name, IMG.sha256), folder: true });
-  d.add({ parent: sub.id, name: await tf.personFile("bob@lab.org"), body: "{}" });
-  d.lists.length = 0;
-  const nobody = await tf.own(d.reader, "EXT", IMG, "jane@lab.org");
-  d.add({ parent: sub.id, name: JANE, body: "{}" });
-  d.lists.length = 0; d.asks.length = 0;
-  const mine = await tf.own(d.reader, "EXT", IMG, "Jane@Lab.org");
-  const listed = [...d.lists], asked = [...d.asks];
-  out.own = { nobody, mine: mine && { name: mine.name, hasId: !!mine.id, hasTime: !!mine.modified }, listed, asked, subId: sub.id, reads };
 }
 
 // the list: mine, then marked, then the others, each labelled; a member sees who made each, an outsider only the marked
@@ -158,7 +143,7 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
   const r = memoryDrive(), putRec = (n, version) => tf.saveRun({ reader: r.reader, writer: r.writer, folder: "EXT", image: IMG, algorithm: "count", version, doc: runDoc(n) });
   const rec1 = await putRec(1, "1.2"), rec2 = await putRec(2, "1.2"), rec3 = await putRec(3, "1.3");
   const runsFolder = r.files.find((f) => f.folder && f.name === tf.RUNS);
-  // the list: the model first, then the older files as earlier ones; the person's own is the model where there is one
+  // the list: the model first, then the older files as earlier ones
   const sub = d.add({ parent: "EXT", name: tf.analysisName(IMG.name, IMG.sha256), folder: true });
   d.add({ parent: sub.id, name: JANE, body: "{}" });
   d.add({ parent: sub.id, name: "run_count__1.2.json", body: "{}" });
@@ -177,7 +162,6 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
     entry: files.find((f) => f.name === tf.modelFile(IMG))?.model ?? null,
     rows: view(tf.rows({ files, marks: { gt: { file: files.find((f) => f.name === JANE).id } }, key, member: true })),
     outsider: view(tf.rows({ files, marks: {}, key: null, member: false })),
-    own: (await tf.own(d.reader, "EXT", IMG, "jane@lab.org"))?.name ?? null,
   };
 }
 
@@ -202,8 +186,6 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
   d.lists.length = 0; d.asks.length = 0;
   const found = await tf.lookup(d.reader, "EXT", IMG), lookupCalls = { asked: [...d.asks], listed: [...d.lists] };
   const after = await tf.files(d.reader, "EXT", IMG, found), afterCalls = { asked: [...d.asks], listed: [...d.lists] };
-  d.lists.length = 0; d.asks.length = 0;
-  const own = await tf.ownFound(d.reader, found, key), ownCalls = { asked: [...d.asks], listed: [...d.lists] };
   const status = await tf.held(d.reader, "EXT");
   // an image whose only file is its model in the extractions folder
   const lone = memoryDrive(); lone.add({ parent: "EXT", name: tf.modelFile(IMG), body: "{}" });
@@ -213,7 +195,6 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
       run: before.find((f) => f.name.startsWith(name + "."))?.run },
     found: { model: found.model?.id, sub: found.sub, runs: found.runs, calls: lookupCalls },
     after: { rows: view(tf.rows({ files: after, marks: { gt: { file: old.id } }, key, member: true })), model: after.filter((f) => f.model).map((f) => f.id), calls: afterCalls },
-    own: { id: own?.id, calls: ownCalls },
     held: { image: status.get(name) ?? null, other: status.get(tf.analysisName(other.name, other.sha256)) ?? null, runs: status.get(tf.RUNS) ?? null, earlier: status.get(tf.EARLIER) ?? null },
     lone: { held: (await tf.held(lone.reader, "EXT")).get(name) ?? null, files: ((lone.lists.length = 0), await tf.files(lone.reader, "EXT", IMG)).map((f) => [f.name, !!f.model]), listed: lone.lists },
   };

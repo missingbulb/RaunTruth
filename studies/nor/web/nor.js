@@ -130,10 +130,12 @@ export function mount(shell) {
     st.offered = true;
     shell.gt.legacy(oldMarks(readJSON, { name: st.fileName, finder: st.meta.finder, output, typical: (x, y) => typicalLines(x, y) }));
   }
-  // the log's first entry where no finder has run: the image alone, with no candidate
+  // the image alone, with no candidate
+  const blankDoc = () => N.blank(imageInfo(), { finder: shell.algorithm.key });
+  // the log's first entry where no finder has run
   function rooted() {
     if (shell.gt.model()) return true;
-    shell.gt.base(N.blank(imageInfo(), { finder: shell.algorithm.key }), { note: "the image alone, before Find Candidates" });
+    shell.gt.base(blankDoc(), { note: "the image alone, before Find Candidates", blank: true });
     return !!shell.gt.model();
   }
   function edit(c, lines) { act({ type: "set-lines", cand: c.id, lines }); }
@@ -1019,6 +1021,7 @@ export function mount(shell) {
     },
     // what showTruth drew let go, as the model shown read-only is taken into edit mode
     dropTruth() { $("#overlay").querySelector(".truth-marks")?.remove(); },
+    blank: () => blankDoc(),
     opened() {
       updateFind(); drawAdded();
       status(truth() ? "Image loaded. Press Find Candidates." : "Image loaded. Press Start.");

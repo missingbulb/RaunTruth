@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rauntruth.com app</title>
-<meta name="version" id="site-version" title="version 0.11129.182">
+<meta name="version" id="site-version" title="version 0.11130.184">
 <meta name="description" content="Image studies that run in your browser: find, count and measure in microscopy images, then review every result. Online or offline.">
 <link rel="icon" id="favicon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -81,11 +81,10 @@
     <section class="box foldable study-box" id="analysis-box">
       <div class="sec-head"><h2>Analysis</h2><button id="annotate-clear" class="link" type="button" hidden title="Take the analysis off the image, back to just after the image loaded">Unload analysis</button><button id="analysis-dl" class="head-icon" type="button" aria-haspopup="menu" hidden title="Download Analysis" aria-label="Download Analysis"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg></button><div id="analysis-dl-menu" class="pop" role="menu" aria-label="Download Analysis" hidden></div></div>
       <div id="mode-row"><button id="edit-mode" class="mode" type="button" hidden title="Edit mode: the model's handles, its edits, undo and the tasks">Enter Edit Mode</button><button id="history-btn" class="tool" type="button" aria-pressed="false" hidden title="Edit History: what you did to the analysis, listed over the image. Click a row there to go back to it." aria-label="Edit History"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10 6h10M10 12h10M10 18h10"/></g><g fill="currentColor" font-size="7" font-weight="700" font-family="system-ui, sans-serif" text-anchor="middle"><text x="5" y="8.5">1</text><text x="5" y="14.5">2</text><text x="5" y="20.5">3</text></g></svg></button><button id="gt-undo" class="tool" type="button" hidden disabled autocomplete="off" aria-label="Undo"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-4"/></svg></button><button id="gt-redo" class="tool" type="button" hidden disabled autocomplete="off" aria-label="Redo"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h4"/></svg></button></div>
-      <div id="gt-strip"><div class="strip-head"><h3 id="tasks-title">Analysis Tasks</h3><label id="gt-areas-row" hidden>Areas <select id="gt-areas" title="How many areas the field is cut into: a bigger area is judged whole"></select></label></div><div id="gt-bar"></div><div id="gt-counters" data-log-as="a task's counter"></div></div>
+      <div id="gt-strip"><div class="strip-head"><h3 id="tasks-title">Analysis Tasks</h3><label id="gt-areas-row" hidden>Areas <select id="gt-areas" title="How many areas the field is cut into: a bigger area is judged whole"></select></label></div><div id="minimap" hidden><div class="mm-body"><canvas id="minimap-canvas"></canvas><div class="mm-areas" id="minimap-areas" role="group" aria-label="The areas: pick one" hidden></div><div id="minimap-view"></div></div></div><div id="gt-bar"></div><div id="gt-counters" data-log-as="a task's counter"></div></div>
       <div id="annotate-box" hidden>
         <div id="annotate-choices">
-          <button id="annotate-local" type="button" class="primary" hidden>Continue</button>
-          <div class="pair"><button id="annotate-scratch" type="button" class="primary">Start</button><button id="annotate-load" type="button" disabled autocomplete="off">Open saved analysis</button><button id="annotate-file" type="button" title="Open an analysis file of this image from this computer">Open file</button><input id="annotate-file-input" type="file" accept=".json,application/json" hidden></div>
+          <button id="annotate-local" type="button" class="primary" hidden aria-label="Resume work" title="Resume work"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></g></svg></button><button id="annotate-scratch" type="button" class="primary" aria-label="Start New" title="Start New"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9 15h6"/></g></svg></button><button id="annotate-load" type="button" hidden autocomplete="off" aria-label="Load Common Model" title="Load Common Model"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15.5A4.5 4.5 0 0 1 7 7.6 6 6 0 0 1 18.6 9 4 4 0 0 1 19 17"/><path d="M12 12v9m-3-3 3 3 3-3"/></g></svg><span class="badge" hidden></span></button><button id="annotate-file" type="button" aria-label="Load from File" title="Load from File: an analysis file of this image from this computer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 17v-6m-3 3 3-3 3 3"/></g></svg></button><input id="annotate-file-input" type="file" accept=".json,application/json" hidden>
         </div>
         <p id="annotate-say" class="hint" role="status" data-fold hidden></p>
       </div>
@@ -100,9 +99,9 @@
       <div class="study-box" id="tasks-box" hidden>
       <div class="gt-access" hidden></div>
       <slot-here data-slot-for="tasks"></slot-here>
-      <div id="gt-offers" hidden><button id="gt-load-draft" type="button" hidden></button><button id="gt-load-legacy" type="button" hidden>Load earlier edits</button><button id="gt-load-submission" type="button" data-needs-network hidden></button></div>
+      <div id="gt-offers" hidden><button id="gt-load-legacy" type="button" hidden>Load earlier edits</button></div>
       <div id="gt-list" hidden>
-        <ol id="gt-tasks"><li data-task="submit"><div class="task-head"><button id="gt-save-draft" type="button" disabled autocomplete="off">Save Draft</button><button id="gt-submit" type="button" disabled autocomplete="off"><span class="gt-ico" aria-hidden="true"></span>Update Model</button><span id="gt-unsaved" class="unsaved" hidden></span></div><p id="gt-waiting" class="hint" role="status" hidden></p></li></ol>
+        <ol id="gt-tasks"><li data-task="submit"><div class="task-head"><button id="gt-submit" type="button" disabled autocomplete="off"><span class="gt-ico" aria-hidden="true"></span>Update Common Model</button></div><p id="gt-waiting" class="hint" role="status" hidden></p></li></ol>
       </div>
       </div>
     </section>
@@ -122,11 +121,6 @@
       <slot-here data-slot-for="toolbar"></slot-here>
       <span class="grow"></span>
       <button id="ruler-btn" class="tool" type="button" aria-pressed="false" disabled autocomplete="off" title="Ruler: drag across the image to measure a distance. Click again to clear it." aria-label="Ruler"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></g></svg></button>
-      <button id="minimap-btn" class="tool" type="button" aria-pressed="false" hidden disabled autocomplete="off" title="Minimap: a small picture of the whole image over it, showing the part in view. Hover to choose how see-through it is." aria-label="Minimap"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><rect x="12" y="11" width="6" height="6" rx=".5"/></g></svg></button>
-      <div id="minimap-pop" popover aria-label="Minimap">
-        <label>Opacity <input id="minimap-opacity" type="range" min="10" max="100" step="5"> <span id="minimap-opacity-text"></span></label>
-        <p class="hint">Opaque while the pointer is over it.</p>
-      </div>
       <div class="zoom" role="group" aria-label="Zoom">
         <button id="zoom-out" title="Zoom out" aria-label="Zoom out" disabled autocomplete="off">−</button><span id="zoom-label">100%</span><button id="zoom-in" title="Zoom in" aria-label="Zoom in" disabled autocomplete="off">+</button>
       </div>
@@ -144,10 +138,6 @@
       <p id="image-hint" data-screen="hint" role="status" hidden><span id="image-hint-text"></span><button id="image-hint-esc" type="button" class="link" hidden>Esc cancels</button></p>
       <div class="dock" data-screen="dock" data-side="left">
         <div class="dock-top">
-          <div id="minimap" hidden>
-            <div class="mm-head"><button id="minimap-hide" class="mm-btn" type="button" aria-label="Hide the minimap" title="Hide the minimap"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button><span class="mm-title">Areas</span><button id="minimap-fold" class="mm-btn" type="button"><svg class="up" data-glyph="up" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 10l4.5-4.5L12.5 10"/></svg><svg class="down" data-glyph="down" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button></div>
-            <div class="mm-body"><canvas id="minimap-canvas"></canvas><div class="mm-areas" id="minimap-areas" role="group" aria-label="The areas: pick one" hidden></div><div id="minimap-view"></div></div>
-          </div>
         </div>
         <div class="dock-bottom"></div>
       </div>
@@ -218,11 +208,6 @@
   <div class="dlg-row end">
     <span class="grow"></span><button id="gt-close" type="button">Cancel</button><button id="gt-send" class="primary" type="button" data-needs-network>Upload</button>
   </div>
-</dialog>
-<dialog id="load-dlg" aria-labelledby="load-dlg-title">
-  <h2 id="load-dlg-title">Open saved analysis</h2>
-  <div id="annotate-list" role="listbox" aria-labelledby="load-dlg-title"></div>
-  <div class="dlg-row end"><span id="load-dlg-msg" class="hint" role="status"></span><span class="grow"></span><button id="load-cancel" type="button">Cancel</button><button id="load-go" type="button" class="primary" disabled autocomplete="off">Open</button></div>
 </dialog>
 <dialog id="setup-dlg" aria-labelledby="setup-title">
   <h2 id="setup-title">Set up Analysis Files</h2>

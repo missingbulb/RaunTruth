@@ -146,12 +146,12 @@ export function mount(shell) {
   let rightDown = false;
   const released = (e) => { if (!rightDown) return; rightDown = false; if (!e.target.closest?.('.bs-item [data-do="right"]')) commitTitle(); };
   document.addEventListener("pointerup", released, here); document.addEventListener("pointercancel", released, here);
-  // the log's first entry where no finder has run: the photo alone, with no book
-  let bare = false;
+  // the photo alone, with no book
+  const blankDoc = () => blank({ image: st.fileName, W: st.W, H: st.H, reader: READER });
+  // the log's first entry where no finder has run
   function rooted() {
     if (shell.gt.model()) return true;
-    bare = true;
-    try { shell.gt.base(blank({ image: st.fileName, W: st.W, H: st.H, reader: READER }), { note: "the photo alone, before Find books" }); } finally { bare = false; }
+    shell.gt.base(blankDoc(), { note: "the photo alone, before Find books", blank: true });
     legacy();
     return !!shell.gt.model();
   }
@@ -161,7 +161,8 @@ export function mount(shell) {
     if (curId !== null && !byId(curId)) curId = null;
     if (why === "open") return;
     if (why !== "act" && why !== "run") { pending = null; asked = null; }
-    if (why === "load" && !bare) {
+    // a model loaded with something in it was found and read; the photo alone, before Find books, was not
+    if (why === "load" && (m?.books.length || m?.none_missed)) {
       shell.step("find", true);
       shell.step("read", true);
     }
@@ -664,6 +665,7 @@ export function mount(shell) {
 
   return {
     menuAt,
+    blank: () => blankDoc(),
     opened() {
       openedFields.clear(); focusTo = null;
       opened = true; found = false; books = []; raw = null; curId = null; drag = null; drawing = null; selectFor = null; asked = null; pending = null; reads.clear();

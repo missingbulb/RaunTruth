@@ -6,6 +6,7 @@
 // actions at the click and forgotten when a draft holds it, and Edit History's ring is drawn round the row's candidate in the study's colour.
 //   node tests/gt_actions_page_driver.mjs ANSWERS IMAGE
 import { fromScratch, defaultIs } from "../../../web-tests/annotating.mjs";
+import { idle } from "../../../web-tests/page_until.mjs";
 import { EARLY } from "../../../web-tests/early_messages.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
@@ -75,7 +76,8 @@ async function find(page) {
 }
 // the log as Edit History words it, newest first, the actions not yet saved, and what the page reads of the model
 const rows = (page) => page.$$eval("#eh-list .what", (h) => h.map((x) => x.textContent.trim()));
-const unsaved = (page) => page.evaluate(() => +(/\d+/.exec($("#gt-unsaved").textContent)?.[0] ?? 0));
+// how many GT actions of the user's the log holds, as Edit History counts them
+const unsaved = (page) => page.evaluate(() => +(/\d+/.exec($("#eh-count").textContent)?.[0] ?? 0));
 const read = (page) => page.evaluate(() => ({ forced: [...st.forced].sort((a, b) => a[0] - b[0]), edits: [...st.edits.keys()].sort((a, b) => a - b), added: st.added.map((a) => [a.id, a.verdict]), areas: [...st.areas].sort((a, b) => a - b),
   count: shellForTests.page ? 0 : 0 }));
 const keys = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => /^nor-(marks|edits|added|missing|areas)-/.test(k) || k.startsWith("gt-draft|")));
@@ -92,21 +94,20 @@ async function drag(page, [x, y], dx, dy, escape = false) {
   await page.mouse.up();
 }
 const userActions = (log) => log.filter((a) => !["open", "run", "base"].includes(a.type)).length;
-// Save Draft pressed: the device's one draft as the page stored it, and the page's own document and count of GT actions then
+// the draft the page keeps by itself, once the work rests: the device's one draft as the page stored it, and the page's own
+// document and count of GT actions then
 async function saveDraft(page) {
   const doc = await page.evaluate(() => nor.document()), name = await page.evaluate(() => st.fileName), actions = await unsaved(page);
-  await page.click("#gt-save-draft");
-  mustHold(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
+  await idle(page);
   return { stored: await storedDrafts(page), doc, name, actions };
 }
-// a page opened afresh on a device keeping that draft, the image opened, and the draft offered: as Continue local work before an
-// analysis starts, and, started with an algorithm, as Load draft beside the tasks
+// a page opened afresh on a device keeping that draft, the image opened, and the draft offered as Continue
 // finder: the finder the study's list marks default on that device, where it is not the study's own
-async function openWithDraft(drafts, start = false, finder = null) {
+async function openWithDraft(drafts, finder = null) {
   const dev = newDevice({ drafts });
   if (finder) await defaultIs(await dev.context(), "nor", finder);
-  const page = await open(dev, start);
-  await page.waitForFunction((s) => (s ? !$("#gt-load-draft").hidden : $("#annotate-local").checkVisibility()), start);
+  const page = await open(dev, false);
+  await page.waitForFunction(() => $("#annotate-local").checkVisibility());
   return { dev, page };
 }
 // Continue local work: annotation mode entered on the device's draft, with no run
@@ -253,27 +254,25 @@ try {
   page.on("dialog", (d) => d.accept());
   const saved = await page.evaluate(() => ({ finder: st.meta.finder, places: [...nor.model().cands, ...nor.model().deleted].map((c) => `${Math.round(c.x)},${Math.round(c.y)}`).sort() }));
   mustHold(draft.stored.length === 1 && draft.stored[0].model.finder === saved.finder, `the device's draft is the work on ${saved.finder}'s candidates`, draft.stored.map((r) => r.model.finder));
-  // a session that does nothing but approve is a change worth saving: each approval is unsaved until Save Draft (req/shell/ground-truth/final)
-  const undecided = await page.evaluate(() => nor.model().cands.filter((c) => !c.approved).slice(0, 3).map((c) => c.i));
+  // a session that does nothing but approve is a change worth keeping: each approval is a GT action (req/shell/ground-truth/final)
+  const undecided = await page.evaluate(() => nor.model().cands.filter((c) => !c.approved).slice(0, 3).map((c) => c.i)), a0 = await unsaved(page);
   for (const i of undecided) await page.evaluate((i) => nor.decide(i, "approve"), i);
   await settle(page);
-  mustHold(undecided.length === 3 && await unsaved(page) === 3 && !(await page.isDisabled("#gt-save-draft")) && /^Approved \d+ candidates$/.test((await rows(page))[0]),
-    "approving three candidates and nothing else leaves three unsaved actions, and Save Draft on", { undecided, unsaved: await unsaved(page), rows: (await rows(page)).slice(0, 2) });
+  mustHold(undecided.length === 3 && await unsaved(page) === a0 + 3 && /^Approved \d+ candidates$/.test((await rows(page))[0]),
+    "approving three candidates and nothing else makes three GT actions", { undecided, actions: await unsaved(page), rows: (await rows(page)).slice(0, 2) });
   for (let k = 0; k < 3; k++) await page.click("#gt-undo");
   await settle(page);
-  mustHold(await unsaved(page) === 0, "undone, nothing is unsaved again", await unsaved(page));
+  mustHold(await unsaved(page) === a0, "undone, those three are gone", await unsaved(page));
   await dev.close();
   const other = ["tl", "rf"].find((k) => k !== saved.finder);
-  ({ dev, page } = await openWithDraft(draft.stored, true, other));
-  const others = await page.evaluate(() => st.order.map((c) => `${Math.round(c.cx)},${Math.round(c.cy)}`).sort());
-  mustHold(other !== saved.finder && JSON.stringify(others) !== JSON.stringify(saved.places), `another finder, ${other}, finds other candidates than ${saved.finder} did`, { others: others.length, saved: saved.places.length });
+  ({ dev, page } = await openWithDraft(draft.stored, other));
   await unfold(page, "#analysis-box");
-  await page.click("#gt-load-draft");
-  mustHold(await page.evaluate((f) => $("#gt-load-draft").hidden && st.meta?.finder === f, saved.finder), "Load draft loads it, at the finder it was made with");
+  await continueDraft(page);
+  mustHold(await page.evaluate((f) => st.meta?.finder === f, saved.finder), `on a device whose default finder is ${other}, Continue loads the draft at the finder it was made with, ${saved.finder}`);
   const taken = await page.evaluate(() => ({ places: st.order.map((c) => `${Math.round(c.cx)},${Math.round(c.cy)}`).sort(), finder: st.meta.finder,
     votes: [...st.forced.keys()].every((i) => [...nor.model().cands, ...nor.model().deleted].some((c) => c.i === i && Math.round(c.x) === Math.round(st.cands[i].cx) && Math.round(c.y) === Math.round(st.cands[i].cy))) }));
   mustHold(JSON.stringify(taken.places) === JSON.stringify(saved.places) && taken.finder === saved.finder && taken.votes && JSON.stringify((await read(page)).forced) === JSON.stringify(kept.forced),
-    "Load draft then shows the draft's candidates, each vote on its own, and none of the other finder's", { taken: taken.places.length, votes: taken.votes });
+    "Continue then shows the draft's candidates, each vote on its own, and none of the other finder's", { taken: taken.places.length, votes: taken.votes });
   await dev.close();
 
   // what the five older keys held: offered once after Find Candidates, as a draft, and forgotten when a draft holds it
@@ -308,13 +307,12 @@ try {
   mustHold(lm.deleted.length === 1 && Math.round(lm.deleted[0].x) === seen.order[1][0] && await unsaved(page) === 7 && lrows.some((r) => /^Deleted #\d+$/.test(r)) && !lrows.some((r) => /^Ground truth/.test(r))
     && await page.evaluate(() => st.order.length === nor.model().cands.length + nor.model().deleted.length),
     "each as a GT action of the log, the old thumbs down a delete of its candidate, and no candidate out of the model", { lrows, deleted: lm.deleted.map((c) => c.id) });
-  mustHold((await keys(page)).length === 4, "the old keys are kept until a draft holds them", await keys(page));
   // with the model on the image there is no Run algorithm to run again
   mustHold(await page.evaluate(() => !$("#run").checkVisibility()), "with the earlier edits on the image there is no Run algorithm");
   await page.click("#gt-undo");
   mustHold(JSON.stringify((await read(page)).areas) === "[3]", "and Undo takes back the last of them alone", await read(page));
-  await page.click("#gt-save-draft");
-  mustHold(await page.evaluate(() => $("#gt-unsaved").hidden) && (await keys(page)).every((k) => k.startsWith("gt-draft|")), "Save Draft keeps it and only then forgets the old keys", await keys(page));
+  await idle(page);
+  mustHold((await keys(page)).every((k) => k.startsWith("gt-draft|")), "the draft keeps it by itself and only then the old keys are forgotten", await keys(page));
   await dev2.close();
 
   // a /2 file read as a draft with no log is a base: its votes, rejections, added NoR and lengths

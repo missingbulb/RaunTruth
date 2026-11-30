@@ -133,7 +133,7 @@ const parts = await page.evaluate(() => ({ runner: document.querySelector("#run"
 await mustHold(parts.runner === "analysis-box" && parts.tasks === "analysis-box" && parts.title === "Analysis Tasks" && parts.drawers === 3,
   "the study's runner and its tasks, titled Analysis Tasks, are in the Analysis drawer: the bar has three drawers and no more", parts);
 // the tasks split by purpose (req/shell/ground-truth/tasks): progress a strip under the header, the open task alone under the
-// runner, Undo and Redo in the image's toolbar, the unsaved count beside Upload
+// runner, Undo and Redo in the mode row, and no count of unsaved actions
 const split = await page.evaluate(() => {
   const q = (sel) => document.querySelector(sel);
   // under the header, and under the mode row the owner put there on 2026-11-29
@@ -143,13 +143,27 @@ const split = await page.evaluate(() => {
     aboveRunner: !!q("#gt-strip") && !!(q("#gt-strip").compareDocumentPosition(q("#processing-box")) & Node.DOCUMENT_POSITION_FOLLOWING),
     rows: [...document.querySelectorAll("#gt-tasks > li")].filter((li) => li.checkVisibility()).map((li) => li.dataset.task),
     tools: [q("#history-btn").nextElementSibling?.id, q("#history-btn").nextElementSibling?.nextElementSibling?.id], toolsShown: !!q("#gt-undo").checkVisibility() && !!q("#gt-redo").checkVisibility(),
-    keys: [q("#gt-undo").title, q("#gt-redo").title], unsavedBy: q("#gt-unsaved").closest("li")?.dataset.task };
+    keys: [q("#gt-undo").title, q("#gt-redo").title], unsaved: !!q("#gt-unsaved") };
 });
 await mustHold(split.strip && !split.holds.length && split.aboveRunner, "the tasks' progress is a strip under the Analysis header and its mode row, above the runner: the title, the Areas menu, the bar and the counters", split);
 await mustHold(split.counters.join() === "0/1 Count checked", "each task is a counter in the strip", split.counters);
 await mustHold(split.rows.join() === "check,submit", "under the runner the open task alone is drawn, and Upload's row last", split.rows);
-await mustHold(split.tools.join() === "gt-undo,gt-redo" && split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.test(split.keys[1]) && split.unsavedBy === "submit",
-  "Undo and Redo are tool buttons after Edit History's, each naming its key, and the unsaved count stands in Upload's row", split);
+// an item of the open task brought into view, as a scroll to it or a Tab onto it does, lands above Update Common Model's row
+// resting at the bar's foot, never under it
+{
+  const vp = page.viewportSize();
+  await page.setViewportSize({ width: vp.width, height: 360 });
+  const seen = await page.evaluate(() => {
+    const bar = document.querySelector("#left"), el = document.querySelector("#fx-check");
+    bar.scrollTop = 0; el.scrollIntoView({ block: "nearest" });
+    const r = el.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { over: bar.scrollHeight > bar.clientHeight, shown: el.checkVisibility(), hit: !!at && (at === el || el.contains(at)), at: at && `${at.tagName.toLowerCase()}#${at.id}`, y: Math.round(r.y) };
+  });
+  await page.setViewportSize(vp);
+  await mustHold(seen.over && seen.shown && seen.hit, "an item of the open task scrolled into view lands above Update Common Model's row, not under it", seen);
+}
+await mustHold(split.tools.join() === "gt-undo,gt-redo" && split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.test(split.keys[1]) && !split.unsaved,
+  "Undo and Redo are tool buttons after Edit History's, each naming its key, and no count of unsaved actions shows (the draft keeps itself)", split);
 // the mode row's tool buttons hold their icon alone, their key named in the tooltip: nothing spills past a button or the box
 const spill = await page.evaluate(() => { const box = document.querySelector("#analysis-box").getBoundingClientRect();
   return [...document.querySelectorAll("#mode-row > .tool")].filter((b) => b.checkVisibility()).map((b) => ({ id: b.id, over: b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > box.right, key: [...b.querySelectorAll("kbd")].some((k) => k.checkVisibility()) })); });

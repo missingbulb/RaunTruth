@@ -64,6 +64,13 @@ def test_two_runs_with_nothing_between_are_one(out):
     assert t['types'] == ['open', 'run'] and t['threshold'] == 9 and t['marks'] == 1 and t['undone'] == 0
 
 
+def test_a_run_on_the_empty_model_with_nothing_marked_takes_its_place(out):
+    r = out['runOnBlank']
+    assert r['bare'] == ['open', 'run']
+    assert r['marked'] == ['open', 'base', 'add-mark', 'run']
+    assert r['other'] == ['open', 'base', 'run']
+
+
 def test_no_action_before_a_run(out):
     r = out['refused']
     assert r['threw'] is True and r['none'] == 1

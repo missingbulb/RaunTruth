@@ -95,10 +95,10 @@ try {
   // the tasks are the stack's areas, a row each, 4 × 4 at first, the choice of how many first in the box
   t = await tasks();
   const r0 = await rows(), all = t.grid * t.grid;
-  check(t.grid === 4 && r0.length === all + 1 && r0.slice(0, all).every((x, k) => x === `Area ${k + 1}`) && /Update Model/.test(r0[all]),
+  check(t.grid === 4 && r0.length === all + 1 && r0.slice(0, all).every((x, k) => x === `Area ${k + 1}`) && /Update Common Model/.test(r0[all]),
     `a row per area, 4 × 4 at first, then Upload: ${r0.join(" | ")}`);
   const l0 = await listed();
-  check(l0.length === 2 && l0[0] === "Area 1" && /Update Model/.test(l0[1]), `only the open area's row is listed, then Upload: ${l0.join(" | ")}`);
+  check(l0.length === 2 && l0[0] === "Area 1" && /Update Common Model/.test(l0[1]), `only the open area's row is listed, then Upload: ${l0.join(" | ")}`);
   check(await page.evaluate(() => $("#gt-bar").children.length === 16), "the bar has a part per area");
   check(await page.evaluate(() => !!($("#gt-areas").compareDocumentPosition($("#gt-bar")) & Node.DOCUMENT_POSITION_FOLLOWING)), "how many areas is the box's first row, the bar after it");
   check(await page.evaluate(() => !$("#m-draw") && !$("#m-lasso") && ![...document.querySelectorAll("button")].some((b) => /Draw a missed vessel|No missed vessels|Area done|Lines are right|Mark a damaged area/.test(b.textContent)) && !/Hold Ctrl/.test(document.body.textContent)),
@@ -111,9 +111,9 @@ try {
   const mini = () => page.evaluate(() => { const el = $("#minimap"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
     return el && { shown: el.checkVisibility(), cells: el.querySelectorAll(".mm-body button").length, now: [...el.querySelectorAll(".mm-body button")].findIndex((b) => b.classList.contains("now")),
       done: [...el.querySelectorAll(".mm-body button")].filter((b) => b.classList.contains("done")).length, width: Math.round(r.width),
-      mm: parseFloat(mm), over: $("#image-view").contains(el) }; });
+      mm: parseFloat(mm), inTasks: !!el.closest("#gt-strip") }; });
   let mm = await mini();
-  check(mm?.shown && mm.over && mm.cells === 16 && mm.now === 0 && mm.width === mm.mm, `while tagging the areas show on the shell's minimap over the 3D view, the current one marked: ${JSON.stringify(mm)}`);
+  check(mm?.shown && mm.inTasks && mm.cells === 16 && mm.now === 0, `while tagging the areas show on the shell's minimap in the Analysis Tasks, the current one marked: ${JSON.stringify(mm)}`);
   // under the areas, the stack flattened through every slice, in the colours the image box paints it
   const under = await page.evaluate(() => {
     const cv = $("#minimap-canvas"), v = window.shellForTests.viewer.three;
@@ -325,7 +325,7 @@ try {
 
   // 1 shows the model alone while it is held, a Model row of the keys legend above Panning saying so, a faded "1" beside it
   const peekLabel = () => page.evaluate(() => {
-    const b = $("#key-model"), p = $("#v3-pan").getBoundingClientRect(), r = b?.getBoundingClientRect(), k = b?.nextElementSibling, kr = k?.getBoundingClientRect();
+    const b = $("#alone-key"), p = $("#v3-pan").getBoundingClientRect(), r = b?.getBoundingClientRect(), k = b?.nextElementSibling, kr = k?.getBoundingClientRect();
     return b && { text: b.textContent.trim(), shown: b.checkVisibility(), on: b.getAttribute("aria-pressed") === "true", fill: getComputedStyle(b).backgroundColor,
       key: k?.textContent.trim(), keyShown: !!k?.checkVisibility(), keyFaded: !!k && Number(getComputedStyle(k).opacity) < 1,
       above: r.bottom <= p.top && Math.abs(r.left - p.left) < 2, beside: !!kr && kr.left >= r.right && kr.left - r.right < 16 };
@@ -339,9 +339,9 @@ try {
   check(held === "model" && (await view()).mode === "overlay", `holding 1 shows the model alone, letting go the lines over the stack again: ${held} → ${(await view()).mode}`);
   check(heldLabel.on && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(heldLabel.fill) && !(await peekLabel()).on,
     `the Model row is filled blue while 1 is held, as Panning is while on, and off once it is let go: ${heldLabel.fill}`);
-  await page.click("#key-model");
+  await page.click("#alone-key");
   const clicked = (await view()).mode;
-  await page.click("#key-model");
+  await page.click("#alone-key");
   check(clicked === "model" && (await view()).mode === "overlay", `clicking the Model label shows the model alone, clicking it again the lines over the stack: ${clicked} → ${(await view()).mode}`);
 
   // the area's doubts first (req/vascular/truth/tasks), each rejected here, then its junctions, one at a time
@@ -438,10 +438,11 @@ try {
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
   check(out.status === "corrected" && out.edges.some((e) => e.state === "accepted" && e.proposed === "vessel") && out.edges.some((e) => e.state === "rejected")
-    && !!out.checked_junctions?.includes(j1) && out.reviewed_regions.map((g) => g.step).join() === "missed,area" && out.edges.some((e) => e.width?.how === "measured"),
+    && !!out.checked_junctions?.includes(j1) && out.reviewed_regions.map((g) => g.step).join() === "missed,area" && [...out.nodes, ...out.edges.flatMap((e) => e.via)].some((p) => p.width?.how === "measured"),
     "the export carries every verdict: states, junctions found right, widths agreed, the area's look for what was missed and the area done");
   // the algorithm's widths stay beside the person's, each named an unchecked estimate
   const widths = [...new Set([...out.nodes, ...out.edges.flatMap((e) => [e, ...e.via])].flatMap((p) => ["r", "r_a", "r_b", "taper_known"].filter((k) => k in p)))];
+  check(JSON.stringify(widths) === '["r"]', `the algorithm's widths are its points' r alone: ${widths}`);
   check(widths.length > 0 && widths.every((k) => out.unchecked?.includes(k)), `the export names its widths (${widths}) the algorithm's unchecked estimates: unchecked ${JSON.stringify(out.unchecked)}`);
 
   await page.keyboard.press("Control+z");

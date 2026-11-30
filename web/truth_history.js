@@ -1,29 +1,28 @@
 // The annotator's session of GT actions on the image open (req/shell/ground-truth/history): the log and its model live in
-// the page while the user annotates, the GT box's Undo, Redo and Save Draft controls drive it, and a draft on this device
-// is offered back by Load draft. The study reaches it as shell.gt. The log itself, and what replays it, are
+// the page while the user annotates, the GT box's Undo and Redo drive it, and it keeps itself as this device's draft of the
+// image a few seconds after each edit (req/shell/ground-truth/save-draft). The study reaches it as shell.gt. The log itself, and what replays it, are
 // truth_actions.js; the drafts' storage is truth_drafts.js; the Edit History window is edit_history.js.
 "use strict";
 import { actionLog, check, writeHistory, bare } from "./truth_actions.js";
 import { editHistory } from "./edit_history.js";
 import { work } from "./pending.js";
+import { settle } from "./pacing.js";
 
-const pad = (n) => String(n).padStart(2, "0");
-const clock = (iso) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+// how long after the last edit the device's draft is written
+const AUTOSAVE_MS = 500;
+
 const isUser = (a) => a.type !== "open" && a.type !== "run" && a.type !== "base";
 const nameOfCount = (n) => `${n} action${n === 1 ? "" : "s"}`;
 const sig = (a) => `${a.type}@${a.at}`;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const stamp = (iso) => { const d = new Date(iso); return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${clock(iso)}`; };
 
 // drawn(): told each time the controls are drawn again; image(): {name, sha256, width, height} of the image open, null while none; studyId(): the study on show;
 // makesTruth(): whether the tagger tags now; dragging(): whether a drag is under way; keys: the viewer's actions
 // (add(spec)); drafts: truth_drafts.js's store; status and notice: the page's say; confirmBox: its question to the user;
 // viewer(): the viewer, which rings an item; remoteLabel(): the remote store's name; readJSON and writeJSON: the shell's storage;
-// submission(): the person's own extraction of the image open in the remote store, {id, modified} or null, looked up as the
-// image opens; readSubmission(id): its file, parsed; version(): {site, code} of the page and the study's code, which a run records; author(): the email of who is
+// version(): {site, code} of the page and the study's code, which a run records; author(): the email of who is
 // signed in, null while nobody is, whom each new action is by
 export function truthHistory({ $, drafts, keys, dragging, status, notice, confirmBox = (t) => confirm(t), image, studyId, makesTruth, viewer, remoteLabel, readJSON, writeJSON,
-  submission = async () => null, readSubmission = async () => { throw new Error("no store"); }, version = () => null, author = () => null, drawn = () => {}, took = () => {} }) {
+  version = () => null, author = () => null, drawn = () => {}, took = () => {} }) {
   let module = null, log = null, replayState = "verified";
   // what the device's draft of the image open held when last seen, the saved time of the one this visit loaded or saved,
   // and the actions in force then
@@ -35,8 +34,6 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   const differsFromStore = () => { const now = active().map(sig); return !storeSigs || now.length !== storeSigs.length || now.some((x, k) => x !== storeSigs[k]); };
   // an old store the study hands over (api.legacy): {model, count, from, forget}, and whether the log holds it as its base now
   let old = null, oldTaken = false;
-  // the person's own extraction in the remote store, as the image's opening found it: {id, modified}
-  let filed = null;
   // what the study said of each model, or document shown read-only, whether it is final
   let finals = new WeakMap();
   const listeners = new Set();
@@ -66,19 +63,13 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
 
   function paint() {
     const on = rooted();
-    const undo = $("#gt-undo"), redo = $("#gt-redo"), n = on ? unsaved() : 0;
+    const undo = $("#gt-undo"), redo = $("#gt-redo");
     undo.hidden = redo.hidden = !on || !makesTruth();
     undo.disabled = !on || !log.canUndo; redo.disabled = !on || !log.canRedo;
     undo.title = `${!undo.disabled ? `Undo: ${describe(active().at(-1))}` : "Nothing to undo"} (Ctrl+Z)`;
     redo.title = `${!redo.disabled ? `Redo: ${describe(log.undone[0])}` : "Nothing to redo"} (Ctrl+Y)`;
-    $("#gt-unsaved").hidden = !n; $("#gt-unsaved").textContent = n ? `· ${n} unsaved` : "";
-    $("#gt-save-draft").disabled = !on || !n;
-    const offer = $("#gt-load-draft"), offered = !!stored && stored.saved !== lastSaved, earlier = on && !!old && !oldTaken, sent = !!filed;
-    $("#gt-offers").hidden = !offered && !earlier && !sent;
-    $("#gt-load-submission").hidden = !sent;
-    if (sent) $("#gt-load-submission").textContent = `${filed.model ? "Load the model" : "Load your Analysis File"}${filed.modified ? ` · saved ${stamp(filed.modified)}` : ""}`;
-    offer.hidden = !offered;
-    offer.textContent = offered ? `Load draft · saved ${clock(stored.saved)}, ${nameOfCount(heldBy(stored))}` : "";
+    const earlier = on && !!old && !oldTaken;
+    $("#gt-offers").hidden = !earlier;
     $("#gt-load-legacy").hidden = !earlier;
     if (earlier) $("#gt-load-legacy").title = `${old.said ? `${nameOfCount(old.said)}, ` : ""}${old.from}`;
     editWindow?.paint(); drawn();
@@ -87,25 +78,27 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   const editWindow = editHistory({ $, log: () => log, study: () => module, viewer, shown: () => rooted() && makesTruth(),
     goto: (n) => session.api.goto(n), clearAll: () => clearAll() });
 
-  const mutated = (why) => { paint(); notify(log.model, why); };
+  // the edits kept as the device's draft once they rest, while the user annotates
+  const mutated = (why) => { paint(); notify(log.model, why); if (why !== "open" && makesTruth()) autosave(); };
 
-  const save = work.counting("the draft's save", async ({ ask = true } = {}) => {
+  // the work in hand written as the device's draft of the image, taken as it stands now, before anything is awaited, so
+  // that leaving the image straight after keeps what was on it
+  const save = work.counting("the draft's save", async () => {
     const img = image();
     if (!module || !log || !img?.sha256 || log.model === null) return false;
+    const actions = active().slice(), saved = new Date().toISOString(), sigs = actions.map(sig);
+    const record = { study: studyId(), sha256: img.sha256, name: img.name, saved, count: userCount(actions), model: module.document(log.model), replay: replayState };
     const fail = (e) => { notice(`The draft could not be saved: ${e?.message || e}`); return false; };
-    let existing;
-    try { existing = await drafts.get(studyId(), img.sha256); } catch (e) { return fail(e); }
-    if (ask && existing && existing.saved !== lastSaved
-      && !confirmBox(`Replace the draft saved at ${clock(existing.saved)}, with ${nameOfCount(heldBy(existing))}?`)) return false;
-    const record = { study: studyId(), sha256: img.sha256, name: img.name, saved: new Date().toISOString(),
-      log: await writeHistory(active()), count: userCount(active()), model: module.document(log.model), replay: replayState };
-    try { await drafts.put(record); } catch (e) { return fail(e); }
-    stored = record; markSaved(record.saved);
+    try { record.log = await writeHistory(actions); await drafts.put(record); } catch (e) { return fail(e); }
+    if (image()?.sha256 !== img.sha256) return true;
+    stored = record; lastSaved = saved; savedSigs = sigs;
     keepOld();
     paint();
-    status(`Draft saved: ${nameOfCount(record.count)}.`);
     return true;
   });
+  const autosave = settle(AUTOSAVE_MS, () => (unsaved() > 0 ? save() : null));
+  // what is not yet in the draft written now
+  const flush = () => { autosave.cancel(); return unsaved() > 0 ? save() : Promise.resolve(true); };
 
   // the old store is let go once a draft holds its base
   function keepOld() {
@@ -126,8 +119,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     mutated("load");
     return true;
   });
-  // whether what is in the log may be replaced, unsaved actions being asked about first
-  const mayReplace = (what) => unsaved() === 0 || confirmBox(`Loading ${what} replaces your ${unsaved()} unsaved action${unsaved() === 1 ? "" : "s"}. Load it?`);
+  // whether the work in the log may be replaced, the user's own actions being asked about first
+  const mayReplace = (what) => { const n = userCount(active()); return n === 0 || confirmBox(`Loading ${what} replaces your ${nameOfCount(n)} on this image. Load it?`); };
 
   async function load(record) {
     if (!module || !log || !mayReplace("the draft")) return false;
@@ -135,17 +128,6 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     if (taken) took("local");
     return taken;
   }
-
-  // the person's own extraction, read now, the one download
-  const loadSubmission = work.counting("the Analysis File's load", async () => {
-    if (!module || !log || !filed || !mayReplace("your Analysis File")) return false;
-    const { id, modified } = filed;
-    let doc;
-    try { doc = await readSubmission(id); } catch (e) { notice(`Your Analysis File could not be read: ${e?.message || e}`); return false; }
-    const taken = await take({ log: doc?.history, model: doc, saved: modified }, "Your Analysis File");
-    if (taken) { filed = null; paint(); took("stored"); }
-    return taken;
-  });
 
   // what Clear all history goes back to: the run it keeps, or the base that stands in for one
   const rootName = () => {
@@ -171,15 +153,15 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     paint,
     mount(m) {
       module = m; log = m ? actionLog(m, { author }) : null; replayState = "verified"; finals = new WeakMap();
-      stored = null; lastSaved = null; savedSigs = []; old = null; oldTaken = false; filed = null;
+      stored = null; lastSaved = null; savedSigs = []; old = null; oldTaken = false;
       paint();
     },
-    leave() { delete document.documentElement.dataset.gtLookup; module = null; log = null; stored = null; lastSaved = null; savedSigs = []; old = null; oldTaken = false; filed = null; listeners.clear(); paint(); },
-    // the image is open: the log starts with it, and a draft of it on this device is looked up, and for a tagger their own
-    // submission in the remote store (req/shell/ground-truth/draft-offer); true when either is to offer
+    leave() { autosave.cancel(); delete document.documentElement.dataset.gtLookup; module = null; log = null; stored = null; lastSaved = null; savedSigs = []; old = null; oldTaken = false; listeners.clear(); paint(); },
+    // the image is open: the log starts with it, and a draft of it on this device is looked up (req/shell/ground-truth/draft-offer);
+    // true when there is one
     opened: work.counting("the look for the image's draft", async () => {
       const mine = ++opening, img = image();
-      filed = null;
+      autosave.cancel();
       if (!module || !img) { stored = null; lookup("done"); paint(); return false; }
       log.open({ name: img.name, sha256: img.sha256, width: img.width, height: img.height }, studyId());
       replayState = "verified"; stored = null; markSaved(null); old = null; oldTaken = false;
@@ -190,39 +172,21 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
         console.warn("the draft was not looked up:", e); status(`The draft of this image on this device could not be read: ${e?.message || e}`, true);
         return null;
       });
-      const sent = !makesTruth() ? null : submission().catch((e) => {
-        console.warn("the submission was not looked up:", e); status(`Your Analysis File of this image could not be looked up: ${e?.message || e}`, true);
-        return null;
-      });
-      const [d, s] = await Promise.all([device, sent]);
+      const d = await device;
       if (mine !== opening) return false;
-      stored = d; filed = s;
+      stored = d;
       lookup("done");
       paint();
-      return !!stored || !!filed;
+      return !!stored;
     }),
-    // edit mode entered in place (req/shell/analysis/modes): the person's own submission looked up, as an opening in edit
-    // mode looks it up (req/shell/ground-truth/draft-offer)
-    edited: work.counting("the look for the image's submission", async () => {
-      const mine = opening;
-      if (!module || !image()?.sha256 || filed || !makesTruth()) return;
-      const s = await submission().catch((e) => {
-        console.warn("the submission was not looked up:", e); status(`Your Analysis File of this image could not be looked up: ${e?.message || e}`, true);
-        return null;
-      });
-      if (mine !== opening || !module) return;
-      filed = s;
-      paint();
-    }),
-    // the person's extraction has just landed in the remote store: nothing there is older than the work, so it is not offered
-    submitted() { filed = null; asStore(); paint(); },
-    // whether the model in hand differs from the store's copy, so that Update Model has something to send
+    // the person's extraction has just landed in the remote store: the store holds the model in hand
+    submitted() { asStore(); paint(); },
+    // whether the model in hand differs from the store's copy, so that Update Common Model has something to send
     differsFromStore,
-    // whether the image open may be left: actions not yet saved are asked about first
-    leaving(what) {
-      const n = makesTruth() ? unsaved() : 0;
-      return !n || confirmBox(`Your ${n} unsaved action${n === 1 ? "" : "s"} on ${image()?.name || "this image"} will be lost${what ? ` if you ${what}` : ""}. Go on?`);
-    },
+    // the image open is being left: what is not yet in the draft is written first, so nothing is asked
+    leaving() { if (makesTruth()) flush(); return true; },
+    // what is not yet in the device's draft written now; settles once it is
+    flush,
     // the draft this device holds of the image open, {saved, count} (its time and how many actions it holds), or null; known
     // once the look for it has ended (the page's `data-gt-lookup`)
     draft: () => (stored ? { saved: stored.saved, count: heldBy(stored) } : null),
@@ -242,7 +206,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       if (!module || !log) return null;
       const { replay, actions } = await check(module, doc?.history, doc);
       try { log.load([...actions, ...tail]); } catch (e) { notice(`The newer model could not be loaded: ${e?.message || e}`); return null; }
-      replayState = replay; lastSaved = doc?.created ?? null; savedSigs = actions.map(sig); storeSigs = actions.map(sig); oldTaken = false; filed = null;
+      replayState = replay; lastSaved = doc?.created ?? null; savedSigs = actions.map(sig); storeSigs = actions.map(sig); oldTaken = false;
       const skipped = tail.filter((_, k) => log.skipped.has(actions.length + k)).length;
       mutated("load");
       return { replayed: tail.length, skipped };
@@ -257,8 +221,6 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     redo() { if (log?.redo()) mutated("redo"); },
     save, load,
     unsaved,
-    // the last of the tagger's own actions in force, {by, at} (by null where no one is named), or null where there is none
-    lastEdit() { const a = active().filter(isUser).at(-1); return a ? { by: a.by ?? null, at: a.at ?? null } : null; },
     // whether the study keeps its ground truth as GT actions
     on: () => !!log,
     // whether the model is final, by the study's own rule (req/shell/ground-truth/final): the log's model, or, given doc, a
@@ -293,6 +255,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
         log.ran({ ...run, version: run.version ?? version() }); mutated("run");
       },
       model: () => log?.model ?? null,
+      // whether the model stands on the study's empty one, no algorithm run and nothing loaded under it
+      blank: () => !!log && active().findLast((a) => a.type === "run" || a.type === "base")?.from?.blank === true,
       document: () => (log?.model ? module.document(log.model) : null),
       count: () => log?.count ?? 0,
       // fn(model, why) after each change, why one of open, run, act, undo, redo, goto, load, clear; until signal ends it
@@ -339,7 +303,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   const takeOld = () => {
     if (!log || !old || oldTaken) return;
     if (old.actions) return takeActions();
-    if (unsaved() > 0 && !confirmBox(`Loading the earlier edits replaces your ${unsaved()} unsaved action${unsaved() === 1 ? "" : "s"}. Load them?`)) return;
+    if (!mayReplace("the earlier edits")) return;
     log.load([...active(), { type: "base", at: new Date().toISOString(), model: bare(old.model), from: { note: old.from, earlier: true } }]);
     oldTaken = true; replayState = "verified"; markSaved(null);
     status(`Earlier edits loaded as a base: ${old.from}.`);
@@ -348,13 +312,12 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   $("#gt-load-legacy").onclick = takeOld;
   $("#gt-undo").onclick = () => session.undo();
   $("#gt-redo").onclick = () => session.redo();
-  $("#gt-save-draft").onclick = () => save();
-  $("#gt-load-draft").onclick = () => { if (stored) load(stored); };
-  $("#gt-load-submission").onclick = () => loadSubmission();
   const spec = (id, label, codes, control, hint) => ({ id, label, keys: codes, kind: "press", legend: false, control, hint, active: () => !dragging() });
   keys.add(spec("gt-undo", "Undo", ["Ctrl+KeyZ", "Meta+KeyZ"], "#gt-undo"));
   // Ctrl+Y is the one its button says, the shortest of the three
   keys.add(spec("gt-redo", "Redo", ["Ctrl+Shift+KeyZ", "Meta+Shift+KeyZ", "Ctrl+KeyY"], "#gt-redo", "Ctrl+Y"));
-  addEventListener("beforeunload", (e) => { if (makesTruth() && unsaved() > 0) { e.preventDefault(); e.returnValue = ""; } });
+  // the page hidden or left: the draft written at once; a leave asks only while that write cannot be sure to land
+  document.addEventListener("visibilitychange", () => { if (document.hidden && makesTruth()) flush(); });
+  addEventListener("beforeunload", (e) => { if (makesTruth() && unsaved() > 0) { flush(); e.preventDefault(); e.returnValue = ""; } });
   return session;
 }

@@ -101,7 +101,8 @@ const CASES = (m) => {
     review: [{ segment: 's5', verdict: 'accepted' }, Mo.review(m, at('s5'), 'accepted')],
     decide: [{ segments: ['s1', 's2'], verdict: 'rejected' }, Mo.decide(m, [at('s1'), at('s2')], 'rejected')],
     'check-junction': [{ node: 2, on: true }, Mo.checkJunction(m, 2, true)],
-    'set-width': [{ segments: ['s1', 's2'], width: { um: 3, how: 'nudge', on: '2000-01-01' } }, Mo.setWidth(m, [at('s1'), at('s2')], { um: 3, how: 'nudge', on: '2026-11-17' })],
+    'set-width': [{ points: [{ point: 3, width: { um: 3, how: 'nudge', on: '2000-01-01' } }, { point: 8, width: { um: 2.5, how: 'measured' } }] },
+      Mo.setWidths(m, [[3, { um: 3, how: 'nudge', on: '2026-11-17' }], [8, { um: 2.5, how: 'measured', on: '2026-11-17' }]])],
   };
 };
 
@@ -119,7 +120,6 @@ Object.assign(tests, {
   'an action leaves the model it was given as it was'() {
     const m = start(), before = JSON.stringify(doc(m));
     for (const [type, [fields]] of Object.entries(CASES(m))) S.run(m, act({ type, ...fields }));
-    S.run(m, act({ type: 'widths-right', area: 0, box: { x0: 0, y0: 0, x1: 50, y1: 50 }, slices: [0, 3] }));
     assert.equal(JSON.stringify(doc(m)), before);
   },
   'an action whose item is gone, or that changes nothing, is skipped with why'() {
@@ -130,6 +130,8 @@ Object.assign(tests, {
     assert.deepEqual(S.run(m, act({ type: 'connect', from: { node: 1 }, to: { node: 99 } })), { skip: 'its point is gone' });
     assert.deepEqual(S.run(m, act({ type: 'review', segment: 's1', verdict: 'accepted' })), { skip: 'nothing to change' }, 'only a low-confidence vessel takes a verdict');
     assert.deepEqual(S.run(m, act({ type: 'move-node', node: 1, to: { x: 0, y: 0, z: 0 } })), { skip: 'nothing to change' });
+    assert.deepEqual(S.run(m, act({ type: 'set-width', points: [{ point: 3, width: null }] })), { skip: 'nothing to change' });
+    assert.deepEqual(S.run(m, act({ type: 'set-width', points: [{ point: 99, width: { how: 'unclear' } }] })), { skip: 'its point is gone' });
     assert.deepEqual(S.run(m, act({ type: 'set-width', segments: ['s1'], width: null })), { skip: 'nothing to change' });
     assert.ok(S.run(m, act({ type: 'unknown' })).skip);
   },
@@ -167,50 +169,16 @@ Object.assign(tests, {
     assert.equal(new Set(segs).size, segs.length);
     assert.ok(Math.max(...nodes) > Math.max(...back.nodes.keys()));
   },
-  'widths right does what the page does today, from the model alone, and writes the day of its action'() {
-    const m = start();
-    // the page's path before, as tasks.js wrote it: the area's vessels by the grid's cell of their middle point
-    const n = 2, cell = (v, L) => Math.min(n - 1, Math.max(0, Math.floor(v / L * n)));
-    const areaOf = (p) => { const r = cell(p.y, 100), k = cell(p.x, 100); return r * n + (r % 2 ? n - 1 - k : k); };
-    const old = (area, box, on) => {
-      let o = { ...m, reviewed_regions: [...(m.reviewed_regions || []), { x: [box.x0, box.x1], y: [box.y0, box.y1], z: [0, m.slices - 1], on, step: 'area' }] };
-      for (const v of build(m, 1).vessels) {
-        if (areaOf(v.path[v.path.length >> 1]) !== area) continue;
-        const open = v.proposed ? v.segments.filter((i) => o.segments[i].state === v.proposed) : [];
-        if (open.length) o = Mo.decide(o, open, v.proposed === 'vessel' ? 'accepted' : 'rejected');
-        if (Mo.live(o.segments[v.segments[0]]) && !Mo.widthOf(m, v.segments) && v.width != null) o = Mo.setWidth(o, v.segments, { how: 'looked', on });
-      }
-      return o;
-    };
-    // area 0 is the top left, and area 2 the bottom left of the grid's walk (rows run back and forth), area 3 the bottom right
-    const boxes = { 0: { x0: 0, y0: 0, x1: 50, y1: 50 }, 3: { x0: 0, y0: 50, x1: 50, y1: 100 }, 2: { x0: 50, y0: 50, x1: 100, y1: 100 } };
-    let checked = 0;
-    for (const [area, box] of Object.entries(boxes)) {
-      const got = S.run(m, act({ type: 'widths-right', area: +area, box, slices: [0, 3] }));
-      assert.deepEqual(doc(got), doc(old(+area, box, '2026-11-17')), `area ${area}`);
-      assert.equal(got.reviewed_regions.at(-1).on, '2026-11-17');
-      checked++;
-    }
-    assert.equal(checked, 3);
-    const got = S.run(m, act({ type: 'widths-right', area: 2, box: boxes[2], slices: [0, 3] }));
-    assert.equal(got.segments.find((x) => x.id === 's5').state, 'rejected', 'a low-confidence vessel nobody kept is declined');
-    assert.equal(Mo.widthOf(got, [got.segments.findIndex((x) => x.id === 's5')]), null, 'a declined vessel has no width said');
-    const top = S.run(m, act({ type: 'widths-right', area: 0, box: boxes[0], slices: [0, 3] }));
-    assert.deepEqual(Mo.widthOf(top, [top.segments.findIndex((x) => x.id === 's3')]), { how: 'looked', on: '2026-11-17' });
-    const later = S.run(m, { ...act({ type: 'widths-right', area: 2, box: boxes[2], slices: [0, 3] }), at: '2027-01-02T00:00:00.000Z' });
-    assert.equal(later.reviewed_regions.at(-1).on, '2027-01-02');
-  },
   'a width said carries the day of its action, whatever day the page computed and whatever day it is'() {
     const m = start();
-    const got = S.run(m, { type: 'set-width', segments: ['s1', 's2'], width: { um: 3, how: 'nudge', on: '2000-01-01' }, at: '2027-01-02T23:00:00.000Z' });
-    assert.deepEqual(Mo.widthOf(got, [0, 1]), { um: 3, how: 'nudge', on: '2027-01-02' });
+    const got = S.run(m, { type: 'set-width', points: [{ point: 1, width: { um: 3, how: 'nudge', on: '2000-01-01' } }], at: '2027-01-02T23:00:00.000Z' });
+    assert.deepEqual(Mo.widthAt(got, 1), { um: 3, how: 'nudge', on: '2027-01-02' });
   },
   'where is in the image\'s pixels, whatever a pixel measures'() {
     const m = start({ um_per_px: .5 }), n = m.nodes.get(3);
     assert.deepEqual([n.x, n.y], [20, 20], 'the point is at 20 µm, pixel 40');
     assert.deepEqual(S.where(act({ type: 'delete-node', node: 3 }), m), [35, 35, 45, 45, 0]);
     assert.deepEqual(S.where(act({ type: 'move-node', node: 3, to: { x: 30, y: 10, z: 2 } }), m), [55, 15, 65, 25, 2]);
-    assert.deepEqual(S.where(act({ type: 'widths-right', area: 0, box: { x0: 0, y0: 0, x1: 25, y1: 25 }, slices: [0, 3] }), m), [0, 0, 50, 50, 1.5]);
   },
   'the file has no clock: the same model is the same document a day apart'() {
     const m = start(), real = Date;
@@ -251,7 +219,6 @@ Object.assign(tests, {
       boxes++;
     }
     assert.equal(boxes, 14);
-    assert.equal(S.describe(act({ type: 'widths-right', area: 13 }), 1), 'Widths right in area 14');
     assert.equal(S.describe(act({ type: 'delete-segment', segments: ['a', 'b', 'c'] }), 1), 'Deleted 3 segments');
     assert.equal(S.describe({ type: 'run', output: drawn() }), '5 vessels');
     assert.equal(S.where(act({ type: 'split', segment: 's99', t: .5 }), m), null);
@@ -296,7 +263,7 @@ Object.assign(tests, {
     assert.equal(got.segments.find((x) => x.id === 's5').state, 'rejected');
     const top = S.run(m, act({ type: 'area-done', area: 0, box: { x0: 0, y0: 0, x1: 50, y1: 50 }, slices: [0, 3] }));
     assert.equal(top.segments.find((x) => x.id === 's3').state, 'accepted');
-    assert.ok(top.segments.every((x) => !x.width), 'a width nobody said stays unsaid');
+    assert.ok([...top.nodes.values()].every((x) => !x.width), 'a width nobody said stays unsaid');
     assert.equal(S.describe(act({ type: 'area-done', area: 2 }), 1), 'Area 3 done');
   },
   'the model is final once every area of the field is done, whatever the areas it was walked in (req/shell/ground-truth/final)'() {
@@ -315,20 +282,36 @@ Object.assign(tests, {
     assert.equal(S.final(older(['lines', 'missed', 'junctions'])), true);
     assert.equal(S.final(older(['lines', 'missed'])), false);
   },
-  'a width is measured, stepped from it, or unclear, and the file reads each back'() {
+  'a width is measured, stepped from it, or unclear, on a point, and the file reads each back'() {
     const m = start();
     for (const width of [{ um: 3.4, how: 'measured' }, { um: 3.65, how: 'nudge' }, { how: 'unclear' }]) {
-      const got = S.run(m, act({ type: 'set-width', segments: ['s3'], width }));
-      const i = got.segments.findIndex((x) => x.id === 's3');
-      assert.deepEqual(Mo.widthOf(got, [i]), { ...width, on: '2026-11-17' });
+      const got = S.run(m, act({ type: 'set-width', points: [{ point: 3, width }] }));
+      assert.deepEqual(Mo.widthAt(got, 3), { ...width, on: '2026-11-17' });
+      assert.equal(Mo.widthAt(got, 8), null, 'the vessel’s other point is its own');
       const back = S.load(JSON.parse(JSON.stringify(S.document(got))));
-      assert.deepEqual(Mo.widthOf(back, [back.segments.findIndex((x) => x.id === 's3')]), { ...width, on: '2026-11-17' });
+      assert.deepEqual(Mo.widthAt(back, 3), { ...width, on: '2026-11-17' });
     }
     assert.ok(Mo.measured({ um: 3.4, how: 'measured' }) && !Mo.measured({ how: 'unclear' }));
-    assert.match(S.describe(act({ type: 'set-width', segments: ['s3'], width: { how: 'unclear' } }), 1), /can.t tell/i);
+    assert.match(S.describe(act({ type: 'set-width', points: [{ point: 3, width: { how: 'unclear' } }] }), 1), /can.t tell/i);
+    assert.equal(S.describe(act({ type: 'set-width', points: [{ point: 3, width: { um: 2, how: 'measured' } }, { point: 8, width: { um: 3, how: 'measured' } }] }), 1), 'Set the widths at 2 points');
+    assert.deepEqual(S.where(act({ type: 'set-width', points: [{ point: 3, width: null }] }), m), [15, 15, 25, 25, 0]);
+  },
+  'a vessel from a junction to a junction, its width said, gets a point of its own at its middle carrying it'() {
+    // junctions 1 and 2 joined straight, each with two tips of its own
+    const m = S.start({ format: 'vessel-model/2', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1,
+      nodes: [[1, 20, 50], [2, 60, 50], [3, 10, 40], [4, 10, 60], [5, 70, 40], [6, 70, 60]].map(([id, x, y]) => ({ id, x, y, z: 0, r: 2 })),
+      edges: [[1, 2], [1, 3], [1, 4], [2, 5], [2, 6]].map(([a, b]) => ({ a, b, state: 'vessel', proposed: 'vessel', via: [] })) });
+    const got = S.run(m, act({ type: 'set-width', segments: ['s1'], width: { um: 3, how: 'measured' } }));
+    const e = doc(got).edges.find((x) => [x.a, x.b].sort().join() === '1,2');
+    assert.equal(e.via.length, 1);
+    assert.deepEqual([e.via[0].x, e.via[0].width], [40, { um: 3, how: 'measured', on: '2026-11-17' }]);
+  },
+  'a width said of a vessel by its segments sets every one of its points'() {
+    const m = start(), got = S.run(m, act({ type: 'set-width', segments: ['s3', 's7'], width: { um: 3, how: 'measured' } }));
+    assert.deepEqual([2, 3, 8].map((id) => Mo.widthAt(got, id)?.um ?? null), [null, 3, 3], 'the junction carries none');
   },
 });
 
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { fn(); n++; console.log('ok', name); }
-assert.equal(n, 25);
+assert.equal(n, 26);

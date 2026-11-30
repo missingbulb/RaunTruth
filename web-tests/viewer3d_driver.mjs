@@ -377,6 +377,30 @@ try {
     const stack = await loaded("stack.tif");
     check(stack.in3d && !stack.flat, `the Image Viewer opens a stack in 3D: ${JSON.stringify(stack)}`);
     check(stack.open, "the Image Viewer keeps its Image box open once a stack has loaded");
+
+    // req/shell/image/views-2d: 5 held shows the stack flat from straight above, the shell's own picture, grey, every slice
+    // flattened; a drag pans it and never turns it, and letting go puts the 3D view back as it was
+    const turned = await page.evaluate(() => { const t = window.shellForTests.viewer.three; t.S.rot = t.facing(0.6, 0.3); t.redraw(); return JSON.stringify(t.S.rot); });
+    const flatNow = () => page.evaluate(() => {
+      const t = window.shellForTests.viewer.three, pic = $("#v3-flat"), shown = !!pic?.checkVisibility({ visibilityProperty: true });
+      let lit = 0, grey = true;
+      if (shown) {
+        const copy = Object.assign(document.createElement("canvas"), { width: pic.width, height: pic.height }), cc = copy.getContext("2d");
+        cc.drawImage(pic, 0, 0); const d = cc.getImageData(0, 0, pic.width, pic.height).data;
+        for (let i = 0; i < d.length; i += 4) if (d[i] > 40) { lit++; if (d[i] !== d[i + 1] || d[i] !== d[i + 2]) grey = false; }
+      }
+      return { shown, lit, grey, rot: JSON.stringify(t.S.rot), top: JSON.stringify(t.facing(0, 0)) };
+    });
+    await page.keyboard.down("Digit5"); await viewDrawn(page);
+    const held = await flatNow();
+    check(held.shown && held.lit > 50 && held.grey && held.rot === held.top, `5 held shows the stack flat from straight above, grey, in the shell's own picture: ${JSON.stringify(held)}`);
+    const box = await page.locator("#v3-stage").boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30, { steps: 5 }); await page.mouse.up();
+    check((await flatNow()).rot === held.top, "a drag on the flat view never turns it");
+    await page.keyboard.up("Digit5"); await viewDrawn(page);
+    const back = await flatNow();
+    check(!back.shown && back.rot === turned, `letting 5 go puts the 3D view back as it was: ${JSON.stringify(back)} vs ${turned}`);
   }
   const png = await loaded("flat.png");
   check(!png.in3d && png.flat, `the Image Viewer opens a flat image in 2D: ${JSON.stringify(png)}`);

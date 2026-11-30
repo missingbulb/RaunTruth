@@ -15,13 +15,17 @@ export function kit({ drive, png }) {
   };
   // the image open, then Start and Run for it (req/shell/annotate/choice): annotation mode, the study's Count run
   const tagger = async (page) => { await openImage(page); await fromScratch(page, "#run"); };
-  // a tagger's page in a fresh context, the image open, on a device keeping those drafts and browser keys
-  const openKept = async ({ drafts = [], seed = {} } = {}) => { const page = await open(true, { seed, prepare: (ctx) => seedDrafts(ctx, drafts) }); await tagger(page); return page; };
+  // a tagger's page in a fresh context, the image open, on a device keeping those drafts and browser keys; unless start is
+  // false, started afresh
+  const openKept = async ({ drafts = [], seed = {}, start = true } = {}) => {
+    const page = await open(true, { seed, prepare: (ctx) => seedDrafts(ctx, drafts) });
+    if (start) await tagger(page); else await openImage(page);
+    return page;
+  };
   const model = (page) => page.evaluate(() => window.fixture.model());
   const marks = async (page) => JSON.stringify((await model(page))?.marks ?? null);
   // the Count that Run pressed has answered
   const counted = (page) => until(page, () => !!window.fixture.model());
-  const label = (page) => page.evaluate(() => ({ hidden: $("#gt-unsaved").hidden, text: $("#gt-unsaved").textContent }));
   const center = (page, id) => page.evaluate((id) => { const r = document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
   // a mark pressed, moved by (dx, dy) screen pixels and, unless held, let go
   const dragMark = async (page, id, dx, dy, { hold = false } = {}) => {
@@ -46,5 +50,5 @@ export function kit({ drive, png }) {
     await acting;
     return text;
   };
-  return { ready, openImage, tagger, openKept, model, marks, counted, label, center, dragMark, moved, records, ask };
+  return { ready, openImage, tagger, openKept, model, marks, counted, center, dragMark, moved, records, ask };
 }
