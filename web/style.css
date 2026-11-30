@@ -723,7 +723,7 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #gt-counters > .now { font-weight: 600; }
 #gt-counters > .done { color: var(--dim); }
 #gt-counters > .done .tick::after { content: " ✓"; color: var(--yes); font-weight: 700; }
-.toolbar .tool > kbd.key-on, #mode-row > .tool > kbd.key-on { display: none; }
+.toolbar .tool > kbd.key-on, #mode-row > .tool > kbd.key-on, #task-tools > button > kbd.key-on { display: none; }
 #processing-box[hidden], #tasks-box[hidden] { display: none; }
 /* the runner (req/shell/processing/runner): Run algorithm across the box */
 #run { width: 100%; font-weight: 600; }
@@ -1249,11 +1249,9 @@ html:not(.offline) #welcome-offline { display: none; }
 /* Upload keeps its whole word: the unsaved count wraps under the buttons where the bar is too narrow for the three, with
    no gap below an empty one; the buttons sit as far under the line above them as the box's padding below them */
 #gt-tasks li[data-task="submit"] .task-head { padding: 12px 0 0; min-height: 0; flex-wrap: wrap; row-gap: 0; }
-/* Save Draft and Upload stay in reach while the task above them is taller than the bar: they rest at its foot */
+/* Update Common Model stays in reach while the task above them is taller than the bar: they rest at its foot */
 #gt-tasks > li[data-task="submit"] { position: sticky; bottom: calc(-1 * var(--pad)); padding-bottom: 0; background: var(--panel); z-index: 1; }
-#gt-save-draft { flex: 0 0 auto; }
-/* the two share one line of the box */
-#gt-save-draft, #gt-submit, #gt-download { white-space: nowrap; padding-inline: 8px; }
+#gt-submit, #gt-download { white-space: nowrap; padding-inline: 8px; }
 #gt-offers { margin: 0 0 10px; }
 #gt-offers[hidden] { display: none; }
 #gt-tasks > li:not(.now):not(.done):not([data-task="submit"]), #gt-tasks > li.bare:not(.now) { display: none; }
@@ -1264,11 +1262,8 @@ html:not(.offline) #welcome-offline { display: none; }
 .gt-steps button { padding: 2px 8px; }
 .gt-steps button[aria-pressed="true"] { color: #fff; background: var(--blue); border-color: var(--blue); }
 .gt-steps button.done:not([aria-pressed="true"]) { color: var(--dim); }
-#gt-load-draft, #gt-load-legacy, #gt-load-submission { display: block; width: 100%; }
-#gt-load-draft[hidden], #gt-load-legacy[hidden], #gt-load-submission[hidden] { display: none; }
-#gt-offers button + button { margin-top: 4px; }
-#gt-tasks .unsaved { font-size: 12px; color: var(--warn); font-variant-numeric: tabular-nums; white-space: nowrap; }
-#gt-tasks .unsaved[hidden] { display: none; }
+#gt-load-legacy { display: block; width: 100%; }
+#gt-load-legacy[hidden] { display: none; }
 #gt-submit { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 #gt-tasks li:not(.now) .task-body { display: none; }
 #gt-tasks .task-body { padding: 0 0 10px; }
@@ -1363,9 +1358,6 @@ button.link { font-size: 12px; line-height: 1.4; }
 .people-where { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 /* with no tasks on show the choice is the Analysis box's first part, and no rule stands over it */
 #analysis-box:is(:has(#tasks-box[hidden]), :has(#gt-list[hidden])) > #annotate-box { margin-top: 0; padding-top: 0; border-top: 0; }
-/* the row of the last actions keeps its buttons' widths as the count of unsaved actions comes and goes */
-#gt-tasks .unsaved[hidden] { display: inline; visibility: hidden; }
-#gt-tasks .unsaved { min-width: 5.5em; }
 
 /* req/shell/dialogs/close-as-opened. One fold for whatever makes room for itself on the page: a part marked data-fold, shown
    and hidden by its hidden attribute, draws out to its own height and back in, the page reading it as shown or hidden
