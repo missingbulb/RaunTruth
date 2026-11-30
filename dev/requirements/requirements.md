@@ -269,8 +269,13 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`.
   </details>
 
-- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons in one line, Resume work where the device keeps a draft of the image, Start New, Load Common Model where the store holds the image's model, and Load from File.
+- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line, Resume work (Local) where the device keeps a draft of the image, Start New (New), Load Common Model (Common) where the store holds the image's model, and Load from File (Load).
   <details>
+
+  Changed by the owner on 2026-11-30: "the buttons probably need some text after all. 'Local', 'New', and 'Load' sound
+  right." Each icon carries its word beside it: Local, New, Common (the owner's choice for Load Common Model the same
+  day) and Load; the tooltips and the names a screen reader hears are as before. Test:
+  `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-30: "the wording for the 4 actions should be Resume work (if draft available locally),
   Start New, Load Common Model (from drive, only if available, and we should denote if the shared model is tagged GT or
@@ -2203,6 +2208,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/processing/algorithms` A study's list of algorithms marks one default, which is the one the page runs; a (?) beside Run algorithm says how it works and how it scored.
   <details>
 
+  Changed by the owner on 2026-11-30: "the (?) icon should be round, not oval. It should be the standard (?) control we
+  have everywhere else." It is the page's round help mark, its size the same as everywhere else. Test:
+  `web-tests/test_annotate_mode_page.py`.
+
   Changed by the owner on 2026-11-29: "Don't remove 'How the analysis works.' Collapse it into a (?) popup button beside
   Run algorithm." The fold and the fold within it are gone; a (?) beside Run algorithm, the page's help button, opens a
   popup holding the default's description, its precision and recall and its stamp as below, and then how precision and
@@ -2237,8 +2246,17 @@ nobody has decided: what the page does there is not a requirement yet.
   list of its own. Test: `web-tests/test_study_contract.py`, `web-tests/test_algorithm_choice_page.py`.
   </details>
 
-- `req/shell/processing/runner` The Analysis box's runner is the shell's: one Run algorithm button runs the study's default algorithm, its steps in order, only while the image carries no model; a study adds no control to it.
+- `req/shell/processing/runner` The Analysis box's runner is the shell's: one Run algorithm button runs the study's default algorithm, its steps in order, from Start New on and only while the image carries no model, the Analysis Tasks hidden while it shows; a study adds no control to it.
   <details>
+
+  Changed by the owner on 2026-11-30: "'Run Algorithm' should be available only after 'Start new'", and "when 'Run
+  algorithm' is showing after starting a new run - it should be above the GT tagging tasks. Which might themselves be
+  hidden until you run the algorithm. Basically have the two controls mutually exclusive." Run algorithm, and its (?),
+  are not shown before Start New (the owner chose hidden over greyed out the same day), nor after Resume work, Load
+  Common Model or Load from File; after Start New they show while the model stands on the study's empty one, and the
+  Analysis Tasks show only once they are gone. The study's own marking on the image is unchanged. What follows of
+  Run algorithm beside Start, before an analysis, no longer holds: a batch run on Study Setup still presses the hidden
+  button. Test: `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-29: Run algorithm shows only while the page's analysis is none, the image carrying no
   model, and while Start's run is under way; once a model is on the image, in view mode or edit mode, there is none,

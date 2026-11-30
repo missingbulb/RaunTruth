@@ -92,19 +92,20 @@ await check(!(await shown(page, "#annotate-box")), "before an image loads there 
 await opened(page);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
 await check(JSON.stringify(await choices(page)) === ALL, "after the image loads, the Analysis box offers Start New, Load Common Model and Load from File, no work to resume", await choices(page));
-// the four ways are icons in one line, each named in its tooltip, the common model's badge saying it is marked GT (owner, 2026-11-30)
+// the four ways are icons in one line, each with a word under the owner's choice and named in its tooltip, the common
+// model's badge saying it is marked GT (owner, 2026-11-30)
 const row = await page.evaluate(() => [...document.querySelectorAll("#annotate-choices > button")].filter((b) => b.checkVisibility()).map((b) => {
-  const r = b.getBoundingClientRect(); return { top: Math.round(r.top), svg: !!b.querySelector("svg"), words: [...b.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(""), title: b.title, name: b.getAttribute("aria-label") };
+  const r = b.getBoundingClientRect(); return { top: Math.round(r.top), svg: !!b.querySelector("svg"), words: b.querySelector(".label")?.textContent.trim() ?? "", title: b.title, name: b.getAttribute("aria-label") };
 }));
 const badge = await page.evaluate(() => $("#annotate-load .badge")?.checkVisibility() ? $("#annotate-load .badge").textContent : null);
-await check(row.length === 3 && row.every((b) => b.top === row[0].top && b.svg && !b.words && b.title.startsWith(b.name)) && badge === "GT" && /GT/.test(row[1].title),
-  "they are icons in one line, no words on them, each named in its tooltip; Load Common Model carries a GT badge", { row, badge });
+await check(row.length === 3 && row.every((b) => b.top === row[0].top && b.svg && b.title.startsWith(b.name)) && row.map((b) => b.words).join() === "New,Common,Load" && badge === "GT" && /GT/.test(row[1].title),
+  "they are icons in one line, each with its word (New, Common, Load) and named in its tooltip; Load Common Model carries a GT badge", { row, badge });
 await check(await page.evaluate(() => $("#image-box").dataset.edge === "green" && getComputedStyle($("#image-box")).boxShadow !== "none"),
   "an image of the study's store: the Image box's edge is green (req/shell/left-bar/edges)", await page.evaluate(() => $("#image-box").dataset.edge));
 await check(await page.evaluate(() => !document.querySelector("#annotate-ask") && !$("#annotate-say").checkVisibility()), "with no line asking how, and none saying where the analysis is from");
 await check(askedStore() === 1 && listings(sub.id) === 0, "as the image opened the store was asked once, in one request, whether it has Analysis Files, and listed none", { asked: askedStore(), listed: listings(sub.id) });
-await check(await shown(page, "#run") && !(await annotating(page)),
-  "with no model on the image Run algorithm is there, beside Start, and the page is not in annotation mode (req/shell/processing/runner)", { runner: await shown(page, "#run") });
+await check(!(await shown(page, "#run")) && !(await shown(page, "#algorithm-help")) && !(await annotating(page)),
+  "before Start New there is no Run algorithm and no (?), and the page is not in annotation mode (req/shell/processing/runner)", { runner: await shown(page, "#run") });
 await check(!(await shown(page, "#tasks-box")) && await page.evaluate(() => $("#summary-box").classList.contains("waits") && $("#summary-box").classList.contains("folded")),
   "with no model on the image, there are no Analysis Tasks and Summary waits, folded");
 
@@ -181,9 +182,9 @@ const marksLeft = (await model(page)).marks.length;
 await opened(page, second);
 page.off("dialog", askedHere);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done");
-await check(asked === null && !(await annotating(page)) && JSON.stringify(await choices(page)) === NO_MODEL && await shown(page, "#run")
+await check(asked === null && !(await annotating(page)) && JSON.stringify(await choices(page)) === NO_MODEL && !(await shown(page, "#run"))
   && (await storedDrafts(page)).some((d) => d.sha256 === sha && d.model.marks.length === marksLeft),
-  "loading another image asks nothing, keeps the edits as the first image's draft, leaves annotation mode and offers Start New again, no Load Common Model for an image with no model, and Run algorithm with no model on it",
+  "loading another image asks nothing, keeps the edits as the first image's draft, leaves annotation mode and offers Start New again, no Load Common Model for an image with no model, and no Run algorithm before Start New",
   { asked, choices: await choices(page), drafts: (await storedDrafts(page)).map((d) => [d.sha256.slice(0, 6), d.model.marks.length]) });
 await page.context().close();
 
@@ -194,9 +195,16 @@ await page.click("#annotate-scratch");
 await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);
 const fresh = await model(page);
 await check(await annotating(page) && await analysisIs(page) === "edit" && !(await page.evaluate(() => !!document.querySelector("dialog[open]"))) && fresh?.count === 0
-  && fresh?.marks.length === 0 && await page.evaluate(() => !$("#fx-add").disabled) && await shown(page, "#tasks-box") && await editMode(page) === "Back to View Mode",
+  && fresh?.marks.length === 0 && await page.evaluate(() => !$("#fx-add").disabled) && await editMode(page) === "Back to View Mode",
   "Start runs nothing and opens no dialog: it enters edit mode on the study's empty model, its tools there to mark from nothing",
-  { analysis: await analysisIs(page), edit: await editMode(page), model: fresh, tasks: await shown(page, "#tasks-box") });
+  { analysis: await analysisIs(page), edit: await editMode(page), model: fresh });
+await check(await shown(page, "#run") && await shown(page, "#algorithm-help") && !(await shown(page, "#tasks-box")) && !(await shown(page, "#gt-strip")),
+  "after Start New Run algorithm and its (?) show, and the Analysis Tasks do not: the two are never on show together (req/shell/processing/runner)",
+  { run: await shown(page, "#run"), tasks: await shown(page, "#tasks-box") });
+const helpBox = await page.evaluate(() => { const r = $("#algorithm-help").getBoundingClientRect(), s = getComputedStyle($("#algorithm-help")); return { w: r.width, h: r.height, radius: s.borderRadius, size: s.width }; });
+const tipBox = await page.evaluate(() => { const e = document.querySelector(".help:not(button)") || Object.assign(document.body.appendChild(document.createElement("span")), { className: "help" }); return getComputedStyle(e).width; });
+await check(helpBox.w === helpBox.h && helpBox.radius === "50%" && helpBox.size === tipBox,
+  "the (?) beside Run algorithm is the page's round help mark, the same size as everywhere else", { helpBox, tipBox });
 const sayIs = (page) => page.evaluate(() => ($("#annotate-say").checkVisibility() ? $("#annotate-say").textContent.trim() : ""));
 await check(await sayIs(page) === "", "no line says where the model came from", await sayIs(page));
 await check(await page.evaluate(() => ["#edit-mode", "#history-btn", "#gt-undo", "#gt-redo"].every((sel) => !!$(sel).closest("#analysis-box") && !$(sel).closest(".toolbar"))),
@@ -245,9 +253,11 @@ await check(said === null && !(await annotating(page)) && (await model(page)) ==
 await check(askedStore() === askedAtReset + 1 && listings(sub.id) === listedAtReset, "the image open again asked the store once more: nothing of it is kept between openings", { asked: askedStore() - askedAtReset, listed: listings(sub.id) - listedAtReset });
 await page.click("#annotate-scratch");
 await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);
-await page.click("#fx-add");
-await check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && await shown(page, "#run"),
-  "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm stays offered", { model: await model(page), run: await shown(page, "#run") });
+// a mark made with no run: the fixture's tool sits in its task, hidden while Run algorithm is offered, where a real
+// study marks on the image
+await page.evaluate(() => $("#fx-add").click());
+await check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && await shown(page, "#run") && !(await shown(page, "#tasks-box")),
+  "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm stays offered, the tasks not", { model: await model(page), run: await shown(page, "#run") });
 await page.context().close();
 
 // ---- the device holds a draft: Continue local work, only on that image

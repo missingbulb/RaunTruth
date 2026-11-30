@@ -313,7 +313,7 @@ button.link:disabled { color: var(--dim); }
 .hint { color: var(--dim); font-size: 12px; margin: 4px 0 8px; }
 .hint.slow { color: var(--warn); margin-bottom: 0; }
 
-.help { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin-left: 2px; border-radius: 50%;
+.help { display: inline-flex; flex: none; box-sizing: border-box; align-items: center; justify-content: center; width: 14px; height: 14px; padding: 0; margin-left: 2px; border-radius: 50%;
   border: 1px solid var(--dim); color: var(--dim); font-size: 10px; font-weight: 700; line-height: 1; cursor: help; vertical-align: 1px; }
 .help:hover, .help:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
 
@@ -1511,11 +1511,11 @@ html:not(.offline) #welcome-offline { display: none; }
 .study-areas .interest { fill: none; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .study-areas .interest.under { stroke: #000; stroke-width: 3; stroke-opacity: .5; }
 
-/* the Analysis box's ways to an analysis, Resume work, Start New, Load Common Model and Load from File, icons in one line,
-   each named in its tooltip (req/shell/annotate/choice, req/shell/analysis/from-file) */
+/* the Analysis box's ways to an analysis, Resume work, Start New, Load Common Model and Load from File, icons with a
+   word each in one line, each named in its tooltip (req/shell/annotate/choice, req/shell/analysis/from-file) */
 #annotate-box[hidden], #annotate-choices[hidden] { display: none; }
 #annotate-choices { display: flex; gap: 6px; }
-#annotate-choices > button { position: relative; flex: 0 0 auto; width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+#annotate-choices > button { position: relative; flex: 0 0 auto; height: 32px; padding: 0 10px 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; }
 #annotate-choices > button[hidden] { display: none; }
 /* the common model's mark, GT or Official, a chip on its corner */
 #annotate-load .badge { position: absolute; top: -6px; right: -8px; padding: 0 4px; border-radius: var(--r-chip); font-size: 9.5px; font-weight: 700; line-height: 14px; color: var(--bg); background: var(--yes); pointer-events: none; }

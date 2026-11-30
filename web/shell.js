@@ -636,7 +636,7 @@ async function runAlgorithm() {
 }
 // Run algorithm waits for an image, and for a study with an algorithm to run
 function drawRun() { const b = $("#run"); if (!b.classList.contains("working")) b.disabled = !runs() || !page.get("image"); }
-// before an analysis has started, Run algorithm starts one as Start does, which runs it
+// before an analysis has started (a batch run on Study Setup, the button hidden), Run algorithm starts one as Start does
 $("#run").onclick = () => (route === "scratch" ? runAlgorithm() : startAnalysis());
 // once only: the shell's own buttons outlive a study, so a study slowing one again on its next mount would hold
 // it from inside its own hold, and the click would do nothing
@@ -1776,11 +1776,12 @@ const hasModel = () => !!viewing || !gtSession.on() || !!gtSession.api.model();
 function showBoxes() {
   if (!manifest) return;
   const filled = (sel) => !!$(sel).querySelector("[data-study-panel]");
-  // the runner only while the image carries no model, or one standing on the study's empty model: before a run, and while
-  // a run is under way (req/shell/processing/runner)
-  $("#processing-box").hidden = !runs() || !page.get("image") || !!viewing || (gtSession.on() && !!gtSession.api.model() && !gtSession.api.blank());
+  // the runner from Start New on, while the image carries no model or one standing on the study's empty model: before a
+  // run, and while a run is under way; the tasks only where the runner is not (req/shell/processing/runner)
+  const runner = runs() && !!page.get("image") && !viewing && route === "scratch" && !(gtSession.on() && !!gtSession.api.model() && !gtSession.api.blank());
+  $("#processing-box").hidden = !runner;
   drawRun();
-  $("#tasks-box").hidden = !filled("#tasks-box") || !makesTruth();
+  $("#tasks-box").hidden = runner || !filled("#tasks-box") || !makesTruth();
   $("#summary-box").hidden = !filled("#summary-box");
   $("#analysis-box").hidden = !(runs() || filled("#tasks-box") || runsFirst() || stageAllows("annotate"));
   drawDownloads();
