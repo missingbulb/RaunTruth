@@ -25,8 +25,8 @@ const busy = () => !!document.querySelector("dialog[open], details.menu[open], :
   || [...document.querySelectorAll('[role="menu"]:not([hidden])')].some((m) => m.checkVisibility());
 const shown = (el) => !!el && !el.disabled && el.checkVisibility() && !el.closest("[inert]");
 
-// legend: the element the rows go into: the numbered views as tiles in a tray, a picture of the view over each label, the
-// other rows under it as chips
+// legend: the element the rows go into: the numbered views as tiles in a tray, an icon of the view over each label, the
+// other rows above it as chips
 export function actions(legend) {
   const html = (tag, props) => Object.assign(document.createElement(tag), props);
   const tray = html("div", { className: "key-tiles" });
@@ -56,7 +56,7 @@ export function actions(legend) {
     a.tile = a.number != null && spec.legend;
     a.label = html("button", { type: "button", className: a.tile ? "key-chip numbered" : "key-chip", title: spec.title || "" });
     if (a.tile) {
-      // the picture the shell paints of the view, and the label under it
+      // the icon the shell draws of the view, and the label on its lower edge
       a.label.append(html("span", { className: "key-thumb" }), html("span", { className: "key-label", textContent: spec.label }));
     } else a.label.textContent = spec.label;
     a.label.id = Number.isFinite(order) ? `key-${spec.id}` : spec.id;
@@ -67,7 +67,7 @@ export function actions(legend) {
     list.push(a); list.sort((x, y) => rank(x) - rank(y) || x.order - y.order);
     const listed = list.filter((x) => x.spec.legend);
     tray.append(...listed.filter((x) => x.tile).map((x) => x.row));
-    legend.append(...listed.filter((x) => !x.tile).map((x) => x.row));
+    legend.prepend(...listed.filter((x) => !x.tile).map((x) => x.row));
     signal?.addEventListener("abort", () => { list.splice(list.indexOf(a), 1); a.row.remove(); a.control()?.querySelector(":scope > kbd.key-on")?.remove(); });
     paint();
     return a;

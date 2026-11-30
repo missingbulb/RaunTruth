@@ -53,7 +53,7 @@ import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
 import { asLoaded } from "./as_loaded.js";
 import { actions } from "./actions.js";
 import { viewToggles } from "./image_layers.js";
-import { viewTiles } from "./view_tiles.js";
+import { drawViewIcon } from "./view_key_icons.js";
 import { summaryBox } from "./summary_box.js";
 import { imageKeeping, IMAGES, IMAGE_NAME, IMAGE_STUDY, HOLDS, THUMBS_CACHE, FOLDER_PREVIEWS, IMAGE_AT } from "./image_keeping.js";
 import { imageDialog, REMOTE_LINK, REMOTE_LINKS, THUMBS, STUDY_INDEX, LISTINGS, THROTTLE } from "./image_dialog.js";
@@ -1797,14 +1797,12 @@ const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox(
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
 const keys = actions(legend);
-// the numbered views a viewer offers while an image is open, their tiles faded while it carries no model, each tile's
-// picture the image as its key would show it
+// the numbered views a viewer offers while an image is open, their tiles faded while it carries no model
 const imageOpen = () => !!manifest && !!page.get("image");
-const tiles = viewTiles({ page, viewer: () => view });
-// key 2, the shell's in every study with a model: No markings, the image without the model drawn over it
+// key 2, the shell's in every study with a model: Markings, on while what is drawn over the image shows
 // (req/shell/image/markings-key); held it flips the markings until let go, and a click on its row keeps them flipped
-keys.add({ id: "markings-key", label: "No markings", title: "Hold 2 to see the image without the markings while held; click to keep it", keys: ["Digit2", "Numpad2"],
-  kind: "hold", legend: true, active: () => imageOpen() && hasModel(), offered: imageOpen, on: () => !page.get("modelShown"),
+keys.add({ id: "markings-key", label: "Markings", title: "Hold 2 to see the image without the markings while held; click to turn them off or on", keys: ["Digit2", "Numpad2"],
+  kind: "hold", legend: true, active: () => imageOpen() && hasModel(), offered: imageOpen, on: () => !!page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
 // keys 1 and 3, the shell's in either viewer with a model: the model alone and side by side (req/shell/image/views-2d,
@@ -1813,7 +1811,7 @@ page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").
 const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
 const withModel = () => imageOpen() && hasModel();
 const in3d = () => withModel() && manifest.viewer === "image3d";
-for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Side by side", 3, "side", "the picture alone beside the picture with the model"]]) {
+for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Both", 3, "side", "the picture alone beside the picture with the model"]]) {
   keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
     kind: "hold", legend: true, active: withModel, offered: imageOpen, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
 }
@@ -1827,7 +1825,7 @@ function drawViews() {
   for (const b of document.querySelectorAll("#show-pop #model-dim button")) { b.disabled = !in3d(); b.setAttribute("aria-pressed", String(in3d() && (b.dataset.v === "2d") === !!page.get("flat"))); }
   const swap = $("#swap-key .key-label");
   if (swap) swap.textContent = page.get("flat") ? "3D" : "2D";
-  tiles.later();
+  drawViewIcon("swap-key", { flat: !!page.get("flat") });
 }
 for (const key of ["imageView", "flat"]) page.watch(key, () => { drawViews(); keys.refresh(); });
 page.watch("image", () => views.reset());
@@ -1843,6 +1841,7 @@ const area = (() => {
     get framed() { return framed; },
   };
 })();
+for (const id of ["alone-key", "markings-key", "side-key", "area-key", "swap-key"]) drawViewIcon(id);
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, remoteLabel: () => remote.label, readJSON, writeJSON,

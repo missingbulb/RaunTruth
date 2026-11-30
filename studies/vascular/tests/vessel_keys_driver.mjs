@@ -74,8 +74,8 @@ try {
   await page.keyboard.down("2");
   const bare0 = await mode(), bare0Row = await row("2");
   await page.keyboard.up("2");
-  check(m0 === "overlay" && bare0 === "image" && bare0Row.lit && (await mode()) === "overlay" && !(await row("2")).lit,
-    `holding 2 hides the lines over the stack, its row filled, letting go shows them again: ${m0} → ${bare0} → ${await mode()}`);
+  check(m0 === "overlay" && bare0 === "image" && !bare0Row.lit && (await mode()) === "overlay" && (await row("2")).lit,
+    `holding 2 hides the lines over the stack, its tile off, letting go shows them again, its tile on: ${m0} → ${bare0} → ${await mode()}`);
   await page.keyboard.down("Numpad2");
   const padBare = await mode();
   await page.keyboard.up("Numpad2");
@@ -98,13 +98,13 @@ try {
   const hid = await page.evaluate(() => getComputedStyle($("#v3-gl")).visibility === "hidden");
   await page.keyboard.up("1");
   check(hid && await page.evaluate(() => getComputedStyle($("#v3-gl")).visibility === "visible"), "and hides the stack for the model alone, showing it again once let go");
-  check(side === "side" && sideRow.lit && sideRow.label === "Side by side" && (await mode()) === "overlay" && !(await row("3")).lit,
+  check(side === "side" && sideRow.lit && sideRow.label === "Both" && (await mode()) === "overlay" && !(await row("3")).lit,
     `holding 3 shows side by side, its row filled, letting go the view as it was: ${side} → ${await mode()}`);
   await page.click("#side-key");
   const keptSide = await mode();
   await page.click("#side-key");
   check(keptSide === "side" && (await mode()) === "overlay", `clicking the 3 row keeps side by side on, again off: ${keptSide} → ${await mode()}`);
-  // No markings leaves side by side as it is, held over it or kept with it (owner, 2026-11-30)
+  // Markings off leaves side by side as it is, held over it or kept with it (owner, 2026-11-30)
   await page.click("#side-key");
   await page.keyboard.down("2");
   const side2 = await mode();
@@ -114,7 +114,7 @@ try {
   await page.click("#markings-key");
   await page.click("#side-key");
   check(side2 === "side" && sideKept2 === "side" && (await mode()) === "overlay",
-    `No markings over side by side leaves it side by side: 2 held ${side2}, kept ${sideKept2} → ${await mode()}`);
+    `markings off over side by side leaves it side by side: 2 held ${side2}, kept ${sideKept2} → ${await mode()}`);
   // 5 is the grey picture with the widths on the whole stack too, and 4, the area's, no key out of an area; no key switches Vessel widths or Missed
   const w0 = await page.evaluate(() => $("#m-widths").checked);
   const seen = [];
@@ -126,13 +126,13 @@ try {
   // req/vascular/model/view, 2026-11-18: the Show menu and the legend hold the same four toggles, a click on either
   // keeps one for both, and a held number flips its toggle over what is kept, whatever the view
   let t = await toggles();
-  check(t.menu === "Model Side by side 3D* 2D" && t.legend === "Model No markings Side by side 2D",
+  check(t.menu === "Model Side by side 3D* 2D" && t.legend === "Model Markings* Both 2D",
     `the Show menu and the keys legend hold the same toggles, 3D shown: ${JSON.stringify(t)}`);
   await page.evaluate(() => { $("#show").open = true; });
   await page.click('#model-dim [data-v="2d"]');
   await page.evaluate(() => { $("#show").open = false; });
   t = await toggles();
-  check((await mode()) === "widths" && t.legend.endsWith("Side by side 3D") && t.menu.endsWith("3D 2D*"), `2D clicked in the Show menu shows 2D, the legend's tile on 5 offering 3D: ${await mode()} ${JSON.stringify(t)}`);
+  check((await mode()) === "widths" && t.legend.endsWith("Both 3D") && t.menu.endsWith("3D 2D*"), `2D clicked in the Show menu shows 2D, the legend's tile on 5 offering 3D: ${await mode()} ${JSON.stringify(t)}`);
   // in 2D a plain drag pans, Panning shown on without being pressed, and it is a view's drag: no Escape hint
   {
     const pan = () => page.evaluate(() => $("#v3-pan")?.getAttribute("aria-pressed") === "true");
@@ -187,7 +187,7 @@ try {
   const over2 = await mode();
   await page.click("#markings-key");
   check(alone === "model" && aloneRow?.label === "Model" && aloneRow.lit && over3 === "side" && over2 === "image" && (await mode()) === "model",
-    `Model in the Show menu keeps the model alone, its 1 row blue; 3 held applies over it, and No markings shows the stack alone: ${alone} → ${over3}, ${over2} → ${await mode()}`);
+    `Model in the Show menu keeps the model alone, its 1 row blue; 3 held applies over it, and Markings turned off shows the stack alone: ${alone} → ${over3}, ${over2} → ${await mode()}`);
   await page.click("#alone-key");
   check((await mode()) === "overlay" && !(await row("1")).lit, `clicking the 1 row turns the model alone off: ${await mode()}`);
 
@@ -201,9 +201,9 @@ try {
   check(await page.evaluate(() => $("#task-menu").hidden), "a junction not yet judged offers no options menu: no look from the side in the task");
   // annotating, a junction to judge: its verdicts, Skip, Back, the views and Panning
   keys = await legendKeys(page);
-  check(keys === "1 2 3 4 5 shift", `tagging a junction, the keys legend lists only the views, the area's and Panning, F, J, S and W on their buttons or none: ${keys}`);
+  check(keys === "shift 1 2 3 4 5", `tagging a junction, the keys legend lists only Panning, then the views and the area's, F, J, S and W on their buttons or none: ${keys}`);
   const labels = Object.fromEntries((await legend(page)).map((r) => [r.key, r.label]));
-  check(labels["1"] === "Model" && labels["2"] === "No markings" && labels["3"] === "Side by side", `each row says what its key does: ${JSON.stringify(labels)}`);
+  check(labels["1"] === "Model" && labels["2"] === "Markings" && labels["3"] === "Both", `each row says what its key does: ${JSON.stringify(labels)}`);
   await frames(page);
   const hints = await page.evaluate(() => ({ yes: $("#task-card .verdict .yes kbd")?.textContent, no: $("#task-card .verdict .no kbd")?.textContent,
     unclear: $("#task-card .verdict .unclear kbd")?.textContent, skip: !!$("#task-skip"), back: !!$("#task-back") }));
@@ -223,7 +223,7 @@ try {
   await page.keyboard.down("2");
   const bare = await mode(), bareRow = await row("2");
   await page.keyboard.up("2");
-  check(bare === "image" && bareRow.lit && (await mode()) === "overlay" && !(await row("2")).lit, `holding 2 in an area hides the lines over the stack, letting go shows them: ${bare}`);
+  check(bare === "image" && !bareRow.lit && (await mode()) === "overlay" && (await row("2")).lit, `holding 2 in an area hides the lines over the stack, its tile off, letting go shows them, its tile on: ${bare}`);
   // 4 and 5 held together show the same view whichever went down first: the whole stack in 2D (owner, 2026-11-30)
   {
     const seen = async () => JSON.stringify({ view: await mode(), clip: await page.evaluate(() => window.shellForTests.viewer.three.S.clip) });
@@ -271,7 +271,7 @@ try {
   s0 = await state();
   check(!(await press("Period")) && !(await press("Comma")), ". and , are no keys now, left to the page");
   keys = await legendKeys(page);
-  check(keys === "1 2 3 4 5 shift", `the legend still lists only the views, the area's and Panning: ${keys}`);
+  check(keys === "shift 1 2 3 4 5", `the legend still lists only Panning, then the views and the area's: ${keys}`);
   // Space on a focused button presses that button, not the step's
   check(!(await press("Space", { on: "#gt-redo" })) && same(await state(), s0), "Space on a focused button is that button's");
   const spaceKept = await press("Space");
