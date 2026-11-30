@@ -23,6 +23,7 @@ import { viewer as viewer2d, closesOnLeave } from "./viewer2d.js";
 import { every, within, after } from "./pacing.js";
 import { work } from "./pending.js";
 import { popup, menusIn } from "./placement.js";
+import { screenLayers } from "./screen_layers.js";
 import { imageMenus } from "./image_menus.js";
 import { viewer3d } from "./viewer3d.js";
 import { pageState } from "./page_state.js";
@@ -920,7 +921,7 @@ function tip(id, anchor, text) {
   let t = document.querySelector(`.tip-bubble[data-tip="${id}"]`);
   if (!t) {
     t = Object.assign(document.createElement("div"), { className: "tip-bubble" });
-    t.dataset.tip = id; t.setAttribute("role", "status");
+    t.dataset.tip = id; t.dataset.screen = "menu"; t.setAttribute("role", "status");
     t.innerHTML = `<span></span><button type="button" class="x" aria-label="Close">×</button>`;
     t.querySelector(".x").onclick = () => closeTip(id);
     document.body.append(t);
@@ -1723,7 +1724,10 @@ async function mountNow(id, read) {
     for (const t of panels.querySelectorAll("template[data-slot]")) {
       const nodes = [...document.importNode(t.content, true).childNodes];
       for (const n of nodes) if (n.nodeType === 1) n.dataset.studyPanel = "";
-      $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes); mounted.push(...nodes);
+      // a docked panel goes to the corner it names (req/shell/image/screen-layers)
+      if (t.dataset.slot === "docked") for (const n of nodes) { if (n.nodeType === 1) screen.dock(n, n.dataset.dock); }
+      else $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes);
+      mounted.push(...nodes);
     }
     menusIn(document);
   }
@@ -1784,10 +1788,14 @@ function showBoxes() {
 }
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
 const viewers = {};
-const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges,
+// what floats over the image area: the hint line and the docks (req/shell/image/screen-layers)
+const screen = screenLayers($);
+const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges, hint: screen.hint,
   get manifest() { return manifest; }, get view() { return view; } });
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
-const keys = actions($("#image-view").appendChild(Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" })));
+const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
+screen.dock(legend, "bottom-left");
+const keys = actions(legend);
 // key 2, the shell's in every study with a model: No markings, the image without the model drawn over it
 // (req/shell/image/markings-key); held it flips the markings until let go, and a click on its row keeps them flipped
 keys.add({ id: "markings-key", label: "No markings", title: "Hold 2 to see the image without the markings while held; click to keep it", keys: ["Digit2", "Numpad2"],
@@ -1853,6 +1861,7 @@ function leaveStudy() {
   menus.clear();
   truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left();
   for (const n of mounted.splice(0)) n.remove();
+  screen.hint(null);
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;
   studyTables = []; drawDownloads();
   css?.remove(); css = null;
@@ -1869,6 +1878,9 @@ function leaveStudy() {
 const shell = {
   $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl,
+  // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), the line ending with Esc's button where
+  // giveUp is given; hint(null) clears it
+  hint: screen.hint,
   // a popup of the study's placed by the shell (req/shell/popups/placement): popup(el, {anchor, side, align, gap}) or, of one
   // placed already, popup(el), each a handle whose at(anchor) places it there now
   popup,

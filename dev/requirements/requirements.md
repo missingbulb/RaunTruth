@@ -1812,6 +1812,27 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_scaling_page.py`.
   </details>
 
+- `req/shell/image/screen-layers` What floats over the image area and is not the image is the shell's: one hint line, panels docked to its corners, and the menus; nothing else is drawn there.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §1, the split's second pull
+  request). The image area's screen-space layers, each named on the page (`data-screen`):
+  - **hint**: one line at the top middle, the shell's alone. A study or the shell says an instruction there while a
+    gesture is under way (a lasso, a book's corners) and names how it is given up: the line then ends with "Esc
+    cancels", a button doing what the key does. One instruction at a time; a new one replaces it.
+  - **dock**: a column down each side of the image area, its top and its bottom corners: the minimap top left, the
+    keys legend bottom left (`req/shell/image/keys`), a study's item card top right (NoR's selected candidate) and
+    Edit History bottom right. A side's panels stack and never overlap: the bottom one shrinks first, scrolling
+    inside. A study names the corner of each panel it has, as data on the panel; the shell puts it there. The
+    `over-image` slot is retired.
+  - **menu**: the right-click menus and the popups, placed by the shell (`req/shell/popups/placement`).
+  - **busy**: the cover over the view while a step runs; **notice**: the shell's notice over the view.
+  Anything else drawn over the image area, outside the image's own layers (`req/shell/image/layers`), is a fault:
+  the shell-states sweep looks for it in every state it reaches. Test: `web-tests/test_shell_states_page.py`,
+  `web-tests/test_study_contract.py`, `studies/vascular/tests/test_model_page.py` (the hint line),
+  `studies/nor/tests/test_gt_actions_page.py` (a side's panels).
+  </details>
+
 - `req/shell/image/toolbar` The toolbar's Show menu is the viewer's, the same in every study; beside it the shell's Model menu holds the controls a study declares as data; its right is the viewer's tools.
   <details>
 

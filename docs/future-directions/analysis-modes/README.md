@@ -1,4 +1,4 @@
-# The analysis as a layer: view, edit, final (design, under review)
+# The analysis as a layer: view, edit, final (built)
 
 The owner's review of 2026-11-29 separated three things the page had folded together:
 
@@ -7,9 +7,10 @@ The owner's review of 2026-11-29 separated three things the page had folded toge
 3. **The model being final**: not a button. A model is final once the approvals recorded in its history cover
    everything the study's tasks require.
 
-This file is the design to review. Once it is approved, each part becomes requirements in
-[`dev/requirements/requirements.md`](../../../dev/requirements/requirements.md), each with its test, and the spec
-takes precedence over this file. Evidence for "today" was read in the repo on 2026-11-29 **[repo]**.
+Phases A to E are built (#1226, #1229) and are requirements in
+[`dev/requirements/requirements.md`](../../../dev/requirements/requirements.md), each with its test; the spec takes
+precedence over this file. The screen-space layers followed in their own pull request (`req/shell/image/screen-layers`).
+Its production review is #1238. Evidence for "today" was read in the repo on 2026-11-29 **[repo]**.
 
 ## Today, in short [repo]
 
@@ -277,8 +278,8 @@ Built so far:
   - Shelves draws each book's text on the photo.
   - Every study's task edits are on the right-click menu in edit mode, and view mode offers none.
 - **D** is built: history v2 names each edit's author, and final is derived from the model.
-- **Not in this pull request:** the screen-space layers (hint line, indicators, docked panels, the check against stray
-  drawing), which follow in their own.
+- **The screen-space layers** (hint line, docked panels, the menus, the check against stray drawing) followed in their
+  own pull request: `req/shell/image/screen-layers`.
 - **E** is built: one model per image, the safe save, someone else's model, batch runs and the migration proposal. The
   moves and renames on Drive into the layout above are the owner's, image by image
   (`dev/tools/extractions/propose_models.py` prints them as a table).

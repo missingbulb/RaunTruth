@@ -238,6 +238,23 @@ const awayAndBack = async (page, p, opened) => {
   }
 };
 
+// what shows over the image area and is neither the image (2D or 3D) with its own layers nor in a named screen layer: the outermost
+// such element each, by its id or tag and classes; a popover in the top layer is a menu's
+const strays = (page) => page.evaluate(() => {
+  const view = document.querySelector("#image-view"), v = view.getBoundingClientRect(), out = [];
+  const over = (r) => Math.min(r.right, v.right) - Math.max(r.left, v.left) > 1 && Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top) > 1;
+  const named = (e) => e.closest("[data-screen], #scroller, #v3-stage, :popover-open, dialog[open]");
+  for (const e of document.body.querySelectorAll("*")) {
+    if (e.contains(view) || named(e) || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || !over(e.getBoundingClientRect())) continue;
+    // positioned over the view, or inside it: the outermost of a run of strays is the one reported
+    const inside = view.contains(e), floats = ["absolute", "fixed", "sticky"].includes(getComputedStyle(e).position);
+    if (!inside && !floats) continue;
+    const up = e.parentElement;
+    if (up && !up.contains(view) && !named(up) && out.some((o) => o.el.contains(e))) continue;
+    out.push({ el: e, name: e.id ? "#" + e.id : e.tagName.toLowerCase() + [...e.classList].map((c) => "." + c).join("") });
+  }
+  return out.map((o) => o.name);
+});
 const differences = [];
 const index = [];
 if (renders) fs.mkdirSync(renders, { recursive: true });
@@ -279,6 +296,8 @@ const walk = async (k, p) => {
     });
     await settled(page);
     const now = await read(page, elements);
+    // req/shell/image/screen-layers: nothing drawn over the image area but the image's layers and the shell's named ones
+    for (const x of await strays(page)) differences.push(`${p.study} · ${p.root} → ${s.label}: ${x} is drawn over the image area outside a named layer`);
     const wrong = new Set();
     for (const e of elements) {
       const want = s.expect[e.name];

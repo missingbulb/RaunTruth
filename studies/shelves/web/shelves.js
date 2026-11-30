@@ -515,9 +515,9 @@ export function mount(shell) {
   }
   function startDrawing() {
     drawing = { pts: [] };
-    $("#scroller").classList.add("bs-drawing"); $("#bs-draw-hint").hidden = false; draw();
+    $("#scroller").classList.add("bs-drawing"); shell.hint("Click the book's four corners", endDrawing); draw();
   }
-  function endDrawing() { drawing = null; $("#scroller").classList.remove("bs-drawing"); $("#bs-draw-hint").hidden = true; draw(); }
+  function endDrawing() { drawing = null; $("#scroller").classList.remove("bs-drawing"); shell.hint(null); draw(); }
   // a book the finder missed: one more book on the photo, open now and read
   function added(corners) {
     if (!rooted()) return;
