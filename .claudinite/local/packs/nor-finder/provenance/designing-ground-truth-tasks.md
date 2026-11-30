@@ -91,3 +91,4 @@
 - **Reason:** the rows counted whole-image kinds while the walk went area by area; a row per area
   would list 100 at NoR's grid.
 - **Actor:** @missingbulb (owner).
+- **Retire when:** no study walks its ground truth by areas, or the owner wants every area listed.
