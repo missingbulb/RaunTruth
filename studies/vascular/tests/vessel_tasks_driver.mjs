@@ -438,10 +438,11 @@ try {
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
   check(out.status === "corrected" && out.edges.some((e) => e.state === "accepted" && e.proposed === "vessel") && out.edges.some((e) => e.state === "rejected")
-    && !!out.checked_junctions?.includes(j1) && out.reviewed_regions.map((g) => g.step).join() === "missed,area" && out.edges.some((e) => e.width?.how === "measured"),
+    && !!out.checked_junctions?.includes(j1) && out.reviewed_regions.map((g) => g.step).join() === "missed,area" && [...out.nodes, ...out.edges.flatMap((e) => e.via)].some((p) => p.width?.how === "measured"),
     "the export carries every verdict: states, junctions found right, widths agreed, the area's look for what was missed and the area done");
   // the algorithm's widths stay beside the person's, each named an unchecked estimate
   const widths = [...new Set([...out.nodes, ...out.edges.flatMap((e) => [e, ...e.via])].flatMap((p) => ["r", "r_a", "r_b", "taper_known"].filter((k) => k in p)))];
+  check(JSON.stringify(widths) === '["r"]', `the algorithm's widths are its points' r alone: ${widths}`);
   check(widths.length > 0 && widths.every((k) => out.unchecked?.includes(k)), `the export names its widths (${widths}) the algorithm's unchecked estimates: unchecked ${JSON.stringify(out.unchecked)}`);
 
   await page.keyboard.press("Control+z");

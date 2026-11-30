@@ -168,27 +168,30 @@ try {
   m = await menuAt(asked.p);
   check(!item(m, "Agree with this width").off && !item(m, "Can't tell this width").off && item(m, "Nothing else missing").off,
     `on the vessel the width card asks about, Agree with this width and Can't tell this width: ${JSON.stringify(m.slice(-4))}`);
-  const otherEdge = s.model.edges.find((x) => x !== asked.e && x.state !== "rejected" && insideOf(x) && !x.width);
+  // the widths a person said at an edge's curve points
+  const saidOn = (e) => (e?.via ?? []).map((p) => p.width ?? null);
+  const otherEdge = s.model.edges.find((x) => x !== asked.e && x.state !== "rejected" && insideOf(x) && saidOn(x).every((w) => !w));
   const mo = await menuAt(insideOf(otherEdge));
   check(!item(mo, "Agree with this width").off && !item(mo, "Can't tell this width").off,
     `on another vessel they are offered too: ${JSON.stringify(mo.slice(-4))}`);
   await page.keyboard.press("Escape");
   n1 = await actions();
   await choose(insideOf(otherEdge), "Can't tell this width");
-  check((await doc()).edges.find((x) => JSON.stringify(x.segment_ids) === JSON.stringify(otherEdge.segment_ids))?.width?.how === "unclear" && await actions() === n1 + 1 && (await tasks()).key === asked.key,
+  check(saidOn((await doc()).edges.find((x) => JSON.stringify(x.segment_ids) === JSON.stringify(otherEdge.segment_ids))).every((w) => w?.how === "unclear") && await actions() === n1 + 1 && (await tasks()).key === asked.key,
     `Can't tell this width on another vessel sets that vessel's width, the card still on its own: ${(await tasks()).key}`);
-  const said = await page.evaluate(() => +$("#w-um").textContent.match(/[\d.]+/)[0]);
+  const said = await page.evaluate(() => JSON.parse($("#w-um").dataset.um));
   n1 = await actions();
   await choose(asked.p, "Agree with this width");
-  let width = edgeOf(await doc(), asked.key)?.width;
-  check(width?.um != null && Math.abs(width.um - said) < 0.01 && await actions() === n1 + 1 && /^Set (a width: |\d+ widths$)/.test(await latest()) && (await tasks()).key !== asked.key,
-    `Agree with this width is the card's Agree: the width it shows set, one GT action, the walk on: ${JSON.stringify(width)} for ${said}, ${await latest()}`);
+  const got = edgeOf(await doc(), asked.key);
+  check(got.via.length > 0 && got.via.every((p) => p.width?.um != null && Math.abs(p.width.um - said[p.id]) < 0.01) && await actions() === n1 + 1
+    && /^Set (a width: |the widths at |\d+ widths$)/.test(await latest()) && (await tasks()).key !== asked.key,
+    `Agree with this width is the card's Agree: the width it shows at each point set, one GT action, the walk on: ${JSON.stringify(saidOn(got))} for ${JSON.stringify(said)}, ${await latest()}`);
   asked = await pointOfAsked();
   check(!!asked, "a next vessel the width card asks about, with a point of its own on screen");
   n1 = await actions();
   await choose(asked.p, "Can't tell this width");
-  width = edgeOf(await doc(), asked.key)?.width;
-  check(width?.how === "unclear" && await actions() === n1 + 1 && /^(Said can't tell of a width|Set \d+ widths)$/.test(await latest()) && (await tasks()).key !== asked.key,
+  const width = saidOn(edgeOf(await doc(), asked.key));
+  check(width.length > 0 && width.every((w) => w?.how === "unclear") && await actions() === n1 + 1 && /^(Said can't tell of a width|Set \d+ widths)$/.test(await latest()) && (await tasks()).key !== asked.key,
     `Can't tell this width is the card's Can't tell: one GT action, the walk on: ${JSON.stringify(width)}, ${await latest()}`);
   await page.evaluate(() => { for (let k = 0; k < 400 && window.vascular.tasks().key; k++) document.querySelector("#task-card .verdict .yes").click(); });
   check(!(await page.evaluate(() => $("#area-ok").disabled || $("#area-ok").hidden)), "every step of the area done by its cards");

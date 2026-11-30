@@ -2,14 +2,14 @@
 // Submit. An area is open only while the owner annotates (req/shell/annotate/choice); then the main view shows it alone
 // (model_view.js) and the box lists its four tasks, each open at any time and in any order, one item at a time
 // (req/vascular/truth/tasks): its doubts (each low-confidence vessel kept or rejected), its junctions (each a junction, a
-// crossing, or can't tell), a look for what was missed, one answer, and each vessel's width (width_card.js); the walk
+// crossing, or can't tell), a look for what was missed, one answer, and each vessel's width at its points (width_card.js); the walk
 // opens the first not done. The areas float as a map over the view meanwhile. Every answer is an edit of the model, so
 // it is undone, saved and submitted with the rest.
 import * as Mo from './model.js';
 import * as MV from './model_view.js';
 import { build, junctionPicture, junctionArms, vesselPicture } from './item_pictures.js';
 import { umText } from './widths.js';
-import { widthOf } from './width_card.js';
+import { widthAt } from './width_card.js';
 import { STEP, STEPS_BEFORE, hundredths, within } from './gt_actions.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,8 +23,9 @@ const MIN_PX = 160;
 // which its key 4 frames alone or leaves for the whole stack (req/shell/analysis/area-key)
 let V = null, framing = null, areaMap = () => {}, keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
 // step and key: the step picked and the item asked, null for the walk's, the first not answered; adjust: µm the person
-// stepped the current width
-const fresh = () => ({ area: null, submit: false, dir: 0, step: null, key: null, adjust: 0, sel: null });
+// stepped each point's width on the card, by point; sel: the vessel chosen on the image; point: the point chosen, on it
+// or on the card's vessel
+const fresh = () => ({ area: null, submit: false, dir: 0, step: null, key: null, adjust: new Map(), sel: null, point: null });
 const STEPS = ['doubts', 'junctions', 'missed', 'vessels'];
 const STEP_NAMES = { doubts: 'Doubts', junctions: 'Junctions', missed: 'Missed', vessels: 'Vessels' };
 const STEP_UM = .25;
@@ -60,11 +61,14 @@ function nextOpen(m, a) {
 
 // ---------- the areas' items: their vessels and their junctions, each by where it lies ----------
 const segId = (m, v) => m.segments[v.segments[0]].id;
+const MID = 'mid';
 function itemsOf(m) {
   const { vessels, junctions } = build(m);
   const js = junctions.map((j) => ({ ...j, key: `j${j.id}`, at: { x: j.x, y: j.y, z: j.z }, done: Mo.checkedJunction(m, j.id) || Mo.unclearJunction(m, j.id) }))
     .sort((p, q) => p.y - q.y || p.x - q.x);
-  const vs = vessels.map((v) => ({ ...v, key: `v${segId(m, v)}`, at: v.path[v.path.length >> 1], said: Mo.widthOf(m, v.segments) }))
+  // a vessel from a junction to a junction with no point of its own between is asked its width at its middle, MID, a
+  // point its answer adds
+  const vs = vessels.map((v) => { const own = Mo.widthPoints(m, v.segments), points = own.length ? own : [MID]; return { ...v, key: `v${segId(m, v)}`, at: v.path[v.path.length >> 1], points, said: points.map((id) => Mo.widthAt(m, id)) }; })
     .sort((p, q) => p.at.y - q.at.y || p.at.x - q.at.x);
   return { vessels: vs, junctions: js };
 }
@@ -75,7 +79,7 @@ function stepItems(m, a, step) {
   if (step === 'doubts') return vesselsIn(m, a).filter((v) => v.proposed === 'candidate').map((v) => ({ ...v, answered: v.state !== 'candidate' }));
   if (step === 'junctions') return junctionsIn(m, a).map((j) => ({ ...j, answered: j.done }));
   if (step === 'vessels') return vesselsIn(m, a).filter((v) => v.proposed !== 'candidate' || v.state === 'accepted')
-    .map((v) => ({ ...v, answered: v.state === 'rejected' || !!v.said }));
+    .map((v) => ({ ...v, answered: v.state === 'rejected' || (v.said.length > 0 && v.said.every(Boolean)) }));
   return [];
 }
 const stepDone = (m, a, step) => (step === 'missed' ? covered(m, a, 'missed') : stepItems(m, a, step).every((x) => x.answered));
@@ -87,7 +91,7 @@ const stepNow = (m, a) => st.step ?? STEPS.find((k) => !stepDone(m, a, k)) ?? 'v
 function go(to, dir = 1) {
   if (!MV.current()) return;
   st.area = to ?? st.area; st.submit = to == null;
-  st.dir = dir; st.step = null; st.key = null; st.adjust = 0;
+  st.dir = dir; st.step = null; st.key = null; st.adjust = new Map(); st.point = null;
   offerArea(to != null);
   show(true);
 }
@@ -110,7 +114,7 @@ function answered(action) {
   const step = stepNow(m, st.area), key = st.key ?? current(m)?.key;
   // the answer the model already holds sends nothing and moves on all the same
   if (action && !same(m, action)) MV.act(action);
-  st.key = null; st.adjust = 0; st.dir = 1;
+  st.key = null; st.adjust = new Map(); st.point = null; st.dir = 1;
   // a step picked stays until nothing is left in it; then the walk's own
   const m2 = MV.current();
   if (st.step && (!m2 || stepDone(m2, st.area, st.step))) st.step = null;
@@ -119,13 +123,13 @@ function answered(action) {
 // a task of the area picked from its list, whatever is done
 function pickStep(step) {
   if (st.area == null || st.submit || !STEPS.includes(step)) return;
-  st.step = step; st.key = null; st.adjust = 0; st.dir = 0;
+  st.step = step; st.key = null; st.adjust = new Map(); st.point = null; st.dir = 0;
   show(false);
 }
 // whether an answer is the one the model already holds
 function same(m, a) {
   const at = (id) => m.segments.find((x) => x.id === id);
-  if (a.type === 'set-width') { const w = at(a.segments[0])?.width; return !!w && w.how === a.width.how && (w.um ?? null) === (a.width.um ?? null); }
+  if (a.type === 'set-width') return !!a.points && a.points.every(({ point, width }) => { const w = Mo.widthAt(m, point); return width ? !!w && w.how === width.how && (w.um ?? null) === (width.um ?? null) : !w; });
   if (a.type === 'decide') return a.segments.every((id) => at(id)?.state === a.verdict);
   if (a.type === 'check-junction') return Mo.checkedJunction(m, a.node) === a.on;
   if (a.type === 'unclear-junction') return Mo.unclearJunction(m, a.node) === a.on;
@@ -205,83 +209,99 @@ function missedCard() {
   return card;
 }
 
-// a vessel's width as read from the stack, kept; and the width an answer records now: the one at half height, else the
-// algorithm's, stepped by the person on the width card's own vessel; null where neither is known
-const widths = new Map();
-function widthNow(m, v) {
-  const P = V.pixels(), key = `${v.key}:${v.path.map((p) => `${p.x},${p.y},${p.z}`).join(';')}`;
-  const w = P && (widths.get(key) ?? (widths.set(key, widthOf(P, m, v)), widths.get(key)));
-  const base = w ? w.measured ?? v.width ?? null : null, adjust = onCard(m, v) ? st.adjust : 0;
-  return { w, base, now: base != null ? Math.max(STEP_UM, base + adjust) : null };
+// The widths of a vessel's points (req/vascular/model/point-widths, req/vascular/truth/widths).
+// a point's width as read from the stack across the vessel there, kept
+const reads = new Map();
+function readAt(m, v, id) {
+  const P = V.pixels(), n = id === MID ? v.at : m.nodes.get(id), key = `${v.key}:${id}:${n.x},${n.y},${n.z}`;
+  return P && (reads.get(key) ?? (reads.set(key, widthAt(P, m, v, n)), reads.get(key)));
+}
+// the algorithm's width at a point, a diameter; null where it gave none
+const algorithmUm = (m, id, v) => { const r = id === MID ? v?.at.r : m.nodes.get(id)?.r; return Number.isFinite(r) ? 2 * r : null; };
+// what a point's width is now: on the card's own vessel, the one at half height, else the algorithm's, stepped by the
+// person; elsewhere the person's answer, else that; with how it was got
+function pointNow(m, v, id) {
+  const w = readAt(m, v, id), measured = w?.measured ?? null, base = measured ?? algorithmUm(m, id, v);
+  const said = Mo.widthAt(m, id), card = onCard(m, v), adjust = card ? st.adjust.get(id) ?? 0 : 0;
+  if (!card && Mo.measured(said)) return { um: said.um, base, measured, how: said.how };
+  return { um: base != null ? Math.max(STEP_UM, base + adjust) : null, base, measured, how: !adjust && measured != null ? 'measured' : 'nudge' };
 }
 // whether v is the vessel the width card asks about now
 function onCard(m, v) {
   if (st.area == null || st.submit || stepNow(m, st.area) !== 'vessels') return false;
   return current(m)?.key === v.key;
 }
-// the width now set from a rim dragged on the view, in the card's steps from where it started
-function widthTo(base, um) { st.adjust = Math.round((um - base) / STEP_UM) * STEP_UM; show(false); }
-// a vessel's width card: straightened, its brightness across it, the width at half height beside the algorithm's
+// the points of v the steps act on: the one chosen, or every one
+const stepped = (v) => (v.points.includes(st.point) ? [st.point] : v.points);
+const range = (ums) => { const u = ums.filter((x) => x != null); return !u.length ? null : Math.max(...u) - Math.min(...u) < .005 ? umText(u[0]) : `${Math.min(...u).toFixed(2)}–${umText(Math.max(...u))}`; };
+// the card's steps: its points' widths, or the one chosen, a step narrower or wider, or back at half height
+function step(m, v, by) {
+  for (const id of stepped(v)) { const now = pointNow(m, v, id); if (now.base != null) st.adjust.set(id, by == null ? 0 : Math.round((Math.max(STEP_UM, now.um + by) - now.base) / STEP_UM) * STEP_UM); }
+  show(false);
+}
+// a vessel's width card: its points' widths at half height beside the algorithm's, and the widths an answer records
 function widthCard(m, v) {
-  const card = el('div', 'task-card'), px = boxPx();
+  const card = el('div', 'task-card');
   card.dataset.key = v.key;
-  const { w, base, now } = widthNow(m, v);
-  if (!w) { card.append(el('p', 'note', 'The stack is not loaded yet.')); return card; }
-  // the strip, true to scale, as wide as the box
-  const strip = document.createElement('canvas'); strip.className = 'strip';
-  strip.width = w.strip.w; strip.height = w.strip.h;
-  const sorted = Array.from(w.strip.values).sort((a, b) => a - b), lo = sorted[Math.floor(sorted.length * .01)], hi = Math.max(sorted[Math.floor(sorted.length * .997)], lo + 1);
-  const c = strip.getContext('2d'), img = c.createImageData(w.strip.w, w.strip.h);
-  w.strip.values.forEach((x, i) => { const g = Math.round(Math.min(Math.max((x - lo) / (hi - lo), 0), 1) * 255); img.data.set([g, g, g, 255], 4 * i); });
-  c.putImageData(img, 0, 0);
-  strip.style.width = px + 'px'; strip.style.height = Math.max(36, Math.min(140, Math.round(px * w.strip.h / w.strip.w))) + 'px';
-  card.append(strip, profile(w, now, px, v.width));
-  const facts = el('p', 'facts');
-  const said = v.said && v.said.um ? ` · said ${umText(v.said.um)}` : v.said?.how === 'unclear' ? " · said can't tell" : '';
-  const measured = el('span', null, w.measured != null ? `Half height ${umText(w.measured)}` : w.secondPeak ? 'Profile has a second peak' : 'No clear edges');
-  measured.id = 'w-measured'; if (w.measured != null) measured.dataset.um = w.measured.toFixed(3);
-  const est = el('span', null, v.width != null ? ` · algorithm ${umText(v.width)}` : ' · drawn by you'); est.id = 'w-estimate'; if (v.width != null) est.dataset.um = v.width.toFixed(3);
+  if (!V.pixels()) { card.append(el('p', 'note', 'The stack is not loaded yet.')); return card; }
+  const now = v.points.map((id) => pointNow(m, v, id)), facts = el('p', 'facts');
+  const half = range(now.map((x) => x.measured)), algo = range(v.points.map((id) => algorithmUm(m, id, v)));
+  const said = v.said.some(Mo.measured) ? ` · said ${range(v.said.map((w) => (Mo.measured(w) ? w.um : null)))}` : v.said.some((w) => w?.how === 'unclear') ? " · said can't tell" : '';
+  const measured = el('span', null, half ? `Half height ${half}` : 'No clear edges');
+  measured.id = 'w-measured'; measured.dataset.um = JSON.stringify(now.map((x) => x.measured));
+  const est = el('span', null, v.proposed && algo ? ` · algorithm ${algo}` : ' · drawn by you'); est.id = 'w-estimate';
   facts.append(measured, est, said);
-  if (w.measured != null && v.width != null && Math.abs(w.measured - v.width) / w.measured > .15) facts.append(el('strong', null, ' · more than 15% apart'));
-  // which width the buttons record: the one at half height, the algorithm's where there is none, and how far stepped
-  const from = w.measured != null ? 'half height' : "the algorithm's", step = st.adjust ? ` ${st.adjust > 0 ? '+' : '−'} ${Math.abs(st.adjust).toFixed(2)}` : '';
-  const width = el('p', 'w-now', now != null ? `Width ${umText(now)} (${from}${step})` : 'Width ?'); width.id = 'w-um';
+  if (now.some((x, k) => x.measured != null && algorithmUm(m, v.points[k], v) != null && Math.abs(x.measured - algorithmUm(m, v.points[k], v)) / x.measured > .15)) facts.append(el('strong', null, ' · more than 15% apart'));
+  const on = stepped(v), shown = on.map((id) => now[v.points.indexOf(id)]);
+  const width = el('p', 'w-now', shown.some((x) => x.um != null) ? `Width ${range(shown.map((x) => x.um))}` : 'Width ?'); width.id = 'w-um';
+  width.dataset.um = JSON.stringify(Object.fromEntries(v.points.map((id, k) => [id, now[k].um])));
   const agree = button('Agree', () => agreed(m, v), 'yes');
-  agree.disabled = now == null;
+  agree.disabled = !now.some((x) => x.um != null);
   const not = button('Not a vessel', () => answered(v.proposed ? { type: 'decide', segments: ids(m, v), verdict: 'rejected' } : { type: 'delete-segment', segments: ids(m, v) }), 'no');
   const unclear = button("Can't tell", () => cannotTell(m, v), 'unclear');
-  const narrower = button('−', () => { st.adjust -= STEP_UM; show(false); }), wider = button('+', () => { st.adjust += STEP_UM; show(false); });
-  const reset = button('Reset', () => { st.adjust = 0; show(false); });
-  narrower.id = 'w-narrower'; wider.id = 'w-wider'; reset.id = 'w-reset'; reset.disabled = !st.adjust; narrower.disabled = now == null || now <= STEP_UM; wider.disabled = now == null;
+  const narrower = button('−', () => step(m, v, -STEP_UM)), wider = button('+', () => step(m, v, STEP_UM));
+  const reset = button('Reset', () => step(m, v, null));
+  narrower.id = 'w-narrower'; wider.id = 'w-wider'; reset.id = 'w-reset';
+  reset.disabled = !on.some((id) => st.adjust.get(id)); narrower.disabled = shown.every((x) => x.um == null || x.um <= STEP_UM); wider.disabled = shown.every((x) => x.um == null);
   narrower.title = '0.25 µm narrower'; wider.title = '0.25 µm wider'; reset.title = 'The width at half height again';
   const steps = el('div', 'verdict steps'); steps.append(narrower, wider, reset);
   card.append(facts, width, verdicts(agree, not, unclear), steps);
   return card;
 }
-// the width card's Agree: the width it shows now, and how it was got; and its Can't tell
+// Agree: each point's width shown now, and how it was got; and Can't tell, on each point
 function agreed(m, v) {
-  const { w, now } = widthNow(m, v), card = onCard(m, v);
-  if (now == null) return;
-  answer(v.key, { type: 'set-width', segments: ids(m, v), width: { um: +now.toFixed(3), how: !(card && st.adjust) && w.measured != null ? 'measured' : 'nudge' } });
+  const points = v.points.map((id) => ({ id, now: pointNow(m, v, id) })).filter((x) => x.now.um != null)
+    .map(({ id, now }) => ({ point: id, width: { um: +now.um.toFixed(3), how: onCard(m, v) ? now.how : now.measured != null && Math.abs(now.um - now.measured) < 1e-9 ? 'measured' : 'nudge' } }));
+  if (points.length) answer(v.key, widthAction(m, v, points));
 }
-const cannotTell = (m, v) => answer(v.key, { type: 'set-width', segments: ids(m, v), width: { how: 'unclear' } });
-// The vessel chosen on the image in edit mode, whatever task is on (req/vascular/truth/widths): its width set from the
-// image, by its rims dragged, by − and + and ⌫, or by the menu, each one set-width as the card records. The width card's
-// own vessel stays the card's.
+const cannotTell = (m, v) => answer(v.key, widthAction(m, v, v.points.map((id) => ({ point: id, width: { how: 'unclear' } }))));
+// the set-width of points; at MID, of the vessel, whose answer adds the point
+const widthAction = (m, v, points) => (points[0]?.point === MID ? { type: 'set-width', segments: ids(m, v), width: points[0].width } : { type: 'set-width', points });
+// The vessel chosen on the image in edit mode, whatever task is on (req/vascular/truth/widths): its points' widths set
+// from the image, by the dots on its rims dragged, by − and + and ⌫, or by the menu, each one set-width. The width
+// card's own vessel stays the card's.
 const chosenVessel = (m) => (st.sel && items ? items.vessels.find((v) => v.key === st.sel && v.state !== 'rejected' && !onCard(m, v)) ?? null : null);
-// the width it shows now: its answer, else at half height, else the algorithm's
-const chosenUm = (m, v) => v.said?.um ?? widthNow(m, v).now;
-function setWidth(m, v, um, how = 'nudge') {
-  if (um == null) return;
-  answer(v.key, { type: 'set-width', segments: ids(m, v), width: { um: +Math.max(STEP_UM, um).toFixed(3), how } });
+// the points given a width each, [id, µm], or put at half height with um null, one set-width
+function setPoints(m, v, pairs) {
+  const points = pairs.flatMap(([id, um]) => {
+    if (um == null) { const h = pointNow(m, v, id).measured; return h != null ? [{ point: id, width: { um: +h.toFixed(3), how: 'measured' } }] : []; }
+    return [{ point: id, width: { um: +Math.max(STEP_UM, um).toFixed(3), how: 'nudge' } }];
+  });
+  if (points.length) answer(v.key, widthAction(m, v, points));
 }
-// the chosen vessel marked for the view, its rims at its width, previewed while dragged and set where dropped
-function chosenMark(m) {
-  const v = chosenVessel(m), um = v && chosenUm(m, v);
-  if (um == null) return null;
-  const width = { um, set: (to) => { width.um = to; V.redraw(); }, drop: (to) => setWidth(m, v, to) };
+// a vessel marked for the view with its points' widths, each previewed while its dot is dragged; set(id, um) gives the
+// width a dot was dragged to, drop(id, um) where it was let go, choose(id) a dot clicked
+function widthMark(m, v, set, drop) {
+  const points = v.points.map((id) => ({ id, um: pointNow(m, v, id).um }));
+  if (points.some((p) => p.um == null)) return null;
+  const width = { points, chosen: v.points.includes(st.point) ? st.point : null,
+    set: (id, um) => { const p = points.find((x) => x.id === id); if (p) p.um = um; set?.(id, um); V.redraw(); },
+    drop, choose: (id) => { st.point = id; show(false); } };
   return { segments: v.segments, width };
 }
+const chosenMark = (m) => { const v = chosenVessel(m); return v ? widthMark(m, v, null, (id, um) => setPoints(m, v, [[id, um]])) : null; };
+// the card's own vessel: a dot dragged steps that point's width in the card's steps from where it started
+const cardMark = (m, v) => widthMark(m, v, null, (id, um) => { const b = pointNow(m, v, id).base; if (b != null) { st.adjust.set(id, Math.round((um - b) / STEP_UM) * STEP_UM); show(false); } });
 // a vessel clicked on the image chosen, or with none clicked none
 function chose(h) {
   const m = MV.current();
@@ -289,33 +309,16 @@ function chose(h) {
   const v = h && items.vessels.find((x) => x.segments.includes(h.segment) && x.state !== 'rejected');
   const to = v && !onCard(m, v) ? v.key : null;
   if (to === st.sel) return !!v;
-  st.sel = to; show(false);
+  st.sel = to; st.point = null; show(false);
   return !!v;
 }
-// − and + step the chosen vessel's width, ⌫ puts it back at half height
+// − and + step the chosen vessel's chosen point, or every point of it, ⌫ puts it back at half height
+const nudgeChosen = (by) => { const m = MV.current(), v = m && chosenVessel(m); if (v) setPoints(m, v, stepped(v).map((id) => [id, by == null ? null : pointNow(m, v, id).um + by])); };
 const CHOSEN_KEYS = {
-  'chosen-narrower': () => { const m = MV.current(), v = m && chosenVessel(m); if (v) setWidth(m, v, chosenUm(m, v) - STEP_UM); },
-  'chosen-wider': () => { const m = MV.current(), v = m && chosenVessel(m); if (v) setWidth(m, v, chosenUm(m, v) + STEP_UM); },
-  'chosen-reset': () => { const m = MV.current(), v = m && chosenVessel(m), w = v && widthNow(m, v).w; if (w?.measured != null) setWidth(m, v, w.measured, 'measured'); },
+  'chosen-narrower': () => nudgeChosen(-STEP_UM),
+  'chosen-wider': () => nudgeChosen(STEP_UM),
+  'chosen-reset': () => nudgeChosen(null),
 };
-// the brightness across the vessel, µm ticks, half its height, and the edges of the width now
-// the algorithm's width, where it has one, as two lines of another colour
-function profile(w, now, px, estimate) {
-  const NS = 'http://www.w3.org/2000/svg', W = px, H = 110, s = document.createElementNS(NS, 'svg');
-  s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'profile'); s.style.width = W + 'px'; s.style.height = H + 'px';
-  const o = w.offsets, lo = w.floor, hi = Math.max(w.top, lo + 1);
-  const x = (u) => 6 + (u - o[0]) / (o.at(-1) - o[0]) * (W - 12), y = (val) => H - 18 - Math.min(Math.max((val - lo) / (hi - lo), -.05), 1.05) * (H - 28);
-  const add = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; s.append(e); return e; };
-  for (let u = Math.ceil(o[0]); u <= o.at(-1); u++) { add('line', { x1: x(u), x2: x(u), y1: H - 18, y2: H - 13, class: 'tick' }); if (u % 2 === 0) add('text', { x: x(u), y: H - 3, 'text-anchor': 'middle' }, u); }
-  add('line', { x1: 6, x2: W - 6, y1: y(w.half), y2: y(w.half), class: 'half' });
-  add('text', { x: 8, y: y(w.half) - 3 }, 'half height');
-  add('polyline', { points: w.profile.map((v, k) => `${x(o[k])},${y(v)}`).join(' '), class: 'curve' });
-  const mid = w.edges ? (w.edges[0] + w.edges[1]) / 2 : 0;
-  if (estimate != null) for (const e of [mid - estimate / 2, mid + estimate / 2]) add('line', { x1: x(e), x2: x(e), y1: 4, y2: H - 18, class: 'estimate' });
-  if (now != null) for (const e of [mid - now / 2, mid + now / 2]) add('line', { x1: x(e), x2: x(e), y1: 4, y2: H - 18, class: 'edge' });
-  add('text', { x: W - 8, y: H - 3, 'text-anchor': 'end' }, 'µm');
-  return s;
-}
 
 // how far an area has got: its items answered in every step, its look for what was missed, and itself once done
 function progress(m, a) {
@@ -358,7 +361,7 @@ function menuItems(h) {
   const opt = (label, fn, why) => (fn ? [label, fn] : [label, null, why]);
   const checked = j && Mo.checkedJunction(m, j.id), unclear = j && Mo.unclearJunction(m, j.id);
   // the width card's answers, on any vessel; Nothing else missing, in the area clicked
-  const kept = v && v.state !== 'rejected', measured = kept && widthNow(m, v).now != null;
+  const kept = v && v.state !== 'rejected', measured = kept && v.points.some((id) => pointNow(m, v, id).um != null);
   const onWidth = v ? 'Not on a vessel declined' : 'Only on a vessel';
   const missing = a != null && !stepDone(m, a, 'missed');
   return [
@@ -448,10 +451,10 @@ function show(moved) {
   st.dir = 0;
   const box = open ? areaBox(m, st.area) : null;
   if (!on) { st.sel = null; MV.mark(null, null); if (MV.focusedArea()) MV.focusArea(null); keys?.report({ tagging: on, area: open, chosen: false }); heard(); return; }
-  // a vessel's width is drawn as its two rims, which a drag sets; the vessel chosen on the image too
-  const rims = step === 'vessels' && item ? widthNow(m, item) : null, chosen = chosenMark(m);
-  MV.mark(item ? (step === 'junctions' ? { node: item.id } : { segments: item.segments,
-    ...(rims?.now != null ? { width: { um: rims.now, set: (um) => widthTo(rims.base, um) } } : {}) }) : null, box, chosen);
+  // a vessel's width is drawn as its two rims through its points' widths, a dot at each point, which a drag sets; the
+  // vessel chosen on the image too
+  const rims = step === 'vessels' && item && V.pixels() ? cardMark(m, item) : null, chosen = chosenMark(m);
+  MV.mark(item ? (step === 'junctions' ? { node: item.id } : rims ?? { segments: item.segments }) : null, box, chosen);
   // the area alone in the main view, or the whole stack once it is left or key 4 shows it
   const focus = !!framing?.framed && box, f = MV.focusedArea();
   if (focus && (moved || !f || JSON.stringify(f.box) !== JSON.stringify(box))) MV.focusArea(box);
@@ -518,5 +521,5 @@ export const inspect = () => {
   const step = open ? stepNow(m, st.area) : null;
   return { area: st.submit ? null : st.area, grid: n, focused: !!MV.focusedArea(), box: st.area != null && m ? areaBox(m, st.area) : null,
     step, key: open ? current(m)?.key ?? null : null, items: open ? stepItems(m, st.area, step).length : 0,
-    junctions: open ? junctionsIn(m, st.area).map((j) => ({ key: j.key, done: j.done })) : [] };
+    junctions: open ? junctionsIn(m, st.area).map((j) => ({ key: j.key, done: j.done })) : [], point: st.point };
 };

@@ -31,10 +31,7 @@ def model(lines, **top):
         return ids[key]
     for k, (pts, state, r) in enumerate(lines):
         via = [dict(x=p[0], y=p[1], z=p[2], **({} if r is None else {'r': r})) for p in pts[1:-1]]
-        e = dict(id=k + 1, a=node(pts[0], r), b=node(pts[-1], r), state=state, via=via)
-        if r is not None:
-            e.update(r_a=r, r_b=r)
-        edges.append(e)
+        edges.append(dict(id=k + 1, a=node(pts[0], r), b=node(pts[-1], r), state=state, via=via))
     return dict(um_per_px=UM, nodes=nodes, edges=edges, **{'z_step_um': 1, **top})
 
 
@@ -191,13 +188,14 @@ def test_what_the_tubes_leave_unmatched_counts_half_within_twice_the_truth_s_dia
 
 def test_a_vessel_with_no_width_takes_that_of_the_vessels_it_joins_else_the_model_s_mean():
     trunk, wide = (line((20, 50), (180, 50), n=2), 'accepted', 3.0), (line((20, 150), (180, 150), n=2), 'accepted', 5.0)
-    branch = lambda r: (line((180, 50), (180, 120), n=2), 'accepted', r)
-    island = lambda r: (line((20, 250), (180, 250), n=2), 'accepted', r)
+    branch = lambda r: (line((180, 50), (180, 120), n=3), 'accepted', r)
+    island = lambda r: (line((20, 250), (180, 250), n=3), 'accepted', r)
 
     def bare(m, k):
         """The model with edge k's widths taken out, and those of the points only it touches."""
         e = m['edges'][k]
-        e.pop('r_a'); e.pop('r_b')
+        for p in e['via']:
+            p.pop('r')
         for n in m['nodes']:
             if n['id'] in (e['a'], e['b']) and sum(n['id'] in (x['a'], x['b']) for x in m['edges']) == 1:
                 n.pop('r')
@@ -212,13 +210,30 @@ def test_a_vessel_with_no_width_takes_that_of_the_vessels_it_joins_else_the_mode
     assert f(answer_of([trunk, wide, island(2.0)]), truth) < 0.95
 
 
-def test_a_width_a_person_set_on_a_vessel_is_its_width():
+def test_a_width_a_person_measured_on_a_point_is_its_width():
     net = network()
     truth = truth_of()
-    truth['edges'][7]['width'] = dict(um=6.0, how='nudge')
-    truth['edges'][8]['width'] = dict(how='looked')
+    e = truth['edges'][7]
+    for p in e['via'] + [n for n in truth['nodes'] if n['id'] in (e['a'], e['b'])]:
+        p['width'] = dict(um=6.0, how='measured')
     as_set = [(p, st, 3.0 if k == 7 else r) for k, (p, st, r) in enumerate(net)]
     assert f(answer_of(as_set), truth) == pytest.approx(1.0, abs=1e-4) and f(answer_of(net), truth) < 0.99
+
+
+def test_a_vessel_from_a_curve_point_to_a_junction_has_the_point_s_width_whatever_the_junction_s():
+    arms = [(line((20, 50), (100, 50)), 'accepted', 2.0), (line((100, 50), (180, 50)), 'accepted', 2.0),
+            (line((100, 50), (100, 130)), 'accepted', 2.0)]
+    truth = truth_of(arms)
+    junction = next(n for n in truth['nodes'] if (n['x'], n['y']) == (100, 50))
+    for r in (6.0, 0.5):
+        junction['r'] = r
+        assert f(answer_of(arms), truth) == pytest.approx(1.0, abs=1e-4), r
+    answer = answer_of(arms)
+    next(n for n in answer['nodes'] if (n['x'], n['y']) == (100, 50))['r'] = 9.0
+    assert f(answer, truth) == pytest.approx(1.0, abs=1e-4)
+    # a junction is no width point: a vessel between two of them runs straight between its own points
+    narrow = [(p, st, 1.0 if k == 1 else r) for k, (p, st, r) in enumerate(arms)]
+    assert f(answer_of(narrow), truth) < 0.95
 
 
 def test_a_pair_barely_touching_costs_about_what_the_two_cost_apart():

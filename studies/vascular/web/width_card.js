@@ -1,11 +1,12 @@
-// A vessel's width read from the stack's own pixels (req/vascular/truth/widths): the vessel straightened, each column
-// across it read in the slices at its depth, between slices; the brightness across it over its middle; and the width
-// where that brightness crosses half its height.
+// A vessel's width at one of its points read from the stack's own pixels (req/vascular/truth/widths): the brightness
+// across the vessel there, read in the slices at its depth, between slices, averaged over a short stretch about the
+// point; and the width where that brightness crosses half its height.
 
 // along the vessel and across it, µm between samples; across it, µm each way, and at least this many of its own widths
 const ALONG_UM = .25, ACROSS_UM = .25, HALF_UM = 6, WIDTHS = 3;
-// the share of its length, about its middle, the profile is averaged over; the slices either side of its depth read
-const MIDDLE = .6, SLAB = 1;
+// the stretch of the vessel about the point the brightness is averaged over, µm each way; the slices either side of its
+// depth read
+const NEAR_UM = 1.5, SLAB = 1;
 // a second peak counts when it rises this share of the way from the floor to the main peak, away from the main peak
 const SECOND = .5;
 
@@ -32,13 +33,13 @@ function read(P, k, x, y, z) {
   return plane(z0) * (1 - f) + plane(z1) * f;
 }
 
-// vessel v ({path: [{x, y, z, r}]}, µm and slices) in stack P of model m: {strip: {w, h, values}, offsets (µm across),
-// profile, half, edges [left, right] µm or null, measured µm or null, secondPeak, length, estimate µm or null}
-export function widthOf(P, m, v) {
+// the stretch path ({x, y, z, r} µm and slices) in stack P of model m, read across: {offsets (µm across), profile, half,
+// edges [left, right] µm or null, measured µm or null, secondPeak, estimate µm or null}
+function across(P, m, path) {
   const k = [P.X / (m.size_px[0] * m.um_per_px), P.Y / (m.size_px[1] * m.um_per_px)];
-  const rs = v.path.map((p) => p.r).filter(Number.isFinite), estimate = rs.length ? 2 * rs.reduce((a, b) => a + b) / rs.length : null;
+  const rs = path.map((p) => p.r).filter(Number.isFinite), estimate = rs.length ? 2 * rs.reduce((a, b) => a + b) / rs.length : null;
   const half = Math.max(HALF_UM, WIDTHS * (estimate ?? 0) / 2);
-  const { pts, length } = resample(v.path, ALONG_UM), offsets = [];
+  const { pts } = resample(path, ALONG_UM), offsets = [];
   for (let d = -half; d <= half + 1e-9; d += ACROSS_UM) offsets.push(d);
   const values = new Float32Array(offsets.length * pts.length);
   pts.forEach((p, c) => {
@@ -50,8 +51,7 @@ export function widthOf(P, m, v) {
       values[r * pts.length + c] = t / (2 * SLAB + 1);
     });
   });
-  const c0 = Math.floor(pts.length * (1 - MIDDLE) / 2), c1 = Math.max(c0 + 1, Math.ceil(pts.length * (1 + MIDDLE) / 2));
-  const profile = offsets.map((_, r) => { let t = 0; for (let c = c0; c < c1; c++) t += values[r * pts.length + c]; return t / (c1 - c0); });
+  const profile = offsets.map((_, r) => { let t = 0; for (let c = 0; c < pts.length; c++) t += values[r * pts.length + c]; return t / pts.length; });
   // the main peak: the brightest within a width of the line; the floor: the profile's low tenth
   const sorted = [...profile].sort((a, b) => a - b), floor = sorted[Math.floor(sorted.length * .1)];
   const mid = offsets.length >> 1, reach = Math.max(2, Math.round((estimate ?? 3) / ACROSS_UM / 2));
@@ -64,6 +64,16 @@ export function widthOf(P, m, v) {
   // a second peak: beyond the main one's half-height edges, rising most of the way back up and falling again
   const rise = floor + (top - floor) * SECOND;
   const secondPeak = profile.some((x, q) => (q < l || q > r) && x >= rise && q > 0 && q < profile.length - 1 && x >= profile[q - 1] && x >= profile[q + 1]);
-  return { strip: { w: pts.length, h: offsets.length, values }, offsets, profile, half: hm, floor, top, edges,
-    measured: edges && !secondPeak ? edges[1] - edges[0] : null, secondPeak, length, estimate };
+  return { offsets, profile, half: hm, floor, top, edges, measured: edges && !secondPeak ? edges[1] - edges[0] : null, secondPeak, estimate };
+}
+
+// vessel v ({path: [{x, y, z, r}]}, µm and slices) at its point p ({x, y}) in stack P of model m: what across() reads
+// over the stretch of its path within NEAR_UM of the point
+export function widthAt(P, m, v, p) {
+  const s = [0];
+  for (let k = 1; k < v.path.length; k++) s.push(s[k - 1] + Math.hypot(v.path[k].x - v.path[k - 1].x, v.path[k].y - v.path[k - 1].y));
+  let at = 0;
+  v.path.forEach((q, k) => { if (Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(v.path[at].x - p.x, v.path[at].y - p.y)) at = k; });
+  const near = v.path.filter((_, k) => Math.abs(s[k] - s[at]) <= NEAR_UM);
+  return across(P, m, near.length >= 2 ? near : v.path.slice(Math.max(at - 1, 0), at + 2));
 }

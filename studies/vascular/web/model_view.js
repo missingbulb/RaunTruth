@@ -35,6 +35,8 @@ const SURE = '#ffffff', SURE_ALPHA = .8, UNSURE = '#9db8ff', UNSURE_ALPHA = .4, 
 const TUBE_SHADES = [.5, .7, .85, 1], TUBE_MIN_PX = 1;
 // The current task's item and area: white over a dark rim, which reads over any signal and any depth colour.
 const MARK = '#ffffff', RIM = 'rgba(0,0,0,.7)';
+// a width point's dot on a vessel's rim, its radius in screen pixels
+const DOT_PX = 4;
 // The points are handles to drag, shown only once the view is zoomed this far in from the whole stack,
 // so the opening picture is the vessels alone.
 const HANDLES_ZOOM = 2;
@@ -341,6 +343,7 @@ function taskMarks(c) {
     stroke(() => { c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); }, 2);
   }
   for (const l of taskRims() ?? []) stroke(() => { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); }, 1.5);
+  widthDots(c, task);
   // the vessel chosen on the image, its line and its rims
   if (!widthStep && chosen) {
     for (const i of chosen.segments) {
@@ -348,6 +351,7 @@ function taskMarks(c) {
       stroke(() => { c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); }, 2);
     }
     for (const l of taskRims(chosen) ?? []) stroke(() => { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); }, 1.5);
+    widthDots(c, chosen);
   }
   if (!widthStep && task?.node != null) {
     const p = view.pts.get(task.node), n = model.nodes.get(task.node);
@@ -355,6 +359,13 @@ function taskMarks(c) {
       const o = V.M.xf(view.vp, toWorld({ ...n, x: n.x + (n.r || 0) })), rr = o[3] > 0 ? Math.hypot((o[0] / o[3] + 1) / 2 * view.W - p[0], (1 - o[1] / o[3]) / 2 * view.H - p[1]) : 0;
       stroke(() => { c.beginPath(); c.arc(p[0], p[1], Math.max(9, 2 * rr), 0, 2 * Math.PI); }, 2);
     }
+  }
+}
+// the dots on a vessel's rims, one at each of its points on each side, the chosen point's filled
+function widthDots(c, t) {
+  for (const d of taskDots(t)) {
+    c.beginPath(); c.arc(d.at[0], d.at[1], DOT_PX, 0, 2 * Math.PI);
+    c.fillStyle = d.id === t.width.chosen ? MARK : RIM; c.fill(); c.strokeStyle = MARK; c.lineWidth = 1.5; c.stroke();
   }
 }
 // The area being checked, framed at the stack's middle depth, while the whole stack shows
@@ -371,8 +382,9 @@ function areaFrame(c) {
   }
 }
 
-// The current vessel's width on screen, where the task gives one: its two rims, each its line moved out half the width
-// across it, and the screen pixels to a µm at its first point
+// The current vessel's width on screen, where the task gives one: its two rims through its points' widths
+// (req/vascular/model/point-widths), each its line moved out half the width across it, and a dot on each rim at each of
+// its points; the screen pixels to a µm at its first point
 function taskScale(t = task) {
   const i = t?.segments?.[0], n = i != null && model.nodes.get(model.segments[i]?.a);
   if (!n || !view) return null;
@@ -380,14 +392,35 @@ function taskScale(t = task) {
   const o = at(n), x = at({ ...n, x: n.x + 1 }), y = at({ ...n, y: n.y + 1 });
   return o && x && y ? (Math.hypot(x[0] - o[0], x[1] - o[1]) + Math.hypot(y[0] - o[0], y[1] - o[1])) / 2 : null;
 }
+// the radius at each end of segment i with the widths the task shows in place of its points' own
+function shownRadii(t, i) {
+  const over = new Map(t.width.points.map((p) => [p.id, p.um / 2])), s = model.segments[i];
+  const r = (id) => over.get(id) ?? Mo.radius(model, id), ja = Mo.isJunction(model, s.a), jb = Mo.isJunction(model, s.b);
+  if (ja && jb) return Mo.segmentRadii(model, i);
+  return [ja ? r(s.b) : r(s.a), jb ? r(s.a) : r(s.b)];
+}
+const normalAt = (l, j) => { const a = l[Math.max(j - 1, 0)], b = l[Math.min(j + 1, l.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; };
 function taskRims(t = task) {
   const k = t?.width && taskScale(t);
   if (!k) return null;
-  const half = t.width.um / 2 * k;
-  return [-1, 1].flatMap((side) => t.segments.map((i) => view.curves.get(i)).filter((l) => l?.length > 1).map((l) => l.map((q, j) => {
-    const a = l[Math.max(j - 1, 0)], b = l[Math.min(j + 1, l.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    return [q[0] - (b[1] - a[1]) / L * half * side, q[1] + (b[0] - a[0]) / L * half * side];
-  })));
+  return [-1, 1].flatMap((side) => t.segments.filter((i) => view.curves.get(i)?.length > 1).map((i) => {
+    const l = view.curves.get(i), [r1, r2] = shownRadii(t, i);
+    if (r1 == null || r2 == null) return null;
+    return l.map((q, j) => { const half = (r1 + (r2 - r1) * j / (l.length - 1)) * k * side, n = normalAt(l, j); return [q[0] + n[0] * half, q[1] + n[1] * half]; });
+  }).filter(Boolean));
+}
+// the dots of the task's points, two each, one on each rim: {id, at: [x, y], centre: [x, y]}
+function taskDots(t = task) {
+  const k = t?.width && taskScale(t);
+  if (!k) return [];
+  const out = [];
+  for (const p of t.width.points) {
+    const i = t.segments.find((x) => (model.segments[x].a === p.id || model.segments[x].b === p.id) && view.curves.get(x)?.length > 1);
+    if (i == null) continue;
+    const l = view.curves.get(i), j = model.segments[i].a === p.id ? 0 : l.length - 1, n = normalAt(l, j), half = p.um / 2 * k;
+    for (const side of [-1, 1]) out.push({ id: p.id, at: [l[j][0] + n[0] * half * side, l[j][1] + n[1] * half * side], centre: l[j] });
+  }
+  return out;
 }
 // screen distance from (x, y) to a polyline
 function toLine(l, x, y) {
@@ -399,23 +432,27 @@ function toLine(l, x, y) {
   }
   return bd;
 }
-// a press on one of the current or the chosen vessel's rims drags it, the other mirroring it about the vessel's line: the
-// width is twice the pointer's distance from that line, set as its width now, and a chosen vessel's dropped there
+// a press on a dot of the current or the chosen vessel drags it, the other rim mirroring it about the vessel's line: the
+// point's width is twice the pointer's distance from the point, set as its width now, and dropped there; a press let go
+// where it was chooses the point
 function rimGrab(e) {
   if (e.button !== 0 || e.shiftKey || V.panning) return null;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  const t = [chosen, task].find((c) => c?.width && taskRims(c)?.some((l) => toLine(l, x, y) < PICK_SEGMENT_PX));
-  if (!t) return null;
-  const was = t.width.um, set = t.width.set;
-  let to = was;
+  let hit = null, bd = PICK_POINT_PX;
+  // a dot nearer its point than the pointer is leaves the press to the point's own handle
+  for (const t of [chosen, task]) for (const d of taskDots(t)) { const dd = Math.hypot(d.at[0] - x, d.at[1] - y); if (dd < bd && dd < Math.hypot(d.centre[0] - x, d.centre[1] - y)) { bd = dd; hit = { t, d }; } }
+  if (!hit) return null;
+  const { t, d } = hit, was = t.width.points.find((p) => p.id === d.id).um;
+  let to = was, moved = false;
   return {
     move(ev) {
       const k = taskScale(t), px = ev.clientX - r.left, py = ev.clientY - r.top;
-      const d = Math.min(...t.segments.map((i) => view.curves.get(i)).filter((l) => l?.length > 1).map((l) => toLine(l, px, py)));
-      if (k && Number.isFinite(d)) { to = 2 * d / k; set(to); }
+      if (!moved && Math.hypot(px - x, py - y) < DRAG_PX) return;
+      moved = true;
+      if (k) { to = 2 * Math.hypot(px - d.centre[0], py - d.centre[1]) / k; t.width.set(d.id, to); }
     },
-    up() { if (to !== was) t.width.drop?.(to); },
-    cancel() { set(was); },
+    up() { if (!moved) t.width.choose?.(d.id); else if (to !== was) t.width.drop?.(d.id, to); },
+    cancel() { t.width.set(d.id, was); },
   };
 }
 
@@ -647,11 +684,12 @@ export function lookAt(id) {
   msg('Showing this junction from the side. Top, Tilted, Side or Front shows the whole stack again.');
 }
 // ---------- the ground-truth tasks' marks ----------
-// The current task's item, marked on the view: {segments: [i], width?: {um, set(um)}} or {node: id}, or null; and the area being
+// The current task's item, marked on the view: {segments: [i], width?} or {node: id}, or null; and the area being
 // checked, a box in µm, or null. fn(h) hears an item picked on the view ({segment} or {node}) and says whether it
 // took it.
-// chose: the vessel chosen on the image in edit mode, {segments, width: {um, set(um), drop(um)}}, its rims dragged to set its
-// width (req/vascular/truth/widths), or null
+// chose: the vessel chosen on the image in edit mode, {segments, width}, or null. A width is its points' widths,
+// {points: [{id, um}], chosen: id or null, set(id, um), drop(id, um), choose(id)}, a dot on its rims at each point
+// dragged to set that point's width or clicked to choose it (req/vascular/truth/widths)
 export function mark(item, box, chose = null) { task = item; area = box; chosen = chose; V?.redraw(); }
 export function onPick(fn) { picked = fn; }
 // fn(h) hears a vessel clicked in edit mode ({segment}, or null for none) and says whether it took it as the one chosen
@@ -876,7 +914,7 @@ export { msg };
 // at: each point in µm; kinds: each point's state and whether it is a curve point inside one vessel or an end
 // handles: the points are handles to drag now; drawing: while a missed vessel is drawn, where the line ends on screen and
 // what a click there joins it to
-export const inspect = () => ({ model: model && Mo.toJSON(model), points: view && Object.fromEntries(view.pts), edits: edits(), widths: look?.inspect() ?? null, view: mode, rim: chosen?.width?.um ?? null, selected: look?.selected()?.n ?? null,
+export const inspect = () => ({ model: model && Mo.toJSON(model), points: view && Object.fromEntries(view.pts), edits: edits(), widths: look?.inspect() ?? null, view: mode, rim: chosen?.width?.points ?? null, dots: [chosen, task].flatMap((t) => taskDots(t).map((d) => ({ id: d.id, at: d.at, chosen: d.id === t.width.chosen }))), selected: look?.selected()?.n ?? null,
   handles: !!V && handles(), drawing: drawing && { end: drawEnd(), onto: hover },
   at: model && Object.fromEntries([...model.nodes].map(([id, n]) => [id, { x: n.x, y: n.y, z: n.z }])),
   kinds: model && Object.fromEntries([...model.nodes.keys()].map((id) => {

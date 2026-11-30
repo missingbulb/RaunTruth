@@ -1,5 +1,5 @@
 """How plausible an extracted vessel graph is, judged by the image under it and by how vessels are built, and every
-vessel's start and end width: what each version adds to its model, and the geometry the versions share.
+vessel's widths: what each version adds to its model, and the geometry the versions share.
 
 Two kinds of evidence:
 
@@ -9,14 +9,17 @@ Two kinds of evidence:
            (docs/literature/BIOLOGY-INVARIANTS.md): junctions are bifurcations, loops are many segments
            long, branches leave a junction at wide angles, and a vessel narrows in one direction only.
 
-Widths are measured from the intensity profile across each edge, and fitted as a radius running linearly
-from end a to end b, so every version gets the same start and end widths.
+Widths are measured from the intensity profile across each edge, at half height, all along it, and put on its points
+(req/vascular/model/point-widths): a point is added where the width changes its rate, so that the radius running
+straight between the points stays near the measured one, and each point's radius is the one that fits it best.
+Every version gets its widths the same way.
 """
 from collections import deque
 
 import numpy as np
 from scipy import ndimage as ndi
 
+import point_widths as pw
 import vessel_model as vm
 
 # Pixel evidence, in each stack's own noise units (vessel_model.noise_units) and in multiples of the vessel's width.
@@ -35,6 +38,12 @@ ARTERIOLE_R = 3.5               # µm; above this radius a vessel is an arteriol
 TAPER_SIG = 2.0                 # a radius slope this many standard errors from flat makes an edge's taper "known"
 TAPER_MIN = 0.15                # ... and only when the ends differ by at least 15% of the mean radius
 PROFILE_WIDTHS = 3.0            # the cross profile reaches this many widths either side when measuring a width
+# Width points, in multiples of the vessel's own width, except the floor.
+WIDTH_SMOOTH_WIDTHS = 1.0       # the measured width is smoothed along the vessel over one width (sigma): a half-height width read on one cross profile is noisy
+WIDTH_TOL = 0.15                # the straight run between width points may stray from the smoothed measured width by 15% of it (TAPER_MIN's share) ...
+WIDTH_TOL_FLOOR_PX = 0.5        # SCALE-DEPENDENT: ... and by half a pixel whatever the width, about how finely a half-height width is read
+WIDTH_GAP_WIDTHS = 2.0          # a width point is added no nearer another point than two widths: a change of rate shorter than that is not told from noise
+MIN_MEASURED = 6                # an edge measured at fewer samples than this keeps the widths it was traced with
 
 
 def flat_signal(vol, um):
@@ -43,33 +52,36 @@ def flat_signal(vol, um):
     return flat if flat is not None else np.zeros(vol.shape[1:], np.float32)
 
 
-def edge_radius(e, nodes):
-    """Radius (µm) at the control points of edge e: r_a and r_b when the edge carries them, else the points' own r."""
-    pts = [nodes[e['a']]] + list(e.get('via', [])) + [nodes[e['b']]]
-    r = np.array([p.get('r', 0.0) for p in pts], float)
-    if 'r_a' in e and 'r_b' in e:
-        P = np.array([[p['x'], p['y']] for p in pts], float)
-        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
-        r = e['r_a'] + (e['r_b'] - e['r_a']) * s / max(s[-1], 1e-9)
-    return r
+def edge_radius(e, nodes, degree=None):
+    """Radius (µm) at the control points of edge e, 0 where the edge gives none (point_widths.control_radii)."""
+    return np.nan_to_num(pw.control_radii(e, nodes, degree), nan=0.0)
 
 
-def sample_edge(e, nodes, um, step_px=0.5):
-    """Points along edge e's curve in px (x, y), depth in slices and radius in px, about step_px apart."""
+def _samples(e, nodes, um, step_px=0.5, degree=None):
+    """sample_edge's samples, and for each control point of e the sample it lies on (that of the point before it
+    where two coincide)."""
     pts = [nodes[e['a']]] + list(e.get('via', [])) + [nodes[e['b']]]
     P = np.array([[p['x'] / um - .5, p['y'] / um - .5, p['z']] for p in pts], float)
-    r = edge_radius(e, nodes) / um
+    r = edge_radius(e, nodes, degree) / um
     keep = np.r_[True, np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1) > 1e-6]
     P, r = P[keep], r[keep]
     if len(P) < 2:
-        return P, r
+        return P, r, np.zeros(len(pts), int)
     ext = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
-    out, rad = [], []
+    out, rad, first = [], [], [0]
     for k in range(len(P) - 1):
         n = max(int(np.ceil(np.linalg.norm(P[k + 1, :2] - P[k, :2]) / step_px)), 2)
         t = np.linspace(0, 1, n, endpoint=False)
         out.append(vm.catmull_rom(*ext[k:k + 4], t)); rad.append(r[k] + (r[k + 1] - r[k]) * t)
-    return np.vstack(out + [P[-1:]]), np.concatenate(rad + [r[-1:]])
+        first.append(first[-1] + n)
+    return np.vstack(out + [P[-1:]]), np.concatenate(rad + [r[-1:]]), np.array(first)[np.cumsum(keep) - 1]
+
+
+def sample_edge(e, nodes, um, step_px=0.5, degree=None):
+    """Points along edge e's curve in px (x, y), depth in slices and radius in px, about step_px apart; degree: how
+    many edges meet at each node (point_widths.control_radii), without it the points' own radii."""
+    xy, rad, _ = _samples(e, nodes, um, step_px, degree)
+    return xy, rad
 
 
 def normals(xy):
@@ -118,13 +130,11 @@ def profile_radius(flat, xy, rad):
     return out
 
 
-def taper(flat, xy, rad, end_reach=(0.0, 0.0)):
-    """Fit radius (px) = r_a + slope * arc length over the measured profile widths, leaving out the
-    stretches inside each end's junction. Returns r_a, r_b, and whether the taper is known."""
+def taper(meas, s, rad, end_reach=(0.0, 0.0)):
+    """Fit radius (px) = r0 + slope * arc length s over the measured profile widths meas, leaving out the
+    stretches inside each end's junction. Returns the radius at end a and at end b, and whether the taper is known."""
     from scipy.stats import theilslopes
-    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))])
     L = s[-1]
-    meas = profile_radius(flat, xy, rad)
     ok = np.isfinite(meas) & (s >= end_reach[0]) & (s <= L - end_reach[1])
     if ok.sum() < 6:
         r = float(np.nanmedian(meas)) if np.isfinite(meas).any() else float(np.median(rad))
@@ -137,6 +147,86 @@ def taper(flat, xy, rad, end_reach=(0.0, 0.0)):
     se = (hi - lo) / (2 * 1.96)
     known = abs(slope) > TAPER_SIG * se and abs(ra - rb) > TAPER_MIN * (ra + rb) / 2
     return float(ra), float(rb), bool(known)
+
+
+def _smoothed(meas, s, ok, sigma):
+    """meas smoothed along s over sigma (both px), from its samples where ok only, and filled in between them."""
+    step = max(s[-1] / max(len(s) - 1, 1), 1e-9)
+    w = ndi.gaussian_filter1d(ok.astype(float), sigma / step, mode='nearest')
+    v = ndi.gaussian_filter1d(np.where(ok, meas, 0.0), sigma / step, mode='nearest')
+    out = np.where(w > 1e-3, v / np.maximum(w, 1e-12), np.nan)
+    good = np.isfinite(out)
+    return np.interp(s, s[good], out[good])
+
+
+def _hats(s, knots):
+    """The radius running straight between knots (arc lengths) and constant beyond the first and the last: one
+    column per knot, the share of that knot's radius at each s."""
+    return np.column_stack([np.interp(s, knots, np.eye(len(knots))[j]) for j in range(len(knots))])
+
+
+def fit_widths(e, nodes, um, flat, degree):
+    """Measures edge e's width all along it and puts it on its points: keeps its curve points, adds one on the curve
+    wherever the radius running straight between the width points strays from the measured one by more than
+    WIDTH_TOL of it, and one at the middle of a vessel between two junctions that has none; each width point's r is
+    the one the measured width fits best. Returns the edge's end radii (µm) and whether that taper is known, for the
+    card, and the radius (µm) its tip or pass-through ends carry, by node."""
+    xy, rad, ctrl = _samples(e, nodes, um, degree=degree)
+    if len(xy) < 2:
+        return None, {}
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(xy[:, :2], axis=0), axis=1))])
+    L = s[-1]
+    junction = [degree.get(e[k], 0) >= 3 for k in 'ab']
+    reach = [nodes[e[k]].get('r', 0) / um if j else 0.0 for k, j in zip('ab', junction)]
+    meas = profile_radius(flat, xy[:, :2], rad)
+    ra, rb, known = taper(meas, s, rad, reach)
+    stats = (ra * um, rb * um, known)
+    via = list(e.get('via', []))
+    # the width points, each the sample it lies on and what it is: a via point, an end, or one added here
+    points = [(int(ctrl[k + 1]), ('via', k)) for k in range(len(via))]
+    points += [(int(ctrl[0]), ('end', 'a'))] * (not junction[0]) + [(int(ctrl[-1]), ('end', 'b'))] * (not junction[1])
+    if not points:
+        points = [(int(np.argmin(np.abs(s - L / 2))), ('new', None))]
+    valid = (s >= reach[0]) & (s <= L - reach[1])
+    ok = np.isfinite(meas) & valid
+    r = None
+    if ok.sum() >= MIN_MEASURED:
+        width = float(np.median(meas[ok]))
+        target = _smoothed(meas, s, ok, WIDTH_SMOOTH_WIDTHS * 2 * width)
+        gap = WIDTH_GAP_WIDTHS * 2 * width
+        tol = np.maximum(WIDTH_TOL * target, WIDTH_TOL_FLOOR_PX)
+        # as fit_curve does for the curve: add the sample the straight run through the smoothed width at the
+        # points strays furthest from, until none strays more than the tolerance
+        while True:
+            points.sort()
+            idx = np.array([i for i, _ in points])
+            B = _hats(s, s[idx] + np.arange(len(idx)) * 1e-9)
+            far = valid & (np.min(np.abs(s[:, None] - s[np.r_[idx, ctrl]][None, :]), axis=1) >= gap)
+            excess = np.where(far, np.abs(B @ target[idx] - target) / tol, 0)
+            j = int(np.argmax(excess))
+            if excess[j] <= 1:
+                break
+            points.append((j, ('new', None)))
+        # least squares on the samples measured, held lightly to the smoothed width where a point has none near
+        A = np.vstack([B[ok], 1e-2 * np.eye(len(idx))])
+        r = np.linalg.lstsq(A, np.concatenate([meas[ok], 1e-2 * target[idx]]), rcond=None)[0]
+    else:
+        points.sort()
+        idx = np.array([i for i, _ in points])
+    if r is None:
+        r = rad[idx]
+    r = np.maximum(r, 0.25) * um
+    out_via, ends = [], {}
+    for (i, (kind, which)), w in zip(points, r):
+        if kind == 'end':
+            ends[e[which]] = float(w)
+            continue
+        p = dict(via[which]) if kind == 'via' else {'x': round(float(xy[i, 0] + .5) * um, 2),
+                                                    'y': round(float(xy[i, 1] + .5) * um, 2), 'z': round(float(xy[i, 2]), 2)}
+        p['r'] = round(float(w), 2)
+        out_via.append(p)
+    e['via'] = out_via
+    return stats, ends
 
 
 def graph(model):
@@ -199,16 +289,17 @@ def leave_dirs(E, nodes, n, adj):
     return out
 
 
-def branch_tangents(E, nodes, n, adj, um, z_step):
+def branch_tangents(E, nodes, n, adj, um, z_step, degree=None):
     """Unit 3D directions (x, y, z in µm) in which each edge leaves node n, Cassot's way: the mean
     direction of the curve where it runs just outside a sphere as wide as the widest branch there.
-    Depth counts only when the slice spacing is known; without it the directions are flat (z = 0)."""
-    end_r = [E[j].get('r_a' if E[j]['a'] == n else 'r_b', nodes[n].get('r', 1.0)) for j, _ in adj[n]]
+    Depth counts only when the slice spacing is known; without it the directions are flat (z = 0).
+    degree: how many edges meet at each node (point_widths.control_radii)."""
+    end_r = [edge_radius(E[j], nodes, degree)[0 if E[j]['a'] == n else -1] for j, _ in adj[n]]
     R = max(max(end_r, default=1.0), 1.0)
     out = []
     for j, m in adj[n]:
         e = E[j]
-        xy, _ = sample_edge(e, nodes, um)
+        xy, _ = sample_edge(e, nodes, um, degree=degree)
         if e['b'] == n:
             xy = xy[::-1]
         P = np.column_stack([(xy[:, 0] + .5) * um, (xy[:, 1] + .5) * um, xy[:, 2] * (z_step or 0.0)])
@@ -232,18 +323,18 @@ def out_of_plane_deg(dirs):
     return best
 
 
-def card(model, flat, measure_taper=True):
-    """The plausibility card of a model against its flattened stack. Adds r_a, r_b (and taper_known) to each
-    confirmed edge when measure_taper; returns the card."""
+def card(model, flat, measure_widths=True):
+    """The plausibility card of a model against its flattened stack. When measure_widths, puts each confirmed edge's
+    measured widths on its points (fit_widths); returns the card."""
     um = model['um_per_px']
     nodes = {n['id']: n for n in model['nodes']}
     E, adj = graph(model)
     lengths = [edge_length_um(e, nodes) for e in E]
     deg = {n: len(v) for n, v in adj.items()}
     on_len = total = 0.0
-    contrast, unsupported, per_edge = [], [], []
+    contrast, unsupported, per_edge, ends, at_end = [], [], [], {}, {}
     for i, e in enumerate(E):
-        xy, rad = sample_edge(e, nodes, um)
+        xy, rad = sample_edge(e, nodes, um, degree=deg)
         if len(xy) < 2:
             per_edge.append(None); continue
         near, side = support(flat, xy[:, :2], rad)
@@ -256,27 +347,29 @@ def card(model, flat, measure_taper=True):
         if frac < SUPPORTED:
             unsupported.append(i)
         rec = {'support': round(frac, 3), 'contrast': round(c, 2)}
-        if measure_taper:
-            reach = [nodes[e[k]].get('r', 0) / um if deg.get(e[k], 0) >= 3 else 0.0 for k in 'ab']
-            ra, rb, known = taper(flat, xy[:, :2], rad, reach)
-            e['r_a'], e['r_b'] = round(ra * um, 2), round(rb * um, 2)
-            e['taper_known'] = known
+        if measure_widths:
+            ends[i], tips = fit_widths(e, nodes, um, flat, deg)
+            for n, r in tips.items():
+                at_end.setdefault(n, []).append(r)
         per_edge.append(rec)
+    for n, rs in at_end.items():
+        nodes[n]['r'] = round(float(np.mean(rs)), 2)
     loops = short_loops(E, adj, lengths)
     junctions = [n for n, d in deg.items() if d >= 3]
     deg4 = [n for n in junctions if deg[n] >= 4]
     narrow, steep, conflict, murray = [], [], [], []
     z_step = model.get('z_step_um')
     for n in junctions:
-        dirs = branch_tangents(E, nodes, n, adj, um, z_step)
+        dirs = branch_tangents(E, nodes, n, adj, um, z_step, deg)
         if z_step and len(dirs) == 3 and out_of_plane_deg(dirs) > STEEP_DEG:
             steep.append(n)
         ang = min(np.degrees(np.arccos(np.clip(u @ v, -1, 1))) for x, (_, u) in enumerate(dirs) for _, v in dirs[x + 1:])
         if ang < NARROW_DEG:
             narrow.append(n)
-        if not measure_taper:
+        if not measure_widths or any(ends.get(j) is None for j, _ in adj[n]):
             continue
-        rs = sorted(((E[j]['r_a'] if E[j]['a'] == n else E[j]['r_b']) for j, _ in adj[n]), reverse=True)
+        end = lambda j: ends[j][0] if E[j]['a'] == n else ends[j][1]
+        rs = sorted((end(j) for j, _ in adj[n]), reverse=True)
         if rs[0] <= ARTERIOLE_R:
             continue   # capillary junctions converge and diverge about evenly (Smith 2019): taper says nothing there
         # narrowing towards the junction (into it) from two or more known-taper edges: blood cannot both
@@ -284,9 +377,9 @@ def card(model, flat, measure_taper=True):
         into = 0
         for j, m in adj[n]:
             e = E[j]
-            if not e.get('taper_known'):
+            if not ends[j][2]:
                 continue
-            r_here, r_far = (e['r_a'], e['r_b']) if e['a'] == n else (e['r_b'], e['r_a'])
+            r_here, r_far = ends[j][:2] if e['a'] == n else ends[j][1::-1]
             into += r_here < r_far
         if into >= 2:
             conflict.append(n)
@@ -303,7 +396,7 @@ def card(model, flat, measure_taper=True):
         'narrow_junctions': round(len(narrow) / max(len(junctions), 1), 3),
         # depth along a faint vessel is noisy (about a slice), so over the few µm the tangent spans this rate runs high
         'steep_junctions': round(len(steep) / max(sum(1 for n in junctions if deg[n] == 3), 1), 3) if z_step else None,
-        'taper_conflicts': round(len(conflict) / max(len(junctions), 1), 3) if measure_taper else None,   # per junction, counted at arteriole/venule junctions only
+        'taper_conflicts': round(len(conflict) / max(len(junctions), 1), 3) if measure_widths else None,   # per junction, counted at arteriole/venule junctions only
         'murray_log_ratio_median': round(float(np.median(murray)), 3) if murray else None,
         'median_segment_um': round(float(np.median(lengths)), 1) if lengths else 0.0,
         # healthy tissue has no blind ends inside the volume (Blinder 2013): an open end away from the frame is a gap or a spur

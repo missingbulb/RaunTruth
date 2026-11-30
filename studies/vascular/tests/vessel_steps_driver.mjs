@@ -2,9 +2,10 @@
 // stack drawn here with vessels of known widths: req/vascular/truth/tasks, req/vascular/truth/widths and
 // req/vascular/truth/keys. The first area's four tasks, each listed and open at any time, in any order: a faint vessel
 // rejected (J); Missed opened before the junctions and Nothing else missing (Space) given at once, one answer; a junction
-// nobody can tell (Q), and in that step a vessel's width set by dragging its rim on the image; then each vessel's width:
-// agreed at half height (F), stepped and agreed (+, F), can't tell (Q), a vessel not a vessel (J); Area done (Space)
-// moves on, and the export carries every answer.
+// nobody can tell (Q), and in that step a vessel's width set at its points on the image, a dot on its rim dragged, its
+// points stepped together (+) and a point chosen and stepped alone (−); then each vessel's width: agreed at half height
+// (F), stepped and agreed (+, F), can't tell (Q), a vessel not a vessel (J); Area done (Space) moves on, and the export
+// carries every answer.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/vessel_steps_driver.mjs STUDIES [SHOTS_DIR]
 import { fromScratch } from "../../../web-tests/annotating.mjs";
@@ -49,7 +50,7 @@ const at = new Map(), node = (p) => { const k = p.join(); if (!at.has(k)) at.set
 const model = {
   format: "vessel-model/2", status: "draft", source: "acme-steps.tif", slices: Z, size_px: [SIDE, SIDE], um_per_px: UM, z_step_um: 1,
   edges: LINES.map((l, k) => ({ id: k + 1, a: node(l.a), b: node(l.b), via: [],
-    ...(l.drawn ? { state: "vessel", drawn: true } : { state: l.faint ? "candidate" : "vessel", proposed: l.faint ? "candidate" : "vessel", confidence: l.faint ? .3 : .9, r_a: l.r, r_b: l.r, taper_known: false }) })),
+    ...(l.drawn ? { state: "vessel", drawn: true } : { state: l.faint ? "candidate" : "vessel", proposed: l.faint ? "candidate" : "vessel", confidence: l.faint ? .3 : .9 }) })),
   reviewed_regions: [],
 };
 model.nodes = [...at.values()].map((n) => ({ ...n, r: 1.5 }));
@@ -70,6 +71,18 @@ const edgeOf = (d, a, b) => d.edges.find((e) => (Math.hypot(d.nodes.find((n) => 
   && Math.hypot(d.nodes.find((n) => n.id === e.b).x - b[0], d.nodes.find((n) => n.id === e.b).y - b[1]) < 1)
   || (Math.hypot(d.nodes.find((n) => n.id === e.b).x - a[0], d.nodes.find((n) => n.id === e.b).y - a[1]) < 1
   && Math.hypot(d.nodes.find((n) => n.id === e.a).x - b[0], d.nodes.find((n) => n.id === e.a).y - b[1]) < 1));
+// the width a person said at the model's point at xy, an end of a vessel
+const widthAt = (d, xy) => d.nodes.find((n) => Math.hypot(n.x - xy[0], n.y - xy[1]) < 1)?.width ?? null;
+const pointAt = (d, xy) => d.nodes.find((n) => Math.hypot(n.x - xy[0], n.y - xy[1]) < 1)?.id;
+const view = () => page.evaluate(() => { const v = window.vascular.model(), r = $("#mcv").getBoundingClientRect();
+  return { rim: v.rim, dots: v.dots.map((d) => ({ ...d, at: [r.left + d.at[0], r.top + d.at[1]] })), points: Object.fromEntries(Object.entries(v.points).map(([k, [x, y]]) => [k, [r.left + x, r.top + y]])) }; });
+// a dot of point id dragged by um µm out from its point, the screen's px per µm k: the width that drag stands for
+async function dragDot(id, um, k) {
+  const v = await view(), dot = v.dots.find((x) => x.id === id), c = v.points[id], L = Math.hypot(dot.at[0] - c[0], dot.at[1] - c[1]);
+  const end = [dot.at[0] + (dot.at[0] - c[0]) / L * um * k, dot.at[1] + (dot.at[1] - c[1]) / L * um * k].map(Math.round);
+  await page.mouse.move(...dot.at.map(Math.round)); await page.mouse.down(); await page.mouse.move(...end, { steps: 4 }); await page.mouse.up(); await frames();
+  return 2 * Math.hypot(end[0] - c[0], end[1] - c[1]) / k;
+}
 const shot = async (name) => { if (shots) { await frames(); await page.screenshot({ path: path.join(shots, name) }); } };
 const press = async (k) => { await page.keyboard.press(k); await frames(); };
 
@@ -130,27 +143,36 @@ try {
     can: /Can.t tell/.test($("#task-card .verdict").textContent) }));
   check(card.pictures === 2 && card.arms === 3 && card.can, `the junction is pictured twice, grey and by depth, its three arms' depths written, Can't tell offered: ${JSON.stringify(card)}`);
   await shot("step-junctions.png");
-  // in the junctions step, the drawn vessel chosen by a click on the image, its two rims shown: a drag on one sets its
-  // width at the drop, and + widens it a step, each a width set as the card sets one
+  // in the junctions step, the drawn vessel chosen by a click on the image, its two rims shown through its two points'
+  // widths, a dot at each: a dot dragged sets that point's width at the drop, + widens both a step, and a dot clicked
+  // chooses its point, which − then narrows alone; each a width set as the card sets one
   {
-    const ends = await page.evaluate(([a, b]) => { const P = window.vascular.model().points, r = $("#mcv").getBoundingClientRect();
-      return [P[a], P[b]].map(([x, y]) => [r.left + x, r.top + y]); }, [node([20, 140]), node([110, 140])]);
-    const [a, b2] = ends, L = Math.hypot(b2[0] - a[0], b2[1] - a[1]), k = L / 90, n = [-(b2[1] - a[1]) / L, (b2[0] - a[0]) / L];
-    const mid = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2];
-    const none = await page.evaluate(() => window.vascular.model().rim);
+    let d = await doc();
+    const A = pointAt(d, [20, 140]), B = pointAt(d, [110, 140]);
+    const ends = (await view()).points, k = Math.hypot(ends[B][0] - ends[A][0], ends[B][1] - ends[A][1]) / 90;
+    const mid = [(ends[A][0] + ends[B][0]) / 2, (ends[A][1] + ends[B][1]) / 2];
+    const none = (await view()).rim;
     await page.mouse.click(...mid.map(Math.round)); await frames();
-    const from = await page.evaluate(() => window.vascular.model().rim);
-    check(none === null && Number.isFinite(from) && (await tasks()).step === "junctions", `a click on a vessel chooses it, its rims at its width, the junctions step kept: ${from}`);
-    const out = (um) => [mid[0] + n[0] * um / 2 * k, mid[1] + n[1] * um / 2 * k].map(Math.round);
-    const end = out(from + 2), meant = 2 * ((end[0] - mid[0]) * n[0] + (end[1] - mid[1]) * n[1]) / k;
-    await page.mouse.move(...out(from)); await page.mouse.down(); await page.mouse.move(...end, { steps: 4 }); await page.mouse.up(); await frames();
-    const w = edgeOf(await doc(), [20, 140], [110, 140]).width;
-    check(Number.isFinite(from) && w?.how === "nudge" && Math.abs(w.um - meant) <= 0.25 && (await tasks()).step === "junctions",
-      `in the junctions step a vessel's rim dragged sets its width, the step kept: ${JSON.stringify({ from, w, meant })}`);
+    let v = await view();
+    check(none === null && v.rim?.length === 2 && v.rim.every((p) => Number.isFinite(p.um)) && v.dots.filter((x) => [A, B].includes(x.id)).length === 4 && (await tasks()).step === "junctions",
+      `a click on a vessel chooses it, its rims through its points' widths, a dot on each rim at each point, the junctions step kept: ${JSON.stringify(v.rim)}`);
+    const meant = await dragDot(A, 2, k);
+    d = await doc();
+    const w = widthAt(d, [20, 140]);
+    check(w?.how === "nudge" && Math.abs(w.um - meant) <= 0.25 && !widthAt(d, [110, 140]) && (await tasks()).step === "junctions",
+      `in the junctions step a dot dragged sets its point's width alone, the step kept: ${JSON.stringify({ w, meant, other: widthAt(d, [110, 140]) })}`);
+    const before = (await view()).rim.find((p) => p.id === B).um;
     await press("Equal");
-    const wider = edgeOf(await doc(), [20, 140], [110, 140]).width;
-    check(wider?.how === "nudge" && Math.abs(wider.um - w.um - 0.25) < 1e-6 && (await tasks()).key === `j${JUNCTION}`,
-      `+ widens the chosen vessel a step, the junction still asked: ${JSON.stringify({ w, wider })}`);
+    d = await doc();
+    check(Math.abs(widthAt(d, [20, 140])?.um - w.um - 0.25) < 1e-6 && Math.abs(widthAt(d, [110, 140])?.um - before - 0.25) < 1e-6 && (await tasks()).key === `j${JUNCTION}`,
+      `+ with no point chosen widens every point of the chosen vessel a step, the junction still asked: ${JSON.stringify({ a: widthAt(d, [20, 140]), b: widthAt(d, [110, 140]) })}`);
+    const dot = (await view()).dots.find((x) => x.id === B);
+    await page.mouse.click(...dot.at.map(Math.round)); await frames();
+    check((await tasks()).point === B && (await view()).dots.filter((x) => x.chosen).every((x) => x.id === B), "a dot clicked chooses its point");
+    const was = [widthAt(d, [20, 140]).um, widthAt(d, [110, 140]).um];
+    await press("Minus");
+    d = await doc();
+    check(widthAt(d, [20, 140]).um === was[0] && Math.abs(widthAt(d, [110, 140]).um - was[1] + 0.25) < 1e-6, `− narrows the chosen point alone: ${JSON.stringify({ was, now: [widthAt(d, [20, 140]).um, widthAt(d, [110, 140]).um] })}`);
   }
   await page.mouse.click(vx, vy);
   await press("q");
@@ -161,23 +183,21 @@ try {
   t = await tasks();
   check(t.step === "vessels" && t.items === 5, `then the vessels, the five left: ${JSON.stringify(t)}`);
   const seen = new Set();
-  const widthCard = () => page.evaluate(() => ({ key: window.vascular.tasks().key, measured: +($("#w-measured")?.dataset.um ?? NaN), estimate: $("#w-estimate")?.dataset.um ?? null,
-    profile: !!$("#task-card svg.profile"), strip: !!$("#task-card canvas.strip") }));
+  const widthCard = () => page.evaluate(() => ({ key: window.vascular.tasks().key, measured: JSON.parse($("#w-measured")?.dataset.um ?? "[]"),
+    now: JSON.parse($("#w-um")?.dataset.um ?? "{}"), profile: !!$("#task-card svg"), strip: !!$("#task-card canvas") }));
   let wc = await widthCard();
-  check(wc.profile && wc.strip && Number.isFinite(wc.measured), `the vessel's card: straightened, its profile, its width at half height: ${JSON.stringify(wc)}`);
+  check(!wc.profile && !wc.strip && wc.measured.length === 1 && Number.isFinite(wc.measured[0]),
+    `the vessel's card: its one point's width at half height, the vessel neither straightened nor its brightness drawn: ${JSON.stringify(wc)}`);
   await shot("step-vessels.png");
-  // on the image, the vessel's two rims at the card's width: a drag on one sets the width the card records, in its steps
+  // on the image, the card's vessel with a dot at its one point (a tip; its other end is the junction): a dot dragged sets
+  // the width the card records there, in its steps
   {
-    const ends = await page.evaluate(([a, b]) => { const P = window.vascular.model().points, r = $("#mcv").getBoundingClientRect();
-      return [P[a], P[b]].map(([x, y]) => [r.left + x, r.top + y]); }, [node([110, 40]), node([150, 15])]);
-    const [a, b] = ends, L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = L / Math.hypot(40, 25), n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
-    // a pointer lands on whole pixels (Firefox reports no fraction of one), so the drag ends on one, and the width it
-    // stands for is the one the card is to record: twice its distance from the vessel's line
-    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], out = (um) => [mid[0] + n[0] * um / 2 * k, mid[1] + n[1] * um / 2 * k].map(Math.round);
-    const from = wc.measured, end = out(from + 2), meant = 2 * ((end[0] - mid[0]) * n[0] + (end[1] - mid[1]) * n[1]) / k - from;
-    await page.mouse.move(...out(from)); await page.mouse.down(); await page.mouse.move(...end, { steps: 4 }); await page.mouse.up(); await frames();
-    const said = await page.textContent("#w-um"), plus = +said.match(/\+ ([\d.]+)\)$/)?.[1];
-    check(Math.abs(meant - 2) < 0.4 && Math.abs(plus - meant) <= 0.25, `a rim dragged 1 µm out widens the width the card records by 2 µm: ${said} from ${from}, the drag meaning ${meant.toFixed(2)}`);
+    const d = await doc(), tip = pointAt(d, [150, 15]), J = pointAt(d, [110, 40]), P = (await view()).points;
+    const k = Math.hypot(P[tip][0] - P[J][0], P[tip][1] - P[J][1]) / Math.hypot(40, 25);
+    check((await view()).dots.every((x) => x.id === tip), "the junction has no dot: a vessel's width there is its nearest point's");
+    const from = wc.measured[0], meant = await dragDot(tip, 2, k);
+    const now = (await widthCard()).now[tip];
+    check(Math.abs(meant - from - 4) < 0.4 && Math.abs(now - meant) <= 0.25, `a dot dragged 2 µm out widens the width the card records there by 4 µm: ${now} from ${from}, the drag meaning ${meant.toFixed(2)}`);
     await page.click("#w-reset");
   }
   // in the walk's order, each by its middle top to bottom: the upper branch F, the 5 µm vessel + and F, the lower branch
@@ -190,14 +210,15 @@ try {
     for (const key of keys) await press(key);
   }
   d = await doc();
-  const upper = edgeOf(d, [110, 40], [150, 15]), wide = edgeOf(d, [20, 40], [110, 40]), lower = edgeOf(d, [110, 40], [150, 65]);
-  const four = edgeOf(d, [20, 90], [110, 90]), drawn = edgeOf(d, [20, 140], [110, 140]);
-  check(upper.width?.how === "measured" && Math.abs(upper.width.um - 3) <= .8, `F records the width at half height, near the true 3 µm: ${JSON.stringify(upper.width)}`);
-  check(wide.width?.how === "nudge" && Math.abs(wide.width.um - (answered[1].measured + .25)) < 1e-6 && Math.abs(answered[1].measured - 5) <= .8,
-    `+ then F records the half-height width, near the true 5 µm and not the estimate's 3, a step wider: ${JSON.stringify(wide.width)} from ${answered[1].measured}`);
-  check(lower.width?.how === "unclear" && !("um" in lower.width), `Q records can't tell, with no µm: ${JSON.stringify(lower.width)}`);
-  check(four.state === "rejected" && !four.width, `J declines the vessel: ${four.state}`);
-  check(drawn.width?.how === "nudge", `the drawn vessel keeps the width its rim was dragged to: ${JSON.stringify(drawn.width)}`);
+  const upper = widthAt(d, [150, 15]), wide = widthAt(d, [20, 40]), lower = widthAt(d, [150, 65]);
+  const four = edgeOf(d, [20, 90], [110, 90]), drawn = [widthAt(d, [20, 140]), widthAt(d, [110, 140])];
+  check(upper?.how === "measured" && Math.abs(upper.um - 3) <= .8, `F records the width at half height at the vessel's point, near the true 3 µm: ${JSON.stringify(upper)}`);
+  check(wide?.how === "nudge" && Math.abs(wide.um - (answered[1].measured[0] + .25)) < 1e-6 && Math.abs(answered[1].measured[0] - 5) <= .8,
+    `+ then F records the half-height width, near the true 5 µm and not the estimate's 3, a step wider: ${JSON.stringify(wide)} from ${answered[1].measured}`);
+  check(lower?.how === "unclear" && !("um" in lower), `Q records can't tell, with no µm: ${JSON.stringify(lower)}`);
+  check(four.state === "rejected" && !widthAt(d, [20, 90]), `J declines the vessel: ${four.state}`);
+  check(drawn.every((w) => w?.how === "nudge"), `the drawn vessel keeps the widths its points were set to: ${JSON.stringify(drawn)}`);
+  check(!widthAt(d, [110, 40]), "the junction carries no width");
 
   t = await tasks(); b = await button();
   check(t.step === "vessels" && b.text === "Area done" && !b.off, `every vessel answered, Area done is on: ${JSON.stringify({ t, b })}`);
@@ -210,9 +231,11 @@ try {
   // the export carries every answer, and still names the algorithm's widths unchecked
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
-  check((out.unclear_junctions ?? []).includes(JUNCTION) && out.reviewed_regions.some((g) => g.step === "missed") && out.edges.some((e) => e.width?.how === "measured")
-    && ["r", "r_a", "r_b", "taper_known"].every((k) => out.unchecked?.includes(k)), "the export carries every answer, the estimates named unchecked");
-  check(out.edges.every((x) => !x.width || !("um" in x.width) || x.width.um > 0), "no width is written as a zero");
+  const points = [...out.nodes, ...out.edges.flatMap((e) => e.via)];
+  check((out.unclear_junctions ?? []).includes(JUNCTION) && out.reviewed_regions.some((g) => g.step === "missed") && points.some((p) => p.width?.how === "measured")
+    && JSON.stringify(out.unchecked) === '["r"]' && out.edges.every((e) => !("width" in e) && !("r_a" in e) && !("taper_known" in e)),
+    "the export carries every answer on its points, the estimates named unchecked");
+  check(points.every((x) => !x.width || !("um" in x.width) || x.width.um > 0), "no width is written as a zero");
 } catch (err) {
   failed = true; console.error(err);
 }
