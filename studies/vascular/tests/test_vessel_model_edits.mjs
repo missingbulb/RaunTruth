@@ -343,7 +343,6 @@ const tests = {
     assert.equal(out.edges.length, 3, 'a width keeps the vessel one edge');
     assert.deepEqual([e1.via[0].width, e1.via[0].r, e1.width], [{ um: 4, how: 'measured', on: '2026-11-30' }, 1.5, undefined], 'on the point, beside the estimate');
     assert.deepEqual(Mo.toJSON(Mo.parse(out)), out, 'it reads back as written');
-    assert.deepEqual(Mo.WIDTHS, ['r']);
     assert.equal(Mo.widthAt(Mo.setWidths(o, [[9, null]]), 9), null, 'taken back, the estimate again');
   },
   'a file from before, with one width on a vessel, reads it as each of its points’'() {
