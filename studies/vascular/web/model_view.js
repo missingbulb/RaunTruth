@@ -670,19 +670,19 @@ export function reveal(p) {
 }
 // One area of the ground-truth tasks alone in the main view, a box in µm: opening from straight above, the lines over
 // the stack with a handle on every point, turning freely. null shows the whole stack
-// again, in the mode chosen for it.
+// again, in the mode chosen for it. Numbers still held apply over either, as before the change.
 export function focusArea(b) {
   if (!model || !V) return;
   widthStep = false; dropFlat();
   if (!b) {
     if (!focused) return;
-    focused = null; held.length = 0; kept = outside;
+    focused = null; kept = outside;
     Object.assign(V.S, { clip: null, held: false, rot: V.facing(0, 0), pivot: [0, 0, 0], dist: V.FIT_DIST });
     show(); refreshMask(true);
     return;
   }
   if (!focused) outside = kept;
-  focused = { box: b }; held.length = 0; kept = BASE3D;
+  focused = { box: b }; kept = BASE3D;
   frameFocus(); show(); refreshMask(true);
 }
 export const focusedArea = () => focused;
