@@ -353,7 +353,7 @@ export function viewer(shell) {
   }
   function focus(x, y) {
     const sc = $("#scroller");
-    sc.scrollTo({ left: x * st.zoom - sc.clientWidth / 2, top: y * st.zoom - sc.clientHeight / 2, behavior: "smooth" });
+    sc.scrollTo({ left: x * st.zoom - sc.clientWidth / 2, top: y * st.zoom - sc.clientHeight / 2, behavior: "instant" });
   }
   // the ring round a box of the image, drawn again at every zoom
   function ringDraw() {
@@ -460,7 +460,7 @@ export function viewer(shell) {
     }, { passive: false });
   }
 
-  // the study's menu at the point right-clicked (req/shell/image/menu); a glide of the page's own leaves it open, the user's
+  // the study's menu at the point right-clicked (req/shell/image/menu); a move of the view of the page's own leaves it open, the user's
   // own wheel closes it
   const menu = $("#point-menu"), closeMenu = () => { menu.hidden = true; menu.replaceChildren(); }, menuAt = popup(menu, { gap: 0 });
   {

@@ -365,9 +365,9 @@ try {
   c = await spot();
   const no = await page.evaluate((i) => nor.numOf(nor.candOf(i)), c.i), n0 = await unsaved(page);
   // where the candidate is on the screen now: the walk may have framed another area since
-  // read once it holds still and nothing covers it: framing the next area scrolls smoothly, which no animation reports,
-  // and a panel over the image (the selected candidate's card, Edit History) may lie on it, so a covered candidate is
-  // scrolled to the middle of the view, and its place is read when three frames running put it, uncovered, in one spot
+  // read once it holds still and nothing covers it: a panel over the image (the selected candidate's card, Edit History)
+  // may lie on it, so a covered candidate is scrolled to the middle of the view, and its place is read when three frames
+  // running put it, uncovered, in one spot
   const atNow = async () => (await page.waitForFunction((i) => {
     const g = document.querySelector(`#overlay g[data-i="${i}"]`), r = g.getBoundingClientRect(), at = [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
     const w = (window.heldStill ||= { at: null, n: 0 });

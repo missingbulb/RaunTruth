@@ -1516,15 +1516,16 @@ nobody has decided: what the page does there is not a requirement yet.
   not hold, shows no such line (`web-tests/test_study_index_page.py`).
   </details>
 
-- `req/shell/image/frame` A study names a box of the image to bring into view; the shell zooms and glides there, the same way in every study.
+- `req/shell/image/frame` A study names a box of the image to bring into view; the shell zooms and moves there at once, the same way in every study.
   <details>
 
   Set by the owner on 2026-11-20: framing is the shell's, a study saying only the box, in the image's pixels, and how
   much of the view it should fill (NoR's area 0.6, a Shelves book 0.7). The shell zooms to that fill, at most 800%,
   only when the zoom now is more than half again too far in or too far out; a zoom inside that band is left as it
   is, so a step to the next area or book at much the same size moves the view without touching the zoom. It then
-  glides the box's middle to the view's middle, as near as the image's edges let it. Test:
-  `web-tests/test_image_point_page.py`.
+  glides the box's middle to the view's middle, as near as the image's edges let it. Changed by the owner on
+  2026-11-30: no view switch is animated, so the shell moves the box's middle there at once, never gliding; key 4
+  between the whole image and the area is immediate in every study. Test: `web-tests/test_image_point_page.py`.
   </details>
 
 - `req/shell/image/idle` Before an image, the viewer offers nothing that needs one, and its middle carries a word for the project.
@@ -1642,7 +1643,7 @@ nobody has decided: what the page does there is not a requirement yet.
   clicked (NoR's Add a NoR Here, Shelves' Add a book here, Flip upside down and Delete this book), each with what it
   does; a point the study offers nothing at leaves the browser's own menu. The menu opens at the pointer, inside the
   window, its first item focused, and closes when an item is chosen, on Escape, on a press anywhere off it and on the
-  user's wheel over the image. A glide of the page's own (`req/shell/image/frame`) leaves it open: the item acts on
+  user's wheel over the image. A move of the view of the page's own (`req/shell/image/frame`) leaves it open: the item acts on
   the point that was clicked. While it is open the study's keys do not act (`req/shell/image/keys`). Test:
   `web-tests/test_image_point_page.py`.
   </details>
