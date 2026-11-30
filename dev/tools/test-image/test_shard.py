@@ -48,3 +48,17 @@ def test_what_each_test_took_is_read_from_a_run_that_said_every_duration():
             '3.00s call     lab/test_b.py::test_y',
             '(296 durations < 0.005s hidden.  Use -vv to show these durations.)']
     assert durations.took(said) == {'lab/test_b.py::test_y': 3.0, 'web-tests/test_a.py::test_x[1]': 12.7}
+
+
+def test_groups_are_uneven_once_one_runs_more_than_a_fifth_over_the_average():
+    assert shard.uneven({'a': 100, 'b': 100, 'c': 100}) == []
+    # on the bound is still even: the average 100, 120 is 20% over it
+    assert shard.uneven({'a': 120, 'b': 90, 'c': 90}) == []
+    assert shard.uneven({'a': 125, 'b': 90, 'c': 85}) == ['a']
+
+
+def test_the_full_runs_log_is_read_for_every_tests_time():
+    said = ['2026-12-01T03:22:01.1234567Z ============ slowest durations ============',
+            '2026-12-01T03:22:01.1234567Z 12.31s call     web-tests/test_a.py::test_x[1]',
+            '2026-12-01T03:22:01.1234567Z 0.40s setup    web-tests/test_a.py::test_x[1]']
+    assert shard.took_from_log('\n'.join(said)) == {'web-tests/test_a.py::test_x[1]': 12.7}

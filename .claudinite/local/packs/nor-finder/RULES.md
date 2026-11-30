@@ -107,11 +107,14 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 
 ## The tests' speed
 
-- **Starting or finishing work on how long the tests take** - refresh `dev/tools/test-image/durations.json` from a
-  pull request's run on all its runners, with `--durations=0` set in `dev/tools/test-image/inside.sh` for that one
-  commit: first to see where the time goes, last to move a file between the runners' groups in
-  `groups.json` wherever one's total stands out. Feed their logs to `durations.py`, then read the totals:
-  (test-times-refreshed)
+- **Starting or finishing work on how long the tests take** - refresh `dev/tools/test-image/durations.json`: first
+  from main's last full run, to see where the time goes; last from the pull request's own run, with `--durations=0`
+  set in `dev/tools/test-image/inside.sh` for that one commit and its runners' logs fed to `durations.py`, moving a
+  file between the groups in `groups.json` wherever one's total stands out. (test-times-refreshed)
+
+  ```
+  python3 dev/tools/test-image/shard.py measure missingbulb/RaunTruth
+  ```
 
   ```
   python3 dev/tools/test-image/durations.py shards.log

@@ -4,7 +4,7 @@
 set -e
 [ -e web-tests/node_modules ] || ln -s /opt/page-libraries/node_modules web-tests/node_modules
 case "${1:-chromium}" in
-  # one group of them where GROUP names it (shard.py)
-  chromium) PYTHONPATH=dev/tools/test-image exec python3 -m pytest -p shard $(python3 dev/tools/test-image/shard.py paths) -q -n auto --dist worksteal --durations=10 ;;
+  # one group of them where GROUP names it (shard.py); every test's time where DURATIONS=0
+  chromium) PYTHONPATH=dev/tools/test-image exec python3 -m pytest -p shard $(python3 dev/tools/test-image/shard.py paths) -q -n auto --dist worksteal --durations=${DURATIONS:-10} ;;
   *) exec python3 dev/tools/build/other_engines.py "$1" ;;
 esac

@@ -5,15 +5,22 @@ it. Loaded with pytest -p shard; with no GROUP, every test runs. Run from the re
   python3 dev/tools/test-image/shard.py names     the groups' names, as JSON, for the workflow's runners
   python3 dev/tools/test-image/shard.py paths     the folders the test set is collected from
   python3 dev/tools/test-image/shard.py totals    each group's time, by what each test last took (durations.json)
+  python3 dev/tools/test-image/shard.py measure OWNER/REPO
+                                                  durations.json from main's last green Full tests run (through gh)
+  python3 dev/tools/test-image/shard.py check     exits 1 when a group runs more than 20% over the groups' average
 """
 import fnmatch
 import json
 import os
+import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOK = os.path.join(HERE, 'durations.json')
 GROUPS = os.path.join(HERE, 'groups.json')
+# how far over the groups' average one may run before they are grouped again
+OVER = 0.2
 SET = ('web-tests', 'studies', 'lab', 'dev/tools/trick_pool', 'dev/tools/test-image', '.claudinite/local/packs/nor-finder/tests')
 
 
@@ -44,6 +51,37 @@ def totals(took, gs):
     return out
 
 
+def uneven(totals):
+    """The groups running more than OVER past the groups' average."""
+    mean = sum(totals.values()) / len(totals)
+    return [name for name, s in totals.items() if s > mean * (1 + OVER)]
+
+
+def took_from_log(log):
+    """What each test took, from a job log of a run with --durations=0, each line led by its timestamp."""
+    import durations
+    return durations.took(re.sub(r'^\S+Z ', '', line) for line in log.splitlines())
+
+
+def gh(*args):
+    return subprocess.run(['gh', 'api', *args], capture_output=True, text=True, check=True).stdout
+
+
+def measure(repo):
+    """durations.json from the tests job of main's last green Full tests run, which prints every test's time."""
+    run = json.loads(gh(f'repos/{repo}/actions/workflows/tests-full.yml/runs?branch=main&event=push&status=success&per_page=1'))['workflow_runs'][0]
+    jobs = json.loads(gh(f'repos/{repo}/actions/runs/{run["id"]}/jobs?per_page=100'))['jobs']
+    job = next(j for j in jobs if j['name'] == 'tests')
+    log = gh(f'repos/{repo}/actions/jobs/{job["id"]}/logs')
+    # pytest heads the list "slowest durations" only when it prints every test's, not the slowest N
+    if ' slowest durations ' not in log:
+        sys.exit(f'{run["html_url"]}: its tests job printed the slowest tests alone, not every test\'s time')
+    took = took_from_log(log)
+    with open(TOOK, 'w', encoding='utf-8') as f:
+        json.dump({i: round(s, 1) for i, s in sorted(took.items())}, f, indent=0, sort_keys=True)
+    print(f'{len(took)} tests timed, from {run["html_url"]}')
+
+
 def names():
     return json.dumps([g['name'] for g in groups()])
 
@@ -61,10 +99,16 @@ if __name__ == '__main__':
         print(names())
     elif sys.argv[1:] == ['paths']:
         print(' '.join(SET))
-    elif sys.argv[1:] == ['totals']:
+    elif sys.argv[1:] in (['totals'], ['check']):
         with open(TOOK, encoding='utf-8') as f:
-            took = json.load(f)
-        for name, s in totals(took, groups()).items():
+            each = totals(json.load(f), groups())
+        for name, s in each.items():
             print(f'{s:6.0f} s  {name}')
+        over = uneven(each) if sys.argv[1] == 'check' else []
+        if over:
+            print('more than 20% over the average: ' + ', '.join(over))
+            sys.exit(1)
+    elif sys.argv[1:2] == ['measure'] and len(sys.argv) == 3:
+        measure(sys.argv[2])
     else:
         sys.exit(__doc__)
