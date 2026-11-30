@@ -11,8 +11,8 @@ const BG = `<rect width="40" height="40" fill="#07090b"/>`;
 const ICONS = {
   // 1 the model alone, over black
   "alone-key": () => marks(0, 1, "#ff5a7833"),
-  // 2 the image with nothing over it
-  "markings-key": () => image(),
+  // 2 the image with its markings over it
+  "markings-key": () => `${image()}${marks()}`,
   // 3 the image with the model beside the image alone
   "side-key": () => `${image(0, 0.5)}${marks(0, 0.5)}${image(20, 0.5)}<path d="M20 4v32" stroke="#9aa0a8" stroke-width="1"/>`,
   // 4 the area framed, the rest dimmed

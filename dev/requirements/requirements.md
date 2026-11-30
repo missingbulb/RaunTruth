@@ -1634,7 +1634,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `req/shell/viewer-3d`): what it does in a small label, its key beside it in a faded grey. A row is filled blue while
   its key is held, and a toggle's or a hold's while it is on, as Panning is; clicking a row does what its key does,
   a hold's click keeping it on or off. Changed by the owner on 2026-11-29: the views on number keys are numbered the same
-  in every study, and the legend lists them first, in that order: 1 Model alone, 2 No markings, 3 Side by side, 4 Area
+  in every study, and the legend lists them first, in that order: 1 Model alone, 2 Markings, 3 Side by side (labelled Both since 2026-11-30, owner), 4 Area
   (in edit mode, `req/shell/analysis/area-key`) and 5 3D / 2D (only where there is a stack); every view of the five that
   makes sense for the study is offered. Each is a `hold`: its key shows the view only while held, the view as it was
   once let go, and a click on its row keeps it on or off, kept until clicked again; a numbered view declared as
@@ -1681,8 +1681,12 @@ nobody has decided: what the page does there is not a requirement yet.
   candidate in view mode too. Test: `web-tests/test_image_layers_page.py`.
   </details>
 
-- `req/shell/image/markings-key` Key 2, the shell's in every study with a model, No markings, shows the image without what is drawn over it; the Show menu's Markings is the same toggle.
+- `req/shell/image/markings-key` Key 2, the shell's in every study with a model, Markings, on while what is drawn over the image shows; held it shows the image without it; the Show menu's Markings is the same toggle.
   <details>
+
+  Changed by the owner on 2026-11-30: the legend's tile is named Markings, rimmed blue while the markings show, like
+  the Show menu's Markings ticked, its icon the image with its markings; holding 2 turns it off until let go. Until then it
+  was No markings, filled blue while they were hidden, as below.
 
   Changed by the owner on 2026-11-29, correcting what the same day's change below made of key 1: that change was really
   the old 2D Markings, the overlay dropped, and it took key 1 from Vascular's model alone. Key **2**, the shell's own

@@ -1799,10 +1799,10 @@ screen.dock(legend, "bottom-left");
 const keys = actions(legend);
 // the numbered views a viewer offers while an image is open, their tiles faded while it carries no model
 const imageOpen = () => !!manifest && !!page.get("image");
-// key 2, the shell's in every study with a model: No markings, the image without the model drawn over it
+// key 2, the shell's in every study with a model: Markings, on while what is drawn over the image shows
 // (req/shell/image/markings-key); held it flips the markings until let go, and a click on its row keeps them flipped
-keys.add({ id: "markings-key", label: "No markings", title: "Hold 2 to see the image without the markings while held; click to keep it", keys: ["Digit2", "Numpad2"],
-  kind: "hold", legend: true, active: () => imageOpen() && hasModel(), offered: imageOpen, on: () => !page.get("modelShown"),
+keys.add({ id: "markings-key", label: "Markings", title: "Hold 2 to see the image without the markings while held; click to turn them off or on", keys: ["Digit2", "Numpad2"],
+  kind: "hold", legend: true, active: () => imageOpen() && hasModel(), offered: imageOpen, on: () => !!page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
 // keys 1 and 3, the shell's in either viewer with a model: the model alone and side by side (req/shell/image/views-2d,
@@ -1811,7 +1811,7 @@ page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").
 const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
 const withModel = () => imageOpen() && hasModel();
 const in3d = () => withModel() && manifest.viewer === "image3d";
-for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Side by side", 3, "side", "the picture alone beside the picture with the model"]]) {
+for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Both", 3, "side", "the picture alone beside the picture with the model"]]) {
   keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
     kind: "hold", legend: true, active: withModel, offered: imageOpen, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
 }

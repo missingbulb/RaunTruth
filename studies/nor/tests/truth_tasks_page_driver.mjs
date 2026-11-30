@@ -379,7 +379,7 @@ const chip = (sel) => page.$eval(sel, (b) => b.offsetParent ? b.querySelector(":
 // the legend's rows while tagging: the one view of the whole image, the NoRs over it shown or not, on 2; the Show menu's other rows
 // have no row and no key; the buttons' keys on the buttons
 const shownOn = (sel) => page.evaluate((s) => { const b = document.querySelector(s); return !!b && !b.disabled && b.checkVisibility(); }, sel);
-const expectRows = async () => "Model 1, No markings 2, Side by side 3, Area 4";
+const expectRows = async () => "Model 1, Markings 2, Both 3, Area 4";
 const KEYS = ["KeyF", "KeyJ", "Space", "Backspace", "KeyS", "KeyR", "Digit1", "Digit2", "Digit3", "Digit4"].map((code) => ({ code }));
 const verdictNow = (i) => page.evaluate((i) => st.forced.get(i) || null, i);
 let took;
@@ -441,7 +441,7 @@ took = await key("Space");
 s2 = await now();
 mustHold(okChip === "Space" && took && await page.evaluate((a) => st.areas.has(a), A2) && s2.cur === await nextOpen("a:" + A2),
   "Space is No missed NoRs here, the area checked and the walk on", { okChip, s2 });
-// 2 is the shell's No markings (req/shell/image/markings-key): held, it hides the whole model over the image, the finalists
+// 2 is the shell's Markings (req/shell/image/markings-key): held, it hides the whole model over the image, the finalists
 // and the added NoRs among it, the Model menu's own rows left as they are and the area's frame, a tool, still shown
 const norsShown = () => page.evaluate(() => { const shows = (sel) => !!document.querySelector(sel)?.checkVisibility();
   return { model: [...document.querySelectorAll('#overlay g[data-kind="model"]')].map((g) => getComputedStyle(g).display).join(), pass: $("#show-gt-pass").checked, added: $("#show-gt-added").checked,
@@ -449,13 +449,13 @@ const norsShown = () => page.evaluate(() => { const shows = (sel) => !!document.
 await page.keyboard.down("Digit2");
 const offRow = (await legend(page))[1], hid = await norsShown();
 await page.keyboard.up("Digit2");
-mustHold(hid.model === "none" && hid.pass && hid.added && hid.frame && offRow.label === "No markings" && offRow.lit && (await norsShown()).model !== "none",
-  "2 held hides the NoRs with the whole model, its row blue, the frame of the area still shown, and let go shows them", { hid, offRow });
+mustHold(hid.model === "none" && hid.pass && hid.added && hid.frame && offRow.label === "Markings" && !offRow.lit && (await norsShown()).model !== "none" && (await legend(page))[1].lit,
+  "2 held hides the NoRs with the whole model, its tile off, the frame of the area still shown, and let go shows them, its tile on", { hid, offRow });
 await page.click("#markings-key");
 const off = await norsShown();
 await page.click("#markings-key");
 const back = await norsShown();
-mustHold(off.model === "none" && back.model !== "none" && back.pass && back.added && !(await legend(page))[1].lit, "clicking its row keeps the NoRs hidden, again shows them, its row grey", { off, back });
+mustHold(off.model === "none" && back.model !== "none" && back.pass && back.added && (await legend(page))[1].lit, "clicking its tile keeps the NoRs hidden, again shows them, its tile on", { off, back });
 // 4 is the shell's (req/shell/analysis/area-key): held, the whole image fitted, and let go the area framed again; a click
 // on its row keeps the whole image; the walk and the mode stay
 {
