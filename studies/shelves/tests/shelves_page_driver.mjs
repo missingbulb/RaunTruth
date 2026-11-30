@@ -125,7 +125,7 @@ async function open(role, seed = {}, finder = {}, drafts = [], first = null, { b
     };
   }, hold);
   const page = await ctx.newPage();
-  // the questions the shell asks before it replaces a draft or leaves actions unsaved are answered yes
+  // the questions the shell asks before it replaces the user's work are answered yes
   page.on("dialog", (d) => d.accept());
   await device.opens("shelves");
   await load(page);
@@ -238,7 +238,8 @@ try {
   const rowsOf = (page) => page.$$eval("#gt-tasks > li:not([data-task=edits]) .t", (h) => h.map((x) => x.textContent.trim()));
   // the GT actions made, newest first, as Edit History words them, and how many of them are not yet saved
   const history = (page) => page.$$eval("#eh-list .what", (h) => h.map((x) => x.textContent.trim()));
-  const unsaved = (page) => page.evaluate(() => +(/\d+/.exec($("#gt-unsaved").textContent)?.[0] ?? 0));
+  // how many GT actions of the user's the log holds, as Edit History counts them
+  const unsaved = (page) => page.evaluate(() => +(/\d+/.exec($("#eh-count").textContent)?.[0] ?? 0));
   const valueOf = (page) => page.evaluate(() => $(".bs-item input")?.value);
 
   // a tagger taking books off the photo: Not a book and Delete this book leave nothing behind on it
@@ -559,14 +560,13 @@ try {
   const typedOnce = logged.filter((a) => (a.text ?? a.fields?.title)?.startsWith("הארי"));
   check(typedOnce.length === 1 && typedOnce[0].type === "approve", "the Hebrew title filled in and marked right is one GT action, whatever the keys it took", typedOnce);
   check(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("gt-draft|")).length) === 0, "the study keeps no draft of its own in the browser's storage: the log is the shell's");
-  // Save Draft stores the photo's draft on the device; a page opened with it there, the photo opened: Load draft brings
-  // every book back, without finding again
-  await page.click("#gt-save-draft");
-  check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
+  // the photo's draft keeps itself on the device; a page opened with it there, the photo opened: Continue brings every book
+  // back, without finding again
+  await idle(page);
   const drafts = await storedDrafts(page), { history: filed, ...doc } = gt.doc;
   check(drafts.length === 1 && drafts[0].study === "shelves" && drafts[0].name === "shelf.png" && JSON.stringify(drafts[0].model) === JSON.stringify(doc)
     && JSON.stringify(await readHistory(drafts[0].log)) === JSON.stringify(logged),
-    "Save Draft stores the photo's draft on the device: the books and the log of the file Submit made", drafts.map((d) => [d.study, d.name, d.count]));
+    "the photo's draft is on the device by itself: the books and the log of the file Submit made", drafts.map((d) => [d.study, d.name, d.count]));
   await page.context().close();
   page = await open("tagger", KEPT, {}, drafts, null, { start: false });
   await until(page, () => !!$("#annotate-local")?.checkVisibility());
@@ -587,7 +587,7 @@ try {
   await load(page, "other.png", noisePng(W, H, 2));
   check(await page.evaluate(() => st.fileName === "other.png" && !document.querySelector("#overlay g.bs-book")), "the other photo opens, no book on it");
   check(await page.evaluate(() => document.documentElement.dataset.gtLookup === "done"), "its drafts looked up");
-  check(await page.evaluate(() => $("#gt-load-draft").hidden), "another photo has no draft to load", await page.evaluate(() => $("#gt-load-draft").textContent));
+  check(await page.evaluate(() => !$("#annotate-local").checkVisibility()), "another photo has no draft to continue");
   await page.context().close();
 
   // a book added before Find books has answered: the log starts from the photo alone, and Find books carries the book over
@@ -624,8 +624,8 @@ try {
   await page.click("#gt-load-legacy");
   check((await rowsOf(page))[0] === "1/2 Books" && (await history(page))[0].startsWith("Ground truth from a draft kept before Edit History"),
     "Load earlier edits makes it the base: the books it held, one of them decided", [await rowsOf(page), await history(page)]);
-  await page.click("#gt-save-draft");
-  check(await page.evaluate((k) => $("#gt-unsaved").hidden && localStorage.getItem(k) === null, key), "Save Draft keeps the base, and only then forgets the old key");
+  await idle(page);
+  check(await page.evaluate((k) => localStorage.getItem(k) === null, key), "the draft keeps the base by itself, and only then the old key is forgotten");
   await page.context().close();
 
   // req/shelves/books/text: each book's text drawn over it on the photo, in the model layer, on an opaque backing, along

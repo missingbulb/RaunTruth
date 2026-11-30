@@ -296,6 +296,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/annotate/clear` Unload analysis, a link on the Analysis box's header, takes the model off the image, the page back as just after the image opened; the device's draft and the store are untouched.
   <details>
 
+  Changed by the owner on 2026-11-30 (`req/shell/ground-truth/save-draft`): it asks nothing, the work in hand written as
+  the device's draft first.
+
   Changed by the owner on 2026-11-29: the link reads Unload analysis, like the Image box's Unload image, and shows
   whenever a model is on the image, one shown read-only as well as one being annotated. It asks only where actions
   are unsaved, naming how many would be lost; nothing unsaved, it asks nothing. **Tentative**: the draft kept on
@@ -902,8 +905,7 @@ nobody has decided: what the page does there is not a requirement yet.
   is a record in `Runs` has Load off, as a batch run writes the model beside its record; and a file moved to `Earlier/` is
   listed nowhere, so a GT or official mark naming one shows in no row of Load's dialog, though the lab still reads it by its
   id (`lab/fetch.py`). Tests: `web-tests/test_truth_folders.py`, `web-tests/test_annotate_mode_page.py`,
-  `web-tests/test_extractions_page.py`, `web-tests/test_gt_drive_page.py`, `web-tests/test_gt_resume_page.py`,
-  `web-tests/test_setup_page.py`.
+  `web-tests/test_extractions_page.py`, `web-tests/test_gt_drive_page.py`, `web-tests/test_setup_page.py`.
   </details>
 
 - `req/shell/extractions/list` An image opening asks the store once whether it has Analysis Files, so Load is on only where it has; Load's press lists them; its dialog labels each: mine, then marked (GT, official), then others folded; one loaded opens read-only with Edit this analysis.
@@ -1001,7 +1003,7 @@ nobody has decided: what the page does there is not a requirement yet.
   model is listed to someone who is not a member too, as it names no one in its label; and the offer of the person's own
   file as annotating starts (`req/shell/ground-truth/draft-offer`) offers the model where there is one, as "Load the model ·
   saved 29 Nov, 14:08", and the person's own file of before only where there is none. Tests: `web-tests/test_truth_folders.py`,
-  `web-tests/test_extractions_page.py`, `web-tests/test_gt_resume_page.py`.
+  `web-tests/test_extractions_page.py`.
   </details>
 
 - `req/shell/extractions/outsiders` Someone who is not a member is listed their own extraction and the GT and official ones, with no person's name.
@@ -1021,6 +1023,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/extractions/save` Upload writes the image's one model to the study's extractions folder, keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
   <details>
+
+  Changed by the owner on 2026-11-30: the button reads **Update Common Model**.
 
   Changed by the owner on 2026-11-29: the task row's button reads **Update Model**, not Upload, and it is on only while
   the model in hand differs from the store's copy: off on a model just loaded from the store or just sent there, on
@@ -1152,8 +1156,14 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
-- `req/shell/ground-truth/draft-offer` Opening an image that has a draft on this device offers Load draft; nothing is loaded unasked.
+- `req/shell/ground-truth/draft-offer` Opening an image that has a draft on this device offers Continue in the Analysis box; nothing is loaded unasked, and edit mode offers no load of its own.
   <details>
+
+  Changed by the owner on 2026-11-30: edit mode shows neither Load draft nor the offer of the person's own file on the
+  store ("Load the model · saved …"): "I'm not sure what these buttons do. Do we need them? Isn't this just confusing?"
+  The draft is offered by Continue before editing starts (`req/shell/annotate/choice`), the store's model by the Analysis
+  box, and the page no longer looks up the person's own file as an image opens or edit mode starts. What follows is
+  the offer as it was.
 
   Set by the owner on 2026-11-17. When the image open has a draft on this device, by the study and the image's SHA-256
   (`req/shell/ground-truth/save-draft`), the Annotations box offers Continue local annotation work (`req/shell/annotate/choice`) and, once the image is
@@ -1169,7 +1179,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Nothing is cached, and no other call is made. Set by the owner on 2026-11-17: those two listings, and the one download
   on the click, are the only calls this adds. Tentative: both offers show when the device holds a draft too, and
   an extraction saved or loaded in this visit withdraws its offer. Tests: `web-tests/test_gt_history_page.py`,
-  `web-tests/test_gt_resume_page.py`, `web-tests/test_truth_folders.py`.
+  `web-tests/test_truth_folders.py`.
   </details>
 
 - `req/shell/ground-truth/final` A model is Final once the study's own rule says its work is complete; it is computed from the model, never set by hand.
@@ -1332,8 +1342,17 @@ nobody has decided: what the page does there is not a requirement yet.
   shell's states, the studies that keep an old store being offered it by their own code. Test: `web-tests/test_gt_history_page.py`.
   </details>
 
-- `req/shell/ground-truth/save-draft` Save Draft, beside Save, keeps the tagger's work on this device; until it is pressed nothing is saved.
+- `req/shell/ground-truth/save-draft` The tagger's work keeps itself on this device as the image's draft, a moment after each edit and at once as the image, the study or edit mode is left; there is no Save Draft and no count of unsaved actions.
   <details>
+
+  Changed by the owner on 2026-11-30: "we shouldn't have explicit Save Draft, we should autosave any edits (ok to save
+  every 5/10 seconds, not sure there's a need to really save to disk every edit). The indication for unsaved changes
+  goes away, the Save Draft goes away." The draft is written half a second after the last edit, so a run of edits (a
+  drag, a burst of answers) is one write, and at once as edit mode is left, the analysis unloaded, another image or study
+  opened, or the page hidden. Nothing asks about unsaved actions then; leaving the page while a write cannot be sure to
+  land still asks. Loading other work over the user's own actions asks first, naming how many. A write that fails is
+  said, never swallowed. Tests: `web-tests/test_gt_history_page.py`, `web-tests/test_annotate_mode_page.py`. What follows
+  is Save Draft as it was.
 
   Set by the owner on 2026-11-17. The log and its model live in the page while the tagger works, so they can try
   things without touching what is saved. Save Draft writes the log, as a file's `history` holds it

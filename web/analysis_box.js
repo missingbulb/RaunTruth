@@ -24,7 +24,7 @@ export function analysisBox(shell) {
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
     heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges(),
-    // Update Model has something to send only where the model differs from the store's copy (owner, 2026-11-29)
+    // Update Common Model has something to send only where the model differs from the store's copy (owner, 2026-11-29)
     changed: () => !shell.gtSession.on() || shell.gtSession.differsFromStore() });
 
   const algorithms = algorithmChoice({ $, outline, status, repo: REPO });
@@ -153,7 +153,7 @@ export function analysisBox(shell) {
       log.add("Entered edit mode");
       return editing(true);
     }
-    if (shell.gtSession.unsaved()) await shell.gtSession.save({ ask: false });
+    await shell.gtSession.flush();
     log.add("Back to view mode");
     editing(false);
   }
@@ -246,12 +246,11 @@ export function analysisBox(shell) {
       model: shown && shell.analysisNow() === "view" });
     drawSteps(); shell.drawMode();
   }
-  // Unload analysis (req/shell/annotate/clear): the model off the image, the page back to just after it loaded; this
-  // device's draft and the store untouched, what was never saved lost once the user agrees
+  // Unload analysis (req/shell/annotate/clear): the model off the image, the page back to just after it loaded; the work
+  // kept first as the device's draft, so nothing is asked, and the store untouched
   function clearAnnotations() {
     if (!st.img || shell.analysisNow() === "none") return;
-    const n = shell.annotating ? shell.gtSession.unsaved() : 0;
-    if (n && !confirm(`Unload the analysis of ${st.fileName}? Your ${n} unsaved action${n === 1 ? "" : "s"} will be lost. The draft kept on this device stays; ${remote.label} is not touched.`)) return;
+    if (shell.annotating) shell.gtSession.flush();
     shell.annotating = false; shell.route = null; shell.viewing = null; shell.storeList = null; shell.editBase = null;
     log.add("Unloaded the analysis of the image");
     restudyHeld();
@@ -323,7 +322,7 @@ export function analysisBox(shell) {
         const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256));
         if (r.moved) return replayOver(r.moved, doc);
         noteSaved(image.sha256); shell.listedFor = null; await knew(image.sha256, r.doc);
-        if (shell.gtSession.on()) { shell.gtSession.submitted(); await shell.gtSession.save({ ask: false }); }
+        if (shell.gtSession.on()) { shell.gtSession.submitted(); await shell.gtSession.flush(); }
         // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote)
         const late = frozen(await readStage({ fresh: true }));
         $("#gt-msg").textContent = `Uploaded to the study's Analysis Files, as the model of ${st.fileName}${late ? ", after the freeze, not counted" : ""}.`;
@@ -335,7 +334,7 @@ export function analysisBox(shell) {
         // the store refusing is final; a sign-in run out, or no network, is not: the save waits on this device for the next click
         if (!e.status) {
           queueSave({ study: shell.manifest.id, ...image, doc, base: shell.editBase, known: knownKey(image.sha256) });
-          if (shell.gtSession.on()) { shell.gtSession.submitted(); await shell.gtSession.save({ ask: false }); }
+          if (shell.gtSession.on()) { shell.gtSession.submitted(); await shell.gtSession.flush(); }
           $("#gt-msg").textContent = `${remote.label} could not be reached, so the analysis of ${st.fileName} waits on this device and goes with your next click online.`;
           step("submit", true);
           log.add("The analysis waits to be uploaded");

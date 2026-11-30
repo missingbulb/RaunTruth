@@ -112,11 +112,10 @@ const ACTIONS = {
     await page.click("#edit-mode");
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.fixture?.model()?.marks.length === 2 && document.querySelector("#busy").hidden);
   },
-  // a mark added and the draft kept on this device
+  // a mark added, which the draft keeps on this device by itself
   async draft(page) {
     await page.click("#fx-add");
-    await page.click("#gt-save-draft");
-    await page.waitForFunction(() => document.querySelector("#gt-unsaved").hidden);
+    await idle(page);
   },
   async folder(page) {
     await page.click("#data-tree .tree-folder .name");

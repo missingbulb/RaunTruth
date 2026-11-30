@@ -7,7 +7,7 @@
 //   await fromScratch(page, "#run", { edit: false });  the model the run made left in view mode
 //   await defaultIs(context, "nor", "rf");          before the page opens: the study's list marks that algorithm default
 //   await loadStored(page, key);                    Load, and in its dialog the Analysis File with that key, read-only
-//   await leaveAnnotating(page);                    Unload analysis, confirmed
+//   await leaveAnnotating(page);                    Unload analysis
 // Where the study has a first step's button (a selector), the wait includes it being usable again.
 // Each wait includes the hold on the page, kept while the study comes in again (Continue, a file loaded into edit mode), being over:
 // until then the page takes no press.
@@ -51,12 +51,9 @@ export async function fromScratch(page, button, { run = true, edit = true } = {}
 }
 
 // the analysis unloaded and started again (req/shell/processing/runner): the one way to run the algorithm once a model is
-// on the image; a confirm about unsaved actions accepted
+// on the image
 export async function startAgain(page, button, opts) {
-  const ok = (d) => d.accept();
-  page.once("dialog", ok);
   await page.click("#annotate-clear");
-  page.off("dialog", ok);
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none" && !!document.querySelector("#annotate-scratch")?.checkVisibility());
   await fromScratch(page, button, opts);
 }
@@ -71,12 +68,8 @@ export async function loadStored(page, key) {
 }
 
 export async function leaveAnnotating(page) {
-  // it asks only where something is unsaved
-  const agree = (d) => d.accept();
-  page.on("dialog", agree);
   await page.click("#annotate-clear");
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && !!window.shellForTests.page.get("image") && document.querySelector("#busy").hidden);
-  page.off("dialog", agree);
 }
 
 // the image open and an analysis started on it: for a test that works a study whatever its stage

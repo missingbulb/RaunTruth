@@ -291,7 +291,6 @@
 "web-tests/test_gt_history_page.py::test_a_study_s_old_store_is_offered_once_as_a_base": 8.6,
 "web-tests/test_gt_history_page.py::test_a_tagger_saves_loads_undoes_and_submits_a_log": 21.8,
 "web-tests/test_gt_history_page.py::test_the_edit_history_window_shows_the_log": 20.9,
-"web-tests/test_gt_resume_page.py::test_a_tagger_is_offered_their_own_submission_on_another_device": 51.9,
 "web-tests/test_harness.py::test_a_check_the_rest_needs_ends_the_run_where_it_fails": 0.6,
 "web-tests/test_harness.py::test_a_declaration_nothing_answers_fails": 0.7,
 "web-tests/test_harness.py::test_a_declared_warning_of_work_the_case_left_under_way_is_expected_too": 1.0,

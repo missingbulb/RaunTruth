@@ -467,7 +467,7 @@ function editing(on) {
   annotating = !!on;
   menus.mode(makesTruth());
   tasks.tagging(makesTruth());
-  if (makesTruth()) { gtSession.edited(); if (st.source?.kind === "local") notice(LOCAL_GT(remote)); }
+  if (makesTruth() && st.source?.kind === "local") notice(LOCAL_GT(remote));
   makeSteps(true); truth.draw();
   showBoxes(); gtSession.paint(); keys.refresh();
 }
@@ -1808,9 +1808,6 @@ const area = (() => {
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, remoteLabel: () => remote.label, readJSON, writeJSON,
   image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => manifest?.id,
-  // offline there is nothing to ask the store
-  submission: () => (document.documentElement.classList.contains("offline") ? Promise.resolve(null)
-    : ownFile()), readSubmission: (id) => readStored(id),
   version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => { drawAnnotate(); drawEdges(); },
   // where the work on show now comes from, which the Analysis box says
   took: (from) => { if (annotating && (route === "local" || route === "stored")) { route = from; drawAnnotate(); } } });
