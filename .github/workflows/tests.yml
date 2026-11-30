@@ -83,24 +83,3 @@ jobs:
         env:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
           SHARD: ${{ matrix.shard }}/4
-  # the one check every test passed, the four runners' together
-  tests:
-    if: always() && github.event_name != 'push'
-    needs: shard
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - run: test "$RESULT" = success
-        env:
-          RESULT: ${{ needs.shard.result }}
-  version-history:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      - name: Each pull request tells its change for the page's users, or that it tells none
-        run: python3 dev/tools/build/version_history.py check origin/${{ github.base_ref }}

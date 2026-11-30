@@ -28,5 +28,5 @@ change, so no two pull requests ever write to the same place.
    it under the release that carried the pull request. `web/version_history.md` keeps the releases
    told before, and is left alone.
 
-The `version-history` job in the Tests workflow fails a pull request that changes `web/` or a
-study's `web/` without the line, or whose line runs past 20 words.
+The `version-history-told` work check blocks a change, committed or still pending, that alters `web/` or
+a study's `web/` without the line, or whose last line runs past 20 words.

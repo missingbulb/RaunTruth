@@ -19,3 +19,6 @@
   no force-load, since a path trigger on every `web/` edit would load it on most changes.
 - **Actor:** @missingbulb (owner).
 - **Model:** Claude Opus 5.5
+
+## 2026-11-30 · reworded · the job it named became the version-history-told work check
+- **Reason:** the Tests workflow's version-history job was removed for that check.
