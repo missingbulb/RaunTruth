@@ -1315,7 +1315,7 @@ html:not(.offline) #welcome-offline { display: none; }
    each named in its tooltip (req/shell/annotate/choice, req/shell/analysis/from-file) */
 #annotate-box[hidden], #annotate-choices[hidden] { display: none; }
 #annotate-choices { display: flex; gap: 6px; }
-#annotate-choices > button { position: relative; flex: 0 0 auto; width: 40px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+#annotate-choices > button { position: relative; flex: 0 0 auto; width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 #annotate-choices > button[hidden] { display: none; }
 /* the common model's mark, GT or Official, a chip on its corner */
 #annotate-load .badge { position: absolute; top: -6px; right: -8px; padding: 0 4px; border-radius: var(--r-chip); font-size: 9.5px; font-weight: 700; line-height: 14px; color: var(--bg); background: var(--yes); pointer-events: none; }

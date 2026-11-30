@@ -168,6 +168,8 @@ const bar = await page.evaluate(() => ({ last: document.querySelector("#gt-tasks
 await mustHold(bar.last && !bar.inImage && !bar.right, "Save is the last task, not over the image, and there is no right bar", bar);
 
 // ---- the channel: the study's name and description, its black and white points, its checkbox ----
+// edit mode, which Start now enters, leaves the Image box folded: opened as a person opens it
+if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) await page.click("#image-box");
 const rows = () => page.$$eval("#channels .channel", (rs) => rs.map((r) => ({ name: r.querySelector("label").textContent, colour: r.dataset.colour,
   help: r.querySelector(".help")?.dataset.help || "", file: r.querySelector(".from-file")?.textContent || "", levels: r.querySelectorAll("input[type=range]").length })));
 let ch = await rows();

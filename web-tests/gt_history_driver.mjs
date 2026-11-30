@@ -206,7 +206,7 @@ const { count: _, ...older } = recs[0];
 older.log = await pack((await readHistory(recs[0].log)).map(({ by, session, ...a }) => a));
 page = await openKept({ drafts: [older], start: false });
 await until(page, () => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-local")?.checkVisibility());
-const olderOffer = await page.textContent("#annotate-local");
+const olderOffer = await page.getAttribute("#annotate-local", "title");
 await page.click("#annotate-local");
 await until(page, () => /^Draft loaded: replay verified/.test($("#status").textContent));
 await moved(page, "m1", 6, 6);

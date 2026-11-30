@@ -268,10 +268,9 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await download;
   await shines(page, []);
   await shot(page, "3-done");
-  // another image starts over, after the question about the actions not yet saved (req/shell/ground-truth/save-draft)
-  page.once("dialog", (d) => d.accept());
+  // the image opened again starts over, asking nothing: the draft that kept itself leads, as Resume work (req/shell/ground-truth/save-draft)
   await loadImage(page);
-  await shines(page, ["#annotate-scratch"]);
+  await shines(page, ["#annotate-local"]);
 
   // the memory opens its tab of the one dialog, with no Run GC and no essay on Python's memory
   await page.click("#sb-memory");
