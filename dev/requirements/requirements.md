@@ -269,12 +269,12 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`.
   </details>
 
-- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line, Resume work (Local) where the device keeps a draft of the image, Start New (New), Load Common Model (Common) where the store holds the image's model, and Load from File (Load).
+- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line, Resume work (Local) where the device keeps a draft of the image, Start New (New), Load Common Model (Common) where the store holds the image's model, and Load from File (File).
   <details>
 
   Changed by the owner on 2026-11-30: "the buttons probably need some text after all. 'Local', 'New', and 'Load' sound
   right." Each icon carries its word beside it: Local, New, Common (the owner's choice for Load Common Model the same
-  day) and Load; the tooltips and the names a screen reader hears are as before. Test:
+  day) and File (the owner's change from Load the same day); the tooltips and the names a screen reader hears are as before. Test:
   `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-30: "the wording for the 4 actions should be Resume work (if draft available locally),

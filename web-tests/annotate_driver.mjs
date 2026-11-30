@@ -98,8 +98,8 @@ const row = await page.evaluate(() => [...document.querySelectorAll("#annotate-c
   const r = b.getBoundingClientRect(); return { top: Math.round(r.top), svg: !!b.querySelector("svg"), words: b.querySelector(".label")?.textContent.trim() ?? "", title: b.title, name: b.getAttribute("aria-label") };
 }));
 const badge = await page.evaluate(() => $("#annotate-load .badge")?.checkVisibility() ? $("#annotate-load .badge").textContent : null);
-await check(row.length === 3 && row.every((b) => b.top === row[0].top && b.svg && b.title.startsWith(b.name)) && row.map((b) => b.words).join() === "New,Common,Load" && badge === "GT" && /GT/.test(row[1].title),
-  "they are icons in one line, each with its word (New, Common, Load) and named in its tooltip; Load Common Model carries a GT badge", { row, badge });
+await check(row.length === 3 && row.every((b) => b.top === row[0].top && b.svg && b.title.startsWith(b.name)) && row.map((b) => b.words).join() === "New,Common,File" && badge === "GT" && /GT/.test(row[1].title),
+  "they are icons in one line, each with its word (New, Common, File) and named in its tooltip; Load Common Model carries a GT badge", { row, badge });
 await check(await page.evaluate(() => $("#image-box").dataset.edge === "green" && getComputedStyle($("#image-box")).boxShadow !== "none"),
   "an image of the study's store: the Image box's edge is green (req/shell/left-bar/edges)", await page.evaluate(() => $("#image-box").dataset.edge));
 await check(await page.evaluate(() => !document.querySelector("#annotate-ask") && !$("#annotate-say").checkVisibility()), "with no line asking how, and none saying where the analysis is from");
