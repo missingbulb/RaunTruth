@@ -100,6 +100,17 @@ try {
   const keptSide = await mode();
   await page.click("#key-side");
   check(keptSide === "side" && (await mode()) === "overlay", `clicking the 3 row keeps side by side on, again off: ${keptSide} → ${await mode()}`);
+  // No markings leaves side by side as it is, held over it or kept with it (owner, 2026-11-30)
+  await page.click("#key-side");
+  await page.keyboard.down("2");
+  const side2 = await mode();
+  await page.keyboard.up("2");
+  await page.click("#markings-key");
+  const sideKept2 = await mode();
+  await page.click("#markings-key");
+  await page.click("#key-side");
+  check(side2 === "side" && sideKept2 === "side" && (await mode()) === "overlay",
+    `No markings over side by side leaves it side by side: 2 held ${side2}, kept ${sideKept2} → ${await mode()}`);
   // 5 is the grey picture with the widths on the whole stack too, and 4, the area's, no key out of an area; no key switches Vessel widths or Missed
   const w0 = await page.evaluate(() => $("#m-widths").checked);
   const seen = [];
