@@ -2,7 +2,7 @@
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
 import * as N from '../web/gt_actions.js';
-import { actionLog, check, canonical, leftOut } from '../../../web/truth_actions.js';
+import { actionLog, check, canonical } from '../../../web/truth_actions.js';
 
 const DAY = '2026-11-17T10:00:00.000Z';
 const act = (a) => ({ at: DAY, ...a });
@@ -13,7 +13,7 @@ const cand = (i, x, y, fail = null) => ({ i, n: i + 1, x, y, bb: [x - 5, y - 2, 
 const IMAGE = { name: 'slide.tif', sha256: 'ab'.repeat(32), width: 400, height: 300, um_per_px: .17, location: { source: 'local' } };
 const output = (over = {}) => ({ image: IMAGE, finder: 'tl', finder_settings: {}, filters: { values: {}, off: [] }, grid: 10, numbered: 4,
   cands: [cand(0, 10, 10), cand(1, 50, 50, 'dim'), cand(2, 80, 80), cand(3, 30, 70)], ...over });
-const start = (over, previous) => N.start(output(over), previous);
+const start = (over) => N.start(output(over));
 const cand_ = (m, id) => [...m.cands, ...m.deleted].find((c) => c.id === id);
 const ids = (list) => list.map((c) => c.id);
 const frozen = (x) => { if (x && typeof x === 'object') { Object.values(x).forEach(frozen); Object.freeze(x); } return x; };
@@ -22,7 +22,7 @@ const doc = (m) => N.document(m);
 const log = (out = output()) => {
   const l = actionLog(N);
   l.open({ name: 'slide.tif' }, 'nor');
-  l.ran({ algorithm: { key: 'tl' }, output: N.identify(out, l.model) });
+  l.ran({ algorithm: { key: 'tl' }, output: N.identify(out) });
   return l;
 };
 
@@ -37,22 +37,11 @@ const tests = {
     assert.equal(cand_(m, 'c2').fail, 'dim');
     assert.ok(!('mask' in m.cands[0]) && !('blk' in m.cands[0]), 'no pixel masks');
   },
-  'identify gives a candidate at the same rounded place the id it had, kept or rejected, and a new one an id no run gave'() {
-    const before = run(start(), { type: 'delete', cand: 'c3' });
-    const again = N.identify(output({ cands: [cand(0, 80.4, 79.6), cand(1, 200, 200), cand(2, 10, 10), cand(3, 51, 50)] }), before);
-    assert.deepEqual(ids(again.cands), ['c3', 'c5', 'c1', 'c6'], 'c3 was rejected and still keeps its place; 51 is not 50');
-    // two candidates at one place: the first takes the id, the other a new one
-    const twin = N.identify(output({ cands: [cand(0, 10, 10), cand(1, 10.2, 9.8)] }), start());
-    assert.deepEqual(ids(twin.cands), ['c1', 'c5']);
-    assert.deepEqual(ids(N.identify(output()).cands), ['c1', 'c2', 'c3', 'c4'], 'with no model before, they count from 1');
-    assert.equal(N.identify(output(), before).cands.length, 4);
-  },
   'a run whose candidates have ids keeps them; the next model counts past every id given'() {
-    const stamped = N.identify(output({ cands: [cand(0, 10, 10), cand(1, 200, 200)] }), start());
-    const m = N.start(stamped, start());
+    const stamped = output({ cands: [{ ...cand(0, 10, 10), id: 'c1' }, { ...cand(1, 200, 200), id: 'c5' }] });
+    const m = N.start(stamped);
     assert.deepEqual(ids(m.cands), ['c1', 'c5']);
     assert.equal(m.nextC, 6);
-    assert.equal(N.start(stamped, undefined).nextC, 6);
   },
   'approve marks a candidate approved, once; a rejected one is brought back first'() {
     const m = start(), o = run(m, { type: 'approve', cand: 'c3' });
@@ -177,9 +166,6 @@ const tests = {
     assert.deepEqual([m.nextC, m.nextU], [3, 2], 'a rejected candidate\'s id is taken; an added NoR marked wrong is not kept');
     assert.deepEqual(N.document(m).candidates.map((c) => c.id), ['c1'], 'its file keeps what remains');
     assert.equal(N.document(m).format, 'norfinder-ground-truth/4');
-    // a run after it: the rejected candidate stays rejected, and the approved one is approved
-    const got = N.start(output(), m);
-    assert.deepEqual([ids(got.deleted), got.deleted[0].x, cand_(got, 'c1').approved, got.dropped], [['c2'], 50, true, undefined]);
   },
   'a file keeps the next ids, so a id given up before it was written is not given again after it is read'() {
     let m = start();
@@ -213,22 +199,6 @@ const tests = {
     assert.deepEqual(cand_(l.model, 'c4').edited, { red: seg(30, 70, 6) });
     assert.deepEqual(l.model.deleted, []);
   },
-  'a run again keeps each candidate\'s id by place, carries the actions over, and skips one whose candidate has vanished'() {
-    const l = log();
-    l.act(act({ type: 'approve', cand: 'c1' }));
-    l.act(act({ type: 'delete', cand: 'c3' }));
-    l.act(act({ type: 'approve', cand: 'c4' }));
-    l.act(act({ type: 'add', cand: 'u1', to: [200, 100], lines: linesAt(200, 100) }));
-    // the finder again, with filters changed: the candidates at 10,10 and 80,80 are there, 30,70 is not, and one is new
-    l.ran({ algorithm: { key: 'tl' }, output: N.identify(output({ cands: [cand(0, 10, 10), cand(1, 80, 80), cand(2, 150, 150)] }), l.model) });
-    assert.deepEqual(ids(l.model.cands), ['c1', 'c5'], 'c3 stays rejected and the new one takes the next id');
-    assert.deepEqual(ids(l.model.deleted), ['c3']);
-    assert.equal(cand_(l.model, 'c1').approved, true);
-    assert.deepEqual(ids(l.model.added), ['u1']);
-    assert.equal([...l.skipped.values()].length, 1, 'the approval of c4 found no candidate');
-    assert.equal([...l.skipped.values()][0], 'its candidate is gone');
-    assert.deepEqual(l.model.deleted.length + l.model.cands.length, 3);
-  },
   'a /3 file\'s checked areas, each an area of its grid, are read as their pixels'() {
     const three = { ...doc(start()), format: 'norfinder-ground-truth/3', grid: 10, areas: [4, 10] };
     delete three.checked;
@@ -237,61 +207,6 @@ const tests = {
     assert.ok(!('areas' in doc(m)) && !('grid' in doc(m)));
     const odd = N.load({ ...three, image: { ...IMAGE, width: 401, height: 299 }, areas: [0, 1] });
     assert.deepEqual(odd.checked, [[0, 0, 41, 30], [41, 0, 81, 30]], 'a pixel is in the area its column falls in, as the /3 scorer reads it');
-  },
-  'a NoR added before any run is carried over when the finder runs'() {
-    const none = N.blank(IMAGE);
-    assert.deepEqual([none.format, none.candidates, none.added, none.checked], ['norfinder-ground-truth/4', [], [], []]);
-    const l = actionLog(N);
-    l.open({ name: 'slide.tif' }, 'nor');
-    l.load([...l.actions, { type: 'base', at: DAY, model: none, from: { note: 'the image alone, before Find Candidates' } }]);
-    assert.equal(N.nextAdded(l.model), 'u1');
-    assert.ok(l.act(act({ type: 'add', cand: 'u1', to: [200, 100], lines: linesAt(200, 100) })).model);
-    l.ran({ algorithm: { key: 'tl' }, output: N.identify(output(), l.model) });
-    assert.deepEqual([ids(l.model.cands), ids(l.model.added), l.skipped.size], [['c1', 'c2', 'c3', 'c4'], ['u1'], 0]);
-    assert.equal(N.nextAdded(l.model), 'u2');
-  },
-  'a run after a base carries its approvals, edited lines, rejections, added NoRs and checked areas, by id and then by place'() {
-    let m = start();
-    for (const a of [{ type: 'approve', cand: 'c1' }, { type: 'set-lines', cand: 'c3', lines: { length: seg(80, 80, 14) } }, { type: 'delete', cand: 'c4' },
-      { type: 'add', cand: 'u1', to: [200, 100], lines: linesAt(200, 100) }, { type: 'approve', cand: 'u1' }, { type: 'check-area', area: 4, grid: 10, box: [160, 0, 200, 30], on: true }]) m = run(m, a);
-    const base = doc(m);
-    const l = actionLog(N);
-    l.open({ name: 'slide.tif' }, 'nor');
-    l.load([...l.actions, { type: 'base', at: DAY, model: base, from: {} }]);
-    // the finder runs again, the candidates in another order and one new
-    l.ran({ algorithm: { key: 'tl' }, output: N.identify(output({ cands: [cand(0, 30, 70), cand(1, 150, 150), cand(2, 80, 80), cand(3, 10, 10)] }), l.model) });
-    const got = l.model;
-    assert.deepEqual([ids(got.cands), ids(got.deleted)], [['c5', 'c6', 'c3', 'c1'], []], 'a file keeps no rejected candidate: the finder\'s at that place is its own, with an id the file never gave');
-    assert.equal(cand_(got, 'c1').approved, true);
-    assert.deepEqual(cand_(got, 'c3').edited, { length: seg(80, 80, 14) });
-    assert.equal(cand_(got, 'c6').approved, undefined, 'a candidate the base did not have is the finder\'s, undecided');
-    assert.equal(cand_(got, 'c5').approved, undefined);
-    assert.deepEqual([ids(got.added), got.added[0].approved, got.checked, got.nextU, got.dropped], [['u1'], true, [[160, 0, 200, 30]], 2, undefined]);
-    assert.deepEqual(got.cands.find((c) => c.id === 'c3').lines, linesAt(80, 80), 'the lines are the run\'s own; the edit sits over them');
-  },
-  'a run after a base finds a candidate by its place when the output\'s id is another, and lists a decision whose candidate is gone'() {
-    const m = run(run(run(start(), { type: 'approve', cand: 'c1' }), { type: 'approve', cand: 'c3' }), { type: 'delete', cand: 'c2' });
-    const out = output({ cands: [{ ...cand(0, 10.2, 9.8), id: 'c9' }, { ...cand(1, 200, 200), id: 'c10' }] });
-    const got = N.start(out, m);
-    assert.deepEqual([ids(got.cands), got.cands[0].approved, got.cands[1].approved], [['c9', 'c10'], true, undefined]);
-    assert.deepEqual(got.dropped, ['c3', 'c2'], 'the approval of c3 and the rejection of c2 have no candidate in this run');
-    assert.ok(got.nextC > 10);
-    const again = N.start(output({ cands: [cand(0, 10, 10), cand(1, 50, 50)] }), m);
-    assert.deepEqual([ids(again.cands), ids(again.deleted)], [['c1'], ['c2']], 'a rejection a model holds is carried');
-  },
-  'the log says from its actions alone what a run after a base could not carry over, and a run after a run left nothing out'() {
-    const m = run(run(run(start(), { type: 'approve', cand: 'c1' }), { type: 'approve', cand: 'c3' }), { type: 'delete', cand: 'c2' });
-    const l = actionLog(N);
-    l.open({ name: 'slide.tif' }, 'nor');
-    l.load([...l.actions, { type: 'base', at: DAY, model: doc(m), from: {} }]);
-    l.ran({ algorithm: { key: 'tl' }, output: N.identify(output({ cands: [cand(0, 10.2, 9.8), cand(1, 200, 200)] }), l.model) });
-    assert.deepEqual(leftOut(N, l.actions, 2), ['c3'], 'a file keeps no rejection, so the rejection of c2 is not in the base');
-    assert.deepEqual(leftOut(N, l.actions, 2), l.model.dropped);
-    assert.deepEqual(leftOut(N, log().actions, 1), []);
-  },
-  'a run after a run carries nothing: the earlier model holds no ground truth'() {
-    const got = N.start(output({ cands: [cand(0, 10, 10)] }), start());
-    assert.deepEqual([got.cands[0].approved, got.deleted, got.added, got.checked, got.dropped], [undefined, [], [], [], undefined]);
   },
   'describe names the candidate by its number, and every action reads'() {
     const m = run(run(start(), { type: 'add', cand: 'u1', to: [812.4, 440.2], lines: linesAt(812, 440) }), { type: 'delete', cand: 'c4' });

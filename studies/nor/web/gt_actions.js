@@ -27,52 +27,20 @@ const copyLines = (L) => (L ? Object.fromEntries(Object.entries(L).map(([k, seg]
 const byRun = (a, b) => a.i - b.i;
 
 // ---------- a run's model ----------
-// The output with an id on every candidate: counting from the model before it, a candidate whose rounded place is that of
-// one of its candidates, kept or rejected, takes its id; the rest take the next ones, which no earlier run gave.
-export function identify(output, previous) {
-  const free = new Map();
-  for (const c of [...(previous?.cands ?? []), ...(previous?.deleted ?? [])]) free.set(place(c), [...(free.get(place(c)) ?? []), c.id]);
-  let next = previous?.nextC ?? 1;
-  const cands = output.cands.map((c) => {
-    const own = free.get(place(c))?.shift();
-    return { ...c, id: own ?? `c${next++}` };
-  });
-  return { ...output, cands };
+// The output with an id on every candidate, c1, c2, … in the finder's order.
+export function identify(output) {
+  return { ...output, cands: output.cands.map((c, k) => ({ ...c, id: `c${k + 1}` })) };
 }
 
 // The algorithm's output as a model. An output whose candidates have ids keeps them (the page stamps them as the run is
-// recorded, so that the history the lab reads has them); one without is given them against the model before.
-export function start(output, previous) {
+// recorded, so that the history the lab reads has them); one without is given them.
+export function start(output) {
   const given = output.cands.length > 0 && output.cands.every((c) => c.id != null);
-  const { cands } = given ? output : identify(output, previous);
+  const { cands } = given ? output : identify(output);
   const { cands: _, ...rest } = output;
   const meta = { ...rest, size: [rest.image.width, rest.image.height] };
   const fresh = cands.map(({ id, i, n, x, y, bb, lines, m, fail }) => ({ id, i, n, x, y, bb: [...bb], ...(lines ? { lines: copyLines(lines), m: { ...m } } : {}), fail: fail ?? null }));
-  return {
-    meta, ...carried(previous, fresh), nextC: Math.max(previous?.nextC ?? 1, largest(cands, "c") + 1),
-  };
-}
-
-// The ground truth of the model before, put onto a run's candidates: a decision or an edit goes to the candidate with the
-// same id, else the one at the same place; an added NoR and what is checked stand as they were. What the run has no
-// candidate for is listed in `dropped`, by id, and left out.
-function carried(previous, cands) {
-  const none = { cands, deleted: [], added: [], checked: [], nextU: 1 };
-  if (!previous) return none;
-  const byId = new Map(cands.map((c) => [c.id, c])), byPlace = new Map(cands.map((c) => [place(c), c])), taken = new Set();
-  const rejected = new Set(previous.deleted.map((c) => c.id)), dropped = [], gone = [];
-  const now = new Map(cands.map((c) => [c.id, c]));
-  for (const p of [...previous.cands, ...previous.deleted]) {
-    if (!rejected.has(p.id) && !p.approved && !p.edited) continue;
-    const hit = [byId.get(p.id), byPlace.get(place(p))].find((c) => c && !taken.has(c.id));
-    if (!hit) { dropped.push(p.id); continue; }
-    taken.add(hit.id);
-    now.set(hit.id, { ...hit, ...(p.approved ? { approved: true } : {}), ...(p.edited ? { edited: copyLines(p.edited) } : {}) });
-    if (rejected.has(p.id)) gone.push(hit.id);
-  }
-  const all = cands.map((c) => now.get(c.id));
-  return { cands: all.filter((c) => !gone.includes(c.id)), deleted: all.filter((c) => gone.includes(c.id)).map(without), added: previous.added.map((a) => ({ ...a, lines: copyLines(a.lines) })),
-    checked: previous.checked.map((b) => [...b]), nextU: Math.max(previous.nextU ?? 1, largest(previous.added, "u") + 1), ...(dropped.length ? { dropped } : {}) };
+  return { meta, cands: fresh, deleted: [], added: [], checked: [], nextU: 1, nextC: largest(cands, "c") + 1 };
 }
 
 // the file of an image on which no finder has run, with no candidate: what the log starts from when a NoR is added before Find Candidates

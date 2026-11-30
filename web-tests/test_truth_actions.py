@@ -50,11 +50,11 @@ def test_undo_stops_at_the_first_run(out):
     assert s['opened'] == {'can': False, 'undo': None, 'types': ['open']}
 
 
-def test_a_second_run_carries_actions_by_id_and_skips_the_rest(out):
+def test_a_second_run_replays_the_actions_after_the_first_by_id_and_skips_the_rest(out):
     s = out['second']
-    # the new run's one spot is 1 px off the second mark: it keeps m2 and m2's move; m1 is gone and its move is skipped
-    assert s['marks'] == marks(('m2', 52, 52)) and s['next'] == 3
-    assert [i for i, _ in s['skipped']] == [2] and s['types'] == 4
+    # the new run's one spot is m1: m1's move lands on it; it has no m2, so m2's move is skipped
+    assert s['marks'] == marks(('m1', 11, 11)) and s['next'] == 2
+    assert [i for i, _ in s['skipped']] == [3] and s['types'] == 4
     # undoing the run goes back to the model on run 1, both moves in
     assert s['undoneToRun1'] and s['undoneMarks'] == marks(('m1', 11, 11), ('m2', 52, 52))
 
@@ -143,15 +143,6 @@ def test_every_studys_gt_actions_load_without_a_page_and_export_the_seven(out):
 
 def test_the_fixtures_model_is_final_once_its_count_is_checked(out):
     assert out['final'] == {'before': False, 'after': True, 'loaded': True}
-
-
-def test_a_run_lists_what_it_could_not_carry_over_from_the_log_alone(out):
-    d = out['leftOut']
-    # the base's mark that no spot of the run lies near is left out, the two that have one are the run's, by id
-    assert d['model'] == ['m2'] and d['listed'] == ['m2'] and d['again'] == ['m2']
-    assert d['marks'] == ['m1', 'm3']
-    # a run after a run carries nothing, so leaves nothing out; a row that is no run, or none, lists none
-    assert d['afterRun'] == [] and d['onBase'] == [] and d['outOfRange'] == []
 
 
 def test_a_history_of_version_2_names_each_author_once_and_times_its_sessions(out):
