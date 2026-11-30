@@ -23,7 +23,8 @@ owner's decisions on the stacks and the vessel model, are
 
   Removed by the owner on 2026-11-29: the item cards go with the Items mode. Looking at a junction from the side stays,
   from the Junctions task's cogwheel (`req/vascular/truth/tasks`), and the tasks' cards keep their pictures of a
-  junction or a vessel. What follows is the cards as they were, kept for the record.
+  junction or a vessel. Changed by the owner on 2026-11-30: the cogwheel no longer offers it ("badly placed... drop
+  that button, no replacement needed"); the right-click menu's look from the side stays. What follows is the cards as they were, kept for the record.
 
   A card for each junction (three or more live branches) and each vessel (junction or tip to the
   next): the stack around it flattened over the slices shown, the rest of the model thin in green
@@ -300,8 +301,11 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_summary.mjs`, `studies/vascular/tests/test_model_page.py`.
   </details>
 
-- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step, S skips, B goes back; − + and ⌫ step the chosen vessel's width.
+- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step; − + and ⌫ step the chosen vessel's width.
   <details>
+
+  Changed by the owner on 2026-11-30: the area walk has no Back or Skip, and S and B no key: the minimap moves between
+  the areas, and Undo takes an answer back. "I'm not sure we get so much from back and skip for grid-area work."
 
   Changed by the owner on 2026-11-29: there is no slice to step, so `,` and `.` are no keys; and − and + make the width
   of the vessel chosen on the image 0.25 µm narrower or wider, and ⌫ puts it at its half-height width, whatever task is
@@ -403,7 +407,7 @@ owner's decisions on the stacks and the vessel model, are
   every slice flattened, each pixel its brightest, in the colours the image box paints it, so the person sees where to
   go next; an area's mark is a tint the stack shows through (owner, 2026-11-10).
 
-  The open area's row holds its cogwheel, Back and Skip, and under it the area's work in four steps, one item at a time,
+  The open area's row holds its cogwheel (no Back or Skip since the owner's change of 2026-11-30, `req/vascular/truth/keys`), and under it the area's work in four steps, one item at a time,
   each answer moving on to the next by itself (owner, 2026-11-28, replacing the one pass of 2026-11-07; the brief, the
   design, the review and the trial behind it are in `studies/vascular/docs/gt-redesign/`). The step's name and how far
   it has come head the box: **Doubts**, then **Junctions**, then **Missed**, then **Vessels**, and an area is done once

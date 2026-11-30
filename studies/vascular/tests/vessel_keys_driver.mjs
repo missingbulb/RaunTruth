@@ -193,6 +193,7 @@ try {
   // the area's doubts first: F keeps each faint line, until its junctions come
   for (let k = 0; k < 50 && (await tasks()).step === "doubts"; k++) await press("KeyF");
   check((await tasks()).step === "junctions", `F keeps each doubt, then the junctions come: ${(await tasks()).step}`);
+  check(await page.evaluate(() => $("#task-menu").hidden), "a junction not yet judged offers no options menu: no look from the side in the task");
   // annotating, a junction to judge: its verdicts, Skip, Back, the views and Panning
   keys = await legendKeys(page);
   check(keys === "1 2 3 4 5 shift", `tagging a junction, the keys legend lists only the views, the area's and Panning, F, J, S and W on their buttons or none: ${keys}`);
@@ -200,8 +201,8 @@ try {
   check(labels["1"] === "Model" && labels["2"] === "No markings" && labels["3"] === "Side by side", `each row says what its key does: ${JSON.stringify(labels)}`);
   await frames(page);
   const hints = await page.evaluate(() => ({ yes: $("#task-card .verdict .yes kbd")?.textContent, no: $("#task-card .verdict .no kbd")?.textContent,
-    unclear: $("#task-card .verdict .unclear kbd")?.textContent, skip: $("#task-skip kbd")?.textContent, back: $("#task-back kbd")?.textContent }));
-  check(same(hints, { yes: "F", no: "J", unclear: "Q", skip: "S", back: "B" }), `each button shows its key: ${JSON.stringify(hints)}`);
+    unclear: $("#task-card .verdict .unclear kbd")?.textContent, skip: !!$("#task-skip"), back: !!$("#task-back") }));
+  check(same(hints, { yes: "F", no: "J", unclear: "Q", skip: false, back: false }), `each button shows its key, and the area walk has no Back or Skip: the minimap moves between areas (owner, 2026-11-30): ${JSON.stringify(hints)}`);
 
   // 1 held in an area: the model alone, its row filled; let go, the lines over the stack; Ctrl does nothing
   await page.keyboard.down("1");
@@ -267,7 +268,7 @@ try {
   keys = await legendKeys(page);
   check(keys === "1 2 3 4 5 shift", `the legend still lists only the views, the area's and Panning: ${keys}`);
   // Space on a focused button presses that button, not the step's
-  check(!(await press("Space", { on: "#task-skip" })) && same(await state(), s0), "Space on a focused button is that button's");
+  check(!(await press("Space", { on: "#gt-redo" })) && same(await state(), s0), "Space on a focused button is that button's");
   const spaceKept = await press("Space");
   let s2 = await state();
   check(spaceKept && s2.regions === s0.regions + 1 && s2.area === s0.area && (await tasks()).step === "vessels", `Space, Nothing else missing, opens the vessels: ${JSON.stringify([s0, s2])}`);
@@ -278,11 +279,11 @@ try {
   s1 = await state();
   check(s1.regions === s0.regions + 1 && s1.area !== s0.area, `Space, Area done, does the area and moves on: ${JSON.stringify([s0, s1])}`);
 
-  // S: Skip, the next area
+  // S and B are no keys of the walk now
   s0 = s1;
-  const skipKept = await press("KeyS");
+  const sKept = await press("KeyS"), bKept = await press("KeyB");
   s1 = await state();
-  check(skipKept && s1.area !== s0.area && s1.regions === s0.regions, `S skips the area: ${s0.area} → ${s1.area}`);
+  check(!sKept && !bKept && same(s1, s0), `S and B do nothing: ${s0.area} → ${s1.area}`);
 
 } catch (e) {
   failed = true; console.error(e);

@@ -5,17 +5,11 @@
       {"name": "The tasks", "select": "#vm-tasks", "req": "req/vascular/truth/tasks"},
       {"name": "Task tools", "select": "#task-tools", "req": "req/vascular/truth/order",
         "children": [
-          {"name": "This junction's options", "select": "#task-menu", "req": "req/vascular/truth/tasks", "steady": "shows only for an area's current junction, and the first area of the walked stack holds none",
+          {"name": "This junction's options", "select": "#task-menu", "req": "req/vascular/truth/tasks", "steady": "shows only for an area's current junction judged already, and the first area of the walked stack holds none",
             "rule": [
               {"is": "hidden", "approval": "tentative"}
             ]
-          },
-          {"name": "Back", "select": "#task-back", "control": true, "req": "req/vascular/truth/tasks",
-            "rule": [
-              {"is": "disabled", "approval": "tentative"}
-            ]
-          },
-          {"name": "Skip", "select": "#task-skip", "control": true, "req": "req/vascular/truth/order"}
+          }
         ]
       },
       {"name": "The area now", "select": "#task-now", "req": "req/vascular/truth/tasks",
