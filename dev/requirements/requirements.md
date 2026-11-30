@@ -196,8 +196,19 @@ nobody has decided: what the page does there is not a requirement yet.
   browser's own short form. Test: `web-tests/test_extractions_page.py`.
   </details>
 
-- `req/shell/analysis/start` Start starts the analysis with the study's default algorithm, with no dialog and no choice of algorithm on the page.
+- `req/shell/analysis/start` Where the stage lets the user annotate, Start enters edit mode on the study's empty model, running nothing; elsewhere it starts the analysis with the study's default algorithm, with no dialog and no choice of algorithm on the page.
   <details>
+
+  Changed by the owner on 2026-11-30: "Start over, which currently also runs the algorithm, should let the user execute
+  the algorithms by themselves. It should also allow the users to not run the algorithm and start marking elements. So
+  clicking it should probably automatically enter edit mode." Start and Start over are one button, read Start over
+  where the device keeps a draft of the image. Where the stage lets the user annotate (Setup, Develop, Analyze), it runs
+  nothing and enters edit mode on the study's empty model, the study's `blank()`: NoR's image with no candidate,
+  Shelves' photo with no book, Vascular's stack with no vessel (none where the stack records no µm per pixel, which only
+  a run can give it). The study's own tools mark on it at once, and Run algorithm stays offered until an algorithm has
+  run (`req/shell/processing/runner`). In a stage that does not annotate (Review, Public), Start runs the default
+  algorithm as before. Run algorithm pressed before Start still starts the analysis in view mode with the algorithm's
+  model. Test: `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-29 (`req/shell/analysis/modes`): Start enters no annotation mode in any stage; the
   model it makes is in view mode, and Enter Edit Mode takes it on. Where what follows says Start enters annotation
@@ -236,8 +247,12 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`, `web-tests/test_algorithm_choice_page.py`.
   </details>
 
-- `req/shell/analysis/whose` In view mode, a line under the Analysis header names the model on view: where it came from, and its last edit, by whom and when.
+- `req/shell/analysis/whose` Retired: no line under the Analysis header names where the model on view came from or its last edit.
   <details>
+
+  Retired by the owner on 2026-11-30: "the label saying 'Made by the algorithm.' is redundant", and with it the whole
+  line, for every source. A model shown read-only keeps its own line, Showing … read-only. Test:
+  `web-tests/test_annotate_mode_page.py`. As it was set before:
 
   Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md` §2): once there is a model, the
   box shows which model is loaded. The line reads where it came from, **Made by the algorithm**, **From this
@@ -263,8 +278,8 @@ nobody has decided: what the page does there is not a requirement yet.
   scratch, and named the buttons. In a study whose stage lets its users annotate (Setup, Develop and Analyze;
   `req/shell/study/stage`), once an image is open the Analysis box offers, for that image: **Continue local work**,
   only when this device holds a draft of the image (`req/shell/ground-truth/save-draft`), entering annotation mode
-  with it loaded; **Start**, which runs the study's default algorithm (`req/shell/analysis/start`)
-  and is the only way that shows the algorithm runner; and beside it **Load**, on only where the image has an Analysis
+  with it loaded; **Start**, which enters edit mode on the study's empty model, Run algorithm offered
+  there (`req/shell/analysis/start`); and beside it **Load**, on only where the image has an Analysis
   File to load (`req/shell/extractions/list`), which opens the Load Analysis dialog: the image's Analysis Files, one to
   choose, and Cancel and Load. The one loaded shows read-only, as the study's final results with no tool and no
   algorithm run (`req/shell/ground-truth/view`), a line saying which is shown; the toolbar's **Enter Edit Mode**
@@ -2136,7 +2151,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-11-29: Run algorithm shows only while the page's analysis is none, the image carrying no
   model, and while Start's run is under way; once a model is on the image, in view mode or edit mode, there is none,
-  and running the algorithm again is Unload analysis, then Start. **Tentative**: before an analysis has started, Run
+  and running the algorithm again is Unload analysis, then Start. Changed by the owner on 2026-11-30
+  (`req/shell/analysis/start`): a model standing on the study's empty one, no algorithm run under it, counts as none
+  here, so Run algorithm stays offered over it, in edit mode too, until an algorithm has run. **Tentative**: before an analysis has started, Run
   algorithm, beside Start, starts one as Start does, which runs it; Start is still the step that shines. Test:
   `web-tests/test_algorithm_choice_page.py`.
 

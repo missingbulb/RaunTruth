@@ -64,7 +64,7 @@ export function annotateChoice({ $, remote, start, local, load, pick, clear }) {
           : rows.length ? [...first.map(button), ...(others.length ? [fold] : [])] : [text("p", `No Analysis File of this image on ${remote.short} yet.`, "hint")]));
       go.disabled = !chosen;
       $("#load-dlg-msg").textContent = v.readFailed || "";
-      const say = v.annotating ? v.say : v.viewing || v.named;
+      const say = v.annotating ? v.say : v.viewing;
       // a model on the image with nothing to say of where it came from, the part has nothing to show
       $("#annotate-box").hidden = !v.shown || ((v.annotating || v.model) && !say);
       $("#annotate-say").hidden = !say; $("#annotate-say").textContent = say || "";

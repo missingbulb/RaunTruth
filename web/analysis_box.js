@@ -8,7 +8,7 @@ import { truthTasks } from "./truth_tasks.js";
 import { algorithmChoice } from "./algorithm_choice.js";
 import { remote } from "./drive.js";
 import { work } from "./pending.js";
-import { annotateChoice, savedAt } from "./annotate_choice.js";
+import { annotateChoice } from "./annotate_choice.js";
 import { frozen } from "./stages.js";
 import { popup } from "./placement.js";
 import { cell as csvCell } from "./summary_download.js";
@@ -207,6 +207,17 @@ export function analysisBox(shell) {
     shell.route = "scratch"; log.add("Started an analysis");
     showBoxes(); drawAnnotate(); run();
   }
+  // Start (req/shell/analysis/start): where the stage lets the user annotate, edit mode on the study's empty model, nothing
+  // run, Run algorithm there to run one; elsewhere the analysis started with the study's default algorithm. The study's
+  // blank() is its document with nothing marked, or null where it cannot make one before a run
+  function startEditing() {
+    if (!st.img || shell.annotating) return;
+    if (!stageAllows("annotate")) return startAnalysis();
+    enterAnnotating("scratch", () => {
+      const doc = shell.study.blank?.();
+      if (doc && !shell.gtSession.api.model()) shell.gtSession.api.base(doc, { note: "the image alone, before any run", blank: true });
+    });
+  }
   // a button pressed for the user as soon as it can be, while the study on show stays
   function pressWhenAble(b) {
     const press = () => { if (b.disabled) return false; b.click(); return true; };
@@ -216,7 +227,7 @@ export function analysisBox(shell) {
     shell.lifetime.signal.addEventListener("abort", () => watch.disconnect());
   }
   const choice = annotateChoice({ $, remote,
-    start: () => startAnalysis(),
+    start: () => startEditing(),
     local: () => enterAnnotating("local", () => shell.gtSession.loadDraft()),
     load: () => { signIn.renew(); if (!shell.storeList?.rows) listAnnotations(); },
     pick: (key) => viewAnnotation(key),
@@ -230,12 +241,7 @@ export function analysisBox(shell) {
     const shown = !!shell.manifest && (loads || runsFirst()) && !!page.get("image") && !data.on;
     const says = { local: "From the work kept on this device.", stored: `From ${remote.short}'s Analysis File${shell.viewing ? `: ${shell.viewing.label}` : ""}.`,
       file: `From the file${shell.viewing ? ` ${shell.viewing.label}` : ""}.` };
-    // the model on view named (req/shell/analysis/whose): where it came from, and its last edit, by whom and when
-    const from = { scratch: "Made by the algorithm", local: "From this device's draft", stored: `From ${remote.short}'s model`, file: "From a file of this computer" }[shell.route];
-    const me = signIn.email()?.toLowerCase(), last = from && shell.gtSession.on() ? shell.gtSession.lastEdit() : null;
-    const who = (by) => (by && by.toLowerCase() === me ? "you" : by && isMember() ? by : "another person");
-    const named = from && shown && shell.analysisNow() === "view" && !shell.viewing ? `${from}${last?.at ? ` · last edit by ${who(last.by)}, ${savedAt(last.at)}` : ""}.` : null;
-    choice.draw({ shown, annotating: shell.annotating, loads, say: says[shell.route] || "", named, draft: shown && loads && !shell.annotating ? shell.gtSession.draft() : null,
+    choice.draw({ shown, annotating: shell.annotating, loads, say: says[shell.route] || "", draft: shown && loads && !shell.annotating ? shell.gtSession.draft() : null,
       list: shell.storeList, why: shown && loads ? listHeld() : "", asks: !signIn.signedIn(), viewing: shell.viewing && `Showing ${shell.viewing.label}, read-only${shell.viewing.counts ? `: ${shell.viewing.counts}` : "."}`,
       model: shown && shell.analysisNow() === "view" });
     drawSteps(); shell.drawMode();

@@ -500,11 +500,12 @@ export function init(view, tasks, changed, submit, actions, areas, area) {
   T.list([], { pick, submit, tagging: tagged });
   T.list(null); st = fresh(); items = null; heard = changed || (() => {});
   T.areas.on(setGrid);
-  // annotating from scratch starts before there is a model: the walk opens at its first area once the first one arrives
+  // annotating from scratch starts before there is a model, or on the study's empty one: the walk opens at its first area
+  // not done once a model arrives, and again on another one (a run's, one loaded)
   let had = false;
-  MV.onChange((m) => {
+  MV.onChange((m, anew) => {
     if (!m) { st = fresh(); items = null; }
-    const first = !!m && !had;
+    const first = !!m && (!had || anew);
     had = !!m;
     if (first && T.tagging()) return tagged(true);
     show(false);

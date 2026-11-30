@@ -475,7 +475,8 @@ const listeners = [];
 export const onChange = (fn) => listeners.push(fn);
 // the study left: nothing hears the model any more, and its canvas leaves the 3D view
 export function leave() { listeners.length = 0; V?.place(null); wcv?.remove(); V = null; }
-const tell = () => listeners.forEach((fn) => fn(model));
+// anew: the model is another one (a run's, one loaded), not the same one changed
+const tell = (anew = false) => listeners.forEach((fn) => fn(model, anew));
 export const current = () => model;
 function changed() {
   tell(); facts(); refreshMask(); V.redraw();
@@ -492,7 +493,7 @@ function handed(m, why) {
   $('vm-review').hidden = false;
   maskKey = null; refreshMask(true);
   show();
-  facts(); tell();
+  facts(); tell(true);
 }
 
 function grab(e) {

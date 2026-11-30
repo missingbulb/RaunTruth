@@ -1754,9 +1754,9 @@ const hasModel = () => !!viewing || !gtSession.on() || !!gtSession.api.model();
 function showBoxes() {
   if (!manifest) return;
   const filled = (sel) => !!$(sel).querySelector("[data-study-panel]");
-  // the runner only while the image carries no model: before an analysis, and while Start's run is under way
-  // (req/shell/processing/runner)
-  $("#processing-box").hidden = !runs() || !page.get("image") || !!viewing || (gtSession.on() && !!gtSession.api.model());
+  // the runner only while the image carries no model, or one standing on the study's empty model: before a run, and while
+  // a run is under way (req/shell/processing/runner)
+  $("#processing-box").hidden = !runs() || !page.get("image") || !!viewing || (gtSession.on() && !!gtSession.api.model() && !gtSession.api.blank());
   drawRun();
   $("#tasks-box").hidden = !filled("#tasks-box") || !makesTruth();
   $("#summary-box").hidden = !filled("#summary-box");

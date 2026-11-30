@@ -257,8 +257,6 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     redo() { if (log?.redo()) mutated("redo"); },
     save, load,
     unsaved,
-    // the last of the tagger's own actions in force, {by, at} (by null where no one is named), or null where there is none
-    lastEdit() { const a = active().filter(isUser).at(-1); return a ? { by: a.by ?? null, at: a.at ?? null } : null; },
     // whether the study keeps its ground truth as GT actions
     on: () => !!log,
     // whether the model is final, by the study's own rule (req/shell/ground-truth/final): the log's model, or, given doc, a
@@ -293,6 +291,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
         log.ran({ ...run, version: run.version ?? version() }); mutated("run");
       },
       model: () => log?.model ?? null,
+      // whether the model stands on the study's empty one, no algorithm run and nothing loaded under it
+      blank: () => !!log && active().findLast((a) => a.type === "run" || a.type === "base")?.from?.blank === true,
       document: () => (log?.model ? module.document(log.model) : null),
       count: () => log?.count ?? 0,
       // fn(model, why) after each change, why one of open, run, act, undo, redo, goto, load, clear; until signal ends it
