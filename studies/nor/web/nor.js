@@ -7,18 +7,18 @@ import * as N from "./gt_actions.js";
 import { oldMarks, OLD_KEYS } from "./old_marks.js";
 
 export function mount(shell) {
-  const { $, status, busy, slow, until, readJSON, writeJSON, saveFile } = shell, st = shell.state;
+  const { $, status, busy, until, readJSON, writeJSON } = shell, st = shell.state;
   // a listener outside the study's own panels lasts only while the study is on show
   const here = { signal: shell.signal };
-  const SVGNS = "http://www.w3.org/2000/svg";
   const OLD_FILTERS = "nor-filter-settings-v1"; // what the page's filters were set to, when it had them
   const SHOW = "nor-show-v1"; // the image view's Show menu
   const CARDS = "nor-cards-v3"; // the cards' options: {pass: {...}}, only what the user changed
-  // while the study makes ground truth its tasks are in the left bar, one candidate at a time, and the image is the only view
-  const TRUTH = shell.makesTruth;
-  // the tagger tags now: the walk's item is ringed, its area framed and what is done cut out only then
+  // while the study makes ground truth (edit mode) its tasks are in the left bar, one candidate at a time, and the image is the
+  // only view; the mode changes in place, which the tasks' tagging tells (req/shell/analysis/modes)
+  const truth = () => shell.makesTruth;
+  // the tagger tags now: the walk's item is ringed and its area framed only then
   // (req/shell/ground-truth/tagging)
-  const tagging = () => TRUTH && shell.tasks.tagging();
+  const tagging = () => truth() && shell.tasks.tagging();
   // the image cut into the shell's areas, each task's candidates taken area by area so the review fills one area after another
   // (req/shell/ground-truth/areas)
   const AREAS = shell.tasks.areas;
@@ -36,7 +36,7 @@ export function mount(shell) {
   const BY_YOU = "rejected by you";
   // the gt keys switch the markings of the ground-truth tasks (req/nor/truth/marks)
   const SHOW_DEFAULTS = { pass: true, fails: true, nums: true, lines: true, passW: 1, passC: "#ff69c8", failW: 1, failC: "#008cff",
-    gtPass: true, gtAdded: true, gtCut: true, gtFrame: true };
+    gtPass: true, gtAdded: true, gtFrame: true };
   // the cards open with everything needed to check and adjust lengths
   const CARD_DEFAULTS = { pad: 4, align: true, borders: true, bars: true, lenImg: true, lenCard: false, adjust: true };
 
@@ -110,7 +110,7 @@ export function mount(shell) {
     st.checked = m.checked; st.areas = areasChecked();
     if (isAdded(st.sel) && !candOf(st.sel)) st.sel = null;
     for (const c of st.order) if (JSON.stringify(was.get(c.i)) !== JSON.stringify(st.edits.get(c.i)) && c.lineEl) drawLines(c);
-    drawAdded(); drawReveal();
+    drawAdded();
     if (st.meta) render();
   }
   shell.gt.on(sync, shell.signal);
@@ -140,10 +140,10 @@ export function mount(shell) {
 
   const fmt = (v, d = 2) => (v == null || !isFinite(v) ? "–" : Number(v).toFixed(d));
 
-  function detect() {
-    st.running = shell.algorithm.key; $("#find").disabled = true;
+  // the shell's Run algorithm starting the finder (req/shell/processing/runner)
+  function starting() {
+    st.running = shell.algorithm.key;
     busy(true, "Finding candidates…");
-    shell.call("run", { algorithm: st.running });
   }
 
 
@@ -190,16 +190,16 @@ export function mount(shell) {
     recordRun(); render();
   }
 
-  const el = (tag, attrs = {}) => {
-    const e = document.createElementNS(SVGNS, tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-    return e;
-  };
+  const el = shell.svg;
+  // the study's own drawing over the image (req/shell/image/layers): the model, its candidates, added NoRs and the selection
+  // ring; and apart, a tool, the walk's area frame
+  const drawing = () => shell.viewer.layer("nor", "model");
+  const framing = () => shell.viewer.layer("nor-area", "tools");
+  // the walk's area handed to the shell as its current area, or null
+  let areaOffered = null;
 
   function buildOverlay() {
-    // its own drawing goes; the shell's layers (the summary's mask) stay
-    const svg = $("#overlay"); for (const n of [...svg.children]) if (!n.matches?.("g[data-layer]")) n.remove();
-    svg.setAttribute("viewBox", `0 0 ${st.W} ${st.H}`);
+    const svg = drawing(); svg.replaceChildren();
     const frag = document.createDocumentFragment();
     for (const c of st.order) {
       const g = el("g", { "data-i": c.i });
@@ -274,13 +274,13 @@ export function mount(shell) {
   const radiusOf = (c) => Math.max(MISSING_RADIUS, dist(c.lines.length) / 2 + 4);
   // on the image: the lines, and until the user decides, the circle, glowing
   function drawAdded() {
-    const svg = $("#overlay"); svg.querySelector(".added-marks")?.remove();
+    $("#overlay").querySelector(".added-marks")?.remove();
     gtButton();
     if (!st.W) return;
-    svg.setAttribute("viewBox", `0 0 ${st.W} ${st.H}`);
+    const svg = drawing();
     const g = el("g", { class: "added-marks" });
     for (const c of addedCands()) {
-      const v = st.added[c.k].verdict, a = el("g", { "data-i": c.i, class: "added" + (TRUTH ? " " + reviewed(v) : "") });
+      const v = st.added[c.k].verdict, a = el("g", { "data-i": c.i, class: "added" + (truth() ? " " + reviewed(v) : "") });
       const t = el("text", { x: c.cx + radiusOf(c) + 1, y: c.cy - radiusOf(c) }); t.textContent = numOf(c);
       if (!v) a.append(el("circle", { class: "glow", cx: c.cx, cy: c.cy, r: radiusOf(c) }));
       const lines = el("g", { class: "lines" });
@@ -293,13 +293,34 @@ export function mount(shell) {
     svg.append(g);
     renderTasks();
   }
-  // right-clicking the image offers to add a NoR there, or to remove the added one under the pointer
+  // in edit mode alone (req/shell/image/edits), right-clicking the image offers to add a NoR there, or to remove the added
+  // one under the pointer, and the verdicts on the candidate under it and its area's check, each the GT action its card or
+  // #area-ok makes (req/nor/truth/menu)
   function menuAt(e) {
-    if (!st.img) return [];
+    if (!st.img || !truth()) return [];
     const [x, y] = shell.viewer.toImage(e);
     if (x < 0 || y < 0 || x > st.W || y > st.H) return [];
     const k = addedCands().findIndex((c) => Math.hypot(c.cx - x, c.cy - y) <= radiusOf(c));
-    return [k < 0 ? { label: "Add a NoR Here", run: () => addAdded(x, y) } : { label: `Remove Added NoR #${numOf(addedCand(k))}`, run: () => removeAdded(k) }];
+    return [k < 0 ? { label: "Add a NoR Here", run: () => addAdded(x, y) } : { label: `Remove Added NoR #${numOf(addedCand(k))}`, run: () => removeAdded(k) },
+      ...(tagging() && st.passes ? [...verdictsAt(k < 0 ? candAt(e) : addedCand(k)), ...areaCheckAt(x, y)] : [])];
+  }
+  function verdictsAt(c) {
+    if (!c) return [];
+    const v = verdictOf(c), name = nameOf(c);
+    // a verdict on the walk's own step moves the walk on, as its card does
+    const say = (d) => () => { decide(c.i, d); if (st.cur === "c:" + c.i && verdictOf(c)) moveOn(); };
+    return [...(v === "in" ? [] : [{ label: `Approve ${name}`, run: say("approve") }]),
+      // an added NoR's thumbs down is its Remove, offered above
+      ...(v === "out" || c.added ? [] : [{ label: `Reject ${name}`, run: say("reject") }]),
+      ...(v ? [{ label: `Undecide ${name}`, run: say(null) }] : [])];
+  }
+  function areaCheckAt(x, y) {
+    const a = areaOf({ cx: x, cy: y });
+    return st.areas.has(a) || waitingIn(a) ? [] : [{ label: "No missed NoRs here", run: () => checkArea(a) }];
+  }
+  function checkArea(a) {
+    act({ type: "check-area", area: a, grid: AREAS.count(), box: areaPixels(a), on: true });
+    if (st.cur === "a:" + a) moveOn();
   }
 
   // the result shown for candidate i: null = a NoR, else rejected by the user
@@ -322,25 +343,19 @@ export function mount(shell) {
     const f = st.um || 1, m = measuresPx(c);
     return MEASURES.map(([k, label, scaled]) => [label + (scaled ? ` (${unitName()})` : ""), m[k] == null ? null : scaled ? m[k] * f : m[k]]);
   }
-  const measured = (c) => { if (c.added) return "adjusted"; const e = st.edits.get(c.i) || {}; return e.length || e.red || e.width ? "adjusted" : e.approved ? "approved" : null; };
 
   // ---------- Find Candidates ----------
   const runKey = () => shell.algorithm.key;
   function updateFind() {
     if (!shell.algorithm.key) return;
-    $("#find").disabled = !st.img || !!st.running;
     steps();
   }
-  // the study's steps in the status bar: Run algorithm is done while the image was searched with the finder now
-  // chosen (Find Candidates shines until then), Review all items while the Submit Ground Truth button
-  // says the ground truth is complete, so the crumb never moves on while the button says it cannot
+  // the study's steps: Run algorithm is done while the image was searched with the finder now chosen (Find Candidates
+  // shines until then), Review all items while the Upload button says the analysis is complete
   function steps() {
-    const ran = !!st.meta && runKey() === st.lastRun, finalists = (st.passes || []).filter((c) => !c.added);
-    const name = shell.algorithm.title;
-    shell.step("find", ran, ran ? `${name}: ${st.order.length} candidates, ${finalists.length} finalists` : st.lastRun ? "The finder changed since the last run." : "");
-    shell.boxDone($("#finder-box"), ran ? `${name} executed` : null);
-    const gt = gtState(), left = gt.items.filter((t) => t.grade && !t.ok).map((t) => t.text + ".");
-    shell.step("review", ran && gt.state === "done", left.length ? left.join(" ") : "Every finalist has your verdict.");
+    const ran = !!st.meta && runKey() === st.lastRun;
+    shell.step("find", ran);
+    shell.step("review", ran && gtState().state === "done");
   }
 
   // ---------- drawing ----------
@@ -348,7 +363,7 @@ export function mount(shell) {
     const passes = [], rejects = [];
     for (const c of st.order) {
       const r = result(c.i), cls = r === null ? "pass" : "fail";
-      c.el.setAttribute("class", cls + (st.forced.has(c.i) ? " forced" : "") + (TRUTH ? " " + reviewed(st.forced.get(c.i)) : ""));
+      c.el.setAttribute("class", cls + (st.forced.has(c.i) ? " forced" : "") + (truth() ? " " + reviewed(st.forced.get(c.i)) : ""));
       (r === null ? passes : rejects).push(c);
     }
     passes.push(...addedCands());
@@ -443,7 +458,7 @@ export function mount(shell) {
           t.textContent = fmt(dist(L[k]) * f, 1); svg.append(t);
         }
       }
-      if (o.adjust && (TRUTH || result(c.i) === null)) for (const k of ["length", "red", "width"]) L[k].forEach((p, j) => {
+      if (o.adjust && (truth() || result(c.i) === null)) for (const k of ["length", "red", "width"]) L[k].forEach((p, j) => {
         const [u, v] = g.toUV(p), h = el("circle", { cx: u, cy: v, r: 4 * px, class: "handle" + (k === "red" ? " r" : k === "width" ? " w" : ""), "stroke-width": px });
         h.dataset.k = k; h.dataset.j = j; svg.append(h);
       });
@@ -505,18 +520,17 @@ export function mount(shell) {
     const wrap = document.createElement("div"); wrap.className = "crop-wrap";
     // a task's crop takes the box's whole width
     wrap.append(crop(c, where === "task" ? Math.max(160, Math.round($("#gt-tasks").clientWidth || 280)) : 320));
-    const show = () => { select(c.i); showView("image"); focusOn(c); };
+    const show = () => { select(c.i); focusOn(c); };
     if (where !== "task") {
       wrap.insertAdjacentHTML("beforeend", `<button class="goto" title="Show it on the image" aria-label="Show it on the image">${GOTO}</button>`);
       wrap.querySelector(".goto").onclick = show;
     }
     d.append(wrap);
     const e = st.edits.get(c.i) || {};
-    // on a task's card, the task says what is measured: a button alone puts the finder's lengths back
-    if (e.length || e.red || e.width) {
-      d.insertAdjacentHTML("beforeend", where === "task" ? `<button class="link reset-lines" type="button">Reset measurements</button>`
-        : `<div class="tag">Lengths adjusted <button class="link">reset</button></div>`);
-      d.querySelector(".reset-lines, .tag button").onclick = () => edit(c, null);
+    // on a task's card the task says what is measured, and Undo puts the finder's lengths back
+    if ((e.length || e.red || e.width) && where !== "task") {
+      d.insertAdjacentHTML("beforeend", `<div class="tag">Lengths adjusted <button class="link">reset</button></div>`);
+      d.querySelector(".tag button").onclick = () => edit(c, null);
     }
     // a task's card: the crop, the thumbs under it; no number or state
     if (where === "task") {
@@ -539,7 +553,7 @@ export function mount(shell) {
   // the selected candidate's card over the image's corner, shown only while one is selected, its previous and
   // next buttons over the bottom of its crop
   function renderSelected() {
-    const c = TRUTH ? null : candOf(st.sel);
+    const c = truth() ? null : candOf(st.sel);
     $("#selected-box").hidden = !c;
     $("#selected-box").append($("#sel-step")); // out of the card it is in before that card goes
     $("#selected").replaceChildren(...(c ? [card(c, "selected")] : []));
@@ -548,7 +562,7 @@ export function mount(shell) {
   }
   function placeRing() {
     if (!st.ring) return;
-    const c = TRUTH && !tagging() ? null : candOf(st.sel);
+    const c = truth() && !tagging() ? null : candOf(st.sel);
     st.ring.style.display = c ? "" : "none";
     if (!c) return;
     const [a, b, cc, d] = c.bb;
@@ -557,7 +571,7 @@ export function mount(shell) {
   }
   // the next candidate by number among those on show
   function step(dir) {
-    if (TRUTH) return tagging() && (dir > 0 ? $("#task-skip").click() : $("#task-back").click());
+    if (truth()) return tagging() && (dir > 0 ? $("#task-skip").click() : $("#task-back").click());
     const list = [...addedCands(), ...st.order].filter((c) => (result(c.i) === null ? st.show.pass : st.show.fails));
     if (!list.length) return;
     const k = list.findIndex((c) => c.i === st.sel);
@@ -613,49 +627,43 @@ export function mount(shell) {
   }
 
   // ---------- downloads ----------
+  // whether the user set a candidate's lengths, or approved the finder's
+  const measured = (c) => { if (c.added) return "adjusted"; const e = st.edits.get(c.i) || {}; return e.length || e.red || e.width ? "adjusted" : e.approved ? "approved" : null; };
+  // the candidates inside the mask as a table, the added ones first, which the shell's Download Analysis offers as a CSV
+  function candidatesTable() {
+    return { key: "candidates", label: "Candidates (CSV)", suffix: "_candidates.csv",
+      head: () => ["n", "x_px", "y_px", "decision", "lengths", ...MEASURES.map(([k, , s]) => (s ? `${k}_${st.um ? "um" : "px"}` : k))],
+      rows: () => [...addedCands(), ...st.order].filter(inMask).map((c) => [numOf(c), fmt(c.cx, 1), fmt(c.cy, 1),
+        { in: "approved", out: "rejected by you" }[verdictOf(c)] || (c.added ? "added by you" : ""), measured(c) || "", ...measures(c).map(([, v]) => fmt(v, 3))]) };
+  }
   function downloads(on) {
-    $("#dl-cands").disabled = !on || !st.meta;
     if (!on) shell.summary.set(null);
+    shell.tables.set(on ? [candidatesTable()] : null);
     gtButton();
   }
-  const base = () => st.fileName.replace(/\.[^.]+$/, "") || "nors";
-  const csvCell = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v);
-  const csv = (rows) => rows.map((r) => r.map(csvCell).join(",")).join("\n");
-  $("#dl-cands").onclick = () => {
-    const u = st.um ? "um" : "px";
-    const head = ["n", "x_px", "y_px", "decision", "lengths", ...MEASURES.map(([k, , s]) => (s ? `${k}_${u}` : k))];
-    const rows = [...addedCands(), ...st.order].filter(inMask).map((c) => {
-      const f = verdictOf(c);
-      return [numOf(c), fmt(c.cx, 1), fmt(c.cy, 1), { in: "approved", out: "rejected by you" }[f] || (c.added ? "added by you" : ""), measured(c) || "",
-        ...measures(c).map(([, v]) => fmt(v, 3))];
-    });
-    saveFile(base() + "_candidates.csv", csv([head, ...rows]), "text/csv");
-  };
   // How finished the user's ground truth is, as a checklist of every issue it can have, each resolved or not
   // (the graded ones set the button's state):
   // "done" when every finalist has a verdict, "part" when some candidates have one but a finalist does not,
   // "todo" when none has one yet or an added NoR still waits for one
   function gtState() {
-    const verdict = verdictOf;
-    const waiting = st.added.filter((a) => !a.verdict).length, voted = st.forced.size + st.added.length - waiting;
-    const finalists = TRUTH ? taskItems("pass") : (st.passes || []).filter((c) => !c.added), open = finalists.filter((c) => !verdict(c)).length;
+    const verdict = verdictOf, m = shell.gt.model();
+    const { waiting, voted } = m ? N.tally(m) : { waiting: 0, voted: 0 };
+    const finalists = truth() ? taskItems("pass") : (st.passes || []).filter((c) => !c.added), open = finalists.filter((c) => !verdict(c)).length;
     const local = !shell.remote.owns(st.source), s = (n) => (n === 1 ? "" : "s");
     // instructions to the user, crossed out once done; the added NoRs show only when there are any
     const items = [
       st.added.length && { level: "error", grade: true, ok: !waiting, text: waiting ? `Approve or reject the ${waiting} NoR${s(waiting)} you added` : "Approve or reject the NoRs you added" },
       { level: "error", grade: true, ok: voted > 0, text: "Vote on at least one candidate" },
-      { level: "warn", grade: true, ok: voted > 0 && !open, text: open ? `Vote on every finalist: ${open} of ${finalists.length} have no vote and won't be exported` : "Vote on every finalist" },
-      TRUTH && { level: "warn", grade: true, ok: st.areas.size === areaCount(), text: st.areas.size === areaCount() ? "Check every area for missed NoRs" : `Check every area for missed NoRs: ${areaCount() - st.areas.size} of ${areaCount()} left` },
-      { level: "warn", ok: !local, text: `Only images from ${shell.remote.label} can be submitted` },
+      { level: "warn", grade: true, ok: voted > 0 && !open, text: open ? `Vote on every finalist: ${open} of ${finalists.length} have no vote and won't be uploaded` : "Vote on every finalist" },
+      truth() && { level: "warn", grade: true, ok: st.areas.size === areaCount(), text: st.areas.size === areaCount() ? "Check every area for missed NoRs" : `Check every area for missed NoRs: ${areaCount() - st.areas.size} of ${areaCount()} left` },
+      { level: "warn", ok: !local, text: `Only images from ${shell.remote.label} can be uploaded` },
     ].filter(Boolean);
-    return { state: !voted || waiting ? "todo" : open || (TRUTH && st.areas.size < areaCount()) ? "part" : "done", items };
+    return { state: !voted || waiting ? "todo" : open || (truth() && st.areas.size < areaCount()) ? "part" : "done", items };
   }
   function gtButton() {
     const { state, items } = gtState(), open = items.filter((t) => t.grade && !t.ok);
-    // the items: every finalist and every NoR the user added
-    shell.views.count(st.meta ? (st.passes || []).filter((c) => !c.added).length + addedCands().length : null);
     shell.tasks.ready(!!st.img, st.img ? state : undefined,
-      (open.length ? open.map((t) => t.text + ".").join(" ") : TRUTH ? "Every task is done." : "Every finalist has your verdict.") + " Click to export or submit.");
+      (open.length ? open.map((t) => t.text + ".").join(" ") : truth() ? "Every task is done." : "Every finalist has your verdict.") + " Click to export or submit.");
     steps();
   }
   // The file Submit Ground Truth gives is the shell's: the log's model as gt_actions.js's document, with the history that made it. What it
@@ -663,14 +671,14 @@ export function mount(shell) {
   // is only listed.
   const submit = () => {
     const m = shell.gt.model(), count = m ? m.cands.filter((c) => c.approved).length + m.deleted.length + m.added.filter((a) => a.approved).length : 0;
-    shell.submitTruth({ count, file: base() + "_ground_truth.json", items: gtState().items,
+    shell.submitTruth({ count, items: gtState().items,
       empty: "Vote on candidates with the thumbs, or right-click the image to add a NoR the finder missed." });
   };
 
 
   // ---------- the ground-truth tasks: in the left bar, one item at a time, area by area ----------
   // The finalists, the image's areas checked for missed NoRs, then Submit. The open task shows its
-  // current item; a verdict moves on to the next with none. What is done is cut out of the image.
+  // current item; a verdict moves on to the next with none.
   const TASKS = ["pass", "missed", "submit"];
   const areaCount = () => AREAS.count() ** 2;
   const verdictOf = (c) => (c.added ? st.added.find((a) => a.id === c.id)?.verdict : st.forced.get(c.i));
@@ -757,43 +765,32 @@ export function mount(shell) {
     const sc = $("#scroller"), x = c.cx * st.zoom - sc.clientWidth / 2 - sc.scrollLeft, y = c.cy * st.zoom - sc.clientHeight / 2 - sc.scrollTop;
     if (Math.abs(x) > sc.clientWidth * 0.35 || Math.abs(y) > sc.clientHeight * 0.35) focusOn(c);
   }
-  // the area the walk is in, framed on the image; brought into view, filling much of it
+  // the area the walk is in, framed on the image; brought into view, filling much of it. It is the shell's current area, which
+  // its key 4 frames or leaves for the whole image (req/shell/analysis/area-key)
   function frameArea(go) {
-    const svg = $("#overlay"); let f = svg.querySelector(".area-frame");
+    let f = $("#overlay").querySelector(".area-frame");
     const on = tagging() && st.area != null && !!st.W;
-    if (!on) { if (f) f.style.display = "none"; return; }
-    if (!f) { f = el("rect", { class: "area-frame" }); svg.append(f); }
-    const [x, y, w, h] = areaRect(st.area);
+    if (!on) {
+      if (f) f.style.display = "none";
+      if (areaOffered != null) { areaOffered = null; shell.area.current(null); }
+      return;
+    }
+    if (!f) { f = el("rect", { class: "area-frame" }); framing().append(f); }
+    const [x, y, w, h] = areaRect(st.area), box = [x, y, x + w, y + h];
     for (const [k, v] of Object.entries({ x, y, width: w, height: h })) f.setAttribute(k, v);
-    f.style.display = ""; svg.append(f);
+    f.style.display = "";
+    if (go || areaOffered !== st.area) { areaOffered = st.area; shell.area.current((framed) => (framed ? shell.viewer.frame(box, 0.6) : shell.viewer.fit())); }
     if (!go) return;
-    shell.viewer.frame([x, y, x + w, y + h], 0.6);
-  }
-  // What is done, cut out of the image by the viewer: the rectangle around each decided candidate's pixels, two pixels
-  // wider each way, and each area done.
-  function drawReveal() {
-    if (!TRUTH || !st.W) return;
-    const holes = [], w = walk();
-    for (const c of st.order) if (st.forced.get(c.i)) holes.push([c.bb[0] - 2, c.bb[1] - 2, c.bb[2] - c.bb[0] + 4, c.bb[3] - c.bb[1] + 4]);
-    for (const c of addedCands()) if (verdictOf(c)) { const r = radiusOf(c); holes.push([c.cx - r, c.cy - r, 2 * r, 2 * r]); }
-    for (const a of st.areas) if (areaDone(a, w)) holes.push(areaRect(a));
-    shell.viewer.doneMask(holes.map(([x, y, width, height]) => [[x, y], [x + width, y], [x + width, y + height], [x, y + height]]));
+    shell.viewer.frame(box, 0.6);
   }
   // the keys (req/nor/truth/keys, req/shell/image/keys), wired by the shell from study.json's actions: it presses the
-  // open item's buttons itself; the Show menu's views are switched here, and the states the keys wait on told as
-  // they change
-  const VIEW_KEYS = { "show-pass": "show-gt-pass", "show-added": "show-gt-added", "show-cut": "show-gt-cut", "show-frame": "show-gt-frame" };
-  shell.actions.handle(Object.fromEntries(Object.entries(VIEW_KEYS).map(([a, id]) => [a, (phase) => {
-    if (phase === "up") return;
-    const b = $("#" + id); b.checked = !b.checked; b.oninput();
-  }])));
+  // open item's buttons itself, and the states the keys wait on are told as they change; hiding the NoRs over the
+  // image is the shell's key 2 (req/shell/image/markings-key)
   function tellKeys() {
-    const v = st.show || {};
-    shell.actions.report({ tagging: tagging(), step: !!st.cur, views: TRUTH && !!st.meta,
-      gtPass: v.gtPass, gtAdded: v.gtAdded, gtCut: v.gtCut, gtFrame: v.gtFrame });
+    shell.actions.report({ tagging: tagging(), step: !!st.cur });
   }
   function renderTasks() {
-    if (!TRUTH) return;
+    if (!truth()) return;
     const ready = !!st.meta && !!st.passes;
     st.areas = areasChecked();
     // the walk starts at its first step not done
@@ -829,8 +826,20 @@ export function mount(shell) {
     $("#task-card").replaceChildren(...(fresh ? [fresh] : []));
     if (was && fresh && was.dataset.i !== fresh.dataset.i) slideIn(was, fresh, st.taskDir || 1);
     st.taskDir = 0;
-    drawReveal();
+    drawAreaMap(ready);
     tellKeys();
+  }
+  // the areas on the minimap (req/nor/truth/order): each done, begun or not started, the walk's own marked; a click
+  // opens one at its first step not done, else at its check
+  function drawAreaMap(ready) {
+    if (!ready) return shell.viewer.areaMap(null);
+    const w = walk(), by = new Map();
+    for (const x of w) by.set(x.a, [...(by.get(x.a) || []), x]);
+    shell.viewer.areaMap({ n: AREAS.count(), now: st.area, state(a) {
+      const steps = by.get(a), did = steps.filter((x) => x.done).length;
+      return { mark: did === steps.length ? "done" : did ? "part" : "",
+        title: `Area ${a + 1}: ${did === steps.length ? "done" : did ? `${did} of ${steps.length} steps done` : "not started"}` };
+    }, pick(a) { const steps = by.get(a); goStep(steps.find((x) => !x.done) || steps.at(-1)); } });
   }
   // the next item's card slides in over the last one's, which slides out the other way
   function slideIn(was, fresh, dir) {
@@ -844,21 +853,29 @@ export function mount(shell) {
   }
   // another count of areas: the walk starts again from its first step not done
   AREAS.on(() => { st.cur = undefined; st.back = []; renderTasks(); gtButton(); });
-  if (TRUTH) {
-    $("#card-menu").open = false; $("#task-back").before($("#card-menu"));
-    $("#overlay").classList.add("gt"); shell.signal.addEventListener("abort", () => $("#overlay").classList.remove("gt"));
-    shell.tasks.list([{ key: "pass", name: "Finalists" },
-      { key: "missed", name: "Areas", title: "The image's areas, each checked for NoRs the finder missed" }],
-    { submit, pick: (t) => { if (st.meta) goTask(t); }, tagging: (on) => {
-      for (const id of ["#show-gt-cut", "#show-gt-frame"]) $(id).disabled = !on;
-      tellKeys();
-      if (!st.meta || !st.passes) return;
-      // started, the walk opens where it is, its area framed and brought into view; stopped, the image is as viewed
-      renderTasks(); placeRing(); frameArea(on && st.area != null);
-      if (on && st.sel != null && candOf(st.sel)) bringIntoView(candOf(st.sel));
-    } });
-    for (const id of ["#show-gt-cut", "#show-gt-frame"]) $(id).disabled = true;
-    shell.tasks.row("missed").querySelector(".task-body").append($("#nor-tasks .missed-slot"), $("#area-check"));
+  $("#card-menu").open = false; $("#task-back").before($("#card-menu"));
+  shell.signal.addEventListener("abort", () => $("#overlay").classList.remove("gt"));
+  shell.tasks.list([{ key: "pass", name: "Finalists" },
+    { key: "missed", name: "Areas", title: "The image's areas, each checked for NoRs the finder missed" }],
+  { submit, pick: (t) => { if (st.meta) goTask(t); }, tagging: (on) => {
+    $("#show-gt-frame").disabled = !on;
+    // view mode: the walk let go, for edit mode to open again at its first step not done
+    if (!truth()) { st.cur = undefined; st.task = null; st.area = null; st.sel = null; st.back = []; }
+    moded();
+    tellKeys();
+    if (!st.meta || !st.passes) return;
+    // started, the walk opens where it is, its area framed and brought into view; stopped, the image is as viewed
+    renderTasks(); placeRing(); frameArea(on && st.area != null);
+    if (on && st.sel != null && candOf(st.sel)) bringIntoView(candOf(st.sel));
+  } });
+  $("#show-gt-frame").disabled = true;
+  shell.tasks.row("missed").querySelector(".task-body").append($("#nor-tasks .missed-slot"), $("#area-check"));
+  // what the mode draws differently: the overlay's markings, the Show menu's, and each candidate's and added NoR's verdict
+  function moded() {
+    $("#overlay").classList.toggle("gt", truth());
+    applyShow();
+    if (st.meta) render();
+    drawAdded();
   }
 
   // ---------- the summary mask: the shell's (req/shell/summary/mask), a candidate counted where its centre lies ----------
@@ -897,39 +914,35 @@ export function mount(shell) {
     let s = `${nameOf(c)} ` + (c.added ? "added by you, " : "") + (r === null ? "finalist" : BY_YOU);
     if (c.m) s += "\n" + measures(c).slice(0, 3).map(([l, v]) => `${l}: ${fmt(v)}`).join("\n");
     t.textContent = s; t.hidden = false;
-    t.style.left = Math.min(e.clientX + 14, innerWidth - 330) + "px"; t.style.top = e.clientY + 14 + "px";
+    shell.popup(t, { anchor: { x: e.clientX, y: e.clientY }, gap: 14 }).place();
   }
   $("#overlay").addEventListener("mousemove", tip, here);
   $("#overlay").addEventListener("mouseleave", () => ($("#tip").hidden = true), here);
 
   shell.algorithm.on(updateFind);
   shell.algorithm.ready.then(() => { if (!shell.signal.aborted) updateFind(); });
-  $("#find").onclick = detect;
 
   // ---------- the Show and Options menus, remembered in this browser ----------
   function applyShow() {
     const s = st.show, o = $("#overlay");
-    // while the study makes ground truth the menu switches the tasks' own markings
-    if (TRUTH) {
-      for (const [k, cls] of [["gtPass", "no-gt-pass"], ["gtAdded", "no-gt-added"], ["gtCut", "no-gt-cut"], ["gtFrame", "no-gt-frame"]]) o.classList.toggle(cls, !s[k]);
-      return;
-    }
-    for (const [k, cls] of [["pass", "no-pass"], ["fails", "no-fails"], ["nums", "no-nums"], ["lines", "no-lines"]]) o.classList.toggle(cls, !s[k]);
+    // the menu switches the tasks' own markings while the study makes ground truth, the finder's while it does not
+    for (const [k, cls] of [["gtPass", "no-gt-pass"], ["gtAdded", "no-gt-added"], ["gtFrame", "no-gt-frame"]]) o.classList.toggle(cls, truth() && !s[k]);
+    for (const [k, cls] of [["pass", "no-pass"], ["fails", "no-fails"], ["nums", "no-nums"], ["lines", "no-lines"]]) o.classList.toggle(cls, !truth() && !s[k]);
     for (const [k, v] of [["--pass-c", s.passC], ["--fail-c", s.failC], ["--pass-w", s.passW + "px"], ["--fail-w", s.failW + "px"]]) o.style.setProperty(k, v);
   }
   {
-    for (const e of document.querySelectorAll("#show-menu .for-gt")) e.hidden = !TRUTH;
-    for (const e of document.querySelectorAll("#show-menu .for-view")) e.hidden = TRUTH;
-    const bind = { "show-gt-pass": "gtPass", "show-gt-added": "gtAdded", "show-gt-cut": "gtCut", "show-gt-frame": "gtFrame", "show-pass": "pass", "show-fails": "fails", "show-nums": "nums", "show-lines": "lines", "pass-w": "passW", "pass-c": "passC", "fail-w": "failW", "fail-c": "failC" };
+    const bind = { "show-gt-pass": "gtPass", "show-gt-added": "gtAdded", "show-gt-frame": "gtFrame", "show-pass": "pass", "show-fails": "fails", "show-nums": "nums", "show-lines": "lines", "pass-w": "passW", "pass-c": "passC", "fail-w": "failW", "fail-c": "failC" };
+    // the Model menu holds the controls of viewing or of annotating, as study.json says, and Show the frame
     for (const [id, k] of Object.entries(bind)) {
       const inp = $("#" + id);
+      if (!inp) continue;
       inp.type === "checkbox" ? (inp.checked = st.show[k]) : (inp.value = st.show[k]);
       inp.oninput = () => {
         st.show[k] = inp.type === "checkbox" ? inp.checked : inp.type === "range" ? +inp.value : inp.value;
         writeJSON(SHOW, st.show); applyShow(); tellKeys(); if (/C$/.test(k) && st.meta) { st.crops.clear(); renderSelected(); }
       };
     }
-    applyShow();
+    $("#overlay").classList.toggle("gt", truth()); applyShow();
     const opts = { "opt-align": "align", "opt-borders": "borders", "opt-bars": "bars", "opt-len-img": "lenImg", "opt-len-card": "lenCard", "opt-adjust": "adjust" };
     const changed = () => {
       writeJSON(CARDS, { pass: Object.fromEntries(Object.entries(st.opt).filter(([k, v]) => v !== CARD_DEFAULTS[k])) });
@@ -945,8 +958,6 @@ export function mount(shell) {
     sum.innerHTML = COG; sum.title = "Card options"; sum.setAttribute("aria-label", "Card options");
   }
 
-  const showView = (v) => shell.views.show(v);
-
   // the Edit History window yields to the selected candidate's card at the top right: how much of that corner the card holds, and the gap under it
   {
     const box = $("#selected-box"), view = $("#view");
@@ -957,10 +968,7 @@ export function mount(shell) {
   }
 
   // for the study's page tests, which drive it from outside
-  window.nor = { taskItems, walk, goTo, focusOn, model: () => shell.gt.model(), document: () => shell.gt.document(), imageInfo, candOf, addedCands, linesOf, showView, decide, numOf, result, summaryRows, inMask, fmt, card };
-
-  // the buttons whose action can take a while on a slow computer
-  for (const id of ["#find", "#dl-cands"]) slow($(id));
+  window.nor = { taskItems, walk, goTo, focusOn, model: () => shell.gt.model(), document: () => shell.gt.document(), imageInfo, candOf, addedCands, linesOf, decide, numOf, result, summaryRows, inMask, fmt, card };
 
   // the file's channels in the study's order, Nav, Caspr, DAPI (data/README.md): Caspr the one the file displays
   // green, DAPI the other with the larger blobs, Nav the rest; none for a file not shaped so
@@ -987,10 +995,8 @@ export function mount(shell) {
     // file, and none of the tasks' marks (no areas, no rejected candidates, nothing blacked out). A /3 file's NoRs are its approved
     // candidates and added NoRs; a /2 file's, its labels marked right, and what it judged not NoRs
     showTruth(doc) {
-      const svg = $("#overlay");
-      svg.querySelector(".truth-marks")?.remove();
-      svg.setAttribute("viewBox", `0 0 ${st.W} ${st.H}`);
-      const g = el("g", { class: "truth-marks" });
+      $("#overlay").querySelector(".truth-marks")?.remove();
+      const svg = drawing(), g = el("g", { class: "truth-marks" });
       let nors, added, not = null;
       if (doc.format === N.FORMAT) {
         const m = N.load(doc);
@@ -1010,9 +1016,11 @@ export function mount(shell) {
       svg.append(g);
       return `${nors.length} NoR${nors.length === 1 ? "" : "s"} (${added} added by hand)${not == null ? "" : `, ${not} candidate${not === 1 ? "" : "s"} judged not NoRs`}`;
     },
+    // what showTruth drew let go, as the model shown read-only is taken into edit mode
+    dropTruth() { $("#overlay").querySelector(".truth-marks")?.remove(); },
     opened() {
       updateFind(); drawAdded();
-      status("Image loaded. Press Find Candidates.");
+      status(truth() ? "Image loaded. Press Find Candidates." : "Image loaded. Press Start.");
     },
     result(action, meta, bytes) {
       if (action === "run") {
@@ -1024,16 +1032,16 @@ export function mount(shell) {
       }
     },
     error() { st.running = null; updateFind(); },
+    starting,
     // a button held for a finder run is held until that is done
     async settled() {
       if (st.running) await until("result:run");
     },
     idle: updateFind,
-    showImage: () => showView("image"),
     pickAt: candAt,
     menuAt,
-    pick: (c) => (TRUTH ? c && tagging() && takeUp(c) : select(c && st.sel !== c.i ? c.i : null)),
-    open: (c) => (TRUTH ? tagging() && takeUp(c) : select(c.i)),
+    pick: (c) => (truth() ? c && tagging() && takeUp(c) : select(c && st.sel !== c.i ? c.i : null)),
+    open: (c) => (truth() ? tagging() && takeUp(c) : select(c.i)),
     step,
     zoomed: placeRing,
     stored,

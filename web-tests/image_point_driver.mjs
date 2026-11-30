@@ -7,11 +7,10 @@
 //   node web-tests/image_point_driver.mjs ANSWERS IMAGE.png STUDIES
 import { EARLY } from "./early_messages.mjs";
 
-import { localStudy } from "./local_study.mjs";
 import { pw, launch, check } from "./harness.mjs";
+import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { orMissed } from "./page_until.mjs";
-import { STEP } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 
@@ -28,19 +27,14 @@ const { origin, server } = await serveSite({
   "/web/studies.json": { file: studies },
 });
 
-const browser = await launch(pw);
+const browser = await launch(pw), w = world(browser, origin);
+w.studies.fromThisComputer("fixture");
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
 // a small window, so the fixture's small image overflows the view once zoomed in
-const ctx = await browser.newContext({ viewport: { width: 900, height: 640 } });
-await localStudy(ctx, "fixture");
-await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
-const page = await ctx.newPage();
-page.setDefaultTimeout(STEP);
-await page.goto(origin + "/web/fixture");
-await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"));
+const page = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("fixture");
 await page.setInputFiles("#file", image);
-await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+check(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 
 // the view at rest: its scroll and zoom unmoved for five frames running
 const rest = () => page.waitForFunction(() => {
@@ -85,7 +79,7 @@ await rest();
 const corner = await page.evaluate(() => { const sc = $("#scroller"), v = sc.getBoundingClientRect(); return [v.left + sc.clientWidth - 20, v.top + sc.clientHeight - 20]; });
 await page.mouse.click(...corner, { button: "right" });
 m = await menu();
-check(m?.shown && m.right <= 900 && m.bottom <= 640 && (m.left < corner[0] || m.top < corner[1]), "near the window's corner it opens inside the window", [m, corner]);
+check(m?.shown && m.right <= 900 - 8 && m.bottom <= 640 - 8 && (m.left < corner[0] || m.top < corner[1]), "near the window's corner it opens inside the window, 8 px from its edges", [m, corner]);
 await page.keyboard.press("Escape");
 
 // the page's own glide, under way when the right click lands, leaves the menu open, and its item acts on the point clicked

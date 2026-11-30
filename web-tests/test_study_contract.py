@@ -35,9 +35,7 @@ def test_a_study_names_files_that_exist(path):
     assert 'listed' not in m, 'a study says who sees it in visibility (req/shell/study/visibility)'
     assert 'generated' not in m, 'the build runs none of a study\'s code: it contributes data (req/shell/site/published-files)'
     v = m['visibility']
-    assert v in ('listed', 'unlisted') or (isinstance(v, dict) and set(v) == {'accounts'} and v['accounts']
-            and all(re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', e) for e in v['accounts'])), \
-        f'visibility is "listed", "unlisted" or {{"accounts": [email, …]}}: {v!r}'
+    assert v in ('listed', 'unlisted'), f'visibility is "listed" or "unlisted", who sees a listed study being Drive\'s sharing of its root (shell/study/members): {v!r}'
     assert os.path.exists(os.path.join(WEB, {'image2d': 'viewer2d.js', 'image3d': 'viewer3d.js'}[m['viewer']]))
     assert 'module' in m['web']
     for key in ('module', 'panels', 'style'):
@@ -94,10 +92,10 @@ def test_a_study_names_files_that_exist(path):
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_its_stage_and_steps(path):
-    """req/shell/study/stage, req/shell/status-bar/breadcrumbs: the stage and the study's own steps are stated, never assumed."""
+    """req/shell/study/stage, req/shell/steps: the stage and the study's own steps are stated, never assumed."""
     m = manifest(path)
-    assert 'stage' in m and m['stage'] in ('PreGT', 'GT', 'PostGT', 'Published', None), 'stage: PreGT, GT, PostGT, Published, or null for a tool making no ground truth'
-    if m['stage'] in ('GT', 'PostGT'):
+    assert 'stage' in m and m['stage'] in ('Setup', 'Develop', 'Analyze', 'Review', 'Public', None), 'stage: the one of the five a study is in until its study file says, or null for a tool outside the model'
+    if m['stage'] in ('Setup', 'Develop', 'Analyze'):
         gt = m.get('groundTruth', {})
         # req/shell/ground-truth/folders: its ground-truth folders are under its root, named there, not here
         assert 'root' in m, 'a study that makes ground truth names its Drive root'
@@ -137,6 +135,8 @@ def test_a_study_offering_algorithms_lists_them_for_the_shell(path):
     assert set(named) <= {'list', 'metrics'} and 'list' in named, f"{m['id']}: algorithms names its list, and its numbers if any: {named}"
     own = json.load(open(os.path.join(base, named['list'])))
     assert len(own) >= 2, f"{m['id']} lists {len(own)} algorithms"
+    marked = [a['key'] for a in own if a.get('default') is True]
+    assert len(marked) == 1, f"{m['id']}: its list marks one algorithm default, the one the page runs, never taken from the order: {marked}"
     keys = [a['key'] for a in own]
     assert len(set(keys)) == len(keys), keys
     for a in own:
@@ -147,7 +147,9 @@ def test_a_study_offering_algorithms_lists_them_for_the_shell(path):
         assert isinstance(q.get('measured'), str) and q['measured'], f"{m['id']}: its numbers say what they were measured on"
         assert set(q['versions']) & set(keys), f"{m['id']}: its numbers are for none of the algorithms it lists"
         for k, v in q['versions'].items():
-            assert 0 <= v['precision'] <= 1 and 0 <= v['recall'] <= 1, (k, v)
+            # unmeasured, with no ground truth to score on, is unknown: both null, never a zero
+            unknown = v['precision'] is None and v['recall'] is None
+            assert unknown or (0 <= v['precision'] <= 1 and 0 <= v['recall'] <= 1), (k, v)
 
 
 class Panels(HTMLParser):
@@ -165,19 +167,22 @@ class Panels(HTMLParser):
 
 
 # the slots inside the shell's own left-bar boxes, and the slots elsewhere on the page
-BOX_SLOTS = {'processing', 'summary', 'tasks'}
-PAGE_SLOTS = {'toolbar', 'toolbar-end', 'view-top', 'views', 'over-image', 'body'}
+BOX_SLOTS = {'summary', 'tasks'}
+PAGE_SLOTS = {'toolbar', 'toolbar-end', 'view-top', 'over-image', 'body'}
 
 
 def test_the_left_bar_is_the_shells_and_a_study_fills_its_boxes():
-    """req/shell/left-bar/shells: the shell lays out the left bar, its boxes Image, Processing, Ground Truth Tasks and
-    Summary; a study adds no box anywhere, only its part inside the shell's boxes and the page's other slots."""
+    """req/shell/left-bar/shells: the shell lays out the left bar, its three boxes Load, Analysis and Summary; a study adds
+    no box anywhere, only its parts inside the shell's boxes (its tasks in Analysis, its summary in Summary) and the
+    page's other slots."""
     page = open(os.path.join(WEB, 'index.html'), encoding='utf8').read()
     left = page[page.index('<aside id="left">'):page.index('</aside>', page.index('<aside id="left">'))]
-    for bid, slot in (('processing-box', 'processing'), ('tasks-box', 'tasks'), ('summary-box', 'summary')):
+    boxes = re.findall(r'<section class="box foldable[^"]*" id="([\w-]+)"', left)
+    assert boxes == ['image-box', 'analysis-box', 'summary-box'], f'the left bar\'s boxes are {boxes}'
+    for bid, slots in (('analysis-box', ('tasks',)), ('summary-box', ('summary',))):
         m = re.search(rf'<section class="box foldable[^"]*" id="{bid}"[^>]*>(.*?)</section>', left, re.S)
-        assert m, f'the shell\'s left bar has no {bid}'
-        assert f'data-slot-for="{slot}"' in m.group(1), f'{bid} holds the study\'s {slot} slot'
+        for slot in slots:
+            assert f'data-slot-for="{slot}"' in m.group(1), f'{bid} holds the study\'s {slot} slot'
     assert 'data-slot-for="left"' not in page, 'the left bar has no slot of its own for a study\'s boxes'
     seen = 0
     for path in STUDIES:
@@ -207,8 +212,6 @@ def test_the_shell_lists_the_ground_truth_tasks_and_their_submit():
             for what in ('id="gt-tasks"', 'id="gt-bar"', 'data-viewing'):
                 assert what not in html, f"{m['id']} draws {what}: the shell lists the tasks"
             assert not re.search(r'>[^<]*Submit ground truth', html, re.I), f"{m['id']} has a Submit Ground Truth of its own"
-        for js in glob.glob(os.path.join(base, 'web', '*.js')):
-            assert not re.search(r'["\']#switch["\']', open(js, encoding='utf8').read()), f'{js}: the shell turns its switch on and off'
     assert seen >= 4
 
 
@@ -223,17 +226,18 @@ def test_the_shell_names_no_study():
 
 
 def test_the_header_offers_the_studies_each_visitor_may_see_by_title(tmp_path):
-    """req/shell/study/visibility: the build's list holds the listed studies and those shown to named accounts, with
-    their accounts for the page to check; an unlisted one is left out."""
+    """req/shell/study/visibility: the build's list holds every study not marked unlisted, which of them a visitor is
+    offered being the page's to decide from Drive's sharing (shell/study/members)."""
     import sys
     sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
     import build
     for sid, title, visibility in (('zeta', 'Zeta Counter', 'listed'), ('alpha', 'Alpha Viewer', 'listed'), ('test-only', 'A Fixture', 'unlisted'),
-                                   ('mine', 'My Own', {'accounts': ['me@example.com']})):
+                                   ('mine', 'My Own', 'listed')):
         os.makedirs(tmp_path / 'studies' / sid)
         icon = dict(icon='web/icon.svg') if sid == 'zeta' else {}
-        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(id=sid, title=title, visibility=visibility, **icon)))
-    assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer'}, {'id': 'mine', 'title': 'My Own', 'accounts': ['me@example.com']},
+        root = dict(root='https://drive.google.com/drive/folders/1AbC-dEf_ghi?usp=sharing') if sid == 'alpha' else {}
+        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(id=sid, title=title, visibility=visibility, **icon, **root)))
+    assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'root': '1AbC-dEf_ghi'}, {'id': 'mine', 'title': 'My Own'},
                                             {'id': 'zeta', 'title': 'Zeta Counter', 'icon': 'web/icon.svg'}]
 
 
@@ -242,3 +246,73 @@ def test_the_build_vendors_every_studys_wheels():
     sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
     import build
     assert set(build.wheels()) >= {w for p in STUDIES for w in manifest(p)['python']['wheels']}
+
+
+def test_the_runner_is_the_shells():
+    """req/shell/processing/runner: the Analysis box's one Run algorithm button is the shell's; a study names the Python
+    action of each step its algorithm runs, never a button, and its panels put nothing in the runner."""
+    page = open(os.path.join(WEB, 'index.html'), encoding='utf8').read()
+    box = re.search(r'<section class="box foldable[^"]*" id="analysis-box"[^>]*>(.*?)</section>', page, re.S).group(1)
+    assert re.search(r'<button[^>]*\bid="run"', box), 'the Analysis box holds the shell\'s Run algorithm button'
+    assert 'data-slot-for="processing"' not in page, 'the runner has no slot for a study to fill'
+    assert len(STUDIES) >= 5, f'read only {len(STUDIES)} studies'
+    actions = 0
+    for path in STUDIES:
+        m = manifest(path)
+        for p in m['phases']:
+            assert 'button' not in p, f"{m['id']} names a button for its step {p['key']}: the runner is the shell's"
+        actions += sum(1 for p in m['phases'] if p.get('action'))
+        if m.get('python') and m['phases']:
+            assert any(p.get('action') for p in m['phases']), f"{m['id']} names no Python action for Run algorithm to call"
+        if 'panels' in m['web']:
+            p = Panels(open(os.path.join(os.path.dirname(path), m['web']['panels']), encoding='utf8').read())
+            assert 'processing' not in p.slots, f"{m['id']} puts controls of its own in the runner"
+    assert actions >= 4, f'only {actions} steps name an action: the sweep is not reading them'
+
+
+MODEL_KINDS = {'toggle', 'choice', 'range', 'colour', 'group'}
+
+
+def test_the_toolbar_menus_are_the_viewers_and_the_shells():
+    """req/shell/image/toolbar: Show is the viewer's and Model the shell's, both in the toolbar; a study puts no menu of
+    its own there, and declares what Model holds as data."""
+    page = open(os.path.join(WEB, 'index.html'), encoding='utf8').read()
+    bar = page[page.index('<div class="toolbar">'):page.index('data-slot-for="toolbar-end"')]
+    assert re.search(r'<details[^>]*\bid="show"', bar), 'the toolbar holds the viewer\'s Show'
+    assert re.search(r'<details[^>]*\bid="model"', bar), 'the toolbar holds the shell\'s Model'
+
+    def items(xs, where):
+        for x in xs:
+            assert x.get('kind') in MODEL_KINDS, f'{where}: {x} is not one of {MODEL_KINDS}'
+            if x['kind'] == 'group':
+                items(x['items'], where)
+            else:
+                assert re.fullmatch(r'[a-z][\w-]*', x.get('key', '')), f'{where}: {x} names no key'
+                assert x.get('label') or x.get('title'), f'{where}: {x} has no name, a label or a tooltip'
+            if x['kind'] == 'choice':
+                assert x['options'] and all(o.get('value') and o.get('label') for o in x['options']), f'{where}: {x}'
+    declared = 0
+    for path in STUDIES:
+        m = manifest(path)
+        declared += len(m.get('model', []))
+        items(m.get('model', []), m['id'])
+        if 'panels' in m['web']:
+            html = open(os.path.join(os.path.dirname(path), m['web']['panels']), encoding='utf8').read()
+            for t in re.findall(r'<template data-slot="(?:toolbar|toolbar-end)">(.*?)</template>', html, re.S):
+                assert '<details' not in t, f"{m['id']} puts a menu of its own in the toolbar"
+    assert declared >= 3, f'only {declared} Model controls declared: the sweep is not reading them'
+
+
+def test_the_areas_map_is_the_shells():
+    """req/shell/ground-truth/area-map: the walk's areas show on the shell's minimap in every viewer; no study draws a map,
+    a box or a picture of its own for them."""
+    scripts = 0
+    for path in STUDIES:
+        m, base = manifest(path), os.path.dirname(path)
+        if 'panels' in m['web']:
+            html = open(os.path.join(base, m['web']['panels']), encoding='utf8').read()
+            assert 'mm-areas' not in html and 'mm-head' not in html, f"{m['id']} draws an areas map of its own"
+        for js in glob.glob(os.path.join(base, 'web', '*.js')):
+            scripts += 1
+            assert not re.search(r'\bareas\.map\(', open(js, encoding='utf8').read()), f'{js}: the shell draws the areas map'
+    assert scripts >= 15, f'read only {scripts} study scripts'

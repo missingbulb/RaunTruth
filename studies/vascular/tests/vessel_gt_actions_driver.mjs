@@ -1,21 +1,23 @@
 // Drives the vascular study's GT actions in a GT stage (req/vascular/model/correct, req/vascular/model/ground-truth) in headless
-// Chromium against a stand-in worker (stand_in.mjs), as a Ground Truth Tagger: a point dragged is one action at its drop and none
-// while it moves or when Escape cancels it; Undo and Redo are the shell's; the file keeps the ids and has no clock; Save Draft, a
-// reload and Load draft bring the model back without Execute; and the edits kept in this browser before Edit History are offered
+// Chromium against a stand-in worker (stand_in.mjs), annotating: a point dragged is one action at its drop and none
+// while it moves or when Escape cancels it; Undo and Redo are the shell's; the file keeps the ids and has no clock; Save Draft, and
+// Load draft in a page opened afresh, bring the model back without Execute; and the edits kept in this browser before Edit History are offered
 // once as a base. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/vessel_gt_actions_driver.mjs STUDIES
+import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
 import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { asTagger } from "../../../web-tests/tagger.mjs";
 import { serve, atStage, drawnStack, STACK_PX } from "./stand_in.mjs";
-import { standInDrive, openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { until } from "../../../web-tests/page_until.mjs";
+import { openFromDrive } from "../../../web-tests/drive_open.mjs";
+import { viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { oldKey } from "../web/old_edits.js";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
-import { STEP } from "../../../web-tests/deadlines.mjs";
+import { world } from "../../../web-tests/world.mjs";
+import { storedDrafts } from "../../../web-tests/device_storage.mjs";
+import { readHistory } from "../../../web/truth_actions.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
@@ -24,15 +26,15 @@ const model = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_front
 model.um_per_px *= model.size_px[0] / STACK_PX; model.size_px = [STACK_PX, STACK_PX];
 const site = await serve(studies, model);
 
-const browser = await launch(pw);
-atStage(browser, "GT");
+const browser = await launch(pw), w = world(browser, site.origin);
+atStage(browser, "Develop");
 let failed = false;
-const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, ...SOFTWARE_3D, acceptDownloads: true });
-await asTagger(ctx);
-await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
-await standInDrive(ctx);
-const page = await ctx.newPage();
-page.setDefaultTimeout(STEP);
+let device, page;
+// a page of a device of its own, ready; drafts, keys: what the device keeps before it opens
+async function open({ drafts = [], keys = {} } = {}) {
+  device = w.device().signedInAs(w.tagger("vascular")).withEditHistoryShown().with({ ...SOFTWARE_3D, acceptDownloads: true }).keepsDrafts(drafts).keeps(keys);
+  page = await device.opens("vascular");
+}
 
 const doc = () => page.evaluate(() => window.vascular.model().model);
 // the actions made, none of them saved yet: the count beside Undo
@@ -40,16 +42,18 @@ const count = async () => +(/\d+/.exec(await page.textContent("#gt-unsaved"))?.[
 const nodeOf = async (id) => (await doc()).nodes.find((n) => n.id === id) ?? (await doc()).edges.flatMap((e) => e.via).find((n) => n.id === id);
 const stack = { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) };
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
-const execute = async () => { await page.click("#vm-run"); await page.waitForFunction(() => !$("#vm-review").hidden); };
-const opened = async () => { await openFromDrive(page, stack); await page.waitForFunction(() => !$("#vm-run").disabled); await page.evaluate(() => { $("#notice").hidden = true; }); };
+// Execute has run: Start's Run pressed it
+const execute = async () => check(await page.evaluate(() => !$("#vm-review").hidden), "Execute has run, its review showing");
+// the stack opened and, unless told not to, an analysis started on it, its algorithm run
+const opened = async (start = true) => { await openFromDrive(page, stack); await page.waitForFunction(() => !$("#run").disabled); if (start) await fromScratch(page, "#run"); await page.evaluate(() => { $("#notice").hidden = true; }); };
 
 try {
-  await page.goto(site.origin + "/web/vascular");
-  await page.waitForFunction(() => window.$ && $("#status").textContent.startsWith("Ready"));
+  await open();
   await opened();
   await execute();
-  await page.click("#gt-start");
   await page.selectOption("#gt-areas", "2");
+  // the view moved to the area: where its handles are on screen is known once it has drawn there
+  await viewDrawn(page);
   const ids = (await doc()).edges.flatMap((e) => e.segment_ids);
   check(ids.length > 0 && new Set(ids).size === ids.length && (await doc()).edges.every((e) => e.segment_ids.length === e.via.length + 1), `every segment has an id of its own, an edge naming one per segment: ${ids.length} segments`);
 
@@ -107,34 +111,32 @@ try {
     await page.mouse.move(cv[0] + (tipOf.p[0] + tipOf.q[0]) / 2, cv[1] + (tipOf.p[1] + tipOf.q[1]) / 2, { steps: 4 });
     await page.mouse.move(cv[0] + tipOf.q[0], cv[1] + tipOf.q[1], { steps: 4 }); await page.mouse.up();
     const title = await page.getAttribute("#gt-undo", "title");
-    check((await count()) === had + 1 && title === "Undo: Moved a point", `a tip dropped on its vessel's next point is one move, not an attachment: ${title}`);
+    check((await count()) === had + 1 && title === "Undo: Moved a point (Ctrl+Z)", `a tip dropped on its vessel's next point is one move, not an attachment: ${title}`);
     await page.click("#gt-undo");
     check((await count()) === had, "and Undo takes it back");
   }
 
   // the file: every id kept, no clock, the log with it
-  await page.click("#gt-submit");
-  await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-export").disabled);
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#gt-export")]);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
-  await page.click("#gt-close");
-  const move = out.history.actions.find((a) => a.type === "move-node");
+  const logged = await readHistory(out.history), move = logged.find((a) => a.type === "move-node");
   check(out.edges.every((e) => e.segment_ids?.length === e.via.length + 1 && e.via.every((p) => Number.isInteger(p.id))) && out.status === "corrected" && !("corrected_at" in out) && !("corrections" in out),
     "the file carries each segment's and curve point's id, and no clock and no count of corrections");
   check(out.history.replay === "verified" && move?.node === node.id && move.to.x === after.x, `its history replays to it, and names the point by its id: ${JSON.stringify(move && { node: move.node })}`);
 
-  // Save Draft, a reload and Load draft: the model is back and nothing runs
+  // Save Draft stores the stack's draft on the device; a page opened with it there: Load draft brings the model back and nothing runs
   await page.click("#gt-save-draft");
-  await until(page, () => $("#gt-unsaved").hidden);
+  check(await page.evaluate(() => $("#gt-unsaved").hidden), "Save Draft leaves nothing unsaved");
   const saved = JSON.stringify(await doc());
-  await page.reload();
-  await page.waitForFunction(() => window.$ && $("#status").textContent.startsWith("Ready"));
-  await opened();
-  await page.waitForFunction(() => !$("#gt-offers").hidden);
-  check(await page.evaluate(() => !!window.vascular.model().model === false && !$("#gt-load-draft").hidden), "after the reload the draft is offered and no model is shown: Execute has not run");
-  await page.click("#gt-load-draft");
-  await page.waitForFunction(() => !!window.vascular.model().model);
-  check(JSON.stringify(await doc()) === saved && (await page.textContent("#status")).includes("verified") && await page.evaluate(() => !$("#vm-review").hidden), "Load draft brings the model back with its replay verified, and no Execute");
+  const drafts = await storedDrafts(page), { history: filed, ...file } = out;
+  check(drafts.length === 1 && drafts[0].study === "vascular" && drafts[0].name === stack.name && JSON.stringify(drafts[0].model) === JSON.stringify(file)
+    && JSON.stringify(await readHistory(drafts[0].log)) === JSON.stringify(logged) && filed.format === drafts[0].log.format, `Save Draft stores the stack's draft on the device: the model and the log of the file: ${JSON.stringify(drafts.map((d) => [d.study, d.name, d.count]))}`);
+  await device.close();
+  await open({ drafts });
+  await opened(false);
+  check(await page.evaluate(() => $("#annotate-local").checkVisibility() && !!window.vascular.model().model === false), "a page opened with the draft there offers it, as Continue local work, and shows no model: Execute has not run");
+  await page.click("#annotate-local");
+  check(await page.evaluate(() => !!window.vascular.model().model) && JSON.stringify(await doc()) === saved && (await page.textContent("#status")).includes("verified") && await page.evaluate(() => !$("#vm-review").hidden), "Load draft brings the model back with its replay verified, and no Execute");
 
   // the edits kept before Edit History: offered once, as a base, forgotten when a draft holds them
   const run = await doc();
@@ -142,12 +144,11 @@ try {
   const key = oldKey(meta);
   const candidate = run.edges.findIndex((e) => e.state === "candidate");
   const earlier = { ...run, edges: run.edges.map((e, k) => (k === candidate ? { ...e, state: "accepted" } : e)) };
-  await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [key, { edits: 2, model: earlier }]);
-  await page.reload();
-  await page.waitForFunction(() => window.$ && $("#status").textContent.startsWith("Ready"));
+  await device.close();
+  await open({ drafts, keys: { [key]: JSON.stringify({ edits: 2, model: earlier }) } });
   await opened();
   await execute();
-  await page.waitForFunction(() => !$("#gt-load-legacy").hidden);
+  check(await page.evaluate(() => !$("#gt-load-legacy").hidden), "the old draft is offered");
   const accepted = async () => (await doc()).edges.filter((e) => e.state === "accepted").length;
   const had = await accepted();
   const offered = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").title }));
@@ -159,8 +160,7 @@ try {
     "Load earlier edits makes them the base, counted as unsaved, the old key still there");
   page.once("dialog", (d) => d.accept());
   await page.click("#gt-save-draft");
-  await until(page, () => $("#gt-unsaved").hidden);
-  check(await page.evaluate((k) => localStorage.getItem(k) === null, key), "Save Draft keeps the base and only then forgets the old key");
+  check(await page.evaluate((k) => $("#gt-unsaved").hidden && localStorage.getItem(k) === null, key), "Save Draft keeps the base and only then forgets the old key");
 } catch (e) {
   failed = true; console.error(e);
 }

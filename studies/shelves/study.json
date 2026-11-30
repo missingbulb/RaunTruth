@@ -2,25 +2,21 @@
   "id": "shelves",
   "title": "Bookshelf Reader",
   "description": "Each book on a photo of bookshelves boxed and its title read, in Hebrew and English.",
-  "visibility": {
-    "accounts": [
-      "arielra@gmail.com"
-    ]
-  },
-  "stage": "GT",
-  "summary": {"mask": true},
+  "visibility": "listed",
+  "stage": "Develop",
+  "summary": {"mask": false},
+  "results": {"measures": [{"title": "Books", "count": ["books"]}]},
   "icon": "web/icon.svg",
   "poster": "web/poster.jpg",
   "phases": [
     {
       "key": "find",
       "name": "Find books",
-      "button": "#bs-find"
+      "action": "run"
     },
     {
       "key": "read",
-      "name": "Read titles",
-      "button": "#bs-read"
+      "name": "Read titles"
     }
   ],
   "viewer": "image2d",
@@ -69,8 +65,7 @@
     "from": [
       "drive"
     ],
-    "accept": ".jpg,.jpeg,.png,.webp,.tif,.tiff,.bmp,.heic,.heif",
-    "empty": "Load a photo of bookshelves (JPEG, PNG, WebP, TIFF or HEIC), then press Find books."
+    "accept": ".jpg,.jpeg,.png,.webp,.tif,.tiff,.bmp,.heic,.heif"
   },
   "channels": [
     {
@@ -106,7 +101,6 @@
     "stretch": false,
     "hide": [
       "ruler",
-      "grid",
       "channels"
     ]
   },

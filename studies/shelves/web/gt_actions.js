@@ -207,6 +207,11 @@ export function run(model, action) {
 // the id a book added next is given
 export const nextAdded = (m) => `u${m.added + 1}`;
 
+// the books not yet decided: a book wrong is taken out of the model, so one that stays is decided once it is right
+export const open = (m) => m.books.filter((b) => !b.verdict);
+// whether the model is final (req/shell/ground-truth/final): a book on the photo, every one right, and none missed
+export const final = (m) => m.books.length > 0 && !open(m).length && !!m.noneMissed;
+
 // ---------- how an action reads, and where it is ----------
 const plural = (n, one, many) => (n === 1 ? one : many);
 export function describe(a, count = 1) {

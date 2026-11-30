@@ -1,21 +1,19 @@
 // Drives the page (web/) in headless Chromium with a stand-in worker that answers from ANSWERS, a folder
 // of real results written by tests/test_memory.py, and checks that no image is drawn out of its own
 // proportions when the side bar is narrow: the minimap, the image and the
-// selected card; and where the selected card and Submit Ground Truth sit, with no right bar. Prints what it
+// selected card; and where the selected card and Save sit, with no right bar. Prints what it
 // measured; exits 1 on a skewed image or a misplaced part, 2 when it cannot run.
 //   node tests/page_layout_driver.mjs ANSWERS IMAGE
+import { annotateIfAsked } from "../../../web-tests/annotating.mjs";
 import { EARLY } from "../../../web-tests/early_messages.mjs";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
 
-import { asTagger } from "../../../web-tests/tagger.mjs";
-import { standInDrive, openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { pw, launch, siteOf } from "../../../web-tests/harness.mjs";
+import { openFromDrive } from "../../../web-tests/drive_open.mjs";
+import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
+import { world } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
-import { STEP } from "../../../web-tests/deadlines.mjs";
+import { idle } from "../../../web-tests/page_until.mjs";
 
 const [answers, image] = process.argv.slice(2);
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 const STAND_IN = `
 const A = await (await fetch("answers/answers.json")).json();
@@ -39,9 +37,26 @@ const { origin, server } = await serveSite({
   "/web/answers/": { dir: answers },
 });
 
-const browser = await launch(pw);
-// the study at the stage the test sets
-siteOf(browser).studies.edit("nor", (m) => ({ ...m, stage }));
+const browser = await launch(pw), w = world(browser, origin);
+const tagger = w.tagger("nor");
+// a tagger's device in a window that wide, the side bars at their narrowest, the study at that stage, its image opened
+// from Drive and found on
+async function found(width, stage) {
+  tagger.savedSettings(null);
+  const device = w.device().signedInAs(tagger).with({ viewport: { width, height: 900 } }).withStudy("nor", { stage })
+    .keeps({ "nor-bars-v1": JSON.stringify({ left: 200, right: 200 }) });
+  const ctx = await device.context();
+  const page = await device.opens("nor", { until: "none" });
+  await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
+  await openFromDrive(page, image);
+  await page.waitForFunction(() => !document.querySelector("#run").disabled);
+  await annotateIfAsked(page, "#run");
+  if (await page.isVisible("#run")) await page.click("#run");
+  await page.waitForFunction(() => st.passes && $("#busy").hidden);
+  // and what the run set off drawn: the cards, and the ground truth's walk, which a click before them would be lost to
+  await idle(page);
+  return { device, page };
+}
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 // every drawn canvas and image: how far its shown width / height strays from its pixels' own
 const measure = (page) => page.evaluate(() => [...document.querySelectorAll("canvas, img")].filter((c) => c.offsetWidth && c.offsetHeight).map((c) => {
@@ -49,27 +64,14 @@ const measure = (page) => page.evaluate(() => [...document.querySelectorAll("can
   return { where: c.closest("[id]").id, skew: Math.abs(r.width / r.height / (w / h) - 1) };
 }));
 let seen = 0, worst = { skew: 0 };
-// the selected card only shows what was found, so it is driven in a PreGT study
+// the selected card only shows what was found, so it is driven in a Review study
 // (req/shell/views/second); while the study makes ground truth, the task's card is in the left bar
-let stage = "PreGT";
 // the side bars at their narrowest, in a narrow and a wide window
 for (const width of [1000, 1600]) {
-  const ctx = await browser.newContext({ viewport: { width, height: 900 } });
-  await asTagger(ctx);
-  await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; localStorage.setItem("nor-bars-v1", JSON.stringify({ left: 200, right: 200 })); });
-  await standInDrive(ctx);
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(STEP);
-  await page.goto(origin + "/web/index.html?study=nor");
-  await page.waitForFunction(() => document.querySelector("#algorithm")?.disabled === false);
-  await openFromDrive(page, image);
-  await page.waitForFunction(() => !document.querySelector("#find").disabled);
-  await page.click("#find");
-  await page.waitForFunction(() => st.passes && $("#busy").hidden);
+  const { device, page } = await found(width, "Review");
     // ---- the selected card over the image's top right corner, only while one is selected; Submit Ground
   // Truth not in the image view; no right bar (req/nor/layout, req/nor/candidates/decide, req/nor/downloads) ----
-  const fail = async (what, seen) => { console.error("FAILED: " + what + ": " + JSON.stringify(seen)); await done(1); };
-  if (await page.isVisible("#selected-box")) await fail("the selected card shows with nothing selected", true);
+  if (await page.isVisible("#selected-box")) mustHold(false, "the selected card shows with nothing selected", true);
   const sc = await page.locator("#scroller").boundingBox();
   await page.mouse.move(sc.x + sc.width / 2, sc.y + sc.height / 2);
   await page.mouse.wheel(200, 0); // a sideways swipe steps to the first candidate
@@ -83,12 +85,12 @@ for (const width of [1000, 1600]) {
       gt: document.querySelector("#gt-submit").textContent.trim(), gtShown: !!document.querySelector("#gt-submit").offsetParent };
   });
   console.log(JSON.stringify(layout));
-  if (layout.title) await fail("the selected card has a title", layout.title);
-  if (Math.abs(layout.sel.r - layout.view.r) > 40 || Math.abs(layout.sel.t - layout.view.t) > 40) await fail("the selected card is not at the image's top right corner", layout);
-  if (layout.mm && layout.mm.r > layout.sel.l) await fail("the minimap and the selected card overlap", layout);
-  if (!layout.stepIn || layout.prev.b > layout.crop.b + 1 || layout.prev.t < layout.crop.t || layout.next.l < layout.prev.r - 1) await fail("previous and next do not hover side by side over the bottom of the selected crop", layout);
-  if (layout.gt !== "Submit Ground Truth" || layout.gtShown) await fail("Submit Ground Truth shows in the image view", layout);
-  if (layout.right) await fail("the right bar is still there", layout);
+  if (layout.title) mustHold(false, "the selected card has a title", layout.title);
+  if (Math.abs(layout.sel.r - layout.view.r) > 40 || Math.abs(layout.sel.t - layout.view.t) > 40) mustHold(false, "the selected card is not at the image's top right corner", layout);
+  if (layout.mm && layout.mm.r > layout.sel.l) mustHold(false, "the minimap and the selected card overlap", layout);
+  if (!layout.stepIn || layout.prev.b > layout.crop.b + 1 || layout.prev.t < layout.crop.t || layout.next.l < layout.prev.r - 1) mustHold(false, "previous and next do not hover side by side over the bottom of the selected crop", layout);
+  if (layout.gt !== "Update Model" || layout.gtShown) mustHold(false, "Update Model shows in the image view", layout);
+  if (layout.right) mustHold(false, "the right bar is still there", layout);
   if (process.env.SHOTS) { await page.evaluate(() => { $("#notice").hidden = true; }); await page.mouse.move(5, 5); await page.screenshot({ path: `${process.env.SHOTS}/${width}_image.png` }); }
   {
     await page.waitForFunction(() => !document.querySelector("button.working"));
@@ -99,33 +101,21 @@ for (const width of [1000, 1600]) {
     seen += got.length;
     for (const g of got) if (g.skew > worst.skew) worst = { ...g, width, view };
   }
-  await ctx.close();
+  await device.close();
 }
 // a GT study: the image and the task's card in the left bar, at the left bar's narrowest
-stage = "GT";
 for (const width of [1000, 1600]) {
-  const ctx = await browser.newContext({ viewport: { width, height: 900 } });
-  await asTagger(ctx);
-  await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; localStorage.setItem("nor-bars-v1", JSON.stringify({ left: 200, right: 200 })); });
-  await standInDrive(ctx);
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(STEP);
-  await page.goto(origin + "/web/index.html?study=nor");
-  await page.waitForFunction(() => document.querySelector("#algorithm")?.disabled === false);
-  await openFromDrive(page, image);
-  await page.waitForFunction(() => !document.querySelector("#find").disabled);
-  await page.click("#find");
-  await page.waitForFunction(() => st.passes && $("#busy").hidden);
+  const { device, page } = await found(width, "Develop");
   // the walk may open on an area's check; the finalists' row goes to a candidate
-  await page.click('#gt-tasks > li[data-task="pass"] .task-head .t');
-  await page.waitForFunction(() => document.querySelector("#task-card canvas"));
+  await page.click('#gt-counters > [data-task="pass"]');
+  if (!(await page.evaluate(() => !!document.querySelector("#task-card canvas")))) mustHold(false, "the finalists' row shows a card");
   const got = await measure(page), task = got.filter((g) => g.where === "task-card").length;
   console.log(`${width}px GT: ${got.length} images, ${task} task card`);
   if (task !== 1) { console.error("no task card drawn in the left bar"); await done(1); }
   if (process.env.SHOTS) { await page.evaluate(() => { $("#notice").hidden = true; }); await page.screenshot({ path: `${process.env.SHOTS}/${width}_gt.png` }); }
   seen += got.length;
   for (const g of got) if (g.skew > worst.skew) worst = { ...g, width, view: "GT" };
-  await ctx.close();
+  await device.close();
 }
 console.log(`${seen} images measured; most skewed ${worst.skew.toFixed(3)}`, worst.where ? `(${worst.where}, ${worst.view}, ${worst.width}px)` : "");
 // a pixel of rounding in a crop's width is under 1%

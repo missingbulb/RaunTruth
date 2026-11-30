@@ -1,36 +1,32 @@
-// Drives the vascular study's page (web/) in a PreGT stage in headless Chromium against a stand-in worker
+// Drives the vascular study's page (web/) in a Review stage in headless Chromium against a stand-in worker
 // (stand_in.mjs) whose Execute answers with a model fixture. Checks req/vascular/model/view: Image, Model, Overlay and
 // Side by side, colour by depth painting the model too, and vessel widths; req/vascular/model/correct: Detected keeps
-// only the signal near the model; req/vascular/model/cards: Items shows the model's cards
+// only the signal near the model; req/vascular/model/cards: there is no item view, its cards gone
 // outside a ground-truth stage and approves a low-confidence vessel from one; and the model's canvas leaves the 3D
 // view with the study. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/model_page_driver.mjs STUDIES
+import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 import { ENGINE, SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { asTagger } from "../../../web-tests/tagger.mjs";
 import { serve, atStage, drawnStack } from "./stand_in.mjs";
-import { standInDrive, openFromDrive } from "../../../web-tests/drive_open.mjs";
+import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames, viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
-import { STEP } from "../../../web-tests/deadlines.mjs";
+import { world } from "../../../web-tests/world.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
 const model = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_frontal_x20_r_1_slices1-12.vessels.json"), "utf8"));
-// the item views only show what was found, so they are driven in a PreGT study (req/shell/views/second)
+// what a published study shows of the model is driven in a Review study
 const site = await serve(studies, model), origin = site.origin;
 
-const browser = await launch(pw);
-atStage(browser, "PreGT");
+const browser = await launch(pw), w = world(browser, site.origin);
+atStage(browser, "Review");
 let failed = false;
-const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, ...SOFTWARE_3D, acceptDownloads: true });
-await asTagger(ctx);
-await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
-await standInDrive(ctx);
-const page = await ctx.newPage();
-page.setDefaultTimeout(STEP);
+const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D, acceptDownloads: true });
+let page;
 
 // the 3D view's brightness now, its mean over every pixel of red, green and blue
 const brightness = async () => { await viewDrawn(page); return brightnessNow(); };
@@ -64,26 +60,38 @@ const drawnNow = () => page.evaluate(() => {
 });
 
 try {
-  await page.goto(origin + "/web/vascular");
-  await page.waitForFunction(() => window.$ && $("#status").textContent.startsWith("Ready"));
+  page = await device.opens("vascular");
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
-  await page.waitForFunction(() => !$("#vm-run").disabled);
+  await page.waitForFunction(() => !$("#run").disabled);
   await page.evaluate(() => { $("#notice").hidden = true; });
   check(await page.evaluate(() => $("#v3-stage #mcv") === null && $("#vm-review").hidden), "a stack opens with no model");
   // req/vascular/model/run: the Processing box runs the algorithm on the image open, as NoR's; no model file is loaded
-  check(await page.evaluate(() => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#model-set").textContent + $("#model-facts").textContent)),
-    "the Processing box offers no model file to load, only Execute");
-  await page.click("#vm-run");
+  check(await page.evaluate(() => !$("#model-load") && !$("#model-file") && !/model file/i.test($("#processing-box").textContent + $("#model-facts").textContent)),
+    "the Processing box offers no model file to load, only Run algorithm");
+  await fromScratch(page, "#run");
   await page.waitForFunction(() => !$("#vm-review").hidden);
   check(/vessel edges/.test(await facts()), `Execute opens the model it draws: ${(await facts()).slice(0, 80)}`);
   // req/vascular/summary/metrics and req/vascular/summary/mask: the eight numbers, over the whole field and then inside a lassoed mask
-  await page.waitForFunction(() => !!window.vascular.summary().summary);
+  check(await page.evaluate(() => !!window.vascular.summary().summary), "the run's summary is made");
   const sum = () => page.evaluate(() => ({ s: window.vascular.summary().summary, text: $("#vm-summary").textContent }));
   const whole = await sum();
-  const NAMES = ["Vascular volume fraction", "Vessel length density", "Branch point density", "Branch density", "Mean branch length",
+  const NAMES = ["Vascular volume fraction", "Vessel length density", "Junction density", "Branch density", "Mean branch length",
     "Vessel diameter", "Vessel tortuosity", "Nearest-vessel distance"];
   check(NAMES.every((n) => whole.text.includes(n)) && whole.s.junctions > 0 && whole.s.volumeFraction > 0 && whole.s.nearest.n > 0,
     `Summary gives the eight numbers over the whole field: ${whole.s.junctions} junctions, ${(100 * whole.s.volumeFraction).toFixed(2)}% vessel`);
+  // req/vascular/summary/levels: each sub-network on the map and in the table; pointing at one draws its longest path
+  const levels = await page.evaluate(() => ({ n: window.vascular.summary().networks.components.length,
+    groups: document.querySelectorAll("#vm-net-map g[data-c]").length, rows: document.querySelectorAll("#vm-net-table tr[data-c]").length,
+    heat: document.querySelectorAll("#vm-summary .vm-heat rect").length }));
+  check(levels.n > 1 && levels.groups === levels.n && levels.rows === levels.n && levels.heat > 0,
+    `Summary maps and tables every sub-network: ${levels.n} sub-networks, ${levels.groups} on the map, ${levels.rows} rows, ${levels.heat} squares`);
+  await page.dispatchEvent('#vm-net-table tr[data-c="1"]', "pointerover");
+  check(await page.evaluate(() => $("#vm-net-map .route").getAttribute("d").length > 10 && $("#vm-net-map").classList.contains("focus")),
+    "pointing at a sub-network's row brings it forward on the map, its longest shortest path drawn");
+  const [nets] = await Promise.all([page.waitForEvent("download"), page.click('#vm-summary [data-dl="networks"]')]);
+  const netCsv = fs.readFileSync(await nets.path(), "utf8").trim().split("\n");
+  check(nets.suggestedFilename().endsWith("_subnetworks.csv") && netCsv[0].startsWith("subnetwork,length_um") && netCsv.length === levels.n + 1,
+    `Sub-networks CSV saves a row per sub-network: ${nets.suggestedFilename()}, ${netCsv.length - 1} rows`);
   await page.click("#mask-add");
   check(await page.evaluate(() => $("#v3-stage").classList.contains("lassoing") && !$("#lasso-hint").hidden), "Add mask arms the shell's lasso on the stack from straight above");
   // the left half of the field, lassoed by dragging on the view
@@ -98,7 +106,7 @@ try {
     await page.mouse.move(x0 + ((x1 - x0) * k) / 10, y0 + ((y1 - y0) * k) / 10);
   }
   await page.mouse.up();
-  await page.waitForFunction((t) => window.vascular.summary().summary?.tissueMm3 < t * 0.6, whole.s.tissueMm3);
+  check(await page.evaluate((t) => window.vascular.summary().summary?.tissueMm3 < t * 0.6, whole.s.tissueMm3), "the lasso's mask counts less tissue");
   const half = await sum();
   check(Math.abs(half.s.tissueMm3 / whole.s.tissueMm3 - 0.5) < 0.05 && half.s.junctions < whole.s.junctions && /inside the mask/.test(half.text) && !(await page.evaluate(() => $("#mask-clear").hidden)),
     `the summary counts only inside the mask: tissue ×${(half.s.tissueMm3 / whole.s.tissueMm3).toFixed(2)}, ${whole.s.junctions} → ${half.s.junctions} junctions`);
@@ -112,34 +120,42 @@ try {
   const csv = fs.readFileSync(await dl.path(), "utf8").trim().split("\n").map((r) => r.split(","));
   const row = (name) => csv.find((r) => r[3] === name);
   const jn = row("Junctions"), nearest = row("Nearest-vessel distance");
-  check(dl.suggestedFilename() === model.source.replace(/\.tiff?$/, "") + "_summary.csv" && csv.length === 13 && csv[1][2] === "a mask of 1 area"
+  check(dl.suggestedFilename() === model.source.replace(/\.tiff?$/, "") + "_summary.csv" && csv.length === 29 && csv[1][2] === "a mask of 1 area"
     && +jn?.[5] === half.s.junctions && +nearest?.[6] === half.s.nearest.n && nearest?.[5] === "",
-    `Download Summary saves the twelve rows inside the mask: ${dl.suggestedFilename()}, ${csv.length - 1} rows, junctions ${jn?.[5]}, nearest n ${nearest?.[6]}`);
+    `Download Summary saves the twenty-eight rows inside the mask: ${dl.suggestedFilename()}, ${csv.length - 1} rows, junctions ${jn?.[5]}, nearest n ${nearest?.[6]}`);
   await page.click("#mask-clear");
   await page.waitForFunction((t) => window.vascular.summary().summary?.tissueMm3 === t, whole.s.tissueMm3);
   check(true, "Clear mask counts the whole field again");
-  // req/vascular/model/view: every choice of how the model shows is in one Show menu at the toolbar's left, as NoR's
-  // (outside a ground-truth stage the tasks' Back to image button is not shown)
-  const menu = await page.evaluate(() => { const m = $("#vm-show");
-    return { menu: !!m && m.matches(".toolbar details.menu") && m.querySelector("summary").textContent.trim(),
-      inside: ["#model-mode", "#m-widths", "#review-mode", "#reach"].filter((s) => !$(s)?.closest("#vm-show .pop")),
-      hider: !!$("#m-candidates"),
-      loose: [...document.querySelectorAll(".toolbar [data-study-panel]")].filter((e) => e.id !== "vm-show" && !e.hidden).map((e) => e.id || e.tagName) }; });
-  check(menu.menu === "Show" && !menu.inside.length && !menu.loose.length, `a Show menu holds the views, Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
+  // req/vascular/model/view, req/shell/image/toolbar: the views are in the viewer's Show, Vessel widths and Everything,
+  // Detected, Missed in the shell's Model menu, as the study declares them; no menu of the study's own (outside a
+  // ground-truth stage the tasks' Back to image button is not shown)
+  const menu = await page.evaluate(() => ({ show: $("#show summary").textContent.trim(), model: $("#model summary").textContent.trim(),
+    inShow: ["#model-mode", "#model-dim"].filter((s) => !$(s)?.closest("#show .pop")),
+    inModel: ["#m-widths", "#review-mode", "#reach"].filter((s) => !$(s)?.closest("#model .pop")),
+    hider: !!$("#m-candidates"),
+    loose: [...document.querySelectorAll(".toolbar [data-study-panel]")].filter((e) => !e.hidden).map((e) => e.id || e.tagName) }));
+  check(menu.show === "Show" && menu.model === "Model" && !menu.inShow.length && !menu.inModel.length && !menu.loose.length,
+    `Show holds the views, Model Vessel widths and Everything, Detected, Missed: ${JSON.stringify(menu)}`);
   check(!menu.hider, "the low-confidence vessels always show: no option hides them");
   // a control in the menu, reached as a person reaches it: the menu opened first
-  const inMenu = async (sel) => { if (!(await page.evaluate(() => $("#vm-show").open))) await page.click("#vm-show summary"); return sel; };
+  const inMenu = async (sel) => {
+    const id = await page.evaluate((s) => $(s.split(" ")[0]).closest("details.menu").id, sel);
+    await page.evaluate((id) => { for (const m of document.querySelectorAll(".toolbar details.menu[open]")) if (m.id !== id) m.open = false; }, id);
+    if (!(await page.evaluate((id) => $("#" + id).open, id))) await page.click(`#${id} summary`);
+    return sel;
+  };
   const shown = () => page.evaluate(() => ({ pressed: window.vascular.model().view, split: $("#v3-stage").classList.contains("split"), over: !!$("#v3-stage #mcv") }));
   check(JSON.stringify(await shown()) === JSON.stringify({ pressed: "overlay", split: false, over: true }), "the model opens over the stack");
-  await page.click(await inMenu('#model-mode [data-v="bare"]'));
-  check((await drawn()).lit === 0, "No markings shows the stack alone");
+  await page.click(await inMenu("#show-markings"));
+  check((await drawn()).lit === 0 && (await shown()).pressed === "image", "Markings unticked shows the stack alone");
+  await page.click(await inMenu("#show-markings"));
   await page.click(await inMenu('#model-mode [data-v="side"]'));
   check((await shown()).split, "Side by side splits the view in two");
   await page.click(await inMenu('#model-mode [data-v="alone"]'));
   const alone = await drawn();
   check(!(await shown()).split && alone.lit > 500, `Model shows the model alone, over the whole view: ${alone.lit} lit pixels`);
   // CD31's Colour by depth, its tick in the image box (req/shell/viewer-3d), paints the model as it paints the stack
-  if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) { await page.click("#image-box"); await page.waitForFunction(() => !$("#image-box").classList.contains("folded")); }
+  if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) { await page.click("#image-box"); check(await page.evaluate(() => !$("#image-box").classList.contains("folded")), "a click on the folded Image box opens it"); }
   const depth = await page.isChecked("#depth-0");
   await page.setChecked("#depth-0", !depth);
   const flip = await drawn(), [byDepth, plain] = depth ? [alone, flip] : [flip, alone];
@@ -175,16 +191,8 @@ try {
       .filter((e) => { const r = e.getBoundingClientRect(); return r.right > t.right + 0.5 || r.bottom > t.bottom + 0.5 || r.left < t.left - 0.5; })
       .map((e) => e.id || e.textContent.trim()); });
   check(!out.length, `every toolbar control is inside the toolbar: ${out}`);
-  await page.click("#switch");
-  await page.click('#item-kind [data-v="vessels"]');
-  await page.selectOption("#item-filter", "review");
-  await page.waitForSelector("#item-list .card:not(.placeholder) button.yes");
-  const cards = await page.locator("#item-list .card:not(.placeholder)").count();
-  check(cards > 0, `Items shows the low-confidence vessels as cards: ${cards}`);
-  await page.click("#item-list .card:not(.placeholder) button.yes");
-  check(/1 approved/.test(await facts()), "a card's Approve approves the vessel");
-  await page.click("#switch");
-  check(await page.evaluate(() => !document.querySelector("#m-undo, #m-redo, #m-reset") && !/Discard edits/.test($("#model-set").textContent)), "the model has no Undo, Redo or Discard edits of its own: the shell's log undoes its edits");
+  check(await page.evaluate(() => !$("#switch") && !$("#items-view")), "there is no item view and no switch to one");
+  check(await page.evaluate(() => !document.querySelector("#m-undo, #m-redo, #m-reset") && !/Discard edits/.test($("#processing-box").textContent)), "the model has no Undo, Redo or Discard edits of its own: the shell's log undoes its edits");
 
   // the switcher lists the studies once it has read them
   await page.waitForFunction(() => [...document.querySelectorAll("#study-list a")].some((x) => x.textContent.includes("Image Viewer")));

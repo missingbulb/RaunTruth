@@ -41,10 +41,20 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   never `web/` or a study's `web/`: the production code is written for the live site alone.
   (tests-bend-test-surface)
 
+- **Testing that the page keeps something** (a setting, a draft, a cache) - assert what the action
+  stored, and apart, open a fresh context with that storage seeded; never reload or open another tab
+  between them, unless visiting again is the case itself, said on its line (`second-visit-in-test`).
+  (test-the-boundaries)
+
 - **Faking something in the tests** - fake a system the page reaches beyond its own code (an API, a CDN, a sign-in,
   the deploy, a process) once, in `web-tests/fakes/`, active in every test, at the seam nearest that system, replacing
   only its own part, with knobs a test sets; fake the repo's own code rarely, and put each new fake to the owner as
   its own approval question first. (fakes-for-outside-systems)
+
+- **Setting up what a test needs** (users and what Google lets them do, their Drive, the deploy, the
+  studies, a device and what it keeps) - say it through `web-tests/world.mjs`, adding a missing intent
+  there or on its fake, never by reaching into a fake's state or writing the page's records by hand.
+  (world-set-up)
 
 - **A test case that makes the page warn or err** - declare it around that case with the harness's `expecting()`,
   by a loose pattern of a word or two, never the whole message; any other one fails the run, and is a bug to fix now.
@@ -58,6 +68,21 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   through `web-tests/page_frames.mjs`; a count of frames says only that frames passed, and a view that draws on
   demand may have drawn in none of them. (wait-for-the-draw)
 
+- **Changing what the page reaches or keeps mid-test, or leaving it** (the network, a token, another device's write,
+  a reload) - wait for `idle(page)` first, or hold the answer its work waits on with `held()`: work under way meets
+  the change at a moment no test chose. (idle-before-world-change)
+
+- **Starting work in the page that nothing awaits** (a debounce, a sync, a retry, a send on a click) - count it
+  through `web/pending.js`, so a test's `idle()` covers it; uncounted, it outlives the case that set it off.
+  (page-work-counted)
+
+- **Waiting in a test for what an action causes** (a worker's answer, a request, a new tab) - start listening
+  before the action: a listener attached after hears nothing, and the driver hangs to its bound.
+  (listen-before-acting)
+
+- **A test failing on every run of one engine** - file it as that engine's bug, in an issue of its own, never under
+  a `flaky` mark: the mark is for a failure that comes and goes. (engine-failure-not-flaky)
+
 - **Testing code that needs a study's image** - draw a small one in the test (NoR's is
   `studies/nor/tests/synthetic_nor.py`); never a study's real data, which no test downloads.
   (tests-draw-images)
@@ -65,6 +90,20 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 - **Guarding a study algorithm's quality** - record it once per version, in the effort that makes the
   version (its precision, recall and dataset SHA), never in a test that re-scores it on every pull
   request; here this replaces research-project's guard-wins-regression. (quality-per-version)
+
+- **Finishing feature work on the page, before handing it to the owner** - play with it through the explorer,
+  `web-tests/explore/`, as the `exploring-the-ui` skill says: the change's worlds and focus, several seeds, each bug
+  fixed test-first, each owner's call asked with its screenshots. (exploring-the-ui)
+
+## Telling of a test run
+
+- **Telling the owner how a test run went** - account for every test in one line, never only those that ran: ran
+  of all there are, passed, failed, ignored under a `flaky` mark, postponed to another trigger with their last result
+  there, then the Claudinite checks. The totals: (tests-said-in-full)
+
+  ```
+  python3 dev/tools/build/test_census.py
+  ```
 
 ## What the page reaches
 
@@ -80,6 +119,11 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   edges and the optional ones inward, and let variable content (text, a gauge, a slider) take the
   space left, so nothing optional moves, hides or squeezes an anchored item. (row-indicators-edges)
 
+- **Planning a change that would put explanatory text on the page** (a hint, a subtitle, a line
+  saying what a control does or where something came from) - put each line to the owner as its
+  own approval question first, and add none they did not approve; a tooltip is not such text.
+  (ui-text-approved)
+
 ## The page's version history
 
 - **Changing what a user of the NoR Finder page sees** — tell it in a `Version-history:` line of
@@ -89,9 +133,9 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 
 ## Ground truth
 
-- **Building or changing a study's ground-truth controls** (what its page shows in a GT or PostGT
-  stage) — load the `designing-ground-truth-tasks` skill first: the tasks in the left bar, one
-  item at a time, area by area, what is done cut out of the image. (designing-ground-truth-tasks)
+- **Building or changing a study's ground-truth controls** (what its page shows in Setup, Develop or Analyze,
+  where annotating is open) — load the `designing-ground-truth-tasks` skill first: the tasks in the left bar, one
+  item at a time, area by area, the area framed. (designing-ground-truth-tasks)
 
 ## The shell's states
 

@@ -2,38 +2,33 @@
 // (stand_in.mjs) whose Execute answers with a model fixture. Checks req/vascular/model/run: Processing lists the
 // algorithms with their icons, precision and recall, the default first, says how the chosen one works and how well, and Execute runs it with the spacing shown, opening
 // its model; req/vascular/truth/tasks and req/vascular/truth/order: how many areas chosen first, a row per area, the
-// areas' map floating over the view while tagging, the stack flattened under it, req/shell/ground-truth/tagging: nothing opens until Start GT tagging,
-// Stop tagging gives the stack back; an area opening from above, turning in 3D, its handles kept in depth from above, a
+// areas' map floating over the view while tagging, the stack flattened under it, req/shell/ground-truth/tagging: annotating opens the walk once the model is drawn; an area opening from above, turning in 3D, its handles kept in depth from above, a
 // tip dropped on a vessel attached there, a right-click on the image drawing a missed vessel, its junctions judged one at
-// a time and picked on the view, Area is right, Ctrl or the Model label showing the model alone, Back to image and Back to task, a file of
-// the earlier three steps read; req/vascular/truth/marks: an area done blacked out of the stack while tagging, under the Show menu's Cut out what is done; req/vascular/model/ground-truth: Submit
+// a time and picked on the view, the Missed step and the widths, Area done, Ctrl or the Model label showing the model alone, Back to image and Back to task, a file of
+// the earlier three steps read; req/vascular/truth/marks: an area done stays in the stack, the Show menu offering no cut out; req/vascular/model/ground-truth: Submit
 // last, its export carrying every verdict. Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/vessel_tasks_driver.mjs STUDIES
+import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 import { ENGINE, SOFTWARE_3D } from "../../../web-tests/engine.mjs";
-import { asTagger } from "../../../web-tests/tagger.mjs";
 import { serve, atStage, ALGORITHMS, drawnStack } from "./stand_in.mjs";
-import { standInDrive, openFromDrive } from "../../../web-tests/drive_open.mjs";
+import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
-import { STEP } from "../../../web-tests/deadlines.mjs";
+import { world } from "../../../web-tests/world.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
 const model = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_frontal_x20_r_1_slices1-12.vessels.json"), "utf8"));
 const site = await serve(studies, model);
 
-const browser = await launch(pw);
-atStage(browser, "GT");
+const browser = await launch(pw), w = world(browser, site.origin);
+atStage(browser, "Develop");
 let failed = false;
-const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, ...SOFTWARE_3D, acceptDownloads: true });
-await asTagger(ctx);
-await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
-await standInDrive(ctx);
-const page = await ctx.newPage();
-page.setDefaultTimeout(STEP);
+const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D, acceptDownloads: true });
+let page;
 
 // the 3D view's brightness, the whole stack in view from above: its mean over every pixel of red, green and blue
 const brightness = async () => {
@@ -54,84 +49,70 @@ const rows = () => page.evaluate(() => [...document.querySelectorAll("#gt-tasks 
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
 
 try {
-  await page.goto(site.origin + "/web/vascular");
-  await page.waitForFunction(() => window.$ && $("#status").textContent.startsWith("Ready"));
+  page = await device.opens("vascular");
   // the numbers the page shows are the shipped metrics file's, which the lab writes
   const quality = JSON.parse(fs.readFileSync(path.join(repo, "studies", "vascular", "web", "algorithm_metrics.json"), "utf8"));
   const two = (x) => x.toFixed(2).replace(/^0/, "");
-  await page.waitForFunction(() => /\bR\u00a0/.test($("#algorithm").options[0]?.textContent || ""));
-  const algos = await page.evaluate(() => ({ titles: [...$("#algorithm").options].map((o) => o.textContent), value: $("#algorithm").value,
-    about: $("#algorithm-about summary").textContent, note: $("#algorithm-note").textContent, run: $("#vm-run").disabled, last: $("#model-set .row").lastElementChild.id,
+  await page.waitForFunction(() => !!$("#algorithm-note strong"));
+  const algos = await page.evaluate(() => ({ lists: document.querySelectorAll("#left select#algorithm, dialog select").length, title: $("#algorithm-help").getAttribute("aria-label"),
+    note: $("#algorithm-note").textContent, run: $("#run").disabled, own: !$("#processing-box [data-study-panel]"),
     nested: !!$("#algorithm-note").querySelector("ul > li > ul > li"), bold: $("#algorithm-note").lastElementChild?.querySelector("strong")?.textContent || "" }));
-  const listed = ALGORITHMS.map((a) => { const q = quality.versions[a.key]; return `${a.icon} ${a.title} (P\u00a0${two(q.precision)}\u00a0·\u00a0R\u00a0${two(q.recall)})`; });
-  check(algos.titles.join() === listed.join() && algos.value === ALGORITHMS[0].key, `Processing lists each algorithm with its icon, name, precision and recall, the default first: ${algos.titles}`);
-  check(algos.about === `How the ${ALGORITHMS[0].title} algorithm works` && algos.note.includes("touches no junction") && algos.nested,
-    `How the algorithm works gives the chosen one's steps as a nested list: ${algos.about}`);
+  check(!algos.lists, "the page lists no algorithms to choose from", algos.lists);
+  check(algos.title === "How the analysis works" && algos.note.includes("touches no junction") && algos.nested,
+    `How the analysis works gives the default algorithm's steps as a nested list: ${algos.title}`);
   const q0 = quality.versions[ALGORITHMS[0].key], said = `precision of ${q0.precision.toFixed(2)} and recall of ${q0.recall.toFixed(2)}`;
-  check(algos.bold === `Island-free algorithm shows ${said} ${quality.measured}`,
+  check(algos.bold === `It shows ${said} ${quality.measured}`,
     `... and ends with its precision and recall in bold, and what they were measured on: ${algos.bold}`);
-  check(algos.run && algos.last === "vm-run", "Execute ends the box, off until a stack is open");
+  check(algos.run && algos.own, "the runner is the shell's Run algorithm, off until a stack is open, the study adding nothing to it");
 
   await openFromDrive(page, { name: model.source, mimeType: "image/tiff", buffer: drawnStack(model) });
-  await page.waitForFunction(() => !$("#vm-run").disabled);
+  await page.waitForFunction(() => !$("#run").disabled);
   await page.evaluate(() => { $("#notice").hidden = true; });
   const before = await page.evaluate(() => ({ model: !$("#vm-review").hidden, tasks: !$("#vm-tasks").hidden,
-    modes: [...document.querySelectorAll("#model-mode button")].filter((b) => !b.disabled).map((b) => b.dataset.v),
-    switch: !$("#switch").hidden, items: !!$("#items-view") && !$("#items-view").hidden }));
+    modes: [...document.querySelectorAll("#model-mode button")].filter((b) => !b.disabled).map((b) => b.dataset.v) }));
   check(!before.model && !before.tasks && before.modes.join() === "", `a stack opens with no model until Execute: ${JSON.stringify(before)}`);
-  check(!before.switch && !before.items, "while the study makes ground truth there is no item view and no switch to one");
 
-  await page.selectOption("#algorithm", "v4");
-  await page.click("#vm-run");
+  await fromScratch(page, "#run");
   await page.waitForFunction(() => !$("#vm-review").hidden);
   const ran = await doc();
-  check(ran.algorithm === "v4-line-evidence" && ran.asked?.algorithm === "v4" && ran.asked.z_step === 1 && ran.asked.source === model.source,
-    `Execute runs the chosen algorithm on the stack, with the spacing shown: ${JSON.stringify(ran.asked)}`);
+  check(ran.algorithm === ALGORITHMS[0].name && ran.asked?.algorithm === ALGORITHMS[0].key && ran.asked.z_step === 1 && ran.asked.source === model.source,
+    `Run algorithm runs the study's default algorithm on the stack, with the spacing shown: ${JSON.stringify(ran.asked)}`);
   check(await page.evaluate(() => window.vascular.model().view === "overlay"), "the model opens over the stack");
-  check(await page.evaluate(() => !!($("#model-set").compareDocumentPosition($("#tasks-box")) & Node.DOCUMENT_POSITION_FOLLOWING) && !$("#tasks-box").hidden && !$("#vm-tasks").hidden),
-    "Ground Truth Tasks sits under Processing once a model is open");
+  check(await page.evaluate(() => !!($("#run").compareDocumentPosition($("#tasks-box")) & Node.DOCUMENT_POSITION_FOLLOWING) && !$("#tasks-box").hidden && !$("#vm-tasks").hidden),
+    "Analysis Tasks sits under the runner once a model is open");
 
   const view = () => page.evaluate(() => { const v = window.shellForTests.viewer.three; return { rot: v.S.rot.map((r) => [...r]), clip: v.S.clip && [...v.S.clip], held: !!v.S.held,
-    mode: window.vascular.model().view, show: !$("#vm-show").hidden, focus: $("#vm-focus").hidden ? null : $("#vm-focus").textContent.trim(), big: $("#vm-focus").classList.contains("big"),
-    cut: { on: $("#m-cut").checked, off: $("#m-cut").disabled }, start: $("#gt-start").offsetParent ? $("#gt-start").textContent.trim() : null, open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null }; });
-  // req/shell/ground-truth/tagging: Execute leaves the stack in view; nothing opens until Start GT tagging
+    mode: window.vascular.model().view, show: !$("#show").hidden, button: !!$("#vm-focus"),
+    area: (() => { const b = $("#area-key"); return b?.checkVisibility() ? { label: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", key: b.nextElementSibling?.textContent.trim() } : null; })(),
+    analysis: window.shellForTests.page.get("analysis"), open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null }; });
+  // req/shell/ground-truth/tagging: Execute while annotating opens the walk on the first area, alone in view
   let t = await tasks(), v = await view();
-  check(!t.focused && !v.clip && v.show && !v.focus && !v.open && v.mode === "overlay", `drawn, the whole stack stays in view as the Show menu sets it, no task open: ${JSON.stringify({ focused: t.focused, clip: v.clip, show: v.show, focus: v.focus, open: v.open })}`);
-  check(v.start === "Start GT tagging" && v.cut.off, `Start GT tagging heads the tasks, and Cut out what is done is off out of tagging: ${JSON.stringify(v)}`);
-  // out of tagging the model's points carry no handles on the main view, zoomed in or not; tagging, they do
-  const zoomedHandles = async () => {
-    const d = await page.evaluate(() => { const v = window.shellForTests.viewer.three, d = v.S.dist; v.S.dist = v.FIT_DIST / 4; return d; });
-    await viewDrawn(page);
-    return page.evaluate((d) => { const v = window.shellForTests.viewer.three, h = window.vascular.model().handles; v.S.dist = d; v.redraw(); return h; }, d);
-  };
-  check(await zoomedHandles() === false, "out of GT tagging, the model's points have no handles on the main view, even zoomed in");
-  await page.click("#gt-start");
-  check(await page.evaluate(() => window.vascular.model().handles) === true, "... and once tagging starts, they do");
+  check(t.focused && t.area === 0 && !!v.clip && v.show && v.open === "a0" && v.mode === "overlay", `drawn, annotating opens the walk on the first area, alone in view: ${JSON.stringify({ focused: t.focused, clip: v.clip, show: v.show, open: v.open })}`);
+  check(await page.evaluate(() => window.vascular.model().handles) === true, "the model's points have handles on the main view");
 
   // the tasks are the stack's areas, a row each, 4 × 4 at first, the choice of how many first in the box
   t = await tasks();
   const r0 = await rows(), all = t.grid * t.grid;
-  check(t.grid === 4 && r0.length === all + 1 && r0.slice(0, all).every((x, k) => x === `Area ${k + 1}`) && /Submit Ground Truth/.test(r0[all]),
-    `a row per area, 4 × 4 at first, then Submit: ${r0.join(" | ")}`);
+  check(t.grid === 4 && r0.length === all + 1 && r0.slice(0, all).every((x, k) => x === `Area ${k + 1}`) && /Update Model/.test(r0[all]),
+    `a row per area, 4 × 4 at first, then Upload: ${r0.join(" | ")}`);
   check(await page.evaluate(() => $("#gt-bar").children.length === 16), "the bar has a part per area");
-  check(await page.evaluate(() => !!($("#gt-areas").compareDocumentPosition($("#gt-start")) & Node.DOCUMENT_POSITION_FOLLOWING)
-    && !!($("#gt-start").compareDocumentPosition($("#gt-bar")) & Node.DOCUMENT_POSITION_FOLLOWING)), "how many areas is the box's first row, the bar after it");
+  check(await page.evaluate(() => !!($("#gt-areas").compareDocumentPosition($("#gt-bar")) & Node.DOCUMENT_POSITION_FOLLOWING)), "how many areas is the box's first row, the bar after it");
   check(await page.evaluate(() => !$("#m-draw") && !$("#m-lasso") && ![...document.querySelectorAll("button")].some((b) => /Draw a missed vessel|No missed vessels|Area done|Lines are right|Mark a damaged area/.test(b.textContent)) && !/Hold Ctrl/.test(document.body.textContent)),
     "no Draw a missed vessel, No missed vessels here, Area done, Mark a damaged area or Ctrl note on the page");
-  check(t.area === 0 && t.focused, `Start GT tagging opens the walk on the first area, alone in view: ${JSON.stringify({ area: t.area, focused: t.focused })}`);
   v = await view();
-  check(v.start === "Stop tagging" && v.open === "a0", `the button now reads Stop tagging, the first area's row open: ${v.start} ${v.open}`);
-  check(v.focus === "Back to image" && v.big && !v.show, `in an area, a big Back to image button takes the Show menu's place: "${v.focus}", Show ${v.show ? "shown" : "hidden"}`);
+  check(v.open === "a0", `the first area's row is open: ${v.open}`);
+  check(!v.button && v.show && v.area?.label === "Area" && v.area.on && v.area.key === "4",
+    `in an area no Back to image button: the shell's Area on 4 is in the keys legend, blue, and the Show menu stays (req/shell/analysis/area-key): ${JSON.stringify({ button: v.button, show: v.show, area: v.area })}`);
   check(v.rot[2][2] > 0.99 && !v.held && v.mode === "overlay" && !!v.clip, `the area shows alone, from straight above, the lines over the stack, free to turn: ${JSON.stringify({ z: v.rot[2][2], held: v.held, mode: v.mode, clip: v.clip })}`);
-  const mini = () => page.evaluate(() => { const el = $("#gt-mini"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
+  const mini = () => page.evaluate(() => { const el = $("#minimap"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
     return el && { shown: el.checkVisibility(), cells: el.querySelectorAll(".mm-body button").length, now: [...el.querySelectorAll(".mm-body button")].findIndex((b) => b.classList.contains("now")),
       done: [...el.querySelectorAll(".mm-body button")].filter((b) => b.classList.contains("done")).length, width: Math.round(r.width),
       mm: parseFloat(mm), over: $("#image-view").contains(el) }; });
   let mm = await mini();
-  check(mm?.shown && mm.over && mm.cells === 16 && mm.now === 0 && mm.width === mm.mm, `while tagging the areas float as a map over the view, the minimap's width, the current one marked: ${JSON.stringify(mm)}`);
+  check(mm?.shown && mm.over && mm.cells === 16 && mm.now === 0 && mm.width === mm.mm, `while tagging the areas show on the shell's minimap over the 3D view, the current one marked: ${JSON.stringify(mm)}`);
   // under the areas, the stack flattened through every slice, in the colours the image box paints it
   const under = await page.evaluate(() => {
-    const cv = $("#gt-mini-image"), v = window.shellForTests.viewer.three;
+    const cv = $("#minimap-canvas"), v = window.shellForTests.viewer.three;
     if (!cv) return null;
     const [Z, Y, X] = v.meta.shape, vol = v.volume(), d = testCopy(cv).getImageData(0, 0, cv.width, cv.height).data;
     let worst = 0, lit = 0, n = 0;
@@ -144,12 +125,12 @@ try {
       n++; worst = Math.max(worst, ...want.map((w, k) => Math.abs(w - d[o + k])));
       if (d[o] + d[o + 1] + d[o + 2] > 60) lit++;
     }
-    const img = cv.getBoundingClientRect(), areas = $("#gt-mini-areas").getBoundingClientRect();
+    const img = cv.getBoundingClientRect(), areas = $("#minimap-areas").getBoundingClientRect();
     return { n, worst, lit, aspect: cv.width / cv.height, want: X / Y, covers: Math.abs(img.width - areas.width) < 2 && Math.abs(img.height - areas.height) < 2 };
   });
   check(under && under.n >= 100 && under.worst <= 2 && under.lit > 0 && Math.abs(under.aspect - under.want) < 0.05 && under.covers,
     `the map shows the stack under its areas, every slice flattened, in the image box's colours: ${JSON.stringify(under)}`);
-  check(await page.evaluate(() => !!$("#gt-tasks li.now #task-card canvas") && $("#task-card .verdict").children.length === 2), "the area's current junction is pictured in the box, its two verdicts under it");
+  check(await page.evaluate(() => !!$("#gt-tasks li.now #task-card canvas") && $("#task-card .verdict").children.length >= 2), "the area's current item is pictured in the box, its verdicts under it");
 
   // how many areas is the person's to choose
   await page.selectOption("#gt-areas", "2");
@@ -359,11 +340,13 @@ try {
   await page.click("#key-model");
   check(clicked === "model" && (await view()).mode === "overlay", `clicking the Model label shows the model alone, clicking it again the lines over the stack: ${clicked} → ${(await view()).mode}`);
 
-  // the area's junctions, one at a time
+  // the area's doubts first (req/vascular/truth/tasks), each rejected here, then its junctions, one at a time
+  check((await tasks()).step === "doubts", `the area opens on its doubts: ${(await tasks()).step}`);
+  await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "doubts"; k++) document.querySelector("#task-card .verdict .no").click(); });
   t = await tasks();
   const js = t.junctions;
-  check(js.length > 2 && t.key === js.find((j) => !j.done).key, `the area's junctions come one at a time: ${js.length} here`);
-  check(await page.evaluate(() => $("#area-ok").disabled), "Area is right is off while a junction there has no verdict");
+  check(t.step === "junctions" && js.length > 2 && t.key === js.find((j) => !j.done).key, `the area's junctions come one at a time: ${js.length} here`);
+  check(await page.evaluate(() => $("#area-ok").hidden), "the junctions step has no button of its own");
   const j1 = Number(t.key.slice(1));
   await page.click("#task-card .verdict .yes");
   m = await doc(); t = await tasks();
@@ -384,18 +367,15 @@ try {
     } else check(false, "a second junction of the area on screen to click");
   }
 
-  // every junction judged, Area is right does the area
-  // the rest by the card's own button, clicked in the page one after another with no draw awaited between: the click
+  // every junction judged, then the Missed step and each vessel's width, and Area done does the area
+  // the rest by the cards' own buttons, clicked in the page one after another with no draw awaited between: the click
   // by hand is the one above
-  await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().key; k++) document.querySelector("#task-card .verdict .yes").click(); });
-  // Area is right opens the area's widths step (req/vascular/truth/widths), whose button waits for the vessels drawn
-  // there: given a width here
-  check(!(await page.evaluate(() => $("#area-ok").disabled)), "Area is right is on once every junction there has a verdict");
-  await page.click("#area-ok");
-  check((await tasks()).widths && (await tasks()).area === 0, "Area is right opens the area's widths step, in the same area");
-  check(await page.evaluate(() => $("#area-ok").disabled), "These widths look right waits while a vessel drawn there has no width");
-  await page.evaluate(() => { for (const e of window.vascular.model().model.edges) if (!e.proposed) window.vascular.act({ type: "set-width", segments: e.segment_ids, width: { um: 3, how: "nudge" } }); });
-  check(!(await page.evaluate(() => $("#area-ok").disabled)), "These widths look right is on once every vessel drawn there has a width");
+  await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "junctions"; k++) document.querySelector("#task-card .verdict .yes").click(); });
+  check((await tasks()).step === "missed" && (await tasks()).area === 0, "every junction judged, the look for what was missed comes, in the same area");
+  await page.evaluate(() => $("#area-ok").click());
+  check((await tasks()).step === "vessels", "Nothing else missing, one answer, opens the vessels");
+  await page.evaluate(() => { for (let k = 0; k < 400 && window.vascular.tasks().key; k++) document.querySelector("#task-card .verdict .yes").click(); });
+  check(!(await page.evaluate(() => $("#area-ok").disabled || $("#area-ok").hidden)), "Area done is on once every vessel there has an answer");
   await page.click("#area-ok");
   m = await doc(); t = await tasks();
   const nodeAt = new Map(m.nodes.map((n) => [n.id, n]));
@@ -406,13 +386,13 @@ try {
   const inQuarter = (p) => p.x < W / 2 && p.y < H / 2;
   const there = m.edges.filter((e) => e.proposed && clear(e) && inQuarter(mid(e))), elsewhere = m.edges.filter((e) => e.proposed && clear(e) && !inQuarter(mid(e)));
   check(there.length > 0 && there.every((e) => e.state === (e.proposed === "vessel" ? "accepted" : "rejected")) && elsewhere.every((e) => e.state === e.proposed),
-    `Area is right accepts the area's vessels and declines its low-confidence ones, and nothing elsewhere: ${there.length} there`);
-  check(m.reviewed_regions?.length === 1 && m.reviewed_regions[0].step === "area" && t.area === 1, `... keeps the area done and moves to the next: ${JSON.stringify(m.reviewed_regions)} area ${t.area}`);
+    `Area done accepts the area's vessels and declines its low-confidence ones, and nothing elsewhere: ${there.length} there`);
+  check(m.reviewed_regions?.filter((g) => g.step === "area").length === 1 && t.area === 1, `... keeps the area done and moves to the next: ${JSON.stringify(m.reviewed_regions)} area ${t.area}`);
   const doneRows = () => page.evaluate(() => [...document.querySelectorAll("#gt-tasks > li.done")].map((li) => li.dataset.task));
   check((await doneRows()).join() === "a0", `the first area's row is done: ${await doneRows()}`);
   mm = await mini();
   check(mm.done === 1 && mm.now === 1, `the map shows the area done and the next current: ${JSON.stringify(mm)}`);
-  check(await page.evaluate(() => { const b = $("#gt-mini-areas button.done"); if (!b) return false;
+  check(await page.evaluate(() => { const b = $("#minimap-areas button.done"); if (!b) return false;
     // its colour laid on a clear pixel: how opaque it is, whatever the notation it is computed in
     const c = document.createElement("canvas").getContext("2d"); c.fillStyle = getComputedStyle(b).backgroundColor; c.fillRect(0, 0, 1, 1);
     const a = c.getImageData(0, 0, 1, 1).data[3]; return a > 0 && a < 0.8 * 255; }),
@@ -424,58 +404,44 @@ try {
   check((await doneRows()).join() === "a0,a1,a6,a7", `the top-left quarter done is four areas of 4 × 4: ${await doneRows()}`);
   await page.selectOption("#gt-areas", "2");
 
-  // Back to image: the whole stack, the Show menu again, the map still over it; Back to task returns
-  await page.click("#vm-focus");
+  // 4, the shell's (req/shell/analysis/area-key), its row clicked: the whole stack kept, the map still over it, edit mode
+  // kept; a click again returns
+  await page.click("#area-key");
   v = await view(); t = await tasks();
-  check(!t.focused && !v.clip && !v.held && v.show && v.focus === "Back to task", `Back to image shows the whole stack and the Show menu, the button now Back to task: ${JSON.stringify({ clip: v.clip, show: v.show, focus: v.focus })}`);
+  check(!t.focused && !v.clip && !v.held && v.show && !v.area.on && v.analysis === "edit" && t.area === 1,
+    `the Area row clicked shows the whole stack, its row grey, still in edit mode on the same area: ${JSON.stringify({ clip: v.clip, area: v.area, analysis: v.analysis, at: t.area })}`);
   check((await mini()).shown, "the map of the areas shows over the whole stack too");
   const gl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
   if (gl) {
-    const cut = await brightness();
+    const done = await brightness();
     await page.keyboard.press("Control+z");
-    const lit = await brightness();
+    const before = await brightness();
     await page.keyboard.press("Control+y");
-    check(cut < lit, `an area done is cut out of the stack: brightness ${lit.toFixed(2)} → ${cut.toFixed(2)}`);
-    await page.click("#vm-show summary"); await page.click("#m-cut"); await page.click("#vm-show summary");
-    const whole = await brightness();
-    check(Math.abs(whole - lit) < 1e-6, `the Show menu's Cut out what is done off: the stack whole: brightness ${whole.toFixed(2)}`);
-    await page.click("#vm-show summary"); await page.click("#m-cut"); await page.click("#vm-show summary");
-    check(Math.abs((await brightness()) - cut) < 1e-6, "and on again, cut out again");
-  } else console.log(`not checked in this ${ENGINE}: the area cut out of the 3D view, which needs the WebGL2 it lacks`);
-  await page.click("#vm-focus");
+    check(Math.abs(done - before) < 1e-6, `an area done stays in the stack: brightness ${before.toFixed(2)} → ${done.toFixed(2)}`);
+  } else console.log(`not checked in this ${ENGINE}: the stack in the 3D view, which needs the WebGL2 it lacks`);
+  check(await page.evaluate(() => !/Cut out/i.test($("#show").textContent + $("#model").textContent)), "the Show menu offers no Cut out what is done");
+  await page.click("#area-key");
   v = await view(); t = await tasks();
-  check(t.focused && !!v.clip && v.focus === "Back to image" && t.area === 1, "Back to task returns to the area");
+  check(t.focused && !!v.clip && v.area.on && v.analysis === "edit" && t.area === 1, "clicked again it returns to the area alone, its row blue", { area: v.area, at: t.area });
 
-  // Stop tagging: the whole stack, no task open, nothing cut out, the Show menu's row off, no map
-  await page.click("#gt-start");
-  v = await view(); t = await tasks();
-  check(!t.focused && !v.clip && v.show && !v.focus && !v.open && v.cut.off && v.start === "Start GT tagging", `Stop tagging gives the whole stack back, no task open, Cut out what is done off: ${JSON.stringify(v)}`);
-  check(!(await mini()).shown, "out of tagging the map of the areas is gone");
-  if (gl) {
-    await page.keyboard.press("Control+z");
-    const lit = await brightness();
-    await page.keyboard.press("Control+y");
-    check(Math.abs((await brightness()) - lit) < 1e-6, "out of tagging nothing is cut out of the stack");
-  }
-  await page.click("#gt-start");
   t = await tasks();
-  check(t.focused && t.area === 1, "Start GT tagging again returns to the walk's next area not done");
 
   await page.click("#gt-submit");
-  check(await page.evaluate(() => $("#gt-dlg").open && !$("#gt-export").disabled), "Submit Ground Truth, the last task, exports once there are verdicts");
+  check(await page.evaluate(() => $("#gt-dlg").open && !$("#gt-export")), "Upload, the last task, opens its dialog, which has no export of its own");
   const open = await page.evaluate(() => $("#gt-dlg").textContent);
   check(/Areas: 3 of 4 left/.test(open), `its checklist says how many areas are left: ${open.replace(/\s+/g, " ").slice(0, 200)}`);
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#gt-export")]);
+  await page.click("#gt-close");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
   check(out.status === "corrected" && out.edges.some((e) => e.state === "accepted" && e.proposed === "vessel") && out.edges.some((e) => e.state === "rejected")
-    && !!out.checked_junctions?.includes(j1) && out.reviewed_regions.map((g) => g.step).join() === "area", "the export carries every verdict: states, junctions found right, the area done");
-  // nothing in the tasks sets or confirms a width, so every width the export carries is named an unchecked estimate
+    && !!out.checked_junctions?.includes(j1) && out.reviewed_regions.map((g) => g.step).join() === "missed,area" && out.edges.some((e) => e.width?.how === "measured"),
+    "the export carries every verdict: states, junctions found right, widths agreed, the area's look for what was missed and the area done");
+  // the algorithm's widths stay beside the person's, each named an unchecked estimate
   const widths = [...new Set([...out.nodes, ...out.edges.flatMap((e) => [e, ...e.via])].flatMap((p) => ["r", "r_a", "r_b", "taper_known"].filter((k) => k in p)))];
   check(widths.length > 0 && widths.every((k) => out.unchecked?.includes(k)), `the export names its widths (${widths}) the algorithm's unchecked estimates: unchecked ${JSON.stringify(out.unchecked)}`);
-  await page.click("#gt-close");
 
   await page.keyboard.press("Control+z");
-  check(!(await doc()).reviewed_regions.length && !(await doneRows()).length, "Undo takes the area back");
+  check(!(await doc()).reviewed_regions.some((g) => g.step === "area") && !(await doneRows()).length, "Undo takes the area back");
 
   // a file from the three steps: an area whose lines, missed and junctions boxes all cover it is done
   await page.evaluate(() => { const m = window.vascular.model().model; window.vascular.base({ ...m, reviewed_regions: ["lines", "missed", "junctions"].map((step) => ({ x: [0, m.size_px[0] * m.um_per_px / 2], y: [0, m.size_px[1] * m.um_per_px / 2], z: [0, m.slices - 1], step })) }); });
@@ -487,10 +453,11 @@ try {
   // study's own line about the run does not take that away
   await page.evaluate(() => { const m = window.vascular.model().model; window.vascular.base({ ...m, checked_junctions: [987654] }); });
   // Execute's box is folded while the tagger tags
-  await page.evaluate(() => { $("#status").textContent = ""; $("#vm-run").click(); });
+  await page.evaluate(() => { $("#status").textContent = ""; $("#run").click(); });
   await page.waitForFunction(() => $("#status").textContent.trim() !== "" && $("#busy").hidden);
   const left = await page.textContent("#status");
-  check(/no item for 1 earlier decision or edit, which was left out/.test(left), `a run that cannot carry a checked junction over says so on the status line: ${left}`);
+  // (the junction among them: the area done holds more of the tagger's words than one)
+  check(/no item for \d+ earlier decisions? or edits?, which (was|were) left out/.test(left), `a run that cannot carry a checked junction over says so on the status line: ${left}`);
 } catch (e) {
   failed = true; console.error(e);
 }

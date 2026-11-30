@@ -5,7 +5,8 @@
 // coloured by depth instead of in its colour: an icon tick on its row, and its colour picker then a palette picker
 // (the channel's `depth`, a palette's key; a study's channels may set it, true taking a palette no other channel has).
 // The 2D view's Ruler measures here too, on the plane of the top slice shown. ring(box) rings a box of the image over the
-// stack at its middle depth, and never pans.
+// stack at its middle depth, and never pans. A study painting a canvas over the stack registers a pass per layer kind (three.paint,
+// req/shell/image/layers), which the shell draws only while it shows that kind.
 // The study's `view` in study.json sets what the 3D view opens with: render ("brightest" | "surface") and the
 // spacing between slices when the file does not say, with who stated it (spacingSource).
 //
@@ -16,6 +17,8 @@ import { asLoaded } from "./as_loaded.js";
 import { drag } from "./drag.js";
 import { rulerMarks, rulerText } from "./viewer2d.js";
 import { PALETTES, paletteAt, rgb } from "./depth_palettes.js";
+import { KINDS, kindOf, kindsShown } from "./image_layers.js";
+import { popup } from "./placement.js";
 
 const MAX_SIDE = 640; // the GPU's budget: a ray samples every voxel it crosses, so a wider volume is binned to this
 const CHANNELS = 4;   // the most channels the 3D view adds together
@@ -169,12 +172,14 @@ export function viewer3d(shell, flat) {
   let active = false, gl = null, U = {}, tex = [], frame = 0, vol = null, mode3d = false;
   // clip: [x0, y0, x1, y1] in world units, the part of the stack shown, or null for all; spot: {x, y, r}, the part of the
   // screen kept clear while the rest dims (x and y fractions of the width and height, r of the height), or null;
-  // held: a drag neither turns nor pans the view, which only zooms
+  // held: the view stays looking straight down, a drag panning it, never turning it
   const S = { mode: 0, iso: 0.35, z0: 0, z1: 0, zs: 1, rot: facing(0, 0), dist: FIT_DIST, pivot: [0, 0, 0], dragging: false, clip: null, spot: null, held: false };
   let mask = null, keepSide = 0;
   // loaded: counts the volumes and masks handed to the GPU; drawnFrom: what the picture on the canvas was drawn from
   let loaded = 0, drawnFrom = null;
   const drawers = [], spacingHeard = [], resetHeard = [];
+  // a canvas painter's passes by kind (req/shell/image/layers), each called after the frame's drawers only while the shell shows its kind
+  const passes = Object.fromEntries(KINDS.map((k) => [k, []]));
   let half = [1, 1, 0.1], perWorld = 1; // perWorld: µm (or the image's pixels) in a world unit across x and y
 
   // ---------- the page's parts: Reset view to top in the toolbar beside Zoom, the slices' row and Colour by depth
@@ -198,6 +203,7 @@ export function viewer3d(shell, flat) {
   // colour picker's place; the palettes in one popup the picker opens
   const palettes = html("div", { className: "v3-palettes", popover: "auto" });
   palettes.setAttribute("aria-label", "Depth palettes");
+  const palettesAt = popup(palettes, { align: "end", gap: 4 });
   palettes.innerHTML = Object.entries(PALETTES).map(([k, p]) => `<button type="button" data-palette="${k}"><span class="v3-swatch" style="--scale: ${gradient(k)}"></span>${p.name}</button>`).join("");
   let choosing = null; // the channel whose palette the popup chooses
   palettes.onclick = (e) => { const b = e.target.closest("[data-palette]"); if (!b || !choosing) return; choosing.depth = b.dataset.palette; palettes.hidePopover(); depthRows(); };
@@ -217,7 +223,7 @@ export function viewer3d(shell, flat) {
         // a palette another channel coloured by depth has is not offered, so the two read apart
         const others = flat.levels().filter((x) => x !== c && PALETTES[x.depth]).map((x) => x.depth);
         for (const o of palettes.querySelectorAll("[data-palette]")) o.disabled = others.includes(o.dataset.palette);
-        choosing = c; const r = picker.getBoundingClientRect(); palettes.style.left = `${Math.max(8, r.right - 160)}px`; palettes.style.top = `${r.bottom + 4}px`; palettes.showPopover(); };
+        choosing = c; palettes.showPopover(); palettesAt.at(picker); };
     }
     const end = html("span", { className: "v3-pickers" });
     pick.replaceWith(end); end.append(tick, picker);
@@ -238,7 +244,7 @@ export function viewer3d(shell, flat) {
   function panKey(on) {
     panRow?.abort(); panRow = on ? new AbortController() : null;
     if (on) shell.actions.add({ id: "v3-pan", label: "Panning", title: "Press Shift to pan, or click to keep panning on", keys: ["ShiftLeft", "ShiftRight"],
-      hint: "shift", kind: "toggle", legend: true, wired: false, active: () => !stage.hidden, on: panning, handler: (phase) => { if (phase === "click") panOn = !panOn; } }, panRow.signal);
+      hint: "shift", kind: "toggle", legend: true, wired: false, active: () => !stage.hidden, on: () => panning() || S.held, handler: (phase) => { if (phase === "click") panOn = !panOn; } }, panRow.signal);
   }
   const rulerSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   rulerSvg.id = "v3-ruler";
@@ -340,6 +346,8 @@ export function viewer3d(shell, flat) {
     hud(vp);
     rulerDraw(vp);
     for (const fn of drawers) fn();
+    const shown = kindsShown(page);
+    for (const k of KINDS) if (shown[k]) for (const fn of passes[k]) fn();
   }
   // the stack's box and its size, and its three axes through the pivot, the one point that stays put while it turns
   function hud(vp) {
@@ -382,6 +390,8 @@ export function viewer3d(shell, flat) {
   redraw();
   new ResizeObserver(redraw).observe(stage);
   flat.onDrawn(redraw);
+  // the kinds shown follow the model turned on or off and the analysis's mode
+  for (const key of ["modelShown", "analysis"]) page.watch(key, redraw);
 
   // ---------- turning, zooming and panning: drag turns about the screen's axes, a sideways scroll about the line of
   // sight, a drag pans while panning is on (or shift is held), as a right-drag does, wheel or pinch zooms ----------
@@ -398,7 +408,7 @@ export function viewer3d(shell, flat) {
       if (e.button === 0 && !pts.size) down.set(e.pointerId, [e.clientX, e.clientY]); else down.clear();
       if (!pts.size) was = { rot: S.rot, pivot: S.pivot, dist: S.dist };
       pts.set(e.pointerId, [e.clientX, e.clientY]); S.dragging = true; last = null;
-      drag(el, e, { move, drop: end, cancel });
+      drag(el, e, { move, drop: end, cancel, view: true });
     });
     function end(e) {
       const d = down.get(e.pointerId); down.delete(e.pointerId);
@@ -417,9 +427,8 @@ export function viewer3d(shell, flat) {
       if (pts.size === 2) {
         const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (last) zoomAt(el, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (S.dist * last) / d);
-        last = d; if (!S.held) pan((-dx * k * S.dist) / 6, (dy * k * S.dist) / 6);
-      } else if (S.held) return;
-      else if (panning() || e.shiftKey || e.buttons === 2) pan((-dx * k * S.dist) / 3, (dy * k * S.dist) / 3);
+        last = d; pan((-dx * k * S.dist) / 6, (dy * k * S.dist) / 6);
+      } else if (S.held || panning() || e.shiftKey || e.buttons === 2) pan((-dx * k * S.dist) / 3, (dy * k * S.dist) / 3);
       else { S.rot = turn(S.rot, 1, -dx * TURN_PER_PX); S.rot = turn(S.rot, 0, -dy * TURN_PER_PX); }
       redraw();
     }
@@ -516,7 +525,7 @@ export function viewer3d(shell, flat) {
   ui("v3-zs-down").onclick = () => spacing(S.zs - ZS.step);
   slicesRow.querySelector(".levels").ondblclick = () => { if (vol) { S.z0 = 0; S.z1 = vol.Z - 1; sync(); } };
   // a study showing part of the stack may put it back to its own view instead
-  const resetView = () => { if (resetHeard.some((fn) => fn())) return redraw(); Object.assign(S, { rot: facing(0, 0), pivot: [0, 0, 0], clip: null, dist: Math.max(S.dist, 2) }); redraw(); };
+  const resetView = () => { if (resetHeard.some((fn) => fn())) return redraw(); Object.assign(S, { rot: facing(0, 0), pivot: [0, 0, 0], clip: null, dist: FIT_DIST }); redraw(); };
   ui("v3-reset").onclick = resetView;
   // who stated the spacing between slices, S.zsFrom: "file", "you", the one the study names, or null for a guess; the
   // spacing's tooltip says so
@@ -540,13 +549,14 @@ export function viewer3d(shell, flat) {
   placed(true);
 
   function show3d(on) {
-    mode3d = on && !!vol;
+    mode3d = on && !!vol && !shell.flatOnly;
     stage.hidden = !mode3d; tools.hidden = !mode3d; $("#scroller").hidden = mode3d;
     flat.rowsAfter(mode3d ? [slicesRow] : []); flat.rowsWith(mode3d ? depthRow : null);
     flat.zoomWith(mode3d ? (k) => { S.dist = Math.min(Math.max(S.dist / k, MIN_DIST), 12); redraw(); } : null);
     rulerSet(false); flat.rulerWith(mode3d ? () => rulerSet(rulerBtn.getAttribute("aria-pressed") !== "true") : null);
     if (mode3d) $("#view").dataset.v3 = ""; else delete $("#view").dataset.v3;
     if (ringBox) { flat.ring(mode3d ? null : ringBox); placeRing(); }
+    minimapPicture();
     redraw();
   }
 
@@ -588,6 +598,9 @@ export function viewer3d(shell, flat) {
     get panning() { return panning(); },
     // a listener for every frame drawn, or every change of the slice spacing, until signal (the study's) ends it
     onDraw: (fn, signal) => hear(drawers, fn, signal),
+    // a pass of a canvas painter's, its kind named: "tools", "model" or "edit", drawn in that order, each only while the shell
+    // shows its kind, until signal (the study's) ends it
+    paint: (kind, fn, signal) => hear(passes[kindOf(kind)], fn, signal),
     onSpacing: (fn, signal) => hear(spacingHeard, fn, signal),
     // a listener for Reset View, which puts the view back itself when it returns true
     onReset: (fn, signal) => hear(resetHeard, fn, signal),
@@ -669,8 +682,12 @@ export function viewer3d(shell, flat) {
     // the depth colours of the first shown channel coloured by depth, as the 3D view paints them: a depth (0..1
     // through the slices shown) to [r, g, b] of 0 to 1; null while no shown channel is coloured by depth
     depthPalette() {
-      const c = vol && flat.levels().find((x, k) => k < vol.vols.length && x.on && PALETTES[x.depth]);
-      return c ? (x) => paletteAt(c.depth, x) : null;
+      const key = this.depthKey();
+      return key ? (x) => paletteAt(key, x) : null;
+    },
+    // the key of that palette (depth_palettes.js), or null
+    depthKey() {
+      return (vol && flat.levels().find((x, k) => k < vol.vols.length && x.on && PALETTES[x.depth]))?.depth ?? null;
     },
     lut2d(v, z) {
       const c = flat.levels()[first()], w = Math.min(Math.max((v - c.black) / Math.max(1, c.white - c.black), 0), 1);
@@ -678,6 +695,46 @@ export function viewer3d(shell, flat) {
       return col.map((x) => Math.round(x * w * 255));
     },
   };
+
+  // The minimap's picture while the stack is in 3D (req/shell/ground-truth/area-map): the stack from above, every slice
+  // flattened, each pixel its brightest and coloured at that depth as the image box paints it. The pass through every slice
+  // is kept per stack and size; only its colouring follows the channels' levels.
+  var flatPic = null;
+  function fromAbove() {
+    const A = vol && vol.vols[first()];
+    if (!A) return null;
+    const { X, Y, Z } = vol, n = X * Y, w = Math.min(X, 400), h = Math.max(1, Math.round((w * Y) / X));
+    if (flatPic?.of !== A || flatPic.w !== w) {
+      const top = new Float64Array(w * h).fill(-1), depth = new Uint16Array(w * h);
+      const span = (c, len, of) => [Math.floor((c * of) / len), Math.max(Math.floor(((c + 1) * of) / len), Math.floor((c * of) / len) + 1)];
+      for (let cy = 0; cy < h; cy++) {
+        const [y0, y1] = span(cy, h, Y);
+        for (let cx = 0; cx < w; cx++) {
+          const [x0, x1] = span(cx, w, X), o = cy * w + cx;
+          let mv = -1, mz = 0;
+          for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) for (let z = 0; z < Z; z++) { const v = A[z * n + y * X + x]; if (v > mv) { mv = v; mz = z; } }
+          top[o] = mv; depth[o] = mz;
+        }
+      }
+      flatPic = { of: A, w, h, top, depth, lut: null, canvas: document.createElement("canvas") };
+    }
+    // the colours the image box paints, told apart by a few of them
+    const lut = [0, 64, 128, 255, 4095].flatMap((v) => [0, .5, 1].map((z) => three.lut2d(v, z).join())).join(";");
+    if (flatPic.lut !== lut) {
+      const cv = flatPic.canvas; cv.width = w; cv.height = h;
+      const c = cv.getContext("2d"), img = c.createImageData(w, h), d = img.data;
+      for (let i = 0; i < w * h; i++) {
+        const [r, g, b] = three.lut2d(flatPic.top[i], flatPic.depth[i] / Math.max(Z - 1, 1));
+        d[4 * i] = r; d[4 * i + 1] = g; d[4 * i + 2] = b; d[4 * i + 3] = 255;
+      }
+      c.putImageData(img, 0, 0);
+      // a new canvas each colouring, so the minimap sees it is another picture
+      const kept = document.createElement("canvas"); kept.width = w; kept.height = h; kept.getContext("2d").drawImage(cv, 0, 0);
+      flatPic.lut = lut; flatPic.shown = kept;
+    }
+    return flatPic.shown;
+  }
+  function minimapPicture() { flat.minimapPicture(mode3d ? fromAbove() : null); }
 
   function placeRing() {
     const at = ringBox && mode3d ? three.toScreen((ringBox[0] + ringBox[2]) / 2, (ringBox[1] + ringBox[3]) / 2) : null;
@@ -689,6 +746,8 @@ export function viewer3d(shell, flat) {
   return {
     ...flat,
     three,
+    // the walk's areas on the minimap, over the stack from above while it is in 3D
+    areaMap(map) { if (map) minimapPicture(); flat.areaMap(map); },
     // rings a box of the image (viewer2d.js's ring): at the stack's middle depth while the stack is shown in 3D, with no pan
     // the 3D view has no pan, so what it rings is always in view
     inView: (box) => (mode3d ? true : flat.inView(box)),

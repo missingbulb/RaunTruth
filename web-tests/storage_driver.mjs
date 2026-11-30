@@ -11,31 +11,20 @@
 // Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/storage_driver.mjs [SHOTS]
-import { noisePng } from "./png_fixture.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
-import { cutShort } from "./page_errors.mjs";
 import { until, orMissed } from "./page_until.mjs";
 import { pressDrive, pickRecent } from "./drive_open.mjs";
-import { pw, keptContext, expecting, check } from "./harness.mjs";
+import { pw, launch, expecting, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
-import { studies as studiesOf } from "./fakes/studies.mjs";
-import { siteSettings } from "./fakes/site_settings.mjs";
-import { googleDrive } from "./fakes/google_drive.mjs";
+import { world } from "./world.mjs";
+import { image } from "./images.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
-import { STEP } from "./deadlines.mjs";
 
 const [shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// NoR Finder's own folder, which its dialog lists
-const ROOT = JSON.parse(fs.readFileSync(path.join(repo, "studies", "nor", "study.json"), "utf8")).root.split("/").pop();
-// two images in a folder; their bytes need only be a real picture, which the worker never reads
-const PNG = noisePng();
-const DRIVE = [{ id: "acmeimage00000000001", name: "acme one.png" }, { id: "acmeimage00000000002", name: "acme two.png" }];
-// a subfolder, listed after the images, holding an image named as the first one
-const SUB = { id: "acmefolder0000000002", name: "sub" }, TWIN = { id: "acmeimage00000000003", name: "acme one.png" };
 const OWN_PACKAGE = "acmepkg";
 const { origin, server } = await serveSite({
   "/web/worker.js": "",
@@ -43,13 +32,10 @@ const { origin, server } = await serveSite({
   "/web/vendor/wheels.json": "[]",
 });
 
-let failed = false;
-
 // what a browser that has used the page keeps: the shell's keys and the NoR study's, as their code writes them
 const PIC = "data:image/jpeg;base64," + "A".repeat(4000);
 const SEED = {
   "nor-theme": "dark",
-  "nor-drive-link": JSON.stringify(`https://drive.google.com/drive/folders/${ROOT}`),
   "nor-load-source": JSON.stringify("drive"),
   "nor-filter-settings-v1": JSON.stringify({ values: { min_len: 3 }, off: [] }),
   "nor-marks-v1:slide 1.tif|ridge": JSON.stringify({ "10,20": "in" }),
@@ -64,39 +50,40 @@ const LOCK = { packages: Object.fromEntries(["numpy", "scipy", "scikit-image", "
 // numpy, which Vascular Measurements uses too; pillow, which NoR Finder alone does among the studies listed
 const SHARED = ["numpy"].map((n) => PYODIDE + LOCK.packages[n].file_name), OWN = PYODIDE + LOCK.packages[OWN_PACKAGE].file_name;
 const PILLOW = PYODIDE + LOCK.packages.pillow.file_name;
-// the studies the build lists, as it lists them
+// the studies the build lists, as it lists them but the Bookshelf Reader, whose Python packages the stand-in lock below does not hold
 const LISTED = JSON.stringify(fs.readdirSync(path.join(repo, "studies")).filter((d) => fs.existsSync(path.join(repo, "studies", d, "study.json")))
-  .map((d) => JSON.parse(fs.readFileSync(path.join(repo, "studies", d, "study.json")))).filter((m) => m.visibility === "listed")
+  .map((d) => JSON.parse(fs.readFileSync(path.join(repo, "studies", d, "study.json")))).filter((m) => m.visibility === "listed" && m.id !== "shelves")
   .map((m) => ({ id: m.id, title: m.title })).sort((a, b) => a.title.localeCompare(b.title)));
 
-const ctx = await keptContext(pw, { viewport: { width: 1400, height: 900 } });
+const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
 // NoR Finder with a package of its own, which no other study names
-studiesOf(ctx).edit("nor", (m) => ({ ...m, python: { ...m.python, packages: [...m.python.packages, OWN_PACKAGE] } }));
-// the deploy with a Google key
-siteSettings(ctx).env = { GOOGLE_API_KEY: "stand-in" };
-// the Drive fake's folder: the two images, and the subfolder holding the first one's twin
-const drive = googleDrive(ctx);
-for (const f of DRIVE) drive.file({ ...f, parent: ROOT, bytes: PNG, mimeType: "image/png", createdTime: "2026-10-01T10:00:00Z" });
-drive.folder({ ...SUB, parent: ROOT });
-drive.file({ ...TWIN, parent: SUB.id, bytes: PNG, mimeType: "image/png", createdTime: "2026-10-01T10:00:00Z" });
+w.studies.edit("nor", (m) => ({ ...m, python: { ...m.python, packages: [...m.python.packages, OWN_PACKAGE] } }));
+// NoR Finder's own folder, which its dialog lists: two images, whose bytes need only be a real picture, which the
+// worker never reads; and a subfolder, listed after the images, holding an image named as the first one
+const nor = w.studyFolder("nor"), at = { createdTime: "2026-10-01T10:00:00Z" };
+const DRIVE = ["acme one.png", "acme two.png"].map((name) => nor.holds(image.png(name), at));
+const TWIN = nor.folder("sub").holds(image.png("acme one.png"), at);
+
+// a device of its own with what a browser that has used the page keeps, opened at NoR Finder; seed: more browser keys
+// kept before the page opens; refusing: the thumbnails' cache takes nothing, as a full one, each refusal counted in
+// window.thumbsRefused
+async function start({ seed = {}, refusing = false } = {}) {
+  const device = w.visitorWithLink(nor).kept().keeps({ ...SEED, ...seed }), ctx = await device.context();
+  // jsDelivr's Python, its lock naming the stand-in file of each package, each a few bytes
+  cdnFile(ctx, CORE.at(-1), JSON.stringify(LOCK), "application/json");
+  for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");
+  if (refusing) await ctx.addInitScript(() => {
+    const open = CacheStorage.prototype.open;
+    window.thumbsRefused = 0;
+    CacheStorage.prototype.open = function (name) { return name === "nor-thumbs-v1" ? (window.thumbsRefused++, Promise.reject(new Error("no room"))) : open.call(this, name); };
+  });
+  return { device, page: await device.opens("nor", { until: "title" }) };
+}
+const { device, page } = await start();
 // how often each image was downloaded from Drive
 const downloads = new Proxy({}, { get: (_, id) => drive.calls.filter((c) => c.kind === "download" && c.id === id).length });
-// jsDelivr's Python, its lock naming the stand-in file of each package, each a few bytes
-cdnFile(ctx, CORE.at(-1), JSON.stringify(LOCK), "application/json");
-for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");
-await ctx.addInitScript((seed) => {
-  delete Navigator.prototype.serviceWorker;
-  if (sessionStorage.getItem("primed")) return;
-  sessionStorage.setItem("primed", "1");
-  for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
-}, SEED);
-const page = await ctx.newPage();
-page.on("pageerror", (e) => { if (cutShort(e)) return; failed = true; console.error("page error: " + e.message); });
-page.setDefaultTimeout(STEP);
 const shot = async (name, sel) => { if (shots) await page.locator(sel).screenshot({ path: path.join(shots, name + ".png") }); };
 try {
-  await page.goto(origin + "/web/index.html?study=nor");
-  await page.waitForFunction(() => $("#title").textContent);
   // what the service worker keeps, as it keeps it: the body, stamped with when it was kept: Python itself, a
   // package two studies use and two only NoR Finder does; and two images kept from Drive, one in NoR Finder
   await page.evaluate(async ({ core, shared, own }) => {
@@ -136,7 +123,13 @@ try {
   await page.click("#user-menu summary");
   check(await page.isVisible("#manage-storage"), "clicking it shows Manage storage");
   await shot("user_menu", "body");
+  // what the page counts as its work the moment the list says it is reading: the listing itself
+  await page.evaluate(() => new MutationObserver((_, o) => {
+    if (!/Reading/.test($("#storage-list").textContent)) return;
+    window.readingWhile = [...shellForTests.work.doing]; o.disconnect();
+  }).observe($("#storage-list"), { childList: true, characterData: true, subtree: true }));
   await page.click("#manage-storage");
+  check((await page.evaluate(() => window.readingWhile || []))?.some((w) => /storage/.test(w)), "reading what this device keeps counts as the page's work", await page.evaluate(() => window.readingWhile));
   await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
   check(await page.evaluate(() => !document.querySelector("#storage-list .group[open]")), "every section starts folded");
   await shot("storage_folded", "#usage-dlg");
@@ -197,13 +190,26 @@ try {
 
   // req/shell/account/settings: the settings kept on this device only are listed in Settings, each to clear
   await page.click("#user-menu summary"); await page.click("#open-settings");
-  await page.waitForFunction(() => $("#settings-dlg").open);
   const local = await page.$$eval('#settings-dlg input[name="device-only"]', (is) => is.map((i) => ({ key: i.value, label: i.closest("label").textContent, on: i.checked })));
   check(local.some((e) => e.key === "nor-filter-settings-v1" && /Filter settings/.test(e.label) && /\d/.test(e.label) && e.on) && !local.some((e) => e.key === "nor-theme"),
     `Settings lists the settings kept on this device only, the study's too, each with its size, and not those that follow the user: ${JSON.stringify(local)}`);
   await page.uncheck('#settings-dlg input[name="device-only"][value="nor-filter-settings-v1"]');
   await page.click("#settings-save");
   check(await page.evaluate(() => localStorage.getItem("nor-filter-settings-v1") === null && localStorage.getItem("nor-theme") === "dark"), "clearing one there forgets it on Save, and only it");
+  // the Storage tab says what it cannot count, and its Settings is the way there; Clear all forgets at once and says so
+  await page.click("#user-menu summary"); await page.click("#manage-storage");
+  await page.waitForFunction(() => $("#usage-dlg").open && /keeps/.test($("#storage-total").textContent));
+  const cache = await page.textContent("#storage-cache");
+  check(/50 MB/.test(cache) && /browser/.test(cache) && /cache/.test(cache) && /clear/i.test(cache), "the Storage tab says Python's files sit in the browser's own cache, uncounted, and how that is cleared: " + cache);
+  await page.click("#storage-settings");
+  check(await page.evaluate(() => $("#settings-dlg").open && !$("#usage-dlg").open), "the total's Settings opens Settings in the dialog's place");
+  const before = await page.$$eval('#settings-dlg input[name="device-only"]', (is) => is.map((i) => i.value));
+  await page.click('#settings-dlg [data-clear="device-only"]');
+  const after = await page.evaluate((keys) => ({ kept: keys.filter((k) => localStorage.getItem(k) !== null), open: $("#settings-dlg").open, status: $("#status").textContent,
+    listed: document.querySelectorAll('#settings-dlg input[name="device-only"]').length }), before);
+  check(before.length > 0 && after.open && after.status === "Cleared what this device alone kept." && after.kept.every((k) => k === "nor-actions") && after.listed <= 1,
+    "Clear all forgets them at once, with no Save, the dialog staying open, and the status line says so", { before, after });
+  await page.click("#settings-cancel");
   await page.click("#user-menu summary"); await page.click("#manage-storage");
   await page.waitForFunction(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent));
 
@@ -239,14 +245,13 @@ try {
   const row = await page.textContent("#remote-dlg .dlg-row.end");
   check(!inDialog.length && !/thumbnails|auto-save|\d (KB|MB|GB)/i.test(row), `the Drive dialog holds no Show thumbnails, Auto-save images or storage size: ${inDialog} ${row}`);
   // Auto-save images, in Settings, on at first
-  const autosave = async (on) => {
-    await page.click("#user-menu summary"); await page.click("#open-settings");
-    await page.waitForFunction(() => $("#settings-dlg").open);
+  const autosave = async (on, p = page) => {
+    await p.click("#user-menu summary"); await p.click("#open-settings");
     const box = 'input[name="nor-drive-autosave"]';
-    const was = await page.$eval(`#settings-dlg ${box}`, (c) => [c.checked, c.closest("label").textContent]);
-    check(!(await page.$('#settings-dlg input[name="device-only"][value="nor-drive-autosave"]')), "Auto-save images is not listed again among the settings kept on this device only");
-    if (on !== undefined) await page.setChecked(`#settings-dlg ${box}`, on);
-    await page.click("#settings-save");
+    const was = await p.$eval(`#settings-dlg ${box}`, (c) => [c.checked, c.closest("label").textContent]);
+    check(!(await p.$('#settings-dlg input[name="device-only"][value="nor-drive-autosave"]')), "Auto-save images is not listed again among the settings kept on this device only");
+    if (on !== undefined) await p.setChecked(`#settings-dlg ${box}`, on);
+    await p.click("#settings-save");
     return was;
   };
   await page.click("#remote-dlg button[value=close]");
@@ -274,8 +279,13 @@ try {
 
   await page.click("#remote-dlg button[value=close]");
   await autosave(false);
-  await page.reload(); await page.waitForFunction(() => $("#title").textContent);
-  check(!(await autosave())[0], "unticking Auto-save images in Settings is remembered");
+  const autosaved = await page.evaluate(() => localStorage.getItem("nor-drive-autosave"));
+  check(autosaved === JSON.stringify("off"), `unticking Auto-save images in Settings keeps it off: ${autosaved}`);
+  {
+    const seeded = await start({ seed: { "nor-drive-autosave": autosaved } });
+    check(!(await autosave(undefined, seeded.page))[0], "a page opened with it kept off shows it unticked in Settings");
+    await seeded.device.close();
+  }
   await drive();
   await openRow(2);
   // opening: the page decides whether to keep an image before it starts opening it
@@ -300,7 +310,7 @@ try {
   await autosave(true);
   await drive();
   await page.dblclick("#remote-list .item.folder");
-  await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1 && /sub/.test($("#remote-path").textContent));
+  check(await page.evaluate(() => document.querySelectorAll("#remote-list .item").length === 1 && /sub/.test($("#remote-path").textContent)), "a folder opened in the dialog lists its one image");
   await page.dblclick("#remote-list .item:nth-child(1)"); await page.waitForFunction(() => !$("#remote-dlg").open);
   await until(page, async () => (await (await caches.open("nor-images-v1")).keys()).length === 2);
   r = await recents();
@@ -318,9 +328,9 @@ try {
   check(downloads[DRIVE[1].id] === 2, "a recent image not kept is downloaded again");
   // each study lists only the images opened in it
   const inStudy = async (id) => {
-    await page.goto(origin + "/web/index.html?study=" + id);
-    // the steps are drawn once the study has mounted, as the recents are
-    await page.waitForFunction(() => document.querySelector("#sb-steps .crumb"));
+    await device.visits("/web/index.html?study=" + id, { in: page, until: "none" });
+    // the steps are made once the study has mounted, as the recents are drawn
+    await page.waitForFunction(() => shellForTests.steps.length);
     return page.evaluate(() => document.querySelectorAll("#image-menu .recent").length);
   };
   const other = await inStudy("vascular");
@@ -328,47 +338,40 @@ try {
   const back = await inStudy("nor");
   check(back === 3, `back in the study, its own are listed again: ${back}`);
 
-  // thumbnails kept in the settings' storage by an earlier page move to the cache when the page opens; while the cache
-  // takes none, a browser the test seeds through this tab's session, they stay where they were
-  await page.addInitScript(() => {
-    if (!sessionStorage.getItem("test-thumbs-cache-refuses")) return;
-    const open = CacheStorage.prototype.open;
-    window.thumbsRefused = 0;
-    CacheStorage.prototype.open = function (name) { return name === "nor-thumbs-v1" ? (window.thumbsRefused++, Promise.reject(new Error("no room"))) : open.call(this, name); };
-  });
+  // thumbnails kept in the settings' storage by an earlier page move to the cache when a page opens; while the cache
+  // takes none, they stay where they were
   const LEGACY = ["L1", "L2", "L3"];
-  await page.evaluate(({ pic, ids }) => {
-    for (const id of ids) localStorage.setItem("nor-drive-thumb:" + id, JSON.stringify(pic));
-    localStorage.setItem("nor-drive-thumb:L4", JSON.stringify("not a picture"));
-    localStorage.setItem("nor-drive-thumbs-saved", JSON.stringify(ids));
-    localStorage.setItem("nor-drive-thumb-names", JSON.stringify({ L1: "legacy 1.tif" }));
-    sessionStorage.setItem("test-thumbs-cache-refuses", "1");
-  }, { pic: PIC, ids: LEGACY });
-  const legacyKeys = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs").sort());
-  // the page says each thumbnail the cache would not take, and that what it keeps cannot be counted meanwhile
-  // the page left for one whose cache takes them before the case ends, so a count it was still making is said within it
+  const legacy = {
+    ...Object.fromEntries(LEGACY.map((id) => ["nor-drive-thumb:" + id, JSON.stringify(PIC)])),
+    "nor-drive-thumb:L4": JSON.stringify("not a picture"),
+    "nor-drive-thumbs-saved": JSON.stringify(LEGACY),
+    "nor-drive-thumb-names": JSON.stringify({ L1: "legacy 1.tif" }),
+  };
+  const legacyKeys = (p) => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs").sort().map((k) => [k, localStorage.getItem(k)])));
+  // the page says each thumbnail the cache would not take, and that what it keeps cannot be counted meanwhile; its
+  // context closes before the case ends, so a count it was still making is said within it
+  let stayed;
   await expecting(/no room/, async () => {
-    await page.reload();
-    await until(page, (n) => window.thumbsRefused >= n, LEGACY.length);
-    const stayed = await legacyKeys();
-    check(LEGACY.every((id) => stayed.includes("nor-drive-thumb:" + id)) && stayed.includes("nor-drive-thumb-names"), `thumbnails the cache would not take stay in the settings' storage: ${stayed}`);
-    await page.evaluate(() => sessionStorage.removeItem("test-thumbs-cache-refuses"));
-    await page.reload();
+    const refused = await start({ seed: legacy, refusing: true });
+    await until(refused.page, (n) => window.thumbsRefused >= n, LEGACY.length);
+    stayed = await legacyKeys(refused.page);
+    check(LEGACY.every((id) => ("nor-drive-thumb:" + id) in stayed) && "nor-drive-thumb-names" in stayed, `thumbnails the cache would not take stay in the settings' storage: ${Object.keys(stayed)}`);
+    await refused.device.close();
   });
-  await orMissed(until(page, async (ids) => {
+  const taken = await start({ seed: stayed });
+  await orMissed(until(taken.page, async (ids) => {
     const c = await caches.open("nor-thumbs-v1");
     for (const id of ids) if (!(await c.match(new URL("drive-thumb/" + id, location.href).href))) return false;
     return !Object.keys(localStorage).some((k) => k.startsWith("nor-drive-thumb") && k !== "nor-drive-thumbs");
   }, LEGACY));
-  const moved = await page.evaluate(async () => {
+  const moved = await taken.page.evaluate(async () => {
     const c = await caches.open("nor-thumbs-v1"), of = (id) => c.match(new URL("drive-thumb/" + id, location.href).href);
     return { name: decodeURIComponent((await of("L1"))?.headers.get("x-nor-name") || ""), type: (await of("L2"))?.headers.get("content-type"), junk: !!(await of("L4")) };
   });
-  const legacyLeft = await legacyKeys();
+  const legacyLeft = Object.keys(await legacyKeys(taken.page));
+  await taken.device.close();
   check(!legacyLeft.length && moved.name === "legacy 1.tif" && /jpeg/.test(moved.type), `thumbnails kept in the settings' storage move to the cache, their keys gone: ${JSON.stringify(moved)}, left ${legacyLeft}`);
   check(!moved.junk, "what was kept there and is no picture is dropped, never moved");
-} catch (e) {
-  failed = true; console.error("FAILED: " + e.message);
+} finally {
+  await device.close(); await browser.close(); server.close();
 }
-await ctx.close(); server.close();
-process.exitCode = failed ? 1 : 0;

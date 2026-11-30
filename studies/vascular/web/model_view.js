@@ -7,8 +7,7 @@
 // The review narrows the stack to what the model accounts for: Detected keeps only the signal around
 // the model's vessels, to check and measure them; Missed keeps only the signal away from them, to find
 // vessels the extractor did not draw, which can then be drawn in a click at a time. While the owner tags ground
-// truth, what they have decided is cut out of the stack, as the Show menu says, and the current task's item and area
-// are marked on the view.
+// truth, the current task's item and area are marked on the view.
 import * as Mo from './model.js';
 import { coverage } from './coverage.js';
 import { widthsLook } from './widths.js';
@@ -19,9 +18,12 @@ let V = null;
 // the shell's GT actions (shell.gt): act(action), count(), on(fn)
 let gt = null;
 const PICK_POINT_PX = 9, PICK_SEGMENT_PX = 6, DRAG_PX = 5;
-// The overlay draws the model in magenta: neither the depth colours nor the hot scale of the stack
-// carry it, so a line never vanishes into the signal it is laid over.
-const OVERLAY = '#ff4fd8';
+// The overlay draws the model in green: of every hue, the one furthest from all the depth palettes, so a line never
+// vanishes into the signal it is laid over. Over a channel coloured by depth, in the hue furthest from that palette's
+// own colours and apart from the amber, grey and white marks drawn with the lines.
+const OVERLAY = '#00ff00';
+const OVERLAY_BY_PALETTE = { turbo: '#ff00dd', viridis: '#ff0000', plasma: '#00ffbb', cool: '#90ff00' };
+const overlay = () => OVERLAY_BY_PALETTE[V.depthKey()] ?? OVERLAY;
 // knots of junctions the extractor marked as probably traced wrong, in amber: none of the other colours
 const DENSE = '#ffb020';
 // areas left out of the analysis are hatched in grey: damage has no colour of its own to compete with
@@ -33,8 +35,6 @@ const SURE = '#ffffff', SURE_ALPHA = .8, UNSURE = '#9db8ff', UNSURE_ALPHA = .4, 
 const TUBE_SHADES = [.5, .7, .85, 1], TUBE_MIN_PX = 1;
 // The current task's item and area: white over a dark rim, which reads over any signal and any depth colour.
 const MARK = '#ffffff', RIM = 'rgba(0,0,0,.7)';
-// an area done, cut out of the stack, kept with one of these steps (tasks.js): its own, or the last of the earlier three
-const DONE_STEPS = ['area', 'junctions'];
 // The points are handles to drag, shown only once the view is zoomed this far in from the whole stack,
 // so the opening picture is the vessels alone.
 const HANDLES_ZOOM = 2;
@@ -50,9 +50,9 @@ let model = null;
 // "wmodel" (the model alone)
 let mode = 'image', hover = null, rubber = null, showWidths = true;
 let review = 'all', reach = .5, maskKey = null, maskTimer = null, drawing = null, moving = null;
-// makingTruth: the study makes ground truth; tagOn: the owner tags it now; cutOn: what is done is cut out while they
-// do; task: the task's item, {segments} or {node}; area: the task's area, a box in µm
-let makingTruth = false, tagOn = false, cutOn = true, task = null, area = null, picked = null;
+// makingTruth(): whether the study makes ground truth now; tagOn: the owner tags it now; task: the task's item, {segments} or
+// {node}; area: the task's area, a box in µm
+let makingTruth = () => false, tagOn = false, task = null, area = null, picked = null, answers = null, chosen = null, choose = null;
 // focused: the main view shows one area of the ground-truth tasks alone, {box}: opening from straight above with every
 // point a handle, turning freely; null for the whole stack. kept: the view toggles as clicked, {content, flat};
 // outside: the whole stack's, back once the area is left; held: the toggles whose number is held, in the order pressed
@@ -78,6 +78,7 @@ function fromWorld(p) {
 }
 
 let cv = null, view = null;   // the canvas the model is drawn on, and its last projection
+let menuAt = null;           // the menu's placement, the shell's
 // the widths view's own canvas while it shows beside the model, over the stack's half
 let wcv = null;
 function project() {
@@ -127,6 +128,8 @@ function hatching(c) {
 }
 // points are handles, and picked, only while the owner tags ground truth: in an area of the tasks and once zoomed in
 const handles = () => tagOn && (!!focused || V.S.dist <= V.FIT_DIST / HANDLES_ZOOM);
+// whether the model is edited now: in edit mode alone (req/shell/image/edits), while the owner tags
+const editing = () => makingTruth() && tagOn;
 const pickable = handles;
 // how clearly a line is drawn while a point is dragged: whole near the point, faded away from it
 function nearness(line) {
@@ -196,7 +199,11 @@ const depthTint = (palette, z) => hex(palette((z - V.S.z0) / Math.max(V.S.z1 - V
 const shade = (hex, f) => `rgb(${[1, 3, 5].map((k) => Math.round(parseInt(hex.slice(k, k + 2), 16) * f)).join(',')})`;
 
 const alone = () => mode === 'side' || mode === 'model' || mode === 'wside' || mode === 'wmodel';
+// The canvas is painted in the shell's layers (req/shell/image/layers): draw() sets the frame, and the shell then calls
+// each pass whose kind it shows, tools, model and edit in that order. pen: the frame's canvas, null where it paints none
+let pen = null;
 function draw() {
+  pen = null;
   if (!V || !model || !V.meta || !cv.clientWidth) return;
   const dpr = window.devicePixelRatio || 1;
   cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
@@ -208,22 +215,30 @@ function draw() {
     wcv.width = wcv.clientWidth * dpr; wcv.height = wcv.clientHeight * dpr;
     const w = wcv.getContext('2d'); w.scale(dpr, dpr); look.draw(w);
   }
-  if (mode !== 'image') drawModel(c);
-  marks(c);
+  pen = c;
+}
+// tools: the area being checked, the axes over the model alone and a model of another stack's depth, said
+function toolsPass() {
+  if (!pen) return;
+  const c = pen;
+  areaFrame(c);
   if (alone()) V.axes(c, view.vp, view.W, view.H);
   if (slices() !== model.slices) {
     c.font = '12px "IBM Plex Mono", monospace'; c.fillStyle = '#e8b04a';
     c.fillText(`model has ${model.slices} slices, stack has ${slices()}`, 10, 26);
   }
 }
+const modelPass = () => { if (pen && mode !== 'image') drawModel(pen); };
+// edit: the points to drag, the line being drawn and the task's item
+function editPass() {
+  if (!pen) return;
+  if (mode !== 'image') drawGlyphs(pen);
+  taskMarks(pen);
+}
 function drawModel(c) {
   const dpr = window.devicePixelRatio || 1;
-  const { pts } = view, deg = Mo.degrees(model), seen = Mo.degrees(model, visible);
-  const all = Mo.degrees(model, Mo.live), cand = Mo.degrees(model, (s) => s.state === 'candidate');
+  const { pts } = view;
   const hot = new Set(isCandidate(hover) ? Mo.piece(model, hover.segment) : hover?.segment != null ? [hover.segment] : []);
-  const colour = () => (mode === 'overlay' ? OVERLAY : SURE);
-  // a tube runs smoothly through its curve points, so only its ends are marked
-  const tubes = alone() && showWidths;
   // far segments first, so nearer vessels draw over the ones they pass in front of
   const order = model.segments.map((s, i) => i).filter((i) => view.curves.has(i) && shown(model.segments[i]));
   order.sort((i, j) => (pts.get(model.segments[j].a)[2] + pts.get(model.segments[j].b)[2]) - (pts.get(model.segments[i].a)[2] + pts.get(model.segments[i].b)[2]));
@@ -246,10 +261,10 @@ function drawModel(c) {
   } else {
     for (const i of order) {
       const line = view.curves.get(i), lit = hot.has(i);
-      c.strokeStyle = lit ? '#fff' : OVERLAY;
+      c.strokeStyle = lit ? '#fff' : overlay();
       // over the stack the lines stay thin and let the signal under them show through, a low-confidence
-      // one fainter still, and one the owner has decided faint over the stack cut out under it
-      c.globalAlpha = (lit ? 1 : (unsure(i) ? .35 : makingTruth && Mo.decided(model.segments[i]) ? .3 : .7) * damageFade([i])) * nearness(line);
+      // one fainter still, and one the owner has decided faint
+      c.globalAlpha = (lit ? 1 : (unsure(i) ? .35 : makingTruth() && Mo.decided(model.segments[i]) ? .3 : .7) * damageFade([i])) * nearness(line);
       c.lineWidth = lit ? 3 : 1.1;
       c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); c.stroke();
       const r = showWidths && view.widths.get(i);
@@ -270,6 +285,21 @@ function drawModel(c) {
   const outline = (q) => { c.beginPath(); q.forEach((p, k) => (k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
   for (const a of view.areas) { outline(a); c.fillStyle = hatching(c); c.fill(); c.strokeStyle = EXCLUDED; c.lineWidth = 1.2; c.stroke(); }
   c.globalAlpha = 1;
+  const w = hover && (hover.node == null || pts.has(hover.node)) && hoverRadius(hover);
+  if (w) {
+    const [x, y] = screenOf(hover), t = `⌀ ${(2 * w).toFixed(1)} µm`;
+    c.font = '11px "IBM Plex Mono", monospace'; c.fillStyle = 'rgba(0,0,0,.6)';
+    c.fillRect(x + 8, y - 22, c.measureText(t).width + 8, 16); c.fillStyle = '#fff'; c.fillText(t, x + 12, y - 10);
+  }
+}
+// The edit glyphs: the points to drag, the line of a missed vessel being drawn and the rubber band of a connection
+function drawGlyphs(c) {
+  const { pts } = view, deg = Mo.degrees(model), seen = Mo.degrees(model, visible);
+  const all = Mo.degrees(model, Mo.live), cand = Mo.degrees(model, (s) => s.state === 'candidate');
+  const colour = () => (mode === 'overlay' ? overlay() : SURE);
+  // a tube runs smoothly through its curve points, so only its ends are marked
+  const tubes = alone() && showWidths;
+  c.globalAlpha = 1; c.setLineDash([]);
   // the handles: none in the opening view, and only the one being dragged while it moves
   for (const n of model.nodes.values()) {
     if (moving != null ? n.id !== moving : !handles()) continue;
@@ -279,7 +309,7 @@ function drawModel(c) {
     // a junction is where three confirmed vessels meet; one that waits on a candidate's review is faded
     if (v >= 3) {
       c.globalAlpha = d >= 3 || hot ? 1 : UNSURE_ALPHA;
-      c.arc(p[0], p[1], hot ? 6 : 4, 0, 2 * Math.PI); c.strokeStyle = hot ? '#fff' : mode === 'overlay' ? OVERLAY : 'rgba(255,255,255,.85)'; c.lineWidth = hot ? 2 : 1.2; c.stroke();
+      c.arc(p[0], p[1], hot ? 6 : 4, 0, 2 * Math.PI); c.strokeStyle = hot ? '#fff' : mode === 'overlay' ? overlay() : 'rgba(255,255,255,.85)'; c.lineWidth = hot ? 2 : 1.2; c.stroke();
       // in an area of the tasks, a junction already judged carries a dot
       if (focused && Mo.checkedJunction(model, n.id)) { c.beginPath(); c.arc(p[0], p[1], 1.8, 0, 2 * Math.PI); c.fillStyle = c.strokeStyle; c.fill(); }
       c.globalAlpha = 1;
@@ -287,12 +317,6 @@ function drawModel(c) {
       // a candidate's own points are left undrawn, so it reads as one faded line and not as a row of dots
       c.arc(p[0], p[1], hot ? 4.5 : (v === 1 ? 2.2 : 1.6) * (mode === 'overlay' ? .7 : 1), 0, 2 * Math.PI); c.fillStyle = hot ? '#fff' : colour(); c.fill();
     }
-  }
-  const w = hover && (hover.node == null || pts.has(hover.node)) && hoverRadius(hover);
-  if (w) {
-    const [x, y] = screenOf(hover), t = `⌀ ${(2 * w).toFixed(1)} µm`;
-    c.font = '11px "IBM Plex Mono", monospace'; c.fillStyle = 'rgba(0,0,0,.6)';
-    c.fillRect(x + 8, y - 22, c.measureText(t).width + 8, 16); c.fillStyle = '#fff'; c.fillText(t, x + 12, y - 10);
   }
   const end = drawEnd();
   if (end) {
@@ -305,15 +329,28 @@ function drawModel(c) {
     c.beginPath(); c.moveTo(...rubber.from); c.lineTo(...rubber.to); c.stroke(); c.setLineDash([]);
   }
 }
-// The current task's item, its line or its ring, and the area being checked, framed at the stack's middle depth
-function marks(c) {
+// a mark of the tasks' over any signal: white over a dark rim
+function marker(c) {
   c.globalAlpha = 1; c.setLineDash([]); c.lineCap = 'round'; c.lineJoin = 'round';
-  const stroke = (path, w) => { for (const [s, lw] of [[RIM, w + 3], [MARK, w]]) { c.strokeStyle = s; c.lineWidth = lw; path(); c.stroke(); } };
+  return (path, w) => { for (const [s, lw] of [[RIM, w + 3], [MARK, w]]) { c.strokeStyle = s; c.lineWidth = lw; path(); c.stroke(); } };
+}
+// The current task's item, its line or its ring
+function taskMarks(c) {
+  const stroke = marker(c);
   // in the widths step, in any view, its selected vessel is the item
   const item = widthStep ? (look.selected() && { segments: look.selected().segs }) : task;
   if (item?.segments) for (const i of item.segments) {
     const line = view.curves.get(i); if (!line) continue;
     stroke(() => { c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); }, 2);
+  }
+  for (const l of taskRims() ?? []) stroke(() => { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); }, 1.5);
+  // the vessel chosen on the image, its line and its rims
+  if (!widthStep && chosen) {
+    for (const i of chosen.segments) {
+      const line = view.curves.get(i); if (!line) continue;
+      stroke(() => { c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); }, 2);
+    }
+    for (const l of taskRims(chosen) ?? []) stroke(() => { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); }, 1.5);
   }
   if (!widthStep && task?.node != null) {
     const p = view.pts.get(task.node), n = model.nodes.get(task.node);
@@ -322,6 +359,10 @@ function marks(c) {
       stroke(() => { c.beginPath(); c.arc(p[0], p[1], Math.max(9, 2 * rr), 0, 2 * Math.PI); }, 2);
     }
   }
+}
+// The area being checked, framed at the stack's middle depth, while the whole stack shows
+function areaFrame(c) {
+  const stroke = marker(c);
   if (area && !focused) {
     const q = [[area.x0, area.y0], [area.x1, area.y0], [area.x1, area.y1], [area.x0, area.y1]].map(([x, y]) => V.M.xf(view.vp, toWorld({ x, y, z: (model.slices - 1) / 2 })));
     if (q.every((v) => v[3] > 0)) {
@@ -331,6 +372,54 @@ function marks(c) {
       c.setLineDash([]);
     }
   }
+}
+
+// The current vessel's width on screen, where the task gives one: its two rims, each its line moved out half the width
+// across it, and the screen pixels to a µm at its first point
+function taskScale(t = task) {
+  const i = t?.segments?.[0], n = i != null && model.nodes.get(model.segments[i]?.a);
+  if (!n || !view) return null;
+  const at = (p) => { const v = V.M.xf(view.vp, toWorld(p)); return v[3] > 0 ? [(v[0] / v[3] + 1) / 2 * view.W, (1 - v[1] / v[3]) / 2 * view.H] : null; };
+  const o = at(n), x = at({ ...n, x: n.x + 1 }), y = at({ ...n, y: n.y + 1 });
+  return o && x && y ? (Math.hypot(x[0] - o[0], x[1] - o[1]) + Math.hypot(y[0] - o[0], y[1] - o[1])) / 2 : null;
+}
+function taskRims(t = task) {
+  const k = t?.width && taskScale(t);
+  if (!k) return null;
+  const half = t.width.um / 2 * k;
+  return [-1, 1].flatMap((side) => t.segments.map((i) => view.curves.get(i)).filter((l) => l?.length > 1).map((l) => l.map((q, j) => {
+    const a = l[Math.max(j - 1, 0)], b = l[Math.min(j + 1, l.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [q[0] - (b[1] - a[1]) / L * half * side, q[1] + (b[0] - a[0]) / L * half * side];
+  })));
+}
+// screen distance from (x, y) to a polyline
+function toLine(l, x, y) {
+  let bd = Infinity;
+  for (let k = 0; k < l.length - 1; k++) {
+    const a = l[k], b = l[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1;
+    const u = Math.min(Math.max(((x - a[0]) * dx + (y - a[1]) * dy) / L, 0), 1);
+    bd = Math.min(bd, Math.hypot(a[0] + u * dx - x, a[1] + u * dy - y));
+  }
+  return bd;
+}
+// a press on one of the current or the chosen vessel's rims drags it, the other mirroring it about the vessel's line: the
+// width is twice the pointer's distance from that line, set as its width now, and a chosen vessel's dropped there
+function rimGrab(e) {
+  if (e.button !== 0 || e.shiftKey || V.panning) return null;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const t = [chosen, task].find((c) => c?.width && taskRims(c)?.some((l) => toLine(l, x, y) < PICK_SEGMENT_PX));
+  if (!t) return null;
+  const was = t.width.um, set = t.width.set;
+  let to = was;
+  return {
+    move(ev) {
+      const k = taskScale(t), px = ev.clientX - r.left, py = ev.clientY - r.top;
+      const d = Math.min(...t.segments.map((i) => view.curves.get(i)).filter((l) => l?.length > 1).map((l) => toLine(l, px, py)));
+      if (k && Number.isFinite(d)) { to = 2 * d / k; set(to); }
+    },
+    up() { if (to !== was) t.width.drop?.(to); },
+    cancel() { set(was); },
+  };
 }
 
 // what is under the pointer: {node: id} or {segment: i, t} (t along the segment, from its first point); never the
@@ -407,7 +496,9 @@ function handed(m, why) {
 }
 
 function grab(e) {
-  if (look?.on) return mode === 'wside' ? null : look.grab(e);
+  const rim = model && rimGrab(e);
+  if (rim) return rim;
+  if (look?.on) return null;
   // the widths step in another view: a drag only turns and pans it
   if (widthStep) return null;
   if (!model || (mode === 'image' && !focused)) return null;
@@ -451,7 +542,7 @@ function grab(e) {
     const x0 = e.clientX, y0 = e.clientY;
     return {
       move(ev) {
-        if (!h) return;
+        if (!h || !editing()) return;
         if (!rubber && Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_PX) return;
         const r = cv.getBoundingClientRect(), target = pick(ev);
         hover = target;
@@ -466,7 +557,7 @@ function grab(e) {
           if (to && !(to.segment != null && to.segment === h.segment)) act({ type: 'connect', from: ref(h), to: ref(to) });
           V.redraw();
         } else if (h) openMenu(h, ev.clientX, ev.clientY);
-        else if (makingTruth && focused && !drawing) offerDrawing(ev);
+        else if (makingTruth() && focused && !drawing) offerDrawing(ev);
       },
       cancel() { rubber = null; cv.classList.remove('connecting'); V.redraw(); },
     };
@@ -476,13 +567,15 @@ function grab(e) {
 
 // A left click on a faded vessel asks for its verdict.
 function clicked(e) {
+  if (look?.on && mode !== 'wside') return look.click(e);
   if (!model || (mode === 'image' && !focused) || widthStep || look.on) return;
   if (drawing) return drawClick(e);
   // while the study makes ground truth a junction picked on the view is the current task's
-  const at = makingTruth && picked && focused && pick(e);
+  const at = makingTruth() && picked && focused && pick(e);
   if (at?.node != null && picked(at, e)) return;
   const h = pick(e, true);
-  if (isCandidate(h)) return openMenu(h, e.clientX, e.clientY);
+  if (isCandidate(h) && editing()) return openMenu(h, e.clientX, e.clientY);
+  if (editing()) choose?.(h?.segment != null ? h : null);
 }
 
 // A menu of buttons at the pointer: items are [label, fn doing it], [label, null, why it does not apply here], greyed, or
@@ -497,7 +590,7 @@ export function showMenu(items, x, y) {
     return b;
   }));
   m.hidden = false;
-  m.style.left = `${Math.min(x, innerWidth - m.offsetWidth - 8)}px`; m.style.top = `${Math.min(y, innerHeight - m.offsetHeight - 8)}px`;
+  menuAt.at({ x, y });
 }
 
 // The same options on every vessel, in one order; what does not apply to what was clicked stays, greyed, saying why.
@@ -509,7 +602,8 @@ function openMenu(h, x, y) {
   const d = seg ? 0 : Mo.neighbours(model, h.node).length;
   const onSeg = 'Right-click the vessel’s line, between its points';
   const onPoint = handles() ? 'Right-click one of the vessel’s points' : 'Zoom in to pick a vessel’s points';
-  const opt = (label, ok, why, fn) => items.push(ok ? [label, fn] : [label, null, why]);
+  // an edit is offered in edit mode alone; the look from the side in any mode
+  const opt = (label, ok, why, fn, edit = true) => { if (edit && !editing()) return; items.push(ok ? [label, fn] : [label, null, why]); };
   opt('Approve this vessel (A)', cand, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: ref(h).segment, verdict: 'accepted' }));
   opt('Decline this vessel (D)', cand, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: ref(h).segment, verdict: 'rejected' }));
   if (cand) { const c = model.segments[h.segment].confidence; if (c != null) items.push([`low confidence: ${c.toFixed(2)}`, null]); }
@@ -517,10 +611,11 @@ function openMenu(h, x, y) {
   opt('Split this segment here', seg, onSeg, () => splitAt(h));
   opt('Add a curve point here', seg, onSeg, () => act({ type: 'split', segment: ref(h).segment, t: h.t }));
   const junction = seg ? onPoint : 'Only where three or more vessels meet';
-  opt('Look at it from the side: crossing or split?', d >= 3, junction, () => lookAt(h.node));
+  opt('Look at it from the side: crossing or split?', d >= 3, junction, () => lookAt(h.node), false);
   opt('Wrong junction: these vessels cross, split them', d >= 3, junction, () => act({ type: 'split-junction', node: h.node, zScale }));
   opt('Remove this point: its two lines become one', d === 2, seg ? onPoint : 'Only on a point between two lines', () => act({ type: 'remove-bend', node: h.node }));
   opt(d === 1 ? 'Delete this tip and its segment' : 'Delete this point and its segments', !seg, onPoint, () => act({ type: 'delete-node', node: h.node }));
+  if (editing() && answers) items.push(...answers(h));
   showMenu(items, x, y);
   hover = h; V.redraw();
 }
@@ -553,24 +648,19 @@ export function lookAt(id) {
   if (mode !== 'overlay' && !focused) keep(BASE3D);
   msg('Showing this junction from the side. Top, Tilted, Side or Front shows the whole stack again.');
 }
-// Points of the model from straight above, the stack cut down to the box around them, so a vessel
-// is seen on its own.
-export function frame(ids, marginUm = 10) {
-  const ps = ids.map((k) => model.nodes.get(k)), um = marginUm;
-  const lo = toWorld({ x: Math.min(...ps.map((p) => p.x)) - um, y: Math.max(...ps.map((p) => p.y)) + um, z: 0 });
-  const hi = toWorld({ x: Math.max(...ps.map((p) => p.x)) + um, y: Math.min(...ps.map((p) => p.y)) - um, z: 0 });
-  const h = Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2;
-  Object.assign(V.S, { rot: V.facing(0, 0), clip: [lo[0], lo[1], hi[0], hi[1]], pivot: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0], dist: Math.max(.15, h * 5) });
-  if (mode !== 'overlay') keep(BASE3D);
-  V.redraw();
-}
-
 // ---------- the ground-truth tasks' marks ----------
-// The current task's item, marked on the view: {segments: [i]} or {node: id}, or null; and the area being
+// The current task's item, marked on the view: {segments: [i], width?: {um, set(um)}} or {node: id}, or null; and the area being
 // checked, a box in µm, or null. fn(h) hears an item picked on the view ({segment} or {node}) and says whether it
 // took it.
-export function mark(item, box) { task = item; area = box; V?.redraw(); }
+// chose: the vessel chosen on the image in edit mode, {segments, width: {um, set(um), drop(um)}}, its rims dragged to set its
+// width (req/vascular/truth/widths), or null
+export function mark(item, box, chose = null) { task = item; area = box; chosen = chose; V?.redraw(); }
 export function onPick(fn) { picked = fn; }
+// fn(h) hears a vessel clicked in edit mode ({segment}, or null for none) and says whether it took it as the one chosen
+export function onChoose(fn) { choose = fn; }
+// fn(h) -> the tasks' own answers on what was right-clicked, as the menu's items, which it lists after its own while the
+// owner tags (req/vascular/truth/menu)
+export function onMenu(fn) { answers = fn; }
 // a point of the model at the middle of the view, the view turned no further, when it is out of the middle third
 export function reveal(p) {
   if (!view || !model) return;
@@ -579,7 +669,7 @@ export function reveal(p) {
   V.S.pivot = toWorld(p); V.S.clip = null; V.redraw();
 }
 // One area of the ground-truth tasks alone in the main view, a box in µm: opening from straight above, the lines over
-// the stack with a handle on every point, turning freely. Holding 1 shows the model alone. null shows the whole stack
+// the stack with a handle on every point, turning freely. null shows the whole stack
 // again, in the mode chosen for it.
 export function focusArea(b) {
   if (!model || !V) return;
@@ -588,12 +678,11 @@ export function focusArea(b) {
     if (!focused) return;
     focused = null; held.length = 0; kept = outside;
     Object.assign(V.S, { clip: null, held: false, rot: V.facing(0, 0), pivot: [0, 0, 0], dist: V.FIT_DIST });
-    $('vm-show').hidden = false; show(); refreshMask(true);
+    show(); refreshMask(true);
     return;
   }
   if (!focused) outside = kept;
   focused = { box: b }; held.length = 0; kept = BASE3D;
-  $('vm-show').open = false; $('vm-show').hidden = true;
   frameFocus(); show(); refreshMask(true);
 }
 export const focusedArea = () => focused;
@@ -614,25 +703,28 @@ export const resetWidth = () => widthStep && look.reset();
 // the flat view dropped at once, the camera left to the caller
 function dropFlat() { look?.display(false); if (!widthStep) look?.setBox(null); flatSaved = null; if (FLAT.has(mode)) mode = 'overlay'; }
 const field = () => ({ x0: 0, y0: 0, x1: model.size_px[0] * model.um_per_px, y1: model.size_px[1] * model.um_per_px });
-// the owner tags ground truth now or not: only while they do is what is done cut out, and the Show menu's row for it on
+// the owner tags ground truth now or not
 export function tagging(on) {
-  tagOn = !!on; $('m-cut').disabled = !tagOn;
+  tagOn = !!on;
   if (!tagOn && widthStep) { widthStep = false; look.setBox(null); if (FLAT.has(mode)) { kept = base(); show(); } }
   refreshMask(true); V?.redraw(); tellKeys();
 }
-// The view is four toggles, each on a number and the same in the Show menu and the keys legend: Model (alone), No
-// markings (bare) and Side by side over what the view's content is, at most one of them on, and 3D | 2D (swap), from
-// straight above in the stack's own pixels. A click keeps a toggle on or off; a held number flips it over what is
-// kept while held, numbers held together in the order pressed. Each step's view opens with none on: 2D in an area's
-// widths step, else 3D.
-const CONTENT = { alone: 'model', bare: 'bare', side: 'side' };
+// The view is three toggles in the Show menu, on 1, 3 and 5 and in the keys legend: Model (the model alone) and Side by
+// side over what the view's content is, at most one of them on, and 3D | 2D (swap), from straight above in the stack's
+// own pixels. A click keeps a toggle on or off; a held number flips it over what is kept while held, numbers held
+// together in the order pressed. The shell's No markings, on 2 (req/shell/image/markings-key), shows the picture without
+// the lines or widths, whichever is on. Each step's view opens with none on: 2D in an area's widths step, else 3D.
+const CONTENT = { alone: 'model', side: 'side' };
 const BASE3D = { content: 'overlay', flat: false };
 const base = () => ({ content: 'overlay', flat: widthStep });
 const flip = (v, n) => (n === 'swap' ? { ...v, flat: !v.flat } : { ...v, content: v.content === CONTENT[n] ? 'overlay' : CONTENT[n] });
 const shown3 = () => held.reduce(flip, kept);
 const MODES = { false: { overlay: 'overlay', model: 'model', bare: 'image', side: 'side' },
   true: { overlay: 'widths', model: 'wmodel', bare: 'grey', side: 'wside' } };
-const show = () => { const v = shown3(); setMode(MODES[v.flat][v.content]); };
+const show = () => { const v = shown3(); setMode(MODES[v.flat][markings() ? v.content : 'bare']); };
+// whether the shell shows the markings now; told again each time it changes
+let markings = () => true;
+export const markingsChanged = () => { if (V && kept) show(); };
 // the toggles kept as v, none held
 function keep(v) { kept = v; held.length = 0; show(); }
 // the area filling the view from straight above, the rest of the stack cut away
@@ -664,30 +756,20 @@ function setReview(r) {
   $('reach-row').hidden = r === 'all';
   refreshMask(true); tellKeys();
 }
-// What the owner has decided, cut out of the whole stack while they tag ground truth and the Show menu says so: each
-// area done; null while nothing is.
-function cutOut(m) {
-  if (!makingTruth || !tagOn || !cutOn || focused) return null;
-  const boxes = (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2 && (!g.step || DONE_STEPS.includes(g.step)))
-    .map((g) => ({ x0: g.x[0], x1: g.x[1], y0: g.y[0], y1: g.y[1] }));
-  return boxes.length ? { points: [], boxes } : null;
-}
 // Detected keeps the stack inside the tubes of the model's vessels still to decide; Missed keeps it outside every
-// vessel shown and what is cut out; Everything keeps all but what is cut out. The mask follows the model, the
+// vessel shown; Everything keeps all of it. The mask follows the model, the
 // vessels shown, the reach and the slice spacing, recomputed a moment after the last change so a run of edits
 // paints it once.
 function refreshMask(now) {
   clearTimeout(maskTimer);
   if (!V?.meta) return;
-  const cut = model && cutOut(model);
-  if (!model || (review === 'all' && !cut)) { maskKey = null; return V.setMask(null); }
-  const key = [model, reach, V.S.zs, review, !!focused, tagOn, cutOn];
+  if (!model || review === 'all') { maskKey = null; return V.setMask(null); }
+  const key = [model, reach, V.S.zs, review, !!focused, tagOn];
   if (maskKey && key.every((v, k) => v === maskKey.key[k])) return V.setMask(maskKey.mask, maskKey.side);
   maskTimer = setTimeout(() => { // timed here: a study loads no shell module; a run of edits recomputes the mask once
-    const o = { zStepUm: V.S.zs, reachOfWidth: reach }, extra = { points: cut?.points, boxes: cut?.boxes };
+    const o = { zStepUm: V.S.zs, reachOfWidth: reach };
     const [side, mask] = review === 'detected' ? ['inside', coverage(model, V.meta.shape, { ...o, which: visible })]
-      : review === 'missed' ? ['outside', coverage(model, V.meta.shape, { ...o, which: visible, ...extra })]
-      : ['outside', coverage(model, V.meta.shape, { ...o, which: () => false, ...extra })];
+      : ['outside', coverage(model, V.meta.shape, { ...o, which: visible })];
     maskKey = { key, mask, side }; V.setMask(mask, side);
   }, now ? 0 : 150);
 }
@@ -746,8 +828,8 @@ function setMode(m) {
     if (flatSaved) Object.assign(V.S, flatSaved);
     flatSaved = null;
   }
-  const v = shown3(), on = { alone: v.content === 'model', bare: v.content === 'bare', side: v.content === 'side', '3d': !v.flat, '2d': v.flat };
-  for (const b of $('vm-show').querySelectorAll('#model-mode button, #model-dim button')) { b.setAttribute('aria-pressed', String(!!model && on[b.dataset.v])); b.disabled = !model; }
+  const v = shown3(), on = { alone: v.content === 'model', side: v.content === 'side', '3d': !v.flat, '2d': v.flat };
+  for (const b of document.querySelectorAll('#model-mode button, #model-dim button')) { b.setAttribute('aria-pressed', String(!!model && on[b.dataset.v])); b.disabled = !model; }
   // the model's canvas stays over the stack in every mode, for the tasks' marks; beside the widths, the widths over the
   // stack's half
   V.place(model ? cv : null, mode === 'side' || mode === 'wside');
@@ -772,7 +854,9 @@ function facts() {
 }
 // how many edits the log holds
 const edits = () => gt?.count() ?? 0;
-const msg = (t, err) => { $('model-msg').textContent = t; $('model-msg').classList.toggle('err', !!err); };
+// what the model view has to say, on the shell's status line
+let say = () => {};
+const msg = (t, err) => { if (t) say(t, !!err); };
 
 // a model shown for looking at only, with no log behind it: the curated ground truth a viewer is shown
 export function drawn(text, name) {
@@ -796,9 +880,8 @@ export function truth() {
 export function stackOpened() {
   widthStep = false; dropFlat();
   model = null; task = null; area = null; focused = null; kept = outside = BASE3D; held.length = 0;
-  $('vm-show').hidden = false;
   $('vm-review').hidden = true; msg(''); setMode('image');
-  $('model-facts').textContent = 'No vessel model yet: Execute the algorithm.';
+  $('model-facts').textContent = 'No vessel model yet: Run algorithm draws one.';
   if (drawing) setDrawing(false);
   maskKey = null; refreshMask(true);
   tell();
@@ -809,7 +892,7 @@ export { msg };
 // at: each point in µm; kinds: each point's state and whether it is a curve point inside one vessel or an end
 // handles: the points are handles to drag now; drawing: while a missed vessel is drawn, where the line ends on screen and
 // what a click there joins it to
-export const inspect = () => ({ model: model && Mo.toJSON(model), points: view && Object.fromEntries(view.pts), edits: edits(), widths: look?.inspect() ?? null, view: mode, selected: look?.selected()?.n ?? null,
+export const inspect = () => ({ model: model && Mo.toJSON(model), points: view && Object.fromEntries(view.pts), edits: edits(), widths: look?.inspect() ?? null, view: mode, rim: chosen?.width?.um ?? null, selected: look?.selected()?.n ?? null,
   handles: !!V && handles(), drawing: drawing && { end: drawEnd(), onto: hover },
   at: model && Object.fromEntries([...model.nodes].map(([id, n]) => [id, { x: n.x, y: n.y, z: n.z }])),
   kinds: model && Object.fromEntries([...model.nodes.keys()].map((id) => {
@@ -821,7 +904,6 @@ export const inspect = () => ({ model: model && Mo.toJSON(model), points: view &
 // what each action does; the shell hears the keys (req/shell/image/keys)
 const HANDLERS = {
   model: (phase) => peekKey('alone', phase),
-  outlines: (phase) => peekKey('bare', phase),
   side: (phase) => peekKey('side', phase),
   swap: (phase) => peekKey('swap', phase),
 };
@@ -829,8 +911,8 @@ const HANDLERS = {
 let keys = null;
 // each view toggle's state, as shown now, its key held or not; 3D | 2D as its two halves, the one shown filled
 function tellKeys() {
-  const v = kept && shown3(), on = { alone: v?.content === 'model', bare: v?.content === 'bare', side: v?.content === 'side', swap: !!v?.flat };
-  keys?.report({ model: !!model, focused: !!focused, look: widthStep, cut: cutOn, ...on, truthTagging: makingTruth && tagOn });
+  const v = kept && shown3(), on = { alone: v?.content === 'model', side: v?.content === 'side', swap: !!v?.flat };
+  keys?.report({ model: !!model, focused: !!focused, look: widthStep, ...on, truthTagging: makingTruth() && tagOn });
   const c = $('key-swap');
   if (c && !c.querySelector('span')) {
     c.textContent = ''; c.setAttribute('aria-label', '2D');
@@ -843,13 +925,12 @@ function tellKeys() {
 }
 
 // view: the shell's 3D view; signal ends the listeners outside the study's own panels when the study leaves;
-// makesTruth: the study makes ground truth, so what is decided is cut out of the stack; actions: the shell's keys;
-// gts: the shell's GT actions (shell.gt)
-export function init(view, signal, makesTruth, actions, gts) {
-  V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = !!makesTruth; tagOn = false; cutOn = true;
-  $('m-cut-row').hidden = !makingTruth; $('m-cut').checked = true; $('m-cut').disabled = true;
-  $('m-cut').onchange = (e) => { cutOn = e.target.checked; refreshMask(true); tellKeys(); };
-  model = null; mode = 'image'; task = null; area = null; picked = null;
+// makesTruth(): whether the study makes ground truth now; actions: the shell's keys;
+// gts: the shell's GT actions (shell.gt); shown(): whether the shell shows the markings; popup: the shell's placement of a popup
+export function init(view, signal, makesTruth, actions, gts, status, shown, popup) {
+  say = status; markings = shown; menuAt = popup($('ctx'), { gap: 0 });
+  V = view; keys = actions; gt = gts; keys?.handle(HANDLERS); makingTruth = makesTruth; tagOn = false;
+  model = null; mode = 'image'; task = null; area = null; picked = null; answers = null; chosen = null; choose = null;
   focused = null; kept = outside = BASE3D; held.length = 0;
   cv = document.createElement('canvas'); cv.id = 'mcv';
   wcv = document.createElement('canvas'); wcv.id = 'wcv';
@@ -861,8 +942,9 @@ export function init(view, signal, makesTruth, actions, gts) {
     return [(v[0] / v[3] + 1) / 2 * el.clientWidth, (1 - v[1] / v[3]) / 2 * el.clientHeight]; };
   look = widthsLook({ V, get canvas() { return wCanvas(); }, model: () => model, act: (action) => act(action), ids, plane, msg: (t) => msg(t), chose: () => widthPicked(), selecting: () => widthStep });
   V.onDraw(draw, signal);
+  V.paint('tools', toolsPass, signal); V.paint('model', modelPass, signal); V.paint('edit', editPass, signal);
   V.controls(cv, grab, clicked);
-  V.controls(wcv, (e) => look.grab(e));
+  V.controls(wcv, null, (e) => look.click(e));
   wcv.addEventListener('pointermove', (e) => { if (look.on && !e.buttons) look.move(e); });
   wcv.addEventListener('pointerleave', () => look.leave());
   cv.addEventListener('pointermove', (e) => {
@@ -889,7 +971,7 @@ export function init(view, signal, makesTruth, actions, gts) {
     if (e.key === 'Escape') closeMenu();
     if (drawing && (e.key === 'Escape' || e.key === 'Enter')) { setDrawing(false); return; }
     const k0 = e.key.toLowerCase();
-    if (!(e.ctrlKey || e.metaKey || e.altKey) && (k0 === 'a' || k0 === 'd') && isCandidate(hover)) {
+    if (!(e.ctrlKey || e.metaKey || e.altKey) && (k0 === 'a' || k0 === 'd') && editing() && isCandidate(hover)) {
       const h = hover; closeMenu(); hover = null; act({ type: 'review', segment: ref(h).segment, verdict: k0 === 'a' ? 'accepted' : 'rejected' });
     }
   }, { signal });

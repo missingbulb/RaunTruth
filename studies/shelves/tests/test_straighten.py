@@ -4,8 +4,6 @@ and a hair either side of it boxes."""
 import base64
 import json
 import os
-import shutil
-import subprocess
 import sys
 
 import numpy as np
@@ -17,7 +15,7 @@ import books
 
 pytestmark = pytest.mark.full
 
-NODE = shutil.which('node')
+from drivers import run_driver
 BOXES = [
     [[40, 50], [90, 50], [90, 200], [40, 200]],
     [[130.3, 20.7], [171.9, 31.2], [140.4, 190.6], [98.2, 180.1]],
@@ -37,14 +35,12 @@ def page_crops(rgb, grey, tmp_path):
     doc = dict(W=rgb.shape[1], H=rgb.shape[0], boxes=BOXES,
                planes=base64.b64encode(np.ascontiguousarray(planes.transpose(2, 0, 1)).tobytes()).decode())
     (tmp_path / 'in.json').write_text(json.dumps(doc))
-    r = subprocess.run([NODE, os.path.join(HERE, 'straighten_driver.mjs'), str(tmp_path / 'in.json'), str(tmp_path / 'out.json')],
-                       capture_output=True, text=True, timeout=60)
+    r = run_driver(os.path.join(HERE, 'straighten_driver.mjs'), str(tmp_path / 'in.json'), str(tmp_path / 'out.json'), timeout=60, check=False)
     assert r.returncode == 0, r.stderr
     return [np.frombuffer(base64.b64decode(c['data']), np.uint8).reshape(c['height'], c['width'], 4)
             for c in json.loads((tmp_path / 'out.json').read_text())]
 
 
-@pytest.mark.skipif(not NODE, reason='node missing')
 @pytest.mark.parametrize('grey', [False, True])
 def test_the_page_straightens_as_the_finder_does(grey, tmp_path):
     rng = np.random.default_rng(7)

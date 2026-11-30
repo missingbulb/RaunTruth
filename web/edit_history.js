@@ -1,12 +1,16 @@
 // The Edit History window (req/shell/ground-truth/history): the action log of the image open as a list floating over the
 // image, newest on top, a dot at the current state, what was undone above it; a click goes to a row and a hover rings
 // its item on the image. It reads the log and the study's `describe` and `where` and changes nothing but the log's place,
-// through the session's goto. Its switch in Ground Truth Tasks is remembered on this device.
+// through the session's goto. Its switch, a button in the toolbar, is remembered on this device.
 "use strict";
 import { leftOut } from "./truth_actions.js";
 
-// "on" | "off": whether the window shows, on by default
-export const GT_HISTORY = "nor-gt-history";
+// whether the window shows, "on" once its button was pressed, for the visit alone: the tab's own storage, gone with the tab
+const SHOWN = "nor-gt-history";
+const visit = {
+  get: () => { try { return sessionStorage.getItem(SHOWN); } catch { return null; } },
+  set: (v) => { try { sessionStorage.setItem(SHOWN, v); } catch { /* no storage */ } },
+};
 
 const pad = (n) => String(n).padStart(2, "0");
 const clock = (iso) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -23,11 +27,10 @@ function dayName(day, today) {
 }
 
 // log(): the session's action log, or null; study(): the study's actions module, or null; viewer(): the viewer, for the
-// ring; shown(): whether the tagger tags now and the image has a run or a base; goto(n) and clearAll(): the session's;
-// readJSON and writeJSON: the shell's storage
-export function editHistory({ $, log, study, viewer, shown, goto, clearAll, readJSON, writeJSON }) {
+// ring; shown(): whether the tagger tags now and the image has a run or a base; goto(n) and clearAll(): the session's
+export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
   const win = $("#edit-history"), list = $("#eh-list");
-  let switchedOn = readJSON(GT_HISTORY, "on") !== "off";
+  let switchedOn = visit.get() === "on";
   const unfolded = new Set();
   let built = [], windowed = false;
 
@@ -54,7 +57,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll, read
     const classes = (i) => [i > cur ? "undone" : "", i === cur ? "here" : "", i <= floor ? "floor" : "", i < dead && seq[i].type !== "open" ? "dead" : "", skipped.has(i) ? "skipped" : ""].filter(Boolean);
     const one = (i, extra = {}) => {
       const a = seq[i];
-      const row = { kind: "row", i, a, cls: classes(i), when: clock(a.at), at: a.at, go: i + 1 > floor ? i + 1 : null, dot: i === cur };
+      const row = { kind: "row", i, a, cls: classes(i), when: clock(a.at), at: a.at, by: a.by, go: i + 1 > floor ? i + 1 : null, dot: i === cur };
       if (a.type === "open") { row.what = "Image opened"; row.go = null; }
       else if (a.type === "run") {
         const d = text(a, 1), n = left(seq, i).length;
@@ -90,7 +93,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll, read
       const [a, b] = it.group, key = `${seq[a].type}@${seq[a].at}`, n = b - a + 1;
       const first = clock(seq[a].at), last = clock(seq[b].at);
       const head = { kind: "row", key, group: true, open: unfolded.has(key), i: b, a: seq[b], cls: ["group", ...(b === cur ? ["here"] : [])], dot: b === cur && !unfolded.has(key),
-        what: text(seq[b], n), when: first === last ? first : `${first}–${last}`, at: seq[b].at, go: b + 1 };
+        what: text(seq[b], n), when: first === last ? first : `${first}–${last}`, at: seq[b].at, by: seq[b].by, go: b + 1 };
       if (head.open) { head.cls = ["group"]; flat.push(head); for (let k = b; k >= a; k--) flat.push(one(k, { cls: ["member", ...(k === cur ? ["here"] : [])], dot: k === cur })); }
       else flat.push(head);
     }
@@ -118,6 +121,7 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll, read
     const dot = document.createElement("span"); dot.className = "dot"; dot.textContent = r.dot ? "●" : "";
     const what = document.createElement("span"); what.className = "what"; what.textContent = r.what;
     const when = document.createElement("span"); when.className = "when"; when.textContent = r.when;
+    if (r.by) when.title = `by ${r.by}`;
     if (r.group) {
       const chev = document.createElement("button");
       chev.type = "button"; chev.className = "eh-fold"; chev.dataset.key = r.key; chev.setAttribute("aria-expanded", String(r.open));
@@ -148,8 +152,8 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll, read
   function paint() {
     const lg = log(), on = shown();
     win.hidden = !on || !switchedOn;
-    $("#gt-history-row").hidden = !on;
-    $("#gt-history-on").checked = switchedOn;
+    $("#history-btn").hidden = !on;
+    $("#history-btn").setAttribute("aria-pressed", String(switchedOn));
     if (!on || !lg) { built = []; list.replaceChildren(); $("#eh-count").textContent = ""; viewer()?.ring?.(null); return; }
     $("#eh-count").textContent = `· ${lg.count}`;
     if (win.hidden) return;
@@ -157,8 +161,8 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll, read
     draw();
   }
 
-  const setSwitch = (on) => { switchedOn = on; writeJSON(GT_HISTORY, on ? "on" : "off"); paint(); };
-  $("#gt-history-on").onchange = (e) => setSwitch(e.target.checked);
+  const setSwitch = (on) => { switchedOn = on; visit.set(on ? "on" : "off"); paint(); };
+  $("#history-btn").onclick = () => setSwitch(!switchedOn);
   $("#eh-close").onclick = () => setSwitch(false);
   $("#eh-clear").onclick = () => clearAll();
   list.addEventListener("scroll", () => { if (windowed) draw(); });

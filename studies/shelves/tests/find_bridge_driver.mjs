@@ -1,6 +1,6 @@
 // Drives web/bridge.js in Pyodide under Node with the Bookshelf Reader's own Python and only the packages its
-// study.json names (web/python_files.js, as the worker picks them): Python opens a photo, and each version's one run
-// (Find books) answers with its books and their titles, every engine it asks for answered by the page's own services
+// study.json names (web/python_files.js, as the worker picks them): Python opens a photo, and one run of the version
+// the page offers first (Find books) answers with its books and their titles, every engine it asks for answered by the page's own services
 // (web/reading.js) on stand-in engines: a text finder that finds no text, a Tesseract that reads "Title".
 // Exits 1 on a wrong answer, 2 when it cannot run (no pyodide, or Pyodide's packages cannot be downloaded).
 //   node studies/shelves/tests/find_bridge_driver.mjs PHOTO
@@ -58,17 +58,15 @@ const ask = async (m) => { out = []; try { await answer(m); } catch (e) { proble
 const bytes = fs.readFileSync(photo), name = path.basename(photo);
 if (!(await ask({ type: "open", name, bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) })).some((m) => m.type === "held")) problems.push(`${name} is not held`);
 else {
-  // every version the page offers, then the text-guided one with the whole-crop reader, which reads every book
-  const runs = JSON.parse(fs.readFileSync(path.join(studyDir, study.algorithms.list), "utf8")).map((a) => ({ algorithm: a.key }));
-  for (const args of [...runs, { algorithm: runs[0].algorithm, reader: "tesseract" }]) {
+  // one run, of the version the page offers first: what each version finds is the lab's to measure
+  const [first] = JSON.parse(fs.readFileSync(path.join(studyDir, study.algorithms.list), "utf8"));
+  for (const args of [{ algorithm: first.key }]) {
     for (const k in asked) delete asked[k];
     const r = (await ask({ type: "call", action: "run", args: { ...args }, echo: 1 })).find((m) => m.type === "result");
     const got = r?.meta?.books;
     if (!Array.isArray(got) || !got.length || !got.every((b) => b.corners.length === 4 && typeof b.title === "string" && [0, 1, 2, 3].includes(b.turn)))
       problems.push(`run ${JSON.stringify(args)}: ${JSON.stringify(r?.meta)?.slice(0, 300)}`);
-    else if (args.reader === "tesseract" && !(got.every((b) => b.title === "Title") && asked.tesseract === 2 * got.length))
-      problems.push(`the whole-crop reader reads every book at both its turns: ${JSON.stringify([got.map((b) => b.title), asked])}`);
-    else if (!args.reader && asked.det !== (args.algorithm === "r5" ? got.length * 2 : 1 + got.length * 2))
+    else if (asked.det !== (args.algorithm === "r5" ? got.length * 2 : 1 + got.length * 2))
       problems.push(`${args.algorithm}: the text finder once over the photo where it reads text, then once per book at each turn: ${JSON.stringify(asked)}`);
     else console.log(`${name}, ${JSON.stringify(args)}: ${got.length} books, asked ${JSON.stringify(asked)}`);
   }

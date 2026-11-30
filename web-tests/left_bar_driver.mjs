@@ -1,21 +1,20 @@
 // Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
-// ANSWERS (tests/test_study_runs.py), and checks the left bar's drawers: stacked with no gap, numbered, the
-// open one marked, Data Management's own drawers not among them; folding with the steps (Load Image open until an
-// image opens; each study drawer opening
-// after its step and folding again after the one it names; one only its title opens staying folded); their
-// titles (a done drawer folded sums up what was done, open names itself, a waiting one says its task); and
-// another image, or Unload, starting over. Exits 1 on a failed check, 2 when it cannot run.
+// ANSWERS (tests/test_study_runs.py), and checks the left bar's drawers: Load, Analysis and Summary, always there, stacked
+// with no gap, with no number and no check, the open ones marked, Data Management's own drawers not among them; one
+// waiting for the stage before it folded to its title and inert, opening as that stage ends; Load folding once an image
+// is in; a title alone on a folded one; and another image, or Unload, starting over. Exits 1 on a failed check, 2 when
+// it cannot run.
 //   node web-tests/left_bar_driver.mjs ANSWERS IMAGE.png STUDIES
+import { fromScratch } from "./annotating.mjs";
 import { EARLY } from "./early_messages.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-import { asTagger } from "./tagger.mjs";
 import { record, begun, moved } from "./page_motions.mjs";
-import { localStudy } from "./local_study.mjs";
-import { pw, launch } from "./harness.mjs";
+import { pw, launch, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
-import { STEP } from "./deadlines.mjs";
+import { world } from "./world.mjs";
+import { edgeColours } from "./left_bar_edges.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -35,102 +34,153 @@ const { origin, server } = await serveSite({
   "/web/studies.json": { file: studies },
 });
 
-const browser = await launch(pw);
+const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
-const check = async (ok, what, seen) => { if (!ok) { console.error("FAILED: " + what + (seen === undefined ? "" : ": " + JSON.stringify(seen))); await done(1); } console.log("ok: " + what); };
 
-const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+w.studies.fromThisComputer("fixture");
+const device = w.device().signedInAs(w.tagger()).withEditHistoryShown();
+await record(await device.context());
+const page = await device.opens("fixture");
 
-await localStudy(ctx, "fixture");
-
-await asTagger(ctx);
-await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
-await record(ctx);
-const page = await ctx.newPage();
-page.setDefaultTimeout(STEP);
-await page.goto(origin + "/web/fixture");
-await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"));
-
-// the left bar's drawers as the user sees them: the step mark, the title (a picture in it as "[img]") and
-// open or folded, by any of its contents shown or not
-// the drawers on show: Data Management's own are not, out of it
+// the left bar's drawers as the user sees them: the title, open or folded by any of its contents shown or not, and
+// "waits" for one that is inert; the drawers on show: Data Management's own are not, out of it
 const bar = () => page.evaluate(() => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => {
   const body = [...b.children].filter((c) => !c.matches(".sec-head, .gt-access, slot-here")), h = b.querySelector(".sec-head h2");
-  const mark = h.querySelector(".step-mark"), t = h.querySelector(".title");
-  const text = [...(t?.querySelectorAll("img, canvas") || [])].map(() => "[img] ").join("") + (t ? t.textContent.trim() : h.textContent);
-  return `${mark ? mark.textContent : "?"} ${text} ${body.some((c) => c.offsetParent) ? "open" : "folded"}`;
+  return `${h.textContent.trim()} ${body.some((c) => c.offsetParent) ? "open" : "folded"}${h.getAttribute("aria-disabled") === "true" ? " waits" : ""}`;
 }));
-const boxes = async (want, what) => { const b = await bar(); await check(b.join("|") === want.join("|"), what, b); };
+// what a drawer's header row shows beside its title
+const beside = (k) => page.evaluate((i) => [...[...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility())[i].querySelectorAll(":scope > .sec-head > :not(h2)")]
+  .filter((e) => e.checkVisibility()).map((e) => e.id), k);
+const boxes = async (want, what) => { const b = await bar(); await mustHold(b.join("|") === want.join("|"), what, b); };
 // a drawer slides open or shut: read once it has
 const title = async (k) => { await page.locator("#left > .box.foldable:visible > .sec-head h2").nth(k).click(); await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")); };
 // the status line is cleared first, so the wait is for this image's load, not the last one's
 const loadImage = async () => {
   await page.evaluate(() => { document.querySelector("#status").textContent = ""; });
   await page.setInputFiles("#file", image);
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded." && !document.querySelector("#fx-count").disabled);
+  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded." && document.querySelector("#run")?.disabled === false);
 };
 const name = path.basename(image);
 
-// drawers, not boxes: each touches the one above it
+// three boxes, apart: a gap between each and the next, each with its own border all round
 const gaps = await page.evaluate(() => { const r = [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => b.getBoundingClientRect());
   return r.slice(1).map((x, k) => Math.round(x.top - r[k].bottom)); });
-await check(gaps.every((g) => g <= 0), "the drawers stack with no gap between them", gaps);
-const bars = () => page.evaluate(() => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => getComputedStyle(b).boxShadow !== "none"));
+await mustHold(gaps.length === 2 && gaps.every((g) => g >= 6), "the three boxes stand apart, a gap between each", gaps);
+const borders = await page.evaluate(() => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => { const c = getComputedStyle(b);
+  return [c.borderTopWidth, c.borderBottomWidth, c.borderTopLeftRadius, c.borderBottomLeftRadius].every((v) => parseFloat(v) > 0); }));
+await mustHold(borders.every(Boolean), "each box has its own border and rounded corners, top and bottom", borders);
+// each box's left edge in the colour of its state (req/shell/left-bar/edges)
+const edgesAre = async (want, what) => { const e = await edgeColours(page); await mustHold(e.join() === want.join(), what, e); };
 
-await boxes(["1 Load Image open", "2 Processing folded", "3 Ground Truth Tasks folded"], "before an image only Load Image is open, each drawer numbered");
-await check((await bars()).join() === "true,false,false", "the open drawer, and only it, carries the accent bar", await bars());
+const marks = await page.evaluate(() => document.querySelectorAll("#left .step-mark, #left .sec-head h2 img, #left .sec-head h2 canvas").length);
+await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "before an image the three drawers are there: Image open, Analysis and Summary folded to their titles, waiting");
+await mustHold(marks === 0, "no drawer carries a number, a check or a picture beside its title", marks);
+await edgesAre(["none", "none", "none"], "with no image, no box's edge is coloured: an open box is not marked for being open");
+// a waiting drawer is inert: a click on it, or Enter on its title, opens nothing
+await page.locator("#left > .box.foldable:visible > .sec-head").nth(1).click();
+await page.locator("#left > .box.foldable:visible > .sec-head").nth(2).click();
+await page.evaluate(() => document.querySelector("#summary-box h2").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "a waiting drawer does not open when pressed");
 await loadImage();
-await boxes(["✓ [img] " + name + " folded", "2 Processing open", "3 Ground Truth Tasks folded"],
-  "an image open: Load Image folds to its preview and name, checked, and Processing opens");
-await check(!(await page.locator("#image-box .loaded .tag").count()), "a PNG shows no 2D or channel tags, which only a TIFF's header tells");
+await boxes(["Image folded", "Analysis open", "Summary folded waits"], "an image open: Image folds to its title alone, Analysis opens, Summary still waits");
+await edgesAre(["red", "none", "none"], "an image from this computer: Image's edge red, kept while it is folded; Analysis and Summary, with no model, uncoloured");
+await mustHold((await beside(0)).length === 0, "the folded Load drawer shows nothing beside its title", await beside(0));
 // a drawer slides open or shut, and the drawers below slide to their new places: the slide starts and ends
 const before = await begun(page);
 await title(0);
 // where the browser has the view transitions it takes; elsewhere the drawers change at once
 const slides = await page.evaluate(() => !!document.startViewTransition && CSS.supports("view-transition-group", "contain"));
 const slid = slides ? await moved(page, before, /^drawer-/) : null;
-await check(!slides || (!slid.missing && slid.groups.filter((g) => g.startsWith("drawer-")).length >= 2), slides ? "a drawer slides open, and the drawers below it slide down" : "a browser without the view transitions the slide takes: the drawers change at once", slid);
-await boxes(["✓ Loaded Image open", "2 Processing open", "3 Ground Truth Tasks folded"], "its title opens a folded drawer, done: Loaded Image");
+await mustHold(!slides || (!slid.missing && slid.groups.filter((g) => g.startsWith("drawer-")).length >= 2), slides ? "a drawer slides open, and the drawers below it slide down" : "a browser without the view transitions the slide takes: the drawers change at once", slid);
+await boxes(["Image open", "Analysis open", "Summary folded waits"], "its title opens a folded drawer");
+await mustHold((await beside(0)).join() === "unload", "open, the Load drawer's header carries unload image", await beside(0));
 await title(0);
-await boxes(["✓ [img] " + name + " folded", "2 Processing open", "3 Ground Truth Tasks folded"], "and folds it again");
+await boxes(["Image folded", "Analysis open", "Summary folded waits"], "and folds it again");
 // a folded drawer opens from anywhere on it, not only its title: a click at the far end of its row; an open one folds
-// only from its title
+// from anywhere on its header row too
 const rowEnd = async (k) => { const r = await page.locator("#left > .box.foldable:visible > .sec-head").nth(k).boundingBox();
   await page.mouse.click(r.x + r.width - 4, r.y + r.height / 2); await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")); };
-await rowEnd(2);
-await boxes(["✓ [img] " + name + " folded", "2 Processing open", "3 Ground Truth Tasks open"], "a click anywhere on a folded drawer opens it");
-await rowEnd(2);
-await boxes(["✓ [img] " + name + " folded", "2 Processing open", "3 Ground Truth Tasks open"], "a click beside an open drawer's title leaves it open");
-await title(2);
-await page.evaluate(() => { document.querySelector("#fx-threshold").value = 100; });
-await page.click("#fx-count");
+await rowEnd(0);
+await boxes(["Image open", "Analysis open", "Summary folded waits"], "a click anywhere on a folded drawer opens it");
+await title(0);
+await title(1);
+await boxes(["Image folded", "Analysis folded", "Summary folded waits"], "a drawer no longer waiting folds from its title");
+await rowEnd(1);
+await boxes(["Image folded", "Analysis open", "Summary folded waits"], "and opens again");
+await rowEnd(1);
+await boxes(["Image folded", "Analysis folded", "Summary folded waits"], "an open drawer folds from a click anywhere on its header row, not only its title");
+await rowEnd(1);
+// Start, Run: the study's runner and its tasks are parts of the one Analysis drawer, and Summary opens with the model
+await fromScratch(page, "#run");
 await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-await boxes(["✓ [img] " + name + " folded", "✓ Counted at 100 folded", "3 Ground Truth Tasks open"],
-  "Count done: Processing folds to the study's summary of it, and Ground Truth Tasks opens");
-await title(1);
-await boxes(["✓ [img] " + name + " folded", "✓ Processing open", "3 Ground Truth Tasks open"], "a done drawer open names itself");
-await title(1);
+await boxes(["Image folded", "Analysis open", "Summary open"], "the algorithm run: Analysis stays open and Summary, the image carrying a model, opens");
+await edgesAre(["red", "orange", "green"], "a model the algorithm made: Analysis orange, not final; Summary green, its area the study's");
+// each coloured edge says why on its box's title, and what changes it (req/shell/left-bar/edges)
+const whys = await page.evaluate(() => ["image-box", "analysis-box", "summary-box"].map((id) => document.querySelector(`#${id} > .sec-head h2`).title));
+await mustHold(/this computer/.test(whys[0]) && /Drive/.test(whys[0]) && /not final/i.test(whys[1]) && /task/i.test(whys[1]) && /study's area/.test(whys[2]),
+  "hovering a box's title says why its edge has its colour, and how to change it", whys);
+await title(1); await title(2);
+await edgesAre(["red", "orange", "green"], "every box folded, each edge still says its state");
+await title(1); await title(2);
+await page.check("#fx-done");
+await edgesAre(["red", "green", "green"], "every task done: the model is final, and Analysis's edge turns green");
+await mustHold(/final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "title")) && !/not final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "title")),
+  "and its title says the model is final", await page.getAttribute("#analysis-box > .sec-head h2", "title"));
+await page.click("#gt-undo");
+await edgesAre(["red", "orange", "green"], "the check undone: orange again");
+const parts = await page.evaluate(() => ({ runner: document.querySelector("#run").closest(".box").id, tasks: document.querySelector("#gt-tasks").closest(".box").id,
+  title: document.querySelector("#tasks-title").checkVisibility() && document.querySelector("#tasks-title").textContent.trim(), drawers: document.querySelectorAll("#left > .box.foldable").length }));
+await mustHold(parts.runner === "analysis-box" && parts.tasks === "analysis-box" && parts.title === "Analysis Tasks" && parts.drawers === 3,
+  "the study's runner and its tasks, titled Analysis Tasks, are in the Analysis drawer: the bar has three drawers and no more", parts);
+// the tasks split by purpose (req/shell/ground-truth/tasks): progress a strip under the header, the open task alone under the
+// runner, Undo and Redo in the image's toolbar, the unsaved count beside Upload
+const split = await page.evaluate(() => {
+  const q = (sel) => document.querySelector(sel);
+  // under the header, and under the mode row the owner put there on 2026-11-29
+  return { strip: !!q("#gt-strip")?.checkVisibility() && q("#gt-strip").previousElementSibling === q("#mode-row") && q("#mode-row").previousElementSibling === q("#analysis-box > .sec-head"),
+    holds: ["#tasks-title", "#gt-areas-row", "#gt-bar", "#gt-counters"].filter((sel) => !q("#gt-strip")?.contains(q(sel))),
+    counters: [...document.querySelectorAll("#gt-counters > button")].map((b) => b.textContent.trim().replace(/\s+/g, " ")),
+    aboveRunner: !!q("#gt-strip") && !!(q("#gt-strip").compareDocumentPosition(q("#processing-box")) & Node.DOCUMENT_POSITION_FOLLOWING),
+    rows: [...document.querySelectorAll("#gt-tasks > li")].filter((li) => li.checkVisibility()).map((li) => li.dataset.task),
+    tools: [q("#history-btn").nextElementSibling?.id, q("#history-btn").nextElementSibling?.nextElementSibling?.id], toolsShown: !!q("#gt-undo").checkVisibility() && !!q("#gt-redo").checkVisibility(),
+    keys: [q("#gt-undo").title, q("#gt-redo").title], unsavedBy: q("#gt-unsaved").closest("li")?.dataset.task };
+});
+await mustHold(split.strip && !split.holds.length && split.aboveRunner, "the tasks' progress is a strip under the Analysis header and its mode row, above the runner: the title, the Areas menu, the bar and the counters", split);
+await mustHold(split.counters.join() === "0/1 Count checked", "each task is a counter in the strip", split.counters);
+await mustHold(split.rows.join() === "check,submit", "under the runner the open task alone is drawn, and Upload's row last", split.rows);
+await mustHold(split.tools.join() === "gt-undo,gt-redo" && split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.test(split.keys[1]) && split.unsavedBy === "submit",
+  "Undo and Redo are tool buttons after Edit History's, each naming its key, and the unsaved count stands in Upload's row", split);
+await mustHold((await beside(1)).join() === "annotate-clear,analysis-dl" && (await beside(2)).join() === "summary-dl", "the Analysis header carries Unload analysis and Download Analysis, the Summary header Download Summary",
+  { analysis: await beside(1), summary: await beside(2) });
+// the header's controls sit at its far edge, the title at its near one (row-indicators-edges)
+const edges = await page.evaluate(() => { const h = document.querySelector("#analysis-box > .sec-head").getBoundingClientRect(), t = document.querySelector("#analysis-box h2").getBoundingClientRect(),
+  d = document.querySelector("#analysis-dl").getBoundingClientRect(); return { title: Math.round(t.left - h.left), icon: Math.round(h.right - d.right) }; });
+await mustHold(edges.title <= 14 && edges.icon <= 14, "the title at the header's near edge, the download icon at its far one", edges);
+// a control in the header is its own: pressing it folds nothing
+await page.click("#analysis-dl");
+await boxes(["Image folded", "Analysis open", "Summary open"], "a press on a header's control does not fold its drawer");
+await page.keyboard.press("Escape");
 await loadImage();
-await boxes(["✓ [img] " + name + " folded", "2 Processing open", "3 Ground Truth Tasks folded"], "another image starts over: the study's drawers wait again");
+await boxes(["Image folded", "Analysis open", "Summary folded waits"], "another image starts over: Summary waits again");
 await title(0); await page.click("#unload");
-await page.waitForFunction(() => document.querySelector("#unload").hidden && [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).length === 3);
-await boxes(["1 Load Image open", "2 Processing folded", "3 Ground Truth Tasks folded"], "Unload: every drawer waits again, as at first");
+await mustHold(await page.evaluate(() => document.querySelector("#unload").hidden && [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).length === 3), "Unload hides itself, the three drawers left");
+await boxes(["Image open", "Analysis folded waits", "Summary folded waits"], "Unload: every drawer waits again, as at first");
 
 // req/shell/left-bar/static: the bar stays open, with no chevron, no Steps label or strip, and the gutter only resizes it
 const left = () => page.evaluate(() => Math.round(document.querySelector("#left").getBoundingClientRect().width));
 const settled = () => page.waitForFunction(() => !document.getAnimations().some((a) => a.transitionProperty === "grid-template-columns"));
 const gone = await page.evaluate(() => ({ parts: ["#left-collapse", "#left-strip", "#left-head", "#left-expand", "#left-marks"].filter((s) => document.querySelector(s)),
   steps: [...document.querySelectorAll("#left *")].filter((e) => e.children.length === 0 && e.textContent.trim() === "Steps").length }));
-await check(!gone.parts.length && !gone.steps, "the left bar has no chevron, no Steps label and no strip", gone);
+await mustHold(!gone.parts.length && !gone.steps, "the left bar has no chevron, no Steps label and no strip", gone);
 const gutter = await page.evaluate(() => ({ w: Math.round(document.querySelector("#gutter-left").getBoundingClientRect().width), holds: document.querySelector("#gutter-left").children.length }));
-await check(gutter.holds === 0 && gutter.w <= 12, "the gutter holds no tab, only the resize handle", gutter);
+await mustHold(gutter.holds === 0 && gutter.w <= 12, "the gutter holds no tab, only the resize handle", gutter);
 const drag = async (to) => { const g = await page.locator("#gutter-left").boundingBox(); await page.mouse.move(g.x + g.width / 2, g.y + 100); await page.mouse.down();
   for (const x of to) await page.mouse.move(x, g.y + 100, { steps: 4 }); await page.mouse.up(); await settled(); };
 const barLeft = await page.evaluate(() => Math.round(document.querySelector("#left").getBoundingClientRect().left));
 await drag([barLeft + 150, barLeft + 20]);
-await check((await left()) >= 190, "dragging the gutter to the edge stops at the bar's narrowest, never collapsing it", await left());
+await mustHold((await left()) >= 190, "dragging the gutter to the edge stops at the bar's narrowest, never collapsing it", await left());
 await drag([barLeft + 280]);
-await check(Math.abs((await left()) - 280) <= 14, "and it drags wider again", await left());
+await mustHold(Math.abs((await left()) - 280) <= 14, "and it drags wider again", await left());
 // a drag moves the columns with the pointer, the image view beside them too: no motion lags behind it
 {
   const g = await page.locator("#gutter-left").boundingBox(), y = g.y + 100;
@@ -139,6 +189,6 @@ await check(Math.abs((await left()) - 280) <= 14, "and it drags wider again", aw
   const mid = await page.evaluate(() => ({ w: Math.round(document.querySelector("#left").getBoundingClientRect().width),
     moving: document.getAnimations().filter((a) => a.transitionProperty === "grid-template-columns").length }));
   await page.mouse.up();
-  await check(!mid.moving && Math.abs(mid.w - 340) <= 14, "mid-drag the bar is already where the pointer is, with nothing animating", mid);
+  await mustHold(!mid.moving && Math.abs(mid.w - 340) <= 14, "mid-drag the bar is already where the pointer is, with nothing animating", mid);
 }
 await done(0);

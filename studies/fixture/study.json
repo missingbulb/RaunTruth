@@ -2,7 +2,7 @@
   "id": "fixture",
   "title": "Fixture",
   "visibility": "unlisted",
-  "stage": "GT",
+  "stage": "Develop",
   "summary": {
     "mask": false
   },
@@ -11,10 +11,13 @@
     {
       "key": "count",
       "name": "Count",
-      "button": "#fx-count"
+      "action": "run"
     }
   ],
   "viewer": "image2d",
+  "model": [
+    {"kind": "toggle", "key": "fx-show-marks", "label": "Marks", "on": true}
+  ],
   "python": {
     "paths": [
       "algorithm/"
@@ -37,8 +40,7 @@
     "from": [
       "drive"
     ],
-    "accept": ".png",
-    "empty": "Load a greyscale PNG, then press Count."
+    "accept": ".png"
   },
   "channels": [
     {
@@ -51,6 +53,14 @@
   "progress": {
     "open": "Reading the image…",
     "run": "Counting…"
+  },
+  "results": {
+    "measures": [
+      {
+        "title": "Pixels counted",
+        "path": "labels.0.count"
+      }
+    ]
   },
   "groundTruth": {
     "actions": "web/gt_actions.js"

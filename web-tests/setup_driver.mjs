@@ -1,0 +1,118 @@
+// Drives req/setup/page in headless Chromium against the stand-in Google of stand_in_drive.mjs serving ROOT: Study Setup
+// is the site page /setup?study=<id>, opened from the avatar's menu by those Drive lets write the study's root, online
+// only; the study's own page keeps nothing of it. Exits 1 on a failed check, 2 when it cannot run.
+//   node web-tests/setup_driver.mjs ANSWERS STUDIES ROOT
+import { standIn } from "./stand_in_drive.mjs";
+import { idle } from "./page_until.mjs";
+import { held } from "./held.mjs";
+import { expecting, NETWORK_GONE } from "./harness.mjs";
+
+const [answers, studies, rootDir] = process.argv.slice(2);
+const { drive, open, check, done, origin } = await standIn({ answers, studies, rootDir });
+const T = "t@example.com";
+
+// the owner, on the study's own page: its menu offers Study Setup, and the page holds nothing of Data Management
+let page = await open(true);
+await check(await page.evaluate(() => !document.querySelector('[id^="data-"], #open-data, #folder-view, #folder-box, #tags-box, #gt-setup, #gt-box')),
+  "the study's page has none of Data Management's elements in its DOM");
+await page.click("#user-menu summary");
+const item = await page.evaluate(() => [$("#open-setup").textContent.trim(), $("#open-setup").getAttribute("href")]);
+await check(item[0] === "Study Setup…" && item[1] === "setup?study=fixture", "the avatar's menu holds Study Setup…, pointing at the setup page of this study", item);
+const here = page.url();
+const [setup] = await Promise.all([page.waitForEvent("popup"), page.click("#open-setup")]);
+await check(page.url() === here, "it opens in a new page, the study's own staying where it was", page.url());
+page = setup;
+await page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready"));
+await check(await page.evaluate(() => location.pathname === "/web/setup" && location.search === "?study=fixture"), "it opens /setup?study=fixture", await page.evaluate(() => location.href));
+await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2);
+await check(await page.evaluate(() => document.documentElement.dataset.mode === "data" && !$("#data-col").hidden), "the setup page shows the study's folders");
+await check(await page.evaluate(() => $("#title").textContent !== "" && document.title !== ""), "under the study's own title");
+await page.context().close();
+
+// the owner's token has run out by the page's own record when the item is clicked: it opens Study Setup, which gives no verdict
+// but waits for Renew sign-in, and its click renews the token and the folders show, with no refused read
+{
+  const main = await open(true, { prepare: (ctx) => ctx.clock.install() });
+  await main.click("#user-menu summary");
+  await main.clock.fastForward("01:05:00");
+  const refused = [];
+  main.context().on("response", (r) => { if (r.status() === 401) refused.push(r.url()); });
+  const [late] = await Promise.all([main.waitForEvent("popup"), main.click("#open-setup")]);
+  await late.waitForSelector("#setup-note button");
+  const says = await late.evaluate(() => [location.pathname, $("#setup-note").textContent, $("#data-col").hidden]);
+  await check(says[0] === "/web/setup" && !/may not/.test(says[1]) && says[2], "with a token run out, Study Setup opens waiting for Renew sign-in, with no verdict", says);
+  await late.click("#setup-note button");
+  await late.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
+    .catch(async () => check(false, "Renew sign-in renews the token and the folders show", await late.evaluate(() => $("#setup-note").textContent)));
+  await idle(late);
+  await check(!refused.length, "no read was refused", refused);
+  await main.context().close();
+}
+
+// someone Drive does not let write the root: no item in the menu, and the setup page, reached by its address, says whom it is for
+page = await open(true, { email: T });
+await idle(page);
+await page.click("#user-menu summary");
+await check(await page.evaluate(() => !$("#open-setup") || $("#open-setup").hidden), "someone who may not write the root is offered no Study Setup");
+await page.context().close();
+page = await open(true, { email: T, setup: true });
+await idle(page);
+const note = await page.evaluate(() => [$("#data-col").hidden, $("#setup-note").hidden, $("#setup-note").textContent]);
+await check(note[0] && !note[1] && /may write/.test(note[2]), "and its address says it is for those who may write the root", note);
+await page.context().close();
+
+// what the note says of the account waits for Drive's answer: while Drive is asked, the note is the page's waiting control, saying
+// what is checked, with no verdict in it
+{
+  const roles = held();
+  drive.hold = (c) => (c.kind === "details" && /capabilities/.test(c.fields || "") ? roles.hold() : null);
+  page = await open(true, { email: T, at: `${origin}/web/setup?study=fixture` });
+  await roles.asked;
+  const asking = await page.evaluate(() => ({ hidden: $("#setup-note").hidden, busy: $("#setup-note").getAttribute("aria-busy"),
+    bar: $("#setup-note [role=progressbar]")?.textContent.trim() || null, text: $("#setup-note").textContent }));
+  await check(!asking.hidden && asking.busy === "true" && /^Checking/.test(asking.bar) && !/may not/.test(asking.text),
+    "while Drive is asked, the note shows the waiting control saying what it checks, and no verdict", asking);
+  drive.hold = () => null; roles.release();
+  await page.waitForFunction(() => /may not/.test($("#setup-note").textContent));
+  await check(await page.evaluate(() => !$("#setup-note").hasAttribute("aria-busy") && !$("#setup-note [role=progressbar]")), "Drive's answer replaces the waiting control with the verdict");
+  await page.context().close();
+}
+
+// the token run out by the page's own record, Study Setup opened by its address: Drive cannot be asked without a click, so the note
+// waits with a Renew sign-in button and gives no verdict; its click renews the token and the folders show
+page = await open(true, { setup: true, until: Date.now() - 1000 });
+await idle(page);
+const ran = await page.evaluate(() => ({ text: $("#setup-note").textContent, button: $("#setup-note button")?.textContent.trim() || null, data: $("#data-col").hidden }));
+await check(!/may not/.test(ran.text) && /sign-in/.test(ran.text) && ran.button === "Renew sign-in" && ran.data,
+  "with the token run out, the note waits for a renewed sign-in, offering Renew sign-in, and says no verdict", ran);
+await page.click("#setup-note button");
+await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
+  .catch(async () => check(false, "Renew sign-in renews the token and the folders show", await page.evaluate(() => $("#setup-note").textContent)));
+await page.context().close();
+
+// offline: it says it needs the internet and asks Drive nothing
+const was = drive.calls.length;
+page = await open(true, { setup: true, prepare: (ctx) => ctx.addInitScript(() => { window.down = true; Object.defineProperty(Navigator.prototype, "onLine", { get: () => !window.down }); }) });
+await idle(page);
+const off = await page.evaluate(() => [$("#data-col").hidden, $("#setup-note").hidden, $("#setup-note").textContent]);
+await check(off[0] && !off[1] && /needs the internet/i.test(off[2]), "offline, the page says Study Setup needs the internet", off);
+await check(drive.calls.length === was, "and it makes no Drive call", drive.calls.slice(was).map((c) => [c.kind, c.id]));
+// the network back: the page reads the study's folders, as one opened with it does
+await page.evaluate(() => { window.down = false; window.dispatchEvent(new Event("online")); });
+await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2 && $("#setup-note").hidden);
+await check(await page.evaluate(() => !$("#data-col").hidden), "once the network is back, the page shows the study's folders");
+await page.context().close();
+
+// the network gone and back while the folders are on show: they stay on show
+page = await open(true, { setup: true });
+await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2);
+await expecting(NETWORK_GONE, async () => {
+  await page.context().setOffline(true);
+  await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
+  await page.context().setOffline(false);
+  await page.waitForFunction(() => !document.documentElement.classList.contains("offline"));
+  await idle(page);
+}, { maybe: true });
+const stays = await page.evaluate(() => [document.documentElement.dataset.mode, $("#data-col").hidden, $("#open-setup").hidden]);
+await check(stays[0] === "data" && !stays[1] && !stays[2], "the network gone and back, Study Setup still shows the folders and its way out", stays);
+await done(0);

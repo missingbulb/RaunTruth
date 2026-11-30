@@ -2,15 +2,15 @@
 // that offers two algorithms (their names, icons and steps as the study lists them; their precision and recall the
 // lab's, from the study's own file), a drawn stack to open as many
 // slices deep as the given model (drawnStack), and answers
-// Execute with that model, the arguments it was asked with in its "asked" field; and the study at the stage asked for
-// (atStage).
+// Execute with that model, the arguments it was asked with in its "asked" field; and the study at the stage asked
+// for (atStage).
 import { writeTiff } from "../../../web/tiff_file.js";
 import { EARLY } from "../../../web-tests/early_messages.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { siteOf } from "../../../web-tests/harness.mjs";
 
 export const ALGORITHMS = [
-  { key: "v5", name: "v5-no-short-islands", title: "island-free", icon: "🏝️", about: "- Start from the dead-end check's network\n- Drop every vessel shorter than 45 µm\n  - that touches no junction at either end" },
+  { key: "v5", default: true, name: "v5-no-short-islands", title: "island-free", icon: "🏝️", about: "- Start from the dead-end check's network\n- Drop every vessel shorter than 45 µm\n  - that touches no junction at either end" },
   { key: "v4", name: "v4-line-evidence", title: "dead-end check", icon: "🔍", about: "- Start from the bridges network\n- Drop a short dead end that is no line" },
 ];
 
@@ -51,6 +51,10 @@ export async function serve(studies, model) {
   return { origin, close: () => server.close() };
 }
 // the study as these tests serve it, at stage, and its drawn stack's levels shown as drawn
-export const atStage = (browser, stage) => siteOf(browser).studies.edit("vascular", (m) => ({ ...m, stage, view: { ...m.view, stretch: false } }));
+export function atStage(browser, stage) {
+  const { studies } = siteOf(browser);
+  studies.atStage("vascular", stage);
+  studies.edit("vascular", (m) => ({ ...m, view: { ...m.view, stretch: false } }));
+}
 
 export { BLUE, legend, legendKeys } from "../../../web-tests/keys_legend.mjs";

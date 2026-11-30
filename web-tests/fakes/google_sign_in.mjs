@@ -7,11 +7,17 @@
 //   google.withhold = [scope];                                 scopes Google leaves out of the token, their boxes unticked
 //   google.nextToken = "renewed-token";                        the token it grants next, a fresh one if unset
 //   google.hold = (write) => promise;                          a write to the app folder answered once it settles
+//   google.holdAccount = () => promise;                        the account's details answered once it settles
 //   const record = google.signedIn({ email, name, scopes, token, until });   a token made live, and the page's own
 //     record of a sign-in (its nor-google-sign-in key) to seed
 //   google.asked, google.scriptLoads, google.calls, google.settings   what the page asked for ("METHOD url" for each
 //     call), and the app folders' files ({id, owner, name, parents, body}, a test may change one's body)
-//   google.next()                                              resolves at the page's next call to Google's APIs
+//   google.next()                                              resolves at the page's next call to Google's APIs, or
+//                                                              as a write to the app folder lands
+//   google.answersAs({ email, name, picture });                who Google's window signs in next, picture the address
+//                                                              of theirs, or null for none
+//   google.savedSettings(email, { key: "value" });            the settings file the user's app folder holds, as
+//     another device left it; null: none
 //   google.revokeAll();                                        every token so far refused from now on
 const GSI = "https://accounts.google.com/gsi/client";
 const USER_INFO = "https://openidconnect.googleapis.com/v1/userinfo";
@@ -73,12 +79,14 @@ function makeSignIn() {
   let n = 0;
   const google = {
     account: { sub: "1001", name: "Ada Lovelace", email: "ada@acme.example", picture: null },
-    answer: "grant", answerAfter: () => null, withhold: [], nextToken: null, hold: () => null,
+    answer: "grant", answerAfter: () => null, withhold: [], nextToken: null, hold: () => null, holdAccount: () => null,
     asked: [], scriptLoads: 0, calls: [],
     // the app folders' files, each user's own: {id, owner, name, parents, body}
     settings: [], waiting: [],
     next: () => new Promise((ok) => google.waiting.push(ok)),
     heard(call) { google.calls.push(call); for (const ok of google.waiting.splice(0)) ok(call); },
+    // a write held by google.hold lands later than it was heard: whoever waits is told of that too
+    landed() { for (const ok of google.waiting.splice(0)) ok(null); },
     tokens: new Map(),
     issue: () => `fake-token-${++n}`,
     signedIn({ email = google.account.email, name = google.account.name, scopes = SCOPES, token = google.issue(), until = anHourOn() } = {}) {
@@ -86,6 +94,13 @@ function makeSignIn() {
       return { user: { name, email, picture: null }, token, until, scopes };
     },
     revokeAll() { for (const t of google.tokens.values()) t.revoked = true; },
+    answersAs({ email, name = email, picture = null }) { google.account = { ...google.account, sub: `sub-${email}`, email, name, picture }; },
+    savedSettings(email, record) {
+      const kept = google.settings.find((f) => f.owner === email);
+      if (record === null) { if (kept) google.settings.splice(google.settings.indexOf(kept), 1); return; }
+      if (kept) { kept.body = JSON.stringify(record); return; }
+      google.settings.push({ id: `appdatafile${String(google.settings.length + 1).padStart(8, "0")}`, owner: email, name: "rauntruth-settings.json", parents: [APP], body: JSON.stringify(record) });
+    },
   };
   return google;
 }
@@ -107,9 +122,10 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
     return { access_token: token, expires_in: 3599, scope };
   });
   outside.route(GSI, (route) => { google.scriptLoads++; return route.fulfill({ status: 200, contentType: "text/javascript", body: SCRIPT }); });
-  outside.route(USER_INFO, (route) => {
+  outside.route(USER_INFO, async (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     google.heard(`GET ${route.request().url()}`);
+    await google.holdAccount();
     const who = holder(ctx, bearer(route.request()));
     return who ? json(route, 200, { ...google.account, email: who.email }) : json(route, 401, { error: { code: 401, message: "Invalid Credentials" } });
   });
@@ -134,9 +150,10 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
       const { metadata, bytes } = multipart(req);
       const f = { id: `appdatafile${String(google.settings.length + 1).padStart(8, "0")}`, owner: who.email, name: metadata.name, parents: metadata.parents, body: bytes.toString("utf8") };
       google.settings.push(f);
+      google.landed();
       return json(route, 200, { id: f.id });
     }
-    if (method === "PATCH") { file.body = req.postData() || ""; return json(route, 200, { id: file.id }); }
+    if (method === "PATCH") { file.body = req.postData() || ""; google.landed(); return json(route, 200, { id: file.id }); }
     if (u.searchParams.get("alt") === "media") return route.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: file.body });
     return json(route, 200, { id: file.id, name: file.name });
   });

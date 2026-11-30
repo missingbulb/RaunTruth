@@ -20,7 +20,7 @@ const pair = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 const person = (id) => id >= Mo.USER_NODE;
 // whether the tagger's own work is in a model: a verdict, a width, a point or a vessel of their own, an area or a junction checked
 const worked = (m) => m.segments.some((s) => Mo.decided(s) || s.width || !s.proposed) || [...m.nodes.keys()].some(person)
-  || !!m.reviewed_regions?.length || !!m.checked_junctions?.length;
+  || !!m.reviewed_regions?.length || !!m.checked_junctions?.length || !!m.unclear_junctions?.length;
 
 // The algorithm's output as a model. With the model before it, a point within MATCH_UM in x and y and MATCH_SLICES in z of
 // one of its points takes that point's id, and a segment whose two ends are then those of one of its segments takes its id;
@@ -66,7 +66,7 @@ export function start(output, previous) {
 
 // What the tagger did in the model before, put onto a run's model whose points have taken its ids: the vessels the tagger
 // drew or split, and the points they added, stand as they were (a vessel the run has between the same two points is
-// replaced by them), and so do the areas checked and the junctions found right. A verdict or a width on a segment the run
+// replaced by them), and so do the areas checked and the junctions found right or that nobody could tell. A verdict or a width on a segment the run
 // has none for, and a junction it has no point for, is listed in `dropped` and left out; `leftover` holds the segments of
 // the model before no segment of the run took.
 function carried(previous, m, leftover) {
@@ -96,10 +96,11 @@ function carried(previous, m, leftover) {
     if (!have.has(pair(s.a, s.b)) || person(s.a) || person(s.b)) rest.push({ ...s });
   }
   for (const list of leftover.values()) for (const s of list) if (!mine(s) && (Mo.decided(s) || s.width)) dropped.push(s.id);
-  const checked = (previous.checked_junctions ?? []).filter((id) => nodes.has(id) || (dropped.push(`junction ${id}`), false));
+  const kept_ = (key) => (previous[key] ?? []).filter((id) => nodes.has(id) || (dropped.push(`junction ${id}`), false));
+  const checked = kept_('checked_junctions'), unclear = kept_('unclear_junctions');
   return { ...m, nodes, segments: rest,
     ...(previous.reviewed_regions?.length ? { reviewed_regions: [...previous.reviewed_regions] } : {}),
-    ...(checked.length ? { checked_junctions: checked } : {}), ...(dropped.length ? { dropped } : {}) };
+    ...(checked.length ? { checked_junctions: checked } : {}), ...(unclear.length ? { unclear_junctions: unclear } : {}), ...(dropped.length ? { dropped } : {}) };
 }
 
 // ---------- the model and its file ----------
@@ -112,6 +113,29 @@ export function document(model) {
   return Mo.toJSON({ ...rest, segments }, { status: 'corrected', unchecked: Mo.WIDTHS });
 }
 export const load = (doc) => Mo.identify(Mo.parse(doc));
+
+// ---------- how far the tagger's work has got ----------
+// an area done is kept with its last step; a file from the earlier three steps did it with all of these
+export const STEP = 'area', STEPS_BEFORE = ['lines', 'missed', 'junctions'];
+// a box kept before the steps had names was an area checked for missed vessels
+const stepOf = (g) => g.step || 'missed';
+// a length in µm as an area's box keeps it
+export const hundredths = (v) => Math.round(v * 100) / 100;
+const boxesOf = (m, step) => (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2 && stepOf(g) === step);
+// whether the point (x, y), in µm, lies in a box kept for the step
+export const within = (m, step, x, y) => boxesOf(m, step).some((g) => x >= g.x[0] && x <= g.x[1] && y >= g.y[0] && y <= g.y[1]);
+// whether the model is final (req/shell/ground-truth/final): every area of the field done, whatever the areas it was walked
+// in. The field is cut along every edge a kept box has, and each piece is done where its middle is: in a box of the last
+// step, or in a box of each of the three before it
+export function final(m) {
+  const W = hundredths(m.size_px[0] * m.um_per_px), H = hundredths(m.size_px[1] * m.um_per_px), all = (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2);
+  if (!all.length) return false;
+  const cuts = (k, L) => [...new Set([0, L, ...all.flatMap((g) => g[k]).filter((v) => v > 0 && v < L)])].sort((p, q) => p - q);
+  const xs = cuts('x', W), ys = cuts('y', H);
+  const done = (x, y) => within(m, STEP, x, y) || STEPS_BEFORE.every((s) => within(m, s, x, y));
+  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) if (!done((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2)) return false;
+  return true;
+}
 
 // ---------- an action done ----------
 const indices = (m, ids) => { const k = ids.map((id) => m.segments.findIndex((s) => s.id === id)); return k.includes(-1) ? null : k; };
@@ -131,6 +155,18 @@ function widthsRight(m, a) {
     const open = v.proposed ? v.segments.filter((i) => o.segments[i].state === v.proposed) : [];
     if (open.length) o = Mo.decide(o, open, v.proposed === 'vessel' ? 'accepted' : 'rejected');
     if (Mo.live(o.segments[v.segments[0]]) && !Mo.widthOf(m, v.segments) && v.width != null) o = Mo.setWidth(o, v.segments, { how: 'looked', on: day });
+  }
+  return o;
+}
+
+// an area done in its four steps: its box kept, its vessels left as the algorithm drew them accepted, its faint ones
+// nobody kept declined; a width nobody said stays unsaid
+function areaDone(m, a) {
+  let o = { ...m, reviewed_regions: [...(m.reviewed_regions || []), { ...region(a.box, a.slices, a.at.slice(0, 10)), area: a.area }] };
+  for (const v of build(m, 1).vessels) {
+    if (!inBox(m, a.box, v.path[v.path.length >> 1]) || !v.proposed) continue;
+    const open = v.segments.filter((i) => o.segments[i].state === v.proposed);
+    if (open.length) o = Mo.decide(o, open, v.proposed === 'vessel' ? 'accepted' : 'rejected');
   }
   return o;
 }
@@ -177,6 +213,13 @@ function apply(m, a) {
       const o = Mo.setWidth(m, idx, a.width ? { ...a.width, on: a.at.slice(0, 10) } : null);
       return sameWidth(m, o, idx) ? m : o;
     }
+    case 'unclear-junction': return m.nodes.has(a.node) ? Mo.markUnclear(m, a.node, a.on) : GONE_POINT;
+    case 'missed-checked': return { ...m, reviewed_regions: [...(m.reviewed_regions || []),
+      { ...region(a.box, a.slices, a.at.slice(0, 10)), step: 'missed', area: a.area,
+        // an older file's answer came once every slice was seen, and says how many and how long it took
+        ...(a.seen != null ? { slices_seen: a.seen } : {}), ...(a.seconds != null ? { seconds: a.seconds } : {}) }] };
+    case 'area-done': return areaDone(m, a);
+    // an area's widths step of 2026-11-16, kept so the logs made with it replay
     case 'widths-right': return widthsRight(m, a);
     default: return { skip: 'not an action of this study' };
   }
@@ -209,7 +252,10 @@ export function describe(a, count = 1) {
       return count > 1 ? `${word} ${count} vessels` : `${word} ${plural(a.segments.length, 'a vessel', 'vessels')}`;
     }
     case 'check-junction': return count > 1 ? `Judged ${count} junctions` : a.on ? 'Found a junction right' : 'Took back a junction verdict';
-    case 'set-width': return count > 1 ? `Set ${count} widths` : a.width ? (a.width.how === 'cannot' ? 'Said a width cannot be told' : `Set a width: ${(+a.width.um).toFixed(2)} µm`) : 'Went back to the estimated width';
+    case 'set-width': return count > 1 ? `Set ${count} widths` : a.width ? (['cannot', 'unclear'].includes(a.width.how) ? 'Said can\'t tell of a width' : `Set a width: ${(+a.width.um).toFixed(2)} µm`) : 'Went back to the estimated width';
+    case 'unclear-junction': return count > 1 ? `Said ${count} junctions can't be told` : a.on ? 'Said a junction can\'t be told' : 'Took back can\'t tell on a junction';
+    case 'missed-checked': return count > 1 ? `Nothing else missing in ${count} areas` : `Nothing else missing in area ${a.area + 1}`;
+    case 'area-done': return count > 1 ? `${count} areas done` : `Area ${a.area + 1} done`;
     case 'widths-right': return count > 1 ? `Widths right in ${count} areas` : `Widths right in area ${a.area + 1}`;
     default: return a.type;
   }
@@ -224,7 +270,7 @@ export function where(a, m) {
   let ps = null, at = null;
   switch (a.type) {
     case 'move-node': case 'attach': { const n = point(a.node); ps = n ? [{ x: a.to.x, y: a.to.y, z: a.to.z }] : null; break; }
-    case 'remove-bend': case 'delete-node': case 'split-junction': case 'check-junction': { const n = point(a.node); ps = n && [n]; break; }
+    case 'remove-bend': case 'delete-node': case 'split-junction': case 'check-junction': case 'unclear-junction': { const n = point(a.node); ps = n && [n]; break; }
     case 'split': case 'cut': case 'review': ps = segmentPoints([a.segment]); break;
     case 'delete-segment': case 'decide': case 'set-width': ps = segmentPoints(a.segments); break;
     case 'connect': case 'draw': {
@@ -232,7 +278,7 @@ export function where(a, m) {
       if (ps.some((p) => !p)) ps = null;
       break;
     }
-    case 'widths-right': at = [a.box.x0 / px, a.box.y0 / px, a.box.x1 / px, a.box.y1 / px, (a.slices[0] + a.slices[1]) / 2]; break;
+    case 'widths-right': case 'missed-checked': case 'area-done': at = [a.box.x0 / px, a.box.y0 / px, a.box.x1 / px, a.box.y1 / px, (a.slices[0] + a.slices[1]) / 2]; break;
     default: return null;
   }
   if (at) return at;

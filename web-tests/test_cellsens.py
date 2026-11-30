@@ -4,8 +4,6 @@ an ImageJ TIFF holding the same pixels, scale, z-step, channel names and colours
 nothing of cellSens). The Google Drive dialog side runs in headless Chromium (cellsens_drive_driver.mjs)."""
 import json
 import os
-import shutil
-import subprocess
 
 import numpy as np
 import pytest
@@ -18,7 +16,7 @@ from test_study_runs import run as run_page
 pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NODE = shutil.which('node')
+from drivers import run_driver
 COLOURS = [(0, 0, 255), (255, 0, 255)]
 NAMES = ['DAPI', 'Iba1']
 
@@ -28,13 +26,11 @@ def lut(rgb):
 
 
 def run(tmp_path, *files):
-    if not NODE:
-        pytest.skip('node missing')
     jobs = [{'file': str(f), 'view': {}, 'planes': str(tmp_path / f'p{k}.bin'), 'volume': str(tmp_path / f'v{k}.bin')}
             for k, f in enumerate(files)]
     spec = tmp_path / 'jobs.json'
     spec.write_text(json.dumps(jobs))
-    r = subprocess.run([NODE, os.path.join(HERE, 'image_open_driver.mjs'), str(spec)], capture_output=True, text=True, timeout=120)
+    r = run_driver(os.path.join(HERE, 'image_open_driver.mjs'), str(spec), timeout=120, check=False)
     assert r.returncode == 0, r.stderr
     out = []
     for j, line in zip(jobs, r.stdout.splitlines()):
@@ -93,7 +89,6 @@ def test_an_image_stored_as_jpeg_says_why_it_cannot_be_read(tmp_path):
     assert 'JPEG' in got.get('error', ''), got
 
 
-@pytest.mark.skipif(not NODE, reason='node missing')
 def test_the_drive_dialog_lists_the_pair_as_one_image_and_opens_it(answers, tmp_path):
     root = tmp_path / 'drive'
     root.mkdir()

@@ -5,25 +5,29 @@
 // deploy's variables, a study's edits, a test's own route answering what a fake does, and a wait in the page that
 // holds or never does. Prints what the page saw; the harness decides the exit.
 //   node web-tests/harness_driver.mjs CASE
-import http from "node:http";
 import path from "node:path";
-import { pw, launch, expecting, siteOf, check } from "./harness.mjs";
+import { pw, launch, expecting, siteOf, check, mustHold } from "./harness.mjs";
 import { googleDrive } from "./fakes/google_drive.mjs";
 import { signIn } from "./fakes/google_sign_in.mjs";
-import { until } from "./page_until.mjs";
+import { until, idle } from "./page_until.mjs";
+import { held } from "./held.mjs";
+import { serveSite } from "./site_server.mjs";
+import { world } from "./world.mjs";
 
 const [which] = process.argv.slice(2);
-const server = http.createServer((q, r) => {
-  if (/study\.json$/.test(q.url)) { r.writeHead(200, { "content-type": "application/json" }); return r.end('{"id": "served"}'); }
-  if (/missing/.test(q.url)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { "content-type": "text/html" }); r.end("<!doctype html><title>harness</title>");
+const { origin, server } = await serveSite({
+  "/": (q, u) => (/study\.json$/.test(u) ? { type: "application/json", body: '{"id": "served"}' }
+    : /missing/.test(u) ? null : { type: "text/html", body: "<!doctype html><title>harness</title>" }),
 });
-await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-const origin = `http://127.0.0.1:${server.address().port}/`;
-const browser = await launch(pw);
-const page = await browser.newPage();
-await page.goto(origin);
+const browser = await launch(pw), w = world(browser, origin);
+const page = await w.device().visits("/", { until: "none" });
 const warn = () => page.evaluate(() => console.warn("the thing went wrong"));
+// in the page: work of its own under way for ms, counted as the site's pages count theirs
+const working = (ms) => {
+  const work = { pending: 1, started: 1, doing: ["a save on its way"] };
+  window.shellForTests = { work };
+  setTimeout(() => { work.pending = 0; work.doing = []; }, ms); // waits on purpose (no event): the work's own end, after the test's next step
+};
 const got = (u) => page.evaluate((u) => fetch(u).then((r) => r.text()), u);
 const CASES = {
   settings: async () => {
@@ -41,6 +45,7 @@ const CASES = {
   },
   // a failed check fails the run, whatever the test sets its exit code to
   failedcheck: async () => { check(true, "a check that held"); check(false, "a check that did not", { seen: 1 }); process.exitCode = 0; },
+  musthold: async () => { mustHold(true, "a check that held"); mustHold(false, "a check the rest needs", { seen: 2 }); check(true, "a check after it"); },
   undeclared: warn,
   declared: () => expecting(/went wrong/, warn),
   // values that are not strings, said as what they hold
@@ -54,6 +59,50 @@ const CASES = {
   // what came before a failure, of every kind, is printed with it
   lately: async () => { await page.evaluate(() => { console.log("a step the page took"); return fetch("/missing"); }); },
   unanswered: () => expecting(/went wrong/, async () => {}),
+  // work the case set off, and left under way, says its warning after the case's own steps have ended
+  outlives: () => expecting(/went wrong/, () => page.evaluate(() => {
+    const work = { pending: 1, started: 1, doing: ["a save on its way"] };
+    window.shellForTests = { work };
+    setTimeout(() => { console.warn("the thing went wrong"); work.pending = 0; work.doing = []; }, 300); // waits on purpose (no event): the work's own answer, coming after the case's last step
+  })),
+  // the network going waits for work the page has under way, which then ends as it would have
+  offlineafterwork: async () => {
+    await page.evaluate(working, 300);
+    await page.context().setOffline(true);
+    console.log("as the network went, the page had " + await page.evaluate(() => shellForTests.work.pending) + " under way");
+  },
+  // a fake's answers changed under work the page has under way is said, as a mistake of the test's
+  changedmidwork: async () => {
+    await page.evaluate(working, 300);
+    googleDrive(page.context()).outage = "down";
+    await page.waitForFunction(() => shellForTests.work.pending === 0);
+  },
+  changedatrest: async () => { await page.evaluate(working, 0); await page.waitForFunction(() => shellForTests.work.pending === 0); googleDrive(page.context()).outage = "down"; },
+  // a call to an outside system on its way while the page says it has no work under way is work it does not count
+  uncounted: async () => {
+    const drive = googleDrive(page.context()), kept = held();
+    drive.hold = () => kept.hold();
+    await page.evaluate(() => {
+      window.shellForTests = { work: { pending: 0, started: 0, doing: [] } };
+      fetch("https://www.googleapis.com/drive/v3/files?q=slow", { headers: { authorization: "Bearer nobody" } }).catch(() => 0);
+    });
+    await kept.asked;
+    try { await idle(page); } finally { drive.hold = () => null; kept.release(); }
+  },
+  // and one the page counts, or one to the site itself, is not
+  countedcall: async () => {
+    await expecting(/status of 401/, async () => {
+      await page.evaluate(() => {
+        const work = { pending: 1, started: 1, doing: ["a listing"] };
+        window.shellForTests = { work };
+        fetch("https://www.googleapis.com/drive/v3/files?q=slow", { headers: { authorization: "Bearer nobody" } }).catch(() => 0).then(() => { work.pending = 0; work.doing = []; });
+        fetch("/").catch(() => 0);
+      });
+      await idle(page);
+    });
+  },
+  // a run that never ends, stopped by its test
+  hangs: async () => { console.log("ok: a step before the hang"); await page.evaluate(() => { console.log("a step the page took"); }); await page.waitForFunction(() => window.never, null, { timeout: 0 }); },
   uncaught: () => page.evaluate(() => { setTimeout(() => { throw new Error("thrown by the page"); }); return new Promise((ok) => setTimeout(ok, 50)); }), // waits on purpose (no event): the page's own throw, a task after
   offsite: async () => console.log(await page.evaluate(() => fetch("https://acme.example/x").then((r) => "reached " + r.status, () => "turned away"))),
   // a worker's failed request leaves no line in the console of its own
@@ -65,7 +114,7 @@ const CASES = {
     const ctx = await browser.newContext();
     await ctx.addInitScript((v) => localStorage.setItem("seeded", v), "yes");
     const p = await ctx.newPage();
-    await p.goto(origin);
+    await w.device().on(ctx).visits("/", { in: p, until: "none" });
     console.log("seeded " + await p.evaluate(() => localStorage.getItem("seeded")));
   },
   drive: async () => {

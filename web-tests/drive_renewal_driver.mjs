@@ -8,49 +8,41 @@
 // belongs to the read, not to a list of controls.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drive_renewal_driver.mjs
-import { fileURLToPath } from "node:url";
-import path from "node:path";
-import { pw, launch, googleOf, expecting, siteOf, check } from "./harness.mjs";
+import { pw, launch, expecting, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { ENGINE } from "./engine.mjs";
-import { STEP } from "./deadlines.mjs";
+import { world } from "./world.mjs";
+import { image } from "./images.mjs";
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OLD = "old-token", NEW = "renewed-token", PRIVATE = "privatefolder0000001";
-const SCOPES = "openid email profile https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file";
+const OLD = "old-token", NEW = "renewed-token";
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 
-const browser = await launch(pw);
-// the deploy with a Google key
-siteOf(browser).settings.env = { GOOGLE_API_KEY: "stand-in-key", GOOGLE_CLIENT_ID: "123456-stand.apps.googleusercontent.com" };
+const browser = await launch(pw), w = world(browser, origin);
+w.site.withGoogle();
 let failed = false;
 
 // the sign-in fake's window answers with the renewed token; the Drive fake holds the private folder, which only the
 // user's token reads
-const { drive, signIn: google } = googleOf(browser);
-google.account = { sub: "1002", name: "Tester", email: "tester@example.com", picture: null };
+const { drive, google } = w;
+const tester = w.user("tester@example.com").named("Tester");
+const own = w.folder("Private folder").sharedWithUserAlone(), PRIVATE = own.id;
+own.holds(image.bytes("private.png", 10));
 google.nextToken = NEW;
 // Google's window answering only once the page's read of Drive has come back, for a renewal while the read goes on
 const answerAfterRead = () => {
   const back = drive.next((c) => c.kind === "list" && c.parent === PRIVATE);
   google.answerAfter = () => back;
 };
-drive.folder({ id: PRIVATE, name: "Private folder", access: "private" });
-drive.file({ id: "privateimage00000001", name: "private.png", parent: PRIVATE, bytes: Buffer.alloc(10), mimeType: "image/png" });
 
 // a signed-in page whose token lasts `left` ms more (negative: ran out that long ago); reads(): the bearer of each
 // read of the private folder; asked(): what Google's window was asked since it opened
 async function session(left) {
-  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
-  const who = google.signedIn({ email: "tester@example.com", name: "Tester", scopes: SCOPES, token: OLD, until: Date.now() + left });
+  const device = w.device().signedInAs(tester, { tokenLeft: left, token: OLD }), ctx = await device.context();
   const calls = drive.calls.length, asks = google.asked.length;
   const listings = () => drive.calls.slice(calls).filter((c) => c.kind === "list" && c.parent === PRIVATE);
   const reads = () => listings().map((c) => c.token);
   const asked = () => google.asked.slice(asks);
-  await ctx.addInitScript(({ who, folder }) => {
-    delete Navigator.prototype.serviceWorker;
-    localStorage.setItem("nor-google-sign-in", JSON.stringify(who));
-    localStorage.setItem("nor-welcome", JSON.stringify({ choice: "google", remember: true }));
+  await ctx.addInitScript((folder) => {
     // a control of the test's own that reads Drive in its click, as the page's own Drive controls do
     addEventListener("DOMContentLoaded", () => {
       const b = Object.assign(document.createElement("button"), { id: "test-read", textContent: "read" });
@@ -58,11 +50,8 @@ async function session(left) {
       b.onclick = () => import(location.origin + "/web/drive.js").then(({ remote }) => remote.list(folder, ".png")).then((l) => (b.dataset.got = l.map((f) => f.name).join()), (e) => (b.dataset.got = "error: " + e.message));
       document.body.append(b);
     });
-  }, { who, folder: PRIVATE });
-  const page = await ctx.newPage();
-  page.setDefaultTimeout(STEP);
-  await page.goto(origin + "/web/viewer");
-  await page.waitForFunction(() => window.$ && $("#title").textContent);
+  }, PRIVATE);
+  const page = await device.opens("viewer", { until: "title" });
   page.asked = asked;
   return { ctx, page, reads, listings };
 }
@@ -70,7 +59,7 @@ async function session(left) {
 async function click(page) {
   await page.evaluate(() => { delete $("#test-read").dataset.got; });
   await page.click("#test-read");
-  const got = await (await page.waitForFunction(() => $("#test-read").dataset.got)).jsonValue();
+  const got = await page.evaluate(() => $("#test-read").dataset.got);
   return { got, asked: page.asked() };
 }
 
@@ -85,12 +74,14 @@ async function click(page) {
   await ctx.close();
 }
 {
-  const { ctx, page, reads } = await session(5 * 60e3);
+  // held from before the page opens: a test's own evaluate lends the page the user activation a click would, so a
+  // read of the page's opening may start the renewal before the click does
   answerAfterRead();
+  const { ctx, page, reads } = await session(5 * 60e3);
   const { got, asked } = await click(page);
   check(got === "private.png" && reads()[0] === OLD, "in the token's last ten minutes, a click reads Drive at once with the token it still has", { got, reads: reads() });
   check(asked.length === 1, "and renews the token early", asked);
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem("nor-google-sign-in")).token === "renewed-token");
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in")).token === "renewed-token"), "the renewed token kept");
   const again = await click(page);
   check(again.asked.length === 1 && reads().at(-1) === NEW, "and the next click reads with the renewed token, asking nothing more", { again, reads: reads() });
   await ctx.close(); google.answerAfter = () => null;
@@ -112,6 +103,17 @@ async function click(page) {
   const refused = await expecting(/sign-in window/, () => click(page));
   google.answer = "grant";
   check(/^error: .*click again/.test(refused.got) && refused.asked.length === 1 && reads().length === 0, "a click Google's window answers with no token fails saying to click again", { refused, reads: reads() });
+  await ctx.close();
+}
+
+{
+  // offline, Google's window could show only the browser's offline page: a click that would renew asks Google nothing
+  const { ctx, page } = await session(-3600e3);
+  await ctx.setOffline(true);
+  await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
+  const { asked } = await expecting(/Failed to fetch|NetworkError|Load failed|DISCONNECTED|not synced|not read/i, () => click(page), { maybe: true });
+  check(asked.length === 0, "offline, with the token run out, a click that reads Drive opens no Google window", asked);
+  await ctx.setOffline(false);
   await ctx.close();
 }
 

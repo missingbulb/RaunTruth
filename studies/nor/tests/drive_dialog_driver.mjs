@@ -7,60 +7,55 @@
 // Prints what it measured; exits 1 when something is wrong, 2 when it cannot run. With SHOT, also saves a
 // screenshot of the dialog there.
 //   node tests/drive_dialog_driver.mjs SHOT|- THUMBS IMAGE...
-import { repoFile } from "../../../web-tests/repo_file.mjs";
-import { fileURLToPath } from "node:url";
 import fs from "node:fs";
-import http from "node:http";
 import path from "node:path";
 
-import { cutShort } from "../../../web-tests/page_errors.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
-import { pw, launch, siteOf } from "../../../web-tests/harness.mjs";
-import { googleDrive } from "../../../web-tests/fakes/google_drive.mjs";
+import { until } from "../../../web-tests/page_until.mjs";
+import { pw, launch } from "../../../web-tests/harness.mjs";
+import { world } from "../../../web-tests/world.mjs";
+import { serveSite } from "../../../web-tests/site_server.mjs";
 
 const [shot, thumbs, ...images] = process.argv.slice(2);
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
-const ROOT = "rootfolder0000000001", SUB = "subfolder00000000001";
-const files = images.map((p, k) => ({ id: `dialogfile${String(k).padStart(10, "0")}`, name: path.basename(p), bytes: fs.readFileSync(p) }));
-const stranger = { id: "notinthelab000000001", name: "Not in the lab's list.tif", bytes: files[0].bytes };
-const TYPES = { ".jpg": "image/jpeg", ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
 let thumbsServed = 0;
-const server = http.createServer((q, r) => {
-  const u = decodeURIComponent(new URL(q.url, "http://x").pathname);
-  if (u === "/web/worker.js") { r.writeHead(200, { "content-type": "text/javascript" }); return r.end(""); }
-  const ready = u.startsWith("/studies/nor/ready-thumbs/");
-  if (ready && u.endsWith(".jpg")) thumbsServed++;
-  const f = ready ? path.join(thumbs, u.slice("/studies/nor/ready-thumbs/".length)) : repoFile(repo, u);
-  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
+const { origin, server } = await serveSite({
+  "/web/worker.js": "",
+  "/studies/nor/ready-thumbs/": (q, u) => {
+    if (u.endsWith(".jpg")) thumbsServed++;
+    return { file: path.join(thumbs, u.slice("/studies/nor/ready-thumbs/".length)) };
+  },
 });
-await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-const origin = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await launch(pw);
-siteOf(browser).studies.edit("nor", (m) => ({ ...m, driveThumbs: "ready-thumbs/", root: `https://drive.google.com/drive/folders/${ROOT}` }));
+const browser = await launch(pw), w = world(browser, origin);
+w.studies.edit("nor", (m) => ({ ...m, driveThumbs: "ready-thumbs/" }));
 // the deploy with a Google key
-siteOf(browser).settings.env = { GOOGLE_API_KEY: "stand-in" };
+w.site.withoutGoogleClient();
 const done = async (code, why) => { if (why) console.error(why); await browser.close(); server.close(); process.exit(code); };
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-// the Drive fake's folder: a subfolder holding the first image too, the lab's images and one it lacks
-const drive = googleDrive(ctx);
-drive.folder({ id: ROOT, name: "Slides", access: "public" });
-drive.folder({ id: SUB, name: "More slides", parent: ROOT });
-for (const [k, f] of [...files, stranger].entries()) drive.file({ ...f, parent: ROOT, also: k ? undefined : [SUB], mimeType: "image/tiff", createdTime: "2026-10-01T10:00:00Z" });
+// the browser's Drive, every context's: a subfolder holding the first image too, the lab's images and one it lacks
+const { drive } = w;
+const slides = w.folder("Slides").public(), more = slides.folder("More slides"), at = { createdTime: "2026-10-01T10:00:00Z" };
+w.studies.rootedAt("nor", slides);
+const files = images.map((p, k) => slides.holds({ name: path.basename(p), mimeType: "image/tiff", bytes: fs.readFileSync(p) },
+  { id: `dialogfile${String(k).padStart(10, "0")}`, ...at, ...(k ? {} : { alsoIn: [more] }) }));
+const stranger = slides.holds({ name: "Not in the lab's list.tif", mimeType: "image/tiff", bytes: files[0].bytes }, at);
 // what the page took from Drive: per file, how often the whole file and how often a piece of it
 const asked = (id) => { const c = drive.calls.filter((x) => x.kind === "download" && x.id === id); return { whole: c.filter((x) => !x.range).length, pieces: c.filter((x) => x.range).length }; };
 // resolves once the whole file is asked for, or rejects after ms
 const askedWhole = (id, ms) => asked(id).whole ? Promise.resolve() : Promise.race([drive.next((c) => c.kind === "download" && c.id === id && !c.range),
   new Promise((ok, no) => setTimeout(no, ms))]); // bounds a hang: a page that never asks fails, not hangs
-await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
-const page = await ctx.newPage();
-page.on("pageerror", (e) => { if (!cutShort(e)) done(1, "page error: " + e.message); });
-page.setDefaultTimeout(15000);
-await page.goto(origin + "/web/index.html?study=nor");
+// a device opened at NoR Finder; keys: kept before the page opens; thumbs: thumbnails kept in the browser,
+// [{url, headers, bytes}] as Cache Storage holds them
+async function start({ keys = {}, thumbs = [] } = {}) {
+  const device = w.device().with({ viewport: { width: 1280, height: 900 } }).keeps(keys)
+    .keepsCached("nor-thumbs-v1", thumbs.map((t) => ({ ...t, bytes: Buffer.from(t.bytes, "base64") })));
+  const page = await device.opens("nor", { until: "none" });
+  page.setDefaultTimeout(15000);
+  await page.evaluate(() => window.worldCached);
+  return page;
+}
+const page = await start();
 await page.click("#load-remote");
-await page.waitForSelector("#remote-list .item");
 const rows = await page.$$eval("#remote-list .item", (b) => b.map((e) => e.querySelector(".name").textContent));
 console.log("rows:", rows.join(" | "));
 if (rows.length !== files.length + 2) await done(1, `expected ${files.length + 2} rows`);
@@ -92,28 +87,31 @@ if (shot && shot !== "-") await page.locator("#remote-dlg").screenshot({ path: s
 // a double click enters a folder, and its thumbnail is kept from before
 const served = thumbsServed;
 await page.dblclick("#remote-list .item:nth-child(1)");
-await page.waitForFunction(() => document.querySelector("#remote-path").textContent.includes("More slides") && document.querySelectorAll("#remote-list .item").length === 1);
+if (!(await page.evaluate(() => document.querySelector("#remote-path").textContent.includes("More slides") && document.querySelectorAll("#remote-list .item").length === 1))) await done(1, "a double click on a folder did not open it");
 await page.waitForSelector("#remote-list .item .pic img");
 if (thumbsServed !== served) await done(1, "a thumbnail was fetched again");
 // Open loads the selected image
 await page.click("#remote-list .item");
 await page.click("#remote-open");
-await page.waitForFunction(() => !document.querySelector("#remote-dlg").open);
+if (await page.evaluate(() => document.querySelector("#remote-dlg").open)) await done(1, "Open left the dialog open");
 if (!(await askedWhole(files[0].id, 5000).then(() => true, () => false))) await done(1, "Open did not load the image");
 console.log("select, double click and Open all work");
 
 // an opened image keeps its thumbnail in the browser, shown next time without a download
 await page.evaluate((id) => { st.W = 8; st.H = 8; const v = (k) => Uint8Array.from({ length: 64 }, (_, i) => (i * k) % 256); st.img = { planes: Uint8Array.from([...v(3), ...v(5), ...v(7)]), n: 3 }; shellForTests.saveThumb(id); }, stranger.id);
+await until(page, async (url) => !!(await (await caches.open("nor-thumbs-v1")).match(url)), `${origin}/web/drive-thumb/${stranger.id}`);
+const kept = await page.evaluate(async () => {
+  const c = await caches.open("nor-thumbs-v1");
+  return Promise.all((await c.keys()).map(async (q) => {
+    const r = await c.match(q), b = new Uint8Array(await r.arrayBuffer());
+    return { url: q.url, headers: Object.fromEntries(r.headers), bytes: btoa(Array.from(b, (x) => String.fromCharCode(x)).join("")) };
+  }));
+});
+console.log("thumbnails kept:", kept.map((t) => t.url.split("/").pop()).join(" | "));
+if (!kept.some((t) => t.url.endsWith(stranger.id) && /jpeg/.test(t.headers["content-type"]))) await done(1, "the saved thumbnail was not kept in the browser");
 
 // with Show thumbnails off in Settings, nothing is downloaded
-const fresh = await ctx.newPage();
-fresh.on("pageerror", (e) => { if (!cutShort(e)) done(1, "page error: " + e.message); });
-await fresh.goto(origin + "/web/index.html?study=nor");
-await fresh.click("#load-remote");
-await fresh.waitForSelector("#remote-list .item");
-await fresh.waitForSelector("#remote-list .item:last-child .pic img");
-await fresh.evaluate(() => localStorage.setItem("nor-drive-thumbs", JSON.stringify("off")));
-await fresh.reload();
+const fresh = await start({ keys: { "nor-drive-thumbs": JSON.stringify("off") }, thumbs: kept });
 const before = thumbsServed;
 let thumbsAsked = 0;
 fresh.on("request", (q) => { if (/\/ready-thumbs\/.*\.jpg$/.test(q.url())) thumbsAsked++; });

@@ -3,7 +3,7 @@
 // in asks Google for the user's name, email and picture and the app's own Drive folder, nothing else of their
 // Drive; the first sign-in starts the user's settings file from this device's settings that follow the user, not
 // the ones that stay; a change is saved; a second device signing in takes the file's settings, the theme at once,
-// and keeps its own left bar; a reload within the hour syncs with no click; once the token has run out a click
+// and keeps its own left bar; a page opened within the hour syncs with no click; once the token has run out a click
 // that needs nothing from Google opens nothing, while changing a setting or opening Load's dropdown renews it in
 // that click, silently, and syncs; signing out
 // keeps this device's settings and saves nothing more; a site with no Google client offers no sign-in; and the
@@ -11,48 +11,34 @@
 // Optional SHOTS: a directory for screenshots.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/account_driver.mjs [SHOTS]
-import { repoFile } from "./repo_file.mjs";
 import { isDeepStrictEqual as same } from "node:util";
-import { fileURLToPath } from "node:url";
-import fs from "node:fs";
-import http from "node:http";
+import { unsettled } from "./page_acts.mjs";
+import { held as heldBack } from "./held.mjs";
 import path from "node:path";
 
 import { cutShort } from "./page_errors.mjs";
-import { pw, launch, googleOf, siteOf, check } from "./harness.mjs";
-import { orMissed, untilHeard } from "./page_until.mjs";
+import { pw, launch, check } from "./harness.mjs";
+import { CLIENT_ID as CLIENT } from "./fakes/site_settings.mjs";
+import { world } from "./world.mjs";
+import { serveSite } from "./site_server.mjs";
+import { orMissed, untilHeard, idle } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { frames } from "./page_frames.mjs";
 
 const [shots] = process.argv.slice(2);
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-const CLIENT = "acme-client.apps.googleusercontent.com";
 const GSI = "https://accounts.google.com/gsi/client";
-let origin;
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
-const server = http.createServer((q, r) => {
-  const u = decodeURIComponent(new URL(q.url, "http://x").pathname);
-  if (u === "/web/worker.js") { r.writeHead(200, { "content-type": "text/javascript" }); return r.end(""); }
-  const f = repoFile(repo, u);
-  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
-});
-await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-origin = `http://127.0.0.1:${server.address().port}`;
+const { origin, server } = await serveSite({ "/web/worker.js": "" });
 
-const browser = await launch(pw);
-// the deploy with a Google key and client
-const site = siteOf(browser).settings;
-site.env = { GOOGLE_API_KEY: "stand-in", GOOGLE_CLIENT_ID: CLIENT };
-// the sign-in fake's account; settings(): the user's settings file in their Drive's app folder, which a test changes to
-// play another device; seen(): every request the page made to Google
-const { drive, signIn: google } = googleOf(browser);
-google.account = { sub: "1001", name: "Ada Lovelace", email: "ada@acme.example", picture: origin + "/web/logo.svg" };
+const browser = await launch(pw), w = world(browser, origin);
+w.site.withGoogle();
+// the user Google's window signs in; settings(): their settings file in their Drive's app folder, which savedSettings
+// changes to play another device; seen(): every request the page made to Google
+const { drive, google } = w;
+const ada = w.user("ada@acme.example").named("Ada Lovelace").pictured(origin + "/web/logo.svg");
 const settings = () => google.settings[0] || null;
 const file = () => (settings() ? JSON.parse(settings().body) : null);
 const seen = () => [...google.calls, ...drive.calls.map((c) => `${c.method} ${c.url}`)];
-let failed = false;
 // what Google holds changes only as a request reaches it: a wait on it looks again at each one
 const until = async (fn, ms = STEP) => !!(await untilHeard(fn, () => Promise.race([google.next(), drive.next()]), { timeout: ms }));
 // a page showing something, within ms
@@ -64,26 +50,18 @@ const askedGoogle = (page) => page.evaluate((src) => !!document.querySelector(`s
 const googleCalls = (page) => page.evaluate(() => window.googleCalls);
 
 const outside = []; // every address outside the page's own the browser was asked for
-async function device(seed) {
-  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+// a World device, opened on the fixture
+async function device(dev) {
+  const ctx = await dev.context();
   ctx.on("request", (q) => { if (!q.url().startsWith(origin)) outside.push(new URL(q.url()).origin + new URL(q.url()).pathname); });
-  await ctx.addInitScript((seed) => {
-    delete Navigator.prototype.serviceWorker;
-    if (sessionStorage.getItem("primed")) return;
-    sessionStorage.setItem("primed", "1");
-    for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
-  }, seed);
   await ctx.addInitScript(() => {
     window.googleCalls = 0;
     const fetchNow = window.fetch;
     window.fetch = function (u, ...rest) { if (/googleapis\.com\//.test(String(u?.url ?? u))) window.googleCalls++; return fetchNow.call(this, u, ...rest); };
   });
-  const page = await ctx.newPage();
-  page.on("pageerror", (e) => { if (cutShort(e)) return; failed = true; console.error("page error: " + e.message); });
-  page.setDefaultTimeout(STEP);
-  await page.goto(origin + "/web/fixture");
-  await page.waitForFunction(() => document.querySelector("#title").textContent);
-  return { ctx, page };
+  // the device opens the fixture on this tab, heard from the start
+  (await ctx.newPage()).on("pageerror", (e) => { if (!cutShort(e)) check(false, "page error: " + e.message); });
+  return { ctx, dev, page: await dev.opens("fixture", { until: "title" }) };
 }
 // no one signed in here, a sign-in first opens the guide to Google's screens (req/shell/account/consent-guide): on through it
 const throughGuide = async (page) => { await page.waitForSelector("#guide-dlg[open]"); await page.click("#guide-go"); };
@@ -95,22 +73,38 @@ const signInVia = async (page) => {
   await page.waitForFunction(() => !document.querySelector("#sign-out").hidden).catch(async (e) => {
     const state = await page.evaluate(() => ({ asked: window.tokenClient?.asked?.length ?? "no token client", calls: window.googleCalls, status: document.querySelector("#status")?.textContent }))
       .then((x) => JSON.stringify(x), (x) => "the page does not answer: " + x.message);
-    console.error(`FAILED: signing in never finished: ${state}; Google saw ${JSON.stringify(seen().slice(-6))}`);
-    throw e;
+    throw new Error(`signing in never finished: ${state}; Google saw ${JSON.stringify(seen().slice(-6))}`, { cause: e });
   });
 };
 const local = (page, k) => page.evaluate((k) => localStorage.getItem(k), k);
+// the sign-in the page keeps on this device
+const signedIn = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in")));
 const shot = async (page, name) => { if (shots) await page.screenshot({ path: path.join(shots, name + ".png"), clip: { x: 1000, y: 0, width: 400, height: 260 } }); };
 
 try {
   // device A: used before, never signed in; it answered the sign-in popup (req/shell/account/welcome) and closed its tip
-  const answered = { "nor-welcome": JSON.stringify({ choice: "anonymous", remember: true }) };
-  const a = await device({ ...answered, "nor-theme": "dark", "nor-tips-closed": JSON.stringify(["recent-files", "sign-in"]), "nor-bars-v1": JSON.stringify({ left: 300 }) });
-  check(google.scriptLoads === 0 && !(await askedGoogle(a.page)) && !outside.some((u) => /google/.test(u)), "a visitor who never signs in loads nothing from Google", outside);
+  const a = await device(w.device().keeps({ "nor-theme": "dark", "nor-tips-closed": JSON.stringify(["recent-files", "sign-in"]), "nor-bars-v1": JSON.stringify({ left: 300 }) }));
+  // the one read a visitor's page makes: the study's root, by the site's key, to read the study file's stage (a visitor's study file is link-shared)
+  await a.page.waitForFunction(() => window.googleCalls >= 1);
+  await idle(a.page);
+  const reads = drive.calls.filter((c) => !c.token);
+  check(google.scriptLoads === 0 && !(await askedGoogle(a.page)) && !outside.some((u) => /google/.test(u) && !/^https:\/\/www\.googleapis\.com\/drive\/v3\/files$/.test(u)),
+    "a visitor who never signs in loads nothing from Google but the study's shared file", outside);
+  check(drive.calls.length === reads.length && reads.length === 1 && reads[0].kind === "list" && reads[0].parent === w.studyFolder("fixture").id && reads[0].key,
+    "and the one read it makes is the study's root listed by the site's key, for the study file's stage", drive.calls.map((c) => [c.kind, c.parent, c.id, !!c.key, !!c.token]));
   check(await a.page.textContent("#who-where") === "On this device, not signed in" && await a.page.isHidden("#sign-out"), "not signed in, the menu says so");
   await a.page.click("#user-menu summary");
   await a.page.waitForFunction(() => window.tokenClient);
   check(await a.page.isVisible("#sign-in") && await a.page.isVisible("#manage-storage"), "opening the menu offers Sign in with Google beside Manage storage");
+  // req/shell/header: the avatar before the dark/light switch, and the menu's own avatar over the header's
+  const head = await a.page.evaluate(() => {
+    const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
+    const pop = document.querySelector("#user-menu .pop").getBoundingClientRect();
+    return { bar: box("#user-menu summary .avatar"), menu: box("#who-avatar .avatar"), theme: box("#theme"), row: document.querySelector("#who-avatar").closest(".who").contains(document.querySelector("#who-name")),
+      inside: pop.left >= 0 && pop.right <= innerWidth && pop.top >= 0 };
+  });
+  check(head.bar[0] < head.theme[0], "the avatar comes before the dark/light switch, which is last", head);
+  check(head.row && head.menu.join() === head.bar.join() && head.inside, "the menu's top row holds the avatar beside the name, at the header avatar's place and size", head);
   const asked = await a.page.evaluate(() => window.tokenClient);
   const drives = asked.scope.split(" ").filter((s) => /drive/.test(s)).sort();
   check(asked.client === CLIENT && JSON.stringify(drives) === JSON.stringify(["https://www.googleapis.com/auth/drive.appdata", "https://www.googleapis.com/auth/drive.file", "https://www.googleapis.com/auth/drive.readonly"])
@@ -124,14 +118,21 @@ try {
     "signed in, the menu names the user");
   check(await a.page.evaluate(() => document.querySelector("#user-menu summary .avatar").tagName === "IMG" && document.querySelector("#sign-in").hidden),
     "the avatar is the user's picture, and Sign in is gone");
+  check(await a.page.evaluate(() => document.querySelector("#who-avatar .avatar").tagName === "IMG" && document.querySelector("#who-avatar .avatar").src === document.querySelector("#user-menu summary .avatar").src),
+    "and the menu's avatar is the same picture");
   await shot(a.page, "account_signed_in");
   check(await until(() => file()?.["nor-theme"] === "dark"), "a first sign-in starts the user's settings file from this device's");
   check(same(settings().parents, ["appDataFolder"]), "the file is in the app's hidden folder in the user's Drive");
   check(file()["nor-tips-closed"] === JSON.stringify(["recent-files", "sign-in"]) && !("nor-bars-v1" in file()),
     "the file holds the settings that follow the user, not the left bar's width");
   await a.page.click("body", { position: { x: 700, y: 500 } });
-  await a.page.click("#theme");
+  await unsettled(a.page).click("#theme");
+  check(await a.page.evaluate(() => shellForTests.work.doing.join()).then((d) => /settings/.test(d)), "... and until it has, the save still owed counts as the page's work");
+  await idle(a.page);
+  check(file()?.["nor-theme"] === "light" && (await signedIn(a.page)).changed.length === 0,
+    "and once the page is idle the save has reached the file and the page has taken its answer", { file: file()?.["nor-theme"], changed: (await signedIn(a.page)).changed });
   check(await until(() => file()?.["nor-theme"] === "light"), "switching to light while signed in saves it to the file");
+  check(await until(() => a.page.evaluate(() => !/settings/.test(shellForTests.work.doing.join()))), "... no longer once it is saved");
 
   // req/shell/account/settings: Settings, from the avatar's menu
   const openSettings = async (page) => {
@@ -173,10 +174,10 @@ try {
   {
     const gates = [], writes = () => google.calls.filter((c) => /^PATCH /.test(c)).length, before = writes();
     google.hold = () => new Promise((ok) => gates.push(ok));
-    await a.page.click("#theme");
+    await unsettled(a.page).click("#theme");
     await until(() => writes() > before);
     // changed while that save is held, and saved after it, held too
-    await a.page.click("#theme");
+    await unsettled(a.page).click("#theme");
     await until(() => writes() > before + 1);
     gates.shift()();
     await until(() => file()?.["nor-theme"] === "dark");
@@ -191,15 +192,27 @@ try {
     await until(() => file()?.["nor-theme"] === "light");
     await tab.close();
   }
-  // the tip closed again, as the rest of this test expects of the file
-  settings().body = JSON.stringify({ ...file(), "nor-tips-closed": JSON.stringify(["recent-files"]) });
+  // the tip closed again, as the rest of this test expects of the file, once the page has ended what it was doing
+  await idle(a.page);
+  ada.savedSettings({ ...file(), "nor-tips-closed": JSON.stringify(["recent-files"]) });
   // animations turned off on another device
-  settings().body = JSON.stringify({ ...file(), "nor-motion": "false" });
+  ada.savedSettings({ ...file(), "nor-motion": "false" });
 
   // device B: its own theme and left bar
-  const b = await device({ ...answered, "nor-tips-closed": JSON.stringify(["sign-in"]), "nor-theme": "dark", "nor-bars-v1": JSON.stringify({ left: 400 }) });
+  let b = await device(w.device().keeps({ "nor-tips-closed": JSON.stringify(["sign-in"]), "nor-theme": "dark", "nor-bars-v1": JSON.stringify({ left: 400 }) }));
   check(await b.page.evaluate(() => document.documentElement.dataset.theme) === "dark", "a second device starts in its own theme");
-  await signInVia(b.page);
+  // signing in there, the account's details held at Google: the page counts reading them as its work
+  const details = heldBack();
+  google.holdAccount = () => details.hold();
+  await b.page.click("#user-menu summary");
+  await b.page.click("#sign-in");
+  await b.page.waitForSelector("#guide-dlg[open]");
+  await unsettled(b.page).click("#guide-go");
+  await details.asked;
+  const reading = await b.page.evaluate(() => [...shellForTests.work.doing]);
+  check(reading.some((w) => /account/.test(w)), "the account's details on their way count as the page's work", reading);
+  google.holdAccount = () => null; details.release();
+  await b.page.waitForFunction(() => !document.querySelector("#sign-out").hidden);
   check(await shows(b.page, () => document.documentElement.dataset.theme === "light"), "signing in there brings the user's theme at once");
   check(await local(b.page, "nor-tips-closed") === JSON.stringify(["recent-files"]), "and the tips they closed elsewhere");
   check(await b.page.evaluate(() => document.documentElement.dataset.motion === "off" && !document.querySelector("#motion").checked),
@@ -207,26 +220,31 @@ try {
   check(await local(b.page, "nor-bars-v1") === JSON.stringify({ left: 400 }), "and leaves this device's left bar alone");
   check(file()["nor-theme"] === "light", "bringing the file's settings does not overwrite the file");
 
-  // another device changes the file; a reload within the hour takes it with no click
-  settings().body = JSON.stringify({ ...file(), "nor-theme": "dark" });
   const asks = await b.page.evaluate(() => window.tokenClient.asked.length);
-  await b.page.reload();
-  await b.page.waitForFunction(() => !document.querySelector("#sign-out").hidden);
-  check(await shows(b.page, () => document.documentElement.dataset.theme === "dark"), "a reload within the hour stays signed in and syncs with no click");
+  const kept = await b.page.evaluate(() => ({ ...localStorage }));
+  const me = JSON.parse(kept["nor-google-sign-in"] || "null");
+  check(me?.user?.email === "ada@acme.example" && !!me.token && me.until > Date.now() + 50 * 60000,
+    "signing in keeps the user and Google's token for the hour", me && { ...me, token: !!me.token });
+  await b.ctx.close();
+  // another device changes the file; a page opened within the hour from what this device keeps takes it with no click
+  ada.savedSettings({ ...file(), "nor-theme": "dark" });
+  b = await device(w.device().welcomed(null).keeps(kept));
+  check(await shows(b.page, () => !document.querySelector("#sign-out").hidden), "a page opened within the hour stays signed in");
+  check(await shows(b.page, () => document.documentElement.dataset.theme === "dark"), "and syncs with no click");
   check(await b.page.evaluate(() => !window.tokenClient || window.tokenClient.asked.length === 0) && asks === 1, "and asks Google for no new token");
 
   // the hour is up: Google asks again only in a click that needs it, silently, for the same user
   const expire = async () => {
     // off the page first, to a file of the site's that runs none of its code: a sync still running on it would write
     // the sign-in back, an hour long, and a request still on its way would meet the revoked token
-    const at = b.page.url();
-    await b.page.goto(origin + "/web/logo.svg");
-    google.revokeAll();
-    await b.page.evaluate(() => {
-      const s = JSON.parse(localStorage.getItem("nor-google-sign-in")); s.until = Date.now() - 1; localStorage.setItem("nor-google-sign-in", JSON.stringify(s));
-      localStorage.removeItem("nor-seen-version"); // the page writes it again as it loads: a setting that changes with no click
-    });
-    await b.page.goto(at);
+    const at = b.page.url().slice(origin.length);
+    // and its own saves ended first: one cut short by leaving stays this device's to save, over what another wrote since
+    await idle(b.page);
+    await b.dev.visits("/web/logo.svg", { in: b.page, until: "none" });
+    await b.dev.tokenRunsOut(b.page);
+    // the page writes it again as it loads: a setting that changes with no click
+    await b.page.evaluate(() => localStorage.removeItem("nor-seen-version"));
+    await b.dev.visits(at, { in: b.page, until: "none" });
     await b.page.waitForFunction(() => !document.querySelector("#sign-out").hidden && window.tokenClient);
   };
   const askedNow = () => b.page.evaluate(() => window.tokenClient.asked.length);
@@ -245,7 +263,8 @@ try {
   const renewal = (await b.page.evaluate(() => window.tokenClient.asked))[0];
   check(await askedNow() === 1 && renewal?.prompt === "" && renewal.login_hint === "ada@acme.example", "renewing asks Google once, silently, for the same user");
 
-  settings().body = JSON.stringify({ ...file(), "nor-theme": "dark" }); // another device
+  await idle(b.page);
+  ada.savedSettings({ ...file(), "nor-theme": "dark" }); // another device
   await expire();
   await b.page.click("#image-pick");
   check(await shows(b.page, () => document.documentElement.dataset.theme === "dark"), "opening the image selector renews the token and brings the file's settings");
@@ -259,12 +278,12 @@ try {
   let release, reached;
   const held = new Promise((ok) => { release = ok; }), writing = new Promise((ok) => { reached = ok; });
   google.hold = () => { reached(); return held; };
-  await b.page.click("#theme");
-  await b.page.click("#theme");
+  await unsettled(b.page).click("#theme");
+  await unsettled(b.page).click("#theme");
   await Promise.race([writing, new Promise((ok) => setTimeout(ok, STEP))]); // bounds a hang: a save that never starts fails the checks below
   const saved = orMissed(b.page.waitForResponse((r) => /upload\/drive/.test(r.url()) && r.request().method() !== "GET", { timeout: STEP }));
-  await b.page.click("#user-menu summary");
-  await b.page.click("#sign-out");
+  await unsettled(b.page).click("#user-menu summary");
+  await unsettled(b.page).click("#sign-out");
   await b.page.waitForFunction(() => document.querySelector("#sign-out").hidden);
   release(); google.hold = () => null;
   check(await saved, "a save on its way as the user signs out is answered after", null);
@@ -272,19 +291,25 @@ try {
   check(await local(b.page, "nor-google-sign-in") === null, "and its answer keeps nothing of the user who left");
   check(await b.page.textContent("#who-where") === "On this device, not signed in" && await b.page.evaluate(() => document.querySelector("#user-menu summary .avatar").tagName === "svg"),
     "signing out shows the device's own avatar again");
+  check(await b.page.evaluate(() => document.querySelector("#who-avatar .avatar").tagName === "svg"), "in the menu too");
   check(await local(b.page, "nor-theme") === "dark" && await local(b.page, "nor-google-sign-in") === null, "and keeps this device's settings, forgetting the user and the token");
   await b.page.click("body", { position: { x: 700, y: 500 } });
   // signed out, a change starts no save, now or later: the sign-in record it would be kept in stays gone
   await b.page.click("#theme");
   check(file()["nor-theme"] === "dark" && await local(b.page, "nor-google-sign-in") === null, "a change after signing out is not saved to the user's file");
-  await b.page.reload();
-  await b.page.waitForFunction(() => document.querySelector("#title").textContent);
-  check(await b.page.isHidden("#sign-out"), "a reload after signing out stays signed out");
+  {
+    const left = await b.page.evaluate(() => ({ ...localStorage }));
+    await b.ctx.close();
+    const after = await device(w.device().welcomed(null).keeps(left));
+    check(await after.page.isHidden("#sign-out") && await after.page.textContent("#who-where") === "On this device, not signed in",
+      "a page opened after signing out stays signed out");
+    await after.ctx.close();
+  }
 
   // a site with no Google client
-  site.env = { GOOGLE_API_KEY: "stand-in", GOOGLE_CLIENT_ID: "" };
+  w.site.withoutGoogleClient();
   const loads = google.scriptLoads;
-  const c = await device({});
+  const c = await device(w.device().welcomed(null));
   await c.page.click("#user-menu summary");
   check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await c.page.isHidden("#sign-in") && await c.page.isVisible("#manage-storage"), "with no Google client, the menu offers no sign-in");
   await c.page.click("#open-settings");
@@ -295,17 +320,14 @@ try {
   check(await shows(c.page, () => localStorage.getItem("nor-drive-thumbs") === JSON.stringify("off")), "and Save keeps them there");
 
   const services = new Set(outside);
-  // the study's root, its listing and the user's write access on it, for the roles (req/shell/data/roles)
-  const ROOT = "fixturefolder00000001";
+  // the study's root, its listing and the user's write access on it, for the roles (req/shell/data/roles), and the listed studies' roots asked of Drive in one batch (shell/study/members)
+  const ROOT = w.studyFolder("fixture").id;
   // and Python's own files, kept on this device ahead of the first Run (req/shell/python/on-run)
   const known = (u) => u === GSI || u === "https://openidconnect.googleapis.com/v1/userinfo" || u.startsWith("https://cdn.jsdelivr.net/pyodide/")
-    || /^https:\/\/www\.googleapis\.com\/(upload\/)?drive\/v3\/files(\/appdatafile\d+|\/fixturefolder00000001)?$/.test(u);
+    || /^https:\/\/www\.googleapis\.com\/((upload\/)?drive\/v3\/files(\/appdatafile\d+)?|batch\/drive\/v3)$/.test(u) || u === `https://www.googleapis.com/drive/v3/files/${ROOT}`;
   check(services.size >= 4 && [...services].every(known), `the page reached only Google's sign-in script, account details, the Drive API and Python's files (${[...services].join(", ")})`);
   check(seen().filter((s) => /drive\/v3\/files(\?|$)/.test(s) && s.startsWith("GET")).every((s) => /spaces=appDataFolder/.test(s) || new RegExp(`'${ROOT}'[+ ]in[+ ]parents`).test(decodeURIComponent(s))),
     "every Drive listing it made looked only in the app's own folder, or the study's root for the roles");
-} catch (e) {
-  failed = true; console.error("FAILED: " + (e.stack || e));
 } finally {
   await browser.close(); server.close();
 }
-process.exit(failed ? 1 : 0);

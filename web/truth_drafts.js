@@ -1,6 +1,7 @@
 // A tagger's drafts of their ground truth, kept on this device in IndexedDB (req/shell/ground-truth/save-draft): one record
-// per study and image SHA-256, {study, sha256, name, saved, log, model, replay}, `log` the packed active GT actions and
-// `model` the study's document of the model. Every method rejects when the browser's storage fails, for the caller to say.
+// per study and image SHA-256, {study, sha256, name, saved, log, count, model, replay}: `log` the active GT actions as a
+// file's `history` holds them, `count` how many of them are the tagger's, `model` the study's document of the model.
+// Every method rejects when the browser's storage fails, for the caller to say.
 "use strict";
 
 export const DRAFTS = "gt-drafts"; // the IndexedDB database of those records

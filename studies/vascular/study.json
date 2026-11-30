@@ -3,15 +3,16 @@
   "title": "Vascular Measurements",
   "description": "Cerebral vessels in CD31 confocal z-stacks, traced, counted by branch and measured by length.",
   "visibility": "listed",
-  "stage": "GT",
+  "stage": "Develop",
   "summary": {"mask": true},
+  "results": {"measures": [{"title": "Branch segments", "count": ["edges"]}]},
   "icon": "web/icon.svg",
   "poster": "web/poster.jpg",
   "phases": [
     {
       "key": "find",
       "name": "Run algorithm",
-      "button": "#vm-run"
+      "action": "run"
     },
     {
       "key": "review",
@@ -19,6 +20,62 @@
     }
   ],
   "viewer": "image3d",
+  "model": [
+    {
+      "kind": "toggle",
+      "key": "m-widths",
+      "label": "Vessel widths",
+      "on": true,
+      "title": "Draw each vessel as wide as the model says"
+    },
+    {
+      "kind": "group",
+      "id": "vm-review",
+      "layout": "column",
+      "hidden": true,
+      "items": [
+        {
+          "kind": "choice",
+          "key": "review-mode",
+          "label": "Signal kept",
+          "value": "all",
+          "title": "The whole stack.",
+          "options": [
+            {
+              "value": "all",
+              "label": "Everything"
+            },
+            {
+              "value": "detected",
+              "label": "Detected"
+            },
+            {
+              "value": "missed",
+              "label": "Missed"
+            }
+          ]
+        },
+        {
+          "kind": "group",
+          "id": "reach-row",
+          "hidden": true,
+          "title": "How far beyond the vessel wall the signal counts as the vessel's, a share of its width",
+          "items": [
+            {
+              "kind": "range",
+              "key": "reach",
+              "label": "Reach",
+              "min": 0,
+              "max": 200,
+              "step": 5,
+              "value": 50,
+              "readout": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "python": {
     "paths": [
       "algorithm/"
@@ -47,8 +104,7 @@
   "root": "https://drive.google.com/drive/folders/1vxDqz4_PjQEZirXMtSsPAc-pyCuEsc2J",
   "files": {
     "from": ["drive"],
-    "accept": ".tif,.tiff",
-    "empty": "Load a confocal z-stack (a multi-page TIFF of CD31, or CD31 and DAPI) to turn it in 3D."
+    "accept": ".tif,.tiff"
   },
   "channels": [
     {
@@ -84,16 +140,20 @@
     "ring": "#00ff00"
   },
   "actions": [
-    {"id": "junction", "label": "Junction", "keys": ["KeyF"], "kind": "press", "legend": false, "control": "#task-card .verdict .yes", "when": ["tagging", "area"]},
-    {"id": "cross", "label": "They cross", "keys": ["KeyJ"], "kind": "press", "legend": false, "control": "#task-card .verdict .no", "when": ["tagging", "area"]},
-    {"id": "area-right", "label": "Area is right", "keys": ["Space"], "kind": "press", "legend": false, "control": "#area-ok", "when": ["tagging", "area"], "ownControl": true},
+    {"id": "first", "label": "Keep, Junction or Agree", "title": "The box's first answer", "keys": ["KeyF"], "kind": "press", "legend": false, "control": "#task-card .verdict .yes", "when": ["tagging", "area"]},
+    {"id": "second", "label": "Reject, They cross or Not a vessel", "title": "The box's other answer", "keys": ["KeyJ"], "kind": "press", "legend": false, "control": "#task-card .verdict .no", "when": ["tagging", "area"]},
+    {"id": "unclear", "label": "Can't tell", "keys": ["KeyQ"], "kind": "press", "legend": false, "control": "#task-card .verdict .unclear", "when": ["tagging", "area"]},
+    {"id": "step-done", "label": "Nothing else missing or Area done", "keys": ["Space"], "kind": "press", "legend": false, "control": "#area-ok", "when": ["tagging", "area"], "ownControl": true},
     {"id": "skip", "label": "Skip", "keys": ["KeyS"], "kind": "press", "legend": false, "control": "#task-skip", "when": ["tagging", "area"]},
-    {"id": "narrower", "label": "Narrower", "title": "The selected vessel 0.25 µm narrower", "keys": ["Minus", "Shift+Minus", "NumpadSubtract"], "hint": "−", "kind": "press", "legend": false, "control": "#w-narrower", "when": ["look"]},
-    {"id": "wider", "label": "Wider", "title": "The selected vessel 0.25 µm wider", "keys": ["Equal", "Shift+Equal", "NumpadAdd"], "hint": "+", "kind": "press", "legend": false, "control": "#w-wider", "when": ["look"]},
-    {"id": "reset", "label": "Reset", "title": "The algorithm's estimate again as the selected vessel's width", "keys": ["Backspace"], "kind": "press", "legend": false, "control": "#w-reset", "when": ["look"]},
+    {"id": "back", "label": "Back", "keys": ["KeyB"], "kind": "press", "legend": false, "control": "#task-back", "when": ["tagging", "area"]},
+    {"id": "narrower", "label": "Narrower", "title": "The vessel's width 0.25 µm narrower", "keys": ["Minus", "Shift+Minus", "NumpadSubtract"], "hint": "−", "kind": "press", "legend": false, "control": "#w-narrower", "when": ["tagging", "area", "!chosen"]},
+    {"id": "wider", "label": "Wider", "title": "The vessel's width 0.25 µm wider", "keys": ["Equal", "Shift+Equal", "NumpadAdd"], "hint": "+", "kind": "press", "legend": false, "control": "#w-wider", "when": ["tagging", "area", "!chosen"]},
+    {"id": "reset", "label": "Reset", "title": "The width at half height again", "keys": ["Backspace"], "kind": "press", "legend": false, "control": "#w-reset", "when": ["tagging", "area", "!chosen"]},
+    {"id": "chosen-narrower", "label": "Narrower", "title": "The chosen vessel's width 0.25 µm narrower", "keys": ["Minus", "Shift+Minus", "NumpadSubtract"], "hint": "−", "kind": "press", "legend": false, "when": ["tagging", "chosen"]},
+    {"id": "chosen-wider", "label": "Wider", "title": "The chosen vessel's width 0.25 µm wider", "keys": ["Equal", "Shift+Equal", "NumpadAdd"], "hint": "+", "kind": "press", "legend": false, "when": ["tagging", "chosen"]},
+    {"id": "chosen-reset", "label": "Reset", "title": "The chosen vessel's width at half height", "keys": ["Backspace"], "kind": "press", "legend": false, "when": ["tagging", "chosen"]},
     {"id": "model", "label": "Model", "title": "Hold 1 to flip Model while held: the model alone, or back over the picture; click to keep it", "keys": ["Digit1", "Numpad1"], "kind": "hold", "legend": true, "on": "alone", "when": ["model"]},
-    {"id": "outlines", "label": "No markings", "title": "Hold 2 to flip No markings while held: the picture without the lines or widths, or with them; click to keep it", "keys": ["Digit2", "Numpad2"], "kind": "hold", "legend": true, "on": "bare", "when": ["model"]},
     {"id": "side", "label": "Side by side", "title": "Hold 3 to flip Side by side while held: the picture and the model each in a half, or one view; click to keep it", "keys": ["Digit3", "Numpad3"], "kind": "hold", "legend": true, "on": "side", "when": ["model"]},
-    {"id": "swap", "label": "3D / 2D", "title": "Hold 4 to flip 3D | 2D while held: the stack in colour in 3D, or grey from straight above with each vessel's width; click a half to keep it", "keys": ["Digit4", "Numpad4"], "kind": "hold", "legend": true, "on": "swap", "when": ["model"]}
+    {"id": "swap", "label": "3D / 2D", "title": "Hold 5 to flip 3D | 2D while held: the stack in colour in 3D, or grey from straight above with each vessel's width; click a half to keep it", "keys": ["Digit5", "Numpad5"], "kind": "hold", "legend": true, "on": "swap", "when": ["model"]}
   ]
 }

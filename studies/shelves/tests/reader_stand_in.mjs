@@ -10,15 +10,15 @@ export default { createWorker: async (langs) => (tess.langs.push(langs.join("+")
     return { data: { text: "Title " + w + "x" + h + "\\n", confidence: w > h ? 90 : 20 } }; },
   terminate: async () => {},
 }) };`;
-// the browser keys that choose it
-export const seed = { "shelves-reader": JSON.stringify("tesseract") };
-// A stand-in onnxruntime-web for the text finder Find books runs: no text anywhere, so the finder finds as on a
-// photo with none. It counts the runs in window.textRuns.
+// the browser keys the page tests start with: none, the reader being the algorithm's own
+export const seed = {};
+// A stand-in onnxruntime-web for the text finder: text everywhere, so a book's crop is one line, read whole as the
+// stand-in Tesseract reads it. It counts the runs in window.textRuns.
 export const ORT = `globalThis.textRuns = 0;
 export const env = { wasm: {} };
 export class Tensor { constructor(type, data, dims) { Object.assign(this, { type, data, dims }); } }
 export const InferenceSession = { create: async () => ({ inputNames: ["x"], outputNames: ["y"],
-  run: async (feeds) => { globalThis.textRuns++; const [, , h, w] = feeds.x.dims; return { y: { data: new Float32Array(h * w) } }; } }) };`;
+  run: async (feeds) => { globalThis.textRuns++; const [, , h, w] = feeds.x.dims; return { y: { data: new Float32Array(h * w).fill(1) } }; } }) };`;
 const CDN = "https://cdn.jsdelivr.net/npm/";
 // ctx: a browser context, the jsDelivr fake handing it the stand-ins for Tesseract and for the text finder; with
 // textFinder false, the text finder's files are not found, as when it cannot be reached

@@ -159,6 +159,20 @@
     ]
   },
   {
+    "id": "popups-placed-in-one-file",
+    "on_fail": "block",
+    "failureMessage": "a popup placed by its own sums or by CSS anchor positioning misses the shell's placement, and opens past the window's edge where its sums did not foresee",
+    "fix": "register it with popup() from web/placement.js, a study's through shell.popup, and give it an anchor, a side and an alignment",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!placement\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
+    "matchLines": [
+      {
+        "match": "/\\bstyle\\.(left|top|right|bottom)\\s*=.*\\b(innerWidth|innerHeight|clientX|clientY|getBoundingClientRect)\\b|\\bposition-(area|try|try-fallbacks|anchor)\\s*:/",
+        "what": "places a popup outside web/placement.js: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
+  },
+  {
     "id": "literature-summaries-only",
     "on_fail": "block",
     "failureMessage": "a study's literature folder holds only Markdown; a PDF, a figure, a crop or supplementary code copies the publisher's material into a public repository",
@@ -259,6 +273,90 @@
         "match": "/^([0-9a-fA-F]{1,39}|[0-9a-fA-F]{41,}|.*[^0-9a-fA-F].*)$/",
         "what": "an expectedHeadSha of \"{match}\"",
         "fix": "pass the full SHA from git rev-parse HEAD"
+      }
+    ]
+  },
+  {
+    "id": "node-through-run-driver",
+    "on_fail": "block",
+    "failureMessage": "a test that launches Node itself is killed in silence when its driver hangs, so the failure says nothing of the step it stopped at",
+    "fix": "launch it with run_driver() from dev/tools/build/drivers.py: check=False for a test that reads the exit code itself, node_args for an inline script",
+    "scanFiles": "/^(web-tests|studies\\/[^/]+\\/tests|lab)\\/.*\\.py$/",
+    "matchLines": [
+      {
+        "match": "/subprocess\\.(run|Popen|check_output|check_call|call)\\(\\s*\\[\\s*(NODE|node|[\"']node[\"'])\\s*,/",
+        "what": "launches Node outside run_driver: {match}",
+        "unlessLineMatches": "/^\\s*#/"
+      }
+    ]
+  },
+  {
+    "id": "world-set-up",
+    "on_fail": "block",
+    "failureMessage": "set-up written by hand has to know how each fake and the page keep their state, and says each set-up differently from every other test",
+    "fix": "say it through web-tests/world.mjs, adding the intent there or on its fake where none says it yet",
+    "scanFiles": "/^(web-tests|studies\\/[^/]+\\/tests)\\/(?!world\\.mjs$|harness_driver\\.mjs$|fake_[a-z_]+_driver\\.mjs$|fakes\\/)[^]*\\.m?js$/",
+    "matchLines": [
+      {
+        "match": "/delete Navigator\\.prototype\\.serviceWorker|\\.env\\s*=[^=]|\\bgoogle\\.(settings|account)\\b\\s*(\\.(push|splice)|=[^=])|\\.files\\.(push|splice)\\(|\\.writers\\.set\\(|localStorage\\.setItem\\(\\s*[\"'](nor-google-sign-in|nor-welcome)[\"']|\\b(drive|googleDrive\\([^)]*\\)|googleOf\\([^)]*\\)\\.drive)\\.(folder|file)\\(\\s*\\{/",
+        "what": "sets up the world by hand: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
+  },
+  {
+    "id": "node-skip-in-run-driver",
+    "on_fail": "block",
+    "failureMessage": "a test that looks for Node itself repeats what run_driver already does, one more copy of how a test without Node is skipped",
+    "fix": "drop the lookup and the skipif: run_driver() skips the test when there is no Node; import NODE from drivers.py where a test needs the path",
+    "scanFiles": "/^(web-tests|studies\\/[^/]+\\/tests|lab)\\/.*\\.py$/",
+    "matchLines": [
+      {
+        "match": "/shutil\\.which\\(\\s*['\\\"]node['\\\"]\\s*\\)|skipif\\(\\s*not\\s+NODE\\b|\\bif\\s+not\\s+NODE\\s*:/",
+        "what": "looks for Node itself: {match}",
+        "unlessLineMatches": "/^\\s*#/"
+      }
+    ]
+  },
+  {
+    "id": "site-through-serve-site",
+    "on_fail": "block",
+    "failureMessage": "a test serving the site from its own server answers the site's files its own way, so a change to how the site is served misses that test",
+    "fix": "serve it with serveSite() from web-tests/site_server.mjs, passing the addresses the test answers itself",
+    "scanFiles": "/^(?!web-tests\\/(site_server\\.mjs|fakes\\/|explore\\/))(web-tests|studies\\/[^/]+\\/tests|lab)\\/.*\\.mjs$/",
+    "matchLines": [
+      {
+        "match": "/\\bhttps?\\.createServer\\(/",
+        "what": "serves the site itself: {match}",
+        "unlessLineMatches": "/^\\s*\\/\\//"
+      }
+    ]
+  },
+  {
+    "id": "checks-through-checks-mjs",
+    "on_fail": "block",
+    "failureMessage": "a driver saying its own FAILED lines decides by itself whether a failed check ends the run, and its failures read unlike every other test's",
+    "fix": "use check() or mustHold() from web-tests/checks.mjs (harness.mjs passes both on), and let an error the run cannot go on after throw",
+    "scanFiles": "/^(?!web-tests\\/checks\\.mjs$)(web-tests|studies\\/[^/]+\\/tests|lab)\\/.*\\.mjs$/",
+    "matchLines": [
+      {
+        "match": "/[\\\"'`]FAILED\\b/",
+        "what": "says its own failure: {match}",
+        "unlessLineMatches": "/^\\s*\\/\\//"
+      }
+    ]
+  },
+  {
+    "id": "page-through-device",
+    "on_fail": "block",
+    "failureMessage": "a driver sending a page to an address itself skips what the World's device waits for and keeps, so the page it gets is not the one a visitor gets",
+    "fix": "open it with the device from web-tests/world.mjs: device.opens(study), device.opensSetup(study), or device.visits(address, { in: page }) for another address in a page already open",
+    "scanFiles": "/^(?!web-tests\\/(world\\.mjs$|explore\\/))(web-tests|studies\\/[^/]+\\/tests|lab)\\/.*\\.mjs$/",
+    "matchLines": [
+      {
+        "match": "/(?<!\\blog|\\bopened)\\.goto\\(\\s*[^\\d\\s)]/",
+        "what": "sends the page to an address itself: {match}",
+        "unlessLineMatches": "/^\\s*\\/\\//"
       }
     ]
   }

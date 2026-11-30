@@ -1,6 +1,6 @@
 """The study's web/peek.js paints the lab's TIFFs while they download, in grey until every byte is in and then
 each channel in the colour of the role Python gives it, never a colour the image does not end in."""
-import glob, json, os, shutil, subprocess, tempfile
+import glob, json, os, shutil, tempfile
 import numpy as np
 import pytest
 import tifffile
@@ -10,7 +10,7 @@ pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
 from synthetic_nor import nor_image
 sys_path = os.path.join(HERE, '..', 'algorithm')
-NODE = shutil.which('node')
+from drivers import run_driver
 TIFS = [nor_image(os.path.join(tempfile.mkdtemp(), f'slide {k}.tif'), side=160 + 40 * k, seed=k) for k in range(3)]
 
 
@@ -25,7 +25,7 @@ def paint(paths, chunk=65536, frames=False):
     for k, p in enumerate(paths):
         copies.append(os.path.join(d, f'{k}.tif')); shutil.copy(p, copies[-1])
     opt = ['--frames', str(EVERY)] if frames else []
-    r = subprocess.run([NODE, os.path.join(HERE, 'peek_driver.mjs'), str(chunk), *opt, *copies], capture_output=True, text=True, check=True, timeout=120)
+    r = run_driver(os.path.join(HERE, 'peek_driver.mjs'), str(chunk), *opt, *copies, timeout=120)
     out = []
     for line, c in zip(r.stdout.splitlines(), copies):
         info = json.loads(line)
@@ -50,7 +50,6 @@ def python_roles(path):
     return a, {g: 1, dapi: 2, 3 - g - dapi: 0}
 
 
-@pytest.mark.skipif(not NODE, reason='needs node')
 def test_paints_each_channel_in_the_colour_of_its_role_early_and_the_same_in_pieces():
     for path, (info, whole, pieces) in zip(TIFS, paint(TIFS)):
         a, roles = python_roles(path)
@@ -65,7 +64,6 @@ def test_paints_each_channel_in_the_colour_of_its_role_early_and_the_same_in_pie
             assert int(np.argmax(follows)) == k, (path, k, follows)
 
 
-@pytest.mark.skipif(not NODE, reason='needs node')
 def test_leaves_a_compressed_tiff_alone():
     path = tempfile.mktemp(suffix='.tif')
     tifffile.imwrite(path, tifffile.imread(TIFS[0]), compression='zlib', photometric='minisblack', imagej=False)
@@ -74,7 +72,6 @@ def test_leaves_a_compressed_tiff_alone():
     os.remove(path)
 
 
-@pytest.mark.skipif(not NODE, reason='needs node')
 def test_every_frame_is_grey_black_or_a_shade_of_the_final_colours():
     """Arriving, wiping or fading in, no pixel shows a hue its final colour lacks: it is grey, or its final
     colour at one brightness shared by the whole frame."""
@@ -98,7 +95,6 @@ def test_every_frame_is_grey_black_or_a_shade_of_the_final_colours():
         assert coloured >= 10, (path, coloured)  # the wipe and the fade both reached the check, frame by frame
 
 
-@pytest.mark.skipif(not NODE, reason='needs node')
 def test_ends_in_the_brightness_python_draws():
     """The painting's colours are each channel stretched as channels.to8 stretches it, so Python's drawing
     replacing it changes nothing visible."""

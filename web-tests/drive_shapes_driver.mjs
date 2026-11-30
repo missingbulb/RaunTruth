@@ -1,89 +1,61 @@
 // Drives the Google Drive dialog (web/) in headless Chromium against the Drive fake, which answers Range
 // requests, listing ImageJ TIFFs: a flat three-channel image, an eight-slice stack, a TIFF with no ImageJ header
 // and a run of stacks below them. Checks req/shell/drive/stacks: each row says what its file holds, read from the file's first 64 KB
-// for the rows in view and the next 10, remembered so a reload reads nothing again, and not read while Show
+// for the rows in view and the next 10, remembered so a page opened with it kept reads nothing again, and not read while Show
 // thumbnails is off; opening the stack saves a 3D thumbnail at once, opening the flat image does not.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drive_shapes_driver.mjs [SHOTS]
-import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
 import { pressDrive, pickRecent } from "./drive_open.mjs";
 import { frames as framesOf } from "./page_frames.mjs";
 import { until, orMissed, untilHeard } from "./page_until.mjs";
-import { pw, launch, siteOf, check } from "./harness.mjs";
+import { pw, launch, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
-import { googleDrive } from "./fakes/google_drive.mjs";
-import { STEP } from "./deadlines.mjs";
+import { world } from "./world.mjs";
+import { image } from "./images.mjs";
 
 const [shots] = process.argv.slice(2);
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HEAD = 65536, AHEAD = 10;
 
-// a little-endian 16-bit TIFF of `planes` W×H planes, as ImageJ writes one: the first IFD, its description, then
-// the planes back to back; value(k, x, y) gives plane k's pixels
-function tiff(W, H, planes, desc, value) {
-  const tags = [[256, 4, W], [257, 4, H], [258, 3, 16], [259, 3, 1], [262, 3, 1], [270, 2, 0], [273, 4, 0], [277, 3, 1], [278, 4, H], [279, 4, W * H * 2]];
-  if (desc == null) tags.splice(5, 1);
-  const ifd = 8, text = desc == null ? Buffer.alloc(0) : Buffer.from(desc + "\0", "latin1");
-  const at = ifd + 2 + tags.length * 12 + 4, data = at + text.length + (text.length % 2);
-  const out = Buffer.alloc(data + planes * W * H * 2);
-  out.write("II", 0, "latin1"); out.writeUInt16LE(42, 2); out.writeUInt32LE(ifd, 4); out.writeUInt16LE(tags.length, ifd);
-  tags.forEach(([tag, type, v], i) => {
-    const e = ifd + 2 + i * 12;
-    out.writeUInt16LE(tag, e); out.writeUInt16LE(type, e + 2);
-    if (tag === 270) { out.writeUInt32LE(text.length, e + 4); out.writeUInt32LE(at, e + 8); }
-    else { out.writeUInt32LE(1, e + 4); out.writeUInt32LE(tag === 273 ? data : v, e + 8); }
-  });
-  text.copy(out, at);
-  for (let k = 0; k < planes; k++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) out.writeUInt16LE(value(k, x, y), data + 2 * ((k * H + y) * W + x));
-  return out;
-}
 // a tube crossing the stack on a slant, so a 3D view of it differs from any one slice
 const tube = (k, x, y) => ((x - 60 - 16 * k) ** 2 + (y - 128) ** 2 < 400 ? 3000 : 100);
+// each 256x256, its IFD first as the head a reader of the first 64 KB has; want: what its row says it holds
+const tiff = (name, planes, description, value) => image.tiff(name, { width: 256, planes, description, value, headFirst: true });
+const MORE = tiff("d more.tif", 5, "ImageJ=1.54f\nimages=5\nslices=5\n", tube);
 const FILES = [
-  { id: "shapeflat00000000001", name: "a flat.tif", bytes: tiff(256, 256, 3, "ImageJ=1.54f\nimages=3\nchannels=3\nmode=composite\n", (k, x) => 100 + k * x), want: "2D · 3 channels" },
-  { id: "shapeplain0000000001", name: "b plain.tif", bytes: tiff(256, 256, 1, null, () => 500), want: "" },
-  { id: "shapestack0000000001", name: "c stack.tif", bytes: tiff(256, 256, 8, "ImageJ=1.54f\nimages=8\nslices=8\nunit=micron\nspacing=4\n", tube), want: "3D · 8 slices" },
+  { image: tiff("a flat.tif", 3, "ImageJ=1.54f\nimages=3\nchannels=3\nmode=composite\n", (k, x) => 100 + k * x), want: "2D · 3 channels" },
+  { image: tiff("b plain.tif", 1, null, () => 500), want: "" },
+  { image: tiff("c stack.tif", 8, "ImageJ=1.54f\nimages=8\nslices=8\nunit=micron\nspacing=4\n", tube), want: "3D · 8 slices" },
   // two channels, interleaved slice by slice as ImageJ stores a hyperstack: the tube, and a square in the other
-  { id: "shapetwo00000000001", name: "c two.tif", want: "3D · 4 slices · 2 channels",
-    bytes: tiff(256, 256, 8, "ImageJ=1.54f\nimages=8\nchannels=2\nslices=4\nhyperstack=true\n", (k, x, y) => (k % 2 ? (Math.abs(x - 190) < 30 && Math.abs(y - 60) < 30 ? 3000 : 100) : tube(k >> 1, x, y))) },
-  ...Array.from({ length: 30 }, (_, k) => ({ id: "shapemore" + String(k).padStart(11, "0"), name: `d more ${String(k).padStart(2, "0")}.tif`, bytes: null, want: "3D · 5 slices" })),
+  { want: "3D · 4 slices · 2 channels",
+    image: tiff("c two.tif", 8, "ImageJ=1.54f\nimages=8\nchannels=2\nslices=4\nhyperstack=true\n", (k, x, y) => (k % 2 ? (Math.abs(x - 190) < 30 && Math.abs(y - 60) < 30 ? 3000 : 100) : tube(k >> 1, x, y))) },
+  ...Array.from({ length: 30 }, (_, k) => ({ image: { ...MORE, name: `d more ${String(k).padStart(2, "0")}.tif` }, want: "3D · 5 slices" })),
 ];
-const MORE = tiff(256, 256, 5, "ImageJ=1.54f\nimages=5\nslices=5\n", tube);
-for (const f of FILES) f.bytes = f.bytes || MORE;
-const ROOT = "shapefolder000000001";
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 
-const browser = await launch(pw);
-// the deploy with a Google key
-siteOf(browser).settings.env = { GOOGLE_API_KEY: "stand-in" };
-let failed = false;
-const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
-// the Drive fake's folder of TIFFs; reads(): every read of a file's bytes since the test cleared them, its row and
-// the Range asked for ("" for the whole file)
-const drive = googleDrive(ctx);
-drive.folder({ id: ROOT, name: "Shapes", access: "public" });
-for (const f of FILES) drive.file({ id: f.id, name: f.name, parent: ROOT, bytes: f.bytes, mimeType: "image/tiff", createdTime: "2026-10-01T10:00:00Z" });
+const browser = await launch(pw), w = world(browser, origin);
+// the browser's Drive, every context's, with the folder of TIFFs; reads(): every read of a file's bytes since the
+// test cleared them, its row and the Range asked for ("" for the whole file)
+const { drive } = w, shapes = w.folder("Shapes").public();
+for (const f of FILES) f.id = shapes.holds(f.image, { createdTime: "2026-10-01T10:00:00Z" }).id;
 let readsFrom = 0;
 const reads = () => drive.calls.slice(readsFrom).filter((c) => c.kind === "download").map((c) => ({ k: FILES.findIndex((f) => f.id === c.id), range: c.range || "" }));
-await ctx.addInitScript((link) => {
-  delete Navigator.prototype.serviceWorker;
-  if (sessionStorage.getItem("primed")) return;
-  sessionStorage.setItem("primed", "1");
-  localStorage.setItem("nor-drive-link", JSON.stringify(link));
-}, `https://drive.google.com/drive/folders/${ROOT}`);
-const page = await ctx.newPage();
-page.setDefaultTimeout(STEP);
+// a device remembering the folder's link, opened at the page; keys: kept before the page opens
+async function start(keys = {}) {
+  const device = w.visitorWithLink(shapes).keeps(keys);
+  return { device, page: await device.opens(undefined, { until: "title" }) };
+}
+const { page } = await start();
 
 // the page's handlers for what was just done have all run: a read it would start has started
 // every row in view, and every row read, has its badge (or holds nothing to tell), and no read is on the way once the
 // page has run its handlers, the rows ahead of the view among them; 10 s at most, the checks after it saying what is
 // missing
-const quiet = async () => {
+const quiet = async (p = page) => {
   const wants = FILES.map((f) => f.want);
-  const told = () => orMissed(page.waitForFunction(([wants, read]) => {
+  const told = () => orMissed(p.waitForFunction(([wants, read]) => {
     const box = $("#remote-list").getBoundingClientRect(), rows = [...document.querySelectorAll("#remote-list .item")];
     return rows.every((b, k) => { const r = b.getBoundingClientRect(); return !(r.bottom > box.top && r.top < box.bottom || read.includes(k)) || (b.querySelector(".shape")?.textContent || "") === wants[k]; });
   }, [wants, reads().map((r) => r.k)], { timeout: 10000 }));
@@ -91,22 +63,22 @@ const quiet = async () => {
   const done = await untilHeard(async () => {
     const asked = reads().length;
     await told();
-    await framesOf(page);
+    await framesOf(p);
     return !drive.inflight && reads().length === asked;
-  }, () => drive.inflight && orMissed(page.waitForEvent("requestfinished", { timeout: 10000 })), { timeout: 10000 });
+  }, () => drive.inflight && orMissed(p.waitForEvent("requestfinished", { timeout: 10000 })), { timeout: 10000 });
   if (!done) {
-    const rows = await inView(), b = await badges();
+    const rows = await inView(p), b = await badges(p);
     console.log("quiet: gave up after 10 s", JSON.stringify({ inflight: drive.inflight, rows, badges: rows.map((k) => b[k]) }));
   }
 };
-const open = async () => {
-  await pressDrive(page);
-  await page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length);
-  await quiet();
+const open = async (p = page) => {
+  await pressDrive(p);
+  check(await p.evaluate((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length), "the dialog lists every file");
+  await quiet(p);
 };
 // each row's badge text, "" where it has none
-const badges = () => page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((b) => b.querySelector(".shape")?.textContent || ""));
-const inView = () => page.evaluate(() => {
+const badges = (p = page) => p.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((b) => b.querySelector(".shape")?.textContent || ""));
+const inView = (p = page) => p.evaluate(() => {
   const box = $("#remote-list").getBoundingClientRect();
   return [...document.querySelectorAll("#remote-list .item")].flatMap((b, k) => { const r = b.getBoundingClientRect(); return r.bottom > box.top && r.top < box.bottom ? [k] : []; });
 });
@@ -118,8 +90,6 @@ const thumbOf = (k) => page.evaluate(async (id) => {
 const thumbSaved = (k, timeout = 3000) => orMissed(until(page, async (id) => !!(await (await caches.open("nor-thumbs-v1")).match(new URL("drive-thumb/" + id, location.href).href)), FILES[k].id, { timeout }));
 
 try {
-  await page.goto(origin + "/web/");
-  await page.waitForFunction(() => window.$ && $("#title").textContent);
   await open();
   const seen = await inView(), window = []; for (let k = seen[0]; k <= seen[seen.length - 1] + AHEAD; k++) window.push(k);
   let b = await badges();
@@ -130,12 +100,19 @@ try {
   check(window.every((k) => b[k] === FILES[k].want), `every row read shows its badge: ${JSON.stringify(window.map((k) => [k, b[k], FILES[k].want]))}`);
   if (shots) await page.locator("#remote-dlg").screenshot({ path: path.join(shots, "drive_shapes.png") });
 
-  // remembered: a reload reads nothing it read before
-  await page.reload(); await page.waitForFunction(() => window.$ && $("#title").textContent);
-  readsFrom = drive.calls.length;
-  await open();
-  b = await badges();
-  check(reads().length === 0 && window.every((k) => b[k] === FILES[k].want), `after a reload, the badges show with no read: ${reads().length} reads`);
+  // remembered, by file: a page opened with them remembered reads nothing it read before
+  const holds = await page.evaluate(() => localStorage.getItem("nor-drive-holds"));
+  const kept = JSON.parse(holds || "{}");
+  check(Object.keys(kept).length === window.length && window.every((k) => kept[FILES[k].id] === FILES[k].want), `what each file read holds is kept: ${holds}`);
+  {
+    const seeded = await start({ "nor-drive-holds": holds });
+    readsFrom = drive.calls.length;
+    await open(seeded.page);
+    b = await badges(seeded.page);
+    check(reads().length === 0 && window.every((k) => b[k] === FILES[k].want), `a page opened with them kept shows the badges with no read: ${reads().length} reads`);
+    await seeded.device.close();
+    readsFrom = drive.calls.length;
+  }
 
   // not read while Show thumbnails, in Settings, is off
   const thumbsSetting = async (v) => {
@@ -156,8 +133,7 @@ try {
 
   // opening the stack saves its 3D thumbnail at once; opening the flat image does not (its waits for the image to show)
   await page.dblclick("#remote-list .item:nth-child(3)");
-  await page.waitForFunction(() => !$("#remote-dlg").open);
-  await page.waitForFunction(() => st.fileName === "c stack.tif");
+  check(await page.evaluate(() => !$("#remote-dlg").open && st.fileName === "c stack.tif"), "the stack opens, the dialog shut");
   await thumbSaved(2);
   const pic = await thumbOf(2);
   check(reads().some((r) => r.k === 2 && !r.range), "opening the stack downloads the whole file");
@@ -169,7 +145,7 @@ try {
   check(await page.evaluate(() => !!document.querySelector("#remote-list .item:nth-child(3) .pic img")), "the dialog shows it on the stack's row");
   // a two-channel stack: each channel in its own colour
   await page.dblclick("#remote-list .item:nth-child(4)");
-  await page.waitForFunction(() => st.fileName === "c two.tif");
+  check(await page.evaluate(() => st.fileName === "c two.tif"), "the two-channel stack opens");
   await thumbSaved(3);
   const two = await thumbOf(3);
   const hues = two && await page.evaluate((u) => new Promise((ok) => {
@@ -187,14 +163,11 @@ try {
   if (shots && two) fs.writeFileSync(path.join(shots, "two_preview.png"), Buffer.from(two.split(",")[1], "base64"));
   await open();
   await page.dblclick("#remote-list .item:nth-child(1)");
-  await page.waitForFunction(() => st.fileName === "a flat.tif");
   // its shape remembered last: the moment, as it opens, that a stack's thumbnail is saved
-  await page.waitForFunction((id) => Object.keys(JSON.parse(localStorage.getItem("nor-drive-holds") || "{}")).at(-1) === id, FILES[0].id);
+  check(await page.evaluate((id) => st.fileName === "a flat.tif" && Object.keys(JSON.parse(localStorage.getItem("nor-drive-holds") || "{}")).at(-1) === id, FILES[0].id), "the flat image opens, its shape remembered last");
   const shownFirst = (await thumbOf(0)) === "" || (await page.evaluate(() => !!st.img));
   const thumbed = await thumbSaved(0, 10000);
   check(shownFirst && thumbed, "a flat image's thumbnail is saved once it shows, never before");
-} catch (e) {
-  failed = true; console.error("FAILED: " + e.message);
+} finally {
+  await browser.close(); server.close();
 }
-await browser.close(); server.close();
-process.exitCode = failed ? 1 : 0;

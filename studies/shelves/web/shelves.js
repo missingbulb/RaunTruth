@@ -2,16 +2,17 @@
 // cover) and the title read from it, and, while ground truth is made, one task that takes each book in turn, in the
 // order they stand, its corners, its turn and its text set right, and adds the books the finder missed.
 import { engineSet, reader, services, rotate, READERS, MODELS, WORDS } from "./reading.js";
-import { clockwise, shape, inPlace, nextAdded, blank, FIELDS } from "./gt_actions.js";
+import { clockwise, shape, inPlace, nextAdded, blank, FIELDS, final, run as change } from "./gt_actions.js";
 import { oldDraft } from "./old_draft.js";
 import { homography, straighten as cut } from "./straighten.js";
 import { label as fieldsOf } from "./fields.js";
+import { lines as textOf, placement, backing } from "./book_text.js";
 
 const CDN = "https://cdn.jsdelivr.net/npm/";
 const TESSERACT = CDN + "tesseract.js@7.0.0/dist/", CORE = CDN + "tesseract.js-core@7.0.0", ORT = CDN + "onnxruntime-web@1.31.1/dist/";
 const MODEL_FILES = CDN + "@gutenye/ocr-models@1.4.2/assets/";
-const READER = "shelves-reader"; // the reader last chosen, by its key in READERS
-const SVG = "http://www.w3.org/2000/svg";
+// the reader that reads a book again while it is tagged: the algorithm's own, never a choice on the page
+const READER = "lines";
 
 // the engines, from pinned builds
 function engines() {
@@ -107,22 +108,25 @@ export function mount(shell) {
   const live = (b) => (b && drag?.id === b.id ? { ...b, corners: drag.corners } : b);
   const cur = () => live(byId(curId));
   const noneMissed = () => !!shell.gt.model()?.noneMissed;
-  // one task: every book, found or added, decided, and none left missed
-  if (truth()) shell.tasks.list([{ key: "books", name: "Books", title: "Every book on the photo, each checked, the missed ones added" }], { submit, pick: () => { if (!curId) next(null); else draw(); },
-    tagging: (on) => { if (!on) { commitTitle(); draw(); } else if (curId) show(curId); else next(); } });
+  // one task: every book, found or added, decided, and none left missed. The mode changes in place (req/shell/analysis/modes):
+  // edit mode opens the walk where it is, with the old draft on offer; view mode lets the book open go and lists the titles
+  shell.tasks.list([{ key: "books", name: "Books", title: "Every book on the photo, each checked, the missed ones added" }], { submit, pick: () => { if (!curId) next(null); else draw(); },
+    tagging: (on) => {
+      if (!on) { commitTitle(); if (!truth()) curId = null; draw(); return; }
+      if (shell.gt.model()) legacy();
+      if (curId) show(curId); else next();
+    } });
   // the page's engines: what the study's algorithm asks for while it runs, and the tagger's readers beside it
   const enginesNow = () => (ocr ||= engineSet(engines()));
   let tagReader = null, served = null;
   const ocrNow = () => (tagReader ||= reader(enginesNow()));
   const servedNow = () => (served ||= services(enginesNow()));
 
-  const choice = $("#bs-reader");
-  choice.replaceChildren(...Object.entries(READERS).map(([k, name]) => Object.assign(document.createElement("option"), { value: k, textContent: name })));
-  choice.value = shell.readJSON(READER, "lines") in READERS ? shell.readJSON(READER, "lines") : "lines";
-  choice.onchange = () => shell.writeJSON(READER, choice.value);
 
   // ---------- the model: every change of the books is a GT action (req/shell/ground-truth/history) ----------
   const act = (action) => shell.gt.act(action);
+  // whether an action would leave the books as they are
+  const same = (action) => { const m = shell.gt.model(); return !!m && change(m, action)?.skip === "nothing to change"; };
   // the fields typed and not yet committed are one GT action, when they are: not one a key
   let quiet = false;
   // what of the fields typed differs from the book's: none when nothing does
@@ -147,7 +151,7 @@ export function mount(shell) {
   function rooted() {
     if (shell.gt.model()) return true;
     bare = true;
-    try { shell.gt.base(blank({ image: st.fileName, W: st.W, H: st.H, reader: choice.value }), { note: "the photo alone, before Find books" }); } finally { bare = false; }
+    try { shell.gt.base(blank({ image: st.fileName, W: st.W, H: st.H, reader: READER }), { note: "the photo alone, before Find books" }); } finally { bare = false; }
     legacy();
     return !!shell.gt.model();
   }
@@ -158,8 +162,8 @@ export function mount(shell) {
     if (why === "open") return;
     if (why !== "act" && why !== "run") { pending = null; asked = null; }
     if (why === "load" && !bare) {
-      shell.step("find", true, `${books.length} books drafted`); shell.boxDone($("#bs-box"), `${books.length} books`);
-      shell.step("read", true, `${books.filter((b) => b.text).length} of ${books.length} titles`);
+      shell.step("find", true);
+      shell.step("read", true);
     }
     if (quiet) { drawBoxes(); list(); tasks(false); return; }
     draw();
@@ -168,7 +172,7 @@ export function mount(shell) {
   // a draft kept before Edit History, offered once with the base the log makes of it
   function legacy() {
     if (!truth()) return;
-    shell.gt.legacy(oldDraft(shell.readJSON, { name: st.fileName, sha: st.sha, image: st.fileName, W: st.W, H: st.H, reader: choice.value }));
+    shell.gt.legacy(oldDraft(shell.readJSON, { name: st.fileName, sha: st.sha, image: st.fileName, W: st.W, H: st.H, reader: READER }));
   }
 
   // ---------- Python: the algorithm in one go ----------
@@ -189,17 +193,9 @@ export function mount(shell) {
     if (service === "tesseract") shell.busy(true, `Reading the titles: ${++lines} lines read…`);
     return servedNow().serve(service, meta, bytes);
   }
-  // Find books: the chosen version run once, its books boxed and their titles read (the study's run action)
-  $("#bs-find").onclick = async () => {
-    await shell.algorithm.ready;
-    const algorithm = shell.algorithm.key;
-    textless = null; phase = "text"; lines = 0;
-    const done = shell.until("result:run");
-    shell.busy(true, "Finding the books…"); shell.call("run", { algorithm });
-    try { await done; } finally { phase = null; }
-  };
-  $("#bs-read").onclick = () => readAgain();
-  shell.slow($("#bs-find")); shell.slow($("#bs-read"));
+  // the shell's Run algorithm (req/shell/processing/runner): the default version run once, its books boxed and their titles
+  // read (the study's run action)
+  function starting() { textless = null; phase = "text"; lines = 0; shell.busy(true, "Finding the books…"); }
 
   // the texts the tagger's readers read, read into fields in the page as the algorithm reads a block on its text
   // alone (req/shelves/read/fields)
@@ -218,39 +214,20 @@ export function mount(shell) {
     raw = meta.books.map((b) => ({ corners: b.corners, view: b.view, turn: b.turn ?? 0, text: b.title ?? "", ...(b.fields ? { fields: b.fields, regions: b.regions ?? {} } : {}),
       confidence: b.confidence ?? null, reader: meta.reader }));
     books = raw.map((b, i) => ({ ...b, id: `r${i + 1}`, source: "found", verdict: null, typed: false, turnSet: false, proposed: null }));
-    found = true; curId = null; shell.busy(false);
-    shell.step("find", true, `${shell.algorithm.title}: ${books.length} books found` + (textless ? `, without the text finder (${textless})` : ""));
-    shell.step("read", true, `${raw.filter((b) => b.text).length} of ${raw.length} titles read with ${READERS[meta.reader] ?? meta.reader}`);
-    shell.boxDone($("#bs-box"), `${books.length} books`);
-    shell.status("Titles read.");
+    found = true; curId = null; phase = null; shell.busy(false);
+    shell.step("find", true); shell.step("read", true);
+    shell.status(`Titles read. ${shell.algorithm.title}: ${books.length} books found` + (textless ? `, without the text finder (${textless})` : "")
+      + `; ${raw.filter((b) => b.text).length} of ${raw.length} titles read with ${READERS[meta.reader] ?? meta.reader}.`);
     shell.gt.ran({ algorithm: { key: shell.algorithm.key }, output: { image: st.fileName, W: st.W, H: st.H, reader: meta.reader,
       books: raw.map((b) => ({ corners: b.corners, view: b.view, turn: b.turn, text: b.text, ...(b.fields ? { fields: b.fields, regions: b.regions } : {}), confidence: b.confidence, reader: b.reader })) } });
     legacy();
     if (tagging() && curId === null) next();
     draw();
   }
-  // Read titles: every book on the photo read again by the reader chosen, a tool of the page's own beside the
-  // algorithm; each answer lands on its book as one GT action
-  async function readAgain() {
-    const list = books.filter((b) => !b.typed), how = choice.value;
-    if (!list.length) return;
-    shell.busy(true, "Straightening each book…");
-    try {
-      const got = await straighten(list), r = ocrNow();
-      for (const [i, b] of list.entries()) {
-        shell.busy(true, `Reading ${i + 1} of ${list.length} with ${READERS[how]}…`);
-        const read = await r.read(got[i], how, { turn: b.turnSet ? b.turn : null });
-        const [{ fields, regions }] = await label([read.text]);
-        if (byId(b.id)) act({ type: "read", book: b.id, text: read.text, fields, regions, confidence: read.confidence, reader: how, ...(read.turn != null ? { turn: read.turn } : {}) });
-      }
-    } finally { shell.busy(false); }
-    shell.step("read", true, `${books.filter((b) => b.text).length} of ${books.length} titles read again with ${READERS[how]}`);
-    shell.status("Titles read again.");
-  }
   // one book read again while it is tagged, the photo left in view: at the turn the tagger set; a later reading of
   // the same book replaces one still under way. The answer that lands is one GT action, carrying it
-  async function reread(id) {
-    const u = readOf(id), gen = ++u.gen, how = choice.value;
+  const reread = shell.work.counting("the book read again", async (id) => {
+    const u = readOf(id), gen = ++u.gen, how = READER;
     u.reading = true; draw(); shell.status("Reading the book again…");
     try {
       const was = byId(id);
@@ -267,58 +244,85 @@ export function mount(shell) {
       if (!b) return;
       // an added book's first title, read after it opened, is selected to retype as a found one's is
       if (!b.text && !b.typed && id === curId && b.verdict !== "right") selectFor = id;
-      act({ type: "read", book: id, text: r.text, fields, regions, confidence: r.confidence, reader: how, ...(r.turn != null ? { turn: r.turn } : {}) });
+      const read = { type: "read", book: id, text: r.text, fields, regions, confidence: r.confidence, reader: how, ...(r.turn != null ? { turn: r.turn } : {}) };
+      // a reading the book already carries is no GT action
+      if (!same(read)) act(read);
       shell.status("Book read again.");
     } finally { if (gen === u.gen) { u.reading = false; draw(); } }
-  }
+  });
 
   // ---------- drawing on the photo ----------
-  const layer = () => shell.viewer.layer("bs");
-  const el = (tag, attrs) => { const n = document.createElementNS(SVG, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+  // the books' outlines are the model; the current book's corners and the book being drawn are edit glyphs
+  // (req/shell/image/layers)
+  const layer = () => shell.viewer.layer("bs", "model");
+  const glyphs = () => shell.viewer.layer("bs-edit", "edit");
+  const el = shell.svg;
   function drawBoxes() {
-    const g = layer(), pts = (b) => b.corners.map((p) => p.join(",")).join(" ");
+    const g = layer(), e = glyphs(), pts = (b) => b.corners.map((p) => p.join(",")).join(" ");
     g.replaceChildren(...books.map((b) => {
       b = live(b);
       const k = el("g", { class: `bs-book ${b.view}${b.id === curId && (tagging() || !truth()) ? " current" : ""}${b.verdict ? " done" : ""}` });
       k.append(el("polygon", { class: "under", points: pts(b) }), el("polygon", { class: "over", points: pts(b) }));
+      const t = bookText(b);
+      if (t) k.append(t);
       return k;
     }));
-    if (curId && byId(curId) && tagging()) g.append(...cur().corners.map((p, i) => el("circle", { class: "bs-corner", cx: p[0], cy: p[1], r: 7 / st.zoom, "data-corner": i })));
-    if (drawing?.pts.length) g.append(el("polyline", { class: "bs-book current", points: drawing.pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: "#ffd400" }));
+    fitText(g);
+    e.replaceChildren();
+    if (curId && byId(curId) && tagging()) e.append(...cur().corners.map((p, i) => el("circle", { class: "bs-corner", cx: p[0], cy: p[1], r: 7 / st.zoom, "data-corner": i })));
+    if (drawing?.pts.length) e.append(el("polyline", { class: "bs-book current", points: drawing.pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: "#ffd400" }));
     // what is approved, cut out of the photo by the viewer while the tagger tags
-    if (truth()) shell.viewer.doneMask?.(books.filter((b) => b.verdict === "right").map((b) => b.corners));
   }
   function draw(rebuild = true) { drawBoxes(); list(); tasks(rebuild); }
 
-  // the summary's mask (req/shell/summary/mask): a book counts when any part of its box lies inside it
-  const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
-  const crosses = ([a, b], [c, d]) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
-  const edgesOf = (p) => p.map((q, i) => [q, p[(i + 1) % p.length]]);
-  function inMask(b) {
-    const mask = shell.mask.polygons();
-    if (!mask.length) return true;
-    const c = b.corners, mid = [c.reduce((t, p) => t + p[0], 0) / 4, c.reduce((t, p) => t + p[1], 0) / 4];
-    const probes = [...c, mid, ...edgesOf(c).map(([p, q]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2])];
-    if (probes.some(([x, y]) => shell.mask.inside(x, y))) return true;
-    // a border of the mask crossing the box: the box lies on both sides of it, one of them inside
-    const box = edgesOf(c);
-    if (mask.some((p) => edgesOf(p).some((e) => box.some((f) => crosses(e, f))))) return true;
-    // an area of the mask wholly inside the box
-    const inBox = ([x, y]) => edgesOf(c).every(([p, q]) => side(p, q, [x, y]) === side(c[0], c[1], c[2]) || side(p, q, [x, y]) === 0);
-    return mask.some((p) => inBox(p[0]));
+  // each book's text over it (req/shelves/books/text): its lines on a backing, along the book as its text runs, in the
+  // backing and ink picked once for the photo against its own colours
+  let tint = null, tintOf;
+  function tinted() {
+    const im = st.plain ?? null;
+    if (tint && tintOf === im) return tint;
+    let data = new Uint8ClampedArray(0);
+    if (im) {
+      const c = new OffscreenCanvas(64, 64), g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(im, 0, 0, 64, 64);
+      data = g.getImageData(0, 0, 64, 64).data;
+    }
+    tintOf = im;
+    return (tint = backing(data));
   }
-  shell.mask.on(() => list(), shell.signal);
+  function bookText(b) {
+    const texts = textOf(b);
+    if (!texts.length) return null;
+    const p = placement(b.corners, b.turn, texts), { back, ink } = tinted();
+    const g = el("g", { class: "bs-label", transform: `translate(${p.at[0]} ${p.at[1]}) rotate(${p.angle})` });
+    g.append(el("rect", { x: -p.width / 2, y: -p.height / 2, width: p.width, height: p.height, rx: p.size * 0.2, fill: back }));
+    p.lines.forEach((line, i) => {
+      const t = el("text", { y: (i - (p.lines.length - 1) / 2) * p.step, "font-size": p.size, fill: ink, ...(i ? {} : { class: "first" }), "data-room": p.width - p.size * 0.3 });
+      t.textContent = line;
+      g.append(t);
+    });
+    return g;
+  }
+  // a line longer than its backing, the font's letters wider than the layout took them to be, pressed to fit it
+  const lengths = new Map();
+  function fitText(g) {
+    for (const t of g.querySelectorAll(".bs-label text")) {
+      const key = `${t.getAttribute("font-size")}|${t.getAttribute("class")}|${t.textContent}`;
+      // a layer not shown has no length to measure: measured once it is
+      if (!lengths.has(key)) { const n = t.getComputedTextLength(); if (n > 0) lengths.set(key, n); }
+      const room = +t.dataset.room;
+      if (lengths.get(key) > room) { t.setAttribute("textLength", room); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+    }
+  }
 
-  // the titles, outside ground truth: what the summary counts and the matcher is sent, inside the mask
+  // the titles: what the summary counts and the matcher is sent, every book of the photo, in view and edit mode alike
   function list() {
-    $("#bs-found").textContent = books.length ? `${books.length} books: ${books.filter((b) => b.view === "spine").length} spines, ${books.filter((b) => b.view === "cover").length} covers.` : "";
-    $("#bs-read").disabled = !books.length;
-    if (truth()) return;
-    const shown = books.filter(inMask), masked = shell.mask.polygons().length > 0;
-    $("#bs-count").textContent = found ? `${shown.length} book${shown.length === 1 ? "" : "s"}${masked ? " inside the mask" : ""}: ${shown.filter((b) => b.view === "spine").length} spines, ${shown.filter((b) => b.view === "cover").length} covers.` : "";
-    $("#bs-export").disabled = !shown.length;
+    const shown = books;
+    $("#bs-count").textContent = found ? `${shown.length} book${shown.length === 1 ? "" : "s"}: ${shown.filter((b) => b.view === "spine").length} spines, ${shown.filter((b) => b.view === "cover").length} covers.` : "";
+    // the matcher's file is the finder's, not the ground truth's
+    $("#bs-export").disabled = truth() || !shown.length;
     // the summary as the shell's Download Summary saves it (req/shell/summary/download): the counts, then each book's text
-    shell.summary.set(found ? { over: masked ? `a mask of ${shell.mask.polygons().length} area${shell.mask.polygons().length === 1 ? "" : "s"}, books partly inside counted` : "the whole photo", rows: [
+    shell.summary.set(found ? { over: "the whole photo", rows: [
       { measurement: "Books", unit: "count", value: shown.length },
       { measurement: "Spines", unit: "count", value: shown.filter((b) => b.view === "spine").length },
       { measurement: "Covers", unit: "count", value: shown.filter((b) => b.view === "cover").length },
@@ -337,7 +341,7 @@ export function mount(shell) {
   };
   // what the database matcher is sent: each book's text, where it is, and how sure the reading is
   const matcherDoc = () => ({ image: st.fileName, W: st.W, H: st.H,
-    books: books.map((b, i) => ({ b, i })).filter(({ b }) => inMask(b)).map(({ b, i }) => ({ id: i + 1, view: b.view, text: b.text ?? "", fields: { ...(b.fields ?? (b.text ? { title: b.text } : {})) }, confidence: b.confidence ?? null, reader: b.reader ?? null, corners: b.corners })) });
+    books: books.map((b, i) => ({ id: i + 1, view: b.view, text: b.text ?? "", fields: { ...(b.fields ?? (b.text ? { title: b.text } : {})) }, confidence: b.confidence ?? null, reader: b.reader ?? null, corners: b.corners })) });
   // the book framed in the view, filling most of it
   function focus(b) {
     const xs = b.corners.map((p) => p[0]), ys = b.corners.map((p) => p[1]);
@@ -383,9 +387,9 @@ export function mount(shell) {
     next();
   }
   function tasks(rebuild = true) {
-    if (!truth()) return;
-    const all = books, decided = all.length - open().length;
-    shell.tasks.count("books", decided, all.length, all.length > 0 && !open().length && noneMissed());
+    if (!truth()) { shell.actions.report({ tagging: false, book: false, drawing: false }); return; }
+    const all = books, decided = all.length - open().length, m = shell.gt.model(), whole = !!m && final(m);
+    shell.tasks.count("books", decided, all.length, whole);
     if (rebuild) {
       const row = shell.tasks.row("books")?.querySelector(".task-body");
       // the title being typed keeps its place while the book is drawn again
@@ -402,7 +406,7 @@ export function mount(shell) {
         else if (typing) { const f = box.querySelector(`input[data-field="${typing.field}"]`) ?? t; f?.focus({ preventScroll: true }); f?.setSelectionRange(typing.s, typing.e); }
       }
     }
-    shell.tasks.ready(!!(all.length && !open().length && noneMissed()));
+    shell.tasks.ready(whole);
     shell.actions.report({ tagging: tagging(), book: !!curId, drawing: !!drawing });
   }
   // the book's picture in the task, drawn here from the photo the viewer shows, at the book's turn
@@ -540,26 +544,80 @@ export function mount(shell) {
   }
   function submit() {
     commitTitle();
-    const name = st.fileName.replace(/\.[^.]*$/, ""), kept = books.filter((b) => b.verdict === "right");
+    const kept = books.filter((b) => b.verdict === "right");
     const items = [{ ok: true, text: `${books.filter((b) => b.source === "found" && b.verdict === "right").length} books the finder proposed kept` },
       { ok: true, text: `${books.filter((b) => b.source === "missed" && b.verdict === "right").length} missed books added` },
       ...(kept.some((b) => !b.fields?.title) ? [{ ok: false, level: "warning", text: `${kept.filter((b) => !b.fields?.title).length} books with no title typed` }] : []),
       // a library's shelf: the books walked before its first mark was seen may lack theirs
       ...(kept.some((b) => b.fields?.library) && kept.some((b) => !b.fields?.library)
         ? [{ ok: false, level: "warning", text: `${kept.filter((b) => b.fields?.library).length} books with a library mark, ${kept.filter((b) => !b.fields?.library).length} without` }] : [])];
-    shell.submitTruth({ count: kept.length, file: name + "_books_gt.json", items, empty: "No book marked right yet." });
+    shell.submitTruth({ count: kept.length, items, empty: "No book marked right yet." });
   }
 
   // ---------- the right-click menu: a book added anywhere, a book flipped or deleted ----------
   // the book under a point: of several, the last drawn
   const bookAt = (p) => books.findLast((b) => inside(p, b.corners)) || null;
+  // in edit mode, a book's own edits too, each the GT action its task's control makes (req/shelves/truth/menu)
   function menuAt(e) {
     if (!opened || !tagging() || drawing) return [];
     const p = at(e), b = bookAt(p);
     // a box drawn over two books hides one of them: a book may be added on a box too
     return [{ label: "Add a book here", run: () => addAt(p) },
-      ...(b ? [{ label: "Flip upside down", run: () => { show(b.id); flip(b.id); } }, { label: "Delete this book", run: () => remove(b.id) }] : [])];
+      ...(b ? [{ label: "Edit text", run: () => editText(b.id) },
+        ...(b.verdict === "right" ? [] : [{ label: "Approve this book", run: () => approve(b.id) }]),
+        ...(b.fields?.title || b.fields?.author ? [{ label: "Swap title and author", run: () => { commitTitle(); act({ type: "swap-fields", book: b.id, a: "title", b: "author" }); } }] : []),
+        { label: "Flip upside down", run: () => { show(b.id); flip(b.id); } }, { label: "Delete this book", run: () => remove(b.id) }] : [])];
   }
+  // Right, on the book open in the task, or on another, which stays where the task is
+  function approve(id) {
+    if (id === curId) return verdict("right");
+    commitTitle();
+    act({ type: "approve", book: id });
+  }
+
+  // ---------- a book's text edited in place on the photo, in edit mode (req/shelves/truth/menu) ----------
+  // editing: the book whose text is open, {id, form}; Enter or leaving it commits what changed, as one set-fields
+  let editing = null;
+  function editText(id) {
+    closeText(true);
+    const b = byId(id);
+    if (!b || !tagging()) return;
+    commitTitle();
+    // the task's own field gives up the focus it was to take
+    selectFor = null;
+    const form = document.createElement("div");
+    form.className = "bs-text-edit";
+    for (const k of FIELDS.filter((k) => k === "title" || b.fields?.[k])) {
+      const t = Object.assign(document.createElement("input"), { type: "text", dir: "auto", value: b.fields?.[k] ?? (k === "title" ? b.text ?? "" : "") });
+      t.dataset.field = k; t.setAttribute("aria-label", FIELD[k].name);
+      form.append(t);
+    }
+    form.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); closeText(true); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeText(false); }
+    });
+    form.addEventListener("focusout", (e) => { if (!form.contains(e.relatedTarget)) closeText(true); });
+    editing = { id, form };
+    document.body.append(form);
+    // over the book's middle, inside the window
+    const xs = b.corners.map((q) => q[0]), ys = b.corners.map((q) => q[1]), r = $("#base").getBoundingClientRect();
+    const box = { left: r.left + Math.min(...xs) * st.zoom, right: r.left + Math.max(...xs) * st.zoom, top: r.top + Math.min(...ys) * st.zoom, bottom: r.top + Math.max(...ys) * st.zoom };
+    shell.popup(form, { anchor: box, side: "center" }).place();
+    const first = form.querySelector("input");
+    first.focus({ preventScroll: true }); first.select();
+  }
+  function closeText(commit) {
+    if (!editing) return;
+    const { id, form } = editing;
+    editing = null;
+    const fields = Object.fromEntries([...form.querySelectorAll("input")].map((t) => [t.dataset.field, t.value]));
+    form.remove();
+    const b = commit && byId(id), now = b && changed(b, fields);
+    if (now) act({ type: "set-fields", book: id, fields: now });
+  }
+  // the view moving under it, it is committed where it stands
+  $("#scroller").addEventListener("scroll", () => closeText(true), here);
+  shell.signal.addEventListener("abort", () => closeText(false));
 
   // ---------- the pointer: dragging the current book's corners, drawing a missed one ----------
   const sc = $("#scroller"), at = (e) => shell.viewer.toImage(e);
@@ -606,13 +664,13 @@ export function mount(shell) {
 
   return {
     menuAt,
-    ready() { $("#bs-find").disabled = !opened; },
     opened() {
       openedFields.clear(); focusTo = null;
       opened = true; found = false; books = []; raw = null; curId = null; drag = null; drawing = null; selectFor = null; asked = null; pending = null; reads.clear();
-      $("#bs-find").disabled = false; $("#bs-read").disabled = true; $("#bs-export").disabled = true;
-      shell.viewer.layer("bs").replaceChildren(); draw();
+      $("#bs-export").disabled = true;
+      layer().replaceChildren(); glyphs().replaceChildren(); draw();
     },
+    starting,
     result(action, meta) { if (action === "run") ran(meta); },
     serve,
     // a curated ground truth's final results (req/shell/ground-truth/view): the books marked right, each boxed, and
@@ -623,11 +681,15 @@ export function mount(shell) {
       const titled = books.filter((b) => b.text).length;
       return `${books.length} book${books.length === 1 ? "" : "s"}, ${titled} with a title`;
     },
+    // what showTruth drew let go, as the model shown read-only is taken into edit mode
+    dropTruth() { books = []; curId = null; draw(); },
     error() { shell.busy(false); },
     capturesPointer: () => !!drawing || drag !== null,
     pickAt(e) { return bookAt(at(e)); },
     // a book clicked on the photo opens in the task, whatever its verdict, the view left where it is
     pick(b) { if (!b || drawing) return; if (truth() && !tagging()) return; if (truth()) show(b.id, inView(b)); else { curId = b.id; draw(); } },
-    zoomed: () => drawBoxes(),
+    // a book double-clicked in edit mode opens its text in place
+    open(b) { if (b && tagging() && !drawing) editText(b.id); },
+    zoomed: () => { closeText(true); drawBoxes(); },
   };
 }

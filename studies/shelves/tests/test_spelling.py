@@ -3,8 +3,6 @@ makes look alike, the most frequent such word first, and leaves every other word
 (algorithm/reading.py) and the page's tagger tools' (web/reading.js) alike, on every case."""
 import json
 import os
-import shutil
-import subprocess
 import sys
 
 import pytest
@@ -16,16 +14,14 @@ READING_JS = os.path.join(HERE, '..', 'web', 'reading.js')
 NAMES = os.path.join(HERE, '..', 'web', 'words', 'names.txt')
 sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
 import reading
+from drivers import run_driver
 
 
 def spell(words, texts):
-    node = shutil.which('node')
-    if not node:
-        pytest.skip('node missing')
     script = (f'import {{ spelling }} from {json.dumps("file://" + os.path.abspath(READING_JS))};'
               f'const s = spelling({json.dumps(words)});'
               f'console.log(JSON.stringify({json.dumps(texts)}.map(s)));')
-    out = json.loads(subprocess.run([node, '--input-type=module', '-e', script], capture_output=True, text=True, check=True, timeout=60).stdout)
+    out = json.loads(run_driver(None, node_args=['--input-type=module', '-e', script], timeout=60).stdout)
     py = reading.spelling(words)
     assert [py(t) for t in texts] == out, 'the algorithm spells otherwise than the page'
     return out
@@ -74,13 +70,10 @@ def test_full_and_defective_spellings_are_one_word():
 
 def test_the_page_keeps_offline_the_word_list_it_fetches():
     """WORDS.list in reading.js is the address the page fetches; study.json's web.offline keeps that same address
-    with the study's Python, lab/shelves_words.py reads it from there, and the lab's native services read the same
+    with the study's Python, names.py reads it from there, and the lab's native services read the same
     list (study.json's services.words)."""
-    node = shutil.which('node')
-    if not node:
-        pytest.skip('node missing')
     script = f'import {{ WORDS }} from {json.dumps("file://" + os.path.abspath(READING_JS))}; console.log(WORDS.list);'
-    fetched = subprocess.run([node, '--input-type=module', '-e', script], capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+    fetched = run_driver(None, node_args=['--input-type=module', '-e', script], timeout=60).stdout.strip()
     study = json.load(open(os.path.join(HERE, '..', 'study.json')))
     assert fetched in study['web']['offline'] and fetched in study['services']['words']
 
@@ -88,10 +81,7 @@ def test_the_page_keeps_offline_the_word_list_it_fetches():
 def test_the_lab_runs_the_text_finder_the_page_keeps_offline():
     """study.json's services.det, the model the lab's native text finder loads, is the address the page fetches the
     text finder from (reading.js's MODELS.find) and keeps offline."""
-    node = shutil.which('node')
-    if not node:
-        pytest.skip('node missing')
     script = f'import {{ MODELS }} from {json.dumps("file://" + os.path.abspath(READING_JS))}; console.log(MODELS.find);'
-    name = subprocess.run([node, '--input-type=module', '-e', script], capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+    name = run_driver(None, node_args=['--input-type=module', '-e', script], timeout=60).stdout.strip()
     study = json.load(open(os.path.join(HERE, '..', 'study.json')))
     assert study['services']['det'] in study['web']['offline'] and study['services']['det'].endswith('/' + name)

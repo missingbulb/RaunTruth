@@ -5,8 +5,6 @@ the file; a study's upper quantile, its black-point method and an 8-bit image ke
 decoded by the page's own libheif build to the pixels Pillow's HEIF plugin reads."""
 import json
 import os
-import shutil
-import subprocess
 import sys
 
 import numpy as np
@@ -17,20 +15,18 @@ pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..')
-NODE = shutil.which('node')
+from drivers import run_driver
 from numpy_view import View
 
 RED, GREEN, BLUE = (np.stack([np.arange(256) * k for k in rgb]).astype(np.uint8) for rgb in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
 
 
 def opened(tmp_path, *jobs):
-    if not NODE:
-        pytest.skip('node missing')
     for k, j in enumerate(jobs):
         j.update(planes=str(tmp_path / f'p{k}.bin'), volume=str(tmp_path / f'v{k}.bin'))
     f = tmp_path / 'jobs.json'
     f.write_text(json.dumps(jobs))
-    r = subprocess.run([NODE, os.path.join(HERE, 'image_open_driver.mjs'), str(f)], capture_output=True, text=True, timeout=120)
+    r = run_driver(os.path.join(HERE, 'image_open_driver.mjs'), str(f), timeout=120, check=False)
     assert r.returncode == 0, r.stderr
     out = [json.loads(l) for l in r.stdout.splitlines()]
     for j, o in zip(jobs, out):

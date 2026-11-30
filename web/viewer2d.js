@@ -1,6 +1,6 @@
 // The 2D viewer: the opened image on a canvas, the study's drawing over it in an SVG in image
 // coordinates, zoom (buttons, the wheel), pan (dragging), the minimap that shows and moves the part in view,
-// each channel's row (shown or not, its black and white points), the ruler and the grid. It draws from the
+// each channel's row (shown or not, its black and white points) and the ruler. It draws from the
 // page's state: the image open, and the minimap's mode and opacity. A study reaches it as shell.viewer; another
 // viewer (3D, say) is a module with the same interface.
 //
@@ -10,7 +10,9 @@
 // each {label, run()}, none for no menu (req/shell/image/menu). A study's press listener that calls preventDefault()
 // takes that press, which then never pans the view nor picks.
 //
-// ring(box | null, {pan}) rings a box of the image, [x0, y0, x1, y1] in its pixels, in a layer of its own that no zoom
+// layer(name, kind) is a group of the overlay for a study to draw into, inside its kind's group (req/shell/image/layers):
+// "tools", "model" or "edit", bottom to top, which the shell shows or hides; a layer with no kind, or another, is refused.
+// ring(box | null, {pan}) rings a box of the image, [x0, y0, x1, y1] in its pixels, in a tools layer of its own that no zoom
 // thins below two screen pixels (the Edit History window's hover, req/shell/ground-truth/history); pan scrolls to it when
 // its middle is out of view (inView(box) says so); null takes the ring away. The 3D viewer's ring sits at the stack's middle depth and never pans.
 // frame(box, fill) brings a box into view, the zoom changed only to fill that much of the view when more than half again away
@@ -18,14 +20,16 @@
 import { resolve, ramp } from "./channels.js";
 import { asLoaded } from "./as_loaded.js";
 import { drag } from "./drag.js";
+import { areaMap } from "./gt_area_map.js";
+import { svgEl } from "./svg.js";
+import { popup } from "./placement.js";
+import { KINDS, kindOf, kindsShown } from "./image_layers.js";
 
-// the user's grid: {colour, um, px}, its colour and the distance between its lines in µm and in pixels
-export const GRID = "nor-grid";
 // the user's minimap: {mode: "open" | "collapsed" | "hidden", opacity: 0.1 to 1, how opaque it is at rest}
 export const MINIMAP = "nor-minimap";
 
 // a popup that opens while the pointer is over its button or itself, or the button has the keyboard's focus, and
-// stays while the user is at one of its fields; the button is its anchor, which the stylesheet places it by. The
+// stays while the user is at one of its fields; under its button, their right edges lined up. The
 // browser's own interest invoker does this where it has one. fill() writes the current values into it as it opens
 // a hover popup closes the stylesheet's moment after the pointer and the focus leave it and what opened it: .leaving
 // waits on its transition, and the end of it closes the popup unless the user came back (keep())
@@ -41,6 +45,7 @@ export function closesOnLeave(pop, keep = () => false) {
 }
 
 export function hoverPop(btn, pop, fill) {
+  popup(pop, { anchor: btn, align: "end", gap: 6 });
   pop.addEventListener("beforetoggle", (e) => { if (e.newState === "open") fill(); });
   const show = () => { if (!pop.matches(":popover-open")) pop.showPopover({ source: btn }); };
   if ("interestForElement" in HTMLButtonElement.prototype) btn.interestForElement = pop;
@@ -55,9 +60,9 @@ export function hoverPop(btn, pop, fill) {
 
 // the viewer's tools a study may hide, by the names its study.json's view.hide gives them; "channels" there hides the
 // channel rows
-const HIDEABLE = { ruler: "#ruler-btn", grid: "#grid-btn" };
+const HIDEABLE = { ruler: "#ruler-btn" };
 
-const make = (tag, attrs) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+const make = svgEl;
 
 // a ruler's length as it reads: d in µm when the unit is "µm", else in pixels
 export function rulerText(d, unit) {
@@ -167,7 +172,7 @@ export function viewer(shell) {
     ruler.reset(); clear();
     const c = $("#base"); c.width = c.height = 0; shrinkLater();
     $("#empty").hidden = false; $("#stage").hidden = true;
-    choose(declared.length, null); tools();
+    choose(declared.length, null); tools(); showView();
   }
   // the channels added, each in its colour between its points: list [{on, colour, black, white}] in plane order
   function composite(list) {
@@ -190,7 +195,7 @@ export function viewer(shell) {
     // for its own crops
     if (!st.plain) st.plain = composite(atFirst((ch) => ch.shown));
     minimap.draw(c);
-    shrinkLater();
+    shrinkLater(); showView();
     for (const fn of drawnHeard) fn();
   }
   // Below 100% the screen shows the image averaged down to the pixels it has there, over the base: the browser's own
@@ -222,7 +227,7 @@ export function viewer(shell) {
   // the toolbar's tools wait for an image
   // and the ones the study names in its view.hide are not shown
   function tools() {
-    for (const id of ["#ruler-btn", "#grid-btn", "#minimap-btn", "#zoom-in", "#zoom-out"]) $(id).disabled = !st.img;
+    for (const id of ["#ruler-btn", "#minimap-btn", "#zoom-in", "#zoom-out"]) $(id).disabled = !st.img;
     const hide = shell.study?.view?.hide || [];
     for (const [name, id] of Object.entries(HIDEABLE)) $(id).hidden = hide.includes(name);
     minimap.place();
@@ -230,36 +235,55 @@ export function viewer(shell) {
 
   // ---------- the minimap ----------
   // Over the image's corner, a little see-through until the pointer is on it: the whole image, the part in view
-  // outlined, and a click or a drag moves the view there. Its header's ^ collapses it to the header, and the
+  // outlined, and the walk's areas over it, each a button. Its header's ^ collapses it to the header, and the
   // same spot, now v, expands it again; the X across the title hides it, and the toolbar's button brings it back.
-  // It shows only while the image is larger than the view.
+  // It shows only while the walk's areas are on it.
   // Its mode and opacity are the page's state, kept for the next visit.
+  // whether the user tags now: the minimap shows the walk's areas only then
+  let tagging = false;
   const minimap = (() => {
     const box = $("#minimap"), cv = $("#minimap-canvas"), btn = $("#minimap-btn"), fold = $("#minimap-fold"), range = $("#minimap-opacity");
     const saved = { mode: "open", opacity: 1, ...shell.readJSON(MINIMAP) };
     page.set({ minimap: ["open", "collapsed", "hidden"].includes(saved.mode) ? saved.mode : "open", minimapOpacity: saved.opacity });
     const keep = () => shell.writeJSON(MINIMAP, { mode: page.get("minimap"), opacity: page.get("minimapOpacity") });
-    // the whole image in view leaves nothing to navigate: the minimap waits until it is larger than the view
-    const fits = () => { const sc = $("#scroller"); return st.W * st.zoom <= sc.clientWidth && st.H * st.zoom <= sc.clientHeight; };
+    // the areas of the walk over the picture while the user tags (req/shell/ground-truth/area-map), null for none
+    let walked = null;
+    const grid = $("#minimap-areas");
+    function areas(map) {
+      if (map !== undefined) walked = map;
+      const on = !!walked && tagging;
+      grid.hidden = !on;
+      if (on) areaMap(grid, walked); else grid.replaceChildren();
+      place();
+    }
     function place() {
       const mode = page.get("minimap");
-      box.hidden = !st.img || mode === "hidden" || fits(); box.classList.toggle("collapsed", mode === "collapsed");
+      // the map is for the walk's areas alone: with none on it, it and its button stay away (req/shell/image/minimap)
+      btn.hidden = grid.hidden;
+      box.hidden = !st.img || mode === "hidden" || grid.hidden; box.classList.toggle("collapsed", mode === "collapsed");
       btn.setAttribute("aria-pressed", mode !== "hidden");
       fold.ariaLabel = fold.title = mode === "open" ? "Collapse the minimap" : "Expand the minimap";
       view();
     }
     // the part of the image in view, outlined
     function view() {
-      if (!st.W || box.hidden) return;
+      $("#minimap-view").hidden = !!own;
+      if (!st.W || box.hidden || own) return;
       const sc = $("#scroller"), k = cv.clientWidth / (st.W * st.zoom), v = $("#minimap-view");
       const w = Math.min(cv.clientWidth, sc.clientWidth * k), h = Math.min(cv.clientHeight, sc.clientHeight * k);
       Object.assign(v.style, { left: sc.scrollLeft * k + "px", top: sc.scrollTop * k + "px", width: w + "px", height: h + "px" });
     }
-    function draw(base) {
-      const w = 400; cv.width = w; cv.height = Math.max(1, Math.round((w * st.H) / st.W));
-      const c = cv.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(base, 0, 0, cv.width, cv.height);
+    // the picture under the areas: the image, or one the viewer on show makes of its own (the 3D view's stack from above)
+    let base = null, own = null;
+    function draw(b) {
+      if (b) base = b;
+      const pic = own || base;
+      if (!pic?.width || !pic.height) return;
+      const w = own ? own.width : 400; cv.width = w; cv.height = own ? own.height : Math.max(1, Math.round((w * pic.height) / pic.width));
+      const c = cv.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(pic, 0, 0, cv.width, cv.height);
       view();
     }
+    function picture(c) { if (c === own) return; own = c; draw(); }
     const pop = hoverPop(btn, $("#minimap-pop"), () => {
       range.value = Math.round(page.get("minimapOpacity") * 100); $("#minimap-opacity-text").textContent = range.value + "%";
     });
@@ -273,7 +297,7 @@ export function viewer(shell) {
     // stylesheet's, under the flight's name, between the two places only a snapshot of the page can know. A copy
     // of the button over it is the flight's end there, so the button itself stands still throughout.
     const fly = (minimap) => {
-      const still = !document.startViewTransition || fits() || shell.still();
+      const still = !document.startViewTransition || shell.still();
       if (still) return page.set({ minimap });
       const root = document.documentElement, fold = minimap === "hidden";
       const r = btn.getBoundingClientRect(), copy = btn.cloneNode(true);
@@ -289,20 +313,9 @@ export function viewer(shell) {
     $("#minimap-hide").onclick = () => fly("hidden");
     btn.onclick = () => fly(page.get("minimap") === "hidden" ? "open" : "hidden");
     range.addEventListener("input", () => page.set({ minimapOpacity: +range.value / 100 }));
-    const go = (e) => {
-      const t = cv.getBoundingClientRect(), sc = $("#scroller");
-      const x = ((e.clientX - t.left) / t.width) * st.W, y = ((e.clientY - t.top) / t.height) * st.H;
-      sc.scrollTo(x * st.zoom - sc.clientWidth / 2, y * st.zoom - sc.clientHeight / 2);
-    };
-    const body = box.querySelector(".mm-body");
-    body.addEventListener("pointerdown", (e) => {
-      const sc = $("#scroller"), was = [sc.scrollLeft, sc.scrollTop];
-      drag(body, e, { move: go, cancel: () => sc.scrollTo(...was) });
-      shell.showImage(); go(e);
-    });
     $("#scroller").addEventListener("scroll", view);
     addEventListener("resize", place);
-    return { draw, view, place };
+    return { draw, view, place, areas, picture };
   })();
 
   // zoom keeps the image point under `at` (a pointer event) where it is; without one, the middle of the view
@@ -317,7 +330,7 @@ export function viewer(shell) {
     svg.style.fontSize = 12 / st.zoom + "px";
     sc.scrollLeft = ix * st.zoom - ax; sc.scrollTop = iy * st.zoom - ay;
     $("#zoom-label").textContent = Math.round(st.zoom * 100) + "%";
-    ruler.draw(); grid.draw(); ringDraw(); hooks.zoomed?.(); minimap.place(); shrinkLater();
+    ruler.draw(); ringDraw(); hooks.zoomed?.(); minimap.place(); shrinkLater(); showView();
   }
   // the whole image in view, at most at 100%; a view another one covers (the 3D view, say) has no size, and the
   // image is fitted once it has
@@ -345,8 +358,8 @@ export function viewer(shell) {
   // the ring round a box of the image, drawn again at every zoom
   function ringDraw() {
     const svg = $("#overlay");
-    if (!ringAt) { svg.querySelector(':scope > g[data-layer="ring"]')?.remove(); return; }
-    const g = layer("ring"), [x0, y0, x1, y1] = ringAt, pad = 8 / st.zoom;
+    if (!ringAt) { svg.querySelector('g[data-layer="ring"]')?.remove(); return; }
+    const g = layer("ring", "tools"),[x0, y0, x1, y1] = ringAt, pad = 8 / st.zoom;
     g.dataset.box = ringAt.join(","); g.style.pointerEvents = "none";
     const one = (attrs) => make("ellipse", { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, rx: (x1 - x0) / 2 * 1.2 + pad, ry: (y1 - y0) / 2 * 1.2 + pad, fill: "none", "vector-effect": "non-scaling-stroke", ...attrs });
     g.style.stroke = "var(--gt-ring, #ffd400)";
@@ -368,12 +381,42 @@ export function viewer(shell) {
     const r = $("#base").getBoundingClientRect();
     return [(e.clientX - r.left) / st.zoom, (e.clientY - r.top) / st.zoom];
   }
-  // a group of the overlay for the study to draw into, made the first time it is asked for
-  function layer(name) {
-    const svg = $("#overlay");
+  // each kind's group of the overlay, all three made in their order the first time any is asked for
+  function kindGroups() {
+    const svg = $("#overlay"), groups = KINDS.map((k) => svg.querySelector(`:scope > g[data-kind="${k}"]`));
+    if (groups.some((g) => !g)) {
+      KINDS.forEach((k, i) => { if (!groups[i]) { groups[i] = make("g"); groups[i].dataset.kind = k; } });
+      svg.append(...groups);
+      showKinds();
+    }
+    return Object.fromEntries(KINDS.map((k, i) => [k, groups[i]]));
+  }
+  // each kind shown or hidden, as the shell says
+  function showKinds() {
+    const on = kindsShown(page);
+    for (const g of $("#overlay").querySelectorAll(":scope > g[data-kind]")) g.style.display = on[g.dataset.kind] ? "" : "none";
+  }
+  for (const key of ["modelShown", "analysis"]) page.watch(key, showKinds);
+  // the shell's view over the image (req/shell/image/views-2d): the model alone hides the image under it; side by side
+  // puts the image alone beside the image with the model, at the same zoom
+  function showView() {
+    const v = st.img ? page.get("imageView") : null, stage = $("#stage");
+    if (v) stage.dataset.view = v; else delete stage.dataset.view;
+    let b = $("#beside");
+    if (v !== "side") { b?.remove(); return; }
+    if (!b) { b = Object.assign(document.createElement("canvas"), { id: "beside" }); b.setAttribute("aria-hidden", "true"); stage.append(b); }
+    if (b.width !== st.W || b.height !== st.H) { b.width = st.W; b.height = st.H; }
+    b.getContext("2d").drawImage($("#base"), 0, 0);
+    Object.assign(b.style, { width: $("#base").style.width, height: $("#base").style.height });
+  }
+  page.watch("imageView", showView);
+  // a group of the overlay for the study to draw into, inside its kind's, made the first time it is asked for
+  function layer(name, kind) {
+    const parent = kindGroups()[kindOf(kind)], svg = $("#overlay");
     svg.setAttribute("viewBox", `0 0 ${st.W} ${st.H}`);
-    let g = svg.querySelector(`:scope > g[data-layer="${name}"]`);
-    if (!g) { g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.dataset.layer = name; svg.append(g); }
+    let g = svg.querySelector(`g[data-layer="${name}"]`);
+    if (g && g.parentNode !== parent) throw new Error(`the layer ${name} is a ${g.parentNode.dataset.kind} layer, not ${kind}`);
+    if (!g) { g = make("g"); g.dataset.layer = name; parent.append(g); }
     return g;
   }
 
@@ -393,7 +436,7 @@ export function viewer(shell) {
       const to = (ev) => { sc.scrollLeft = p.l - (ev.clientX - p.x); sc.scrollTop = p.t - (ev.clientY - p.y); };
       const over = () => sc.classList.remove("dragging");
       sc.classList.add("dragging"); $("#tip").hidden = true;
-      drag(sc, p.down, { move: to, drop: over, cancel: () => { over(); sc.scrollTo(p.l, p.t); } });
+      drag(sc, p.down, { move: to, drop: over, cancel: () => { over(); sc.scrollTo(p.l, p.t); }, view: true });
       to(e);
     });
     sc.addEventListener("pointerup", () => { if (!taken()) hooks.pick?.(press.c); press = null; });
@@ -419,7 +462,7 @@ export function viewer(shell) {
 
   // the study's menu at the point right-clicked (req/shell/image/menu); a glide of the page's own leaves it open, the user's
   // own wheel closes it
-  const menu = $("#point-menu"), closeMenu = () => { menu.hidden = true; menu.replaceChildren(); };
+  const menu = $("#point-menu"), closeMenu = () => { menu.hidden = true; menu.replaceChildren(); }, menuAt = popup(menu, { gap: 0 });
   {
     const sc = $("#scroller");
     sc.addEventListener("contextmenu", (e) => {
@@ -433,8 +476,7 @@ export function viewer(shell) {
         return b;
       }));
       menu.hidden = false;
-      menu.style.left = Math.max(4, Math.min(e.clientX, innerWidth - menu.offsetWidth - 4)) + "px";
-      menu.style.top = Math.max(4, Math.min(e.clientY, innerHeight - menu.offsetHeight - 4)) + "px";
+      menuAt.at({ x: e.clientX, y: e.clientY });
       menu.firstChild.focus();
     });
     document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
@@ -481,35 +523,6 @@ export function viewer(shell) {
     }
     return { draw, reset: () => set(false), get armed() { return armed; }, take(fn) { set(false); takenBy = fn; } };
   })();
-  // the grid: its button draws it or takes it away; a click or a hover opens the popup of its colour and
-  // spacing, in µm when the file gives the pixel's width and height (the cells then square in µm) and in
-  // pixels when it does not, each spacing kept apart
-  const grid = (() => {
-    const btn = $("#grid-btn"), svg = $("#grid"), colour = $("#grid-colour"), spacing = $("#grid-spacing");
-    const saved = { colour: "#ff0000", um: 10, px: 50, ...shell.readJSON(GRID) };
-    let on = false;
-    const unit = () => (st.um && st.umY ? "um" : "px");
-    function draw() {
-      svg.replaceChildren();
-      const d = saved[unit()];
-      if (!on || !st.W || !(d > 0)) return;
-      const w = st.W * st.zoom, h = st.H * st.zoom, cw = (unit() === "um" ? d / st.um : d) * st.zoom, ch = (unit() === "um" ? d / st.umY : d) * st.zoom;
-      svg.setAttribute("width", w); svg.setAttribute("height", h);
-      const cell = make("pattern", { id: "grid-cells", patternUnits: "userSpaceOnUse", width: cw, height: ch });
-      cell.append(make("path", { d: `M0,0V${ch}M0,0H${cw}`, stroke: saved.colour, "stroke-width": 1, fill: "none", "shape-rendering": "crispEdges" }));
-      const defs = make("defs", {}); defs.append(cell);
-      svg.append(defs, make("rect", { width: w, height: h, fill: "url(#grid-cells)" }));
-    }
-    function fill() {
-      colour.value = saved.colour; spacing.value = saved[unit()]; $("#grid-unit").textContent = unit() === "um" ? "µm" : "px";
-    }
-    const pop = hoverPop(btn, $("#grid-pop"), fill);
-    btn.onclick = () => { on = !on; btn.setAttribute("aria-pressed", on); draw(); pop.show(); };
-    const save = () => { shell.writeJSON(GRID, saved); draw(); };
-    colour.addEventListener("input", () => { saved.colour = colour.value; save(); });
-    spacing.addEventListener("input", () => { const v = parseFloat(spacing.value); if (v > 0) { saved[unit()] = v; save(); } });
-    return { draw: () => { draw(); pop.refill(); } };
-  })();
   // the zoom buttons zoom this view, or the view that took them over (zoomWith)
   let zoomer = null;
   $("#zoom-in").onclick = () => (zoomer ? zoomer(1.25) : setZoom(st.zoom * 1.25));
@@ -524,27 +537,8 @@ export function viewer(shell) {
       fit(); tools();
     }));
   }
-  function clear() { $("#overlay").innerHTML = ""; done = []; ringAt = null; closeMenu(); }
+  function clear() { $("#overlay").innerHTML = ""; ringAt = null; closeMenu(); minimap.areas(null); }
 
-  // ---------- what the tagger has done, cut out of the image ----------
-  // The study gives the shapes its tagger has decided ([[x, y], ...] in image pixels); the viewer cuts them out of the
-  // image while the tagger tags, black where it is cut out. Out of tagging the image is whole.
-  let done = [], tagging = false;
-  function drawDone() {
-    const svg = $("#overlay");
-    let g = svg.querySelector(":scope > g.done-mask");
-    if (!done.length || !st.W) { g?.remove(); return; }
-    if (!g) {
-      g = make("g", { class: "done-mask" });
-      const defs = make("defs", {}), clip = make("clipPath", { id: "done-mask-clip" });
-      defs.append(clip);
-      g.append(defs, make("rect", { class: "done-bg", x: 0, y: 0, width: st.W, height: st.H, fill: "#000", "clip-path": "url(#done-mask-clip)" }));
-      svg.prepend(g);
-    }
-    g.style.display = tagging ? "" : "none";
-    g.style.pointerEvents = "none";
-    g.querySelector("clipPath").replaceChildren(...done.map((c) => make("polygon", { points: c.map((p) => p.join(",")).join(" ") })));
-  }
 
   page.watch("image", (im) => (im ? show(im) : blank()));
 
@@ -560,7 +554,12 @@ export function viewer(shell) {
     // the Ruler button taken over by another view (fn() on each press) or given back (null), this view's ruler gone
     rulerWith: (fn) => ruler.take(fn),
     // the shapes the tagger has decided, cut out of the image while they tag; and whether they tag now, from the shell
-    doneMask(shapes) { done = shapes || []; drawDone(); }, tagged(on) { tagging = !!on; drawDone(); },
+    tagged(on) { tagging = !!on; minimap.areas(); },
+    // the areas the study's ground truth is walked through, shown on the minimap while the user tags: {n, state(a), now,
+    // pick(a)}, null for none
+    areaMap(map) { minimap.areas(map); },
+    // the minimap's picture in place of the image, null for the image again
+    minimapPicture(c) { minimap.picture(c); },
     draw, setZoom, fit, frame: frameBox, focus, ring, inView, toImage, layer, channelList: () => chans.map(({ name, colour }) => ({ name, colour })), minimapView: () => minimap.place(), preview, clear, shown, picture,
     get overlay() { return $("#overlay"); }, get scroller() { return $("#scroller"); },
   };

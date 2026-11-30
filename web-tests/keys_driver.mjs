@@ -1,6 +1,6 @@
 // Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from ANSWERS
-// (tests/test_study_runs.py), its study.json served declaring two actions that mirror the 2D viewer's Ruler and Grid
-// buttons, and checks req/shell/image/keys: the key presses the button, only while it is shown and on, with exactly
+// (tests/test_study_runs.py), its study.json served declaring two actions that mirror the 2D viewer's Ruler and the
+// fixture's Pins buttons, and checks req/shell/image/keys: the key presses the button, only while it is shown and on, with exactly
 // its modifiers, once per press, never while typing in a field or with a menu open; the keys legend at the image's
 // bottom left lists only the actions that act, a toggle's row filled blue while its button is on and a held key's
 // while it is held; and each button carries its key.
@@ -12,9 +12,8 @@ import path from "node:path";
 import { frames } from "./page_frames.mjs";
 import { pw, launch, expecting, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
-import { studies as studiesOf } from "./fakes/studies.mjs";
 import { ENGINE, LAUNCH } from "./engine.mjs";
-import { STEP } from "./deadlines.mjs";
+import { world } from "./world.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,28 +32,28 @@ const { origin, server } = await serveSite({
   "/web/studies.json": { file: studies },
 });
 
-const browser = await launch(pw);
+const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 let failed = false;
 
-const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
 // the fixture as one loading from this computer, declaring two actions of the shell's own buttons
-studiesOf(ctx).edit("fixture", (m) => {
-  m.files.from = ["local"];
+w.studies.fromThisComputer("fixture");
+w.studies.edit("fixture", (m) => {
   m.actions = [
     { id: "ruler", label: "Ruler", keys: ["KeyR"], kind: "toggle", control: "#ruler-btn", legend: true },
-    { id: "grid", label: "Grid", keys: ["Alt+KeyG"], kind: "toggle", control: "#grid-btn", legend: true },
+    { id: "pins", label: "Pins", keys: ["Alt+KeyG"], kind: "toggle", control: "#fx-pins", legend: true },
     // no state of the view: it acts and its button carries its key, with no row in the legend
     { id: "zoom", label: "Zoom in", keys: ["KeyZ"], kind: "press", control: "#zoom-in", legend: false },
     // saying nothing of the legend: refused, never wired
     { id: "unsaid", label: "Zoom out", keys: ["KeyX"], kind: "press", control: "#zoom-out" },
+    // a numbered view that is no hold (req/shell/image/keys): refused, never wired
+    { id: "seventh", label: "Pins", keys: ["Digit7"], kind: "toggle", control: "#fx-pins", legend: true },
   ];
 });
-await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
-const page = await ctx.newPage();
+const device = w.device();
 const consoleErrors = [];
-page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
-page.setDefaultTimeout(STEP);
+(await device.context()).on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
+let page;
 
 const BLUE = /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/;
 const legend = () => page.evaluate((blue) => {
@@ -68,7 +67,7 @@ const legend = () => page.evaluate((blue) => {
   return rows;
 }, BLUE.source);
 const ruler = () => page.evaluate(() => $("#ruler-btn").getAttribute("aria-pressed") === "true");
-const grid = () => page.evaluate(() => $("#grid-btn").getAttribute("aria-pressed") === "true");
+const pins = () => page.evaluate(() => $("#fx-pins").getAttribute("aria-pressed") === "true");
 // a key pressed where the page hears it, on the element given or the page: whether the page kept it to itself
 const press = (code, { on = null, repeat = false, altKey = false, ctrlKey = false } = {}) => page.evaluate(({ code, on, repeat, altKey, ctrlKey }) => {
   const e = new KeyboardEvent("keydown", { code, key: code.replace(/^Key/, "").toLowerCase(), repeat, altKey, ctrlKey, bubbles: true, cancelable: true });
@@ -79,18 +78,17 @@ const press = (code, { on = null, repeat = false, altKey = false, ctrlKey = fals
 
 try {
   // the study's action saying nothing of the legend is refused as the study comes in, with an error naming it
-  await expecting(/unsaid/, async () => {
-    await page.goto(origin + "/web/fixture");
-    await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"));
+  await expecting(/unsaid|seventh/, async () => {
+    page = await device.opens("fixture");
   });
-  // no image: the Ruler and Grid buttons are off, so their keys do nothing and the legend lists neither
+  // no image: the Ruler button is off, so its key does nothing and the legend lists neither
   check((await legend()).length === 0, "with the buttons off the legend lists nothing", await legend());
   check(!(await press("KeyR")) && !(await ruler()), "R does nothing while the Ruler button is off");
 
   await page.setInputFiles("#file", image);
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+  check(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
   let rows = await legend();
-  check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Ruler R, Grid Alt+G" && rows.every((r) => r.faded && r.beside && r.corner && !r.lit),
+  check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Ruler R, Pins Alt+G" && rows.every((r) => r.faded && r.beside && r.corner && !r.lit),
     "the legend lists the actions that act, in the study's order, at the image's bottom left, each key faded beside its label", rows);
   const hint = await page.evaluate(() => ({ text: $("#ruler-btn kbd")?.textContent, keys: $("#ruler-btn").getAttribute("aria-keyshortcuts") }));
   check(hint.text === "R" && hint.keys === "R", "the Ruler button carries its key", hint);
@@ -103,27 +101,30 @@ try {
   check(!(await press("KeyX")) && (await page.textContent("#zoom-label")) === x0 && !(await page.evaluate(() => $("#zoom-out kbd")))
     && consoleErrors.some((t) => /unsaid/.test(t)),
     "an action saying nothing of the legend is refused, never wired, with an error naming it", consoleErrors);
+  check(!(await press("Digit7")) && !(await pins()) && consoleErrors.some((t) => /seventh is a numbered view: give it kind hold/.test(t)),
+    "a numbered view declared as anything but a hold is refused, never wired, with an error naming it", consoleErrors);
 
   check(await press("KeyR") && (await ruler()) && (await legend())[0].lit, "R presses Ruler, kept from the page, its row filled blue while it is on");
   check(!(await press("KeyR", { repeat: true })) && (await ruler()), "R held down presses it once");
   check(!(await press("KeyR", { ctrlKey: true })) && (await ruler()), "Ctrl+R is not R");
-  check(!(await press("KeyR", { on: "#fx-threshold" })) && (await ruler()), "R in a field does nothing");
+  // a field of the test's own: the page's studies keep none of theirs beside the image
+  await page.evaluate(() => document.body.append(Object.assign(document.createElement("input"), { id: "test-field" })));
+  check(!(await press("KeyR", { on: "#test-field" })) && (await ruler()), "R in a field does nothing");
+  await page.evaluate(() => document.querySelector("#test-field").remove());
   await page.evaluate(() => { const m = document.querySelector("details.menu"); m.hidden = false; m.open = true; });
   // the menu open takes the keyboard to its search field; Escape there closes it, as a person closes it, and takes the
   // keyboard back out: a menu closed under a field still holding the keyboard leaves it there in WebKit
   await page.waitForFunction(() => document.activeElement?.id === "study-search");
   check(!(await press("KeyR")) && (await ruler()), "R with a menu open does nothing");
   await page.keyboard.press("Escape");
-  await page.waitForFunction(() => !document.querySelector("details.menu").open);
+  check(await page.evaluate(() => !document.querySelector("details.menu").open), "Escape closes the menu");
   check(await press("KeyR") && !(await ruler()) && !(await legend())[0].lit, "R again lets Ruler go, its row grey again");
 
-  check(!(await press("KeyG")) && !(await grid()), "G alone is not Alt+G");
-  check(await press("KeyG", { altKey: true }) && (await grid()), "Alt+G presses Grid");
+  check(!(await press("KeyG")) && !(await pins()), "G alone is not Alt+G");
+  check(await press("KeyG", { altKey: true }) && (await pins()), "Alt+G presses Pins");
 
 
-  // a key held fills its row blue until let go; Grid's popup, open since Grid was pressed, closed first, as it takes
-  // the keys while open
-  await page.evaluate(() => document.querySelector(":popover-open")?.hidePopover());
+  // a key held fills its row blue until let go
   await page.keyboard.down("r");
   const held = (await legend())[0].lit;
   // the key held after it acted: its repeats are kept from the page too, and press nothing more
@@ -138,9 +139,9 @@ try {
   check(repeatKept && stillOn, "a held key that acted keeps its repeats from the page, pressing once", { repeatKept, stillOn });
 
   // clicking a row does what its key does
-  await page.click(".keys-legend .key-chip");
+  await page.click("#key-ruler");
   check(await ruler(), "clicking the Ruler row presses Ruler");
-  await page.click(".keys-legend .key-chip");
+  await page.click("#key-ruler");
 
   // a control off takes its row away
   await page.evaluate(() => { $("#ruler-btn").disabled = true; });

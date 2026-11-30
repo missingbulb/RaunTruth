@@ -18,10 +18,12 @@ import { FAKES } from "./fakes/index.mjs";
 import { outsideServer, offSite, FAKED } from "./fakes/outside_server.mjs";
 import { COPY } from "./page_pixels.mjs";
 import { STEP } from "./deadlines.mjs";
+import { idle } from "./page_until.mjs";
 import { driveIn } from "./fakes/google_drive.mjs";
 import { signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studiesIn } from "./fakes/studies.mjs";
+export { check, mustHold } from "./checks.mjs";
 
 // Playwright, installed beside the tests or globally: a run without it cannot start, and says so (exit 2). The global
 // folder is looked for beside the Node running this before npm is asked for it: asking starts a process, in every test
@@ -38,6 +40,11 @@ export const pw = (() => {
 })();
 
 const unexpected = [];
+// Each message as it is said, {line, expected}, to whoever listens besides the run's own record: a driver keeping its
+// own account of what came when (explore/).
+//   const stop = listen(({ line, expected }) => ...);
+const hearers = new Set();
+export const listen = (hear) => { hearers.add(hear); return () => hearers.delete(hear); };
 // the patterns declared by the cases running now, each with how many messages it matched
 const declared = new Set();
 // Expected in every run, the one message no test or page can avoid: with no GPU, headless Chromium composites in
@@ -70,8 +77,10 @@ function note(line) {
 function said(kind, text, where, among = declared, excused = "") {
   const line = `${kind}: ${text}${where ? ` (${where})` : ""}`;
   note(excused ? `${line} [${excused}]` : line);
-  for (const d of among) if (d.pattern.test(line)) { d.seen++; return; }
-  if (excused) return;
+  const d = [...among].find((d) => d.pattern.test(line));
+  if (d) d.seen++;
+  for (const hear of hearers) hear({ line, expected: !!(d || excused) });
+  if (d || excused) return;
   unexpected.push(line);
   // as it comes, among the test's own lines, so the case it came in is plain
   console.log("not expected: " + line);
@@ -119,10 +128,23 @@ function heard(m) {
 // the requests a page sent while its context was offline, until each is answered or fails: the browser may report
 // such a failure only once the network is back, and the case that took it away still answers for it
 const sentOffline = new WeakSet(), awayAnswered = new Map();
-const sentAway = (q) => { sentOffline.add(q); let ok; awayAnswered.set(q, { done: new Promise((r) => { ok = r; }), ok }); };
+const sentAway = (q, ctx) => { sentOffline.add(q); let ok; awayAnswered.set(q, { done: new Promise((r) => { ok = r; }), ok, ctx }); };
 const awayEnded = (q) => { awayAnswered.get(q)?.ok(); awayAnswered.delete(q); };
-const awayHeard = () => Promise.all([...awayAnswered.values()].map((a) => Promise.race([a.done,
-  new Promise((ok) => setTimeout(ok, STEP).unref())]))); // bounds a hang: a request the browser never ends
+// a context gone takes its unanswered requests with it: the browser reports nothing more of them, and one left here
+// would hold every later close for its whole wait
+const awayGone = (ctx) => { for (const [q, a] of awayAnswered) if (a.ctx === ctx) awayEnded(q); };
+// each request sent offline answered or failed, and its page given a turn after it: what the page says of a failure
+// (and a retry it sends) comes a task later than the failure itself. One the browser never ends is waited for once.
+const awayHeard = async () => {
+  for (let round = 0; awayAnswered.size && round < 5; round++) {
+    const waiting = [...awayAnswered];
+    await Promise.all(waiting.map(([, a]) => Promise.race([a.done,
+      new Promise((ok) => setTimeout(ok, STEP).unref())]))); // bounds a hang: a request the browser never ends
+    for (const [q] of waiting) awayAnswered.delete(q);
+    const pages = [...new Set(waiting.map(([, a]) => a.ctx))].flatMap((c) => c.pages());
+    for (let turn = 0; turn < 2; turn++) await Promise.all(pages.map((p) => p.evaluate(() => 0).catch(() => {})));
+  }
+};
 // every message heard so far, said: a case's declaration waits for these before it ends
 const allHeard = () => awayHeard().then(() => Promise.all([...reading].map((e) => e.done)));
 // a browser or context closes only once what its pages said has been read from them
@@ -176,7 +198,7 @@ function onSitePages(target) {
 // and so is what Firefox itself writes of a module the page was still loading.
 // WebKit does the same, in its own words.
 const CUT = {
-  firefox: /NetworkError when attempting to fetch resource|The operation was aborted|Loading failed for the module/,
+  firefox: /NetworkError when attempting to fetch resource|The operation was aborted|Loading failed for the module|Error in input stream/,
   webkit: /Load failed|Context is stopped|due to access control checks|Blob loading failed|reading the Blob/,
 }[ENGINE] || null;
 // the pages on their way out: from the request that takes one elsewhere until its next document is read, or for good
@@ -221,11 +243,15 @@ const offlineNow = new WeakSet();
 // world: the outside systems' state a browser's contexts share, one Google for all of them as for a person's devices
 async function install(ctx, world, outside) {
   onSitePages(ctx); leaves(ctx); closesHeard(ctx);
+  live.add(ctx); ctx.on("close", () => live.delete(ctx));
   // offline as its test sets it: the fakes answer nothing then, on an engine whose offline leaves a proxy reachable too
   const setOffline = ctx.setOffline.bind(ctx);
   // (a request the browser sent before its network went is answered: it was online when it asked)
   // (and the context is offline until the browser has its network back: what it sends meanwhile fails as offline)
-  ctx.setOffline = async (on) => {
+  // (and it goes only once the pages have ended their work, which would otherwise meet it at a moment no test chose;
+  // cutting: for a case that means the network to go under work it holds back)
+  ctx.setOffline = async (on, { cutting = false } = {}) => {
+    if (on && !cutting) await atRest();
     if (on) offlineNow.add(ctx); else outside.offline = false;
     await setOffline(on);
     if (!on) offlineNow.delete(ctx);
@@ -234,8 +260,12 @@ async function install(ctx, world, outside) {
   const newPage = ctx.newPage.bind(ctx);
   ctx.newPage = async () => { const page = await newPage(); onSitePages(page); ownRoutes(page); crashesHeard(page); return page; };
   for (const fake of FAKES) await fake(ctx, world, outside);
+  underWork(driveIn(world), "outage", "Drive's outage");
+  underWork(driveIn(world), "checksums", "whether Drive gives checksums");
+  underWork(signInIn(world), "savedSettings", "the settings another device saved");
   ctx.on("close", () => outside.close());
   await ctx.addInitScript(COPY);
+  await ctx.addInitScript(ON_THE_WIRE);
   ownRoutes(ctx);
   ctx.on("console", (m) => {
     if ((m.type() !== "warning" && m.type() !== "error") || ofWorker(m)) return note(`${m.type()}: ${m.text()}`);
@@ -246,7 +276,8 @@ async function install(ctx, world, outside) {
     said("uncaught", error?.stack && !message.includes(error.stack) ? `${message}\n${error.stack}` : message, e.page()?.url(), declared,
       CUT?.test(message) && e.page() && leaving.has(e.page()) ? "as its page was left" : "");
   });
-  ctx.on("request", (q) => { if (byWorker(q)) workerAsked.add(q.url()); if (offlineNow.has(ctx)) sentAway(q); });
+  ctx.on("request", (q) => { if (byWorker(q)) workerAsked.add(q.url()); if (offlineNow.has(ctx)) sentAway(q, ctx); });
+  ctx.on("close", () => awayGone(ctx));
   ctx.on("requestfinished", awayEnded);
   ctx.on("requestfailed", (q) => {
     awayEnded(q);
@@ -296,19 +327,88 @@ export async function launch(pw, options = {}) {
 // a browser's Google, before any of its contexts opens: {drive, signIn}, the fakes' own (fakes/google_drive.mjs,
 // fakes/google_sign_in.mjs)
 const worlds = new WeakMap();
+// the outside systems' state a browser's contexts share (world.mjs says it in a test's terms)
+export const worldOf = (browser) => worlds.get(browser);
 export const googleOf = (browser) => ({ drive: driveIn(worlds.get(browser)), signIn: signInIn(worlds.get(browser)) });
 export const siteOf = (browser) => ({ settings: settingsIn(worlds.get(browser)), studies: studiesIn(worlds.get(browser)) });
 
 // Playwright's WebKit empties the cache storage of a throwaway context on every reload, where Safari keeps it, so a
-// test of what the page keeps on this device needs a profile of its own
-export const keptContext = async (pw, options) => {
+// test of what the page keeps on this device needs a profile of its own; world: the outside systems it shares, a world
+// of its own unless given one (world.mjs gives its own)
+export const keptContext = async (pw, options, world = {}) => {
   const outside = await opening();
-  return install(await pw[ENGINE].launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), "kept-")), { ...launching(options), ...outside.contextOptions }), {}, outside);
+  return install(await pw[ENGINE].launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), "kept-")), { ...launching(options), ...outside.contextOptions }), world, outside);
 };
 
 // What the browser and the page say of a request the network does not carry, offline: the browser's line for the
 // failed load, and the words each engine's fetch() rejects with, which the page's own warnings repeat.
 export const NETWORK_GONE = /ERR_INTERNET_DISCONNECTED|Failed to fetch|NetworkError|Load failed/;
+
+// the contexts open now
+const live = new Set();
+// Every page of the site's still open has ended the work it was doing: what a case set off says its warnings and
+// errors while the case's declaration still stands, not into the case after it. A page a case leaves working for good
+// (an answer its stand-in holds) fails the case, naming the work.
+export async function atRest() {
+  for (const ctx of live) {
+    for (const page of ctx.pages()) {
+      if (page.isClosed() || leaving.has(page) || closing.has(ctx)) continue;
+      if (!await page.evaluate(() => !!window.shellForTests?.work).catch(() => false)) continue;
+      await idle(page, { timeout: STEP }).catch(async (e) => {
+        if (page.isClosed() || leaving.has(page)) return;
+        const doing = await page.evaluate(() => window.shellForTests?.work.doing).catch(() => null);
+        if (!doing) return;
+        throw new Error(`the case ended with its page still working (${doing.join(", ") || e.message.split("\n")[0]}): end the case once that work has, or release what holds it`);
+      });
+    }
+  }
+}
+
+// In each page: its calls to the outside systems now on their way (a library's download is not one), kept where
+// idle() reads them beside the page's own count of its work. A call ends here before the page's code takes its answer.
+const ON_THE_WIRE = () => {
+  const ask = window.fetch, wire = (window.callsOnTheWire = new Set());
+  window.fetch = function (what, init) {
+    const asked = ask.call(this, what, init);
+    try {
+      const to = new URL(String(what?.url ?? what), location.href);
+      if (to.origin !== location.origin && /^https?:$/.test(to.protocol) && to.host !== "cdn.jsdelivr.net") {
+        const call = `${(init?.method ?? what?.method ?? "GET").toUpperCase()} ${to.href}`, end = () => wire.delete(call);
+        wire.add(call);
+        asked.then(end, end);
+      }
+    } catch { /* no address to read: the page's own failure to say */ }
+    return asked;
+  };
+};
+
+// A fake's knob a test turns as a plain step, which cannot wait: turned under work a page has under way, the work
+// meets the change at a moment no test chose, so it is said, and fails the run unless the case declares it. A knob
+// that is a function is wrapped, any other watched as it is set.
+const watchedKnobs = new WeakMap();
+function underWork(fake, knob, what) {
+  if (watchedKnobs.get(fake)?.has(knob)) return;
+  watchedKnobs.set(fake, (watchedKnobs.get(fake) || new Set()).add(knob));
+  const turned = () => {
+    for (const ctx of live) {
+      for (const page of ctx.pages()) {
+        if (page.isClosed() || leaving.has(page) || closing.has(ctx)) continue;
+        const e = { late() {} };
+        e.done = page.evaluate(() => window.shellForTests?.work.doing).then((doing) => {
+          if (doing?.length) said("world", `${what} changed while the page was working (${doing.join(", ")}): wait for idle(page) first, or hold the answer that work waits on`);
+        }, () => {}).finally(() => reading.delete(e));
+        reading.add(e);
+      }
+    }
+  };
+  if (typeof fake[knob] === "function") {
+    const turn = fake[knob].bind(fake);
+    fake[knob] = (...a) => { turned(); return turn(...a); };
+    return;
+  }
+  let now = fake[knob];
+  Object.defineProperty(fake, knob, { get: () => now, set: (v) => { if (v !== now) turned(); now = v; }, enumerable: true, configurable: true });
+}
 
 // Runs during(), the case that makes the page warn or err: the messages matching pattern meanwhile are expected, and
 // none matching it fails the case, unless maybe: for one that comes only when work in the background is under way as
@@ -318,23 +418,16 @@ export async function expecting(pattern, during, { maybe = false } = {}) {
   const d = { pattern, seen: 0 };
   declared.add(d);
   let result;
-  try { result = await during(); await allHeard(); } finally { declared.delete(d); }
+  try { result = await during(); await atRest(); await allHeard(); } finally { declared.delete(d); }
   if (!d.seen && !maybe) throw new Error(`expected a warning or error matching ${pattern}, and none came`);
   return result;
 }
 
-// a test's check, said as it is made: "ok: what", or "FAILED: what" with what was seen instead, as JSON, when given; a
-// failed one fails the run as it exits, whatever exit code the test sets. True when it held
-let failedChecks = 0;
-export function check(ok, what, seen) {
-  if (ok) console.log("ok: " + what);
-  else { failedChecks++; console.error("FAILED: " + what + (seen === undefined ? "" : ": " + JSON.stringify(seen))); }
-  return !!ok;
-}
+// stopped by its test at the test's bound: the run ends as a failed one, saying what the page did lately
+process.on("SIGTERM", () => { console.error("stopped by its test, still running"); process.exit(1); });
 
 process.on("exit", (code) => {
   for (const e of [...reading]) { reading.delete(e); e.late(); }
-  if (failedChecks && code === 0) process.exitCode = 1;
   if (unexpected.length) {
     process.stderr.write(`\n${unexpected.length} warning(s) or error(s) no case expected:\n` + [...new Set(unexpected)].map((l) => "  " + l).join("\n") + "\n");
     if (code === 0) process.exitCode = 1;

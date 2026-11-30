@@ -10,6 +10,7 @@
 import { CONNECTION } from "./offline.js";
 import { multipart } from "./drive.js";
 import { settle as afterQuiet } from "./pacing.js";
+import { work } from "./pending.js";
 
 const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client";
 export const DRIVE_READ = "https://www.googleapis.com/auth/drive.readonly";
@@ -51,12 +52,18 @@ export const SIGNED_IN = "nor-google-sign-in";
 export const SIGNED_IN_LABEL = "Who is signed in with Google, and Google's token for the hour";
 
 // keys: the browser keys whose settings follow the user; applied(): runs once Drive's settings have replaced them;
-// changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js)
-export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, guide }) {
+// changed(): runs whenever who is signed in may have changed; guide: the guide to Google's windows (guide.js); watched(sending): told as
+// each call to Google with the user's token begins, it returns what ends it, with the error it failed with if it did; owed(what): told
+// as a save of the settings is first asked for, it returns what ends it once Drive has them or the save is given up
+export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.NOR_CONFIG.google) || {}).clientId || "", applied, changed = () => {}, guide, watched = () => () => {}, owed = () => () => {} }) {
   const $ = (s) => menu.querySelector(s);
   // waiting: {ok, fail} of a sign-in the popup is waiting on (req/shell/account/welcome)
   let me = read(), client = null, script = null, waiting = null;
-  const saving = afterQuiet(SAVE_AFTER_MS, () => save().catch((e) => console.warn("settings not saved to Google Drive:", e.message)));
+  // a save waits for a quiet spell, and is the page's work from the change that asked for it until it is in Drive
+  let settled = null;
+  const paid = () => { const end = settled; settled = null; end?.(); };
+  const later = afterQuiet(SAVE_AFTER_MS, () => { const end = settled; settled = null; save().catch((e) => console.warn("settings not saved to Google Drive:", e.message)).finally(() => end?.()); });
+  const saving = Object.assign(() => { settled ||= owed("your settings to save"); later(); }, { cancel() { later.cancel(); paid(); } });
   // renewal: the token Google's window is being asked for, {promise, done(token or null)}
   let renewal = null;
   const settle = (token) => { const r = renewal; renewal = null; r?.done(token); };
@@ -81,7 +88,10 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
 
   // a call to Google with the user's token; a refused token is forgotten, to be renewed on the next click
   async function google(url, init = {}) {
-    const r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + me.token } });
+    const end = watched(!!init.method && init.method !== "GET");
+    let r;
+    try { r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + me.token } }); } catch (e) { end(e); throw e; }
+    end();
     if (r.status === 401) { me.token = null; keep(); throw new Error("Google refused the token"); }
     if (!r.ok) throw new Error(`Google answered ${r.status}`);
     return r;
@@ -120,7 +130,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     if (changed.length) return save();
     keep();
   }
-  const syncing = () => sync().catch((e) => console.warn("settings not synced with Google Drive:", e.message));
+  const syncing = () => work.during(sync().catch((e) => console.warn("settings not synced with Google Drive:", e.message)), "settings synced");
 
   const show = () => {
     const user = me && me.user;
@@ -137,6 +147,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     } else if (!pic && was.tagName === "IMG" && summary.dataset.anonymous) {
       was.outerHTML = summary.dataset.anonymous;
     }
+    $("#who-avatar").replaceChildren(summary.querySelector(".avatar").cloneNode(true));
     summary.title = summary.ariaLabel = user ? `${user.name}, signed in` : "You, on this device";
     changed();
   };
@@ -146,7 +157,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     .then(() => {
       client = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId, scope: SCOPES,
-        callback: async (t) => {
+        callback: work.counting("the account's details", async (t) => {
           if (t.error) { console.warn("Google gave no token:", t.error); settle(null); return answered("fail", t.error); }
           const first = !me || !me.user;
           me = { ...(me || {}), token: t.access_token, until: Date.now() + t.expires_in * 1000, scopes: t.scope || SCOPES, asked: SCOPES };
@@ -157,7 +168,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
             } catch (e) { me = null; keep(); console.warn("Google gave no account details:", e.message); settle(null); return answered("fail", e.message); }
           }
           keep(); show(); syncing(); settle(me.token); answered("ok");
-        },
+        }),
         // Google's window did not open, or was closed before it answered
         error_callback: (e) => { console.warn("Google's sign-in window:", e.type); settle(null); answered("fail", e.type); },
       });
@@ -168,12 +179,12 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   // while Google still remembers their consent; the new token syncs at once. A token from before the page read
   // Drive is renewed too, Google then asking for that, and so is one from before it asked to add files there (a user
   // who then leaves that box unticked is not asked again), and one in its last minutes. Google is asked once until
-  // it answers
+  // it answers. Offline, it is not asked: its window could show only the browser's offline page
   const fresh = () => !!(me && me.token && Date.now() < me.until - EARLY_MS) && holds(DRIVE_READ)
     && (holds(DRIVE_FILE) || (me.asked || "").split(" ").includes(DRIVE_FILE));
   const renew = () => {
     if (renewal) return true;
-    if (!me || fresh() || !client || !navigator.userActivation?.isActive) return false;
+    if (!me || fresh() || !client || !navigator.userActivation?.isActive || document.documentElement.classList.contains("offline")) return false;
     let done;
     renewal = { promise: new Promise((ok) => { done = ok; }), done };
     client.requestAccessToken({ prompt: "", login_hint: me.user.email });

@@ -31,14 +31,14 @@ study's own Python code (each study's `algorithm/` folder), run under Pyodide (C
 with numpy, scipy and scikit-image, inside a Web Worker so the page stays responsive. A small
 bridge passes the image's file in and the study's answer back out; Python starts only when an
 algorithm runs. The same code runs in the repository's lab (`lab/`), which scores every version of a study's
-algorithm against the ground truth people submitted. The JavaScript does everything that isn't image analysis: reading and drawing the image and its overlays, the item views, the
+algorithm against the ground truth people submitted. The JavaScript does everything that isn't image analysis: reading and drawing the image and its overlays, the
 measurement editors, the summary statistics, the CSVs, the Drive browser and your saved settings.
 The site is plain static files served by Cloudflare, with no server and no build framework. Signing in
 with Google is optional: Google signs you in, in its own window, and gives the page a token for about an
 hour, kept in your browser for that hour. The page uses it to keep your settings (the theme, the tips
 you closed, your last Drive links and the images you opened from Drive lately) in
 one small file in your own Google Drive, in a hidden folder only this site can see, so they follow you
-to other devices. Signed in, you can also work as a Ground Truth Tagger, from the role menu beside your avatar. A study's data managers can also let it into that study's Drive folders, the ones
+to other devices. Once an image has loaded in a study that takes annotations, you choose how to annotate it: from scratch, from work kept on this device or from an annotation on Drive; signed in with the right to save, you can save it to the study. A study's owners can also let it into that study's Drive folders, the ones
 they choose in Google's own picker, where it adds files (previews in the root's Previews folder, ground-truth markers in the curated ground-truth folder, edited images beside the image) and changes only
 those it made. It cannot see anything else in your Drive, and the site keeps nothing about you
 anywhere. Signing in sends none of your images or results anywhere, but the previews and edited images a data manager asks

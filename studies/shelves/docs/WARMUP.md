@@ -8,7 +8,7 @@ page must do is `req/shelves` in [its requirements](../requirements.md).
 ## Map
 
 ```
-study.json               the study's contract with the shell and the lab (lab/README.md); stage GT; its `services`
+study.json               the study's contract with the shell and the lab (lab/README.md); stage Develop; its `services`
 algorithm/               the study's algorithm, the only Python the page loads; the lab runs the same files
   shelves.py             the entry: read (HEIC through pillow-heif), VERSIONS (r9, r8, r5, each one go: boxes, then
                          titles), STAGES (straighten and label, for the tagger's readers), score, SCORING, NOTES
@@ -19,16 +19,16 @@ algorithm/               the study's algorithm, the only Python the page loads; 
                          asking the environment for det, tesseract and words; each line kept as a block
   fields.py              a spine's blocks read into title, author, publisher, volume and library mark (F1), per photo
   score.py               how one answer did against one ground truth: half the box, half the text, field by field (Score, SCORING.md)
-web/algorithms.json      the page's list of versions, the first its default: each one's title, icon and steps
+web/algorithms.json      the page's list of versions, one marked `default`, the one the page runs: each one's title, icon and steps
 web/algorithm_metrics.json  each version's precision and recall, written by `python3 lab/run.py shelves --write`
 web/shelves.js           the page: Find books (one run), Read titles, the titles in Summary, the ground-truth task and its pictures
 web/gt_actions.js        the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: each book has an id (b1, b2, … the finder's, u1, u2, … the tagger's), never shown
 web/old_draft.js         the draft kept before Edit History, offered once through shell.gt.legacy
 web/reading.js           the page's engines: the services the run asks for, and the tagger's three readers
-web/words/names.txt      Hebrew Wikipedia titles' words the readings are spelled by after the subtitle list (CC BY-SA 4.0, lab/shelves_words.py)
+web/words/names.txt      Hebrew Wikipedia titles' words the readings are spelled by after the subtitle list (CC BY-SA 4.0, names.py)
 web/tessdata/            Tesseract's Hebrew and English (4.0.0_best_int, from @tesseract.js-data/*@1.0.0, MIT): served by the site, pinned
 data/sources.json        the owner's photos on Drive, each with its SHA-256, which `python3 lab/fetch.py shelves` fetches
-tests/                   test_books.py, test_score.py, test_fields.py, test_versions.py (fast), test_reading.py, test_spelling.py, test_find_bridge.py, test_shelves_page.py, test_gt_actions.py (full)
+tests/                   finder_scenes.py (lab: the drawn shelves a finder change is tried on, run by name), test_books.py, test_score.py, test_fields.py, test_versions.py (fast), test_reading.py, test_spelling.py, test_find_bridge.py, test_shelves_page.py, test_gt_actions.py (full)
 docs/fields/             the two designs behind the fields (#899): the tagger's panel, and the routes to reading them
 docs/literature/         what spine detection, dense-shelf detection and library science already know (start at its README)
 ```
@@ -103,9 +103,10 @@ load rather than kept 30 days as the CDN's are (`req/shell/site/caching`).
 ```
 python3 -m pytest studies/shelves -q -m "not full"
 python3 -m pytest studies/shelves -q
+python3 -m pytest studies/shelves/tests/finder_scenes.py -q   # the drawn shelves, when the finder changes
 ```
 
-The photos and the ground truth (the study's curated folder on Drive), then every version end to end, natively, scored
+The photos and the ground truth (the files the study file's GT marks name on Drive), then every version end to end, natively, scored
 by `algorithm/score.py`; `--write` records the numbers the page lists (`web/algorithm_metrics.json`):
 
 ```
@@ -164,8 +165,8 @@ the viewer (`viewer.doneMask`). The book's picture in the task is
 the page's own, warped in JS from the photo the viewer shows (`picture` in `shelves.js`), so it follows a dragged
 corner at once; what the reader reads is still Python's straightening of the file, run behind it with the photo
 never covered. Flip reads the book again at that turn alone, in both languages. The submitted `<photo>_books_gt.json` lists every book with its id and verdict (right, or null), the log in `history`, and keeps, for each found book, what the
-finder and the reader proposed beside the corrected values, so one file scores both the boxes and the titles (`algorithm/score.py`). The ground truth is in the study's curated
-folder on Drive (`<photo>__<sha8>/gt_<tagger>.json`), fetched by `python3 lab/fetch.py shelves` into `data/raw/truth/`. Four photos so far: `1g4iFN`, re-tagged 2026-11-10 after the task's rework, 13 books right (4 of them added
+finder and the reader proposed beside the corrected values, so one file scores both the boxes and the titles (`algorithm/score.py`). The ground truth is the files the study file's GT
+marks name on Drive, fetched by `python3 lab/fetch.py shelves` into `data/raw/truth/`. Four photos so far: `1g4iFN`, re-tagged 2026-11-10 after the task's rework, 13 books right (4 of them added
 as missed) and 1 found box marked no book; `1HyJrL`, tagged 2026-11-10, 19 books right, all found (the book the
 frame cuts at its left edge left untagged); and, new for R8, `1zktX1`, 60 books right (24 added as missed), a
 bookcase of two cabinets side by side, and `16w5nW`, 8 books right (2 added as missed), **held out** since R8:
@@ -453,7 +454,7 @@ On the owner's word that R1's boxing was wildly wrong: start with the single-she
 no box without checking that its four corners make a readable spine. Then, from the owner during the work: a box is the
 book's spine by itself, not a baseline the shelf shares; books stand packed; the photo may be slanted or from a side;
 and one camera means one perspective for every book. Still no ground truth (the curated folder is empty), so no number
-here is a score; the drawn shelves are the test (`test_books.py`, front and side view).
+here is a score; the drawn shelves are the test (`finder_scenes.py`, front and side view).
 
 - **What was wrong (R1):** every box ran from its shelf band's top to its bottom, so it took in the wall above a short
   book and the floor below the board; Canny ran with skimage's 0-to-1 thresholds on 0-to-255 brightness, so the wall's

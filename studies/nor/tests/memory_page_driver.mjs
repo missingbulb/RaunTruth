@@ -4,19 +4,16 @@
 // THROTTLE=n slows its CPU n times over, as a slow test machine is.
 //   node tests/memory_page_driver.mjs ANSWERS IMAGE
 import { EARLY } from "../../../web-tests/early_messages.mjs";
-import { repoFile } from "../../../web-tests/repo_file.mjs";
-import { fileURLToPath } from "node:url";
 import fs from "node:fs";
-import http from "node:http";
 import path from "node:path";
 import { ENGINE } from "../../../web-tests/engine.mjs";
-import { standInDrive, openFromDrive } from "../../../web-tests/drive_open.mjs";
+import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { pw, launch } from "../../../web-tests/harness.mjs";
-import { STEP } from "../../../web-tests/deadlines.mjs";
+import { world } from "../../../web-tests/world.mjs";
+import { serveSite } from "../../../web-tests/site_server.mjs";
 import { detached, grown } from "./detached_nodes.mjs";
 
 const [answers, image] = process.argv.slice(2);
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 // answers every request the way web/worker.js does, from the folder served at answers/
 const STAND_IN = `
@@ -36,29 +33,24 @@ onmessage = async ({ data: m }) => {
   }
 };`;
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
-const server = http.createServer((q, r) => {
-  const u = decodeURIComponent(new URL(q.url, "http://x").pathname);
-  if (u === "/web/worker.js") { r.writeHead(200, { "content-type": "text/javascript" }); return r.end(EARLY + STAND_IN); }
-  let f = u.startsWith("/web/answers/") ? path.join(answers, u.slice("/web/answers/".length)) : repoFile(repo, u);
-  if (f.endsWith(path.sep)) f = path.join(f, "index.html");
-  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
-});
-await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-const origin = `http://127.0.0.1:${server.address().port}`;
+const { origin, server } = await serveSite({ "/web/worker.js": EARLY + STAND_IN, "/web/answers/": { dir: answers } });
 
 // Chromium running its bytecode alone, and keeping it: its compilers, and its flushing of bytecode left idle, add and
 // drop tens of kilobytes over the first hundred rounds, which would hide the few a round keeps
 const browser = await launch(pw, ENGINE === "chromium" ? { args: ["--js-flags=--no-sparkplug --no-maglev --no-turbofan --no-flush-bytecode"] } : {});
 const fail = async (why) => { console.error(why); await browser.close(); server.close(); process.exit(1); };
-const ctx = await browser.newContext();
-// the cache of third-party files, which the stand-in never needs, is off
-await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
-await standInDrive(ctx);
+// a device whose welcome popup is not answered yet
+const w = world(browser, origin);
+// the deploy with a Google key, the page offering no sign-in
+w.site.withoutGoogleClient();
+const device = w.device().welcomed(null), ctx = await device.context();
+// each worker the page makes is told as it is made, so its first answer is heard however soon it comes
+await ctx.addInitScript(() => {
+  const Made = window.Worker;
+  window.Worker = class extends Made { constructor(...args) { super(...args); window.dispatchEvent(new CustomEvent("worker-made", { detail: this })); } };
+});
 const page = await ctx.newPage();
 page.on("pageerror", (e) => fail("page error: " + e.message));
-page.setDefaultTimeout(STEP);
 const cdp = await ctx.newCDPSession(page);
 await cdp.send("Performance.enable");
 if (process.env.THROTTLE) await cdp.send("Emulation.setCPUThrottlingRate", { rate: +process.env.THROTTLE });
@@ -66,12 +58,11 @@ if (process.env.THROTTLE) await cdp.send("Emulation.setCPUThrottlingRate", { rat
 // resolves with the worker's next message of this type, or answer to this action (the page's own handler still gets it)
 // the worker's next answer to an action, Python starting with the first (req/shell/python/on-run)
 const next = (action) => page.evaluate((action) => new Promise((ok) => {
-  const hook = () => {
-    if (!st.worker) return requestAnimationFrame(hook);
-    const w = st.worker, h = (e) => { if (e.data.type === "result" && e.data.action === action) { w.removeEventListener("message", h); ok(); } };
+  const hook = (w) => {
+    const h = (e) => { if (e.data.type === "result" && e.data.action === action) { w.removeEventListener("message", h); ok(); } };
     w.addEventListener("message", h);
   };
-  hook();
+  if (st.worker) hook(st.worker); else window.addEventListener("worker-made", (e) => hook(e.detail), { once: true });
 }), action);
 const settled = () => page.waitForFunction(() => !st.running && $("#busy").hidden);
 
@@ -81,14 +72,13 @@ async function open() {
   // two images by turns, each the same file on Drive every time, so the image selector lists the same two
   const name = `corner ${(++opened % 2) + 1}.tif`;
   await openFromDrive(page, { name, mimeType: "image/tiff", buffer: slide });
-  await page.waitForFunction((n) => shellForTests.page.get("image")?.name === n, name);
-  await settled();
+  if (!(await page.evaluate((n) => shellForTests.page.get("image")?.name === n && !st.running && $("#busy").hidden, name))) await fail(`${name} did not open, or something still runs`);
 }
-// finding, with each finder by turns
+// finding, twice over
 async function find() {
-  for (const f of ["tl", "rf"]) {
+  for (let k = 0; k < 2; k++) {
     const done = next("run");
-    await page.evaluate((f) => { $("#algorithm").value = f; $("#algorithm").dispatchEvent(new Event("change")); $("#find").click(); }, f);
+    await page.evaluate(() => $("#run").click());
     await done; await settled();
   }
 }
@@ -157,8 +147,7 @@ const LIMITS = { heap: 24 * KB, buffers: 64 * KB, nodes: 0, listeners: 0 };
 const EVERY = 2, SLOPED = ["heap", "buffers", "listeners"];
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
 
-await page.goto(origin + "/web/?study=nor");
-await page.waitForFunction(() => $("#status").textContent.startsWith("Ready"));
+await device.opens("nor");
 await open(); await find();
 // a reading first, kept by none: the first one's own reads make what the page holds for them from then on (the DOM's
 // interfaces, the shapes of what they return), which would otherwise be in the first base

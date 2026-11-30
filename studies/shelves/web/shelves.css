@@ -29,7 +29,6 @@
 #overlay { overflow: visible; }
 .bs-corner { fill: #ffd400; stroke: #000; stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: move; }
 #scroller.bs-drawing { cursor: crosshair; }
-#bs-found:empty { display: none; }
 /* each button's key, in small type (req/shelves/truth/keys) */
 .bs-item kbd.key-on { font-size: 10px; padding: 0 4px; margin-left: 4px; opacity: 0.75; vertical-align: 1px; }
 .bs-confirm { margin: 2px 0; }
@@ -45,3 +44,12 @@
 .bs-add { display: flex; gap: 12px; font-size: 0.8em; margin: 2px 0 4px; }
 .bs-add:empty { display: none; }
 .bs-add a { cursor: pointer; opacity: 0.75; }
+/* a book's text over it on the photo (req/shelves/books/text): the backing and the ink are the page's, picked against
+   the photo; the text takes no pointer, so a click or a right-click on it is the book's */
+.bs-label { pointer-events: none; }
+.bs-label text { font-family: system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.bs-label text.first { font-weight: 700; }
+/* a book's text edited in place, over the book (req/shelves/truth/menu) */
+.bs-text-edit { position: fixed; z-index: 30; display: flex; flex-direction: column; gap: 2px;
+  padding: 4px; border-radius: 6px; background: var(--panel); box-shadow: 0 2px 10px #0009; }
+.bs-text-edit input { font-size: 14px; min-width: 12em; margin: 0; }

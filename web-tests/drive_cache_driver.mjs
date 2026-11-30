@@ -4,66 +4,53 @@
 // opens from this device once its SHA-256 matches Drive's (the listing's, or the file's details for a link); one
 // changed on Drive is downloaded again and kept in place of the old; with no SHA-256 from Drive it is downloaded,
 // and with none to be had it does not open from this device. Then req/shell/load/recents-tip: opening a kept image from the dialog shows
-// a tip at the image selector; its × closes it for good, after a reload too, and opening the selector does too.
+// a tip at the image selector; its × closes it for good, a page opened with it closed too, and opening the selector does too.
 // Optional SHOTS: a directory for a screenshot. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drive_cache_driver.mjs [SHOTS]
-import { noisePng } from "./png_fixture.mjs";
 import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { until } from "./page_until.mjs";
+import { until, idle } from "./page_until.mjs";
 import { pressDrive, pickRecent } from "./drive_open.mjs";
-import { pw, keptContext, expecting, check } from "./harness.mjs";
+import { pw, launch, expecting, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
-import { siteSettings } from "./fakes/site_settings.mjs";
-import { googleDrive } from "./fakes/google_drive.mjs";
-import { STEP } from "./deadlines.mjs";
+import { world } from "./world.mjs";
+import { image } from "./images.mjs";
 
 const [shots] = process.argv.slice(2);
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-
-const ROOT = "cachefolder000000001";
-// the folder's link, which the dialog remembers until a file's link is opened in its place
-const FOLDER = `https://drive.google.com/drive/folders/${ROOT}`;
-const PNG = noisePng();
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 
-let failed = false;
-const ctx = await keptContext(pw, { viewport: { width: 1400, height: 900 } });
-// the deploy with a Google key
-siteSettings(ctx).env = { GOOGLE_API_KEY: "stand-in" };
-const drive = googleDrive(ctx);
-drive.folder({ id: ROOT, name: "Cache", access: "public" });
+const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
 // a.png on Drive, whose bytes the test changes
-const FILE = drive.file({ id: "cacheimage0000000001", name: "a.png", parent: ROOT, bytes: PNG, mimeType: "image/png", createdTime: "2026-10-01T10:00:00Z" });
+const cache = w.folder("Cache").public(), PNG = image.png("a.png");
+const FILE = cache.holds(PNG, { createdTime: "2026-10-01T10:00:00Z" });
+// the folder's link, which the dialog remembers until a file's link is opened in its place
+const FOLDER = `https://drive.google.com/drive/folders/${cache.id}`;
+// a device of its own, remembering the folder's link; keys: kept before the page opens
+async function open(keys = {}) {
+  const device = w.visitorWithLink(cache).kept().keeps(keys);
+  return { device, page: await device.opens(undefined, { until: "title" }) };
+}
+const { device, page } = await open();
 // every request the page made of Drive since the test last cleared them, by kind: list, details or download
 const calls = drive.calls, kinds = () => calls.map((c) => c.kind);
-await ctx.addInitScript((link) => {
-  delete Navigator.prototype.serviceWorker;
-  if (sessionStorage.getItem("primed")) return;
-  sessionStorage.setItem("primed", "1");
-  localStorage.setItem("nor-drive-link", JSON.stringify(link));
-}, FOLDER);
-const page = await ctx.newPage();
-page.setDefaultTimeout(STEP);
 
 const downloads = () => kinds().filter((c) => c === "download").length;
 // opens a.png from the Drive dialog, or from the recents, and waits until the page holds it
-const fromDialog = async () => {
-  await pressDrive(page);
-  if (await page.inputValue("#remote-link") !== FOLDER) { await page.fill("#remote-link", FOLDER); await page.click("#remote-go"); }
-  await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1);
-  await page.evaluate(() => { st.fileName = ""; st.sha = ""; });
-  await page.dblclick("#remote-list .item");
-  await page.waitForFunction(() => st.fileName === "a.png");
+const fromDialog = async (p = page) => {
+  await pressDrive(p);
+  if (await p.inputValue("#remote-link") !== FOLDER) { await p.fill("#remote-link", FOLDER); await p.click("#remote-go"); }
+  await p.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1);
+  await p.evaluate(() => { st.fileName = ""; st.sha = ""; });
+  await p.dblclick("#remote-list .item");
+  check(await p.evaluate(() => st.fileName === "a.png"), "a.png opens from the Drive dialog");
 };
 const fromLink = async () => {
   await pressDrive(page);
   await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1);
   await page.evaluate((id) => { st.fileName = ""; st.sha = ""; $("#remote-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
   await page.click("#remote-go");
-  await page.waitForFunction(() => st.fileName === "a.png");
+  check(await page.evaluate(() => st.fileName === "a.png"), "a.png opens from its link");
 };
 const fromRecents = async () => {
   await page.evaluate(() => { st.fileName = ""; st.sha = ""; });
@@ -78,13 +65,10 @@ const keptSha = () => page.evaluate(async () => {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
 });
 // the open gone as far as it goes with no Python: its SHA-256 taken, the image queued for Python
-const settle = () => page.waitForFunction(() => !!st.sha);
-const tip = () => page.evaluate(() => { const t = document.querySelector(".tip-bubble[data-tip]"); return t && !t.hidden ? t.dataset.tip : null; });
+const settle = (p = page) => p.waitForFunction(() => !!st.sha);
+const tip = (p = page) => p.evaluate(() => { const t = document.querySelector(".tip-bubble[data-tip]"); return t && !t.hidden ? t.dataset.tip : null; });
 
 try {
-  await page.goto(origin + "/web/");
-  await page.waitForFunction(() => window.$ && $("#title").textContent);
-
   await fromDialog();
   await until(page, async () => (await (await caches.open("nor-images-v1")).keys()).length === 1);
   check(downloads() === 1 && (await tip()) === null, "a first open downloads the image, and shows no tip");
@@ -110,7 +94,7 @@ try {
   check(downloads() === 0 && kinds().join() === "list,details", `by its link, the file's details give its SHA-256, and it opens from this device: ${kinds()}`);
 
   // the file changes on Drive
-  FILE.bytes = Buffer.concat([PNG, Buffer.from([0])]);
+  FILE.bytes = Buffer.concat([PNG.bytes, Buffer.from([0])]);
   calls.length = 0;
   await fromDialog();
   await until(page, async (want) => {
@@ -124,6 +108,7 @@ try {
   check(downloads() === 0, "after which it opens from this device again");
 
   // Drive gives no SHA-256, or cannot be asked: downloaded
+  await idle(page);
   drive.checksums = false; calls.length = 0;
   await fromDialog(); await settle();
   check(downloads() === 1, `with no SHA-256 in the listing, it is downloaded: ${kinds()}`);
@@ -131,19 +116,21 @@ try {
   await fromLink(); await settle();
   check(downloads() === 1, `with no SHA-256 in the file's details, it is downloaded: ${kinds()}`);
   // a link's details also name the file, so with them unreachable nothing opens: the dialog shows the error
+  await idle(page);
   drive.checksums = true; drive.outage = "details"; calls.length = 0;
   await expecting(/ERR_FAILED/, async () => {
     await pressDrive(page);
     await page.evaluate((id) => { st.fileName = ""; st.sha = ""; $("#remote-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
     await page.click("#remote-go");
-    await page.waitForFunction(() => $("#remote-msg").classList.contains("err"));
   });
-  check(!(await page.evaluate(() => st.fileName)), `with the file's details unreachable, the kept copy does not open, and the dialog shows the error: "${await page.textContent("#remote-msg")}"`);
+  check(await page.evaluate(() => !st.fileName && $("#remote-msg").classList.contains("err")), `with the file's details unreachable, the kept copy does not open, and the dialog shows the error: "${await page.textContent("#remote-msg")}"`);
   await page.click("#remote-dlg button[value=close]");
   drive.outage = null;
+  await idle(page);
   drive.checksums = false; calls.length = 0;
   await fromRecents(); await settle();
   check(calls.length === 0, `from the recents it still opens from this device, with no call to Drive: ${kinds()}`);
+  await idle(page);
   drive.checksums = true;
 
   // ---- req/shell/load/recents-tip ----
@@ -155,9 +142,14 @@ try {
   check((await tip()) === null && (await page.evaluate(() => JSON.parse(localStorage.getItem("nor-tips-closed")))).includes("recent-files"), "the tip's × closes it, and its id is kept");
   await fromDialog(); await settle();
   check((await tip()) === null, "a closed tip does not show again");
-  await page.reload(); await page.waitForFunction(() => window.$ && $("#title").textContent);
-  await fromDialog(); await settle();
-  check((await tip()) === null, "nor after a reload");
+  {
+    calls.length = 0;
+    const seeded = await open({ "nor-tips-closed": JSON.stringify(["recent-files"]) });
+    await fromDialog(seeded.page); await settle(seeded.page);
+    await fromDialog(seeded.page); await settle(seeded.page);
+    check(downloads() === 1 && (await tip(seeded.page)) === null, "a page opened with the tip closed opens a kept image with no tip");
+    await seeded.device.close();
+  }
 
   // opening the selector closes it too
   await page.evaluate(() => localStorage.removeItem("nor-tips-closed"));
@@ -167,10 +159,7 @@ try {
   check((await tip()) === null && (await page.evaluate(() => JSON.parse(localStorage.getItem("nor-tips-closed")) || [])).includes("recent-files"), "opening the selector closes it for good");
 
   await page.click("#user-menu summary"); await page.click("#open-settings");
-  await page.waitForFunction(() => $("#settings-dlg").open);
-  check(!!(await page.$('#settings-dlg input[name="nor-tips-closed"][value="recent-files"]')), "Settings lists the closed tip, to clear");
-} catch (e) {
-  failed = true; console.error("FAILED: " + e.message);
+  check(await page.evaluate(() => $("#settings-dlg").open) && !!(await page.$('#settings-dlg input[name="nor-tips-closed"][value="recent-files"]')), "Settings lists the closed tip, to clear");
+} finally {
+  await device.close(); await browser.close(); server.close();
 }
-await ctx.close(); server.close();
-process.exitCode = failed ? 1 : 0;

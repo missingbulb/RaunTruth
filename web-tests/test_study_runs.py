@@ -3,7 +3,6 @@ the bridge in Pyodide under Node (study_bridge_driver.mjs), and the whole page, 
 in headless Chromium with a stand-in worker (study_page_driver.mjs). req/shell/header, req/shell/image-viewer: the header's switcher and
 the default study, in the same page."""
 import os
-import shutil
 
 import numpy as np
 import pytest
@@ -13,7 +12,6 @@ from drivers import run_driver
 pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NODE = shutil.which('node')
 
 
 def run(driver, *args, timeout=120):
@@ -31,20 +29,23 @@ def png(tmp_path_factory):
     return path
 
 
-@pytest.mark.skipif(not NODE, reason='node missing')
 def test_the_bridge_runs_a_study_it_knows_nothing_of(png):
     run('study_bridge_driver.mjs', png)
 
 
 @pytest.fixture(scope='module')
 def answers(png, tmp_path_factory):
+    """What the stand-in worker answers (write_answers)."""
+    return write_answers(png, tmp_path_factory.mktemp('answers'))
+
+
+def write_answers(png, d):
     """What the stand-in worker answers, which is what the fixture's own Python answers about the image and each
-    study's ready() on loading, with the image as the page's own reader opens it, and the build's list of studies:
-    (answers.json, studies.json)."""
+    study's ready() on loading, with the image as the page's own reader opens it, and the build's list of studies,
+    written in the folder d: (answers.json, studies.json)."""
     import base64, json, sys
     sys.path.insert(0, os.path.join(HERE, '..', 'studies', 'fixture', 'algorithm'))
     import fixture
-    d = tmp_path_factory.mktemp('answers')
     from image_open import open_image
     meta, planes, _ = open_image(d, png, view={'stretch': False})
     opened = json.dumps(dict(W=meta['W'], H=meta['H'], um=None, um_y=None, info=meta['info']))
@@ -63,6 +64,5 @@ def answers(png, tmp_path_factory):
     return str(out), str(studies)
 
 
-@pytest.mark.skipif(not NODE, reason='node missing')
 def test_the_page_runs_the_study_it_is_asked_for(png, answers):
     run('study_page_driver.mjs', answers[0], png, answers[1])

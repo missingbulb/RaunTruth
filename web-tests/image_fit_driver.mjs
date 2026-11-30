@@ -7,10 +7,9 @@ import { EARLY } from "./early_messages.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-import { localStudy } from "./local_study.mjs";
-import { pw, launch } from "./harness.mjs";
+import { pw, launch, mustHold } from "./harness.mjs";
+import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
-import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, large, small] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -25,21 +24,15 @@ const { origin, server } = await serveSite({
   "/web/studies.json": { file: studies },
 });
 
-const browser = await launch(pw);
+const browser = await launch(pw), w = world(browser, origin);
+w.studies.fromThisComputer("fixture");
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
-const check = async (ok, what, seen) => { if (!ok) { console.error("FAILED: " + what + (seen === undefined ? "" : ": " + JSON.stringify(seen))); await done(1); } console.log("ok: " + what); };
 
-const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 });
-await localStudy(ctx, "fixture");
-await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
-const page = await ctx.newPage();
-page.setDefaultTimeout(STEP);
-await page.goto(origin + "/web/fixture");
-await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"));
+const page = await w.device().with({ deviceScaleFactor: 1 }).opens("fixture");
 async function open(file) {
   await page.evaluate(() => { document.querySelector("#status").textContent = ""; });
   await page.setInputFiles("#file", file);
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded.");
+  await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
   return page.evaluate(() => {
     const v = document.querySelector("#scroller").getBoundingClientRect(), b = document.querySelector("#base").getBoundingClientRect();
     return { zoom: st.zoom, W: st.W, H: st.H, left: b.left - v.left, right: v.right - b.right, top: b.top - v.top, bottom: v.bottom - b.bottom,
@@ -50,12 +43,12 @@ const whole = (o) => o.zoom < 1 && o.W * o.zoom <= o.fitsW + 0.5 && o.H * o.zoom
   (Math.abs(o.W * o.zoom - o.fitsW) < 1 || Math.abs(o.H * o.zoom - o.fitsH) < 1);
 
 const big = await open(large);
-await check(whole(big), "an image larger than the view opens shrunk to fit it", big);
+await mustHold(whole(big), "an image larger than the view opens shrunk to fit it", big);
 const little = await open(small);
-await check(little.zoom === 1 && Math.abs(little.left - little.right) <= 1 && Math.abs(little.top - little.bottom) <= 1,
+await mustHold(little.zoom === 1 && Math.abs(little.left - little.right) <= 1 && Math.abs(little.top - little.bottom) <= 1,
   "an image smaller than the view opens at 100%, centred", little);
 for (let k = 0; k < 3; k++) await page.click("#zoom-in");
 const again = await open(large);
-await check(whole(again), "the next image opens fitted, whatever the last was zoomed to", again);
+await mustHold(whole(again), "the next image opens fitted, whatever the last was zoomed to", again);
 
 await done(0);
