@@ -769,7 +769,10 @@ nobody has decided: what the page does there is not a requirement yet.
   device carries the offline mark (`req/shell/offline/mark`), the others nothing. Offline with no listing kept for
   the link, the dialog lists the images kept on this device instead (`req/shell/offline/default`). Settings lists
   the listings among what is kept on this device only (`req/shell/account/settings`), and the privacy policy says
-  they are kept. Test: `web-tests/test_image_line_page.py`.
+  they are kept. Set by the owner on 2026-11-30: each listing and study index is kept with whether it was read
+  signed in, and signing out forgets those read signed in, and those kept with no word of how they were read, so a
+  private study's folders do not stay on show for whoever uses the device next; what the site's key read stays.
+  Tests: `web-tests/test_image_line_page.py`, `web-tests/test_drive_signed_out_listings_page.py`.
   </details>
 
 - `req/shell/drive/previews` A folder's previews file gives every image it covers a preview at once, a stack turning on hover.
