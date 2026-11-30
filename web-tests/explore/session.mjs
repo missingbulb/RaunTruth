@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
 import { walk } from "./explore.mjs";
 import { look } from "./page_look.mjs";
 import { kindOf, leavesTheApp } from "./actions.mjs";
+import { filePicker } from "../fakes/file_picker.mjs";
 
 const ME = fileURLToPath(import.meta.url), HERE = path.dirname(ME);
 const VERDICTS = ["yes", "partly", "no"];
@@ -219,8 +220,9 @@ async function serve(flags) {
       await cdp.send("Page.startScreencast", { format: "jpeg", quality: 70, maxWidth: 760, maxHeight: 520, everyNthFrame: 1 }).catch((e) => { cast = false; console.error("no frames: " + e.message); });
       // the frame before the action, which the browser sends once the cast starts
       if (cast) await Promise.race([got, new Promise((ok) => setTimeout(ok, 1000))]); // bounds a hang: a browser that sends no first frame
-      const t0 = Date.now();
+      const t0 = Date.now(), shown = filePicker(page.context()).shown;
       const settled = await go();
+      for (let k = shown; k < filePicker(page.context()).shown; k++) chosen.push(SAMPLES[current?.action.file || "png"]);
       const took = Date.now() - t0;
       if (cast) await cdp.send("Page.stopScreencast").catch((e) => console.error("frames not stopped: " + e.message));
       cdp.off("Page.screencastFrame", onFrame);

@@ -21,6 +21,7 @@ import { frames, viewDrawn } from "../page_frames.mjs";
 import { read } from "../page_elements.mjs";
 import { STEP } from "../deadlines.mjs";
 import { boot } from "./world.mjs";
+import { filePicker } from "../fakes/file_picker.mjs";
 import { look } from "./page_look.mjs";
 import { possible, choose, perform, seeded, sig, family, leavesTheApp } from "./actions.mjs";
 import { bookkeeping, change, ORACLES } from "./oracles.mjs";
@@ -167,6 +168,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     // what a person offline or in this world sees the page say is not a finding of its own
     const allow = new RegExp([...allowed.map((r) => r.source), NETWORK_GONE.source, "^(warning|error): .*(offline|ERR_INTERNET_DISCONNECTED)",
       ...(tokensWhenEnded !== null ? [REFUSED.source] : []), ...(google.answer !== "grant" ? [DECLINED.source] : []), ...(accessGone ? [STUDY_REFUSED.source] : [])].map((p) => `(?:${p})`).join("|"));
+    // what the person picks, in the browser's own picker or its file chooser, is the action's file
+    filePicker(ctx).picks(prepared.files[action.file || "png"]);
     const settled = await expecting(allow, async () => {
       const go = async () => {
         try { said = await perform(w, action, prepared.files); } catch (e) { error = String(e.message ?? e).split("\n")[0]; }
