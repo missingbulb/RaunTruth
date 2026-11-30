@@ -43,12 +43,12 @@ export function widthsLook(ctx) {
     return out;
   }
   // what is drawn of a vessel: its kind (set where a person said a width at any of its points, cannot where they could
-  // tell none, else the estimate), its narrowest and widest diameter in µm, and whether its rims can be drawn
+  // tell at none of them, else the estimate), its narrowest and widest diameter in µm, and whether its rims can be drawn
   function shape(v) {
     const m = ctx.model(), said = v.points.map((id) => Mo.widthAt(m, id)), rs = v.path.map((p) => p.r);
     const whole = rs.every(Number.isFinite), ds = rs.filter(Number.isFinite).map((r) => 2 * r);
     const range = ds.length ? [Math.min(...ds), Math.max(...ds)] : null;
-    const kind = said.some(Mo.measured) ? 'set' : said.length && said.every((w) => w && ['cannot', 'unclear'].includes(w.how)) ? 'cannot' : range ? 'estimate' : 'none';
+    const kind = said.some(Mo.measured) ? 'set' : said.length && said.every((w) => w?.how === 'unclear') ? 'cannot' : range ? 'estimate' : 'none';
     return { kind, um: range && ds.reduce((a, b) => a + b) / ds.length, range, rims: whole && !!range };
   }
   // the line's direction and its normal at point k of a vessel, in µm

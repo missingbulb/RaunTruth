@@ -120,7 +120,6 @@ Object.assign(tests, {
   'an action leaves the model it was given as it was'() {
     const m = start(), before = JSON.stringify(doc(m));
     for (const [type, [fields]] of Object.entries(CASES(m))) S.run(m, act({ type, ...fields }));
-    S.run(m, act({ type: 'widths-right', area: 0, box: { x0: 0, y0: 0, x1: 50, y1: 50 }, slices: [0, 3] }));
     assert.equal(JSON.stringify(doc(m)), before);
   },
   'an action whose item is gone, or that changes nothing, is skipped with why'() {
@@ -170,40 +169,6 @@ Object.assign(tests, {
     assert.equal(new Set(segs).size, segs.length);
     assert.ok(Math.max(...nodes) > Math.max(...back.nodes.keys()));
   },
-  'widths right does what the page does today, from the model alone, and writes the day of its action'() {
-    const m = start();
-    // the page's path before, as tasks.js wrote it: the area's vessels by the grid's cell of their middle point
-    const n = 2, cell = (v, L) => Math.min(n - 1, Math.max(0, Math.floor(v / L * n)));
-    const areaOf = (p) => { const r = cell(p.y, 100), k = cell(p.x, 100); return r * n + (r % 2 ? n - 1 - k : k); };
-    const old = (area, box, on) => {
-      let o = { ...m, reviewed_regions: [...(m.reviewed_regions || []), { x: [box.x0, box.x1], y: [box.y0, box.y1], z: [0, m.slices - 1], on, step: 'area' }] };
-      for (const v of build(m, 1).vessels) {
-        if (areaOf(v.path[v.path.length >> 1]) !== area) continue;
-        const open = v.proposed ? v.segments.filter((i) => o.segments[i].state === v.proposed) : [];
-        if (open.length) o = Mo.decide(o, open, v.proposed === 'vessel' ? 'accepted' : 'rejected');
-        const ps = Mo.widthPoints(m, v.segments);
-        if (Mo.live(o.segments[v.segments[0]]) && ps.every((id) => !Mo.widthAt(m, id)) && v.width != null) o = Mo.setWidths(o, ps.map((id) => [id, { how: 'looked', on }]));
-      }
-      return o;
-    };
-    // area 0 is the top left, and area 2 the bottom left of the grid's walk (rows run back and forth), area 3 the bottom right
-    const boxes = { 0: { x0: 0, y0: 0, x1: 50, y1: 50 }, 3: { x0: 0, y0: 50, x1: 50, y1: 100 }, 2: { x0: 50, y0: 50, x1: 100, y1: 100 } };
-    let checked = 0;
-    for (const [area, box] of Object.entries(boxes)) {
-      const got = S.run(m, act({ type: 'widths-right', area: +area, box, slices: [0, 3] }));
-      assert.deepEqual(doc(got), doc(old(+area, box, '2026-11-17')), `area ${area}`);
-      assert.equal(got.reviewed_regions.at(-1).on, '2026-11-17');
-      checked++;
-    }
-    assert.equal(checked, 3);
-    const got = S.run(m, act({ type: 'widths-right', area: 2, box: boxes[2], slices: [0, 3] }));
-    assert.equal(got.segments.find((x) => x.id === 's5').state, 'rejected', 'a low-confidence vessel nobody kept is declined');
-    assert.deepEqual([5, 6].map((id) => Mo.widthAt(got, id)), [null, null], 'a declined vessel has no width said');
-    const top = S.run(m, act({ type: 'widths-right', area: 0, box: boxes[0], slices: [0, 3] }));
-    assert.deepEqual([3, 8].map((id) => Mo.widthAt(top, id)), [{ how: 'looked', on: '2026-11-17' }, { how: 'looked', on: '2026-11-17' }]);
-    const later = S.run(m, { ...act({ type: 'widths-right', area: 2, box: boxes[2], slices: [0, 3] }), at: '2027-01-02T00:00:00.000Z' });
-    assert.equal(later.reviewed_regions.at(-1).on, '2027-01-02');
-  },
   'a width said carries the day of its action, whatever day the page computed and whatever day it is'() {
     const m = start();
     const got = S.run(m, { type: 'set-width', points: [{ point: 1, width: { um: 3, how: 'nudge', on: '2000-01-01' } }], at: '2027-01-02T23:00:00.000Z' });
@@ -214,7 +179,6 @@ Object.assign(tests, {
     assert.deepEqual([n.x, n.y], [20, 20], 'the point is at 20 µm, pixel 40');
     assert.deepEqual(S.where(act({ type: 'delete-node', node: 3 }), m), [35, 35, 45, 45, 0]);
     assert.deepEqual(S.where(act({ type: 'move-node', node: 3, to: { x: 30, y: 10, z: 2 } }), m), [55, 15, 65, 25, 2]);
-    assert.deepEqual(S.where(act({ type: 'widths-right', area: 0, box: { x0: 0, y0: 0, x1: 25, y1: 25 }, slices: [0, 3] }), m), [0, 0, 50, 50, 1.5]);
   },
   'the file has no clock: the same model is the same document a day apart'() {
     const m = start(), real = Date;
@@ -255,7 +219,6 @@ Object.assign(tests, {
       boxes++;
     }
     assert.equal(boxes, 14);
-    assert.equal(S.describe(act({ type: 'widths-right', area: 13 }), 1), 'Widths right in area 14');
     assert.equal(S.describe(act({ type: 'delete-segment', segments: ['a', 'b', 'c'] }), 1), 'Deleted 3 segments');
     assert.equal(S.describe({ type: 'run', output: drawn() }), '5 vessels');
     assert.equal(S.where(act({ type: 'split', segment: 's99', t: .5 }), m), null);
@@ -343,7 +306,7 @@ Object.assign(tests, {
     assert.equal(e.via.length, 1);
     assert.deepEqual([e.via[0].x, e.via[0].width], [40, { um: 3, how: 'measured', on: '2026-11-17' }]);
   },
-  'a log from before widths were on points sets every point of the vessel its segments are'() {
+  'a width said of a vessel by its segments sets every one of its points'() {
     const m = start(), got = S.run(m, act({ type: 'set-width', segments: ['s3', 's7'], width: { um: 3, how: 'measured' } }));
     assert.deepEqual([2, 3, 8].map((id) => Mo.widthAt(got, id)?.um ?? null), [null, 3, 3], 'the junction carries none');
   },
@@ -351,4 +314,4 @@ Object.assign(tests, {
 
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { fn(); n++; console.log('ok', name); }
-assert.equal(n, 27);
+assert.equal(n, 26);

@@ -54,29 +54,15 @@ function end(m, t) {
   return t.point ? t : null;
 }
 const sameWidth = (m, o, ids) => ids.every((id) => JSON.stringify(Mo.widthAt(m, id)) === JSON.stringify(Mo.widthAt(o, id)));
-// the points a set-width names, each with its width: [{point, width}], or, in a log from before widths were on points, one
-// width for every point of the vessel its segments are
-// width for every point of the vessel its segments are; a vessel from a junction to a junction given one at its middle
-// first (req/vascular/model/point-widths): [model, pairs]
+// the points a set-width names, each with its width: [{point, width}]; or one width for the vessel its segments are, on a
+// point at its middle when it runs from a junction to a junction with none of its own (req/vascular/model/point-widths),
+// else on every one of its points: [model, pairs]
 function widthPairs(m, a) {
   if (a.points) return a.points.every((p) => m.nodes.has(p.point)) ? [m, a.points.map((p) => [p.point, p.width])] : null;
   const idx = indices(m, a.segments);
   if (!idx) return null;
   const [o, mid] = Mo.midpoint(m, idx);
   return [o, mid != null ? [[mid, a.width]] : Mo.widthPoints(m, idx).map((id) => [id, a.width])];
-}
-
-function widthsRight(m, a) {
-  const day = a.at.slice(0, 10);
-  let o = { ...m, reviewed_regions: [...(m.reviewed_regions || []), region(a.box, a.slices, day)] };
-  for (const v of build(m, 1).vessels) {
-    if (!inBox(m, a.box, v.path[v.path.length >> 1])) continue;
-    const open = v.proposed ? v.segments.filter((i) => o.segments[i].state === v.proposed) : [];
-    if (open.length) o = Mo.decide(o, open, v.proposed === 'vessel' ? 'accepted' : 'rejected');
-    const ids = Mo.widthPoints(m, v.segments);
-    if (Mo.live(o.segments[v.segments[0]]) && ids.every((id) => !Mo.widthAt(m, id)) && v.width != null) o = Mo.setWidths(o, ids.map((id) => [id, { how: 'looked', on: day }]));
-  }
-  return o;
 }
 
 // an area done in its four steps: its box kept, its vessels left as the algorithm drew them accepted, its faint ones
@@ -139,8 +125,6 @@ function apply(m, a) {
         // an older file's answer came once every slice was seen, and says how many and how long it took
         ...(a.seen != null ? { slices_seen: a.seen } : {}), ...(a.seconds != null ? { seconds: a.seconds } : {}) }] };
     case 'area-done': return areaDone(m, a);
-    // an area's widths step of 2026-11-16, kept so the logs made with it replay
-    case 'widths-right': return widthsRight(m, a);
     default: return { skip: 'not an action of this study' };
   }
 }
@@ -183,7 +167,6 @@ export function describe(a, count = 1) {
     case 'unclear-junction': return count > 1 ? `Said ${count} junctions can't be told` : a.on ? 'Said a junction can\'t be told' : 'Took back can\'t tell on a junction';
     case 'missed-checked': return count > 1 ? `Nothing else missing in ${count} areas` : `Nothing else missing in area ${a.area + 1}`;
     case 'area-done': return count > 1 ? `${count} areas done` : `Area ${a.area + 1} done`;
-    case 'widths-right': return count > 1 ? `Widths right in ${count} areas` : `Widths right in area ${a.area + 1}`;
     default: return a.type;
   }
 }
@@ -206,7 +189,7 @@ export function where(a, m) {
       if (ps.some((p) => !p)) ps = null;
       break;
     }
-    case 'widths-right': case 'missed-checked': case 'area-done': at = [a.box.x0 / px, a.box.y0 / px, a.box.x1 / px, a.box.y1 / px, (a.slices[0] + a.slices[1]) / 2]; break;
+    case 'missed-checked': case 'area-done': at = [a.box.x0 / px, a.box.y0 / px, a.box.x1 / px, a.box.y1 / px, (a.slices[0] + a.slices[1]) / 2]; break;
     default: return null;
   }
   if (at) return at;

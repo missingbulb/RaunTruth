@@ -48,7 +48,7 @@ DEPTH_SMOOTH_WIDTHS = 2.0  # the per-pixel depth is noisy on faint vessels: medi
 DENSE_WIDTHS = 5.0     # junctions are counted within 5 typical vessel widths of each junction
 DENSE_P = 1e-3         # a count this unlikely at the stack's own mean junction density marks a knot the tracing likely got wrong
 
-FORMAT = 'vessel-model/3'
+FORMAT = 'vessel-model/2'
 ABOUT = ('status: draft as drawn by the study\'s extraction, or corrected once the owner has edited it in the '
          '3D MicroViewer; a draft is not ground truth. '
          'nodes: the junctions and tips only, each with id, x and y in µm from the top-left corner of the image, z in '
@@ -454,7 +454,7 @@ def prune_candidates(E):
 
 
 def curves(E, where, um, shape, source, z_step):
-    """The vessel-model/3 file: junctions and tips, and each edge as the fewest on-vessel points a
+    """The vessel-model/2 file: junctions and tips, and each edge as the fewest on-vessel points a
     curve through them needs to stay within half the vessel's width of its centerline."""
     ids, nodes = {}, []
     xyz = lambda y, x, d: np.array([(float(x) + .5) * um, (float(y) + .5) * um, float(d)])

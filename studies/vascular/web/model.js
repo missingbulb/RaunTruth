@@ -1,5 +1,5 @@
 // A vessel model: junctions and tips joined by smooth curves, the format algorithm/vessel_model.py
-// writes (vessel-model/3). Each edge is a centripetal Catmull-Rom curve from node a to node b through
+// writes (vessel-model/2). Each edge is a centripetal Catmull-Rom curve from node a to node b through
 // its "via" points, which sit on the vessel. x, y and r (radius) are µm from the image's top-left
 // corner, z is in slices. Everything here is plain data in, data out, so the edits can be tested
 // without a browser.
@@ -20,9 +20,8 @@
 // each edge it drew ("vessel" or "candidate"), so the verdicts can be scored against it, and an edge
 // the owner drew has none.
 
-export const FORMAT = 'vessel-model/3';
-// a file from before widths were on points is /2, or /1 with straight segments
-const FORMATS = ['vessel-model/1', 'vessel-model/2', FORMAT];
+export const FORMAT = 'vessel-model/2';
+const FORMATS = ['vessel-model/1', FORMAT];
 
 export const STATES = ['vessel', 'candidate', 'accepted', 'rejected'];
 const CONFIRMED = new Set(['vessel', 'accepted']);
@@ -45,7 +44,7 @@ export function parse(j) {
   if (!j || !FORMATS.includes(j.format)) throw new ModelError(`it is not a vessel model (expected format "${FORMAT}")`);
   for (const k of ['slices', 'um_per_px']) if (!(j[k] > 0)) throw new ModelError(`it has no "${k}"`);
   if (!Array.isArray(j.size_px) || j.size_px.length !== 2) throw new ModelError('it has no "size_px"');
-  const v2 = j.format !== 'vessel-model/1', list = v2 ? j.edges : j.segments;
+  const v2 = j.format === FORMAT, list = v2 ? j.edges : j.segments;
   if (!Array.isArray(j.nodes) || !Array.isArray(list)) throw new ModelError(`it has no "nodes" or "${v2 ? 'edges' : 'segments'}"`);
   const { nodes: _n, segments: _s, edges: _e, ...rest } = j;
   const m = { ...rest, format: FORMAT, nodes: new Map(), segments: [] };
@@ -68,7 +67,7 @@ export function parse(j) {
   let nextSeg = 1;
   const freshSeg = () => { while (claimed.has(`s${nextSeg}`)) nextSeg++; claimed.add(`s${nextSeg}`); return `s${nextSeg++}`; };
   const freshPoint = () => { while (m.nodes.has(next) || reserved.has(next)) next++; return next++; };
-  const taken = new Set(), endsBefore = new Map();
+  const taken = new Set();
   for (const n of j.nodes) if (n.width != null) readWidth(n.width, `(point ${n.id})`);
   for (const [ei, s] of list.entries()) {
     if (!m.nodes.has(s.a) || !m.nodes.has(s.b)) throw new ModelError(`${v2 ? 'an edge' : 'a segment'} names a point that does not exist (${s.a}–${s.b})`);
@@ -78,9 +77,8 @@ export function parse(j) {
     const ids = [s.a], flow = FLOWS.includes(s.flow) ? s.flow : null;
     // a verdict in a file written before "proposed": only a candidate could take one
     const proposed = ['vessel', 'candidate'].includes(s.proposed) ? s.proposed : state === 'vessel' || state === 'candidate' ? state : 'candidate';
-    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, vessel: _ve, r_a: _ra, r_b: _rb, taper_known: _tk, flow: _f, proposed: _p, drawn: _d, width, ...rest } = s;
+    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, vessel: _ve, flow: _f, proposed: _p, drawn: _d, ...rest } = s;
     const extra = Object.keys(rest).length ? rest : null;
-    if (width != null) readWidth(width, `(${s.a}–${s.b})`);
     for (const p of (v2 && s.via) || []) {
       if (![p.x, p.y, p.z].every(Number.isFinite)) throw new ModelError(`a curve point on edge ${s.a}–${s.b} has no position`);
       if (p.width != null) readWidth(p.width, `(a curve point on edge ${s.a}–${s.b})`);
@@ -88,10 +86,6 @@ export function parse(j) {
       taken.add(id); m.nodes.set(id, pt(id, p)); ids.push(id);
     }
     ids.push(s.b);
-    // a file from before widths were on points: the edge's taper and the person's one width, onto its points
-    const r = taperAlong(m, ids, s.r_a, s.r_b);
-    ids.forEach((id, k) => { if (k && k < ids.length - 1) { if (r) m.nodes.get(id).r = r[k]; if (width && !m.nodes.get(id).width) m.nodes.get(id).width = width; } });
-    for (const k of [0, ids.length - 1]) if (r || width) (endsBefore.get(ids[k]) ?? endsBefore.set(ids[k], []).get(ids[k])).push({ r: r?.[k], width });
     for (let i = 1; i < ids.length; i++) {
       const k = key(ids[i - 1], ids[i]);
       if (ids[i - 1] !== ids[i] && !seen.has(k)) {
@@ -99,13 +93,6 @@ export function parse(j) {
         m.segments.push(seg(ids[i - 1], ids[i], { id: given.get(ei)?.[i - 1] ?? freshSeg(), state, proposed: s.drawn ? null : proposed, confidence: s.confidence, vessel: s.vessel, flow, extra }));
       }
     }
-  }
-  const d = degrees(m, live);
-  for (const [id, said] of endsBefore) {
-    if ((d.get(id) || 0) >= 3) continue;
-    const n = m.nodes.get(id), rs = said.map((x) => x.r).filter(Number.isFinite), w = said.find((x) => x.width)?.width;
-    if (rs.length) n.r = rs.reduce((a, b) => a + b) / rs.length;
-    if (w && !n.width) n.width = w;
   }
   if (j.excluded_regions != null) {
     if (!Array.isArray(j.excluded_regions)) throw new ModelError('its "excluded_regions" is not a list');
@@ -116,16 +103,8 @@ export function parse(j) {
   return m;
 }
 
-// A file from before widths were on points gave an edge a straight taper, r_a at its start to r_b at its end. Blood flows
-// along an edge as "ab" (from a to b) or "ba"; with no flow the direction is unknown.
+// Blood flows along an edge as "ab" (from a to b) or "ba"; with no flow the direction is unknown.
 const FLOWS = ['ab', 'ba'];
-function taperAlong(m, ids, ra, rb) {
-  if (!Number.isFinite(ra) || !Number.isFinite(rb)) return null;
-  const P = ids.map((id) => m.nodes.get(id)), d = [0];
-  for (let i = 1; i < P.length; i++) d.push(d[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y, P[i].z - P[i - 1].z));
-  const L = d.at(-1) || 1;
-  return d.map((v) => ra + (rb - ra) * v / L);
-}
 // A segment carries its flow as "ab" or "ba" between its own ends. Seen from its end p: whether blood flows away from p.
 const from = (s, p) => ({ out: s.flow == null ? null : (s.flow === 'ab') === (p === s.a) });
 // the fields of a segment running from p, given what `from` reports for it there
@@ -182,16 +161,15 @@ export function edges(m) {
 export const WIDTHS = ['r'];
 
 // ---------- a point's width, as a person said it ----------
-// {um, how, on}: how is "measured" (the width at half height across the vessel there, agreed), "nudge" (stepped from it),
-// "unclear" (the person could not tell), or, in a file from before, "walls", "cannot" or "looked"; um, a diameter in µm,
-// on "walls", "nudge" and "measured". A point nobody said anything of has none, and its width is the algorithm's.
-export const WIDTH_HOWS = ['walls', 'nudge', 'cannot', 'looked', 'measured', 'unclear'];
-const MEASURED = new Set(['walls', 'nudge', 'measured']);
+// {um, how, on}: how is "measured" (the width at half height across the vessel there, agreed), "nudge" (stepped from it)
+// or "unclear" (the person could not tell); um, a diameter in µm, on "measured" and "nudge". A point nobody said anything
+// of has none, and its width is the algorithm's.
+export const WIDTH_HOWS = ['measured', 'nudge', 'unclear'];
+const MEASURED = new Set(['measured', 'nudge']);
 export const measured = (w) => !!w && MEASURED.has(w.how);
 function readWidth(w, at) {
   if (!WIDTH_HOWS.includes(w?.how)) throw new ModelError(`a width says neither of ${WIDTH_HOWS.join(', ')} ${at}`);
   if (MEASURED.has(w.how) && !(w.um > 0)) throw new ModelError(`a width set by hand has no µm ${at}`);
-  if (w.walls != null && !(w.walls.length === 2 && w.walls.every((p) => p?.length === 2 && p.every(Number.isFinite)))) throw new ModelError(`a width's walls are not two points ${at}`);
 }
 // a point's radius: the person's where they said one, else the algorithm's; null when unknown
 export function radius(m, id) {
@@ -268,11 +246,12 @@ export function curvePoint(m, i, t) {
   return out;
 }
 
-// Segment i's radius at its two ends, the width running straight between them: a junction end takes the other end's; a
-// segment between two junctions, a file's from before, its ends' own as drawn; null where unknown.
+// Segment i's radius at its two ends, the width running straight between them: a junction end takes the other end's;
+// null where unknown.
 export function segmentRadii(m, i) {
   const s = m.segments[i], ja = isJunction(m, s.a), jb = isJunction(m, s.b);
   const own = (id) => { const r = m.nodes.get(id)?.r; return Number.isFinite(r) ? r : null; };
+  // a segment between two junctions, a vessel with no point between: its ends' own size
   if (ja && jb) return [own(s.a), own(s.b)];
   const ra = radius(m, s.a), rb = radius(m, s.b);
   return [ja ? rb : ra, jb ? ra : rb];

@@ -1,10 +1,7 @@
 """A vessel's width along an edge of a vessel model, read the one way the scorer and the extraction both read it
 (req/vascular/model/point-widths): widths live on the points. A curve point, a tip and a node where only two edges
 meet carry one; a junction, where three or more meet, carries none. Between two width points the radius runs
-straight; from a junction to the nearest width point it is that point's.
-
-A file from before carries a vessel's width on the edge: a straight taper r_a to r_b, read as each of its points' r,
-or a person's width on the whole vessel, read as each of its points'."""
+straight; from a junction to the nearest width point it is that point's."""
 import numpy as np
 
 # a person's word on a width, a diameter in µm, where how says it was given one
@@ -12,7 +9,7 @@ SAID = ('walls', 'nudge', 'measured')
 
 
 def said_radius(p):
-    """The radius (µm) a person gave a point or a vessel, or None."""
+    """The radius (µm) a person gave a point, or None."""
     w = p.get('width') or {}
     return w['um'] / 2 if w.get('how') in SAID and (w.get('um') or 0) > 0 else None
 
@@ -34,11 +31,6 @@ def control_radii(e, nodes, degree=None):
     r = np.array([num(p.get('r')) for p in pts], float)
     P = np.array([[p['x'], p['y']] for p in pts], float)
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
-    whole = said_radius(e)
-    if whole is not None:
-        r[:] = whole
-    elif e.get('r_a') is not None and e.get('r_b') is not None:
-        r = e['r_a'] + (e['r_b'] - e['r_a']) * s / max(s[-1], 1e-9)
     own = np.array([num(said_radius(p)) for p in pts], float)
     r = np.where(np.isfinite(own), own, r)
     junction = [(degree or {}).get(e[k], 0) >= 3 for k in 'ab']
@@ -49,6 +41,6 @@ def control_radii(e, nodes, degree=None):
         widths[-1] = np.nan
     ok = np.isfinite(widths) & (widths > 0)
     if not ok.any():
-        # an older file's vessel between two junctions with no point between: the junctions' own size
+        # a vessel between two junctions with no point between: the junctions' own size, as the page draws it
         return r
     return np.interp(s, s[ok], widths[ok])

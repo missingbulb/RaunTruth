@@ -108,13 +108,8 @@ share: the answer's µm reaching one truth vessel (a run of edges between juncti
 - **Widths** (`req/vascular/model/point-widths`): on the points. A curve point, a tip and a node only two edges
   meet each carry one, its `width.um` a person set (`walls`, `nudge` or `measured`), else its `r`; a junction carries
   none. Between two width points the radius runs straight; from a junction to the nearest width point it is that
-  point's. A file from before reads an edge's `width.um` as each of its points', and its `r_a`/`r_b` as a straight
-  taper over them; an edge between two junctions with no point between reads the junctions' `r`. An edge with no
+  point's; an edge between two junctions with no point between reads the junctions' `r`. An edge with no
   width still takes the radius of the vessels it joins at the shared points, else the model's mean by length.
-- **Ground truth from before point widths** (`vessel-model/2`): its widths are the algorithm's, which no person
-  approved, so each of its vessels is scored at the file's mean width by length (owner, 2026-11-30). Considered and
-  turned down with the owner: a fixed 0.3 µm (an answer on the very line, 4 µm wide, scored precision 0.51, and 1 µm
-  off scored the same), and the answer's own width (width would then always agree).
 - **Provisional labels** (`tiles`): inside the judged tiles, the vessels are the curves judged vessel and the lines
   drawn as missed, at a capillary's 2.5 µm radius, no depth; `not` and `unsure` are not vessels.
 - **Chance level** (one stack's v5 against another stack's truth): F 0.013 with the tube alone, 0.030 with the
@@ -141,7 +136,10 @@ share: the answer's µm reaching one truth vessel (a run of edges between juncti
   person's width not read, tiles unclipped): each fails a test.
 - **The truth against itself**: exactly 1 on all three files. **Ceiling**: the truth's accepted edges alone score
   P 1.000, R .886–.901, F .94–.95.
-- **Real runs** (3 corrected stacks; `python3 lab/run.py vascular --truth drive`):
+- **Real runs** (3 corrected stacks; `python3 lab/run.py vascular --truth drive`). **Marked down (owner,
+  2026-11-30)**: these ground-truth files carried the algorithm's own widths, which no person approved, so every
+  version was scored against its own widths and the precision below is too comfortable. It is no bar a new version
+  must pass; the files go, and the numbers stand only as a record of how the versions ranked:
 
   | | before (edges) P / R | tp / fp / fn (µm) | P | R | F |
   |---|---|---|---|---|---|

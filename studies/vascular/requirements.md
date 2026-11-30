@@ -96,20 +96,19 @@ owner's decisions on the stacks and the vessel model, are
   one tip to another runs straight from one tip's width to the other's. Every vessel from a junction to a junction has a
   curve point of its own: the extraction gives each one, and the page adds one at its middle when a person draws one or
   sets its width. The algorithm's width at a point is its `r`, a radius in µm; a person's is the point's `width`
-  (`req/vascular/truth/widths`), which counts over `r` where it says a width. An edge no longer carries `r_a`, `r_b` or
-  `taper_known`; a file from before is read as if its points carried them: an edge's straight taper as each of its points'
-  `r`, and an edge's `width` as each of its points'. A junction's own `r` stays as the size it is drawn at, no vessel's width.
+  (`req/vascular/truth/widths`), which counts over `r` where it says a width. An edge carries no `r_a`, `r_b` or
+  `taper_known`. A junction's own `r` stays as the size it is drawn at, no vessel's width.
+
+  Files from before are not read for widths (owner, 2026-11-30: "No need to support 'old files'"): the ground-truth
+  files made so far hold only the widths the algorithm drew, which nobody approved, and they go. What they recorded of
+  the algorithms is marked down instead: the precision measured against them (`docs/scoring.md`, v5 P .831) was
+  scored on the algorithm's own widths, so it is too comfortable to be a bar a new version must pass.
 
   The points are where the vessel needs them (owner, 2026-11-30: "If you need to make a change in width gradient rate -
   add a point. The points are just a way to structure the widths detection"): the extraction measures the width across
   the vessel all along it, at half height, and keeps a point where the curve bends or where the width changes its rate,
   so that the width running straight between the points stays within a share of the width it measured; each point's
-  `r` is the width that fits the measured one best. A file in this form is `vessel-model/3`; one from before is
-  `vessel-model/2` (or `/1`). The ground-truth files made before (`vessel-model/2`) hold only the widths the algorithm
-  drew, which nobody approved (owner, 2026-11-30: "we shouldn't score it based on what was extracted from the GT file,
-  because that's based on the algorithm that extracted it, and that would score too high"): the scorer gives each of
-  their vessels the file's mean width, by length ("Assume each vessel in the GT file has the width of the average
-  width"). The scorer's tubes (`algorithm/vascular.py`) and every width the page
+  `r` is the width that fits the measured one best. The scorer's tubes (`algorithm/vascular.py`) and every width the page
   draws or sums read a vessel's width by this rule. Test: `studies/vascular/tests/test_scoring.py`,
   `studies/vascular/tests/test_extraction_score.py`, `studies/vascular/tests/test_vessel_model_edits.mjs`.
   </details>
@@ -145,7 +144,7 @@ owner's decisions on the stacks and the vessel model, are
   `r_a`, `r_b`, `taper_known`, this holds.
 
   Save (`req/shell/extractions/save`), the last of the Analysis Tasks
-  (`req/vascular/truth/tasks`), exports the corrected `vessel-model/3` file, `status` corrected and
+  (`req/vascular/truth/tasks`), exports the corrected `vessel-model/2` file, `status` corrected and
   labelled `vascular-ground-truth`; it is off until the model carries a
   correction, and its checklist says what of each task is still open. Each verdict is in the file:
   a vessel's `state` (`accepted` or `rejected`) beside `proposed`, the state the extractor gave it;
@@ -500,8 +499,8 @@ owner's decisions on the stacks and the vessel model, are
   point's width, with no point chosen every point of the vessel, and ⌫ puts it at its half-height width, measured across
   the vessel at that point. The card keeps one per vessel, without the vessel straightened or the brightness across it:
   Agree (F) records each of its points' half-height width, or the width a person stepped it to; Can't tell (Q) records
-  that on each of its points. Each change is one `set-width` GT action naming its points (a log from before, naming a
-  vessel's segments, sets that vessel's points). The grey widths view draws the rims through the points' widths and has
+  that on each of its points. Each change is one `set-width` GT action naming its points; a vessel from a junction to a
+  junction with no point of its own is named by its segments, and the action adds the point at its middle. The grey widths view draws the rims through the points' widths and has
   no lens. Where what follows says a vessel's one width, the card's straightened vessel or profile, or a rim dragged, this
   holds.
 

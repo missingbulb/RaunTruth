@@ -50,7 +50,7 @@ const at = new Map(), node = (p) => { const k = p.join(); if (!at.has(k)) at.set
 const model = {
   format: "vessel-model/2", status: "draft", source: "acme-steps.tif", slices: Z, size_px: [SIDE, SIDE], um_per_px: UM, z_step_um: 1,
   edges: LINES.map((l, k) => ({ id: k + 1, a: node(l.a), b: node(l.b), via: [],
-    ...(l.drawn ? { state: "vessel", drawn: true } : { state: l.faint ? "candidate" : "vessel", proposed: l.faint ? "candidate" : "vessel", confidence: l.faint ? .3 : .9, r_a: l.r, r_b: l.r, taper_known: false }) })),
+    ...(l.drawn ? { state: "vessel", drawn: true } : { state: l.faint ? "candidate" : "vessel", proposed: l.faint ? "candidate" : "vessel", confidence: l.faint ? .3 : .9 }) })),
   reviewed_regions: [],
 };
 model.nodes = [...at.values()].map((n) => ({ ...n, r: 1.5 }));
