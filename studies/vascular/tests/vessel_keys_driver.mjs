@@ -201,7 +201,7 @@ try {
   check(await page.evaluate(() => $("#task-menu").hidden), "a junction not yet judged offers no options menu: no look from the side in the task");
   // annotating, a junction to judge: its verdicts, Skip, Back, the views and Panning
   keys = await legendKeys(page);
-  check(keys === "1 2 3 4 5 shift", `tagging a junction, the keys legend lists only the views, the area's and Panning, F, J, S and W on their buttons or none: ${keys}`);
+  check(keys === "shift 1 2 3 4 5", `tagging a junction, the keys legend lists only Panning, then the views and the area's, F, J, S and W on their buttons or none: ${keys}`);
   const labels = Object.fromEntries((await legend(page)).map((r) => [r.key, r.label]));
   check(labels["1"] === "Model" && labels["2"] === "No markings" && labels["3"] === "Side by side", `each row says what its key does: ${JSON.stringify(labels)}`);
   await frames(page);
@@ -271,7 +271,7 @@ try {
   s0 = await state();
   check(!(await press("Period")) && !(await press("Comma")), ". and , are no keys now, left to the page");
   keys = await legendKeys(page);
-  check(keys === "1 2 3 4 5 shift", `the legend still lists only the views, the area's and Panning: ${keys}`);
+  check(keys === "shift 1 2 3 4 5", `the legend still lists only Panning, then the views and the area's: ${keys}`);
   // Space on a focused button presses that button, not the step's
   check(!(await press("Space", { on: "#gt-redo" })) && same(await state(), s0), "Space on a focused button is that button's");
   const spaceKept = await press("Space");

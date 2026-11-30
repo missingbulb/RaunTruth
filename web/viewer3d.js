@@ -841,12 +841,6 @@ export function viewer3d(shell, flat) {
     },
     // the shell says whether this is the viewer of the study on the page; the 3D parts go when it is not
     active(on) { active = on; panKey(on); placed(on); take(on ? page.get("image") : null); },
-    // what the keys legend's tiles are drawn from (req/shell/image/keys): the stack as drawn now, the study's canvas over
-    // it, and the stack as key 5 would turn it, from above while in 3D, the last 3D frame while flat
-    parts() {
-      if (!mode3d) return flat.parts();
-      return { picture: flatOn() ? flatCv : cv, marks: stage.querySelector(".v3-side"), other: flatOn() ? cv : fromAbove() };
-    },
     get overlay() { return flat.overlay; }, get scroller() { return flat.scroller; },
   };
 }

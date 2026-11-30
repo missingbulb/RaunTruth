@@ -1641,14 +1641,14 @@ nobody has decided: what the page does there is not a requirement yet.
   anything else is refused with an error naming it, never wired. A held row is ringed dashed, and unfilled with a blue
   border while holding it turns its view off. A row whose shortcut does not act just now is not shown, and with none the
   legend is empty. Changed by the owner on 2026-11-30, the numbered views drawn as tiles, as a map's layer picker draws
-  its layers: in one dark tray over the other rows, each a small picture of the image open as its key would show it, its
-  label under the picture and its key in the picture's corner; the picture follows the image, its markings and the view
-  a moment after they change. On is a blue rim round the picture, held a dashed ring round it. The tiles of 1 to 3 (and 5
-  where there is a stack) stay in the tray while an image is open, faded while there is no model for their keys to act
-  on, so the tiles beside them never move; 4 shows only in edit mode, as before. A thin line parts 1 to 3 from 4 and 5.
-  Side by side's picture is the image with the model beside the image alone, each whole. Key 5 is one tile, never
-  shown on, that names and shows the view a click turns to: 2D, the stack from above, while it is in 3D, and 3D while it
-  is flat. The other rows, such as the 3D view's Panning, stay chips under the tray. Set by the owner on 2026-11-17, the shell's own: Undo (Ctrl+Z, ⌘Z) and Redo (Ctrl+Shift+Z, ⌘⇧Z, Ctrl+Y)
+  its layers: in one row on no background of their own, under the other rows (the 3D view's Panning above them), each a
+  small fixed icon of what its key shows, the same in every study, with its label on the icon's lower edge and its key in
+  the icon's corner. On is a blue rim round the icon, held a dashed ring round it. The tiles of 1 to 3 (and 5 where there
+  is a stack) stay in the row while an image is open, faded while there is no model for their keys to act on, so the
+  tiles beside them never move; 4 shows only in edit mode, as before. A gap parts 1 to 3 from 4 and 5. Key 5 is one tile,
+  never shown on, whose icon and label are the view a click turns to: 2D, the stack from above, while it is in 3D, and 3D
+  while it is flat. The same day the owner corrected the first take, live pictures of the image open, to these icons.
+  Set by the owner on 2026-11-17, the shell's own: Undo (Ctrl+Z, ⌘Z) and Redo (Ctrl+Shift+Z, ⌘⇧Z, Ctrl+Y)
   press their buttons in Analysis Tasks and so act only while those show and are on; typed in a field they are the
   browser's own text undo, and during a drag they do nothing. Test: `web-tests/test_keys_page.py`, the tiles `web-tests/test_image_layers_page.py`, and the vascular
   study's `req/vascular/truth/keys`; the shell's Undo and Redo, `web-tests/test_gt_history_page.py`.

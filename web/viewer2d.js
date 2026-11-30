@@ -502,8 +502,6 @@ export function viewer(shell) {
     areaMap(map) { minimap.areas(map); },
     // the minimap's picture in place of the image, null for the image again
     minimapPicture(c) { minimap.picture(c); },
-    // what the keys legend's tiles are drawn from (req/shell/image/keys): the image, and the overlay over it
-    parts: () => ({ picture: st.img ? $("#base") : null, marks: $("#overlay") }),
     draw, setZoom, fit, frame: frameBox, focus, ring, inView, toImage, layer, channelList: () => chans.map(({ name, colour }) => ({ name, colour })), minimapView: () => minimap.place(), preview, clear, shown, picture,
     get overlay() { return $("#overlay"); }, get scroller() { return $("#scroller"); },
   };
