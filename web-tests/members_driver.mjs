@@ -113,7 +113,7 @@ await page.context().close();
   const annotatable = async (pg) => {
     await pg.setInputFiles("#file", image);
     await check(await pg.evaluate(() => !!window.shellForTests?.page.get("image") && document.querySelector("#busy").hidden), "the image opens");
-    return pg.evaluate(() => !!document.querySelector("#annotate-load")?.checkVisibility());
+    return pg.evaluate(() => !!document.querySelector("#annotate-file")?.checkVisibility());
   };
   const stageOn = (pg, want) => pg.waitForFunction((w) => document.documentElement.dataset.stage === w, want).then(() => true, async () => pg.evaluate(() => document.documentElement.dataset.stage));
   const reads = () => drive.calls.filter((c) => !c.token && c.key && c.kind !== "batch" && c.parent === ROOT || c.id === settings.id);

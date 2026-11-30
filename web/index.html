@@ -84,8 +84,7 @@
       <div id="gt-strip"><div class="strip-head"><h3 id="tasks-title">Analysis Tasks</h3><label id="gt-areas-row" hidden>Areas <select id="gt-areas" title="How many areas the field is cut into: a bigger area is judged whole"></select></label></div><div id="gt-bar"></div><div id="gt-counters" data-log-as="a task's counter"></div></div>
       <div id="annotate-box" hidden>
         <div id="annotate-choices">
-          <button id="annotate-local" type="button" class="primary" hidden>Continue</button>
-          <div class="pair"><button id="annotate-scratch" type="button" class="primary">Start</button><button id="annotate-load" type="button" disabled autocomplete="off">Open saved analysis</button><button id="annotate-file" type="button" title="Open an analysis file of this image from this computer">Open file</button><input id="annotate-file-input" type="file" accept=".json,application/json" hidden></div>
+          <button id="annotate-local" type="button" class="primary" hidden aria-label="Resume work" title="Resume work"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></g></svg></button><button id="annotate-scratch" type="button" class="primary" aria-label="Start New" title="Start New"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9 15h6"/></g></svg></button><button id="annotate-load" type="button" hidden autocomplete="off" aria-label="Load Common Model" title="Load Common Model"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15.5A4.5 4.5 0 0 1 7 7.6 6 6 0 0 1 18.6 9 4 4 0 0 1 19 17"/><path d="M12 12v9m-3-3 3 3 3-3"/></g></svg><span class="badge" hidden></span></button><button id="annotate-file" type="button" aria-label="Load from File" title="Load from File: an analysis file of this image from this computer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 17v-6m-3 3 3-3 3 3"/></g></svg></button><input id="annotate-file-input" type="file" accept=".json,application/json" hidden>
         </div>
         <p id="annotate-say" class="hint" role="status" data-fold hidden></p>
       </div>
@@ -208,11 +207,6 @@
   <div class="dlg-row end">
     <span class="grow"></span><button id="gt-close" type="button">Cancel</button><button id="gt-send" class="primary" type="button" data-needs-network>Upload</button>
   </div>
-</dialog>
-<dialog id="load-dlg" aria-labelledby="load-dlg-title">
-  <h2 id="load-dlg-title">Open saved analysis</h2>
-  <div id="annotate-list" role="listbox" aria-labelledby="load-dlg-title"></div>
-  <div class="dlg-row end"><span id="load-dlg-msg" class="hint" role="status"></span><span class="grow"></span><button id="load-cancel" type="button">Cancel</button><button id="load-go" type="button" class="primary" disabled autocomplete="off">Open</button></div>
 </dialog>
 <dialog id="setup-dlg" aria-labelledby="setup-title">
   <h2 id="setup-title">Set up Analysis Files</h2>

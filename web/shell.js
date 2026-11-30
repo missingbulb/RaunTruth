@@ -806,7 +806,7 @@ function imageOpened(m) {
   // annotation mode lasts as long as the image: this one is in it only when the choice that entered it brought it here
   const resumed = resume; resume = null;
   if (!resumed) { annotating = false; route = null; editBase = null; }
-  viewing = null; storeList = null; storeRows = new Map(); listing++;
+  viewing = null; storeList = null; listing++;
   if (resumed && annotating) tasks.tagging(true);
   showBoxes();
   if (!resumed) { listedFor = null; wantList(); }
@@ -1205,20 +1205,20 @@ function saveFile(name, text, type) {
 }
 // the shell's icons, by name, as SVG markup: done, part, todo
 const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
-const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, ownFile, submitTruth, readStored, othersModel, startAnalysis } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+// listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
+// opening asked; mark, the study file's mark on its model, "GT" | "Official" | null; a save, or another opening, lets it go
+let listing = 0, listedFor = null;
+const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return memberIds; },
   get listedReady() { return listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
-  set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; }, get storeRows() { return storeRows; },
-  set storeRows(v) { storeRows = v; }, get annotating() { return annotating; }, set annotating(v) { annotating = v; }, get study() { return study; },
+  set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; },
+  get annotating() { return annotating; }, set annotating(v) { annotating = v; }, get study() { return study; },
   get viewing() { return viewing; }, set viewing(v) { viewing = v; }, get route() { return route; }, set route(v) { route = v; },
   get resume() { return resume; }, set resume(v) { resume = v; }, get lifetime() { return lifetime; }, get gtSession() { return gtSession; },
   get editBase() { return editBase; }, set editBase(v) { editBase = v; }, get studyTables() { return studyTables; } });
 // whether the open image shows an Analysis File of the store read-only (req/shell/annotate/choice), which takes the place of the
 // Items view
-// listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
-// opening asked; mine, the user's own file there or null, once a listing read it; a save, or another opening, lets it go
-let storeRows = new Map(), listing = 0, listedFor = null;
 // the tables a study offers beside the analysis (req/shell/extractions/save): [{key, label, suffix, head(), rows()}], read as one is saved
 let studyTables = [];
 

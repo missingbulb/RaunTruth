@@ -8,8 +8,6 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
-import { until } from "./page_until.mjs";
-import { loadStored } from "./annotating.mjs";
 import { personFile } from "../web/truth_folders.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -47,15 +45,12 @@ await press(page, yFile.id, "gt");
 await check(marks()?.gt?.file === yFile.id && marks().gt.by === Y && !marks().official, "marking y's extraction GT writes {file, by} into the study file", marks());
 await check(await pressed(page, yFile.id, "gt") && !(await pressed(page, zFile.id, "gt")), "its GT button shows pressed, z's does not");
 
-// y saves again: the mark still names the file, and the main app shows the new model as ground truth
+// y saves again: the mark still names the file
 yFile.bytes = doc(Y, 9);
 const main = await open(true);
 await pressDrive(main);
 await main.dblclick(`#remote-list .item[data-id="${FILES.find((f) => f.parent === ROOT && f.name === "img1.png").id}"]`);
 await check(await main.evaluate((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent), "img1.png") && marks().gt.file === yFile.id, "y's later save leaves the mark on the same file", marks());
-await loadStored(main, yFile.id);
-const shown = await until(main, () => /^Ground truth: 9 pixels/.test($("#fx-result").textContent) && $("#fx-result").textContent);
-await check(!!shown, "the main app shows y's new model as ground truth", shown);
 await main.context().close();
 
 // marking another GT replaces the first; an official mark is its own

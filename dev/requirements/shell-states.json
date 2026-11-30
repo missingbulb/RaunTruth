@@ -273,27 +273,26 @@
                         {"when": {"route": ["drive"]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"}
                       ],
                       "children": [
-                        {"name": "Continue", "select": "#annotate-local", "control": true, "req": "req/shell/annotate/choice",
+                        {"name": "Resume work", "select": "#annotate-local", "control": true, "req": "req/shell/annotate/choice",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden"},
                             {"when": {"hasDraft": [false]}, "is": "hidden"}
                           ]
                         },
-                        {"name": "Load an Analysis File", "select": "#annotate-load", "control": true, "req": "req/shell/annotate/choice",
+                        {"name": "Load Common Model", "select": "#annotate-load", "control": true, "req": "req/shell/annotate/choice",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/shell/annotate/choice"},
-                            {"when": {"image": ["local", "preview"]}, "is": "disabled", "approval": "tentative", "req": "req/shell/extractions/list", "about": "only an image from the store has Analysis Files there"},
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "unwalked": "the paths go offline only with an image from this computer open, where Load is off"},
-                            {"is": "shown", "approval": "undecided", "about": "on where the store holds an Analysis File of the image, off where it holds none, which no state says"}
+                            {"when": {"image": ["local", "preview"]}, "is": "hidden", "approval": "tentative", "req": "req/shell/annotate/choice", "about": "only an image from the store has a common model there"},
+                            {"is": "shown", "approval": "tentative", "about": "every image of the paths' store has a common model; signed out it shows unasked, the store asked at its press"}
                           ]
                         },
-                        {"name": "Start", "select": "#annotate-scratch", "control": true, "req": "req/shell/annotate/choice"},
-                        {"name": "Open file", "select": "#annotate-file", "control": true, "req": "req/shell/analysis/from-file",
+                        {"name": "Start New", "select": "#annotate-scratch", "control": true, "req": "req/shell/annotate/choice"},
+                        {"name": "Load from File", "select": "#annotate-file", "control": true, "req": "req/shell/analysis/from-file",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "approval": "tentative", "about": "beside Open saved analysis, there where it is"}
                           ]
                         },
-                        {"name": "Analysis file chooser", "select": "#annotate-file-input", "control": true, "req": "req/shell/analysis/from-file", "steady": "the input behind Open file, never shown itself",
+                        {"name": "Analysis file chooser", "select": "#annotate-file-input", "control": true, "req": "req/shell/analysis/from-file", "steady": "the input behind Load from File, never shown itself",
                           "rule": [
                             {"is": "hidden"}
                           ]

@@ -19,7 +19,6 @@ import { STEP } from "./deadlines.mjs";
 import { read } from "./page_elements.mjs";
 import { openImage } from "./setup_page.mjs";
 import { fromScratch, loadStored } from "./annotating.mjs";
-import { personFile } from "../web/truth_folders.js";
 
 const [answers, studies, rootDir, image, stack, expectFile, shard, renders] = process.argv.slice(2);
 const { w, FILES, GT, drive, settings: SETTINGS, studyFile, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
@@ -36,11 +35,11 @@ const FILES_OF = JSON.parse(fs.readFileSync(answers, "utf8")).files ?? {};
 // who is signed in, but for the study's owner, whom Drive lets write its root: someone who may save to its extractions folder alone
 const OTHER = "someone@example.com";
 
-// each image of the study's Drive folder has an Analysis File there, the owner's, marked GT, from before any page opens: read as
-// the image opens, it is what Load offers
+// each image of the study's Drive folder has its common model there, the owner's, marked GT, from before any page opens: found
+// as the image opens, it is what Load Common Model loads
 for (const image of FILES.filter((f) => !f.folder && /\.(png|jpe?g|tiff?)$/i.test(f.name))) {
-  const sha = createHash("sha256").update(image.bytes).digest("hex"), sub = `${image.name.replace(/\.[^.]*$/, "")}__${sha.slice(0, 8)}`;
-  const file = w.of(GT.extractions).folder(sub).holds({ name: await personFile("owner@acme.example"), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: "owner@acme.example",
+  const sha = createHash("sha256").update(image.bytes).digest("hex"), stem = `${image.name.replace(/\.[^.]*$/, "")}__${sha.slice(0, 8)}`;
+  const file = w.of(GT.extractions).holds({ name: `${stem}.json`, bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: "owner@acme.example",
     labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 40, y: 30 }], checked: true })) });
   studyFile({ marks: { ...(JSON.parse(drive.files.find((f) => f.id === SETTINGS.id).bytes.toString()).marks || {}), [sha]: { gt: { file: file.id, by: "owner@acme.example" } } } });
 }
@@ -103,12 +102,14 @@ const ACTIONS = {
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.fixture?.model());
     await page.waitForFunction(() => document.querySelector("#busy").hidden);
   },
-  // the image's Analysis File marked GT on Drive, read-only
+  // the image's common model, marked GT on Drive, read-only
   async viewdrive(page) {
     await loadStored(page);
     await page.waitForFunction(() => /^Showing/.test(document.querySelector("#annotate-say").textContent.trim()));
   },
   async edit(page) {
+    // the common model was saved last by its owner: entering edit mode on it says so first (req/shell/analysis/others-model)
+    page.once("dialog", (d) => d.accept());
     await page.click("#edit-mode");
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.fixture?.model()?.marks.length === 2 && document.querySelector("#busy").hidden);
   },

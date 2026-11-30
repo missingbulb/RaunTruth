@@ -137,8 +137,10 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
-- `req/shell/analysis/from-file` Open file, beside Start and Open saved analysis, draws an analysis file of the image open from this computer in view mode.
+- `req/shell/analysis/from-file` Load from File, beside Start New and Load Common Model, draws an analysis file of the image open from this computer in view mode.
   <details>
+
+  Changed by the owner on 2026-11-30 (`req/shell/annotate/choice`): Open file is Load from File, an icon in the row.
 
   Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`): loading a model from Drive, from
   this computer, or making one with the algorithm are peers at the start of the Analysis box. Open file asks for a JSON
@@ -263,8 +265,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`.
   </details>
 
-- `req/shell/annotate/choice` Once an image is open the Analysis box offers Start and Open saved analysis, per image, and Continue first where the device keeps work of it; only Start shows the algorithm runner.
+- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons in one line, Resume work where the device keeps a draft of the image, Start New, Load Common Model where the store holds the image's model, and Load from File.
   <details>
+
+  Changed by the owner on 2026-11-30: "the wording for the 4 actions should be Resume work (if draft available locally),
+  Start New, Load Common Model (from drive, only if available, and we should denote if the shared model is tagged GT or
+  Official), and Load from File. All these should probably be using icons, not words, and fit in one line of buttons."
+  Each is an icon button named in its tooltip and to a screen reader; Resume work's tooltip says when its draft was saved
+  and how many edits it holds, and it leads as the primary where it shows. Load Common Model shows only where the image's
+  opening found its model on the store, and loads it at once, read-only, with no dialog and no list (the owner's choice
+  the same day): the list of the image's Analysis Files, and loading anyone's file of before from it, are gone. A GT or
+  Official mark the study file puts on the model shows as a badge on its corner and in its tooltip. Signed out, the
+  store is not asked as the image opens, so Load Common Model shows and asks at its press, saying where there is none.
+  Load from File is Open file renamed (`req/shell/analysis/from-file`). Tests: `web-tests/test_annotate_mode_page.py`,
+  `web-tests/test_extractions_page.py`, `web-tests/test_gt_drive_page.py`. What follows is the choice as it was.
 
   Set by the owner on 2026-11-26, after the walk: the button beside Start reads Open saved analysis, and so does its
   dialog, whose action is Open, since Load named three things on one screen. Where the device keeps unfinished work of
@@ -908,8 +922,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_extractions_page.py`, `web-tests/test_gt_drive_page.py`, `web-tests/test_setup_page.py`.
   </details>
 
-- `req/shell/extractions/list` An image opening asks the store once whether it has Analysis Files, so Load is on only where it has; Load's press lists them; its dialog labels each: mine, then marked (GT, official), then others folded; one loaded opens read-only with Edit this analysis.
+- `req/shell/extractions/list` An image opening asks the store once whether it holds the image's model, so Load Common Model shows only where it does; the page lists no Analysis Files.
   <details>
+
+  Changed by the owner on 2026-11-30 (`req/shell/annotate/choice`): Load Common Model loads the image's model directly, with
+  no dialog; the list of an image's Analysis Files, and loading one of them, are gone. What follows is the list as it was.
 
   Changed by the owner on 2026-11-29 (`req/shell/extractions/layout`): the one request as an image opens asks the extractions
   folder for the image's model, its subfolder of before and `Runs` by name, and Load's press lists the subfolder and `Runs`
@@ -1006,8 +1023,10 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_extractions_page.py`.
   </details>
 
-- `req/shell/extractions/outsiders` Someone who is not a member is listed their own extraction and the GT and official ones, with no person's name.
+- `req/shell/extractions/outsiders` Retired with the list (`req/shell/extractions/list`): someone who is not a member loads the common model like anyone, its line naming no one.
   <details>
+
+  Retired by the owner on 2026-11-30 with the list of Analysis Files. What follows is how the list was for them.
 
   Set by the owner on 2026-11-26, after the walk: someone signed in who is not a member is listed their own file too,
   first, as Yours, so that what they uploaded can be opened again; nobody else's unmarked file is listed to them. The

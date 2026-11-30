@@ -738,9 +738,9 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #notice p { margin: 0; }
 #notice button { align-self: flex-end; }
 :root { --gt-part: #e8890c; }
-#gt-dlg, #load-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg { width: min(460px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
+#gt-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg { width: min(460px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px #0006; }
-#gt-dlg::backdrop, #load-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop { background: #0007; }
+#gt-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop { background: #0007; }
 /* the popup's checklist: every issue the ground truth can have, crossed out with a green check once resolved */
 .checklist { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .checklist li { display: flex; gap: 8px; align-items: flex-start; }
@@ -751,7 +751,7 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 .checklist li.warn svg { color: var(--gt-part); }
 .checklist li.error svg { color: var(--no); }
 #gt-msg:empty { display: none; }
-#gt-dlg .grow, #load-dlg .grow, #stage-freeze-dlg .grow, #stage-change-dlg .grow, #report-dlg .grow { flex: 1; }
+#gt-dlg .grow, #stage-freeze-dlg .grow, #stage-change-dlg .grow, #report-dlg .grow { flex: 1; }
 
 
 /* the low-memory popup */
@@ -1311,22 +1311,16 @@ html:not(.offline) #welcome-offline { display: none; }
 .study-areas .interest { fill: none; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .study-areas .interest.under { stroke: #000; stroke-width: 3; stroke-opacity: .5; }
 
-/* the Analysis box's choice, Start, Open saved analysis and Open file one under the other, peers of one width
-   (req/shell/annotate/choice, req/shell/analysis/from-file), and the Start and Load dialogs */
+/* the Analysis box's ways to an analysis, Resume work, Start New, Load Common Model and Load from File, icons in one line,
+   each named in its tooltip (req/shell/annotate/choice, req/shell/analysis/from-file) */
 #annotate-box[hidden], #annotate-choices[hidden] { display: none; }
-#annotate-choices { display: flex; flex-direction: column; gap: 6px; }
-#annotate-choices > button { width: 100%; }
-#annotate-choices .pair { display: flex; flex-direction: column; gap: 6px; }
-#annotate-choices .pair > button { min-width: 0; padding-inline: 8px; white-space: nowrap; }
-/* the kept work's button says when and how much on one line, cut short where the bar is narrow */
-#annotate-local { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline: 8px; }
-#annotate-choices .pair > button[hidden] { display: none; }
+#annotate-choices { display: flex; gap: 6px; }
+#annotate-choices > button { position: relative; flex: 0 0 auto; width: 40px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+#annotate-choices > button[hidden] { display: none; }
+/* the common model's mark, GT or Official, a chip on its corner */
+#annotate-load .badge { position: absolute; top: -6px; right: -8px; padding: 0 4px; border-radius: var(--r-chip); font-size: 9.5px; font-weight: 700; line-height: 14px; color: var(--bg); background: var(--yes); pointer-events: none; }
+#annotate-load .badge[hidden] { display: none; }
 #annotate-say { margin: 8px 0 0; }
-#annotate-list { display: flex; flex-direction: column; gap: 4px; margin: 0; max-height: 50vh; overflow: auto; }
-#annotate-list .item { display: flex; justify-content: space-between; gap: 8px; text-align: left; }
-#annotate-list .item[aria-selected=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-#annotate-list .others .item { width: 100%; margin-top: 4px; }
-#annotate-list .others summary { cursor: pointer; font-size: 12px; color: var(--dim); margin: 2px 0; }
 #gt-waiting { margin: 6px 0 0; }
 #gt-submit[hidden] { display: none; }
 /* the study's papers (req/setup/literature): the name takes the room left, what is known of it at the row's end */
@@ -1352,8 +1346,6 @@ button.tool, .sec-head .head-icon { width: var(--bar-h); height: var(--bar-h); p
 button.link { font-size: 12px; line-height: 1.4; }
 :is(#setup-body, #left, dialog) a[href] { color: var(--accent); text-decoration: none; }
 :is(#setup-body, #left, dialog) a[href]:hover { text-decoration: underline; }
-/* Continue says when its work was saved in smaller type, the first to give way where the bar is narrow */
-#annotate-local small { font-size: 12px; opacity: .85; }
 /* the links to where the study is shared stand apart, each a link of its own */
 .people-where { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 /* with no tasks on show the choice is the Analysis box's first part, and no rule stands over it */

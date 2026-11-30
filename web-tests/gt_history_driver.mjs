@@ -139,7 +139,7 @@ page = await open(false);
 await page.click("#load-remote");
 await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
 await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled, png.name), "a viewer opens the image from the Drive dialog");
-await loadStored(page, file.id);
+await loadStored(page);
 await until(page, () => !!window.fixture.truth());
 const shown = await page.evaluate(() => Object.keys(window.fixture.truth()));
 await check(shown.includes("labels") && !shown.includes("history"), "a viewer loading the marked annotation from Drive hands the study the file without its history", shown);

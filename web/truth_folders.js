@@ -77,20 +77,6 @@ export async function files(reader, folder, image, found = null) {
   return [...(at.model ? [at.model] : []), ...old.map(({ model, ...f }) => (model && !at.model ? { ...f, model } : f)), ...records(runs, image)];
 }
 
-// the extraction offered as the person's own (ownOf) of what lookup() found: the image's model with no listing where it has
-// one, else from the one listing of its subfolder of before, or null
-export async function ownFound(reader, found, key) {
-  if (found?.model) return found.model;
-  return found?.sub ? ownOf(await entries(await reader.all(found.sub)), key) : null;
-}
-
-// the extraction offered as the person's own among files(): the image's model where it has one, else the person's own
-// file of before it, or null
-export const ownOf = (all, key) => all.find((f) => f.model) || (key && all.find((f) => f.by === key)) || null;
-export async function own(reader, folder, image, email) {
-  return ownFound(reader, await lookup(reader, folder, image), await personKey(email));
-}
-
 // An image's extractions as the list shows them, [{id, modified, label, group, marks}], mine first, then the marked
 // (GT before official), then the others, which the list folds. files: files(); marks: the study file's marks for the image,
 // {gt: {file}, official: {file}} (marksOf); key: who looks (personKey), or null; member: whether they may read the study's

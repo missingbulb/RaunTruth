@@ -6,7 +6,7 @@
 //   await fromScratch(page, "#run", { run: false });   Start alone, the runner waiting to be pressed
 //   await fromScratch(page, "#run", { edit: false });  the model the run made left in view mode
 //   await defaultIs(context, "nor", "rf");          before the page opens: the study's list marks that algorithm default
-//   await loadStored(page, key);                    Load, and in its dialog the Analysis File with that key, read-only
+//   await loadStored(page);                         Load Common Model, read-only
 //   await leaveAnnotating(page);                    Unload analysis
 // Where the study has a first step's button (a selector), the wait includes it being usable again.
 // Each wait includes the hold on the page, kept while the study comes in again (Continue, a file loaded into edit mode), being over:
@@ -31,8 +31,8 @@ export async function fromScratch(page, button, { run = true, edit = true } = {}
   await page.waitForFunction(() => !!document.querySelector("#annotate-scratch")?.checkVisibility() && !document.querySelector("#busy").checkVisibility())
     .catch(async (e) => { throw new Error(e.message.split("\n")[0] + "; the page: " + await page.evaluate(() => JSON.stringify({ box: !!document.querySelector("#annotate-box")?.checkVisibility(), busy: !document.querySelector("#busy").hidden,
       status: document.querySelector("#status").textContent, stage: document.documentElement.dataset.stage, image: !!window.shellForTests?.page.get("image") }))); });
-  // a stage that annotates offers Open saved analysis beside Start
-  const edits = await page.evaluate(() => !document.querySelector("#annotate-load").hidden);
+  // a stage that annotates offers Load from File beside Start New
+  const edits = await page.evaluate(() => !document.querySelector("#annotate-file").hidden);
   if (edits && edit) {
     await page.click("#annotate-scratch");
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);
@@ -58,13 +58,10 @@ export async function startAgain(page, button, opts) {
   await fromScratch(page, button, opts);
 }
 
-// an Analysis File of the store loaded read-only, as a person does: Load once it is on, the file chosen in its dialog (the one
-// with that key, or the first), and Load there
-export async function loadStored(page, key) {
+// the image's common model loaded read-only, as a person does: Load Common Model once the image's opening has found it
+export async function loadStored(page) {
   await page.waitForFunction(() => !!document.querySelector("#annotate-load")?.checkVisibility() && !document.querySelector("#annotate-load").disabled);
   await page.click("#annotate-load");
-  await page.click(key ? `#annotate-list button[data-key="${key}"]` : "#annotate-list button[data-key]");
-  await page.click("#load-go");
 }
 
 export async function leaveAnnotating(page) {
