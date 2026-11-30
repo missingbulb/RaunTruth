@@ -201,7 +201,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
       // an element only a person's click on another shows, which the rules say is hidden
       const clicked = new Set([...steps.map((t) => t.action), action].filter((a) => a.kind === "click").map((a) => a.key));
       const opened = (e) => now[e.name].seen === "on" && EFFECTS.shellStates.openedBy.some((o) => o.select === e.select && clicked.has(o.by));
-      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !e.path.some((p) => byHand.has(p))
+      const openedByClick = new Set(expect.filter(opened).map((e) => e.name));
+      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !e.path.some((p) => byHand.has(p) || openedByClick.has(p))
         && !unread.some((u) => e.name === u || e.path.includes(u)))
         .map((e) => ({ ...e, seen: now[e.name].seen }));
       shell = { vars: after.vars, checked: expect.length, wrong };
