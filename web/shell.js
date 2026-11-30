@@ -124,6 +124,7 @@ const signIn = account({
   applied: () => reapply(),
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
+    if (!signIn.signedIn()) forgetReadSignedIn();
     data.signedIn(); if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
     showAccess(); readMembers().then(drawStudies); remoteHint();
   }),
@@ -190,6 +191,14 @@ function readJSON(key, fallback = {}) {
 function writeJSON(key, v) {
   try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
   signIn.changed(key);
+}
+// signed out, the folders and study indexes kept as read signed in go, and those kept with no word of how they were
+// read: only what the site's key read stays on show (req/shell/drive/offline-listing)
+function forgetReadSignedIn() {
+  for (const key of [LISTINGS, STUDY_INDEX]) {
+    const kept = readJSON(key), left = Object.fromEntries(Object.entries(kept).filter(([, e]) => e?.signedIn === false));
+    if (Object.keys(left).length !== Object.keys(kept).length) writeJSON(key, left);
+  }
 }
 const sizeText = (n) => (!n ? "0 KB" : n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : n < 2 ** 30 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 2 ** 30).toFixed(1)} GB`);
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

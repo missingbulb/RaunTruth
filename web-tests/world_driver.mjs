@@ -20,6 +20,13 @@ try {
   check(motion === "off", "a device opens on the keys it keeps", motion);
   await kept.close();
 
+  // second-visit-in-test: a second tab of the same device is the case
+  const twoTabs = w.device().keeps({ "nor-motion": "false" });
+  await (await twoTabs.opens("fixture", { until: "title" })).evaluate(() => localStorage.setItem("nor-motion", "true"));
+  const second = await (await twoTabs.opens("fixture", { until: "title" })).evaluate(() => localStorage.getItem("nor-motion"));
+  check(second === "true", "a second tab of the device finds what the page kept, not the keys it was given again", second);
+  await twoTabs.close();
+
   const ada = w.user("ada@acme.example").named("Ada Lovelace").savedSettings({ "nor-theme": "dark" });
   const hers = w.device().signedInAs(ada);
   const page = await hers.opens("fixture", { until: "title" });

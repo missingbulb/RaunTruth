@@ -1,6 +1,6 @@
 // What a step changed, and the checks of it (explore.mjs). change(before, after, outside) names each category the step
 // changed (effects.json says what they are) and what changed among the controls; ORACLES, each a check of one step
-// {i, action, family, before, after, change, heard, settled, writes, popups, shell, previous}, gives its findings,
+// {i, action, family, before, after, change, heard, settled, writes, popups, shell, previous, repeated}, gives its findings,
 // each {class: bug | gap | call, oracle, sig, what}: sig, the same finding wherever it recurs.
 
 const glob = (pattern, category) => pattern.endsWith("*") ? category.startsWith(pattern.slice(0, -1)) : pattern === category;
@@ -131,7 +131,7 @@ export const ORACLES = {
   },
   // a button that answers a click with nothing a person can see
   answers(s) {
-    if (s.action.kind !== "click" || !s.control || s.control.tag !== "button" || s.control.selected === "true" || s.previous?.action.key === s.action.key || !nothingChanged(s)) return [];
+    if (s.action.kind !== "click" || !s.control || s.control.tag !== "button" || s.control.selected === "true" || s.previous?.action.key === s.action.key || s.repeated || !nothingChanged(s)) return [];
     return [{ class: "gap", sig: `dead ${s.action.key}`, what: `${where(s.action)} changed nothing a person can see` }];
   },
 };

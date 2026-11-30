@@ -21,6 +21,7 @@ import { frames, viewDrawn } from "../page_frames.mjs";
 import { read } from "../page_elements.mjs";
 import { STEP } from "../deadlines.mjs";
 import { boot } from "./world.mjs";
+import { filePicker } from "../fakes/file_picker.mjs";
 import { look } from "./page_look.mjs";
 import { possible, choose, perform, seeded, sig, family, leavesTheApp } from "./actions.mjs";
 import { bookkeeping, change, ORACLES } from "./oracles.mjs";
@@ -92,7 +93,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   // a page's uncaught error is heard as the harness says it
   const w = await boot(world, prepared, { plants, pageError: () => {}, scale, motions: !!driver });
   const { page, ctx, drive, google } = w;
-  const ROOT_REFUSED = new RegExp(`status of 404 .*%27${w.ROOT}%27`);
+  const STUDY_REFUSED = /status of 404 .*www\.googleapis\.com\/drive\//;
   const width = page.viewportSize().width;
   let action = null;
   const outside = () => ({ writes: [], settings: [], asked: [], popups: [], downloads: [], dialogs: [], reads: 0 });
@@ -100,10 +101,12 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   page.on("dialog", (d) => { seen.dialogs.push(`${d.type()}: ${d.message()}`); (action?.confirm ? d.accept() : d.dismiss()).catch((e) => seen.dialogs.push("unanswered: " + e.message)); });
   page.on("filechooser", (fc) => fc.setFiles(prepared.files[action?.file || "png"]).catch((e) => seen.dialogs.push("chooser: " + e.message)));
   page.on("download", (d) => seen.downloads.push(d.suggestedFilename()));
+  // a tab is the step's that opened it, told as the browser opens it, before its page has come in
   ctx.on("page", async (p) => {
     if (p === page) return;
-    await p.waitForLoadState("domcontentloaded", { timeout: STEP / 4 }).catch((e) => seen.dialogs.push("popup: " + e.message));
-    seen.popups.push(p.url());
+    const into = seen, k = into.popups.push(p.url()) - 1;
+    await p.waitForLoadState("domcontentloaded", { timeout: STEP / 4 }).catch((e) => into.dialogs.push("popup: " + e.message));
+    into.popups[k] = p.url();
     await p.close();
   });
   const rnd = seeded(seed), tried = new Map(), steps = [], findings = new Map();
@@ -115,11 +118,15 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   // with the old one are refused, as Chromium's console says of each, and the page may say so too
   let tokensWhenEnded = null;
   // once the world has taken this person's access to the study's folder (the accessRemoved event), Drive answers every read of it
-  // 404 and Chromium's console says so of each; the page says the folder cannot be seen
+  // or of what it holds 404 and Chromium's console says so of each; the page says the folder cannot be seen
   let accessGone = false;
+  // once the walk has been on Study Setup, whose listing of the study's folders runs on after the step that started it
+  let onSetup = false;
   const REFUSED = /status of 40[13] |Drive refused the [a-z ]+ \(40[13]\)|refused the token|Invalid Credentials|sign-in has run out/;
   // what the page says of Google's window answering otherwise than granting, while it does (the googleAnswers event)
   const DECLINED = /sign-in window|popup_failed_to_open|popup_closed|access_denied/;
+  // what the page says, offline, of Google's sign-in script it could not fetch: the script's load event, no network error
+  const SCRIPT_GONE = /Google sign-in did not load/;
   // each link out of the app the page shows, whether it leads somewhere, as the site serves a page at its address with
   // or without .html
   const leads = new Map();
@@ -162,7 +169,9 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     let error = null, said;
     // what a person offline or in this world sees the page say is not a finding of its own
     const allow = new RegExp([...allowed.map((r) => r.source), NETWORK_GONE.source, "^(warning|error): .*(offline|ERR_INTERNET_DISCONNECTED)",
-      ...(tokensWhenEnded !== null ? [REFUSED.source] : []), ...(google.answer !== "grant" ? [DECLINED.source] : []), ...(accessGone ? [ROOT_REFUSED.source] : [])].map((p) => `(?:${p})`).join("|"));
+      ...(tokensWhenEnded !== null ? [REFUSED.source] : []), ...(google.answer !== "grant" ? [DECLINED.source] : []), ...(accessGone ? [STUDY_REFUSED.source] : [])].map((p) => `(?:${p})`).join("|"));
+    // what the person picks, in the browser's own picker or its file chooser, is the action's file
+    filePicker(ctx).picks(prepared.files[action.file || "png"]);
     const settled = await expecting(allow, async () => {
       const go = async () => {
         try { said = await perform(w, action, prepared.files); } catch (e) { error = String(e.message ?? e).split("\n")[0]; }
@@ -177,13 +186,18 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     try { after = await look(page); } catch (e) { error = (error ? error + "; " : "") + "the page could not be read: " + e.message.split("\n")[0]; after = before; }
     const nowOffline = !after.vars.online;
     seen.writes = drive.writes.slice(marks.writes);
+    if ([before.url, after.url].some((u) => /^\/web\/setup\b/.test(u))) onSetup = true;
+    // what the page writes on its own, at whatever step its work ends, is no step's write (effects.json's background)
+    const ownWrites = (ws) => ws.filter(([op, name]) => !EFFECTS.background.some((b) => (!b.onSetup || onSetup) && b.ops.includes(op) && b.name === name));
     seen.settings = google.calls.slice(marks.gcalls).filter((c) => /^(POST|PATCH) /.test(c));
     seen.asked = google.asked.slice(marks.asked);
     seen.reads = drive.calls.length - marks.calls - seen.writes.length;
     const refusing = tokensWhenEnded !== null;
+    // signed out, a folder shared with its members alone is refused the site's key, which the page tells the person
+    const shutOut = world.drive?.access === "private" && !(before.vars.signedIn && after.vars.signedIn);
     if (refusing && google.tokens.size > tokensWhenEnded) tokensWhenEnded = null;
-    for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || ((offline || nowOffline) && NETWORK_GONE.test(m.line))
-      || (accessGone && ROOT_REFUSED.test(m.line)) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
+    for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line)))
+      || ((accessGone || shutOut) && STUDY_REFUSED.test(m.line)) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
     // the shell-states rules, for the vars the page shows, where it settled
     let shell = null;
     // a study the address names, which the page shows only once its file has come in (offline it cannot)
@@ -201,12 +215,17 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
       // an element only a person's click on another shows, which the rules say is hidden
       const clicked = new Set([...steps.map((t) => t.action), action].filter((a) => a.kind === "click").map((a) => a.key));
       const opened = (e) => now[e.name].seen === "on" && EFFECTS.shellStates.openedBy.some((o) => o.select === e.select && clicked.has(o.by));
-      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !e.path.some((p) => byHand.has(p))
+      const openedByClick = new Set(expect.filter(opened).map((e) => e.name));
+      const wrong = expect.filter((e) => now[e.name].seen !== e.expect && !byHand.has(e.name) && !opened(e) && !e.path.some((p) => byHand.has(p) || openedByClick.has(p))
         && !unread.some((u) => e.name === u || e.path.includes(u)))
         .map((e) => ({ ...e, seen: now[e.name].seen }));
       shell = { vars: after.vars, checked: expect.length, wrong };
     }
-    const s = { i, action, family: fam, before, after, control, change: change(before, after, seen), heard, settled, writes: seen.writes, popups: [...seen.popups, ...lastPopups],
+    // a click on the control clicked last, nothing a person could see having changed since, asks again what was answered
+    const last = action.kind === "click" ? steps.findLastIndex((t) => t.action.kind === "click" && t.action.key === action.key) : -1;
+    const quiet = (c) => c.categories.every((k) => EFFECTS.always.includes(k)) && !c.controls.added.length && !c.controls.removed.length && !c.controls.changed.length;
+    const repeated = last >= 0 && steps.slice(last + 1).every((t) => quiet(t.change));
+    const s = { i, action, family: fam, before, after, control, repeated, change: change(before, after, seen), heard, settled, writes: ownWrites(seen.writes), popups: [...seen.popups, ...lastPopups],
       reads: seen.reads, shell, width,
       // while its token is refused, the page renews it in the person's next click, whatever the click was for
       always: [...EFFECTS.always, ...bookkeeping(EFFECTS, before, after, action), ...(refusing ? ["signin", "settings", "storage.nor-google-sign-in"] : [])], written, deadLinks: await deadLinks(after), previous: steps.length ? { ...steps.at(-1).full } : null };
