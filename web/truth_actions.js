@@ -17,6 +17,9 @@ export const versionLabel = (a) => {
   return [v.site ? `site ${v.site}` : "", v.code ? `code ${String(v.code).slice(0, 8)}` : ""].filter(Boolean).join(", ") || "version unknown";
 };
 export const bare = (doc) => Object.fromEntries(Object.entries(doc).filter(([k]) => !SHELL_KEYS.includes(k)));
+// the model a base action starts from: the stored file less the shell's keys, keeping the study's `image` block, which save
+// completes with the image's name, SHA-256 and source (req/shell/extractions/file)
+export const modelOf = (doc) => Object.fromEntries(Object.entries(doc).filter(([k]) => k === "image" || !SHELL_KEYS.includes(k)));
 
 export function canonical(v) {
   const sort = (x) => {
@@ -149,7 +152,7 @@ export function replay(study, actions, upto = actions.length) {
 
 // history: a stored history as readHistory takes it, or the actions themselves
 export async function check(study, history, stored, { now = () => new Date().toISOString() } = {}) {
-  const asBase = () => ({ type: "base", at: now(), model: bare(stored), from: { tagger: stored.tagger, created: stored.created } });
+  const asBase = () => ({ type: "base", at: now(), model: modelOf(stored), from: { tagger: stored.tagger, created: stored.created } });
   let plain = [], error;
   try { plain = await readHistory(history); } catch (e) { error = String(e); }
   if (!plain.length) return error ? { replay: "mismatch", actions: [asBase()], error } : { replay: "none", actions: [asBase()] };

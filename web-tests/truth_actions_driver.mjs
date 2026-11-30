@@ -144,7 +144,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 {
   const log = fresh();
   log.act({ type: "move-mark", mark: "m1", to: [11, 11] });
-  const stored = { ...fx.document(log.model), tagger: "a@b.c", created: "2026-11-17T10:00:00Z", history: [], image: { name: "a.png" }, accepted: true };
+  const stored = { ...fx.document(log.model), tagger: "a@b.c", created: "2026-11-17T10:00:00Z", history: [], image: { name: "a.png", um_per_px: 0.5 }, accepted: true };
   const a = await ta.check(fx, log.actions, stored);
   const wrong = { ...stored, marks: [{ id: "m1", x: 99, y: 99 }, { id: "m2", x: 50, y: 50 }] };
   const b = await ta.check(fx, log.actions, wrong);

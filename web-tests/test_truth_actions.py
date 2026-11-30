@@ -106,7 +106,8 @@ def test_the_check_says_verified_mismatch_or_none(out):
     assert b['at'] == 'then' and b['plain'] and c['okError'] is False
     assert c['none'] == 'none' and c['noneTypes'] == ['base']
     assert c['noneFrom'] == {'tagger': 'a@b.c', 'created': '2026-11-17T10:00:00Z'}
-    assert set(c['noneModel']) == {'labels', 'marks', 'checked'}
+    # the study's image block is its own: a base keeps it, the shell's keys go
+    assert set(c['noneModel']) == {'labels', 'marks', 'checked', 'image'} and c['noneModel']['image']['um_per_px'] == 0.5
 
 
 def test_a_runs_output_packs_and_unpacks(out):

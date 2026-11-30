@@ -335,6 +335,9 @@ try {
   const loaded = await read(page);
   mustHold(loaded.forced.length === 2 && JSON.stringify(loaded.forced.map(([, v]) => v).sort()) === JSON.stringify(["in", "out"]) && JSON.stringify(loaded.added) === JSON.stringify([["u1", "in"]]),
     "a /2 file read as a draft brings its approval, its rejection and its added NoR", loaded);
+  const keptImage = await page.evaluate(() => nor.document().image);
+  mustHold(["width", "height", "um_per_px", "location"].every((k) => JSON.stringify(keptImage?.[k]) === JSON.stringify(file.image[k])),
+    "a stored file the log starts from keeps its image's size, scale and location", { keptImage, stored: file.image });
   // with the file's model on the image there is no Run algorithm, so nothing carries it onto a new run
   mustHold(await page.evaluate(() => !$("#run").checkVisibility()), "with the file read as a draft there is no Run algorithm", await read(page));
   await dev3.close();
