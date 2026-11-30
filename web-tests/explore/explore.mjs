@@ -191,9 +191,11 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     seen.asked = google.asked.slice(marks.asked);
     seen.reads = drive.calls.length - marks.calls - seen.writes.length;
     const refusing = tokensWhenEnded !== null;
+    // signed out, a folder shared with its members alone is refused the site's key, which the page tells the person
+    const shutOut = world.drive?.access === "private" && !(before.vars.signedIn && after.vars.signedIn);
     if (refusing && google.tokens.size > tokensWhenEnded) tokensWhenEnded = null;
     for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line)))
-      || (accessGone && STUDY_REFUSED.test(m.line)) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
+      || ((accessGone || shutOut) && STUDY_REFUSED.test(m.line)) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
     // the shell-states rules, for the vars the page shows, where it settled
     let shell = null;
     // a study the address names, which the page shows only once its file has come in (offline it cannot)
