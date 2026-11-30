@@ -198,7 +198,10 @@ owner's decisions on the stacks and the vessel model, are
   names: on the whole stack the one the Show menu chose, in an area the model's lines over the stack in colour in 3D,
   in an area's widths step the grey picture with the widths. So 2 there is the grey picture alone, 3 the grey picture
   with the widths beside the model, and 4 the area in colour in 3D; on the whole stack or in an area 2 is the stack
-  without the lines, 3 the stack beside the model, and 4 the grey picture with the widths. The grey picture never turns,
+  without the lines, 3 the stack beside the model, and 4 the grey picture with the widths. Changed by the owner on 2026-11-30, No
+  markings has no effect on Side by side, held over it or kept with it: the view stays side by side. Changed by the owner
+  on 2026-11-30, numbers held together show the same view whichever went down first: 4 and 5 held in an area show the
+  whole stack in 2D in either order, a number held across the area's change still applying. The grey picture never turns,
   and letting go turns the view back as it was. Changed by the owner on 2026-11-18, each number is a shortcut for
   "behave, while held, as if its button were toggled", whatever the view: the views are four toggles, Model, No
   markings and Side by side (at most one of the three on; none on is the model over the picture) and 3D | 2D, the same

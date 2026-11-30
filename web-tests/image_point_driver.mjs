@@ -1,8 +1,8 @@
 // Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from ANSWERS
 // (tests/test_study_runs.py), and checks what the shell does at a point of the image for every study: the right-click
 // menu of the study's items there, opened at the pointer with its first item focused, closed by an item, Escape, a
-// press off it and the user's wheel, and left open by a glide of the page's own (req/shell/image/menu); and a box
-// framed, the zoom changed only when more than half again too far in or out, at most 800%, the box's middle glided to
+// press off it and the user's wheel, and left open by a move of the view of the page's own (req/shell/image/menu); and a box
+// framed, the zoom changed only when more than half again too far in or out, at most 800%, the box's middle moved at once to
 // the view's middle (req/shell/image/frame). Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_point_driver.mjs ANSWERS IMAGE.png STUDIES
 import { EARLY } from "./early_messages.mjs";
@@ -82,7 +82,7 @@ m = await menu();
 check(m?.shown && m.right <= 900 - 8 && m.bottom <= 640 - 8 && (m.left < corner[0] || m.top < corner[1]), "near the window's corner it opens inside the window, 8 px from its edges", [m, corner]);
 await page.keyboard.press("Escape");
 
-// the page's own glide, under way when the right click lands, leaves the menu open, and its item acts on the point clicked
+// the page's own move of the view, just made when the right click lands, leaves the menu open, and its item acts on the point clicked
 await page.evaluate(() => $("#scroller").scrollTo({ left: 0, top: 0, behavior: "instant" }));
 await rest();
 [sx, sy] = await screen(20, 15);
@@ -92,7 +92,7 @@ await page.evaluate(() => addEventListener("contextmenu", (e) => { const [x, y] 
 await page.mouse.click(sx, sy, { button: "right" });
 const at = await page.evaluate(() => window.clicked);
 await rest();
-check((await menu()).shown, "a right click while the page glides the view keeps its menu open once the view rests");
+check((await menu()).shown, "a right click as the page moves the view keeps its menu open once the view rests");
 await page.click('#point-menu [role="menuitem"]');
 check(!(await menu()).shown, "choosing an item closes the menu");
 check((await noted()) === "Noted " + at, `the item acts on the image point clicked (${at})`, await noted());
@@ -120,7 +120,21 @@ check(v.zoom === 8, "a small box far too small in the view is zoomed in to, at m
 const middle = await page.evaluate(([x, y]) => { const sc = $("#scroller"), b = $("#base").getBoundingClientRect(), r = sc.getBoundingClientRect();
   return { dx: b.left + x * st.zoom - (r.left + sc.clientWidth / 2), dy: b.top + y * st.zoom - (r.top + sc.clientHeight / 2), maxX: sc.scrollWidth - sc.clientWidth, maxY: sc.scrollHeight - sc.clientHeight, x: sc.scrollLeft, y: sc.scrollTop }; }, [15, 15]);
 check((Math.abs(middle.dx) <= 1.5 || middle.x === 0 || middle.x >= middle.maxX - 1) && (Math.abs(middle.dy) <= 1.5 || middle.y === 0 || middle.y >= middle.maxY - 1),
-  "and its middle glided to the view's middle, as near as the image's edges let it", middle);
+  "and its middle moved to the view's middle, as near as the image's edges let it", middle);
+
+// the view moves at once, never animated: read in the same task as the call, the view is already where it rests
+await page.evaluate(() => shellForTests.viewer.setZoom(8));
+await rest();
+await page.evaluate(() => $("#scroller").scrollTo({ left: 0, top: 0, behavior: "instant" }));
+const jumps = await page.evaluate(() => {
+  const sc = $("#scroller"), at = () => [sc.scrollLeft, sc.scrollTop];
+  shellForTests.viewer.focus(st.W, st.H); const focused = at();
+  shellForTests.viewer.frame([10, 10, 20, 20], 0.6); const framed = at();
+  return { focused, framed };
+});
+await rest();
+check(jumps.focused[0] > 0 && jumps.focused[1] > 0 && JSON.stringify(jumps.framed) === JSON.stringify([(await view()).x, (await view()).y]),
+  "focusing and framing move the view at once, with no glide", jumps);
 
 const whole = [0, 0, 80, 60], fit = await fitOf(whole, 0.6);
 for (const [z, moves, what] of [
