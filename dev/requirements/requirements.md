@@ -119,6 +119,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/analysis/area-key` In edit mode, key 4, the shell's, shows the whole image while held, and a click on its row keeps it, in place of the area being worked; it changes what is framed, never the mode.
   <details>
 
+  Changed by the owner on 2026-11-30 (`req/shell/image/views-2d`): the framing is the shell's viewer's in 3D too, as in 2D: a
+  study names its area's box, and the 3D view's `frame(box, fill)` shows it alone from straight above, `fit()` the whole
+  stack again.
+
   Changed by the owner on 2026-11-29, correcting what follows: the key is **4**, in the one numbering of the view keys
   (`req/shell/image/keys`), and like every numbered view it shows the whole image only while held, the area framed again
   as it is let go; a click on the Area row keeps the whole image, and another frames the area. Where what follows says

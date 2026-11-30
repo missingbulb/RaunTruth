@@ -613,6 +613,19 @@ export function viewer3d(shell, flat) {
     onSpacing: (fn, signal) => hear(spacingHeard, fn, signal),
     // a listener for Reset View, which puts the view back itself when it returns true
     onReset: (fn, signal) => hear(resetHeard, fn, signal),
+    // a box of the stack's field, [x0, y0, x1, y1] in µm from its top left, framed alone from straight above, filling that
+    // much of the view, the rest of the stack cut away; fit() the whole stack again (req/shell/analysis/area-key), as the 2D
+    // viewer's frame and fit
+    frame([x0, y0, x1, y1], fill) {
+      if (!vol) return;
+      const um = page.get("image")?.um || 1, W = vol.X * vol.bin * um, H = vol.Y * vol.bin * um;
+      const lo = [half[0] * (2 * x0 / W - 1), half[1] * (1 - 2 * y1 / H)], hi = [half[0] * (2 * x1 / W - 1), half[1] * (1 - 2 * y0 / H)];
+      const h = Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2;
+      Object.assign(S, { rot: facing(0, 0), clip: [lo[0], lo[1], hi[0], hi[1]], pivot: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0],
+        dist: Math.max(MIN_DIST, FIT_DIST * h / fill), held: false });
+      redraw();
+    },
+    fit() { Object.assign(S, { clip: null, held: false, rot: facing(0, 0), pivot: [0, 0, 0], dist: FIT_DIST }); redraw(); },
     // a canvas of the study's in the stack's camera, its layers: over the stack, or beside it while the view is side by side;
     // null for none
     place(el) {

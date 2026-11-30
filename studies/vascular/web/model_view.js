@@ -676,7 +676,7 @@ export function focusArea(b) {
   if (!b) {
     if (!focused) return;
     focused = null; views.set(outside);
-    Object.assign(V.S, { clip: null, held: false, rot: V.facing(0, 0), pivot: [0, 0, 0], dist: V.FIT_DIST });
+    V.fit();
     show(); refreshMask(true);
     return;
   }
@@ -729,14 +729,11 @@ export const markingsChanged = () => { if (V) show(); };
 export const viewChanged = () => { if (V) show(); };
 // the step's own view, what is kept
 function keep(v) { views.set(v); show(); }
-// the area filling the view from straight above, the rest of the stack cut away
-const FILL = 1.05;
+// the area filling the view from straight above, the rest of the stack cut away, as the shell's view frames a box
+const FILL = 1 / 1.05;
 function frameFocus() {
-  const b = focused.box, z = (model.slices - 1) / 2, lo = toWorld({ x: b.x0, y: b.y1, z }), hi = toWorld({ x: b.x1, y: b.y0, z });
-  const h = Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2;
-  Object.assign(V.S, { rot: V.facing(0, 0), clip: [lo[0], lo[1], hi[0], hi[1]],
-    pivot: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0], dist: Math.max(.15, V.FIT_DIST * h * FILL), held: false });
-  V.redraw();
+  const b = focused.box;
+  V.frame([b.x0, b.y0, b.x1, b.y1], FILL);
 }
 function closeMenu() { if (!$('ctx').hidden) { $('ctx').hidden = true; hover = null; V.redraw(); } }
 
