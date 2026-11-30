@@ -218,6 +218,19 @@ try {
   const bare = await mode(), bareRow = await row("2");
   await page.keyboard.up("2");
   check(bare === "image" && bareRow.lit && (await mode()) === "overlay" && !(await row("2")).lit, `holding 2 in an area hides the lines over the stack, letting go shows them: ${bare}`);
+  // 4 and 5 held together show the same view whichever went down first: the whole stack in 2D (owner, 2026-11-30)
+  {
+    const seen = async () => JSON.stringify({ view: await mode(), clip: await page.evaluate(() => window.shellForTests.viewer.three.S.clip) });
+    const both = async (first, second) => {
+      await page.keyboard.down(first); await page.keyboard.down(second);
+      const v = await seen();
+      await page.keyboard.up(second); await page.keyboard.up(first);
+      return v;
+    };
+    const area0 = await seen(), fourFive = await both("4", "5"), fiveFour = await both("5", "4");
+    check(fourFive === fiveFour && JSON.parse(fourFive).view === "widths" && JSON.parse(fourFive).clip === null && (await seen()) === area0,
+      `4 and 5 held together show the whole stack in 2D in either order, let go the area again: 4 then 5 ${fourFive}, 5 then 4 ${fiveFour} → ${await seen()}`);
+  }
 
   // F: Junction, the junction found right and the next one current
   s0 = await state();
