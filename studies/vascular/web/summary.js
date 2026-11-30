@@ -37,7 +37,7 @@ export function branches(m, zStepUm) {
       used[i] = 1; segs.push(i);
       // the model's own points, which sit on the vessel, joined straight: a radius at each where the model gives one
       const s = S[i], fwd = s.a === at, A = m.nodes.get(s.a), B = m.nodes.get(s.b);
-      const [P, rP, Q, rQ] = fwd ? [A, s.ra ?? A.r, B, s.rb ?? B.r] : [B, s.rb ?? B.r, A, s.ra ?? A.r];
+      const [ra, rb] = Mo.segmentRadii(m, i), [P, rP, Q, rQ] = fwd ? [A, ra, B, rb] : [B, rb, A, ra];
       if (!path.length) path.push({ x: P.x, y: P.y, z: P.z * zStepUm, r: rP });
       path.push({ x: Q.x, y: Q.y, z: Q.z * zStepUm, r: rQ });
       at = fwd ? s.b : s.a;
@@ -55,12 +55,10 @@ export function branches(m, zStepUm) {
     let length = 0;
     for (let k = 1; k < b.path.length; k++) { const p = b.path[k - 1], q = b.path[k]; length += len3(q.x - p.x, q.y - p.y, q.z - p.z); }
     const a = b.path[0], z = b.path.at(-1), span = len3(z.x - a.x, z.y - a.y, z.z - a.z);
-    // a person's word on a vessel's width over the algorithm's estimate, weighted by how much of the branch it covers
+    // the width along each segment, a person's word on it over the algorithm's, weighted by how much of the branch it covers
     let wsum = 0, wlen = 0;
     for (const i of b.segs) {
-      const s = m.segments[i], w = Mo.measured(s.width) ? s.width.um : null;
-      const r = w == null ? [s.ra ?? m.nodes.get(s.a).r, s.rb ?? m.nodes.get(s.b).r].filter(Number.isFinite) : [];
-      const d = w ?? (r.length ? 2 * r.reduce((x, y) => x + y) / r.length : null);
+      const s = m.segments[i], r = Mo.segmentRadii(m, i), d = r[0] != null && r[1] != null ? r[0] + r[1] : null;
       const A = m.nodes.get(s.a), B = m.nodes.get(s.b), L = len3(B.x - A.x, B.y - A.y, (B.z - A.z) * zStepUm) || 1e-6;
       if (d != null) { wsum += d * L; wlen += L; }
     }

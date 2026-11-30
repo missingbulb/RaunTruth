@@ -31,7 +31,7 @@ The next change to the scorer starts here. Tests: [`../tests/test_scoring.py`](.
   something like that)." (`req/vascular/model/every-width`)
 
 **The shapes.** Answer: one `vessel-model/2` dict as a version returns it (nodes x, y µm, z slices, r; edges with
-via points, state `vessel` or `candidate`, `r_a`/`r_b`). Ground truth: a corrected `vessel-model/2` submitted from
+via points carrying `r`, state `vessel` or `candidate`). Ground truth: a corrected `vessel-model/2` submitted from
 the page, read from the three real files (edges `accepted`, `rejected`, `vessel`; `z_step_um` 1; 77, 39 and 62 of
 their vessel edges carry no `r_a`/`r_b`). `proposed`, `drawn`, `confidence`, `checked_junctions` and
 `reviewed_regions` are never read. **Unit counted: a µm of vessel centerline in the image plane.**
@@ -105,8 +105,12 @@ share: the answer's µm reaching one truth vessel (a run of edges between juncti
   capillaries, and the totals read in MEASURE's unit.
 - **States**: answer `vessel` (and `accepted`) edges are its model, `candidate` is not. Truth `accepted` and
   `vessel` are vessels anywhere, `rejected` and `candidate` are not; excluded polygons are dropped on both sides.
-- **Widths**: an edge's `width.um` a person set, else `r_a`/`r_b`, else its points' `r`; an edge with none takes
-  the radius of the vessels it joins at the shared points, else the model's mean by length.
+- **Widths** (`req/vascular/model/point-widths`): on the points. A curve point, a tip and a node only two edges
+  meet each carry one, its `width.um` a person set (`walls`, `nudge` or `measured`), else its `r`; a junction carries
+  none. Between two width points the radius runs straight; from a junction to the nearest width point it is that
+  point's. A file from before reads an edge's `width.um` as each of its points', and its `r_a`/`r_b` as a straight
+  taper over them; an edge between two junctions with no point between reads the junctions' `r`. An edge with no
+  width still takes the radius of the vessels it joins at the shared points, else the model's mean by length.
 - **Provisional labels** (`tiles`): inside the judged tiles, the vessels are the curves judged vessel and the lines
   drawn as missed, at a capillary's 2.5 µm radius, no depth; `not` and `unsure` are not vessels.
 - **Chance level** (one stack's v5 against another stack's truth): F 0.013 with the tube alone, 0.030 with the

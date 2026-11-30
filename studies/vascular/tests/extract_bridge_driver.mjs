@@ -50,7 +50,7 @@ for (const a of algorithms.length ? algorithms : [keys[0]]) {
   const m = r?.meta, name = py.runPython(`importlib.import_module(study.VERSIONS['${a}'].args[0]).NAME`);
   console.log(`${a}: ${m?.algorithm}, ${m?.nodes?.length} nodes, ${m?.edges?.length} edges, ${(Date.now() - t) / 1000} s`);
   if (!m || m.format !== "vessel-model/2" || m.algorithm !== name || !(m.edges.length > 0) || m.source !== "stack.tif" || m.z_step_um !== 2 || !(m.score?.seconds >= 0)
-      || !m.edges.some((e) => e.r_a > 0 && e.r_b > 0 && typeof e.taper_known === "boolean"))
+      || m.edges.some((e) => ["r_a", "r_b", "taper_known"].some((k) => k in e) || !e.via.every((p) => p.r > 0)))
     problems.push(`run ${a}: ${JSON.stringify(m && { format: m.format, algorithm: m.algorithm, edges: m.edges?.length, source: m.source, z: m.z_step_um })}`);
 }
 for (const p of problems) console.error(p);

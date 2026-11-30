@@ -85,8 +85,37 @@ owner's decisions on the stacks and the vessel model, are
   truth's excluded areas out. Test: `studies/vascular/tests/test_vascular_damaged.py`, `studies/vascular/tests/test_vessel_summary.mjs`.
   </details>
 
+- `req/vascular/model/point-widths` A vessel's width is set on its points and runs straight from one point to the next; from a vessel's last point to a junction it is that point's.
+  <details>
+
+  Set by the owner on 2026-11-30: "The width for the vascular studies should be defined on the points on the middle of
+  the vessels. [...] there's a linear change in width between the points. [...] we'll consider the widths of a vessel
+  between point A and junction B to have the width of point A." A width point is a curve point (an edge's `via`), a tip,
+  or a point where only two vessels meet; a junction, where three or more meet, carries no vessel's width, so the
+  stretch of a vessel from a junction to its nearest width point has that point's width throughout, and a vessel from
+  one tip to another runs straight from one tip's width to the other's. Every vessel from a junction to a junction has a
+  curve point of its own: the extraction gives each one, and the page adds one at its middle when a person draws one or
+  sets its width. The algorithm's width at a point is its `r`, a radius in µm; a person's is the point's `width`
+  (`req/vascular/truth/widths`), which counts over `r` where it says a width. An edge no longer carries `r_a`, `r_b` or
+  `taper_known`; a file from before is read as if its points carried them: an edge's straight taper as each of its points'
+  `r`, and an edge's `width` as each of its points'. A junction's own `r` stays as the size it is drawn at, no vessel's width.
+
+  The points are where the vessel needs them (owner, 2026-11-30: "If you need to make a change in width gradient rate -
+  add a point. The points are just a way to structure the widths detection"): the extraction measures the width across
+  the vessel all along it, at half height, and keeps a point where the curve bends or where the width changes its rate,
+  so that the width running straight between the points stays within a share of the width it measured; each point's
+  `r` is the width that fits the measured one best. The scorer's tubes (`algorithm/vascular.py`) and every width the page
+  draws or sums read a vessel's width by this rule. Test: `studies/vascular/tests/test_scoring.py`,
+  `studies/vascular/tests/test_extraction_score.py`, `studies/vascular/tests/test_vessel_model_edits.mjs`.
+  </details>
+
 - `req/vascular/model/every-width` Every vessel of the model has a width from the moment it exists, a drawn one too.
   <details>
+
+  Changed by the owner on 2026-11-30, widths are on points (`req/vascular/model/point-widths`): a point a person
+  adds takes the width the vessel has where it lands; a point drawn on the model, the radius of the vessel there; in the
+  open, the other end's; with both ends in the open, the model's mean. Where what follows speaks of an edge's `r_a` and
+  `r_b`, the points' `r` holds it.
 
   Set by the owner on 2026-11-18: "We don't 'give it width at submit' - the width exists from the first second the
   model exists. There's no vessel without width. If you're asking what the default is - we can talk about that (I
@@ -105,6 +134,10 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/model/ground-truth` The corrected model is the study's ground truth.
   <details>
+
+  Changed by the owner on 2026-11-30 (`req/vascular/model/point-widths`): a person's width is on each point it was set
+  on, the point's `width`, and `unchecked` names the algorithm's `r` alone. Where what follows says a vessel's width or
+  `r_a`, `r_b`, `taper_known`, this holds.
 
   Save (`req/shell/extractions/save`), the last of the Analysis Tasks
   (`req/vascular/truth/tasks`), exports the corrected `vessel-model/2` file, `status` corrected and
@@ -300,8 +333,11 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_summary.mjs`, `studies/vascular/tests/test_model_page.py`.
   </details>
 
-- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step, S skips, B goes back; − + and ⌫ step the chosen vessel's width.
+- `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step, S skips, B goes back; − + and ⌫ step the chosen point's width.
   <details>
+
+  Changed by the owner on 2026-11-30, widths are on points (`req/vascular/truth/widths`): − + and ⌫ act on the point
+  chosen on the image, or with none every point of the vessel chosen.
 
   Changed by the owner on 2026-11-29: there is no slice to step, so `,` and `.` are no keys; and − and + make the width
   of the vessel chosen on the image 0.25 µm narrower or wider, and ⌫ puts it at its half-height width, whatever task is
@@ -336,6 +372,9 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/truth/menu` In edit mode, the view's right-click menu also gives the answers only the tasks gave: Keep, Reject, Junction, Can't tell, Take back the verdict, the width card's Agree and Can't tell, Nothing else missing and Area done.
   <details>
+
+  Changed by the owner on 2026-11-30, widths are on points (`req/vascular/truth/widths`): Agree with this width records
+  each of the vessel's points' half-height width, and Can't tell this width says so on each of its points.
 
   Changed by the owner on 2026-11-29: Agree with this width and Can't tell this width apply on any vessel not declined,
   whatever task is open, Agree recording its half-height width (the width card's own vessel as the card shows it); and
@@ -446,6 +485,20 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height; in edit mode any vessel chosen on the image has its width set from the image.
   <details>
+
+  Changed by the owner on 2026-11-30, widths are on points (`req/vascular/model/point-widths`): "In the UI the widths
+  should be defined on the points, so the fancy UI for vessel widths over the length seems redundant - only the width at
+  the points matter", and "the on-image manipulation of width should likewise be on the dots, not the vessel. This allows
+  the user to see and control the gradient of width change more easily." The vessel chosen, or the card's, is drawn with
+  its two rims through its points' widths and a dot on each rim at each of its width points; dragging a dot sets that
+  point's width, the other rim mirroring it, in 0.25 µm steps; clicking a dot chooses that point. − and + step the chosen
+  point's width, with no point chosen every point of the vessel, and ⌫ puts it at its half-height width, measured across
+  the vessel at that point. The card keeps one per vessel, without the vessel straightened or the brightness across it:
+  Agree (F) records each of its points' half-height width, or the width a person stepped it to; Can't tell (Q) records
+  that on each of its points. Each change is one `set-width` GT action naming its points (a log from before, naming a
+  vessel's segments, sets that vessel's points). The grey widths view draws the rims through the points' widths and has
+  no lens. Where what follows says a vessel's one width, the card's straightened vessel or profile, or a rim dragged, this
+  holds.
 
   Changed by the owner on 2026-11-29: "all adjustments should be reachable from the image itself." In edit mode,
   whatever task is open, clicking a vessel on the image chooses it, drawn whole with its two rims at its width (its

@@ -6,6 +6,7 @@ import os
 import sys
 
 import numpy as np
+import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
@@ -26,20 +27,97 @@ def model(nodes, edges):
             'edges': [{'id': k + 1, 'a': a, 'b': b, 'state': 'vessel', 'via': []} for k, (a, b) in enumerate(edges)]}
 
 
-def test_taper_reads_the_narrowing_end():
-    flat = tapered_line(6, 2)
+def drawn(width, L=200, H=60):
+    """Vessels with soft walls, so that half their height lies on their radius: each (x0, y0, x1, y1, r(t)) in px, t
+    running 0 to 1 from the first end to the second."""
+    yy, xx = np.mgrid[0:H, 0:L].astype(float)
+    img = np.zeros((H, L))
+    for x0, y0, x1, y1, r in width:
+        d = np.array([x1 - x0, y1 - y0], float)
+        n = np.linalg.norm(d)
+        t = np.clip(((xx - x0) * d[0] + (yy - y0) * d[1]) / n ** 2, 0, 1)
+        off = np.hypot(xx - x0 - t * d[0], yy - y0 - t * d[1])
+        img = np.maximum(img, 20.0 * np.clip(r(t) - off + .5, 0, 1))
+    return img
+
+
+def width_at(m, x_um):
+    """The width points of the first edge, (x µm, r µm) in order, and their radius run straight at x_um."""
+    nodes = {n['id']: n for n in m['nodes']}
+    e = m['edges'][0]
+    pts = [(p['x'], p['r']) for p in [nodes[e['a']]] + e['via'] + [nodes[e['b']]]]
+    return pts, float(np.interp(x_um, *zip(*sorted(pts))))
+
+
+def test_the_widths_go_on_the_points_and_no_vessel_carries_a_start_and_end_width():
+    flat = drawn([(20, 30, 180, 30, lambda t: 6 - 4 * t)])
     m = model({1: (20 * UM, 30 * UM), 2: (180 * UM, 30 * UM)}, [(1, 2)])
+    sc.card(m, flat)
+    assert not {'r_a', 'r_b', 'taper_known'} & set().union(*m['edges']), m['edges']
+    # a straight taper needs no point between its tips: each tip carries its width
+    pts, _ = width_at(m, 0)
+    assert len(pts) == 2 and pts[0][1] == pytest.approx(6 * UM, abs=0.3 * UM) and pts[1][1] == pytest.approx(2 * UM, abs=0.3 * UM), pts
+
+
+def test_a_point_goes_where_the_width_changes_its_rate_and_carries_the_width_measured_there():
+    # narrowing from 6 px to 2 px over the first half, widening back over the second
+    flat = drawn([(20, 30, 180, 30, lambda t: 2 + 8 * np.abs(t - .5))])
+    m = model({1: (20 * UM, 30 * UM), 2: (180 * UM, 30 * UM)}, [(1, 2)])
+    sc.card(m, flat)
+    pts, _ = width_at(m, 0)
+    assert any(abs(x - 100 * UM) < 10 * UM for x, _ in pts[1:-1]), pts
+    for x in np.arange(30, 171, 10):
+        assert width_at(m, x * UM)[1] == pytest.approx((2 + 8 * abs((x - 20) / 160 - .5)) * UM, abs=0.6 * UM), (x, pts)
+    # a width that bends smoothly gets points enough for a straight run between them to keep near it
+    flat = drawn([(20, 30, 180, 30, lambda t: 2 + 8 * t * t)])
+    m = model({1: (20 * UM, 30 * UM), 2: (180 * UM, 30 * UM)}, [(1, 2)])
+    sc.card(m, flat)
+    pts, _ = width_at(m, 0)
+    assert len(pts) >= 3, pts
+    for x in np.arange(30, 171, 10):
+        t = (x - 20) / 160
+        assert width_at(m, x * UM)[1] == pytest.approx((2 + 8 * t * t) * UM, rel=0.2), (x, pts)
+
+
+def test_a_vessel_between_two_junctions_has_a_point_of_its_own_and_the_junctions_keep_their_size():
+    flat = drawn([(20, 30, 180, 30, lambda t: 3 + 0 * t), (20, 5, 20, 55, lambda t: 3 + 0 * t), (180, 5, 180, 55, lambda t: 3 + 0 * t)])
+    m = model({1: (20 * UM, 30 * UM), 2: (180 * UM, 30 * UM), 3: (20 * UM, 5 * UM), 4: (20 * UM, 55 * UM),
+               5: (180 * UM, 5 * UM), 6: (180 * UM, 55 * UM)}, [(1, 2), (1, 3), (1, 4), (2, 5), (2, 6)])
+    for n in m['nodes'][:2]:
+        n['r'] = 7.0
     sc.card(m, flat)
     e = m['edges'][0]
-    assert e['taper_known'], e
-    assert e['r_a'] > 1.5 * e['r_b'], e
+    assert len(e['via']) >= 1 and set(e['via'][0]) == {'x', 'y', 'z', 'r'}, e
+    assert all(p['r'] == pytest.approx(3 * UM, abs=0.3 * UM) for p in e['via']), e
+    assert [n['r'] for n in m['nodes'][:2]] == [7.0, 7.0]
 
 
-def test_uniform_vessel_has_no_known_taper():
+def test_every_version_puts_its_widths_on_the_points_and_gives_each_vessel_between_junctions_one():
+    import vascular
+    rng = np.random.default_rng(1)
+    Z, H, W = 8, 120, 120
+    v = rng.normal(100, 10, (Z, H, W))
+    yy, xx = np.mgrid[0:H, 0:W]
+    for x0, y0, x1, y1, z in [(8, 60, 112, 60, 3), (60, 8, 60, 112, 5), (24, 16, 100, 104, 2)]:
+        t = np.clip(((xx - x0) * (x1 - x0) + (yy - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1)
+        d = np.hypot(xx - (x0 + t * (x1 - x0)), yy - (y0 + t * (y1 - y0)))
+        for k in range(Z):
+            v[k] += 900 * np.exp(-(d / 3) ** 2) * np.exp(-((k - z) / 2) ** 2)
+    image = dict(cd31=v.astype(np.uint16), um=UM, spacing=2.0, name='stack.tif')
+    for key in vascular.VERSIONS:
+        m = vascular.VERSIONS[key](image)
+        E, adj = sc.graph(m)
+        junction = {n for n, a in adj.items() if len(a) >= 3}
+        assert junction and not {'r_a', 'r_b', 'taper_known'} & set().union(*m['edges']), key
+        assert all(e['via'] for e in E if e['a'] in junction and e['b'] in junction), key
+        assert all(p['r'] > 0 for e in m['edges'] for p in e['via']), key
+
+
+def test_a_uniform_vessel_needs_no_point_between_its_tips():
     flat = tapered_line(4, 4)
     m = model({1: (20 * UM, 30 * UM), 2: (180 * UM, 30 * UM)}, [(1, 2)])
-    sc.card(m, flat)
-    assert not m['edges'][0]['taper_known'], m['edges'][0]
+    card = sc.card(m, flat)
+    assert card['taper_conflicts'] == 0 and m['edges'][0]['via'] == [], m['edges'][0]
 
 
 def test_a_small_triangle_is_a_short_loop_and_a_large_ring_of_many_is_not():
@@ -58,7 +136,7 @@ def test_a_small_triangle_is_a_short_loop_and_a_large_ring_of_many_is_not():
 def test_off_signal_edge_is_unsupported():
     flat = tapered_line(3, 3)
     m = model({1: (20 * UM, 30 * UM), 2: (180 * UM, 30 * UM), 3: (20 * UM, 5 * UM), 4: (180 * UM, 5 * UM)}, [(1, 2), (3, 4)])
-    card = sc.card(m, flat, measure_taper=False)
+    card = sc.card(m, flat, measure_widths=False)
     assert card['_flags']['unsupported'] == [2], card['_flags']
 
 

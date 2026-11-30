@@ -126,7 +126,6 @@ def join_pass_through(m):
                 continue
             p = nodes[n]
             e1.update({'a': a1, 'b': b2, 'via': v1 + [{k: p[k] for k in ('x', 'y', 'z', 'r')}] + v2})
-            e1.pop('r_a', None); e1.pop('r_b', None)
             m['edges'].remove(e2)
             m['nodes'] = [q for q in m['nodes'] if q['id'] != n]
             done = False
@@ -316,8 +315,6 @@ def split_edge(m, e, k, depth):
     m['nodes'].append({'id': nid, 'x': round((at[0] + .5) * um, 2), 'y': round((at[1] + .5) * um, 2), 'z': round(float(at[2]) if np.isfinite(at[2]) else zz, 2), 'r': round(r, 2)})
     via = list(e['via'])
     first = dict(e, b=nid, via=via[:span]); second = dict(e, a=nid, via=via[span:])
-    for x in (first, second):
-        x.pop('r_a', None); x.pop('r_b', None)
     i = m['edges'].index(e)
     m['edges'][i:i + 1] = [first, second]
     return nid

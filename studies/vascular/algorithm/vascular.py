@@ -1,5 +1,5 @@
 """The Vascular Measurements study's algorithm (lab/README.md): a confocal z-stack's CD31 channel, the vessel model
-each version draws from it, every vessel with its start and end width and the model with its plausibility card; and
+each version draws from it, every vessel with its width on its points and the model with its plausibility card; and
 how a model is scored against ground truth. Importing it loads neither scipy nor a version: the page opens a stack
 before anyone runs one."""
 import functools
@@ -8,6 +8,8 @@ import os
 import time
 
 import numpy as np
+
+import point_widths
 
 
 def read_stack(path):
@@ -48,7 +50,7 @@ def read(path):
 
 def run(module, image, source=None, z_step=None, damaged=()):
     """The vessel model the version in module draws from the stack's CD31, each confirmed vessel with its widths
-    (r_a, r_b, taper_known) and the model with its plausibility card and the seconds the version took (`score`).
+    on its points (req/vascular/model/point-widths) and the model with its plausibility card and the seconds the version took (`score`).
     source: the stack's name as the page shows it (else the file's); z_step: the µm between slices (else the file's,
     or None while unknown); damaged: the damaged areas ([[x, y], ...] in the stack's pixels), which join the model's
     excluded areas."""
@@ -105,6 +107,7 @@ SCORING = """- Each model is its vessels as tubes: the centerline with its radiu
 - A vessel traced twice counts once: tracings on one ground-truth vessel share what was found of it
 - The answer's vessels are its edges marked vessel; a candidate is not one
 - The ground truth's vessels are its edges marked accepted or vessel, anywhere in the stack; rejected and candidate edges are not vessels; excluded areas and the image's damaged areas are left out, on both sides
+- Widths are on the points: a curve point, a tip or a node where two vessels meet carries one (a person's width where they set one, else its r); between two the radius runs straight, and from a junction to the nearest point it is that point's
 - Every vessel has a width: one that carries none takes that of the vessels it joins, else the model's mean
 - Against the lab's provisional labels: inside the judged tiles only, the vessels are the curves judged vessel and the lines drawn as missed, at a capillary's 2.5 µm radius and without depth"""
 
@@ -145,19 +148,13 @@ def _steps(line, r_line):
     return np.column_stack([xyz, r, np.full(n, L / n), line[k + 1] - line[k]])
 
 
-def _edge_steps(e, nodes, um):
-    """The steps of one edge of a vessel model, its curve and radius as the model defines them."""
+def _edge_steps(e, nodes, um, degree):
+    """The steps of one edge of a vessel model, its curve and radius as the model defines them; degree: how many of
+    the model's vessels meet at each node."""
     pts = [nodes[e['a']]] + list(e.get('via') or []) + [nodes[e['b']]]
     num = lambda v: np.nan if v is None else float(v)
     P = np.array([[p['x'] / um - .5, p['y'] / um - .5, num(p.get('z'))] for p in pts], float)
-    r = np.array([num(p.get('r')) for p in pts], float)
-    said = e.get('width') or {}
-    if said.get('how') in ('walls', 'nudge') and (said.get('um') or 0) > 0:
-        # a person's word on the vessel's width, a diameter
-        r = np.full(len(pts), said['um'] / 2)
-    elif e.get('r_a') is not None and e.get('r_b') is not None:
-        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))])
-        r = e['r_a'] + (e['r_b'] - e['r_a']) * s / max(s[-1], 1e-9)
+    r = point_widths.control_radii(e, nodes, degree)
     keep = np.r_[True, np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1) > 1e-6]
     P, r = P[keep], r[keep]
     if len(P) < 2:
@@ -223,9 +220,9 @@ def _model_tubes(model, states):
     um = model['um_per_px']
     nodes = {n['id']: n for n in model['nodes']}
     edges = [e for e in model['edges'] if e.get('state', 'vessel') in states]
-    rows, edge = [], []
+    rows, edge, degree = [], [], point_widths.degrees(edges)
     for e, run in zip(edges, _segments(edges)):
-        rows.append(_edge_steps(e, nodes, um)); edge.append(np.full(len(rows[-1]), run))
+        rows.append(_edge_steps(e, nodes, um, degree)); edge.append(np.full(len(rows[-1]), run))
     _give_widths(edges, rows)
     return _Tubes(rows, edge)
 
