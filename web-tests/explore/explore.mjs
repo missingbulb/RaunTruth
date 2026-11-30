@@ -120,6 +120,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   const REFUSED = /status of 40[13] |Drive refused the [a-z ]+ \(40[13]\)|refused the token|Invalid Credentials|sign-in has run out/;
   // what the page says of Google's window answering otherwise than granting, while it does (the googleAnswers event)
   const DECLINED = /sign-in window|popup_failed_to_open|popup_closed|access_denied/;
+  // what the page says, offline, of Google's sign-in script it could not fetch: the script's load event, no network error
+  const SCRIPT_GONE = /Google sign-in did not load/;
   // each link out of the app the page shows, whether it leads somewhere, as the site serves a page at its address with
   // or without .html
   const leads = new Map();
@@ -182,7 +184,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     seen.reads = drive.calls.length - marks.calls - seen.writes.length;
     const refusing = tokensWhenEnded !== null;
     if (refusing && google.tokens.size > tokensWhenEnded) tokensWhenEnded = null;
-    for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || ((offline || nowOffline) && NETWORK_GONE.test(m.line))
+    for (const m of heard) if (!m.expected && (allowed.some((r) => r.test(m.line)) || ((offline || nowOffline) && (NETWORK_GONE.test(m.line) || SCRIPT_GONE.test(m.line)))
       || (accessGone && ROOT_REFUSED.test(m.line)) || (refusing && REFUSED.test(m.line)) || (google.answer !== "grant" && DECLINED.test(m.line)))) m.allowed = true;
     // the shell-states rules, for the vars the page shows, where it settled
     let shell = null;
