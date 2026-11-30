@@ -94,7 +94,9 @@ const gtColour = (page) => page.$eval("#gt-submit", (b) => {
   return on.length === 1 ? on[0].getAttribute("class") : `${on.length} icons`;
 });
 // the task card's handle for one end of a measuring line, as a point on the screen
+// a handle of the task's card, once the card has come to rest: while a card slides in, the one leaving still holds its own
 const handle = async (page, k, j) => {
+  await page.waitForFunction(() => !document.querySelector("#task-stage .leaving") && !document.querySelector("#task-card").getAnimations({ subtree: true }).length);
   const h = page.locator(`#task-card .handle[data-k="${k}"][data-j="${j}"]`);
   await h.scrollIntoViewIfNeeded(); // the right bar may be scrolled down to the downloads
   const b = await h.boundingBox();
