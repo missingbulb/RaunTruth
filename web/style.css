@@ -1231,6 +1231,9 @@ html:not(.offline) #welcome-offline { display: none; }
 #gt-areas { font-size: 12px; min-width: 0; flex: 0 1 auto; }
 #gt-bar { display: flex; gap: 3px; height: 8px; margin-bottom: 6px; }
 #gt-bar > span.now { outline: 1.5px solid var(--text); outline-offset: 1px; }
+/* a bar of many parts (a study walked by areas, req/shell/ground-truth/tasks) packs them to fit the box */
+#gt-bar:has(> :nth-child(17)) { gap: 1px; }
+#gt-bar:has(> :nth-child(17)) > span { min-width: 1px; border-radius: 1px; }
 #gt-bar > span { flex: 1 1 0; min-width: 6px; border-radius: 4px; --done: 0;
   background: linear-gradient(to right, var(--yes) calc(var(--done) * 100%), var(--line) calc(var(--done) * 100%)); }
 #gt-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
