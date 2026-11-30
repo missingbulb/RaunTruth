@@ -153,7 +153,8 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
 
   const setSwitch = (on) => { switchedOn = on; visit.set(on ? "on" : "off"); paint(); };
   $("#history-btn").onclick = () => setSwitch(!switchedOn);
-  $("#eh-close").onclick = () => setSwitch(false);
+  // the ✕ goes with the window, so the keyboard goes to the button that shows it again
+  $("#eh-close").onclick = () => { setSwitch(false); $("#history-btn").focus(); };
   $("#eh-clear").onclick = () => clearAll();
   list.addEventListener("scroll", () => { if (windowed) draw(); });
 
