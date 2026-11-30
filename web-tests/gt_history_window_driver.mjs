@@ -228,6 +228,8 @@ await check(await hiddenNow() && await pressed() === "false", "pressed again it 
 await page.click("#history-btn");
 await page.click("#eh-close");
 await check(await hiddenNow() && await pressed() === "false", "its ✕ hides it and lets the button up");
+const focused = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+await check(focused === "history-btn", "and hands the keyboard to the button that shows it again", focused);
 await page.context().close();
 
 // Clear all history: asks, naming the image, forgets the draft and goes back to the run
