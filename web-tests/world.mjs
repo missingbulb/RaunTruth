@@ -222,12 +222,16 @@ export function world(browser, origin) {
           }
           const answer = welcome === undefined ? (who ? "google" : "anonymous") : welcome;
           if (answer) seed["nor-welcome"] = JSON.stringify({ choice: answer, remember });
-          // written once a tab, before any script of the page's runs, so a page that changes it keeps its change
+          // written before any script of the page's runs, so a page that changes it keeps its change: what a tab
+          // keeps, once a tab; what the device keeps, which its tabs share, once a device, marked by a cookie as the
+          // page reads none
           await ctx.addInitScript(([seed, drafts, worker, cached, visit]) => {
             if (!worker) delete Navigator.prototype.serviceWorker;
             if (window !== window.top || sessionStorage.getItem("world-kept")) return;
             sessionStorage.setItem("world-kept", "1");
             for (const [k, v] of Object.entries(visit)) sessionStorage.setItem(k, v);
+            if (/(^|; )world-kept=1/.test(document.cookie)) return;
+            document.cookie = "world-kept=1; path=/";
             for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
             window.worldCached = Promise.all(cached.map((e) => caches.open(e.cache).then((c) =>
               c.put(e.url, new Response(Uint8Array.from(atob(e.bytes), (ch) => ch.charCodeAt(0)), { headers: e.headers })))));
