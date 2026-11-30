@@ -1,25 +1,12 @@
 // The fixture study's GT actions: pure functions the shell's action log replays, with no page and no clock.
-// A run's output is {threshold, count, spots: [[x, y], …]}; the model keeps a mark per spot, found again by place. A mark
-// the tagger moved or added, or one a loaded file held, is `edited`; one of those the next run has no spot near is `dropped`.
+// A run's output is {threshold, count, spots: [[x, y], …]}; the model keeps a mark per spot. A mark the tagger moved or
+// added, or one a loaded file held, is `edited`.
 
-const MATCH = 2;
 const idNumber = (id) => +String(id).slice(1);
 
-export function start(output, previous) {
-  const free = new Map((previous?.marks ?? []).map((m) => [m.id, m]));
-  let next = previous?.next ?? 1;
-  const marks = output.spots.map(([x, y]) => {
-    let best = null, near = MATCH;
-    for (const m of free.values()) {
-      const d = Math.hypot(m.x - x, m.y - y);
-      if (d <= near) { best = m; near = d; }
-    }
-    if (best) free.delete(best.id);
-    return { id: best ? best.id : "m" + next++, x, y };
-  });
-  if (!previous) next = marks.length + 1;
-  const dropped = [...free.values()].filter((m) => previous.edited?.includes(m.id)).map((m) => m.id);
-  return { threshold: output.threshold, count: output.count, marks, checked: false, next, edited: [], ...(dropped.length ? { dropped } : {}) };
+export function start(output) {
+  const marks = output.spots.map(([x, y], k) => ({ id: "m" + (k + 1), x, y }));
+  return { threshold: output.threshold, count: output.count, marks, checked: false, next: marks.length + 1, edited: [] };
 }
 
 const GONE = { skip: "its mark is gone" };

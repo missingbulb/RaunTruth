@@ -123,7 +123,7 @@ export function mount(shell) {
   // recorded once per detection; what the older keys hold is offered after the image's first one
   function recordRun() {
     if (!st.meta || st.meta.drafted) return;
-    const output = N.identify(outputOf(), shell.gt.model());
+    const output = N.identify(outputOf());
     for (const c of output.cands) st.cands[c.i].id = c.id;
     shell.gt.ran({ algorithm: { key: st.meta.finder, params: {} }, output });
     if (st.offered) return;
@@ -526,12 +526,6 @@ export function mount(shell) {
       wrap.querySelector(".goto").onclick = show;
     }
     d.append(wrap);
-    const e = st.edits.get(c.i) || {};
-    // on a task's card the task says what is measured, and Undo puts the finder's lengths back
-    if ((e.length || e.red || e.width) && where !== "task") {
-      d.insertAdjacentHTML("beforeend", `<div class="tag">Lengths adjusted <button class="link">reset</button></div>`);
-      d.querySelector(".tag button").onclick = () => edit(c, null);
-    }
     // a task's card: the crop, the thumbs under it; no number or state
     if (where === "task") {
       const row = document.createElement("div"), side = document.createElement("div");
@@ -677,9 +671,10 @@ export function mount(shell) {
 
 
   // ---------- the ground-truth tasks: in the left bar, one item at a time, area by area ----------
-  // The finalists, the image's areas checked for missed NoRs, then Submit. The open task shows its
-  // current item; a verdict moves on to the next with none.
-  const TASKS = ["pass", "missed", "submit"];
+  // A task per area of the image, then Submit; the open area's steps, its finalists and its look for missed NoRs, at its
+  // head. The open step shows its current item; a verdict moves on to the next with none.
+  const areaKey = (a) => "a" + a;
+  const areaRows = () => Array.from({ length: areaCount() }, (_, a) => ({ key: areaKey(a), name: `Area ${a + 1}`, title: "Every candidate in the area decided, and the area checked for NoRs the finder missed" }));
   const areaCount = () => AREAS.count() ** 2;
   const verdictOf = (c) => (c.added ? st.added.find((a) => a.id === c.id)?.verdict : st.forced.get(c.i));
   const reviewed = (v) => (v === "in" ? "yes" : v === "out" ? "no" : "todo");
@@ -718,7 +713,6 @@ export function mount(shell) {
   const waitingIn = (a) => addedCands().find((c) => !verdictOf(c) && areaOf(c) === a);
   // an area is done once every candidate in it is decided and it is checked for missed NoRs
   const areaDone = (a, w) => st.areas.has(a) && w.every((x) => x.a !== a || x.done);
-  const taskDone = (t) => t !== "submit" && !!st.passes && taskItems(t).every(verdictOf) && (t !== "missed" || st.areas.size === areaCount());
   // the walk's next step not done after key (from the start when key is null), else null
   function nextOpen(key, w = walk(), t = null) {
     const k = w.findIndex((x) => x.key === key);
@@ -742,11 +736,16 @@ export function mount(shell) {
   const takeUp = (c) => goTo("c:" + c.i);
   // after a verdict, or Skip: the walk's next step not done
   const moveOn = () => goStep(nextOpen(st.cur));
-  // clicking a task: its next step not done along the walk, else its first
-  function goTask(t) {
-    if (t === "submit") return;
-    const w = walk();
-    goStep(nextOpen(st.cur, w, t) || w.find((x) => x.t === t));
+  // clicking an area: its first step not done, else its check
+  function goArea(a) {
+    const steps = walk().filter((x) => x.a === a);
+    goStep(steps.find((x) => !x.done) || steps.at(-1));
+  }
+  // clicking one of the open area's steps: its first item not done there, else its first
+  function goAreaStep(t) {
+    const steps = walk().filter((x) => x.a === st.area && x.t === t);
+    const x = steps.find((y) => !y.done) || steps[0];
+    if (x) goStep(x);
   }
   $("#task-skip").onclick = () => { const x = nextOpen(st.cur); if (x) goStep(x); };
   // Back skips a step that is gone (an added NoR removed)
@@ -801,19 +800,32 @@ export function mount(shell) {
     }
     // a step gone (an added NoR removed): the walk goes on from its area's check
     if (ready && st.cur && !walk().some((x) => x.key === st.cur)) { st.cur = "a:" + st.area; st.sel = null; st.task = "missed"; }
-    const lists = Object.fromEntries(TASKS.map((t) => [t, ready ? taskItems(t) : []]));
-    // a row per task, counting what is done of it; the bar a part per task, as long as it and filled as far as done
-    const count = { pass: lists.pass.length, missed: areaCount() };
-    const did = { pass: lists.pass.filter(verdictOf).length, missed: st.areas.size };
-    for (const t of ["pass", "missed"]) shell.tasks.count(t, ready ? did[t] : null, count[t], ready && taskDone(t));
-    // the open task: its tools on its row, and its item's card under it
-    const li = shell.tasks.open(ready ? st.task : null), now = $("#task-now"), tools = $("#task-tools");
+    // a task per area, as long as its steps and filled as far as they are done, counting nothing on its row
+    // rows made anew for another grid would take what is on the open one with them
+    if (!shell.tasks.row(areaKey(areaCount() - 1)) || shell.tasks.row(areaKey(areaCount()))) $("#nor-tasks").append($("#task-tools"), $("#task-now"), $(".missed-slot"), $("#area-check"));
+    shell.tasks.list(areaRows());
+    const w = ready ? walk() : [];
+    for (let a = 0; a < areaCount(); a++) {
+      const steps = w.filter((x) => x.a === a);
+      shell.tasks.count(areaKey(a), ready ? steps.filter((x) => x.done).length : null, steps.length || 1, ready && areaDone(a, w), "");
+    }
+    // the open area: its tools on its row, its steps at its head, and the step's item under them
+    const inArea = ready && st.task !== "submit" && st.area != null;
+    const li = shell.tasks.open(inArea ? areaKey(st.area) : ready ? "submit" : null), now = $("#task-now"), tools = $("#task-tools");
     const c = ready && tagging() && st.sel != null ? candOf(st.sel) : null;
-    if (li && st.task !== "submit") {
+    if (li && inArea) {
       li.querySelector(".task-head").append(tools);
-      (st.task === "missed" ? li.querySelector(".missed-slot") : li.querySelector(".task-body")).append(now);
-    } else $("#nor-tasks").append(tools);
-    tools.hidden = !li || st.task === "submit";
+      const slot = $(".missed-slot");
+      li.querySelector(".task-body").append(slot, $("#area-check"));
+      if (st.task === "missed") slot.append(now); else slot.before(now);
+      const finalists = w.filter((x) => x.a === st.area && x.t === "pass"), did = finalists.filter((x) => x.done).length;
+      const checked = st.areas.has(st.area) && !waitingIn(st.area);
+      shell.tasks.steps(areaKey(st.area), [
+        { key: "pass", name: "Finalists", said: finalists.length ? `${did}/${finalists.length}` : "none", done: did === finalists.length },
+        { key: "missed", name: "Missed", said: checked ? "done" : "to do", done: checked },
+      ], st.task, goAreaStep);
+    } else { $("#nor-tasks").append(tools, $(".missed-slot"), $("#area-check")); shell.tasks.steps(null); }
+    tools.hidden = !li || !inArea;
     // the area's check: its words and button only on the area's own step
     const checking = !!st.cur && st.cur.startsWith("a:");
     $("#area-check").hidden = !checking;
@@ -855,9 +867,8 @@ export function mount(shell) {
   AREAS.on(() => { st.cur = undefined; st.back = []; renderTasks(); gtButton(); });
   $("#card-menu").open = false; $("#task-back").before($("#card-menu"));
   shell.signal.addEventListener("abort", () => $("#overlay").classList.remove("gt"));
-  shell.tasks.list([{ key: "pass", name: "Finalists" },
-    { key: "missed", name: "Areas", title: "The image's areas, each checked for NoRs the finder missed" }],
-  { submit, pick: (t) => { if (st.meta) goTask(t); }, tagging: (on) => {
+  shell.tasks.list(areaRows(),
+  { submit, pick: (k) => { if (st.meta && k.startsWith("a")) goArea(+k.slice(1)); }, tagging: (on) => {
     $("#show-gt-frame").disabled = !on;
     // view mode: the walk let go, for edit mode to open again at its first step not done
     if (!truth()) { st.cur = undefined; st.task = null; st.area = null; st.sel = null; st.back = []; }
@@ -869,7 +880,6 @@ export function mount(shell) {
     if (on && st.sel != null && candOf(st.sel)) bringIntoView(candOf(st.sel));
   } });
   $("#show-gt-frame").disabled = true;
-  shell.tasks.row("missed").querySelector(".task-body").append($("#nor-tasks .missed-slot"), $("#area-check"));
   // what the mode draws differently: the overlay's markings, the Show menu's, and each candidate's and added NoR's verdict
   function moded() {
     $("#overlay").classList.toggle("gt", truth());
@@ -1026,7 +1036,6 @@ export function mount(shell) {
       if (action === "run") {
         busy(false);
         st.lastRun = st.running; st.running = null;
-        // said before the run is recorded, which may say what it could not carry over
         status("Done.");
         onDetected(meta, bytes); shell.statusBar(); updateFind();
       }

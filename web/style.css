@@ -710,7 +710,7 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #analysis-box > div:not(.sec-head, #gt-strip):not([hidden]) ~ div:not([hidden]) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 #tasks-title { margin: 0; font-size: 13px; font-weight: 600; }
 /* the tasks' progress, under the Analysis header: there while the tasks are listed and the user annotates */
-#gt-strip { margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+#gt-strip { margin: 0; }
 #analysis-box:has(#tasks-box[hidden]) #gt-strip, #analysis-box:has(#gt-list[hidden]) #gt-strip { display: none; }
 #gt-strip .strip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; margin-bottom: 6px; }
 #gt-counters { display: flex; flex-wrap: wrap; gap: 2px 10px; }
@@ -723,7 +723,7 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #gt-counters > .now { font-weight: 600; }
 #gt-counters > .done { color: var(--dim); }
 #gt-counters > .done .tick::after { content: " ✓"; color: var(--yes); font-weight: 700; }
-.toolbar .tool > kbd.key-on { display: none; }
+.toolbar .tool > kbd.key-on, #mode-row > .tool > kbd.key-on { display: none; }
 #processing-box[hidden], #tasks-box[hidden] { display: none; }
 /* the runner (req/shell/processing/runner): Run algorithm across the box */
 #run { width: 100%; font-weight: 600; }
@@ -1259,6 +1259,11 @@ html:not(.offline) #welcome-offline { display: none; }
 #gt-tasks > li:not(.now):not(.done):not([data-task="submit"]), #gt-tasks > li.bare:not(.now) { display: none; }
 #gt-tasks li.now .task-head .n, #gt-tasks li.now .tick { display: none; }
 #gt-tasks > li.now { border-top: 0; }
+#gt-tasks > li[hidden] { display: none; }
+.gt-steps { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
+.gt-steps button { padding: 2px 8px; }
+.gt-steps button[aria-pressed="true"] { color: #fff; background: var(--blue); border-color: var(--blue); }
+.gt-steps button.done:not([aria-pressed="true"]) { color: var(--dim); }
 #gt-load-draft, #gt-load-legacy, #gt-load-submission { display: block; width: 100%; }
 #gt-load-draft[hidden], #gt-load-legacy[hidden], #gt-load-submission[hidden] { display: none; }
 #gt-offers button + button { margin-top: 4px; }

@@ -91,15 +91,15 @@ try {
   check(t.area === 0 && t.step === "doubts" && t.items === 1 && !!t.key, `the area opens on its doubts, the one faint vessel: ${JSON.stringify(t)}`);
   check(await page.evaluate(() => !!$("#task-card canvas") && /Keep/.test($("#task-card .verdict .yes").textContent) && /Reject/.test($("#task-card .verdict .no").textContent)),
     "... pictured in the box, Keep and Reject under it");
-  const steps = () => page.evaluate(() => [...document.querySelectorAll("#step-head button")].map((b) => ({ step: b.dataset.step, on: b.getAttribute("aria-pressed") === "true", off: b.disabled })));
+  const steps = () => page.evaluate(() => [...document.querySelectorAll("#gt-tasks .gt-steps button")].map((b) => ({ step: b.dataset.step, on: b.getAttribute("aria-pressed") === "true", off: b.disabled })));
   let tabs = await steps();
   check(tabs.map((x) => x.step).join() === "doubts,junctions,missed,vessels" && tabs.every((x) => !x.off) && tabs[0].on,
     `the area's four tasks are listed, each open to pick, Doubts the one on: ${JSON.stringify(tabs)}`);
   // any task at any time: Vessels picked first shows a width card, and Doubts picked again its doubt
-  await page.click('#step-head button[data-step="vessels"]');
+  await page.click('#gt-tasks .gt-steps button[data-step="vessels"]');
   t = await tasks();
   check(t.step === "vessels" && !!t.key && await page.evaluate(() => !!$("#w-um")), `Vessels picked before the doubts asks a vessel's width: ${JSON.stringify(t)}`);
-  await page.click('#step-head button[data-step="doubts"]');
+  await page.click('#gt-tasks .gt-steps button[data-step="doubts"]');
   await page.mouse.click(vx, vy);
   check((await tasks()).step === "doubts", "and Doubts picked again shows the doubt");
   await shot("step-doubts.png");
@@ -110,7 +110,7 @@ try {
   t = await tasks();
   check(t.step === "junctions" && t.key === `j${JUNCTION}`, `with no doubt left the walk suggests the junctions: ${JSON.stringify(t)}`);
   const slab = () => page.evaluate(() => { const S = window.shellForTests.viewer.three.S; return [S.z0, S.z1]; });
-  await page.click('#step-head button[data-step="missed"]');
+  await page.click('#gt-tasks .gt-steps button[data-step="missed"]');
   await page.mouse.click(vx, vy);
   t = await tasks();
   let b = await button();

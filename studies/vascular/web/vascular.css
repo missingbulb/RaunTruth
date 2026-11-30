@@ -43,11 +43,6 @@
 .task-card .verdict button.no { border-color: var(--no); color: var(--no); }
 .task-card .verdict button.no.neutral { border-color: var(--line); color: var(--text); }
 .task-card .verdict.steps button { height: 32px; flex: 0 0 auto; min-width: 44px; }
-.step-head { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px; }
-/* the area's tasks, each picked at any time (req/vascular/truth/tasks): the one on pressed, a done one dimmed */
-.step-head button { padding: 2px 8px; }
-.step-head button[aria-pressed="true"] { color: #fff; background: var(--blue); border-color: var(--blue); }
-.step-head button.done:not([aria-pressed="true"]) { color: var(--dim); }
 .task-card .pics { display: flex; gap: 6px; }
 .task-card .pic { position: relative; }
 .task-card .arm-z { position: absolute; transform: translate(-50%, -50%); font: 11px/1.3 "IBM Plex Mono", monospace; color: #fff; background: rgba(0, 0, 0, .7); padding: 0 3px; border-radius: 3px; pointer-events: none; white-space: nowrap; }

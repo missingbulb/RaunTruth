@@ -107,7 +107,7 @@ for (const width of [1000, 1600]) {
 for (const width of [1000, 1600]) {
   const { device, page } = await found(width, "Develop");
   // the walk may open on an area's check; the finalists' row goes to a candidate
-  await page.click('#gt-counters > [data-task="pass"]');
+  await page.evaluate(() => nor.goTo(nor.walk().find((x) => x.t === "pass" && x.c && !x.done)?.key ?? null));
   if (!(await page.evaluate(() => !!document.querySelector("#task-card canvas")))) mustHold(false, "the finalists' row shows a card");
   const got = await measure(page), task = got.filter((g) => g.where === "task-card").length;
   console.log(`${width}px GT: ${got.length} images, ${task} task card`);

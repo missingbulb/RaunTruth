@@ -46,6 +46,8 @@ const brightnessNow = () => page.evaluate(() => {
 const tasks = () => page.evaluate(() => window.vascular.tasks());
 const doc = () => page.evaluate(() => window.vascular.model().model);
 const rows = () => page.evaluate(() => [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits])")].map((li) => li.querySelector(".task-head .t, .task-head #gt-submit").textContent.trim()));
+// the rows listed: walked by areas, the open area's alone, then Upload
+const listed = () => page.evaluate(() => [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits])")].filter((li) => li.getClientRects().length).map((li) => li.querySelector(".task-head .t, .task-head #gt-submit").textContent.trim()));
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
 
 try {
@@ -95,6 +97,8 @@ try {
   const r0 = await rows(), all = t.grid * t.grid;
   check(t.grid === 4 && r0.length === all + 1 && r0.slice(0, all).every((x, k) => x === `Area ${k + 1}`) && /Update Model/.test(r0[all]),
     `a row per area, 4 × 4 at first, then Upload: ${r0.join(" | ")}`);
+  const l0 = await listed();
+  check(l0.length === 2 && l0[0] === "Area 1" && /Update Model/.test(l0[1]), `only the open area's row is listed, then Upload: ${l0.join(" | ")}`);
   check(await page.evaluate(() => $("#gt-bar").children.length === 16), "the bar has a part per area");
   check(await page.evaluate(() => !!($("#gt-areas").compareDocumentPosition($("#gt-bar")) & Node.DOCUMENT_POSITION_FOLLOWING)), "how many areas is the box's first row, the bar after it");
   check(await page.evaluate(() => !$("#m-draw") && !$("#m-lasso") && ![...document.querySelectorAll("button")].some((b) => /Draw a missed vessel|No missed vessels|Area done|Lines are right|Mark a damaged area/.test(b.textContent)) && !/Hold Ctrl/.test(document.body.textContent)),
@@ -449,15 +453,6 @@ try {
   await page.evaluate(() => { const m = window.vascular.model().model; window.vascular.base({ ...m, reviewed_regions: ["lines", "missed"].map((step) => ({ x: [0, m.size_px[0] * m.um_per_px / 2], y: [0, m.size_px[1] * m.um_per_px / 2], z: [0, m.slices - 1], step })) }); });
   check(!(await doneRows()).length, "... and one missing its junctions step is not");
 
-  // req/shell/ground-truth/history-carry: a run after a base that holds a junction the run has no point for says so, and the
-  // study's own line about the run does not take that away
-  await page.evaluate(() => { const m = window.vascular.model().model; window.vascular.base({ ...m, checked_junctions: [987654] }); });
-  // Execute's box is folded while the tagger tags
-  await page.evaluate(() => { $("#status").textContent = ""; $("#run").click(); });
-  await page.waitForFunction(() => $("#status").textContent.trim() !== "" && $("#busy").hidden);
-  const left = await page.textContent("#status");
-  // (the junction among them: the area done holds more of the tagger's words than one)
-  check(/no item for \d+ earlier decisions? or edits?, which (was|were) left out/.test(left), `a run that cannot carry a checked junction over says so on the status line: ${left}`);
 } catch (e) {
   failed = true; console.error(e);
 }

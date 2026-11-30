@@ -1,9 +1,8 @@
 // The Bookshelf Reader's GT actions: pure functions the shell's action log replays, with no page and no clock (the time an
 // action carries is its own, `at`). A book is named by its id, which the model and the file keep and the tagger never sees,
-// so an action means the same book after the file is read again or the finder runs again. The finder's books are b1, b2, …;
+// so an action means the same book after the file is read again. The finder's books are b1, b2, …;
 // a book the tagger adds has an id of its own kind, u1, u2, …, so that finding again never gives two books one id.
 
-const MATCH_PX = 3;
 const GONE = { skip: "its book is gone" }, SAME = { skip: "nothing to change" }, THERE = { skip: "it is already there" };
 const isSkip = (r) => !!r && typeof r === "object" && "skip" in r;
 
@@ -49,60 +48,15 @@ const withFields = (b, fields, typedFields = b.typedFields, regions = b.regions)
 const number = (id) => +id.slice(1);
 const largest = (books, kind) => books.reduce((n, b) => (b.id[0] === kind ? Math.max(n, number(b.id)) : n), 0);
 const copy = (corners) => corners.map((p) => [...p]);
-const near = (p, q) => p.every((c, i) => Math.abs(c - q[i]) <= MATCH_PX);
 
 // ---------- a run's model ----------
-// The finder's and the reader's output as a model. With the model of the run before it, a book whose four corners are each
-// within MATCH_PX of one of its books' (as it stands, or as the finder proposed it, for a book the tagger has moved) takes
-// that book's id; the rest take ids above both runs' largest. The tagger's work in the model before is carried over: see `carried`.
-export function start(output, previous) {
-  const free = new Map((previous?.books ?? []).filter((b) => b.id[0] === "b").map((b) => [b.id, b]));
-  let top = Math.max(previous?.next ? previous.next - 1 : 0, 0);
-  const fits = (p, b) => [p.corners, p.proposed?.corners].some((c) => c && c.every((q, i) => near(q, b.corners[i])));
-  const claimed = output.books.map((b) => {
-    for (const [id, p] of free) if (fits(p, b)) { free.delete(id); return id; }
-    return null;
-  });
-  top = Math.max(top, ...claimed.filter(Boolean).map(number), 0);
+// The finder's and the reader's output as a model, its books numbered in the order the finder gives them.
+export function start(output) {
   const books = output.books.map((b, i) => withFields({
-    id: claimed[i] ?? `b${++top}`, corners: copy(b.corners), view: b.view, turn: b.turn ?? 0, turnSet: false,
+    id: `b${i + 1}`, corners: copy(b.corners), view: b.view, turn: b.turn ?? 0, turnSet: false,
     confidence: b.confidence ?? null, reader: b.reader ?? output.reader ?? null, source: "found", verdict: null,
     proposed: { corners: copy(b.corners), text: joined(fieldsOf(b)), fields: fieldsOf(b) } }, fieldsOf(b), {}, b.regions));
-  return { image: output.image, W: output.W, H: output.H, reader: output.reader ?? null, ...carried(previous, books), next: top + 1 };
-}
-
-// whether the tagger did anything to a book of the model before
-const moved = (p) => !!p.proposed && JSON.stringify(p.corners) !== JSON.stringify(p.proposed.corners);
-const worked = (p) => p.verdict != null || p.typed || p.turnSet || moved(p);
-
-// the fields the tagger typed in p, put over the reader's in b
-function typedOnto(b, p) {
-  const fields = { ...b.fields }, regions = { ...b.regions }, typedFields = { ...b.typedFields };
-  for (const k of Object.keys(p.typedFields ?? {})) {
-    if (p.fields?.[k]) fields[k] = p.fields[k]; else delete fields[k];
-    if (p.regions?.[k]) regions[k] = p.regions[k]; else delete regions[k];
-    typedFields[k] = true;
-  }
-  return withFields(b, fields, typedFields, regions);
-}
-
-// What the tagger did in the model before, put onto a run's books: a verdict, typed fields, a turn and moved corners go to
-// the book with the same id; a book the tagger added and none missed stand as they were. A book the run does not have, on
-// which the tagger had done something, is listed in `dropped` by id and left out.
-function carried(previous, found) {
-  const none = { books: found, noneMissed: false, added: 0 };
-  if (!previous) return none;
-  const now = new Map(found.map((b) => [b.id, b])), dropped = [], added = [];
-  for (const p of previous.books) {
-    if (p.source === "missed") { added.push({ ...p, corners: copy(p.corners), proposed: null }); continue; }
-    const hit = now.get(p.id);
-    if (!hit) { if (worked(p)) dropped.push(p.id); continue; }
-    if (!worked(p)) continue;
-    now.set(p.id, { ...typedOnto(hit, p), verdict: p.verdict ?? null, ...(p.turnSet ? { turn: p.turn, turnSet: true } : {}),
-      ...(moved(p) ? { corners: copy(p.corners), view: p.view } : {}) });
-  }
-  return { books: [...found.map((b) => now.get(b.id)), ...added], noneMissed: !!previous.noneMissed, added: Math.max(previous.added ?? 0, largest(previous.books, "u")),
-    ...(dropped.length ? { dropped } : {}) };
+  return { image: output.image, W: output.W, H: output.H, reader: output.reader ?? null, books, noneMissed: false, added: 0, next: books.length + 1 };
 }
 
 // ---------- the model and its file ----------

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as Mo from '../web/model.js';
 import * as S from '../web/gt_actions.js';
 import { build } from '../web/model_items.js';
-import { actionLog, replay, leftOut } from '../../../web/truth_actions.js';
+import { actionLog, replay } from '../../../web/truth_actions.js';
 
 // a v2 file: a vessel 1 - 2 with a curve point between, and two branches off 2, to 3 and to 4
 const file = (extra = {}) => ({ format: 'vessel-model/2', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1,
@@ -155,88 +155,6 @@ Object.assign(tests, {
     const stored = S.document(log.model);
     assert.deepEqual(S.document(replay(S, log.actions).model), stored);
     assert.deepEqual(S.document(S.load(JSON.parse(JSON.stringify(stored)))), stored, 'the study\'s document of what it loaded is the file');
-  },
-  'a run again whose output moved a point a little keeps the ids and replays the actions'() {
-    const log = actionLog(S);
-    log.open({ name: 'a.tif' }, 'vascular');
-    log.ran({ algorithm: { key: 'v2' }, output: drawn() });
-    log.act({ type: 'move-node', node: 3, to: { x: 25, y: 22, z: 1 } });
-    log.act({ type: 'split', segment: 's7', t: .5 });
-    log.act({ type: 'move-node', node: 1000000, to: { x: 21, y: 30, z: 0 } });
-    const nodes = drawn().nodes.map((n) => (n.id === 3 ? { ...n, x: n.x + .2 } : n));
-    log.ran({ algorithm: { key: 'v2', params: { z_step: 2 } }, output: drawn({ nodes }) });
-    assert.equal(log.skipped.size, 0);
-    const m = log.model;
-    assert.deepEqual([m.nodes.get(3).x, m.nodes.get(3).y], [25, 22], 'the move is replayed over the new run');
-    assert.deepEqual(m.nodes.get(1000000), { id: 1000000, x: 21, y: 30, z: 0, r: 2 }, 'a point a person added is still the one the action names');
-    assert.equal(m.segments.find((x) => x.id === 's7').a, 3);
-  },
-  'a run again that has no such vessel skips the action, saying so'() {
-    const log = actionLog(S);
-    log.open({ name: 'a.tif' }, 'vascular');
-    log.ran({ algorithm: { key: 'v2' }, output: drawn() });
-    log.act({ type: 'split', segment: 's3', t: .5 });
-    log.act({ type: 'review', segment: 's5', verdict: 'accepted' });
-    const o = drawn(); o.edges.splice(1, 1); // 2 - 3 is gone, and 3 - 8 with it by position: nothing joins them
-    log.ran({ algorithm: { key: 'v2' }, output: o });
-    assert.deepEqual([...log.skipped.values()], ['its vessel is gone']);
-    assert.equal(log.model.segments.find((x) => x.id === 's5').state, 'accepted', 'the other action carries over');
-  },
-  'what a run again adds takes ids above both runs\', and what it shares keeps the id it had'() {
-    const m = start();
-    const nodes = [...drawn().nodes, { id: 7, x: 5, y: 90, z: 0, r: 2 }], edges = [...drawn().edges, { a: 1, b: 7, state: 'vessel', proposed: 'vessel', via: [] }];
-    const more = S.start(drawn({ nodes, edges }), m);
-    const before = [...m.nodes.keys()].filter((k) => k < Mo.USER_NODE).length;
-    assert.equal(more.nodes.size, before + 1);
-    for (const id of m.nodes.keys()) assert.deepEqual([more.nodes.get(id).x, more.nodes.get(id).y], [m.nodes.get(id).x, m.nodes.get(id).y]);
-    assert.ok(more.nodes.has(Math.max(...m.nodes.keys()) + 1), 'the new point is above the model before\'s largest');
-    assert.deepEqual(more.segments.slice(0, 5).map((x) => x.id), m.segments.map((x) => x.id).slice(0, 5));
-    const ids = more.segments.map((x) => x.id);
-    assert.equal(new Set(ids).size, ids.length);
-  },
-  'a run after a base carries its verdicts, widths, a moved point, a point and a vessel drawn, a split vessel, the areas and the junctions checked'() {
-    let m = start();
-    for (const a of [{ type: 'review', segment: 's5', verdict: 'accepted' }, { type: 'set-width', segments: ['s3'], width: { um: 3, how: 'nudge' } },
-      { type: 'move-node', node: 4, to: { x: 42, y: 0, z: 0 } }, { type: 'draw', from: { node: 4 }, to: { point: { x: 60, y: 20, z: 0 } } }, { type: 'split', segment: 's7', t: .5 },
-      { type: 'check-junction', node: 2, on: true }, { type: 'widths-right', area: 0, box: { x0: 0, y0: 0, x1: 50, y1: 50 }, slices: [0, 3] }]) m = S.run(m, act(a));
-    const base = S.load(JSON.parse(JSON.stringify(S.document(m))));
-    const got = S.start(drawn(), base);
-    const by = (id) => got.segments.find((x) => x.id === id);
-    assert.deepEqual(got.segments.map((x) => x.id).sort(), ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 'u1', 'u2'], 'the split vessel replaces the algorithm\'s one, the drawn one is kept');
-    assert.deepEqual(['s1', 's2', 's3', 's4', 's5', 's6', 's7', 'u2'].map((id) => by(id).state), Array(8).fill('accepted'), 'the verdicts');
-    assert.equal(by('s3').width.um, 3, 'a width the tagger set');
-    assert.deepEqual([got.nodes.get(4).x, got.nodes.get(4).y], [42, 0], 'a moved point stays where the tagger put it, and keeps its id');
-    assert.deepEqual([got.nodes.get(1000000), by('u1').proposed], [{ id: 1000000, x: 60, y: 20, z: 0, r: 2 }, undefined], 'the drawn vessel has the width of the vessel it was drawn from');
-    assert.deepEqual([by('s7').b, by('u2').a], [1000001, 1000001]);
-    assert.deepEqual([got.checked_junctions, got.reviewed_regions.length, got.dropped], [[2], 1, undefined]);
-    assert.equal(got.nodes.size, 11);
-  },
-  'a run after a base lists a decision or a width the run has no vessel for, and a run after a run carries nothing'() {
-    let m = start();
-    for (const a of [{ type: 'review', segment: 's5', verdict: 'accepted' }, { type: 'set-width', segments: ['s3'], width: { um: 3, how: 'nudge' } }, { type: 'check-junction', node: 8, on: true }]) m = S.run(m, act(a));
-    const base = S.load(JSON.parse(JSON.stringify(S.document(m))));
-    const o = drawn(); o.edges.splice(3, 2); o.edges.splice(1, 1); // 5 - 6, 2 - 3 and 3 - 8 are gone
-    const got = S.start(o, base);
-    // the file left no vessel undecided, so the vessel 3 - 8 the tagger never touched (s7) was accepted in it too
-    assert.deepEqual(got.dropped.sort(), ['junction 8', 's3', 's5', 's6', 's7']);
-    assert.ok(got.segments.every((x) => x.state === 'accepted'), 'the vessels the run still has were accepted in the file; what else was decided has nothing to be carried to');
-    const quiet = S.start(o, start());
-    assert.deepEqual([quiet.dropped, quiet.nodes.size, quiet.segments.length], [undefined, S.start(o).nodes.size, S.start(o).segments.length], 'a model of the algorithm alone is not carried');
-  },
-  'the log says from its actions alone what a run after a base could not carry over, and a run after a run left nothing out'() {
-    let m = start();
-    for (const a of [{ type: 'review', segment: 's5', verdict: 'accepted' }, { type: 'set-width', segments: ['s3'], width: { um: 3, how: 'nudge' } }, { type: 'check-junction', node: 8, on: true }]) m = S.run(m, act(a));
-    const o = drawn(); o.edges.splice(3, 2); o.edges.splice(1, 1);
-    const log = actionLog(S);
-    log.open({ name: 'acme.tif' }, 'vascular');
-    log.load([...log.actions, { type: 'base', at: DAY, model: JSON.parse(JSON.stringify(S.document(m))), from: {} }]);
-    log.ran({ algorithm: { key: 'v' }, output: o });
-    assert.deepEqual(leftOut(S, log.actions, 2).sort(), ['junction 8', 's3', 's5', 's6', 's7']);
-    assert.deepEqual(leftOut(S, log.actions, 2), log.model.dropped);
-    const quiet = actionLog(S);
-    quiet.open({ name: 'acme.tif' }, 'vascular');
-    quiet.ran({ algorithm: { key: 'v' }, output: o });
-    assert.deepEqual(leftOut(S, quiet.actions, 1), []);
   },
   'a model read again counts its ids on from its largest, so no point or segment id is given twice'() {
     let m = start();
@@ -413,4 +331,4 @@ Object.assign(tests, {
 
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { fn(); n++; console.log('ok', name); }
-assert.equal(n, 31);
+assert.equal(n, 25);

@@ -56,10 +56,8 @@
 .card .num { font-weight: 700; }
 .card.pass .num { color: var(--pink); } .card.fail .num { color: var(--blue); }
 .card .state { color: var(--dim); min-width: 0; }
-.card .tag { color: var(--warn); margin: -2px 0 4px; }
 .card.approved { border-color: var(--yes); }
 .card.byyou { border-color: var(--no); }
-.card .tag button { font-size: 12px; margin-left: 6px; }
 .card button { padding: 2px 8px; font-size: 11px; border-radius: var(--r-chip); }
 .card table { width: 100%; border-collapse: collapse; }
 .card td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
@@ -135,7 +133,6 @@
 .card.task .side .verdict button { flex: 1; height: 44px; }
 .card.task .side .verdict svg { width: 24px; height: 24px; }
 .card.task .side .verdict .remove { height: 32px; font-size: 16px; }
-.card.task .tag { margin-top: 6px; }
 .card.task .reset-lines { display: block; margin: 6px auto 0; font-size: 12px; }
 
 /* the image while the study makes ground truth: a candidate waiting is a thin white outline with the cross of its

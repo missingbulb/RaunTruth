@@ -140,7 +140,7 @@ try {
   s = await read(page);
   mustHold(s.forced.length === 1 && await unsaved(page) === 1, "and Ctrl+Y does it again", s);
   await page.click("#gt-undo");
-  await page.click('#gt-counters > [data-task="pass"]');
+  await page.evaluate(() => nor.goTo(nor.walk().find((x) => x.t === "pass" && x.c && !x.done)?.key ?? null));
   await settle(page);
 
   // a length end dragged and let go is one GT action; Escape in the middle of it records none
@@ -159,6 +159,8 @@ try {
   await page.click("#gt-undo");
   mustHold(await page.evaluate((i) => !st.edits.has(i), target), "Undo puts the finder's lines back");
   await page.click("#gt-redo");
+  mustHold(await page.evaluate((i) => !/Lengths adjusted/.test(nor.card(nor.candOf(i), "selected").textContent), target),
+    "the selected candidate's card says nothing of its moved lines: Undo takes them back");
   // an approval, then a width moved and taken back by Undo
   await page.click("#task-card .verdict .up");
   await settle(page);

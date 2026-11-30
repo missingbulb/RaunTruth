@@ -78,11 +78,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   window keeps its top below the selected candidate's card at the top right, which shows outside tagging only, and its
   ring is mint (`#00ff96`), the one colour apart from the channels' and the rest of what the page draws (yellow, pink and
   blue included); mint being still a green beside the image's own, the ring has a dark casing under it. Tentative: outside annotation mode nothing is kept across visits.
-  A run after stored ground truth (a file read with no history, a draft that did not replay, earlier edits loaded;
-  `req/shell/ground-truth/history-carry`) carries it onto the new candidates, each decision and edited line by the
-  candidate's id and then by its rounded place: an approval, a rejection, the
-  tagger's lines, the NoRs added and the areas checked. An approval or a rejection of a candidate the run does not have
-  is left out and counted on the status line. A `/2` file read again gives a candidate marked wrong back as a rejected
+  A run's candidates take the ids c1, c2, … in the finder's order. A `/2` file read again gives a candidate marked wrong back as a rejected
   one, and its lines as the tagger's; a `/3` file keeps `next`, the ids it will give next, so one given up is not given again.
   Test: `studies/nor/tests/test_gt_actions.mjs`, `studies/nor/tests/test_nor_gt_actions.py`, `studies/nor/tests/test_gt_actions_page.py`, `studies/nor/tests/test_ground_truth_page.py`.
   </details>
@@ -104,9 +100,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 
   Each candidate cropped on a card: its number, state and decision buttons on top, the crop below
   (on the selected candidate's card, with a faint go-to button in its corner that shows it on the
-  image), then "Lengths adjusted" with a reset (on a task's card nothing: the task says the rest, set by the owner on
-  2026-11-04; its Reset measurements button removed by the owner on 2026-11-29, redundant now that Undo is there), and
-  the rest. A card the user rejected
+  image), and the rest; nothing says its lines were moved, for Undo takes a move back (a task's card's Reset measurements
+  removed by the owner on 2026-11-29, the selected card's "Lengths adjusted · reset" on 2026-11-30). A card the user rejected
   says so. The options set the crop's context padding, turn each crop so the NoR lies level,
   and show or hide the NoR borders, the measurement bars, the lengths on the crop, the lengths on
   the card and the measurement adjusters. They open with a 4 px padding and everything on but the
@@ -357,8 +352,14 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   once any is; clicking one goes to its first step not done, else to its check. Test: `studies/nor/tests/test_truth_tasks_page.py`.
   </details>
 
-- `req/nor/truth/tasks` Analysis Tasks lists the tasks, one row each; the open one shows one item at a time.
+- `req/nor/truth/tasks` Analysis Tasks shows the open area, its steps at its head; the open step shows one item at a time.
   <details>
+
+  Changed by the owner on 2026-11-30, as the shell's areas read (`req/shell/ground-truth/tasks`): the tasks are the
+  image's areas, "Area 1" to "Area 100", the bar a part per area, and the open area's row alone is listed. At its head
+  its two steps, "Finalists 2/5" (its candidates with a verdict, "none" where it has none) and "Missed" ("to do" until
+  its check, then "done"), each opened by a click at its first item not done. An area is done once its candidates
+  are decided, its added NoRs too, and it is checked. Where what follows speaks of the Finalists and Areas rows, this holds.
 
   Set by the owner on 2026-11-03. In the left bar while the user annotates (`req/shell/annotate/choice`), counting
   once the candidates are found; the walk opens with annotation mode, as soon as the candidates are found

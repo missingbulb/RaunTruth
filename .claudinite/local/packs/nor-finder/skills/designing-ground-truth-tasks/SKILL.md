@@ -79,6 +79,11 @@ reference build: `req/nor/truth/tasks`, `req/nor/truth/order` and `req/nor/truth
   each top to bottom), then its check for missed items, before the next area. Separate passes
   leave every region unfinished until the last one reaches it. The task rows are counters; the
   current item's row is the open one, and clicking a row goes to its next item along the walk.
+- **A study walked by areas has a task per area, and lists only the open one.** "Area 23", its steps
+  at its head as the shell's step buttons, each with how far it has come ("Finalists 2/5",
+  "Missed to do") and opened by a click; the bar keeps a part per area, as long as its steps, so
+  the whole image's progress still reads at a glance. A study not walked by areas (Shelves) keeps
+  a row per task.
 - **Frame the area the walk is in** on the image, zooming in when it is small there as the walk
   enters it. The grid itself is never drawn.
 - **Leave the image whole as work is done.** A decided item's outline goes, and nothing is cut or

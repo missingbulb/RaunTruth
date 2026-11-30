@@ -91,7 +91,26 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
     open(key) {
       if (!on) key = null;
       for (const el of [...rows(), ...$("#gt-counters").children, ...$("#gt-bar").children]) el.classList.toggle("now", el.dataset.task === key);
+      // walked by areas, the open area's row alone is listed (req/shell/ground-truth/tasks); its part of the bar stands for each
+      for (const li of rows()) li.hidden = n != null && li.dataset.task !== key;
       return key == null ? null : row(key);
+    },
+    // the steps of the open task, at the head of its work: steps [{key, name, said, done}], now the one on, pick(key) heard
+    // on a click; none, or no open task, clears them
+    steps(key, steps, now, pick) {
+      for (const el of $("#gt-tasks").querySelectorAll(".gt-steps")) el.remove();
+      const li = key == null ? null : row(key);
+      if (!li || !steps?.length) return;
+      const box = Object.assign(document.createElement("div"), { className: "gt-steps", role: "group" });
+      box.setAttribute("aria-label", "The area's steps");
+      for (const t of steps) {
+        const b = Object.assign(document.createElement("button"), { type: "button", textContent: t.said ? `${t.name} ${t.said}` : t.name });
+        b.dataset.step = t.key; b.setAttribute("aria-pressed", String(t.key === now));
+        if (t.done) b.classList.add("done");
+        b.onclick = () => pick?.(t.key);
+        box.append(b);
+      }
+      li.querySelector(".task-body").prepend(box);
     },
     // whether the user annotates now; with a value, annotation started or ended, the study told when it changes
     tagging(now) {

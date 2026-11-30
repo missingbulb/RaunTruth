@@ -84,3 +84,11 @@
 - **Reason:** the skill and its rule prescribed the cut-out for every study; both studies dropped
   it, so a new study would have re-added it.
 - **Actor:** @missingbulb (owner).
+
+## 2026-11-30 · reworded · an areas-walked study lists the open area alone
+- **Source:** the owner, on NoR's two whole-image tasks: "Per area, for any study that chooses to
+  use the areas tagging pattern. NoR should participate. Shelves does not.", then "Open area only".
+- **Reason:** the rows counted whole-image kinds while the walk went area by area; a row per area
+  would list 100 at NoR's grid.
+- **Actor:** @missingbulb (owner).
+- **Retire when:** no study walks its ground truth by areas, or the owner wants every area listed.

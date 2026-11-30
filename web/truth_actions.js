@@ -113,17 +113,18 @@ export async function lastBy(h) {
 
 const isSkip = (r) => r && typeof r === "object" && Object.hasOwn(r, "skip");
 const isUser = (a) => a.type !== "open" && a.type !== "run" && a.type !== "base";
-const initial = () => ({ model: null, prev: null, carried: [], skipped: new Map(), dead: -1 });
+const initial = () => ({ model: null, carried: [], skipped: new Map(), dead: -1 });
 const copy = (s) => ({ ...s, carried: s.carried.slice(), skipped: new Map(s.skipped) });
 
 // `result` is study.run's answer when the caller already has it
 function step(study, s, a, i, result) {
   if (a.type === "open") return;
   if (a.type === "base") {
-    s.model = s.prev = study.load(a.model);
+    s.model = study.load(a.model);
     s.carried = []; s.skipped = new Map(); s.dead = i;
   } else if (a.type === "run") {
-    s.prev = s.model = study.start(a.output, s.prev);
+    // what the tagger did while the run was under way stands on its output
+    s.model = study.start(a.output);
     for (const c of s.carried) {
       const r = study.run(s.model, c.a);
       if (isSkip(r)) s.skipped.set(c.i, r.skip);
@@ -144,13 +145,6 @@ export function replay(study, actions, upto = actions.length) {
   const s = initial();
   for (let i = lastBase(actions, upto); i < upto; i++) step(study, s, actions[i], i);
   return { model: s.model, skipped: s.skipped, dead: s.dead };
-}
-
-// what the study's model right after the run at actions[i] lists as dropped, by id: the edits a base held that the run had no
-// item for (req/shell/ground-truth/history-carry); none for a row that is no run
-export function leftOut(study, actions, i) {
-  if (actions[i]?.type !== "run") return [];
-  try { return replay(study, actions, i + 1).model?.dropped ?? []; } catch { return []; }
 }
 
 // history: a stored history as readHistory takes it, or the actions themselves
