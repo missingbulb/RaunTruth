@@ -65,7 +65,7 @@
 
 /* the selected candidate: its card alone, over the image's top right corner, with previous and next hovering
    over the bottom of its crop */
-#selected-box { position: relative; max-width: calc(100% - 248px); box-shadow: 0 4px 14px #0008; border-radius: var(--r-ctl); }
+#selected-box { position: relative; max-width: 100%; box-shadow: 0 4px 14px #0008; border-radius: var(--r-ctl); }
 #selected-box[hidden] { display: none; }
 /* its ring is mint, near enough the image's green that it needs an edge: the glow under it is a dark casing here */
 #overlay g[data-layer="ring"] > :first-child { stroke: #000; stroke-opacity: .8; }
