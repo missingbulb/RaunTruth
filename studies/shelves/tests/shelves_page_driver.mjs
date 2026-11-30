@@ -131,14 +131,12 @@ async function open(role, seed = {}, finder = {}, drafts = [], first = null, { b
   await load(page);
   if (before) await before(page);
   if (!start) return page;
-  // Start runs the algorithm (req/shell/processing/runner); held, its work does not end until the test lets it go
+  // Start enters edit mode on the photo alone, and Run algorithm runs the finder (req/shell/analysis/start); held, its work
+  // does not end until the test lets it go
   if (hold) {
-    await page.waitForFunction(() => !!$("#annotate-scratch")?.checkVisibility() && $("#busy").hidden);
-    await unsettled(page).click("#annotate-scratch");
+    await fromScratch(page, "#run", { run: false });
+    await unsettled(page).click("#run");
     await page.waitForFunction(() => pyCalls.length === 1 && !!$("#processing-box")?.checkVisibility());
-    // edit mode entered while the run is held: the mode changes in place, the run still on its way (req/shell/analysis/modes)
-    await unsettled(page).click("#edit-mode");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating"));
   } else await fromScratch(page, "#run", { edit });
   return page;
 }
@@ -599,7 +597,7 @@ try {
   await unsettled(page).click('#point-menu .item:text-is("Add a book here")');
   await page.waitForFunction(() => $(".bs-item input")?.value && $("#status").textContent === "Book read again.");
   check((await books(page)).length === 1 && (await rowsOf(page))[0] === "0/1 Books", "a book is added on a photo where no book was found yet", [await books(page), await rowsOf(page)]);
-  check((await history(page)).join() === "Read a title again,Added a missed book,Ground truth from the photo alone, before Find books, no history,Image opened" && await unsaved(page) === 2,
+  check((await history(page)).join() === "Read a title again,Added a missed book,Ground truth from the image alone, before any run, no history,Image opened" && await unsaved(page) === 2,
     "the log starts from the photo alone, the book added and its reading the first GT actions", [await history(page), await unsaved(page)]);
   check(!/drafted/.test(await page.evaluate(() => $("#status").textContent)), "and nothing says books were drafted");
   await page.evaluate(() => releaseRuns());

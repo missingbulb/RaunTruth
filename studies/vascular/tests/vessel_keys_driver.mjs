@@ -189,7 +189,7 @@ try {
 
   await device.close();
   await begin("Develop");
-  check(!!(await tasks()).key, "a task item is up");
+  check(!!(await tasks()).key, "a task item is up", { t: await tasks(), nodes: (await doc())?.nodes?.length, log: await page.evaluate(() => [...document.querySelectorAll("#eh-list li")].map((l) => l.textContent.slice(0, 40))), run: await page.evaluate(() => !!$("#run")?.checkVisibility()), steps: await page.evaluate(() => window.shellForTests.steps) });
   // the area's doubts first: F keeps each faint line, until its junctions come
   for (let k = 0; k < 50 && (await tasks()).step === "doubts"; k++) await press("KeyF");
   check((await tasks()).step === "junctions", `F keeps each doubt, then the junctions come: ${(await tasks()).step}`);

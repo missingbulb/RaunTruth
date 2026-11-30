@@ -185,27 +185,27 @@ await page.context().close();
 page = await open(true, { email: OTHER });
 await opened(page);
 await page.click("#annotate-scratch");
-await until(page, () => !!window.fixture?.model());
-await check(!(await annotating(page)) && await analysisIs(page) === "view" && !(await page.evaluate(() => !!document.querySelector("dialog[open]"))) && /pixels above the threshold/.test(await page.textContent("#fx-result"))
-  && !(await shown(page, "#gt-undo")) && !(await shown(page, "#tasks-box")) && await editMode(page) === "Enter Edit Mode" && await shown(page, "#summary-box") && await shown(page, "#annotate-clear"),
-  "Start opens no dialog: it runs the study's default algorithm, with no further press, and the model is in view mode: no undo, no tasks; Summary, Unload analysis and Enter Edit Mode there",
-  { result: await page.textContent("#fx-result"), analysis: await analysisIs(page), edit: await editMode(page) });
-// the line naming the model on view (req/shell/analysis/whose): where it came from, then its last edit, by whom and when
+await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);
+const fresh = await model(page);
+await check(await annotating(page) && await analysisIs(page) === "edit" && !(await page.evaluate(() => !!document.querySelector("dialog[open]"))) && fresh?.count === 0
+  && fresh?.marks.length === 0 && await page.evaluate(() => !$("#fx-add").disabled) && await shown(page, "#tasks-box") && await editMode(page) === "Back to View Mode",
+  "Start runs nothing and opens no dialog: it enters edit mode on the study's empty model, its tools there to mark from nothing",
+  { analysis: await analysisIs(page), edit: await editMode(page), model: fresh, tasks: await shown(page, "#tasks-box") });
 const sayIs = (page) => page.evaluate(() => ($("#annotate-say").checkVisibility() ? $("#annotate-say").textContent.trim() : ""));
-await check(await sayIs(page) === "Made by the algorithm.", "the model Start made is named as the algorithm's, no edit yet", await sayIs(page));
+await check(await sayIs(page) === "", "no line says where the model came from", await sayIs(page));
 await check(await page.evaluate(() => ["#edit-mode", "#history-btn", "#gt-undo", "#gt-redo"].every((sel) => !!$(sel).closest("#analysis-box") && !$(sel).closest(".toolbar"))),
   "Enter Edit Mode, Edit History, Undo and Redo are in the Analysis box, not the image's toolbar (req/shell/analysis/modes)");
+await page.click("#run");
+await until(page, () => /pixels above the threshold/.test($("#fx-result").textContent) && !!window.fixture?.model()?.marks.length);
+await check(await analysisIs(page) === "edit" && !(await shown(page, "#run")) && await shown(page, "#gt-undo"),
+  "Run algorithm pressed in edit mode runs the study's default algorithm, the model staying in edit mode", { analysis: await analysisIs(page) });
 const ranMarks = (await model(page)).marks.length;
-await page.click("#edit-mode");
-await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
-await check(await analysisIs(page) === "edit" && (await model(page)).marks.length === ranMarks && await editMode(page) === "Back to View Mode" && await shown(page, "#gt-undo") && await shown(page, "#tasks-box"),
-  "Enter Edit Mode: the same model, now with undo, the tasks, and Back to View Mode in the toolbar", { analysis: await analysisIs(page), marks: (await model(page)).marks.length, edit: await editMode(page) });
 await page.click("#fx-add");
 await page.click("#edit-mode");
 await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
 await check(await analysisIs(page) === "view" && (await model(page)).marks.length === ranMarks + 1 && !(await shown(page, "#gt-undo")) && (await storedDrafts(page)).length === 1,
   "Back to View Mode keeps the edited model on view, its edits kept as the device's draft, and the tools go", { marks: (await model(page)).marks.length, drafts: (await storedDrafts(page)).length });
-await check(/^Made by the algorithm · last edit by you, today \d\d:\d\d\.$/.test(await sayIs(page)), "and the line names its last edit, made by this user, and when", await sayIs(page));
+await check(await sayIs(page) === "", "and no line names where the model came from or its last edit", await sayIs(page));
 await page.click("#edit-mode");
 await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden && !!window.fixture?.model());
 await check((await model(page)).marks.length === ranMarks + 1, "and Enter Edit Mode again carries on from it", (await model(page)).marks.length);
@@ -231,6 +231,11 @@ await check(!(await annotating(page)) && (await model(page)) === null && /^Conti
   && (await storedDrafts(page)).length === 1 && writes.length === before,
   "accepted, the page is back just after loading, the device's draft is kept and offered as Continue, and Drive was not written", { choices: afterUnload, records: (await storedDrafts(page)).length, writes: writes.length - before });
 await check(askedStore() === askedAtReset + 1 && listings(sub.id) === listedAtReset, "the image open again asked the store once more: nothing of it is kept between openings", { asked: askedStore() - askedAtReset, listed: listings(sub.id) - listedAtReset });
+await page.click("#annotate-scratch");
+await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);
+await page.click("#fx-add");
+await check(await analysisIs(page) === "edit" && (await model(page))?.marks.length === 1 && (await model(page))?.count === 0 && await shown(page, "#run"),
+  "Start over enters edit mode on an empty model too, the user marks with no algorithm run, and Run algorithm stays offered", { model: await model(page), run: await shown(page, "#run") });
 await page.context().close();
 
 // ---- the device holds a draft: Continue local work, only on that image
