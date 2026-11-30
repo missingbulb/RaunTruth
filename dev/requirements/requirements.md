@@ -2929,7 +2929,8 @@ nobody has decided: what the page does there is not a requirement yet.
   release, newest first, with its date and what changed for the user. Each pull request that
   changes what users see tells it in a `Version-history:` line of one of its commit messages, at
   most 20 words, or says `Version-history: none`; a pull request changing `web/` or a study's
-  `web/` without one fails the Tests workflow, and no pull request edits a shared file for it. The
+  `web/` without one is blocked by the `version-history-told` work check, on the pending change as on
+  the pull request, and no pull request edits a shared file for it. The
   site build files each line under the release that first carried its pull request, read from
   main's history, beside the releases told before in
   [`web/version_history.md`](../../web/version_history.md). The browser remembers the version last seen; when the page has been

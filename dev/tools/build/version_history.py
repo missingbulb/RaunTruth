@@ -5,10 +5,9 @@ Each pull request tells its change for the page's users in a line of one of its 
 main, and the line goes under the release that first carried the pull request, read from main's
 release commits. The releases from before are kept in web/version_history.md. Run from the repo root:
 
-  python3 dev/tools/build/version_history.py json          writes web/version_history.json, which the page reads
-  python3 dev/tools/build/version_history.py check BASE    checks the commits since BASE (a pull request's)
+  python3 dev/tools/build/version_history.py json    writes web/version_history.json, which the page reads
 """
-import fnmatch, json, os, re, subprocess, sys
+import json, os, re, subprocess, sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 SOURCE = os.path.join(ROOT, 'web', 'version_history.md')
@@ -19,9 +18,6 @@ PRS_AT_END = re.compile(r'\s*\((#\d+(?:,\s*#\d+)*)\)\s*$')
 # a squash merge lists each commit's subject as "* <subject>"
 LINE = re.compile(r'^(?:\* )?Version-history:\s*(.*?)\s*$', re.M)
 NONE = 'none'
-MAX_WORDS = 20
-# what a user of the page sees: the shell's page and each study's
-SEEN = ('web/*', 'studies/*/web/*')
 UNIT, RECORD = '\x1f', '\x1e'
 
 
@@ -103,19 +99,6 @@ def resolve(sections, log, current):
     return [{'version': v, 'changes': by_version[v]} for v in sorted(by_version, key=build_number, reverse=True)]
 
 
-def check(messages, files):
-    """What a pull request's commit messages lack, given the files it changes: [] when nothing."""
-    text = None
-    for message in messages:
-        text = line(message) if line(message) is not None else text
-    if text is None:
-        seen = [f for f in files if any(fnmatch.fnmatch(f, p) for p in SEEN)]
-        return [f'{seen[0]} changes what a user sees: a commit message needs a line "Version-history: <at most '
-                f'{MAX_WORDS} words a user reads>", or "Version-history: none"'] if seen else []
-    n = len(text.split())
-    return [f'the Version-history line is {n} words; at most {MAX_WORDS}'] if n > MAX_WORDS else []
-
-
 def git(root, *args):
     return subprocess.run(['git', '-C', root, *args], capture_output=True, text=True)
 
@@ -141,19 +124,8 @@ def history(root):
     return resolve(parse(open(SOURCE).read()), log, current_version(root))
 
 
-def check_since(root, base):
-    span = f'{base}..HEAD'
-    messages = git(root, 'log', '--reverse', '--no-merges', f'--format=%B{RECORD}', span).stdout.split(RECORD)
-    files = git(root, 'diff', '--name-only', f'{base}...HEAD').stdout.split()
-    return check(messages, files)
-
-
 if __name__ == '__main__':
     if sys.argv[1:] == ['json']:
         json.dump(history(ROOT), open(OUT, 'w'), indent=1)
-    elif sys.argv[1:2] == ['check'] and len(sys.argv) == 3:
-        problems = check_since(ROOT, sys.argv[2])
-        print('\n'.join(problems) or 'version history: the pull request tells its change, or needs to tell none')
-        sys.exit(1 if problems else 0)
     else:
         sys.exit(__doc__)

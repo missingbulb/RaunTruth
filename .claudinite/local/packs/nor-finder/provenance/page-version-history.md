@@ -31,3 +31,7 @@
   lose the per-commit messages).
 - **Actor:** @missingbulb (owner).
 - **Model:** Claude Opus 5.5
+
+## 2026-11-30 · moved · enforced by the version-history-told work check, not a CI job
+- **Mechanism:** a coded work check, which also sees the pending change before it is committed.
+- **Actor:** @missingbulb (owner).
