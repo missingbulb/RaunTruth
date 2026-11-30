@@ -1392,6 +1392,12 @@ page.watch("image", toolbarMenus);
 function showImage() { view.minimapView(); }
 
 // ---------- the left bar and theme ----------
+// what is brought into view in the bar, by a scroll to it or a Tab onto it, stops above Update Common Model's row resting
+// at its foot
+{
+  const foot = $('#gt-tasks > li[data-task="submit"]');
+  if (foot) new ResizeObserver(() => $("#left").style.setProperty("--foot", `${foot.offsetHeight}px`)).observe(foot);
+}
 // the left bar takes the width it is dragged to, never narrower than its narrowest; a double click puts it back.
 // It stays open (req/shell/left-bar/static).
 {

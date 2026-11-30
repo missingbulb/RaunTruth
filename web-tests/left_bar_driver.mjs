@@ -148,6 +148,20 @@ const split = await page.evaluate(() => {
 await mustHold(split.strip && !split.holds.length && split.aboveRunner, "the tasks' progress is a strip under the Analysis header and its mode row, above the runner: the title, the Areas menu, the bar and the counters", split);
 await mustHold(split.counters.join() === "0/1 Count checked", "each task is a counter in the strip", split.counters);
 await mustHold(split.rows.join() === "check,submit", "under the runner the open task alone is drawn, and Upload's row last", split.rows);
+// an item of the open task brought into view, as a scroll to it or a Tab onto it does, lands above Update Common Model's row
+// resting at the bar's foot, never under it
+{
+  const vp = page.viewportSize();
+  await page.setViewportSize({ width: vp.width, height: 360 });
+  const seen = await page.evaluate(() => {
+    const bar = document.querySelector("#left"), el = document.querySelector("#fx-check");
+    bar.scrollTop = 0; el.scrollIntoView({ block: "nearest" });
+    const r = el.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { over: bar.scrollHeight > bar.clientHeight, shown: el.checkVisibility(), hit: !!at && (at === el || el.contains(at)), at: at && `${at.tagName.toLowerCase()}#${at.id}`, y: Math.round(r.y) };
+  });
+  await page.setViewportSize(vp);
+  await mustHold(seen.over && seen.shown && seen.hit, "an item of the open task scrolled into view lands above Update Common Model's row, not under it", seen);
+}
 await mustHold(split.tools.join() === "gt-undo,gt-redo" && split.toolsShown && /Ctrl\+Z/.test(split.keys[0]) && /Ctrl\+Y/.test(split.keys[1]) && !split.unsaved,
   "Undo and Redo are tool buttons after Edit History's, each naming its key, and no count of unsaved actions shows (the draft keeps itself)", split);
 // the mode row's tool buttons hold their icon alone, their key named in the tooltip: nothing spills past a button or the box

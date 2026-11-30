@@ -165,6 +165,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   grid-template-rows: minmax(0, 1fr); min-height: 0; }
 /* the scrollbar's room is kept even when nothing scrolls, so folding a box never changes the bar's width */
 aside { overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; padding: var(--pad); }
+#left { scroll-padding-bottom: calc(var(--foot, 0px) + 4px); }
 #left { padding-right: 0; }
 .gutter { cursor: col-resize; position: relative; }
 .gutter::after { content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 36px; margin: -18px 0 0 -1.5px; border-radius: 2px; background: var(--line); opacity: 0; transition: opacity .15s; }
