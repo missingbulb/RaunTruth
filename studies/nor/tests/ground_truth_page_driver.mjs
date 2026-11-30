@@ -149,9 +149,12 @@ async function markAndVote(page) {
   mustHold(await page.$$eval("#task-card .card.added", (c) => c.length) === 1 && await page.$$eval("#task-card .handle", (h) => h.length) === 6,
     "its task's card shows it with six handles");
   // a green end dragged off the axis turns it; the red ends follow onto the new axis
-  await drag(page, await handle(page, "length", 1), 0, -40);
+  const cardAt = () => page.evaluate(() => { const r = document.querySelector("#task-card").getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; });
+  const grip = await handle(page, "length", 1), before = await cardAt();
+  await drag(page, grip, 0, -40);
   let L = await page.evaluate(() => nor.candOf("u1").lines);
-  mustHold(Math.abs(L.length[1][1] - L.length[0][1]) > 3 && offAxis(L) < 0.05, `a dragged green end turns the axis, the red ends staying on it (${offAxis(L).toFixed(3)} px off)`);
+  mustHold(Math.abs(L.length[1][1] - L.length[0][1]) > 3 && offAxis(L) < 0.05, `a dragged green end turns the axis, the red ends staying on it (${offAxis(L).toFixed(3)} px off)`,
+    { grip, card: [before, await cardAt()], lines: L.length });
   // a width end sets the width
   const w0 = await page.evaluate(() => nor.candOf("u1").m.width);
   await drag(page, await handle(page, "width", 0), 0, -25);

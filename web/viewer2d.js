@@ -232,6 +232,8 @@ export function viewer(shell) {
     }
     function place() {
       box.hidden = !st.img || grid.hidden;
+      // its height known before its picture is drawn, so nothing under it in the tasks moves when the picture comes
+      if (st.W && st.H) cv.style.aspectRatio = `${st.W} / ${st.H}`;
       view();
     }
     // the part of the image in view, outlined
