@@ -266,26 +266,36 @@
       </div>
       <slot-here data-slot-for="toolbar-end"></slot-here>
     </div>
-    <div id="busy" hidden><div id="scan-light"></div><span class="spin big"></span><div id="busy-text"></div><div id="busy-time"></div></div>
+    <div id="busy" data-screen="busy" hidden><div id="scan-light"></div><span class="spin big"></span><div id="busy-text"></div><div id="busy-time"></div></div>
 
     <slot-here data-slot-for="view-top"></slot-here>
-    <div id="lasso-hint" hidden>Drag around the area to count · Esc cancels</div>
     <div id="image-view">
       <div id="scroller">
         <div id="empty"><p id="plug"></p></div>
         <div id="stage" hidden><canvas id="base"></canvas><canvas id="shrunk" hidden></canvas><svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg><svg id="ruler" xmlns="http://www.w3.org/2000/svg"></svg></div>
       </div>
-      <div id="point-menu" class="pop" role="menu" hidden></div>
-      <div id="minimap" hidden>
-        <div class="mm-head"><button id="minimap-hide" class="mm-btn" type="button" aria-label="Hide the minimap" title="Hide the minimap"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button><span class="mm-title">Areas</span><button id="minimap-fold" class="mm-btn" type="button"><svg class="up" data-glyph="up" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 10l4.5-4.5L12.5 10"/></svg><svg class="down" data-glyph="down" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button></div>
-        <div class="mm-body"><canvas id="minimap-canvas"></canvas><div class="mm-areas" id="minimap-areas" role="group" aria-label="The areas: pick one" hidden></div><div id="minimap-view"></div></div>
+      <div id="point-menu" class="pop" role="menu" data-screen="menu" hidden></div>
+      <p id="image-hint" data-screen="hint" role="status" hidden><span id="image-hint-text"></span><button id="image-hint-esc" type="button" class="link" hidden>Esc cancels</button></p>
+      <div class="dock" data-screen="dock" data-side="left">
+        <div class="dock-top">
+          <div id="minimap" hidden>
+            <div class="mm-head"><button id="minimap-hide" class="mm-btn" type="button" aria-label="Hide the minimap" title="Hide the minimap"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button><span class="mm-title">Areas</span><button id="minimap-fold" class="mm-btn" type="button"><svg class="up" data-glyph="up" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 10l4.5-4.5L12.5 10"/></svg><svg class="down" data-glyph="down" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button></div>
+            <div class="mm-body"><canvas id="minimap-canvas"></canvas><div class="mm-areas" id="minimap-areas" role="group" aria-label="The areas: pick one" hidden></div><div id="minimap-view"></div></div>
+          </div>
+        </div>
+        <div class="dock-bottom"></div>
       </div>
-      <section id="edit-history" class="float" aria-label="Edit History" hidden>
-        <div class="mm-head"><span class="mm-title">Edit History <small id="eh-count"></small></span><button id="eh-close" class="mm-btn" type="button" aria-label="Hide Edit History" title="Hide (the toolbar's Edit History button brings it back)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
-        <ol id="eh-list"></ol>
-        <div class="eh-foot"><span>Click a row to go back to it</span><button id="eh-clear" type="button" class="link">Clear all history…</button></div>
-      </section>
-      <slot-here data-slot-for="over-image"></slot-here>
+      <div class="dock" data-screen="dock" data-side="right">
+        <div class="dock-top"></div>
+        <div class="dock-bottom">
+          <section id="edit-history" class="float" aria-label="Edit History" hidden>
+            <div class="mm-head"><span class="mm-title">Edit History <small id="eh-count"></small></span><button id="eh-close" class="mm-btn" type="button" aria-label="Hide Edit History" title="Hide (the toolbar's Edit History button brings it back)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+            <ol id="eh-list"></ol>
+            <div class="eh-foot"><span>Click a row to go back to it</span><button id="eh-clear" type="button" class="link">Clear all history…</button></div>
+          </section>
+        </div>
+      </div>
+      <slot-here data-slot-for="docked"></slot-here>
     </div>
 
   </main>
@@ -440,7 +450,7 @@
 <div id="tip" hidden></div>
 <div id="icons" hidden><svg class="study" viewBox="0 0 16 16"><path d="M5 5.782V2.5h-.25a.75.75 0 0 1 0-1.5h6.5a.75.75 0 0 1 0 1.5H11v3.282l3.666 5.76C15.619 13.04 14.543 15 12.767 15H3.233c-1.776 0-2.852-1.96-1.899-3.458Zm-2.4 6.565a.75.75 0 0 0 .633 1.153h9.534a.75.75 0 0 0 .633-1.153L12.225 10.5h-8.45ZM9.5 2.5h-3V6c0 .143-.04.283-.117.403L4.73 9h6.54L9.617 6.403A.746.746 0 0 1 9.5 6Z"/></svg><svg class="done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><svg class="part" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><svg class="todo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></div>
 <slot-here data-slot-for="body"></slot-here>
-<div id="notice" role="alertdialog" aria-labelledby="notice-text" hidden><p id="notice-text"></p><button id="notice-sign-out" type="button" hidden>Sign out</button><button id="notice-ok" class="primary" type="button">OK</button></div>
+<div id="notice" data-screen="notice" role="alertdialog" aria-labelledby="notice-text" hidden><p id="notice-text"></p><button id="notice-sign-out" type="button" hidden>Sign out</button><button id="notice-ok" class="primary" type="button">OK</button></div>
 <script src="config.js"></script>
 <script type="module" src="setup.js"></script>
 </body>

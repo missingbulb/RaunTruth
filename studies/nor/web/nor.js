@@ -968,15 +968,6 @@ export function mount(shell) {
     sum.innerHTML = COG; sum.title = "Card options"; sum.setAttribute("aria-label", "Card options");
   }
 
-  // the Edit History window yields to the selected candidate's card at the top right: how much of that corner the card holds, and the gap under it
-  {
-    const box = $("#selected-box"), view = $("#view");
-    const hold = () => view.style.setProperty("--eh-yield", box.hidden ? "0px" : `${box.offsetHeight + 12}px`);
-    const watch = new ResizeObserver(hold);
-    watch.observe(box); hold();
-    shell.signal.addEventListener("abort", () => { watch.disconnect(); view.style.removeProperty("--eh-yield"); if (!view.getAttribute("style")) view.removeAttribute("style"); });
-  }
-
   // for the study's page tests, which drive it from outside
   window.nor = { taskItems, walk, goTo, focusOn, model: () => shell.gt.model(), document: () => shell.gt.document(), imageInfo, candOf, addedCands, linesOf, decide, numOf, result, summaryRows, inMask, fmt, card };
 

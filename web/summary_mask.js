@@ -35,7 +35,7 @@ function complex(mask) {
 
 // $: the page's lookup; viewer(): the viewer on show; image(): the image open ({W, H, Z}); study(): its study.json;
 // shows(): whether the summary shows now; drag, readJSON and writeJSON: the shell's
-export function summaryMask({ $, viewer, image, fileName, study, shows, drag, readJSON, writeJSON, restated }) {
+export function summaryMask({ $, viewer, image, fileName, study, shows, drag, readJSON, writeJSON, restated, hint }) {
   // owned: the study owner's areas of the image open; mine: whether the mask is the viewer's own, kept on this device
   let mask = [], key = null, lasso = null, over3d = null, listening = false, owned = { damaged: [], interest: [] }, mine = false;
   const heard = [];
@@ -112,23 +112,22 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
 
   // ---------- Add mask: the whole image in view, from straight above on a stack, then a lasso by dragging ----------
   // done(points): a lasso the study owner draws for one of the image's areas, in place of the summary's mask
-  const HINT = "Drag around the area to count · Esc cancels";
-  function start(done, hint) {
+  const HINT = "Drag around the area to count";
+  function start(done, said) {
     if ((!done && !offered()) || !image()) return;
-    $("#lasso-hint").textContent = done ? hint : HINT;
     if (stack()) {
       const S = three().S;
       lasso = { pts: null, was: { rot: S.rot, held: S.held } };
       Object.assign(S, { rot: three().facing(0, 0), held: true }); three().redraw();
     } else { lasso = { pts: null }; viewer().fit(); }
     lasso.done = done || null;
-    stage().classList.add("lassoing"); $("#lasso-hint").hidden = false;
+    stage().classList.add("lassoing"); hint(done ? said : HINT, end);
   }
   function end() {
     if (!lasso) return;
     if (lasso.was && three()) { Object.assign(three().S, lasso.was); three().redraw(); }
     for (const el of [three()?.stage, viewer()?.scroller]) el?.classList.remove("lassoing");
-    lasso = null; $("#lasso-hint").hidden = true; draw();
+    lasso = null; hint(null); draw();
   }
   // before the viewer's own: a press while the lasso is armed draws it rather than pans or turns the view
   addEventListener("pointerdown", (e) => {

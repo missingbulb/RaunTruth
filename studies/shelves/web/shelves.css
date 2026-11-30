@@ -13,7 +13,6 @@
 .bs-verdicts button[aria-pressed="true"] { outline: 2px solid var(--accent, #2f81f7); outline-offset: 1px; }
 .bs-verdicts { display: flex; gap: 8px; margin-top: 6px; }
 .bs-verdicts button { flex: 1; padding: 8px; }
-.bs-hint { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: #000c; color: #fff; padding: 4px 10px; border-radius: 6px; }
 /* a book drawn on the photo: two strokes, dark under light, so it shows over any colour a cover carries, each its
    width on the screen at any zoom (vector-effect is not inherited, so it is set on the strokes themselves) */
 .bs-book { fill: none; }

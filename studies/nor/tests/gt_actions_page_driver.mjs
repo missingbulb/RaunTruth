@@ -216,15 +216,16 @@ try {
   mustHold(ring.casing === "rgb(0, 0, 0)" && ring.over >= 3 && ring.solid >= .7, "on a dark casing wider than it, so it reads over the image's own green", ring);
   await page.mouse.move(5, 5);
 
-  // the window yields to the selected candidate's card at the top right, which shows only outside tagging: forced on here to see it
+  // the window yields to the selected candidate's card at the top right, the two docked down one side (req/shell/image/screen-layers);
+  // the card shows only outside tagging: forced on here to see it
   const clear = await page.evaluate(() => {
     const win = $("#edit-history").getBoundingClientRect(), before = win.height;
     $("#selected-box").hidden = false; $("#selected").replaceChildren(nor.card(nor.candOf(st.order[0].i), "selected"));
     return before;
   });
-  await page.waitForFunction(() => getComputedStyle($("#view")).getPropertyValue("--eh-yield") !== "0px" && getComputedStyle($("#view")).getPropertyValue("--eh-yield") !== "");
+  await page.waitForFunction(() => $("#selected-box").getBoundingClientRect().height > 0);
   const yielded = await page.evaluate(() => { const w = $("#edit-history").getBoundingClientRect(), c = $("#selected-box").getBoundingClientRect(), v = $("#view").getBoundingClientRect(); return { winTop: w.top, boxBottom: c.bottom, winBottom: w.bottom, viewBottom: v.bottom, height: w.height }; });
-  mustHold(yielded.winTop >= yielded.boxBottom && yielded.height < clear && yielded.winBottom <= yielded.viewBottom, "Edit History's top yields to the selected candidate's card at the top right", { yielded, clear });
+  mustHold(yielded.winTop >= yielded.boxBottom + 11 && yielded.height <= clear && yielded.winBottom <= yielded.viewBottom, "Edit History's top yields to the selected candidate's card at the top right: one side's panels never meet", { yielded, clear });
   await page.evaluate(() => { $("#selected-box").hidden = true; $("#selected").replaceChildren(); });
   await page.waitForFunction((h) => $("#edit-history").getBoundingClientRect().height === h, clear);
 

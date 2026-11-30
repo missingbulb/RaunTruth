@@ -410,7 +410,7 @@ button.icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 #point-menu .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
 #point-menu .item:hover, #point-menu .item:focus-visible { color: var(--accent); }
 #point-menu[hidden] { display: none; }
-#minimap { position: absolute; top: 12px; left: 12px; z-index: 5; width: var(--mm-width); border: 2px solid #fff; border-radius: var(--r-ctl);
+#minimap { position: relative; flex: none; width: var(--mm-width); border: 2px solid #fff; border-radius: var(--r-ctl);
   background: var(--panel); box-shadow: 0 4px 14px #0008; overflow: hidden; opacity: var(--mm-opacity, 1); transition: opacity .15s; }
 #minimap:hover, #minimap:focus-within { opacity: 1; }
 #minimap[hidden] { display: none; }
@@ -440,8 +440,7 @@ button.icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 
 /* the Edit History window: the minimap's frame at the image's bottom right, 2.5 times its height and never taller than the
    view allows, 1.4 times its width (req/shell/ground-truth/history); the 3D view keeps it */
-#edit-history { position: absolute; right: 12px; bottom: 12px; z-index: 5; width: calc(var(--mm-width) * 1.4);
-  height: min(calc(var(--mm-height) * 2.5), calc(100% - 24px)); display: flex; flex-direction: column;
+#edit-history { width: calc(var(--mm-width) * 1.4); height: calc(var(--mm-height) * 2.5); flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column;
   border: 2px solid #fff; border-radius: var(--r-ctl); background: var(--panel); box-shadow: 0 4px 14px #0008; overflow: hidden; }
 #edit-history[hidden] { display: none; }
 #eh-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); overscroll-behavior: contain; }
@@ -901,7 +900,7 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 /* the keys legend (req/shell/image/keys): at the image's bottom left, a row for each key that acts now, filled blue
    while it is held or what it keeps is on, grey outlined while off, its key beside it faded grey; the 3D view's
    Panning last */
-.keys-legend { position: absolute; left: 8px; bottom: 6px; z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.keys-legend { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .key-row { display: flex; align-items: center; gap: 6px; }
 /* a chip is dark in either theme, so its words are light in either */
 .key-row > .key-chip { padding: 2px 10px; font-size: 12px;
@@ -1304,9 +1303,20 @@ html:not(.offline) #welcome-offline { display: none; }
 #mask-3d .lasso-live { fill: none; }
 #mask-3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; overflow: visible; }
 #scroller.lassoing, #scroller.lassoing *, #v3-stage.lassoing, #v3-stage.lassoing * { cursor: crosshair; }
-#lasso-hint { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 6; padding: 5px 14px; border-radius: 999px;
-  background: var(--shade); border: 1px solid var(--line); font-weight: 600; font-size: 13px; pointer-events: none; }
-#lasso-hint[hidden] { display: none; }
+/* the image area's screen-space layers (req/shell/image/screen-layers): the hint line at the top middle, and a dock down
+   each side whose bottom corner shrinks first, so a side's panels never meet */
+#image-hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; margin: 0; padding: 5px 14px; border-radius: 999px;
+  display: flex; align-items: baseline; gap: 8px; max-width: calc(100% - 24px); background: var(--shade); border: 1px solid var(--line); font-weight: 600; font-size: 13px; }
+#image-hint[hidden], #image-hint-esc[hidden] { display: none; }
+#image-hint-esc { font-weight: 400; white-space: nowrap; }
+#image-view > .dock { position: absolute; top: 12px; bottom: 12px; z-index: 5; display: flex; flex-direction: column; pointer-events: none; max-width: calc(100% - 24px); }
+#image-view > .dock[data-side="left"] { left: 12px; align-items: flex-start; }
+#image-view > .dock[data-side="right"] { right: 12px; align-items: flex-end; }
+.dock > .dock-top, .dock > .dock-bottom { display: flex; flex-direction: column; gap: 8px; min-height: 0; max-width: 100%; align-items: inherit; }
+.dock > .dock-top { flex: none; }
+.dock > .dock-top:has(> :not([hidden])) { margin-bottom: 12px; }
+.dock > .dock-bottom { flex: 0 1 auto; margin-top: auto; justify-content: flex-end; }
+.dock > div > * { pointer-events: auto; }
 /* a mask of the viewer's own, warned of on top of the summary (req/shell/data/area-of-interest) */
 #mask-warning { margin: 0 0 8px; padding: 6px 8px; border-left: 3px solid var(--warn); font-size: 12px; color: var(--text); }
 #mask-warning[hidden] { display: none; }

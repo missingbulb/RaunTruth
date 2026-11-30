@@ -22,8 +22,8 @@
       <div id="task-now"><div id="task-stage"><div id="task-card"></div></div></div>
     </div>
 </template>
-<template data-slot="over-image">
-    <section id="selected-box" hidden aria-label="The selected candidate">
+<template data-slot="docked">
+    <section id="selected-box" data-dock="top-right" hidden aria-label="The selected candidate">
       <div class="stepper" id="sel-step"><button id="sel-prev" title="Previous candidate" aria-label="Previous candidate" disabled>‹</button><button id="sel-next" title="Next candidate" aria-label="Next candidate" disabled>›</button></div>
       <div id="selected"></div>
     </section>

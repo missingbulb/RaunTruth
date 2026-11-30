@@ -257,7 +257,7 @@ export function dataMode(ctx) {
       const next = withImage(tagsDoc, c.id, { [k]: [...(tagsDoc.images[c.id]?.[k] || []), pts] });
       ctx.areasOf(c.id, { damaged: next.images[c.id]?.damaged || [], interest: next.images[c.id]?.interest || [] });
       saveTags(next, k === "damaged" ? "Saved the damaged area to the study." : "Saved the area of interest to the study.", k === "damaged" ? "Damaged area marked." : "Area of interest marked.");
-    }, k === "damaged" ? "Drag around the damaged area · Esc cancels" : "Drag around the area of interest · Esc cancels");
+    }, k === "damaged" ? "Drag around the damaged area" : "Drag around the area of interest");
   }
   function clearAreas(k) {
     const c = chosen;

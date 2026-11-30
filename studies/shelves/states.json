@@ -20,7 +20,7 @@
     {"under": "Keys legend", "tree": [
     ]},
     {"under": "Image view", "after": "Minimap", "tree": [
-      {"name": "Drawing hint", "select": "#bs-draw-hint", "req": "req/shelves/truth/task", "steady": "shows only while a book is drawn",
+      {"name": "Drawing hint", "select": "#image-hint", "req": "req/shelves/truth/task", "steady": "shows only while a book is drawn",
         "rule": [
           {"is": "hidden", "approval": "undecided", "about": "on while a book is being drawn, gone otherwise, which no state says"}
         ]

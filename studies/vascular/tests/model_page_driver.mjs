@@ -93,7 +93,12 @@ try {
   check(nets.suggestedFilename().endsWith("_subnetworks.csv") && netCsv[0].startsWith("subnetwork,length_um") && netCsv.length === levels.n + 1,
     `Sub-networks CSV saves a row per sub-network: ${nets.suggestedFilename()}, ${netCsv.length - 1} rows`);
   await page.click("#mask-add");
-  check(await page.evaluate(() => $("#v3-stage").classList.contains("lassoing") && !$("#lasso-hint").hidden), "Add mask arms the shell's lasso on the stack from straight above");
+  check(await page.evaluate(() => $("#v3-stage").classList.contains("lassoing") && !$("#image-hint").hidden && $("#image-hint-text").textContent === "Drag around the area to count" && !$("#image-hint-esc").hidden),
+    "Add mask arms the shell's lasso on the stack from straight above, the hint line saying so, with Esc's button");
+  // req/shell/image/screen-layers: the hint line's Esc button gives the lasso up, as the key does; armed again after
+  await page.click("#image-hint-esc");
+  check(await page.evaluate(() => !$("#v3-stage").classList.contains("lassoing") && $("#image-hint").hidden), "the hint line's Esc button gives the lasso up");
+  await page.click("#mask-add");
   // the left half of the field, lassoed by dragging on the view
   const corners = await page.evaluate(() => {
     const T = window.shellForTests.viewer.three, r = T.stage.getBoundingClientRect(), { W: w, H: h } = window.shellForTests.page.get("image");

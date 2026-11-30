@@ -14,7 +14,7 @@ export function summaryBox(shell) {
   const summaryCsv = summaryDownload({ button: $("#summary-dl"), saveFile, image: () => st.fileName, study: () => shell.manifest?.title });
   // the summary's mask (req/shell/summary/mask): lassoed on the image, kept per study and image, read by the study
   const summaryMasks = summaryMask({ $, viewer: () => shell.view, image: () => page.get("image"), fileName: () => st.fileName, study: () => shell.manifest,
-    shows: () => summaryShows(), drag, readJSON, writeJSON, restated: drawEdges });
+    shows: () => summaryShows(), drag, readJSON, writeJSON, restated: drawEdges, hint: shell.hint });
   // the mask drawn again: where the box began or stopped showing its summary, and whatever it showed
   const summaryFollows = () => { if (summaryShown !== summaryShows()) { summaryShown = summaryShows(); summaryMasks.redraw(); } };
   const summaryRedrawn = () => { summaryShown = summaryShows(); summaryMasks.redraw(); };

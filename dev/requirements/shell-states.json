@@ -444,9 +444,14 @@
               ]
             },
             {"name": "Zoom", "select": "#zoom-label", "req": "req/shell/image/minimap"},
-            {"name": "Lasso hint", "select": "#lasso-hint", "req": "req/shell/summary/mask", "steady": "shows only while a mask is being lassoed, which no path does",
+            {"name": "Hint line", "select": "#image-hint", "req": "req/shell/image/screen-layers", "steady": "shows only while a gesture is under way (a lasso, a book drawn), which no path does",
+              "unwalked": "what it holds shows only with it, which no path does",
               "rule": [
                 {"is": "hidden"}
+              ],
+              "children": [
+                {"name": "Hint's words", "select": "#image-hint-text", "req": "req/shell/image/screen-layers"},
+                {"name": "Hint's Esc", "select": "#image-hint-esc", "control": true, "req": "req/shell/image/screen-layers"}
               ]
             },
             {"name": "Own mask warning", "select": "#mask-warning", "req": "req/shell/data/area-of-interest", "steady": "shows only while the summary counts a mask the viewer drew, which no path draws",

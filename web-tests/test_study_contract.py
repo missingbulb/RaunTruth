@@ -168,7 +168,44 @@ class Panels(HTMLParser):
 
 # the slots inside the shell's own left-bar boxes, and the slots elsewhere on the page
 BOX_SLOTS = {'summary', 'tasks'}
-PAGE_SLOTS = {'toolbar', 'toolbar-end', 'view-top', 'over-image', 'body'}
+PAGE_SLOTS = {'toolbar', 'toolbar-end', 'view-top', 'docked', 'body'}
+
+
+def test_a_docked_panel_names_its_corner():
+    """req/shell/image/screen-layers: nothing of a study floats over the image but the panels it docks, each naming one of
+    the four corners the shell keeps; the slot that let a study place anything there is gone."""
+    from html.parser import HTMLParser
+    corners = {'top-left', 'bottom-left', 'top-right', 'bottom-right'}
+
+    class Docked(HTMLParser):
+        def __init__(self):
+            super().__init__(); self.depth = None; self.tops = []
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == 'template':
+                self.depth = 0 if a.get('data-slot') == 'docked' else None
+                return
+            if self.depth is None:
+                return
+            if self.depth == 0:
+                self.tops.append((tag, a.get('data-dock')))
+            if tag not in ('br', 'img', 'input', 'hr', 'meta', 'link'):
+                self.depth += 1
+
+        def handle_endtag(self, tag):
+            if tag == 'template':
+                self.depth = None
+            elif self.depth:
+                self.depth -= 1
+
+    for study in sorted(os.path.dirname(s) for s in STUDIES):
+        for html in glob.glob(os.path.join(study, 'web', '*.html')):
+            text = open(html, encoding='utf8').read()
+            assert 'data-slot="over-image"' not in text, f'{html}: the over-image slot is retired; dock a panel instead'
+            d = Docked(); d.feed(text)
+            for tag, corner in d.tops:
+                assert corner in corners, f'{html}: a docked <{tag}> names one of {sorted(corners)}, not {corner!r}'
 
 
 def test_the_left_bar_is_the_shells_and_a_study_fills_its_boxes():
