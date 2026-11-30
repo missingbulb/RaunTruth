@@ -109,11 +109,16 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 
 - **Starting or finishing work on how long the tests take** - refresh `dev/tools/test-image/durations.json` from a
   pull request's run on all its runners, with `--durations=0` set in `dev/tools/test-image/inside.sh` for that one
-  commit: first to see where the time goes, last so the runners split what the work left evenly. Feed their
-  logs to (test-times-refreshed)
+  commit: first to see where the time goes, last to move a file between the runners' groups in
+  `groups.json` wherever one's total stands out. Feed their logs to `durations.py`, then read the totals:
+  (test-times-refreshed)
 
   ```
   python3 dev/tools/test-image/durations.py shards.log
+  ```
+
+  ```
+  python3 dev/tools/test-image/shard.py totals
   ```
 
 ## What the page reaches
