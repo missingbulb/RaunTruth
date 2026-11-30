@@ -1,6 +1,6 @@
 // An analysis started the way a person does (req/shell/annotate/choice, req/shell/analysis/start): once an image has loaded,
 // where the stage lets the user annotate, the Analysis box's Start, which enters edit mode on an empty model, then Run
-// algorithm in it, the study's default algorithm run; a model wanted in view mode is Run algorithm pressed before Start. Where
+// algorithm in it, the study's default algorithm run; a model wanted in view mode is that run taken back to view mode. Where
 // the stage does not annotate, Start runs the algorithm itself.
 //   await fromScratch(page);                        returns once that run is done and the page is not busy
 //   await fromScratch(page, "#run", { run: false });   Start alone, the runner waiting to be pressed
@@ -33,7 +33,7 @@ export async function fromScratch(page, button, { run = true, edit = true } = {}
       status: document.querySelector("#status").textContent, stage: document.documentElement.dataset.stage, image: !!window.shellForTests?.page.get("image") }))); });
   // a stage that annotates offers Load from File beside Start New
   const edits = await page.evaluate(() => !document.querySelector("#annotate-file").hidden);
-  if (edits && edit) {
+  if (edits) {
     await page.click("#annotate-scratch");
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);
   }
@@ -48,6 +48,10 @@ export async function fromScratch(page, button, { run = true, edit = true } = {}
     return !!window.shellForTests.page.get("image") && document.querySelector("#busy").hidden && !document.documentElement.hasAttribute("data-held")
       && (r ? !first || first.done : !!document.querySelector("#processing-box")?.checkVisibility() && (!b || document.querySelector(b)?.disabled === false));
   }, [button, run], { timeout: 60000 });
+  if (edits && !edit && run) {
+    await page.click("#edit-mode");
+    await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && document.querySelector("#busy").hidden);
+  }
 }
 
 // the analysis unloaded and started again (req/shell/processing/runner): the one way to run the algorithm once a model is

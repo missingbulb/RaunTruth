@@ -50,13 +50,20 @@ const loaded = async (device) => {
   await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Image loaded") && document.querySelector("#run")?.disabled === false);
   return page;
 };
-const run = async (page) => {
-  await fromScratch(page, "#run", { edit: false });
+const run = async (page, started = false) => {
+  if (started) {
+    await page.click("#run");
+    await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result")?.textContent) && !document.querySelector("#busy").checkVisibility());
+    await page.click("#edit-mode");
+    await page.waitForFunction(() => !document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held"));
+  } else await fromScratch(page, "#run", { edit: false });
   await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result")?.textContent));
   return page;
 };
 // the (?) beside Run algorithm opened, its popup's description first and how the study scores after it
-const help = async (page) => { await page.click("#algorithm-help"); await page.waitForFunction(() => document.querySelector("#algorithm-pop").matches(":popover-open")); };
+const help = async (page) => {
+  if (!(await page.evaluate(() => document.querySelector("#algorithm-help").checkVisibility()))) await fromScratch(page, "#run", { run: false });
+  await page.click("#algorithm-help"); await page.waitForFunction(() => document.querySelector("#algorithm-pop").matches(":popover-open")); };
 const seen = (page) => page.evaluate(() => {
   const q = document.querySelector("#algorithm-help"), pop = document.querySelector("#algorithm-pop"), note = document.querySelector("#algorithm-note");
   return { shown: !!q?.checkVisibility(), open: pop.matches(":popover-open"), beside: q?.previousElementSibling === document.querySelector("#run"), label: q?.getAttribute("aria-label"),
@@ -68,8 +75,11 @@ const seen = (page) => page.evaluate(() => {
 
 let page = await loaded(w.device().signedInAs(w.tagger()));
 let s = await seen(page);
+mustHold(!s.shown && await page.evaluate(() => !document.querySelector("#run").checkVisibility()), "before Start New there is no Run algorithm and no (?)", s);
+await fromScratch(page, "#run", { run: false });
+s = await seen(page);
 mustHold(s.shown && s.beside && !s.open && s.label === "How the analysis works" && !s.folds && await page.evaluate(() => document.querySelector("#run").checkVisibility()),
-  "with no model on the image, Run algorithm shows, a (?) beside it, How the analysis works, and no fold", s);
+  "after Start New, with no model on the image, Run algorithm shows, a (?) beside it, How the analysis works, and no fold", s);
 await help(page);
 s = await seen(page);
 mustHold(s.open && s.items.join("|") === "Count every pixel brighter than the threshold|none equal to it", "opened, it gives the algorithm's steps as a nested list", s);
@@ -84,7 +94,7 @@ const q = await scoring();
 mustHold(q.shown && s.order.join() === "algorithm-note,scoring-part" && q.heading === "How precision and recall are scored" && q.items.join("|") === SCORING.split("\n").map((l) => l.replace(/^- /, "")).join("|"),
   "after the description, the popup says how precision and recall are scored, as the study's outline", { q, order: s.order });
 await page.keyboard.press("Escape");
-await run(page);
+await run(page, true);
 s = await seen(page);
 const once = s.result;
 mustHold(!s.dialog && once.includes(first.title), "Start opens no dialog and runs the algorithm the study's list marks default", s);
@@ -103,7 +113,7 @@ await help(page);
 s = await seen(page);
 mustHold(s.items.length === 1 && !s.bold, "how it works is its own, with no precision and recall it never had", s);
 await page.keyboard.press("Escape");
-await run(page);
+await run(page, true);
 s = await seen(page);
 mustHold(parseInt(s.result) === parseInt(once) + 1 && s.result.includes(second.title), "a list marking its second algorithm default has the page run that one", [once, s.result]);
 await other.close();
@@ -113,8 +123,9 @@ const none = w.device().signedInAs(w.tagger());
 (await none.context()).route("**/studies/fixture/web/algorithms.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(LIST.map(({ default: _, ...a }) => a)) }));
 page = await none.opens("fixture");
 await page.setInputFiles("#file", image);
+await fromScratch(page, "#run", { run: false });
 await page.click("#run");
-mustHold(await page.evaluate(() => /names no default algorithm/.test(document.querySelector("#status").textContent) && !/pixels/.test(document.querySelector("#fx-result")?.textContent || "") && !document.documentElement.hasAttribute("data-annotating")),
+mustHold(await page.evaluate(() => /names no default algorithm/.test(document.querySelector("#status").textContent) && !/above the threshold/.test(document.querySelector("#fx-result")?.textContent || "")),
   "a list marking no algorithm default: Run algorithm runs nothing and the status line says the study names no default", await page.textContent("#status"));
 await none.close();
 

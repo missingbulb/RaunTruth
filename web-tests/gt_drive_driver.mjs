@@ -216,7 +216,7 @@ page.on("request", (q) => { const u = new URL(q.url()); if (u.searchParams.get("
 await openPng(page);
 await page.waitForFunction(() => document.querySelector("#annotate-load")?.checkVisibility());
 const beforeGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden }));
-await check(beforeGt.processing, "before choosing an annotation, with no model on the image, Run algorithm is shown (req/shell/processing/runner)", beforeGt);
+await check(!beforeGt.processing, "before choosing an annotation, with no model on the image, Run algorithm is not shown: it waits for Start New (req/shell/processing/runner)", beforeGt);
 await check(downloads.every((d) => d === png.id || d === settings.id), "before Load Common Model is pressed, only the image and the root's study file (which holds the study index and the marks) are downloaded", downloads);
 await page.click("#annotate-load");
 await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");

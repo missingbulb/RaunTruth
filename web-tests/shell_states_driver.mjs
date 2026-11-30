@@ -17,6 +17,7 @@ import { frames } from "./page_frames.mjs";
 import { idle, orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { read } from "./page_elements.mjs";
+import { unsettled } from "./page_acts.mjs";
 import { openImage } from "./setup_page.mjs";
 import { fromScratch, loadStored } from "./annotating.mjs";
 
@@ -93,10 +94,12 @@ const ACTIONS = {
     const started = await page.evaluate(() => shellForTests.page.get("analysis") !== "none");
     if (!started) await fromScratch(page, first.button, { run: oneRun(study) });
     if (!oneRun(study)) await page.click(first.button);
+    else if (started && await page.evaluate(() => document.querySelector("#run").checkVisibility())) await unsettled(page).click("#run");
     await page.waitForFunction((k) => shellForTests.steps.find((p) => p.key === k)?.done, first.key, { timeout: 60000 });
   },
   // annotation mode (req/shell/annotate/choice): the study opens afresh on the same image in it
   async scratch(page, first, files, study) { await fromScratch(page, first?.button, { run: oneRun(study) }); },
+  async new(page, first) { await fromScratch(page, first?.button, { run: false }); },
   async local(page, first) {
     await page.click("#annotate-local");
     await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.fixture?.model());

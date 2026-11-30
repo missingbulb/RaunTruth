@@ -37,6 +37,8 @@ ACTIONS = {
     # (req/shell/analysis/start), from the work this device kept, or from an Analysis File of the store; the store's
     # alone is first shown read-only
     'scratch': ('Start, and Run', lambda s: {'annotating': True, 'route': 'scratch', 'counted': s['runs'], 'edited': False}),
+    # Start New alone, the runner offered and the algorithm not run (req/shell/processing/runner)
+    'new': ('Start New', {'annotating': True, 'route': 'scratch', 'counted': False, 'edited': False}),
     'local': ('Continue local work', {'annotating': True, 'route': 'local', 'counted': False, 'edited': True}),
     'viewdrive': ('Load an Analysis File', {'route': 'drive', 'annotating': False, 'counted': False, 'edited': False}),
     'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'edited': False}),
@@ -59,7 +61,7 @@ ACTIONS = {
     'zoom': ('Zoom in', {'imageFits': False}),
 }
 # the actions after which the study has opened afresh on the same image
-AFRESH = ('scratch', 'local', 'edit')
+AFRESH = ('scratch', 'new', 'local', 'edit')
 START = {'image': 'none', 'counted': False, 'selected': 'nothing', 'online': True, 'stack': False,
          'notice': False, 'imageFits': True, 'imageLarge': False, 'managing': False, 'annotating': False, 'route': 'none',
          'hasDraft': False, 'maySave': False, 'edited': False}
@@ -74,9 +76,10 @@ MARK = {'shown': '●', 'disabled': '◐', 'held': '⊖', 'folded': '▸', 'hidd
 
 def derived(s):
     """What the rules may name besides the vars: the study makes ground truth for this user, and the image carries a model:
-    the algorithm's run, or an annotation loaded; always for a study that keeps no GT actions (req/shell/annotate/choice)."""
+    the algorithm's run, an annotation loaded, or the study's empty model Start New puts on it; always for a study that keeps
+    no GT actions (req/shell/annotate/choice)."""
     return {**s, 'makesTruth': s['annotating'] and s['stage'] in ANNOTATING,
-            'hasModel': not s['keepsLog'] or s['counted'] or s['route'] in ('local', 'drive')}
+            'hasModel': not s['keepsLog'] or s['counted'] or s['route'] in ('scratch', 'local', 'drive')}
 
 
 def nodes(tree, parent=None, depth=0):
