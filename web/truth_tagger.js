@@ -91,14 +91,14 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
     },
     // the study's document written to the extractions folder as the model of the image open, or for im, an image {name, sha256,
     // source} a save waiting on this device is for; base the id of the extraction it was edited from, which the file records
-    // (req/shell/extractions/list); known the historyKey of the model as last loaded or saved here, or null. {doc, key} once
-    // written, doc as written; {moved} where the store holds newer work, which is left as it is (truth_folders.js saveModel)
+    // (req/shell/extractions/list); known the historyKey of the model as last loaded or saved here, or null. {doc, key, sha} once
+    // written, doc as written, sha the file's SHA-256 or null; {moved} where the store holds newer work, which is left as it is (truth_folders.js saveModel)
     async save(doc, im = image(), base = null, known = null) {
       const email = account.email();
       const full = { ...doc, created: new Date().toISOString(), tagger: email, ...(base ? { base } : {}),
         image: { ...(doc.image && typeof doc.image === "object" ? doc.image : {}), name: im.name, sha256: im.sha256, ...remote.cite(im.source) } };
       const r = await saveModel({ reader, writer, folder: await where(), image: { name: im.name, sha256: im.sha256 }, doc: full, known });
-      return r.moved ? { moved: r.moved } : { doc: full, key: r.key };
+      return r.moved ? { moved: r.moved } : { doc: full, key: r.key, sha: r.sha };
     },
   };
 }

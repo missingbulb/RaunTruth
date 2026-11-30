@@ -18,19 +18,22 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
   // a title an offline hold may be keeping in its place
   const title = (el, t) => { if (el.dataset.onlineTitle === undefined) el.title = t; else el.dataset.onlineTitle = t; };
   return {
-    // v: {shown, annotating, loads: whether the stage lets an analysis be loaded, draft: {saved, count} | null, common: the
-    // store's model of the image, {mark: "GT" | "Official" | null}, or null where there is none or it is not known, viewing: the
+    // v: {shown, annotating, loads: whether the stage lets an analysis be loaded, draft: {saved, count, common} | null, common: the
+    // store's model of the image, {sha, mark: "GT" | "Official" | null}, or null where there is none or it is not known, viewing: the
     // line saying which analysis is shown read-only, or null, say: a line of the mode, or "", model: a model on view}
     draw(v) {
       // a model on the image: the choices give way, Unload analysis bringing them back (req/shell/analysis/modes)
       $("#annotate-choices").hidden = v.annotating || v.model;
-      // the work kept on this device leads where there is some: Resume work is the primary
       const local = $("#annotate-local");
       local.hidden = !v.draft;
       local.title = v.draft ? `Resume work · saved ${savedAt(v.draft.saved)} · ${v.draft.count} edit${v.draft.count === 1 ? "" : "s"}` : "Resume work";
-      $("#annotate-scratch").classList.toggle("primary", !v.draft);
       const load = $("#annotate-load"), badge = load.querySelector(".badge");
       load.hidden = !v.loads || !v.common;
+      // the one to press leads, primary and the one the step shines on: the device's draft where it differs from the common
+      // model, else the common model, else Start New; Load from File never (req/shell/annotate/choice)
+      const differs = !!v.draft && (!v.common?.sha || v.draft.common !== v.common.sha);
+      const lead = differs ? local : !load.hidden ? load : v.draft ? local : $("#annotate-scratch");
+      for (const b of [local, load, $("#annotate-scratch")]) { b.classList.toggle("primary", b === lead); b.toggleAttribute("data-lead", b === lead); }
       badge.hidden = !v.common?.mark; badge.textContent = v.common?.mark ?? "";
       title(load, `Load Common Model: the image's model on ${remote.short}${v.common?.mark ? `, marked ${v.common.mark}` : ""}`);
       $("#annotate-file").hidden = !v.loads;

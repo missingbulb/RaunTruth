@@ -30,6 +30,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   // the model as the store holds it, its actions' signatures, once loaded from the store or uploaded there; null where
   // the store's copy is not known to be the one in hand (req/shell/extractions/save)
   let storeSigs = null;
+  // the SHA-256 of the store's file holding the model in hand, where an upload from here gave it; null where not known
+  let storeSha = null;
   const asStore = () => { storeSigs = active().map(sig); };
   const differsFromStore = () => { const now = active().map(sig); return !storeSigs || now.length !== storeSigs.length || now.some((x, k) => x !== storeSigs[k]); };
   // an old store the study hands over (api.legacy): {model, count, from, forget}, and whether the log holds it as its base now
@@ -87,7 +89,9 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     const img = image();
     if (!module || !log || !img?.sha256 || log.model === null) return false;
     const actions = active().slice(), saved = new Date().toISOString(), sigs = actions.map(sig);
-    const record = { study: studyId(), sha256: img.sha256, name: img.name, saved, count: userCount(actions), model: module.document(log.model), replay: replayState };
+    // common: the SHA-256 of the store's file the draft is the same as, or null where it differs or that is not known
+    const record = { study: studyId(), sha256: img.sha256, name: img.name, saved, count: userCount(actions), model: module.document(log.model), replay: replayState,
+      common: !differsFromStore() ? storeSha : null };
     const fail = (e) => { notice(`The draft could not be saved: ${e?.message || e}`); return false; };
     try { record.log = await writeHistory(actions); await drafts.put(record); } catch (e) { return fail(e); }
     if (image()?.sha256 !== img.sha256) return true;
@@ -152,7 +156,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     // the controls and the window drawn again, as the role or the image changed what shows
     paint,
     mount(m) {
-      module = m; log = m ? actionLog(m, { author }) : null; replayState = "verified"; finals = new WeakMap();
+      module = m; log = m ? actionLog(m, { author }) : null; replayState = "verified"; finals = new WeakMap(); storeSha = null;
       stored = null; lastSaved = null; savedSigs = []; old = null; oldTaken = false;
       paint();
     },
@@ -179,17 +183,24 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       paint();
       return !!stored;
     }),
-    // the person's extraction has just landed in the remote store: the store holds the model in hand
-    submitted() { asStore(); paint(); },
+    // the person's extraction has just landed in the remote store: the store holds the model in hand, in the file of SHA-256 sha
+    // where the store said it; a draft already holding that model is marked the same as the store's
+    async submitted(sha = null) {
+      asStore(); storeSha = sha; paint();
+      const img = image();
+      if (!stored || unsaved() > 0 || !img || stored.sha256 !== img.sha256 || stored.common === sha) return;
+      const record = { ...stored, common: sha };
+      try { await drafts.put(record); stored = record; } catch (e) { console.warn("the draft was not marked as the store's:", e); }
+    },
     // whether the model in hand differs from the store's copy, so that Update Common Model has something to send
     differsFromStore,
     // the image open is being left: what is not yet in the draft is written first, so nothing is asked
     leaving() { if (makesTruth()) flush(); return true; },
     // what is not yet in the device's draft written now; settles once it is
     flush,
-    // the draft this device holds of the image open, {saved, count} (its time and how many actions it holds), or null; known
-    // once the look for it has ended (the page's `data-gt-lookup`)
-    draft: () => (stored ? { saved: stored.saved, count: heldBy(stored) } : null),
+    // the draft this device holds of the image open, {saved, count, common} (its time, how many actions it holds, and the SHA-256
+    // of the store's file it is the same as, or null), or null; known once the look for it has ended (the page's `data-gt-lookup`)
+    draft: () => (stored ? { saved: stored.saved, count: heldBy(stored), common: stored.common ?? null } : null),
     // the draft taken as the image's, as Continue local annotation work does
     async loadDraft() { return stored ? load(stored) : false; },
     // a ground-truth document of the store taken as the image's, its history replayed where it holds one: what: how the status line names it

@@ -38,6 +38,9 @@ studyFile({ marks: { [sha]: { gt: { file: theModel.id, by: OWNER } } } });
 const shown = (page, sel) => page.evaluate((s) => !!document.querySelector(s)?.checkVisibility(), sel);
 // the choices on show, a disabled one in brackets
 // the ways to an analysis on show, by the name each icon button carries, a greyed one in brackets
+// which of the ways to an analysis leads: the primary ones and the ones that shine, by id
+const leads = (page) => page.evaluate(() => ({ primary: [...document.querySelectorAll("#annotate-choices > button.primary")].filter((b) => b.checkVisibility()).map((b) => b.id).join(),
+  shine: [...document.querySelectorAll("#annotate-choices > .shine")].map((b) => b.id).join() }));
 const choices = (page) => page.evaluate(() => [...document.querySelectorAll("#annotate-choices > button")].filter((b) => b.checkVisibility())
   .map((b) => (b.disabled ? `(${b.getAttribute("aria-label")})` : b.getAttribute("aria-label"))));
 const ALL = JSON.stringify(["Start New", "Load Common Model", "Load from File"]), NO_MODEL = JSON.stringify(["Start New", "Load from File"]);
@@ -92,6 +95,8 @@ await check(!(await shown(page, "#annotate-box")), "before an image loads there 
 await opened(page);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
 await check(JSON.stringify(await choices(page)) === ALL, "after the image loads, the Analysis box offers Start New, Load Common Model and Load from File, no work to resume", await choices(page));
+let led = await leads(page);
+await check(led.primary === "annotate-load" && led.shine === "annotate-load", "with a common model and no draft on the device, Common is the primary and the one that shines; File never is", led);
 // the four ways are icons in one line, each with a word under the owner's choice and named in its tooltip, the common
 // model's badge saying it is marked GT (owner, 2026-11-30)
 const row = await page.evaluate(() => [...document.querySelectorAll("#annotate-choices > button")].filter((b) => b.checkVisibility()).map((b) => {
@@ -186,6 +191,8 @@ await check(asked === null && !(await annotating(page)) && JSON.stringify(await 
   && (await storedDrafts(page)).some((d) => d.sha256 === sha && d.model.marks.length === marksLeft),
   "loading another image asks nothing, keeps the edits as the first image's draft, leaves annotation mode and offers Start New again, no Load Common Model for an image with no model, and no Run algorithm before Start New",
   { asked, choices: await choices(page), drafts: (await storedDrafts(page)).map((d) => [d.sha256.slice(0, 6), d.model.marks.length]) });
+led = await leads(page);
+await check(led.primary === "annotate-scratch" && led.shine === "annotate-scratch", "with no draft and no common model, New is the primary and the one that shines", led);
 await page.context().close();
 
 // ---- Start, a draft kept on the device, Unload analysis
@@ -404,6 +411,41 @@ await page.click("#study-menu summary");
 await page.click('#study-list a[data-id="viewer"]');
 await page.waitForFunction(() => document.title === "Image Viewer");
 await check(true, "the page asked whether to be left between two studies of a swap throws nothing");
+await page.context().close();
+
+// ---- a draft the same as the common model: Common leads, Resume work offered plain
+page = await open(true, { email: OTHER });
+await opened(page);
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
+const loadPress = await page.evaluate(() => {
+  const b = $("#annotate-load"), seen = { held: false, hold: false, call: "" };
+  new MutationObserver(() => { if (b.classList.contains("working") && b.disabled) seen.held = true; }).observe(b, { attributes: true });
+  new MutationObserver(() => { if (!$("#busy").hidden) seen.hold = true; }).observe($("#busy"), { attributes: true });
+  new MutationObserver(() => { const c = document.querySelector('#sb-calls .net-call.on[data-server="store"]'); if (c) seen.call ||= c.textContent; }).observe($("#sb-calls"), { subtree: true, childList: true, characterData: true, attributes: true });
+  window.loadSeen = seen;
+});
+await page.click("#annotate-load");
+await page.waitForFunction(() => document.querySelector("#edit-mode").checkVisibility() && !$("#annotate-load").classList.contains("working"));
+const seenLoading = await page.evaluate(() => window.loadSeen);
+await check(seenLoading.held && seenLoading.hold && /common model/.test(seenLoading.call),
+  "while Common loads, its button is held with a spinner, the image is held, and the store's logo turns saying it loads the common model", seenLoading);
+page.once("dialog", (d) => d.accept());
+await page.click("#edit-mode");
+await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!window.fixture?.model());
+await page.click("#fx-add");
+await page.evaluate(() => $("#gt-submit").click());
+await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
+await page.click("#gt-send");
+await page.waitForFunction(() => /^Uploaded/.test($("#gt-msg").textContent));
+await page.click("#gt-close");
+await idle(page);
+const asCommon = await storedDrafts(page);
+await page.context().close();
+page = await open(true, { email: OTHER, prepare: async (ctx) => { await seedDrafts(ctx, asCommon); } });
+await opened(page);
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-local").checkVisibility() && !!$("#annotate-load").checkVisibility());
+led = await leads(page);
+await check(led.primary === "annotate-load" && led.shine === "annotate-load", "a draft the same as the common model just uploaded: Common leads and shines, Resume work offered plain", led);
 await page.context().close();
 
 // ---- unload image: the page is held as it was until the study has come in again, so nothing of the change between shows

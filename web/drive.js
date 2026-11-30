@@ -196,15 +196,16 @@ export const remote = (() => {
     return { name, bytes: (await pairBytes(name, new Uint8Array(await vsi.arrayBuffer()), new Uint8Array(await ets.arrayBuffer()))).buffer };
   }
 
-  // [{id, name, folder, modified}] the folder's entries of those names, whatever their kind: one request, the search narrowed to the names
+  // [{id, name, folder, modified, sha}] the folder's entries of those names, whatever their kind: one request, the search narrowed to the
+  // names; sha the file's SHA-256 where the store gives one, else null
   async function named(folder, names) {
     need();
     const said = names.map((n) => `name = '${n.replace(/[\\']/g, "\\$&")}'`).join(" or ");
     const q = encodeURIComponent(`'${folder}' in parents and (${said}) and trashed = false`);
-    const r = await get(`${API}?q=${q}&fields=files(id,name,mimeType,modifiedTime)&pageSize=100`);
+    const r = await get(`${API}?q=${q}&fields=files(id,name,mimeType,modifiedTime,sha256Checksum)&pageSize=100`);
     if (!r.ok) throw refused(r, "folder");
     return (await r.json()).files.filter((f) => names.includes(f.name))
-      .map((f) => ({ id: f.id, name: f.name, folder: f.mimeType === FOLDER, modified: f.modifiedTime || null }));
+      .map((f) => ({ id: f.id, name: f.name, folder: f.mimeType === FOLDER, modified: f.modifiedTime || null, sha: f.sha256Checksum || null }));
   }
 
   // [{id, name, folder, size, sha, modified, properties, preview}] every file and folder in a folder, whatever its kind,

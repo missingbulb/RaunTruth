@@ -277,6 +277,20 @@ nobody has decided: what the page does there is not a requirement yet.
   day) and File (the owner's change from Load the same day); the tooltips and the names a screen reader hears are as before. Test:
   `web-tests/test_annotate_mode_page.py`.
 
+  Changed by the owner on 2026-11-30: "The 'Resume' button should be shining if there's a local file that's different from
+  common, 'Common' should be highlighted when there's no local draft file, 'New' should be shining where there's no local
+  draft or common model on drive. 'Load from file' should never be shining." One of the row leads, the primary and the
+  one the step shines on: Resume work where the device's draft differs from the common model, else Load Common Model
+  where there is one, else Start New; Load from File never. A draft counts as the same as the common model where it was
+  kept, or Update Common Model was pressed, with the model as this device uploaded it and the store's file has not changed
+  since, by its SHA-256, which the image's opening reads in the request it makes already; a draft with no common model
+  to compare leads. Test: `web-tests/test_annotate_mode_page.py`.
+
+  Changed by the owner on 2026-11-30: "Clicking 'common', when loading the model from drive - there's no good indication
+  of loading, and blocking the main image view, or showing the network call to drive with the spinning logo." While Load
+  Common Model reads the model, its button is held with its spinner, the image is held under the page's busy cover, and
+  the store's logo turns on the status bar saying it loads the common model. Test: `web-tests/test_annotate_mode_page.py`.
+
   Changed by the owner on 2026-11-30: "the wording for the 4 actions should be Resume work (if draft available locally),
   Start New, Load Common Model (from drive, only if available, and we should denote if the shared model is tagged GT or
   Official), and Load from File. All these should probably be using icons, not words, and fit in one line of buttons."
