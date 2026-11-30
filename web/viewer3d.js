@@ -392,6 +392,15 @@ export function viewer3d(shell, flat) {
   flat.onDrawn(redraw);
   // the kinds shown follow the model turned on or off and the analysis's mode
   for (const key of ["modelShown", "analysis"]) page.watch(key, redraw);
+  // the shell's view over the stack (req/shell/image/views-2d): the model alone hides the stack, the study's layers over black;
+  // side by side splits the stage, the stack alone in one half and the study's layers in the other, turning together
+  function showView() {
+    const v = page.get("imageView");
+    stage.classList.toggle("alone", v === "alone");
+    stage.classList.toggle("split", v === "side" && !!stage.querySelector(".v3-side"));
+    redraw();
+  }
+  page.watch("imageView", showView);
 
   // ---------- turning, zooming and panning: drag turns about the screen's axes, a sideways scroll about the line of
   // sight, a drag pans while panning is on (or shift is held), as a right-drag does, wheel or pinch zooms ----------
@@ -604,12 +613,12 @@ export function viewer3d(shell, flat) {
     onSpacing: (fn, signal) => hear(spacingHeard, fn, signal),
     // a listener for Reset View, which puts the view back itself when it returns true
     onReset: (fn, signal) => hear(resetHeard, fn, signal),
-    // a canvas of the study's in the stack's camera: over the stack, or beside it (the stage split in two); null for none
-    place(el, beside) {
-      stage.classList.toggle("split", !!(el && beside));
+    // a canvas of the study's in the stack's camera, its layers: over the stack, or beside it while the view is side by side;
+    // null for none
+    place(el) {
       for (const o of stage.querySelectorAll(".v3-side")) if (o !== el) o.remove();
       if (el) { el.classList.add("v3-side"); stage.append(el); }
-      redraw();
+      showView();
     },
     // a mask over the volume's voxels, 255 inside, and which side of it to show: "inside", "outside", or all of it
     setMask(m, side) {

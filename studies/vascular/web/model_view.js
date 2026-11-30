@@ -207,7 +207,6 @@ function draw() {
   const dpr = window.devicePixelRatio || 1;
   cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
   const c = cv.getContext('2d'); c.scale(dpr, dpr);
-  if (alone()) { c.fillStyle = '#000'; c.fillRect(0, 0, cv.clientWidth, cv.clientHeight); }
   view = project();
   if (look.on && mode !== 'wside') return look.draw(c);
   if (mode === 'wside' && wcv.clientWidth) {
@@ -825,9 +824,9 @@ function setMode(m) {
     if (flatSaved) Object.assign(V.S, flatSaved);
     flatSaved = null;
   }
-  // the model's canvas stays over the stack in every mode, for the tasks' marks; beside the widths, the widths over the
-  // stack's half
-  V.place(model ? cv : null, mode === 'side' || mode === 'wside');
+  // the model's canvas stays over the stack in every mode, for the tasks' marks; the shell hides the stack under it or
+  // sets it beside the stack as the view says; beside the widths, the widths over the stack's half
+  V.place(model ? cv : null);
   if (mode === 'wside') V.stage.append(wcv); else wcv?.remove();
   V.redraw();
   tellKeys();

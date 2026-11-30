@@ -92,8 +92,13 @@ try {
   await page.evaluate(() => { $("#show").open = false; });
   // 3 held: side by side; let go, the view as it was; clicking its row keeps side by side on
   await page.keyboard.down("3");
-  const side = await mode(), sideRow = await row("3");
+  const side = await mode(), sideRow = await row("3"), split = await page.evaluate(() => $("#v3-stage").classList.contains("split"));
   await page.keyboard.up("3");
+  check(split, "the shell's 3D view splits the stage for side by side (req/shell/image/views-2d)");
+  await page.keyboard.down("1");
+  const hid = await page.evaluate(() => getComputedStyle($("#v3-gl")).visibility === "hidden");
+  await page.keyboard.up("1");
+  check(hid && await page.evaluate(() => getComputedStyle($("#v3-gl")).visibility === "visible"), "and hides the stack for the model alone, showing it again once let go");
   check(side === "side" && sideRow.lit && sideRow.label === "Side by side" && (await mode()) === "overlay" && !(await row("3")).lit,
     `holding 3 shows side by side, its row filled, letting go the view as it was: ${side} → ${await mode()}`);
   await page.click("#side-key");
