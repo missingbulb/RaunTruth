@@ -359,7 +359,8 @@ mustHold(s.checked === quarterWant,
 
 // everything decided and every area checked: Submit
 await page.evaluate(() => { for (const x of nor.walk()) if (x.c && !x.done) nor.decide(x.c.i, "reject"); nor.goTo(nor.walk().find((x) => !x.done)?.key ?? null); });
-for (let k = 0; k < 120 && await page.evaluate(() => st.task === "missed"); k++) await page.click("#area-ok");
+// the clicks themselves are checked above; here each area's check only has to be made, through the same button
+await page.evaluate(() => { for (let k = 0; k < 120 && st.task === "missed"; k++) $("#area-ok").click(); });
 s = await now();
 mustHold(s.task === "submit" && s.checked === 100 && s.bar.every((b) => b.fill === 1) && (await page.$eval("#gt-submit", (b) => b.dataset.state)) === "done", "every task done: Submit, its icon a check", s);
 mustHold(await page.$$eval('#gt-tasks > li:not([data-task="submit"]):not([data-task="edits"])', (l) => l.length === 100 && l.every((x) => x.classList.contains("done"))), "every area is checked done");
