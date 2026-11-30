@@ -198,7 +198,9 @@ export function actionLog(study, { now = () => new Date().toISOString(), author 
     open(image, studyId) { reset([]); append(stamped({ type: "open", at: now(), image, study: studyId })); },
     ran({ algorithm, output, version }) {
       const entry = stamped({ type: "run", at: now(), algorithm, output, ...(version ? { version } : {}) });
-      if (actions.length && actions[actions.length - 1].type === "run") { actions.pop(); rebuild(); }
+      // a run straight after a run, or after the study's empty model with nothing marked on it, takes its place
+      const last = actions[actions.length - 1];
+      if (last && (last.type === "run" || (last.type === "base" && last.from?.blank === true))) { actions.pop(); rebuild(); }
       diverge();
       append(entry);
     },

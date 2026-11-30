@@ -1,7 +1,7 @@
 // The fixture study's page: the shell's two algorithms run at a fixed threshold, the count, and the counted pixels drawn over
 // the image; the count and its marks are its ground truth, kept as GT actions (gt_actions.js), and checking the count is right
 // its one task. Everything the page draws of that comes from the shell's log, through shell.gt.on.
-import { final } from "./gt_actions.js";
+import { final, document as docOf } from "./gt_actions.js";
 // the grey level the count is above: the algorithm's own, never a setting on the page
 const THRESHOLD = 128;
 
@@ -76,7 +76,7 @@ export function mount(shell) {
     shell.summary.set({ over: "the whole image", rows: [
       { measurement: "Pixels above the threshold", unit: "pixels", value: m.count },
       { measurement: "Threshold", unit: "grey level", value: m.threshold }] });
-    shell.step("count", true);
+    shell.step("count", !shell.gt.blank());
   }
   shell.gt.on(render, shell.signal);
 
@@ -117,6 +117,8 @@ export function mount(shell) {
 
   window.fixture = { model, truth: () => lastTruthDoc };
   return {
+    // the count with no mark, before any run
+    blank: () => docOf({ threshold: THRESHOLD, count: 0, marks: [], checked: false }),
     pickAt: (e) => markAt(e)?.id ?? null,
     // on the image, one item: the point clicked, said in the status line
     menuAt(e) {

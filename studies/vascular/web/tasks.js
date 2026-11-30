@@ -18,13 +18,13 @@ const PROBES = 4;
 // a junction's picture, as wide as the box, and no narrower than this
 const MIN_PX = 160;
 
-// tools: the open area's cogwheel and Skip, for its row; work: what is done in it, under its row
+// tools: the open area's cogwheel, for its row; work: what is done in it, under its row
 // n: the areas across the field each way, the shell's Areas menu's (req/shell/ground-truth/areas); framing: the shell's current area,
 // which its key 4 frames alone or leaves for the whole stack (req/shell/analysis/area-key)
 let V = null, framing = null, areaMap = () => {}, keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
-// step and key: the step picked and the item asked, null for the walk's, the first not answered; history: the items
-// answered, for Back; adjust: µm the person stepped the current width
-const fresh = () => ({ area: null, submit: false, dir: 0, step: null, key: null, history: [], adjust: 0, sel: null });
+// step and key: the step picked and the item asked, null for the walk's, the first not answered; adjust: µm the person
+// stepped the current width
+const fresh = () => ({ area: null, submit: false, dir: 0, step: null, key: null, adjust: 0, sel: null });
 const STEPS = ['doubts', 'junctions', 'missed', 'vessels'];
 const STEP_NAMES = { doubts: 'Doubts', junctions: 'Junctions', missed: 'Missed', vessels: 'Vessels' };
 const STEP_UM = .25;
@@ -79,7 +79,7 @@ function stepItems(m, a, step) {
   return [];
 }
 const stepDone = (m, a, step) => (step === 'missed' ? covered(m, a, 'missed') : stepItems(m, a, step).every((x) => x.answered));
-// the step the area is on: the one picked or Back went to, else the first not done, else the last
+// the step the area is on: the one picked, else the first not done, else the last
 const stepNow = (m, a) => st.step ?? STEPS.find((k) => !stepDone(m, a, k)) ?? 'vessels';
 
 // ---------- moving through the areas ----------
@@ -87,7 +87,7 @@ const stepNow = (m, a) => st.step ?? STEPS.find((k) => !stepDone(m, a, k)) ?? 'v
 function go(to, dir = 1) {
   if (!MV.current()) return;
   st.area = to ?? st.area; st.submit = to == null;
-  st.dir = dir; st.step = null; st.key = null; st.history = []; st.adjust = 0;
+  st.dir = dir; st.step = null; st.key = null; st.adjust = 0;
   offerArea(to != null);
   show(true);
 }
@@ -96,8 +96,6 @@ const offerArea = (on) => framing?.current(on ? () => show(true) : null);
 const moveOn = () => { const m = MV.current(); go(nextOpen(m, (st.area + 1) % count())); };
 // an area's row, or its square on the map: that area
 function pick(key) { const a = +String(key).slice(1); if (String(key)[0] === 'a' && a >= 0 && a < count()) go(a); }
-// Skip: the next area not done, leaving this one for later
-function skip() { const m = MV.current(); if (!m || st.area == null) return; const to = nextOpen(m, (st.area + 1) % count()); go(to ?? st.area); }
 function setGrid(k) {
   const m = MV.current(); n = k;
   if (!m) return;
@@ -106,13 +104,12 @@ function setGrid(k) {
 }
 
 // ---------- the answers ----------
-// an answer given on the current item: its action done, the item kept for Back, and on to the next
+// an answer given on the current item: its action done, and on to the next
 function answered(action) {
   const m = MV.current(); if (!m || st.area == null) return;
   const step = stepNow(m, st.area), key = st.key ?? current(m)?.key;
-  // the same answer again, after Back, sends nothing and moves on all the same
+  // the answer the model already holds sends nothing and moves on all the same
   if (action && !same(m, action)) MV.act(action);
-  st.history.push({ step, key });
   st.key = null; st.adjust = 0; st.dir = 1;
   // a step picked stays until nothing is left in it; then the walk's own
   const m2 = MV.current();
@@ -134,11 +131,6 @@ function same(m, a) {
   if (a.type === 'unclear-junction') return Mo.unclearJunction(m, a.node) === a.on;
   return false;
 }
-function back() {
-  const last = st.history.pop(); if (!last) return;
-  st.step = last.step; st.key = last.key; st.adjust = 0; st.dir = -1;
-  show(false);
-}
 // the step's own button: Nothing else missing while the area's look for what was missed is not given, Area done once
 // every task of the area is done
 function stepButton() {
@@ -150,7 +142,6 @@ function stepButton() {
 // Nothing else missing in area a: its look for what was missed recorded, one answer, given at any time
 function missedChecked(m, a) {
   if (!MV.act({ type: 'missed-checked', area: a, box: areaBox(m, a), slices: [0, m.slices - 1] }) || a !== st.area || st.submit) return;
-  st.history.push({ step: 'missed', key: null });
   if (st.step === 'missed') st.step = null;
   show(false);
 }
@@ -347,10 +338,7 @@ function map(m, on) {
 function options(j) {
   const out = [];
   const item = (label, fn) => { const b = button(label, () => { $('task-menu').open = false; fn(); }); b.className = 'item'; out.push(b); };
-  if (j) {
-    item('Look at it from the side', () => MV.lookAt(j.id));
-    if (j.done) item('Take back the verdict', () => MV.act({ type: 'check-junction', node: j.id, on: false }));
-  }
+  if (j?.done) item('Take back the verdict', () => MV.act({ type: 'check-junction', node: j.id, on: false }));
   $('task-opts').replaceChildren(...out);
   $('task-menu').hidden = !out.length;
 }
@@ -434,7 +422,6 @@ function show(moved) {
       const said = k === 'missed' ? (done ? 'done' : 'to do') : list.length ? `${list.filter((x) => x.answered).length}/${list.length}` : 'none';
       return { key: k, name: STEP_NAMES[k], said, done };
     }), step, pickStep);
-    $('task-back').disabled = !st.history.length;
   } else T.steps(null);
   // the step's own button: Nothing else missing while the look for what was missed is to give, Area done once every
   // task of the area is done, on whichever task is on
@@ -500,11 +487,12 @@ export function init(view, tasks, changed, submit, actions, areas, area) {
   T.list([], { pick, submit, tagging: tagged });
   T.list(null); st = fresh(); items = null; heard = changed || (() => {});
   T.areas.on(setGrid);
-  // annotating from scratch starts before there is a model: the walk opens at its first area once the first one arrives
+  // annotating from scratch starts before there is a model, or on the study's empty one: the walk opens at its first area
+  // not done once a model arrives, and again on another one (a run's, one loaded)
   let had = false;
-  MV.onChange((m) => {
+  MV.onChange((m, anew) => {
     if (!m) { st = fresh(); items = null; }
-    const first = !!m && !had;
+    const first = !!m && (!had || anew);
     had = !!m;
     if (first && T.tagging()) return tagged(true);
     show(false);
@@ -522,8 +510,6 @@ export function init(view, tasks, changed, submit, actions, areas, area) {
   MV.onChoose(chose);
   keys?.handle(CHOSEN_KEYS);
   HINT = work.querySelector('.hint').textContent;
-  $('task-skip').onclick = skip;
-  $('task-back').onclick = back;
   $('area-ok').onclick = stepButton;
 }
 // for the study's page tests, which drive it from outside

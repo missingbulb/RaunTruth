@@ -41,19 +41,9 @@ def test_a_listing_passes_over_what_is_no_extraction_and_reads_a_runs_name(out):
 def test_a_file_of_the_older_name_is_that_persons_until_they_have_an_x_file(out):
     # req/shell/extractions/list: gt_<email>.json, saved before x_ names, is read as the person whose email it holds
     o = out['older']
-    assert o['alone'] == [['gt_Old@X.org.json', o['key']]] and o['own'] == 'gt_Old@X.org.json'
+    assert o['alone'] == [['gt_Old@X.org.json', o['key']]]
     x = 'x_' + o['key'] + '.json'
-    assert o['both'] == [x] and o['ownBoth'] == x and o['inSub'] == [x]
-
-
-def test_a_persons_own_extraction_is_found_from_one_request_and_one_listing_and_nothing_is_read(out):
-    o = out['own']
-    # another person's file is not theirs; an image with no subfolder has none
-    assert o['nobody'] is None
-    assert o['mine'] == {'name': 'x_f0ef16d2c36001ad.json', 'hasId': True, 'hasTime': True}
-    # the extractions folder asked for the image's names, then the image's subfolder of before listed
-    assert o['asked'] == ['EXT'] and o['listed'] == [o['subId']]
-    assert o['reads'] == []
+    assert o['both'] == [x] and o['inSub'] == [x]
 
 
 def test_the_list_is_mine_then_marked_then_others_and_names_no_one(out):
@@ -132,8 +122,6 @@ def test_the_list_holds_the_model_first_then_the_older_files_as_earlier_ones(out
     assert m['entry'] is True
     assert m['rows'] == [['Model', 'model', []], ['Yours · GT', 'earlier', ['gt']], ['count 1.2', 'earlier', []]]
     assert m['outsider'] == [['Model', 'model', []]]
-    # the offer of the person's own file is the model, once the image has one
-    assert m['own'] == 'slide3_s2__a1b2c3d4.json'
 
 
 def test_one_request_finds_the_images_model_its_subfolder_of_before_and_the_runs_folder(out):
@@ -157,11 +145,6 @@ def test_until_the_image_is_migrated_its_subfolders_model_json_is_its_model(out)
     assert L['before']['model'] == L['old'] and L['before']['run'] == {'algorithm': 'count', 'version': '1.2'}
     assert L['before']['rows'][0] == ['Model', 'model', []] and len(L['before']['rows']) == 4
     assert L['before']['calls'] == {'asked': ['EXT'], 'listed': [L['sub'], L['runs']]}
-
-
-def test_the_persons_own_is_the_model_found_with_no_listing(out):
-    L = out['layout']
-    assert L['own'] == {'id': L['flat'], 'calls': {'asked': [], 'listed': []}}
 
 
 def test_the_folders_one_listing_says_which_images_have_a_model_or_a_subfolder_never_the_runs_or_earlier_folder(out):

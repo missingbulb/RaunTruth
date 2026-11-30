@@ -8,7 +8,7 @@ import { atRest } from "./page_motions.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
-import { until } from "./page_until.mjs";
+import { until, idle } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { replay } from "../web/truth_actions.js";
 import * as fixture from "../studies/fixture/web/gt_actions.js";
@@ -18,7 +18,7 @@ const drive = await standIn({ answers, studies, rootDir });
 const { FILES, GT, open, check, done } = drive;
 const png = FILES.find((f) => /\.png$/.test(f.name));
 const sha = createHash("sha256").update(png.bytes).digest("hex");
-const { openImage, tagger, openKept, model, marks, counted, label, dragMark, moved, records, ask } = kit({ drive, png });
+const { openImage, tagger, openKept, model, marks, counted, dragMark, moved, records, ask } = kit({ drive, png });
 // the window opened by its button, for a page that goes on to look at it
 const shown = async (page) => { if (await page.isHidden("#edit-history")) await page.click("#history-btn"); };
 // hidden, once its drawing in has ended
@@ -37,7 +37,12 @@ const draft = (actions, doc) => ({ study: "fixture", sha256: sha, name: png.name
 const yesterday = (h, m, s = 0) => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(h, m, s, 0); return d.toISOString(); };
 const head = (at) => [{ type: "open", at, image: { name: png.name, sha256: sha, width: 80, height: 60 }, study: "fixture" },
   { type: "run", at, algorithm: { key: "fixture", params: { threshold: 128 } }, output: { threshold: 128, count: 400, spots: [[27, 27], [60, 37]] } }];
-const loaded = async (page) => { await until(page, () => !$("#gt-offers").hidden); await page.click("#gt-load-draft"); await check(await page.evaluate(() => $("#gt-offers").hidden && !!window.fixture.model()), "Load draft loads it"); };
+const loaded = async (page) => {
+  await until(page, () => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-local")?.checkVisibility());
+  await page.click("#annotate-local");
+  await until(page, () => !!window.fixture?.model() && document.documentElement.hasAttribute("data-annotating"));
+  await check(true, "Continue loads the draft");
+};
 
 // where it floats and how big it is
 let page = await open(true);
@@ -50,11 +55,6 @@ await check(await hiddenNow() && await page.isVisible("#history-btn") && await p
   "once the image has a run its button shows, up, and the window stays closed until it is pressed");
 await page.click("#history-btn");
 await check(await page.isVisible("#edit-history"), "pressed, the window shows");
-// both in one look: the row moves while the bar's parts fold, and two looks apart would differ by its motion
-const [saveBtn, submitBtn] = await page.evaluate(() => ["#gt-save-draft", "#gt-submit"].map((s) => {
-  const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height };
-}));
-await check(saveBtn.r <= submitBtn.l && Math.abs(submitBtn.h - saveBtn.h) < 1 && Math.abs(submitBtn.t - saveBtn.t) < 1, "Save Draft sits beside Save, each on one line", { saveBtn, submitBtn });
 const geo = async () => {
   const [w, v, vars] = [await box(page, "#edit-history"), await box(page, "#image-view"), await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return parseFloat(c.getPropertyValue("--mm-width")); })];
   return { right: v.r - w.r, bottom: v.b - w.b, w: w.w, h: w.h, expectW: vars * 1.4, expectH: Math.min((vars + 24) * 2.5, v.b - v.t - 24) };
@@ -131,9 +131,9 @@ await page.context().close();
 
 // a draft from yesterday: a day rule, and a fold's span of time
 const old = [...head(yesterday(12, 0)), ...[0, 5, 10, 20].map((m, k) => ({ type: "move-mark", at: yesterday(12, m + 1), mark: "m1", to: [30 + k, 30] })), { type: "check", at: yesterday(12, 40), on: true }];
-page = await openKept({ drafts: [draft(old)] });
-await shown(page);
+page = await openKept({ drafts: [draft(old)], start: false });
 await loaded(page);
+await shown(page);
 rows = await rowsOf(page);
 const fold = rows.find((r) => /Moved 4 marks/.test(r.text));
 await check(rows[0].cls.includes("day") && rows[0].text === "Yesterday" && /^\d\d:\d\d–\d\d:\d\d$/.test(fold?.when ?? ""), "a draft from yesterday shows a Yesterday rule, and a fold shows its span of time", { rows, fold });
@@ -146,9 +146,9 @@ await page.context().close();
 // a long draft: only the rows in view are drawn, the current one pinned to the edge of the list
 const long = [...head(yesterday(8, 0))];
 for (let k = 0; k < 1500; k++) long.push(k % 2 ? { type: "check", at: yesterday(9, Math.floor(k / 60), k % 60), on: k % 4 === 1 } : { type: "move-mark", at: yesterday(9, Math.floor(k / 60), k % 60), mark: "m1", to: [20 + (k % 50), 20] });
-page = await openKept({ drafts: [draft(long)] });
-await shown(page);
+page = await openKept({ drafts: [draft(long)], start: false });
 await loaded(page);
+await shown(page);
 const drawn = () => page.evaluate(() => ({ li: document.querySelectorAll("#eh-list > li").length, here: !!document.querySelector("#eh-list > li.here"), top: document.querySelector("#eh-list").scrollTop }));
 let d = await drawn();
 await check(d.li < 200 && d.here, "a draft of 1,500 actions draws fewer than 200 rows, the current one among them", d);
@@ -237,8 +237,8 @@ await shown(page);
 await counted(page);
 const runOf = await marks(page);
 await moved(page, "m1", 12, 12);
-await page.click("#gt-save-draft");
-await check(await page.evaluate(() => $("#gt-unsaved").hidden) && (await records(page)).length === 1, "a draft is kept");
+await idle(page);
+await check((await records(page)).length === 1, "a draft is kept");
 const asked = await ask(page, true, () => page.click("#eh-clear"));
 await check(await page.evaluate(() => document.querySelectorAll("#eh-list > li").length === 2), "Clear all history leaves two rows");
 rows = await rowsOf(page);
@@ -249,18 +249,18 @@ await page.context().close();
 // a later run that leaves an action's item behind greys the action
 const carried = [...head(yesterday(12, 0)), { type: "move-mark", at: yesterday(12, 1), mark: "m2", to: [61, 38] },
   { type: "run", at: yesterday(12, 2), algorithm: { key: "fixture", params: { threshold: 200 } }, output: { threshold: 200, count: 150, spots: [[27, 27]] } }];
-page = await openKept({ drafts: [draft(carried)] });
-await shown(page);
+page = await openKept({ drafts: [draft(carried)], start: false });
 await loaded(page);
+await shown(page);
 rows = real(await rowsOf(page));
 await check(rows.some((r) => /skipped/.test(r.cls) && /Moved mark m2 \(didn't carry over\)/.test(r.text)) && (await model(page)).marks.length === 1, "an action a later run could not carry over is greyed", rows);
 await page.context().close();
 
 // a draft whose history does not replay to its model: the stored model wins, the earlier rows are greyed
 const log = [...head(yesterday(12, 0)), { type: "move-mark", at: yesterday(12, 1), mark: "m1", to: [30, 30] }];
-page = await openKept({ drafts: [draft(log, { labels: [{ threshold: 99, count: 7 }], marks: [{ id: "m1", x: 1, y: 2 }], checked: true })] });
-await shown(page);
+page = await openKept({ drafts: [draft(log, { labels: [{ threshold: 99, count: 7 }], marks: [{ id: "m1", x: 1, y: 2 }], checked: true })], start: false });
 await loaded(page);
+await shown(page);
 await check(/did not replay/.test(await page.textContent("#status")), "the status says what did not replay", await page.textContent("#status"));
 rows = await rowsOf(page);
 const text = rows.map((r) => r.text);

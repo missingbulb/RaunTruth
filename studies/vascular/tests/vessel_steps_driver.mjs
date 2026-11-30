@@ -3,8 +3,8 @@
 // req/vascular/truth/keys. The first area's four tasks, each listed and open at any time, in any order: a faint vessel
 // rejected (J); Missed opened before the junctions and Nothing else missing (Space) given at once, one answer; a junction
 // nobody can tell (Q), and in that step a vessel's width set by dragging its rim on the image; then each vessel's width:
-// agreed at half height (F), stepped and agreed (+, F), can't tell (Q), a vessel not a vessel (J), Back (B) to one
-// answered before; Area done (Space) moves on, and the export carries every answer.
+// agreed at half height (F), stepped and agreed (+, F), can't tell (Q), a vessel not a vessel (J); Area done (Space)
+// moves on, and the export carries every answer.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/vascular/tests/vessel_steps_driver.mjs STUDIES [SHOTS_DIR]
 import { fromScratch } from "../../../web-tests/annotating.mjs";
@@ -199,14 +199,8 @@ try {
   check(four.state === "rejected" && !four.width, `J declines the vessel: ${four.state}`);
   check(drawn.width?.how === "nudge", `the drawn vessel keeps the width its rim was dragged to: ${JSON.stringify(drawn.width)}`);
 
-  // Back: B returns to the vessel answered before
   t = await tasks(); b = await button();
   check(t.step === "vessels" && b.text === "Area done" && !b.off, `every vessel answered, Area done is on: ${JSON.stringify({ t, b })}`);
-  await press("b");
-  t = await tasks();
-  check(t.key === answered[3].key, `B goes back to the vessel answered last: ${t.key} vs ${answered[3].key}`);
-  await press("j");
-  check((await button()).text === "Area done", "the same answer again moves on");
 
   // Area done: the area kept and the walk moves to the next one
   await press("Space");

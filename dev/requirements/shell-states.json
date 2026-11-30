@@ -256,6 +256,20 @@
                         {"name": "How many areas", "select": "#gt-areas", "control": true, "req": "req/shell/ground-truth/areas"}
                       ]
                     },
+                    {"name": "Minimap", "select": "#minimap", "req": "req/shell/image/minimap", "steady": "hidden unless a study hands the minimap its areas",
+                      "rule": [
+                        {"is": "hidden", "approval": "tentative", "about": "shown only while a study hands it the areas of its walk"}
+                      ],
+                      "children": [
+                        {"name": "Minimap's picture", "select": "#minimap-canvas", "req": "req/shell/image/minimap"},
+                        {"name": "Minimap's areas", "select": "#minimap-areas", "req": "req/shell/ground-truth/area-map", "steady": "hidden unless a study hands the minimap its areas",
+                          "rule": [
+                            {"is": "hidden", "about": "shown only by a study that hands the minimap its areas", "unwalked": "the minimap is hidden with them"}
+                          ]
+                        },
+                        {"name": "Minimap's view", "select": "#minimap-view", "req": "req/shell/image/minimap"}
+                      ]
+                    },
                     {"name": "Tasks' bar", "select": "#gt-bar", "req": "req/shell/ground-truth/tasks"},
                     {"name": "Tasks' counters", "select": "#gt-counters", "req": "req/shell/ground-truth/tasks", "approval": "tentative"}
                   ]
@@ -263,37 +277,36 @@
                 {"name": "Start and Load", "select": "#annotate-box", "req": "req/shell/annotate/choice",
                   "rule": [
                     {"when": {"image": ["none"]}, "is": "hidden", "unwalked": "the Analysis box is folded, waiting, until an image is open"},
-                    {"when": {"annotating": [true], "route": ["scratch"]}, "is": "hidden", "approval": "tentative", "about": "annotating from Start, it has nothing to offer or to say"}
+                    {"when": {"annotating": [true], "route": ["scratch"]}, "is": "hidden", "approval": "tentative", "about": "annotating from Start, it has nothing to offer or to say"},
+                    {"when": {"annotating": [false], "counted": [true]}, "is": "hidden", "req": "req/shell/analysis/whose", "about": "a model on view: the choices give way and no line names where it came from"}
                   ],
                   "children": [
                     {"name": "The ways to an analysis", "select": "#annotate-choices", "req": "req/shell/annotate/choice",
                       "rule": [
                         {"when": {"annotating": [true]}, "is": "hidden"},
-                        {"when": {"route": ["drive"]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"},
-                        {"when": {"counted": [true]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"}
+                        {"when": {"route": ["drive"]}, "is": "hidden", "req": "req/shell/analysis/modes", "about": "a model on view: the choices give way until Unload analysis"}
                       ],
                       "children": [
-                        {"name": "Continue", "select": "#annotate-local", "control": true, "req": "req/shell/annotate/choice",
+                        {"name": "Resume work", "select": "#annotate-local", "control": true, "req": "req/shell/annotate/choice",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden"},
                             {"when": {"hasDraft": [false]}, "is": "hidden"}
                           ]
                         },
-                        {"name": "Load an Analysis File", "select": "#annotate-load", "control": true, "req": "req/shell/annotate/choice",
+                        {"name": "Load Common Model", "select": "#annotate-load", "control": true, "req": "req/shell/annotate/choice",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/shell/annotate/choice"},
-                            {"when": {"image": ["local", "preview"]}, "is": "disabled", "approval": "tentative", "req": "req/shell/extractions/list", "about": "only an image from the store has Analysis Files there"},
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "unwalked": "the paths go offline only with an image from this computer open, where Load is off"},
-                            {"is": "shown", "approval": "undecided", "about": "on where the store holds an Analysis File of the image, off where it holds none, which no state says"}
+                            {"when": {"image": ["local", "preview"]}, "is": "hidden", "approval": "tentative", "req": "req/shell/annotate/choice", "about": "only an image from the store has a common model there"},
+                            {"is": "shown", "approval": "tentative", "about": "every image of the paths' store has a common model; signed out it shows unasked, the store asked at its press"}
                           ]
                         },
-                        {"name": "Start", "select": "#annotate-scratch", "control": true, "req": "req/shell/annotate/choice"},
-                        {"name": "Open file", "select": "#annotate-file", "control": true, "req": "req/shell/analysis/from-file",
+                        {"name": "Start New", "select": "#annotate-scratch", "control": true, "req": "req/shell/annotate/choice"},
+                        {"name": "Load from File", "select": "#annotate-file", "control": true, "req": "req/shell/analysis/from-file",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "approval": "tentative", "about": "beside Open saved analysis, there where it is"}
                           ]
                         },
-                        {"name": "Analysis file chooser", "select": "#annotate-file-input", "control": true, "req": "req/shell/analysis/from-file", "steady": "the input behind Open file, never shown itself",
+                        {"name": "Analysis file chooser", "select": "#annotate-file-input", "control": true, "req": "req/shell/analysis/from-file", "steady": "the input behind Load from File, never shown itself",
                           "rule": [
                             {"is": "hidden"}
                           ]
@@ -303,7 +316,6 @@
                     {"name": "Where the analysis comes from", "select": "#annotate-say", "req": "req/shell/annotate/choice",
                       "rule": [
                         {"when": {"route": ["drive"]}, "is": "shown"},
-                        {"when": {"annotating": [false], "counted": [true]}, "is": "shown", "approval": "tentative", "req": "req/shell/analysis/whose", "about": "the model on view named"},
                         {"when": {"annotating": [true], "route": ["local"]}, "is": "shown"},
                         {"is": "hidden"}
                       ]
@@ -333,38 +345,26 @@
                   "children": [
                     {"name": "Drafts offered", "select": "#gt-offers", "req": "req/shell/ground-truth/draft-offer", "steady": "hidden while no draft of the image is on this device, no study offers an old store and the store holds no submission of the tagger's, which no path makes",
                       "rule": [
-                        {"is": "hidden", "approval": "tentative", "about": "no draft of the image is on this device, no old store is offered, and the store holds no submission of the tagger's"}
+                        {"is": "hidden", "approval": "tentative", "about": "no old store is offered"}
                       ],
                       "children": [
-                        {"name": "Load draft", "select": "#gt-load-draft", "control": true, "req": "req/shell/ground-truth/draft-offer", "unwalked": "its parent is hidden in every path, no draft being on this device"},
-                        {"name": "Load earlier edits", "select": "#gt-load-legacy", "control": true, "req": "req/shell/ground-truth/legacy", "approval": "tentative", "unwalked": "its parent is hidden in every path, no study's old store being offered"},
-                        {"name": "Load your submission", "select": "#gt-load-submission", "control": true, "req": "req/shell/ground-truth/draft-offer", "approval": "tentative", "unwalked": "its parent is hidden in every path, the stand-in store holding no submission of the tagger's"}
+                        {"name": "Load earlier edits", "select": "#gt-load-legacy", "control": true, "req": "req/shell/ground-truth/legacy", "approval": "tentative", "unwalked": "its parent is hidden in every path, no study's old store being offered"}
                       ]
                     },
                     {"name": "Tasks' list", "select": "#gt-list", "req": "req/shell/ground-truth/tasks",
                       "children": [
                         {"name": "Tasks", "select": "#gt-tasks", "req": "req/shell/ground-truth/tasks",
                           "children": [
-                            {"name": "Save Draft", "select": "#gt-save-draft", "control": true, "req": "req/shell/ground-truth/save-draft",
-                              "rule": [
-                                {"is": "disabled", "approval": "tentative", "about": "no path makes a GT action"}
-                              ]
-                            },
                             {"name": "Saves waiting to upload", "select": "#gt-waiting", "req": "req/shell/annotate/survives", "steady": "no path leaves a save waiting",
                               "rule": [
                                 {"is": "hidden", "approval": "tentative", "about": "no path saves while the store does not answer"}
                               ]
                             },
-                            {"name": "Update Model", "select": "#gt-submit", "control": true, "req": "req/shell/extractions/save",
+                            {"name": "Update Common Model", "select": "#gt-submit", "control": true, "req": "req/shell/extractions/save",
                               "rule": [
                                 {"when": {"maySave": [false]}, "is": "hidden", "req": "req/shell/annotate/no-save"},
                                 {"when": {"route": ["drive"], "edited": [false]}, "is": "disabled", "req": "req/shell/extractions/save", "about": "a model as the store has it has nothing to update there (owner, 2026-11-29)"},
                                 {"when": {"hasModel": [false]}, "is": "disabled", "unwalked": "annotating, an image carries no model only while Start's run is under way, which no walk settles on"}
-                              ]
-                            },
-                            {"name": "Actions not yet saved", "select": "#gt-unsaved", "req": "req/shell/ground-truth/save-draft", "steady": "shown, signed in or out, whenever a GT action is unsaved (decided by the owner on 2026-11-23); hidden while none is",
-                              "rule": [
-                                {"is": "hidden", "approval": "undecided", "about": "on while a GT action is unsaved, gone while none is, which no state says"}
                               ]
                             }
                           ]
@@ -417,11 +417,6 @@
             {"name": "Ruler", "select": "#ruler-btn", "control": true, "req": "req/shell/tools/ruler",
               "rule": [
                 {"when": {"image": ["none"]}, "is": "disabled", "req": "req/shell/image/idle"}
-              ]
-            },
-            {"name": "Minimap button", "select": "#minimap-btn", "control": true, "req": "req/shell/image/minimap", "steady": "hidden unless a study hands the minimap its areas",
-              "rule": [
-                {"is": "hidden", "approval": "tentative", "about": "shown only while a study hands the minimap the areas of its walk"}
               ]
             },
             {"name": "Reset view group", "select": "#v3-tools", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d",
@@ -507,22 +502,6 @@
                     {"name": "Drawn over the 3D view", "select": "#v3-hud", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d"}
                   ]
                 },
-                {"name": "Minimap", "select": "#minimap", "req": "req/shell/image/minimap", "steady": "hidden unless a study hands the minimap its areas",
-                  "rule": [
-                    {"is": "hidden", "approval": "tentative", "about": "shown only while a study hands it the areas of its walk"}
-                  ],
-                  "children": [
-                    {"name": "Hide the minimap", "select": "#minimap-hide", "control": true, "req": "req/shell/image/minimap"},
-                    {"name": "Fold the minimap", "select": "#minimap-fold", "control": true, "req": "req/shell/image/minimap"},
-                    {"name": "Minimap's picture", "select": "#minimap-canvas", "req": "req/shell/image/minimap"},
-                    {"name": "Minimap's areas", "select": "#minimap-areas", "req": "req/shell/ground-truth/area-map", "steady": "hidden unless a study hands the minimap its areas",
-                      "rule": [
-                        {"is": "hidden", "about": "shown only by a study that hands the minimap its areas", "unwalked": "the minimap is hidden with them"}
-                      ]
-                    },
-                    {"name": "Minimap's view", "select": "#minimap-view", "req": "req/shell/image/minimap"}
-                  ]
-                },
                 {"name": "Edit History", "select": "#edit-history", "req": "req/shell/ground-truth/tasks", "steady": "closed until its toolbar button is pressed, which no path here does",
                   "rule": [
                     {"is": "hidden", "approval": "tentative", "about": "it opens closed, and shows once its button is pressed"}
@@ -536,18 +515,23 @@
                 },
                 {"name": "Keys legend", "select": "#keys-legend", "made": "by the shell, as the page starts", "req": "req/shell/image/keys",
                   "children": [
-                    {"name": "2D Model alone's key", "select": "#alone-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
+                    {"name": "Model alone's key", "select": "#alone-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
-                        {"when": {"shows3d": [true]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 2D viewer's alone; a study in the 3D viewer gives its own"},
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in the 2D viewer while the image carries a model, as No markings is"}
+                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in either viewer while the image carries a model, as No markings is"}
                       ]
                     },
-                    {"name": "2D Side by side's key", "select": "#side-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
+                    {"name": "Side by side's key", "select": "#side-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
-                        {"when": {"shows3d": [true]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 2D viewer's alone; a study in the 3D viewer gives its own"},
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in the 2D viewer while the image carries a model, as No markings is"}
+                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in either viewer while the image carries a model, as No markings is"}
+                      ]
+                    },
+                    {"name": "3D or 2D's key", "select": "#swap-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
+                      "rule": [
+                        {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 3D viewer's alone"},
+                        {"when": {"image": ["none"]}, "is": "hidden"},
+                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in the 3D viewer while the stack carries a model"}
                       ]
                     },
                     {"name": "No markings' key", "select": "#markings-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/markings-key",

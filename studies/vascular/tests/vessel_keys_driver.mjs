@@ -59,11 +59,11 @@ const mode = () => page.evaluate(() => window.vascular.model().view);
 // the view toggles as the Show menu and the keys legend each draw them: label and pressed, in order
 const toggles = () => page.evaluate(() => ({
   menu: [...document.querySelectorAll("#model-mode button, #model-dim button")].map((b) => `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`).join(" "),
-  legend: ["#key-model", "#markings-key", "#key-side"].map((id) => { const b = $(id); return `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`; })
-    .concat([...document.querySelectorAll("#key-swap span")].map((h) => `${h.textContent}${getComputedStyle(h).backgroundColor === getComputedStyle($("#key-model")).getPropertyValue("--blue") || /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d/.test(getComputedStyle(h).backgroundColor) ? "*" : ""}`)).join(" "),
+  legend: ["#alone-key", "#markings-key", "#side-key"].map((id) => { const b = $(id); return `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`; })
+    .concat([...document.querySelectorAll("#swap-key span")].map((h) => `${h.textContent}${getComputedStyle(h).backgroundColor === getComputedStyle($("#alone-key")).getPropertyValue("--blue") || /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d/.test(getComputedStyle(h).backgroundColor) ? "*" : ""}`)).join(" "),
 }));
 // a chip's look while its key is held: its dashed ring, filled or not
-const ring = (id) => page.evaluate((id) => { const b = $(`#key-${id}`), cs = getComputedStyle(b);
+const ring = (id) => page.evaluate((id) => { const b = $(`#${{ model: "alone", side: "side", swap: "swap" }[id]}-key`), cs = getComputedStyle(b);
   return { held: b.classList.contains("held"), dashed: cs.outlineStyle === "dashed", pressed: b.getAttribute("aria-pressed") }; }, id);
 const row = async (key) => (await legend(page)).find((r) => r.key === key);
 
@@ -92,23 +92,28 @@ try {
   await page.evaluate(() => { $("#show").open = false; });
   // 3 held: side by side; let go, the view as it was; clicking its row keeps side by side on
   await page.keyboard.down("3");
-  const side = await mode(), sideRow = await row("3");
+  const side = await mode(), sideRow = await row("3"), split = await page.evaluate(() => $("#v3-stage").classList.contains("split"));
   await page.keyboard.up("3");
+  check(split, "the shell's 3D view splits the stage for side by side (req/shell/image/views-2d)");
+  await page.keyboard.down("1");
+  const hid = await page.evaluate(() => getComputedStyle($("#v3-gl")).visibility === "hidden");
+  await page.keyboard.up("1");
+  check(hid && await page.evaluate(() => getComputedStyle($("#v3-gl")).visibility === "visible"), "and hides the stack for the model alone, showing it again once let go");
   check(side === "side" && sideRow.lit && sideRow.label === "Side by side" && (await mode()) === "overlay" && !(await row("3")).lit,
     `holding 3 shows side by side, its row filled, letting go the view as it was: ${side} → ${await mode()}`);
-  await page.click("#key-side");
+  await page.click("#side-key");
   const keptSide = await mode();
-  await page.click("#key-side");
+  await page.click("#side-key");
   check(keptSide === "side" && (await mode()) === "overlay", `clicking the 3 row keeps side by side on, again off: ${keptSide} → ${await mode()}`);
   // No markings leaves side by side as it is, held over it or kept with it (owner, 2026-11-30)
-  await page.click("#key-side");
+  await page.click("#side-key");
   await page.keyboard.down("2");
   const side2 = await mode();
   await page.keyboard.up("2");
   await page.click("#markings-key");
   const sideKept2 = await mode();
   await page.click("#markings-key");
-  await page.click("#key-side");
+  await page.click("#side-key");
   check(side2 === "side" && sideKept2 === "side" && (await mode()) === "overlay",
     `No markings over side by side leaves it side by side: 2 held ${side2}, kept ${sideKept2} → ${await mode()}`);
   // 5 is the grey picture with the widths on the whole stack too, and 4, the area's, no key out of an area; no key switches Vessel widths or Missed
@@ -146,7 +151,7 @@ try {
   await page.keyboard.up("5");
   check(inverse4 === "overlay" && ring4.held && ring4.dashed && ring4.pressed === "false" && (await mode()) === "widths",
     `with 2D kept, holding 5 shows 3D, its chip ringed and unfilled, letting go 2D again: ${inverse4} ${JSON.stringify(ring4)} → ${await mode()}`);
-  await page.click("#key-side");
+  await page.click("#side-key");
   t = await toggles();
   check((await mode()) === "wside" && t.menu === "Model Side by side* 3D 2D*", `Side by side clicked in the legend shows in the Show menu too: ${await mode()} ${t.menu}`);
   await page.keyboard.down("3");
@@ -165,11 +170,11 @@ try {
   await page.click('#model-dim [data-v="3d"]');
   await page.evaluate(() => { $("#show").open = false; });
   check(menuOff === "widths" && (await mode()) === "overlay", `clicking an on toggle in the Show menu turns it off, as in the legend: ${menuOff} → ${await mode()}`);
-  await page.click("#key-swap span:last-child");
+  await page.click("#swap-key span:last-child");
   const half2 = await mode();
-  await page.click("#key-swap span:last-child");
+  await page.click("#swap-key span:last-child");
   const half2again = await mode();
-  await page.click("#key-swap span:first-child");
+  await page.click("#swap-key span:first-child");
   check(half2 === "widths" && half2again === "widths" && (await mode()) === "overlay", `each half of the legend's 3D | 2D shows its own view: ${half2} ${half2again} → ${await mode()}`);
   // the model alone is 1 and the Show menu's Model: kept from the menu, the markings hidden over it show the stack alone
   await page.evaluate(() => { $("#show").open = true; });
@@ -184,15 +189,17 @@ try {
   await page.click("#markings-key");
   check(alone === "model" && aloneRow?.label === "Model" && aloneRow.lit && over3 === "side" && over2 === "image" && (await mode()) === "model",
     `Model in the Show menu keeps the model alone, its 1 row blue; 3 held applies over it, and No markings shows the stack alone: ${alone} → ${over3}, ${over2} → ${await mode()}`);
-  await page.click("#key-model");
+  await page.click("#alone-key");
   check((await mode()) === "overlay" && !(await row("1")).lit, `clicking the 1 row turns the model alone off: ${await mode()}`);
 
   await device.close();
   await begin("Develop");
-  check(!!(await tasks()).key, "a task item is up");
+  check(!!(await tasks()).key, "a task item is up", { t: await tasks(), nodes: (await doc())?.nodes?.length, log: await page.evaluate(() => [...document.querySelectorAll("#eh-list li")].map((l) => l.textContent.slice(0, 40))), run: await page.evaluate(() => !!$("#run")?.checkVisibility()), steps: await page.evaluate(() => window.shellForTests.steps) });
+  check(await page.evaluate(() => !!window.vascular.summary().summary && $("#summary-box").checkVisibility()), "in edit mode the summary is made and shown as in view mode (owner, 2026-11-30)");
   // the area's doubts first: F keeps each faint line, until its junctions come
   for (let k = 0; k < 50 && (await tasks()).step === "doubts"; k++) await press("KeyF");
   check((await tasks()).step === "junctions", `F keeps each doubt, then the junctions come: ${(await tasks()).step}`);
+  check(await page.evaluate(() => $("#task-menu").hidden), "a junction not yet judged offers no options menu: no look from the side in the task");
   // annotating, a junction to judge: its verdicts, Skip, Back, the views and Panning
   keys = await legendKeys(page);
   check(keys === "1 2 3 4 5 shift", `tagging a junction, the keys legend lists only the views, the area's and Panning, F, J, S and W on their buttons or none: ${keys}`);
@@ -200,8 +207,8 @@ try {
   check(labels["1"] === "Model" && labels["2"] === "No markings" && labels["3"] === "Side by side", `each row says what its key does: ${JSON.stringify(labels)}`);
   await frames(page);
   const hints = await page.evaluate(() => ({ yes: $("#task-card .verdict .yes kbd")?.textContent, no: $("#task-card .verdict .no kbd")?.textContent,
-    unclear: $("#task-card .verdict .unclear kbd")?.textContent, skip: $("#task-skip kbd")?.textContent, back: $("#task-back kbd")?.textContent }));
-  check(same(hints, { yes: "F", no: "J", unclear: "Q", skip: "S", back: "B" }), `each button shows its key: ${JSON.stringify(hints)}`);
+    unclear: $("#task-card .verdict .unclear kbd")?.textContent, skip: !!$("#task-skip"), back: !!$("#task-back") }));
+  check(same(hints, { yes: "F", no: "J", unclear: "Q", skip: false, back: false }), `each button shows its key, and the area walk has no Back or Skip: the minimap moves between areas (owner, 2026-11-30): ${JSON.stringify(hints)}`);
 
   // 1 held in an area: the model alone, its row filled; let go, the lines over the stack; Ctrl does nothing
   await page.keyboard.down("1");
@@ -267,7 +274,7 @@ try {
   keys = await legendKeys(page);
   check(keys === "1 2 3 4 5 shift", `the legend still lists only the views, the area's and Panning: ${keys}`);
   // Space on a focused button presses that button, not the step's
-  check(!(await press("Space", { on: "#task-skip" })) && same(await state(), s0), "Space on a focused button is that button's");
+  check(!(await press("Space", { on: "#gt-redo" })) && same(await state(), s0), "Space on a focused button is that button's");
   const spaceKept = await press("Space");
   let s2 = await state();
   check(spaceKept && s2.regions === s0.regions + 1 && s2.area === s0.area && (await tasks()).step === "vessels", `Space, Nothing else missing, opens the vessels: ${JSON.stringify([s0, s2])}`);
@@ -278,11 +285,11 @@ try {
   s1 = await state();
   check(s1.regions === s0.regions + 1 && s1.area !== s0.area, `Space, Area done, does the area and moves on: ${JSON.stringify([s0, s1])}`);
 
-  // S: Skip, the next area
+  // S and B are no keys of the walk now
   s0 = s1;
-  const skipKept = await press("KeyS");
+  const sKept = await press("KeyS"), bKept = await press("KeyB");
   s1 = await state();
-  check(skipKept && s1.area !== s0.area && s1.regions === s0.regions, `S skips the area: ${s0.area} → ${s1.area}`);
+  check(!sKept && !bKept && same(s1, s0), `S and B do nothing: ${s0.area} → ${s1.area}`);
 
 } catch (e) {
   failed = true; console.error(e);

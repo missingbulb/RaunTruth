@@ -235,7 +235,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
       filled: +part.style.getPropertyValue("--done"), submit: !s.disabled, state: s.dataset.state || "" };
   });
   const l0 = await list();
-  await mustHold(l0.rows.join() === "0/1 Count checked,Update Model" && l0.last && l0.submit && l0.state === "todo",
+  await mustHold(l0.rows.join() === "0/1 Count checked,Update Common Model" && l0.last && l0.submit && l0.state === "todo",
     "the study's task is a row, 0 of 1 done, and Upload, on, is the last", l0);
   await mustHold(l0.open, "annotating, the study's task is open (req/shell/ground-truth/tagging)", l0);
   const lt = await list();
@@ -268,10 +268,9 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await download;
   await shines(page, []);
   await shot(page, "3-done");
-  // another image starts over, after the question about the actions not yet saved (req/shell/ground-truth/save-draft)
-  page.once("dialog", (d) => d.accept());
+  // the image opened again starts over, asking nothing: the draft that kept itself leads, as Resume work (req/shell/ground-truth/save-draft)
   await loadImage(page);
-  await shines(page, ["#annotate-scratch"]);
+  await shines(page, ["#annotate-local"]);
 
   // the memory opens its tab of the one dialog, with no Run GC and no essay on Python's memory
   await page.click("#sb-memory");

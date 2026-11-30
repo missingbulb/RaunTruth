@@ -113,9 +113,9 @@ const none = w.device().signedInAs(w.tagger());
 (await none.context()).route("**/studies/fixture/web/algorithms.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(LIST.map(({ default: _, ...a }) => a)) }));
 page = await none.opens("fixture");
 await page.setInputFiles("#file", image);
-await page.click("#annotate-scratch");
+await page.click("#run");
 mustHold(await page.evaluate(() => /names no default algorithm/.test(document.querySelector("#status").textContent) && !/pixels/.test(document.querySelector("#fx-result")?.textContent || "") && !document.documentElement.hasAttribute("data-annotating")),
-  "a list marking no algorithm default: Start runs nothing and the status line says the study names no default", await page.textContent("#status"));
+  "a list marking no algorithm default: Run algorithm runs nothing and the status line says the study names no default", await page.textContent("#status"));
 await none.close();
 
 // a study from Review on: its metrics carry a stamp for each version, and the fold shows the default's (req/shell/processing/stamp)

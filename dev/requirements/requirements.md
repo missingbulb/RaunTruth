@@ -119,6 +119,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/analysis/area-key` In edit mode, key 4, the shell's, shows the whole image while held, and a click on its row keeps it, in place of the area being worked; it changes what is framed, never the mode.
   <details>
 
+  Changed by the owner on 2026-11-30 (`req/shell/image/views-2d`): the framing is the shell's viewer's in 3D too, as in 2D: a
+  study names its area's box, and the 3D view's `frame(box, fill)` shows it alone from straight above, `fit()` the whole
+  stack again.
+
   Changed by the owner on 2026-11-29, correcting what follows: the key is **4**, in the one numbering of the view keys
   (`req/shell/image/keys`), and like every numbered view it shows the whole image only while held, the area framed again
   as it is let go; a click on the Area row keeps the whole image, and another frames the area. Where what follows says
@@ -137,8 +141,10 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
-- `req/shell/analysis/from-file` Open file, beside Start and Open saved analysis, draws an analysis file of the image open from this computer in view mode.
+- `req/shell/analysis/from-file` Load from File, beside Start New and Load Common Model, draws an analysis file of the image open from this computer in view mode.
   <details>
+
+  Changed by the owner on 2026-11-30 (`req/shell/annotate/choice`): Open file is Load from File, an icon in the row.
 
   Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`): loading a model from Drive, from
   this computer, or making one with the algorithm are peers at the start of the Analysis box. Open file asks for a JSON
@@ -196,8 +202,19 @@ nobody has decided: what the page does there is not a requirement yet.
   browser's own short form. Test: `web-tests/test_extractions_page.py`.
   </details>
 
-- `req/shell/analysis/start` Start starts the analysis with the study's default algorithm, with no dialog and no choice of algorithm on the page.
+- `req/shell/analysis/start` Where the stage lets the user annotate, Start enters edit mode on the study's empty model, running nothing; elsewhere it starts the analysis with the study's default algorithm, with no dialog and no choice of algorithm on the page.
   <details>
+
+  Changed by the owner on 2026-11-30: "Start over, which currently also runs the algorithm, should let the user execute
+  the algorithms by themselves. It should also allow the users to not run the algorithm and start marking elements. So
+  clicking it should probably automatically enter edit mode." Start and Start over are one button, read Start over
+  where the device keeps a draft of the image. Where the stage lets the user annotate (Setup, Develop, Analyze), it runs
+  nothing and enters edit mode on the study's empty model, the study's `blank()`: NoR's image with no candidate,
+  Shelves' photo with no book, Vascular's stack with no vessel (none where the stack records no µm per pixel, which only
+  a run can give it). The study's own tools mark on it at once, and Run algorithm stays offered until an algorithm has
+  run (`req/shell/processing/runner`). In a stage that does not annotate (Review, Public), Start runs the default
+  algorithm as before. Run algorithm pressed before Start still starts the analysis in view mode with the algorithm's
+  model. Test: `web-tests/test_annotate_mode_page.py`.
 
   Changed by the owner on 2026-11-29 (`req/shell/analysis/modes`): Start enters no annotation mode in any stage; the
   model it makes is in view mode, and Enter Edit Mode takes it on. Where what follows says Start enters annotation
@@ -236,8 +253,12 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`, `web-tests/test_algorithm_choice_page.py`.
   </details>
 
-- `req/shell/analysis/whose` In view mode, a line under the Analysis header names the model on view: where it came from, and its last edit, by whom and when.
+- `req/shell/analysis/whose` Retired: no line under the Analysis header names where the model on view came from or its last edit.
   <details>
+
+  Retired by the owner on 2026-11-30: "the label saying 'Made by the algorithm.' is redundant", and with it the whole
+  line, for every source. A model shown read-only keeps its own line, Showing … read-only. Test:
+  `web-tests/test_annotate_mode_page.py`. As it was set before:
 
   Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md` §2): once there is a model, the
   box shows which model is loaded. The line reads where it came from, **Made by the algorithm**, **From this
@@ -248,8 +269,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`.
   </details>
 
-- `req/shell/annotate/choice` Once an image is open the Analysis box offers Start and Open saved analysis, per image, and Continue first where the device keeps work of it; only Start shows the algorithm runner.
+- `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons in one line, Resume work where the device keeps a draft of the image, Start New, Load Common Model where the store holds the image's model, and Load from File.
   <details>
+
+  Changed by the owner on 2026-11-30: "the wording for the 4 actions should be Resume work (if draft available locally),
+  Start New, Load Common Model (from drive, only if available, and we should denote if the shared model is tagged GT or
+  Official), and Load from File. All these should probably be using icons, not words, and fit in one line of buttons."
+  Each is an icon button named in its tooltip and to a screen reader; Resume work's tooltip says when its draft was saved
+  and how many edits it holds, and it leads as the primary where it shows. Load Common Model shows only where the image's
+  opening found its model on the store, and loads it at once, read-only, with no dialog and no list (the owner's choice
+  the same day): the list of the image's Analysis Files, and loading anyone's file of before from it, are gone. A GT or
+  Official mark the study file puts on the model shows as a badge on its corner and in its tooltip. Signed out, the
+  store is not asked as the image opens, so Load Common Model shows and asks at its press, saying where there is none.
+  Load from File is Open file renamed (`req/shell/analysis/from-file`). Tests: `web-tests/test_annotate_mode_page.py`,
+  `web-tests/test_extractions_page.py`, `web-tests/test_gt_drive_page.py`. What follows is the choice as it was.
 
   Set by the owner on 2026-11-26, after the walk: the button beside Start reads Open saved analysis, and so does its
   dialog, whose action is Open, since Load named three things on one screen. Where the device keeps unfinished work of
@@ -263,8 +296,8 @@ nobody has decided: what the page does there is not a requirement yet.
   scratch, and named the buttons. In a study whose stage lets its users annotate (Setup, Develop and Analyze;
   `req/shell/study/stage`), once an image is open the Analysis box offers, for that image: **Continue local work**,
   only when this device holds a draft of the image (`req/shell/ground-truth/save-draft`), entering annotation mode
-  with it loaded; **Start**, which runs the study's default algorithm (`req/shell/analysis/start`)
-  and is the only way that shows the algorithm runner; and beside it **Load**, on only where the image has an Analysis
+  with it loaded; **Start**, which enters edit mode on the study's empty model, Run algorithm offered
+  there (`req/shell/analysis/start`); and beside it **Load**, on only where the image has an Analysis
   File to load (`req/shell/extractions/list`), which opens the Load Analysis dialog: the image's Analysis Files, one to
   choose, and Cancel and Load. The one loaded shows read-only, as the study's final results with no tool and no
   algorithm run (`req/shell/ground-truth/view`), a line saying which is shown; the toolbar's **Enter Edit Mode**
@@ -280,6 +313,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/annotate/clear` Unload analysis, a link on the Analysis box's header, takes the model off the image, the page back as just after the image opened; the device's draft and the store are untouched.
   <details>
+
+  Changed by the owner on 2026-11-30 (`req/shell/ground-truth/save-draft`): it asks nothing, the work in hand written as
+  the device's draft first.
 
   Changed by the owner on 2026-11-29: the link reads Unload analysis, like the Image box's Unload image, and shows
   whenever a model is on the image, one shown read-only as well as one being annotated. It asks only where actions
@@ -887,12 +923,14 @@ nobody has decided: what the page does there is not a requirement yet.
   is a record in `Runs` has Load off, as a batch run writes the model beside its record; and a file moved to `Earlier/` is
   listed nowhere, so a GT or official mark naming one shows in no row of Load's dialog, though the lab still reads it by its
   id (`lab/fetch.py`). Tests: `web-tests/test_truth_folders.py`, `web-tests/test_annotate_mode_page.py`,
-  `web-tests/test_extractions_page.py`, `web-tests/test_gt_drive_page.py`, `web-tests/test_gt_resume_page.py`,
-  `web-tests/test_setup_page.py`.
+  `web-tests/test_extractions_page.py`, `web-tests/test_gt_drive_page.py`, `web-tests/test_setup_page.py`.
   </details>
 
-- `req/shell/extractions/list` An image opening asks the store once whether it has Analysis Files, so Load is on only where it has; Load's press lists them; its dialog labels each: mine, then marked (GT, official), then others folded; one loaded opens read-only with Edit this analysis.
+- `req/shell/extractions/list` An image opening asks the store once whether it holds the image's model, so Load Common Model shows only where it does; the page lists no Analysis Files.
   <details>
+
+  Changed by the owner on 2026-11-30 (`req/shell/annotate/choice`): Load Common Model loads the image's model directly, with
+  no dialog; the list of an image's Analysis Files, and loading one of them, are gone. What follows is the list as it was.
 
   Changed by the owner on 2026-11-29 (`req/shell/extractions/layout`): the one request as an image opens asks the extractions
   folder for the image's model, its subfolder of before and `Runs` by name, and Load's press lists the subfolder and `Runs`
@@ -986,11 +1024,13 @@ nobody has decided: what the page does there is not a requirement yet.
   model is listed to someone who is not a member too, as it names no one in its label; and the offer of the person's own
   file as annotating starts (`req/shell/ground-truth/draft-offer`) offers the model where there is one, as "Load the model ·
   saved 29 Nov, 14:08", and the person's own file of before only where there is none. Tests: `web-tests/test_truth_folders.py`,
-  `web-tests/test_extractions_page.py`, `web-tests/test_gt_resume_page.py`.
+  `web-tests/test_extractions_page.py`.
   </details>
 
-- `req/shell/extractions/outsiders` Someone who is not a member is listed their own extraction and the GT and official ones, with no person's name.
+- `req/shell/extractions/outsiders` Retired with the list (`req/shell/extractions/list`): someone who is not a member loads the common model like anyone, its line naming no one.
   <details>
+
+  Retired by the owner on 2026-11-30 with the list of Analysis Files. What follows is how the list was for them.
 
   Set by the owner on 2026-11-26, after the walk: someone signed in who is not a member is listed their own file too,
   first, as Yours, so that what they uploaded can be opened again; nobody else's unmarked file is listed to them. The
@@ -1006,6 +1046,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/extractions/save` Upload writes the image's one model to the study's extractions folder, keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
   <details>
+
+  Changed by the owner on 2026-11-30: the button reads **Update Common Model**.
 
   Changed by the owner on 2026-11-29: the task row's button reads **Update Model**, not Upload, and it is on only while
   the model in hand differs from the store's copy: off on a model just loaded from the store or just sent there, on
@@ -1137,8 +1179,14 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
-- `req/shell/ground-truth/draft-offer` Opening an image that has a draft on this device offers Load draft; nothing is loaded unasked.
+- `req/shell/ground-truth/draft-offer` Opening an image that has a draft on this device offers Continue in the Analysis box; nothing is loaded unasked, and edit mode offers no load of its own.
   <details>
+
+  Changed by the owner on 2026-11-30: edit mode shows neither Load draft nor the offer of the person's own file on the
+  store ("Load the model · saved …"): "I'm not sure what these buttons do. Do we need them? Isn't this just confusing?"
+  The draft is offered by Continue before editing starts (`req/shell/annotate/choice`), the store's model by the Analysis
+  box, and the page no longer looks up the person's own file as an image opens or edit mode starts. What follows is
+  the offer as it was.
 
   Set by the owner on 2026-11-17. When the image open has a draft on this device, by the study and the image's SHA-256
   (`req/shell/ground-truth/save-draft`), the Annotations box offers Continue local annotation work (`req/shell/annotate/choice`) and, once the image is
@@ -1154,7 +1202,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Nothing is cached, and no other call is made. Set by the owner on 2026-11-17: those two listings, and the one download
   on the click, are the only calls this adds. Tentative: both offers show when the device holds a draft too, and
   an extraction saved or loaded in this visit withdraws its offer. Tests: `web-tests/test_gt_history_page.py`,
-  `web-tests/test_gt_resume_page.py`, `web-tests/test_truth_folders.py`.
+  `web-tests/test_truth_folders.py`.
   </details>
 
 - `req/shell/ground-truth/final` A model is Final once the study's own rule says its work is complete; it is computed from the model, never set by hand.
@@ -1317,8 +1365,17 @@ nobody has decided: what the page does there is not a requirement yet.
   shell's states, the studies that keep an old store being offered it by their own code. Test: `web-tests/test_gt_history_page.py`.
   </details>
 
-- `req/shell/ground-truth/save-draft` Save Draft, beside Save, keeps the tagger's work on this device; until it is pressed nothing is saved.
+- `req/shell/ground-truth/save-draft` The tagger's work keeps itself on this device as the image's draft, a moment after each edit and at once as the image, the study or edit mode is left; there is no Save Draft and no count of unsaved actions.
   <details>
+
+  Changed by the owner on 2026-11-30: "we shouldn't have explicit Save Draft, we should autosave any edits (ok to save
+  every 5/10 seconds, not sure there's a need to really save to disk every edit). The indication for unsaved changes
+  goes away, the Save Draft goes away." The draft is written half a second after the last edit, so a run of edits (a
+  drag, a burst of answers) is one write, and at once as edit mode is left, the analysis unloaded, another image or study
+  opened, or the page hidden. Nothing asks about unsaved actions then; leaving the page while a write cannot be sure to
+  land still asks. Loading other work over the user's own actions asks first, naming how many. A write that fails is
+  said, never swallowed. Tests: `web-tests/test_gt_history_page.py`, `web-tests/test_annotate_mode_page.py`. What follows
+  is Save Draft as it was.
 
   Set by the owner on 2026-11-17. The log and its model live in the page while the tagger works, so they can try
   things without touching what is saved. Save Draft writes the log, as a file's `history` holds it
@@ -1647,8 +1704,13 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_point_page.py`.
   </details>
 
-- `req/shell/image/minimap` A minimap hovers over the image only while an analysis's areas are worked: the whole image, the part in view outlined, the areas over it.
+- `req/shell/image/minimap` While an analysis's areas are worked, a minimap is embedded in the Analysis Tasks, under their strip's head: the whole image, the part in view outlined, the areas over it; it has no control of its own.
   <details>
+
+  Changed by the owner on 2026-11-30: "we can drop the minimap control and just embed the gridded minimap in the analysis
+  tasks area." It no longer floats over the image: no toolbar button, no opacity, no collapse or hide, and nothing kept
+  of it on the device. It takes the tasks' width, and it is the one picture of the image the left bar holds. Test:
+  `web-tests/test_image_box_page.py`. What follows is the minimap as it was.
 
   Set by the owner on 2026-11-26: "we don't need it for general viewing. The image is small enough. It's certainly
   needed for the GT tagging of areas, but before analysis stage - drop the minimap." The minimap and its toolbar button
@@ -1777,8 +1839,18 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
-- `req/shell/image/views-2d` In the 2D viewer with a model, key 1 shows the model alone and key 3 the image alone beside the image with the model, the shell's in every study.
+- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone and key 3 the picture alone beside the picture with the model, and in the 3D viewer key 5 the stack flat from straight above; all the shell's, in every study.
   <details>
+
+  Changed by the owner on 2026-11-30: "make sure the view changes are done by the shell, and not the studies ... this is
+  an image-viewer and rendering layers change." The toggles behind keys 1, 3 and 5, what is kept and what is held, their
+  keys legend rows (3D | 2D as two halves) and the Show menu's Views and 3D or 2D are the shell's in the 3D viewer too;
+  the page's `imageView` and `flat` are the view on show. A study sets what a step of its own opens with (Vascular's
+  widths step opens flat) through `shell.views`, the keys held still applying over it, and draws the view the shell
+  says is on. The flat view's picture is the shell's too: the part of the stack shown, every slice flattened, grey at the
+  stack's own pixels, from straight above, never turning, the camera as it was back after it; a study draws only its
+  marks over it (Vascular's widths). Test: `studies/vascular/tests/test_vessel_keys_page.py`,
+  `web-tests/test_image_layers_page.py`, `web-tests/test_viewer3d_page.py`.
 
   Set by the owner on 2026-11-29, with the one numbering of the view keys (`req/shell/image/keys`): Model alone and Side
   by side work in the 2D viewer too, once in the shell for every study that uses it (NoR, the Bookshelf Reader, the
@@ -2136,7 +2208,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-11-29: Run algorithm shows only while the page's analysis is none, the image carrying no
   model, and while Start's run is under way; once a model is on the image, in view mode or edit mode, there is none,
-  and running the algorithm again is Unload analysis, then Start. **Tentative**: before an analysis has started, Run
+  and running the algorithm again is Unload analysis, then Start. Changed by the owner on 2026-11-30
+  (`req/shell/analysis/start`): a model standing on the study's empty one, no algorithm run under it, counts as none
+  here, so Run algorithm stays offered over it, in edit mode too, until an algorithm has run. **Tentative**: before an analysis has started, Run
   algorithm, beside Start, starts one as Start does, which runs it; Start is still the step that shines. Test:
   `web-tests/test_algorithm_choice_page.py`.
 
@@ -2791,8 +2865,8 @@ nobody has decided: what the page does there is not a requirement yet.
   inside is tinted a very transparent white only when areas overlap or nest. Clear mask, shown while a mask is on,
   removes it. The mask is kept in the image's pixels on this device, per study and file name, under the study's
   `<id>-mask-v1:<file>` key (NoR's mask from before keeps its key), and the Storage tab lists it with the image's
-  selections. It shows only while the summary does: while the study makes ground truth it is neither drawn nor
-  offered, and comes back with the summary. The study reads `shell.mask`: `polygons()`, `inside(x, y)`, `damaged()` and `on(fn)`
+  selections. It shows only while the summary does, which is in view mode and edit mode alike (owner, 2026-11-30: "Why
+  is the summary box contents affected by the fact we're in edit mode or view mode? It shouldn't"). The study reads `shell.mask`: `polygons()`, `inside(x, y)`, `damaged()` and `on(fn)`
   for each change; `inside` is false in a damaged area (`req/shell/data/damaged`). Set by the owner on 2026-11-17: an
   image with an area of interest starts with it as its mask (`req/shell/data/area-of-interest`), and a mask the
   viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`, `studies/nor/tests/test_ground_truth_page.py`,
