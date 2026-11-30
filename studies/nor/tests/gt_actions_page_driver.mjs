@@ -159,6 +159,8 @@ try {
   await page.click("#gt-undo");
   mustHold(await page.evaluate((i) => !st.edits.has(i), target), "Undo puts the finder's lines back");
   await page.click("#gt-redo");
+  mustHold(await page.evaluate((i) => !/Lengths adjusted/.test(nor.card(nor.candOf(i), "selected").textContent), target),
+    "the selected candidate's card says nothing of its moved lines: Undo takes them back");
   // an approval, then a width moved and taken back by Undo
   await page.click("#task-card .verdict .up");
   await settle(page);

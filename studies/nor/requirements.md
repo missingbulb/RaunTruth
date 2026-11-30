@@ -104,9 +104,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 
   Each candidate cropped on a card: its number, state and decision buttons on top, the crop below
   (on the selected candidate's card, with a faint go-to button in its corner that shows it on the
-  image), then "Lengths adjusted" with a reset (on a task's card nothing: the task says the rest, set by the owner on
-  2026-11-04; its Reset measurements button removed by the owner on 2026-11-29, redundant now that Undo is there), and
-  the rest. A card the user rejected
+  image), and the rest; nothing says its lines were moved, for Undo takes a move back (a task's card's Reset measurements
+  removed by the owner on 2026-11-29, the selected card's "Lengths adjusted · reset" on 2026-11-30). A card the user rejected
   says so. The options set the crop's context padding, turn each crop so the NoR lies level,
   and show or hide the NoR borders, the measurement bars, the lengths on the crop, the lengths on
   the card and the measurement adjusters. They open with a 4 px padding and everything on but the

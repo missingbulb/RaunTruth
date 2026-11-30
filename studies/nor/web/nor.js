@@ -526,12 +526,6 @@ export function mount(shell) {
       wrap.querySelector(".goto").onclick = show;
     }
     d.append(wrap);
-    const e = st.edits.get(c.i) || {};
-    // on a task's card the task says what is measured, and Undo puts the finder's lengths back
-    if ((e.length || e.red || e.width) && where !== "task") {
-      d.insertAdjacentHTML("beforeend", `<div class="tag">Lengths adjusted <button class="link">reset</button></div>`);
-      d.querySelector(".tag button").onclick = () => edit(c, null);
-    }
     // a task's card: the crop, the thumbs under it; no number or state
     if (where === "task") {
       const row = document.createElement("div"), side = document.createElement("div");
