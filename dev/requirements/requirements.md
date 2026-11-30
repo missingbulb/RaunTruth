@@ -3269,8 +3269,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-20, in place of the fast set each PR ran and the full set only main did. Each PR runs
-  the whole set on Chromium (`.github/workflows/tests.yml`), split across three runners side by side, each running a
-  third of the tests (set by the owner on 2026-11-21), the thirds as near each other in time as the tests' lengths
+  the whole set on Chromium (`.github/workflows/tests.yml`), split across four runners side by side, each running a
+  quarter of the tests (three set by the owner on 2026-11-21, four on 2026-11-30), the quarters as near each other in time as the tests' lengths
   allow, by what each test last took (set by the owner on 2026-11-27; `dev/tools/test-image/shard.py`, its times in
   `durations.json`, written by `durations.py` from a run with `--durations=0`; test `dev/tools/test-image/test_shard.py`), and every push to main runs it again, so it has run on
   anything a release can ship: a green run on main wakes the site release (`.github/workflows/tests-full.yml`). The

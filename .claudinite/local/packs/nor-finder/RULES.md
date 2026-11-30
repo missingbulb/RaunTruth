@@ -108,9 +108,9 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 ## The tests' speed
 
 - **Starting or finishing work on how long the tests take** - refresh `dev/tools/test-image/durations.json` from a
-  pull request's run on its three runners, with `--durations=0` set in `dev/tools/test-image/inside.sh` for that one
-  commit: first to see where the time goes, last so the runners split what the work left evenly. Feed the three
-  shards' logs to (test-times-refreshed)
+  pull request's run on all its runners, with `--durations=0` set in `dev/tools/test-image/inside.sh` for that one
+  commit: first to see where the time goes, last so the runners split what the work left evenly. Feed their
+  logs to (test-times-refreshed)
 
   ```
   python3 dev/tools/test-image/durations.py shards.log
