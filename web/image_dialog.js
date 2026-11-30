@@ -161,7 +161,7 @@ export function imageDialog(shell) {
     const keptListing = (id) => readJSON(LISTINGS)[id]?.items.map((f) => ({ ...f, created: f.created == null ? null : new Date(f.created) })) || null;
     const keepListing = (id, all, name) => {
       const items = all.map((f) => ({ id: f.id, name: f.name, folder: f.folder, size: f.size, created: f.created ? f.created.getTime() : null, sha: f.sha }));
-      const latest = Object.entries({ ...readJSON(LISTINGS), [id]: { at: Date.now(), name, items } }).sort((x, y) => y[1].at - x[1].at).slice(0, KEEP_LISTINGS);
+      const latest = Object.entries({ ...readJSON(LISTINGS), [id]: { at: Date.now(), name, items, signedIn: signIn.signedIn() } }).sort((x, y) => y[1].at - x[1].at).slice(0, KEEP_LISTINGS);
       writeJSON(LISTINGS, Object.fromEntries(latest));
     };
     // a folder's rows; offline, an image not kept here and a folder never listed are greyed and open nothing; seen: the
@@ -417,7 +417,7 @@ export function imageDialog(shell) {
             ix = await place.index();
             const rest = Object.entries(readJSON(STUDY_INDEX)).filter(([k]) => k !== top).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP_INDEXES - 1);
             // the folders and images alone: who built it stays in the store
-            writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, group: ix.group ?? null, hide: ix.hide ?? [] } }], ...rest] : rest));
+            writeJSON(STUDY_INDEX, Object.fromEntries(ix ? [[top, { at: Date.now(), index: { folders: ix.folders, images: ix.images, group: ix.group ?? null, hide: ix.hide ?? [] }, signedIn: signIn.signedIn() }], ...rest] : rest));
           } catch (e) { if (!e?.noAccess) console.warn("the study index was not read:", e); }
         }
         if (ix?.images.length) return showIndex(ix, off);
