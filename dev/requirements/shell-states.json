@@ -523,26 +523,26 @@
                     {"name": "Model alone's key", "select": "#alone-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in either viewer while the image carries a model, as No markings is"}
+                        {"when": {"hasModel": [false]}, "is": "disabled", "req": "req/shell/image/keys", "about": "its tile stays in the tray faded until the image carries a model (owner, 2026-11-30)"}
                       ]
                     },
                     {"name": "Side by side's key", "select": "#side-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in either viewer while the image carries a model, as No markings is"}
+                        {"when": {"hasModel": [false]}, "is": "disabled", "req": "req/shell/image/keys", "about": "its tile stays in the tray faded until the image carries a model (owner, 2026-11-30)"}
                       ]
                     },
                     {"name": "3D or 2D's key", "select": "#swap-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
                         {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 3D viewer's alone"},
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in the 3D viewer while the stack carries a model"}
+                        {"when": {"hasModel": [false]}, "is": "disabled", "req": "req/shell/image/keys", "about": "its tile stays in the tray faded until the stack carries a model (owner, 2026-11-30)"}
                       ]
                     },
                     {"name": "No markings' key", "select": "#markings-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/markings-key",
                       "rule": [
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown while the image carries a model, always for a study that keeps no GT actions"}
+                        {"when": {"hasModel": [false]}, "is": "disabled", "req": "req/shell/image/keys", "about": "its tile stays in the tray faded until the image carries a model, always on for a study that keeps no GT actions (owner, 2026-11-30)"}
                       ]
                     },
                     {"name": "Area's key", "select": "#area-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/analysis/area-key", "steady": "shows only in edit mode while a walk has an area open, which the shell's test study has none of",

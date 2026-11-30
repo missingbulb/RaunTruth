@@ -1,10 +1,15 @@
 // The image's keys legend as a test sees it (req/shell/image/keys), for any study's page driver.
 
-// each row shown: its key, its label, and whether it is filled blue
+// each row whose key acts now: its key, its label, and whether it is lit, a chip filled blue or a tile's picture rimmed
+// blue; a numbered view's tile faded while its key does not act is not one of them
 export const BLUE = /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/;
-export const legend = (page) => page.evaluate((blue) => [...document.querySelectorAll(".keys-legend .key-chip")].filter((b) => b.checkVisibility())
-  .map((b) => ({ key: b.nextElementSibling?.checkVisibility() ? b.nextElementSibling.textContent.trim() : null, label: b.textContent.trim(),
-    lit: new RegExp(blue).test(getComputedStyle(b).backgroundColor) })), BLUE.source);
+export const legend = (page) => page.evaluate((blue) => [...document.querySelectorAll(".keys-legend .key-chip")]
+  .filter((b) => b.checkVisibility() && b.getAttribute("aria-disabled") !== "true")
+  .map((b) => {
+    const thumb = b.querySelector(".key-thumb");
+    return { key: b.nextElementSibling?.checkVisibility() ? b.nextElementSibling.textContent.trim() : null, label: b.textContent.trim(),
+      lit: new RegExp(blue).test(thumb ? getComputedStyle(thumb).borderTopColor : getComputedStyle(b).backgroundColor) };
+  }), BLUE.source);
 export const legendKeys = async (page) => (await legend(page)).map((r) => r.key).join(" ");
 export const legendRows = async (page) => (await legend(page)).map((r) => `${r.label} ${r.key}`).join(", ");
 

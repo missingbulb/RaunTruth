@@ -323,22 +323,22 @@ try {
     }
   }
 
-  // 1 shows the model alone while it is held, a Model row of the keys legend above Panning saying so, a faded "1" beside it
+  // 1 shows the model alone while it is held, a Model tile of the keys legend above Panning saying so, its "1" in the corner
   const peekLabel = () => page.evaluate(() => {
     const b = $("#alone-key"), p = $("#v3-pan").getBoundingClientRect(), r = b?.getBoundingClientRect(), k = b?.nextElementSibling, kr = k?.getBoundingClientRect();
-    return b && { text: b.textContent.trim(), shown: b.checkVisibility(), on: b.getAttribute("aria-pressed") === "true", fill: getComputedStyle(b).backgroundColor,
-      key: k?.textContent.trim(), keyShown: !!k?.checkVisibility(), keyFaded: !!k && Number(getComputedStyle(k).opacity) < 1,
-      above: r.bottom <= p.top && Math.abs(r.left - p.left) < 2, beside: !!kr && kr.left >= r.right && kr.left - r.right < 16 };
+    return b && { text: b.textContent.trim(), shown: b.checkVisibility(), on: b.getAttribute("aria-pressed") === "true", rim: getComputedStyle(b.querySelector(".key-thumb")).borderTopColor,
+      key: k?.textContent.trim(), keyShown: !!k?.checkVisibility(),
+      above: r.bottom <= p.top, corner: !!kr && kr.top <= r.top + 8 && kr.right <= r.right && kr.right > r.right - 16 };
   });
   const free = await peekLabel();
-  check(free && free.text === "Model" && free.shown && !free.on && free.above && free.key === "1" && free.keyShown && free.keyFaded && free.beside,
-    `in an area a Model row shows above Panning, off, a faded "1" right beside it: ${JSON.stringify(free)}`);
+  check(free && free.text === "Model" && free.shown && !free.on && free.above && free.key === "1" && free.keyShown && free.corner,
+    `in an area a Model tile shows above Panning, off, its "1" in its top right corner: ${JSON.stringify(free)}`);
   await page.keyboard.down("1");
   const held = (await view()).mode, heldLabel = await peekLabel();
   await page.keyboard.up("1");
   check(held === "model" && (await view()).mode === "overlay", `holding 1 shows the model alone, letting go the lines over the stack again: ${held} → ${(await view()).mode}`);
-  check(heldLabel.on && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(heldLabel.fill) && !(await peekLabel()).on,
-    `the Model row is filled blue while 1 is held, as Panning is while on, and off once it is let go: ${heldLabel.fill}`);
+  check(heldLabel.on && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(heldLabel.rim) && !(await peekLabel()).on,
+    `the Model tile is rimmed blue while 1 is held, and off once it is let go: ${heldLabel.rim}`);
   await page.click("#alone-key");
   const clicked = (await view()).mode;
   await page.click("#alone-key");
