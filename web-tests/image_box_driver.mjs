@@ -1,7 +1,7 @@
 // Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
-// ANSWERS (tests/test_study_runs.py), and checks the left bar's Image box and the minimap over the image:
-// Load and Unload at the box's foot, a title that keeps its place folded or open, the minimap hovering over
-// the image with its collapse, expand and hide, the toolbar's minimap button and its opacity, each channel's
+// ANSWERS (tests/test_study_runs.py), and checks the left bar's Image box and the minimap of the walk's areas:
+// Load and Unload at the box's foot, a title that keeps its place folded or open, the minimap in the Analysis
+// Tasks with no control of its own, each channel's
 // row (the study's words, then the file's, then red, green and blue) with its black and white points, and
 // Unload clearing the page back to where it started. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_box_driver.mjs ANSWERS IMAGE.png STUDIES [SHOTS]
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { helpTip } from "./help_tip.mjs";
 
-import { motion, record, begun, moved } from "./page_motions.mjs";
+import { record } from "./page_motions.mjs";
 import { pw, launch, mustHold } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
@@ -57,9 +57,7 @@ const box = (sel) => page.evaluate((s) => { const e = document.querySelector(s);
 const visible = async (sel) => !!(await box(sel));
 // the base canvas's pixel, red green blue
 const pixel = (x, y) => page.evaluate(([x, y]) => [...testCopy(document.querySelector("#base")).getImageData(x, y, 1, 1).data].slice(0, 3), [x, y]);
-const opacity = () => page.evaluate(() => Number(getComputedStyle(document.querySelector("#minimap")).opacity));
 // until the page shows what the next check reads, or a few seconds pass and the check says what it shows instead
-const opacityNear = (want) => orMissed(page.waitForFunction((w) => Math.abs(Number(getComputedStyle(document.querySelector("#minimap")).opacity) - w) < 1e-6, want, { timeout: STEP }));
 const pixelIs = (x, y, rgb) => orMissed(page.waitForFunction(([x, y, rgb]) => [...testCopy(document.querySelector("#base")).getImageData(x, y, 1, 1).data].slice(0, 3).join() === rgb, [x, y, rgb], { timeout: STEP }));
 // its red within 1 of a value, for a change made in more than one step, each of which the page may draw on its own
 const redNear = (x, y, v) => orMissed(page.waitForFunction(([x, y, v]) => Math.abs(testCopy(document.querySelector("#base")).getImageData(x, y, 1, 1).data[0] - v) <= 1, [x, y, v], { timeout: STEP }));
@@ -71,9 +69,9 @@ await mustHold(JSON.stringify(await head()) === '[1,"Image"]', "the box is title
 const order = await page.evaluate(() => [...document.querySelector("#image-box").children].map((e) => e.id || e.className));
 await mustHold(order[order.length - 1] === "image-foot" && (await page.$("#image-foot #load")), "Load sits at the box's foot", order);
 const loadBefore = await box("#load");
-await mustHold(!(await page.$("#left canvas")), "the left bar holds no picture of the image");
+await mustHold(!(await page.$("#left canvas:not(#minimap-canvas)")), "the left bar holds no picture of the image but the minimap's");
 await mustHold(!(await visible("#unload")), "no Unload before an image");
-await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")), "no minimap, nor its button, before an image");
+await mustHold(!(await visible("#minimap")), "no minimap before an image");
 const open = await box("#image-box > .sec-head h2");
 await title(); const folded = await box("#image-box > .sec-head h2"); await title();
 await mustHold(open.y === folded.y && open.h === folded.h && open.x === folded.x, "folding the box leaves its title where it was", [open, folded]);
@@ -95,72 +93,26 @@ await shot("image_box", "#image-box");
 
 const zoomIn = async () => { for (let k = 0; k < 13; k++) await page.click("#zoom-in"); }; // the fixture is small: as near as it goes, so the view scrolls
 await zoomIn();
-await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")), "an image open with no analysis under way, even zoomed past the view: no minimap, nor its button");
+await mustHold(!(await visible("#minimap")) && !(await page.$("#minimap-btn, #minimap-hide, #minimap-fold, #minimap-pop")),
+  "an image open with no analysis under way, even zoomed past the view: no minimap, and no control of one anywhere");
 // the minimap is for the areas of an analysis: the page annotating, and a study that hands the viewer its walk's areas
 await fromScratch(page, "#run");
 await page.waitForFunction(() => !!window.fixture.model());
-await mustHold(!(await visible("#minimap")) && !(await visible("#minimap-btn")), "annotating in a study with no areas to walk: still none");
+await mustHold(!(await visible("#minimap")), "annotating in a study with no areas to walk: still none");
 await page.evaluate(() => shellForTests.viewer.areaMap({ n: 2, state: () => ({ mark: "", title: "" }), now: 0, pick(a) { window.pickedArea = a; } }));
-await mustHold((await visible("#minimap")) && (await page.getAttribute("#minimap-btn", "aria-pressed")) === "true", "the walk's areas handed over, the minimap shows with its button, pressed");
+// embedded in the Analysis Tasks, under its strip's head, not over the image, with nothing to show, hide or fold it (owner, 2026-11-30)
+await mustHold(await visible("#minimap") && await page.evaluate(() => !!$("#minimap").closest("#gt-strip") && !$("#view").contains($("#minimap"))),
+  "the walk's areas handed over, the minimap shows in the Analysis Tasks, not over the image");
 await zoomIn();
-const mm = await box("#minimap"), sc = await box("#scroller");
-await mustHold(mm && mm.x >= sc.x && mm.y >= sc.y && mm.x + mm.w <= sc.x + sc.w && mm.y + mm.h <= sc.y + sc.h, "the minimap hovers over the image", [mm, sc]);
-await mustHold(mm.x - sc.x < 40 && mm.y - sc.y < 40, "in its top left corner", [mm, sc]);
-await mustHold(await page.$eval("#minimap", (m) => { const s = getComputedStyle(m); return s.borderTopStyle === "solid" && parseFloat(s.borderTopWidth) >= 2 && s.borderTopColor === "rgb(255, 255, 255)"; }), "framed by a solid white border");
-await mustHold((await page.textContent("#minimap .mm-title")) === "Areas", "its header says Areas");
-await page.mouse.move(5, 5); await opacityNear(1);
-await mustHold((await opacity()) === 1, "opaque at first", await opacity());
-await shot("minimap", "#view");
+const mm = await box("#minimap"), strip = await box("#gt-strip");
+await mustHold(mm && mm.x >= strip.x - 0.5 && mm.x + mm.w <= strip.x + strip.w + 0.5, "it takes the tasks' width, no wider", [mm, strip]);
+await shot("minimap", "#gt-strip");
 
 // each of the walk's areas is a button on it: a click picks that area
 const c = await box("#minimap canvas");
 await page.mouse.click(c.x + c.w * 0.9, c.y + c.h * 0.9);
 await mustHold(await page.evaluate(() => window.pickedArea) === areaAt(0.9, 0.9, 2), "a click on the minimap picks the area there", await page.evaluate(() => window.pickedArea));
-
-// ^ collapses it and the same spot, now v, expands it again; an X across the title hides it
-const glyph = () => page.$eval("#minimap-fold", (b) => [...b.querySelectorAll("svg")].find((g) => getComputedStyle(g).display !== "none").dataset.glyph);
-const fold = await box("#minimap-fold"), hide = await box("#minimap-hide"), name = await box("#minimap .mm-title");
-await mustHold(await glyph() === "up" && /collapse/i.test(await page.getAttribute("#minimap-fold", "aria-label")), "open, its button is ^, to collapse it");
-await mustHold(hide && (hide.x + hide.w <= name.x) !== (fold.x + fold.w <= name.x), "its X, which hides it, is across the title from ^", [hide, name, fold]);
-await page.mouse.click(fold.x + fold.w / 2, fold.y + fold.h / 2);
-await mustHold(!(await visible("#minimap canvas")) && (await visible("#minimap .mm-head")), "^ collapses it to its header");
-const expand = await box("#minimap-fold");
-await mustHold(expand.x === fold.x && expand.y === fold.y && (await glyph()) === "down" && /expand/i.test(await page.getAttribute("#minimap-fold", "aria-label")), "^ becomes v, Expand, in the same spot", [fold, expand]);
-await shot("minimap_collapsed", "#minimap");
-await page.mouse.click(fold.x + fold.w / 2, fold.y + fold.h / 2);
-await mustHold(await visible("#minimap canvas"), "a second click on the same spot undoes the first");
-// hiding folds the minimap into its toolbar button, and showing unfolds it back out of it: each flight starts and
-// lands, whatever it looks like on the way
-// no flight still under way from the minimap showing, which WebKit holds a click behind
-await page.waitForFunction(() => window.viewTransitions.every((v) => v.finished), null, { timeout: 15000 });
-let flights = await begun(page);
-await page.click("#minimap-hide", { timeout: 8000 }).catch(async () => mustHold(false, "hiding the minimap: the click never completed", await motion(page)));
-const folding = await moved(page, flights, "minimap");
-await mustHold(!folding.missing, "hiding flies the minimap into its toolbar button, and the flight ends", folding);
-await mustHold(!(await visible("#minimap")) && (await page.getAttribute("#minimap-btn", "aria-pressed")) === "false", "hidden: the minimap goes, and its toolbar button is up");
-flights = await begun(page);
-await page.click("#minimap-btn");
-const unfolding = await moved(page, flights, "minimap");
-await mustHold(!unfolding.missing, "and showing flies it back out of the button, and the flight ends", unfolding);
-await mustHold((await visible("#minimap canvas")) && (await page.getAttribute("#minimap-btn", "aria-pressed")) === "true", "the toolbar button opens it again");
-
-// hovering the toolbar button opens its opacity
-await page.mouse.move(5, 5); await page.hover("#minimap-btn");
-await page.waitForFunction(() => document.querySelector("#minimap-pop").matches(":popover-open"));
-const under = await page.evaluate(() => { const p = $("#minimap-pop").getBoundingClientRect(), b = $("#minimap-btn").getBoundingClientRect(); return { gap: p.top - b.bottom, right: p.right - b.right, inside: p.left >= 0 && p.right <= innerWidth }; });
-await mustHold(under.gap >= 4 && under.gap <= 8 && Math.abs(under.right) <= 1 && under.inside, "under its button, their right edges lined up", under);
-await page.$eval("#minimap-opacity", (i) => { i.value = 40; i.dispatchEvent(new Event("input", { bubbles: true })); });
-await page.mouse.move(5, 5); await opacityNear(0.4);
-await mustHold(Math.abs((await opacity()) - 0.4) < 0.01, "its popup sets the minimap's opacity at rest", await opacity());
-await page.hover("#minimap .mm-head"); await opacityNear(1);
-await mustHold((await opacity()) === 1, "and it is opaque under the pointer", await opacity());
-await page.mouse.move(5, 5);
-await mustHold(await page.evaluate(() => JSON.parse(localStorage.getItem("nor-minimap")).opacity) === 0.4, "and the opacity is kept for the next visit");
-
-// the minimap and its button follow the page's state, whoever changes it
-await page.evaluate(() => shellForTests.page.set({ minimap: "hidden" }));
-await mustHold(!(await visible("#minimap")) && (await page.getAttribute("#minimap-btn", "aria-pressed")) === "false", "the page's state hides the minimap and raises its button");
-await page.evaluate(() => shellForTests.page.set({ minimap: "open" }));
+await mustHold(await visible("#minimap-view"), "and it outlines the part of the image in view");
 
 // ---- Save is the last of the shell's tasks, not over the image (req/shell/ground-truth/tasks); no right bar ----
 const bar = await page.evaluate(() => ({ last: document.querySelector("#gt-tasks").lastElementChild.contains(document.querySelector("#gt-submit")),

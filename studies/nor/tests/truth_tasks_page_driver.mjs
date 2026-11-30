@@ -186,10 +186,10 @@ mustHold(/\btodo\b/.test(m.cls) && Math.abs(m.opacity - 0.8) < 0.01 && m.width =
   "a candidate waiting is a thin white outline, 80% opaque, with the cross of its length and width and no glyph", m);
 // req/shell/ground-truth/area-map: while tagging the minimap shows the areas, the walk's own marked
 const areaMap = () => page.evaluate(() => { const mm = $("#minimap"), b = [...mm.querySelectorAll(".mm-areas button")];
-  return { shown: mm.checkVisibility(), title: mm.querySelector(".mm-title").textContent, cells: b.length, now: b.filter((x) => x.classList.contains("now")).map((x) => +x.dataset.area),
+  return { shown: mm.checkVisibility(), inTasks: !!mm.closest("#gt-strip"), cells: b.length, now: b.filter((x) => x.classList.contains("now")).map((x) => +x.dataset.area),
     done: b.filter((x) => x.classList.contains("done")).map((x) => +x.dataset.area) }; });
 let am = await areaMap();
-mustHold(am.shown && am.title === "Areas" && am.cells === 100 && am.now.length === 1 && am.now[0] === first.a && !am.done.length, "while tagging the minimap shows the 100 areas, the walk's own marked, none done", am);
+mustHold(am.shown && am.inTasks && am.cells === 100 && am.now.length === 1 && am.now[0] === first.a && !am.done.length, "while tagging the minimap shows the 100 areas in the Analysis Tasks, the walk's own marked, none done", am);
 const rung = await ring();
 mustHold(rung.shown && rung.stroke === "rgb(255, 212, 0)", "the current candidate has a yellow ring", rung);
 // the view come to rest where it was sent: the image's point x, y at its centre, or as near as the image's edge lets it
@@ -292,7 +292,7 @@ mustHold(s.task === "pass" && s.sel === target && s.card === String(target), "a 
 mustHold(!(await shown(page, "#selected-box")), "no card hovers over the image");
 
 // an area done: every candidate in it decided, then its check; nothing of it is cut out, and the walk enters the next.
-// The area is one with a finalist near the image's middle, clear of what floats over the view's corners (the minimap)
+// The area is one with a finalist near the image's middle, clear of what floats over the view's corners
 const A = W.filter((x) => x.t === "pass").sort((p, q) => Math.hypot(p.cx - IW / 2, p.cy - IH / 2) - Math.hypot(q.cx - IW / 2, q.cy - IH / 2))[0].a, inA = W.filter((x) => x.a === A && x.key.startsWith("c:"));
 await page.evaluate((ks) => { for (const k of ks.slice(1)) if (!st.forced.get(+k.slice(2))) nor.decide(+k.slice(2), "reject"); }, inA.map((x) => x.key));
 await page.evaluate((k) => nor.goTo(k), inA[0].key);

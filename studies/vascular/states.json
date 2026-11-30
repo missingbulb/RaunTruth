@@ -82,27 +82,8 @@
           "about": "it carries the walk's areas"
         },
         {
-          "is": "hidden"
-        }
-      ]
-    },
-    "Minimap button": {
-      "rule": [
-        {
-          "when": {
-            "makesTruth": [
-              true
-            ],
-            "counted": [
-              true
-            ]
-          },
-          "is": "shown",
-          "approval": "tentative",
-          "req": "req/shell/image/minimap"
-        },
-        {
-          "is": "hidden"
+          "is": "hidden",
+          "unwalked": "the tasks' strip, which holds it, is hidden wherever the walk's areas are not on it"
         }
       ]
     },

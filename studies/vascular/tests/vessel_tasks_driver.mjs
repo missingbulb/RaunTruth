@@ -111,9 +111,9 @@ try {
   const mini = () => page.evaluate(() => { const el = $("#minimap"), r = el?.getBoundingClientRect(), mm = getComputedStyle(document.documentElement).getPropertyValue("--mm-width");
     return el && { shown: el.checkVisibility(), cells: el.querySelectorAll(".mm-body button").length, now: [...el.querySelectorAll(".mm-body button")].findIndex((b) => b.classList.contains("now")),
       done: [...el.querySelectorAll(".mm-body button")].filter((b) => b.classList.contains("done")).length, width: Math.round(r.width),
-      mm: parseFloat(mm), over: $("#image-view").contains(el) }; });
+      mm: parseFloat(mm), inTasks: !!el.closest("#gt-strip") }; });
   let mm = await mini();
-  check(mm?.shown && mm.over && mm.cells === 16 && mm.now === 0 && mm.width === mm.mm, `while tagging the areas show on the shell's minimap over the 3D view, the current one marked: ${JSON.stringify(mm)}`);
+  check(mm?.shown && mm.inTasks && mm.cells === 16 && mm.now === 0, `while tagging the areas show on the shell's minimap in the Analysis Tasks, the current one marked: ${JSON.stringify(mm)}`);
   // under the areas, the stack flattened through every slice, in the colours the image box paints it
   const under = await page.evaluate(() => {
     const cv = $("#minimap-canvas"), v = window.shellForTests.viewer.three;

@@ -396,34 +396,21 @@ button.icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 #stage[data-view=alone] :is(#base, #shrunk) { visibility: hidden; }
 #stage[data-view=side] { display: flex; gap: 8px; }
 #beside { display: block; image-rendering: pixelated; pointer-events: none; }
-#minimap-pop:popover-open { display: flex; }
-#minimap-btn { interest-delay: 0s 300ms; }
-#minimap-pop { position: fixed; inset: auto; padding: 10px 14px; flex-direction: column; gap: 4px; font-size: 13px;
-  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px #0004; }
-#minimap-pop label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-#minimap-pop .hint { margin: 0; }
-#minimap-opacity-text { min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; }
-/* the minimap: hovering over the image's top left corner, framed in white to stand apart from any image;
-   opaque at first, and under the pointer whatever opacity the user chose for it at rest */
 #image-view { position: relative; }
 #point-menu { position: fixed; z-index: 30; display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px #0006; }
 #point-menu .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
 #point-menu .item:hover, #point-menu .item:focus-visible { color: var(--accent); }
 #point-menu[hidden] { display: none; }
-#minimap { position: absolute; top: 12px; left: 12px; z-index: 5; width: var(--mm-width); border: 2px solid #fff; border-radius: var(--r-ctl);
-  background: var(--panel); box-shadow: 0 4px 14px #0008; overflow: hidden; opacity: var(--mm-opacity, 1); transition: opacity .15s; }
-#minimap:hover, #minimap:focus-within { opacity: 1; }
+/* the minimap of the walk's areas, in the Analysis Tasks under their strip's head, the tasks' width */
+#minimap { margin: 6px 0; border-radius: var(--r-ctl); overflow: hidden; }
 #minimap[hidden] { display: none; }
-#minimap .mm-head, #edit-history .mm-head { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 2px; font-size: 12px; font-weight: 600; color: var(--dim); user-select: none; }
-#minimap .mm-title, #edit-history .mm-title { flex: 1; }
+#edit-history .mm-head { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 2px; font-size: 12px; font-weight: 600; color: var(--dim); user-select: none; }
+#edit-history .mm-title { flex: 1; }
 #edit-history .mm-title small { font-weight: 400; }
 .mm-btn { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--r-chip); background: none; color: var(--dim); }
 .mm-btn[hidden] { display: none; }
 .mm-btn:not(:disabled):hover { background: var(--bg); color: var(--text); }
 .mm-btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#minimap-fold .down, #minimap.collapsed #minimap-fold .up { display: none; }
-#minimap.collapsed #minimap-fold .down { display: block; }
-#minimap.collapsed .mm-body { display: none; }
 #minimap .mm-body { position: relative; line-height: 0; background: #000; cursor: crosshair; }
 #minimap-canvas { width: 100%; height: auto; }
 /* a ground-truth walk's areas as a map: a button each, tinted as far as it is done, the picture seen through the tint */
@@ -466,32 +453,6 @@ button.icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 .eh-foot .link:hover { text-decoration: underline; }
 .v3-ring { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid var(--gt-ring, #ffd400); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gt-ring, #ffd400) 25%, transparent); pointer-events: none; z-index: 1; }
 .v3-ring[hidden] { display: none; }
-/* the minimap folding into its toolbar button and unfolding out of it: one shape morphing between the two
-   places along an arc, the minimap folding over its header like paper as it shrinks, the button lighting
-   up as it lands; the rest of the page holds still */
-:root[data-mm-fly] #minimap, :root[data-mm-fly] .mm-flier { view-transition-name: minimap; }
-.mm-flier { pointer-events: none; }
-.mm-flier[hidden] { display: none; }
-:root[data-mm-fly]::view-transition-old(root), :root[data-mm-fly]::view-transition-new(root) { animation: none; }
-::view-transition-group(minimap) { animation-duration: .55s; animation-timing-function: cubic-bezier(.55, 0, .25, 1); }
-::view-transition-image-pair(minimap) { animation: mm-arc .55s cubic-bezier(.45, 0, .3, 1); perspective: 500px; }
-::view-transition-old(minimap), ::view-transition-new(minimap) { animation-duration: .55s; animation-fill-mode: both; transform-origin: 50% 0; }
-:root[data-mm-fly="fold"]::view-transition-old(minimap) { animation-name: mm-fold; animation-timing-function: cubic-bezier(.5, 0, .7, .4); }
-:root[data-mm-fly="fold"]::view-transition-new(minimap) { animation-name: mm-land; animation-timing-function: ease-out; }
-:root[data-mm-fly="unfold"]::view-transition-old(minimap) { animation-name: mm-land; animation-direction: reverse; animation-timing-function: ease-in; }
-:root[data-mm-fly="unfold"]::view-transition-new(minimap) { animation-name: mm-fold; animation-direction: reverse; animation-timing-function: cubic-bezier(.3, .6, .5, 1); }
-@keyframes mm-arc { 50% { translate: 0 -28px; } }
-@keyframes mm-fold {
-  0% { transform: none; opacity: 1; filter: none; }
-  45% { transform: rotateX(62deg) scale(.9); opacity: .95; }
-  85% { transform: rotateX(88deg) scale(.6); opacity: .3; filter: blur(1px) brightness(1.6); }
-  100% { transform: rotateX(90deg) scale(.5); opacity: 0; filter: blur(2px) brightness(2); }
-}
-@keyframes mm-land {
-  0%, 55% { transform: scale(.4); opacity: 0; filter: brightness(2.5); }
-  80% { transform: scale(1.25); opacity: 1; filter: brightness(1.6) drop-shadow(0 0 6px #fffc); }
-  100% { transform: none; opacity: 1; filter: none; }
-}
 #ruler, #v3-ruler { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 /* above a study's canvas over the stack */
 #v3-ruler { z-index: 1; }

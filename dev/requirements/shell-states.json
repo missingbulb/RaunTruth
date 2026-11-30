@@ -256,6 +256,20 @@
                         {"name": "How many areas", "select": "#gt-areas", "control": true, "req": "req/shell/ground-truth/areas"}
                       ]
                     },
+                    {"name": "Minimap", "select": "#minimap", "req": "req/shell/image/minimap", "steady": "hidden unless a study hands the minimap its areas",
+                      "rule": [
+                        {"is": "hidden", "approval": "tentative", "about": "shown only while a study hands it the areas of its walk"}
+                      ],
+                      "children": [
+                        {"name": "Minimap's picture", "select": "#minimap-canvas", "req": "req/shell/image/minimap"},
+                        {"name": "Minimap's areas", "select": "#minimap-areas", "req": "req/shell/ground-truth/area-map", "steady": "hidden unless a study hands the minimap its areas",
+                          "rule": [
+                            {"is": "hidden", "about": "shown only by a study that hands the minimap its areas", "unwalked": "the minimap is hidden with them"}
+                          ]
+                        },
+                        {"name": "Minimap's view", "select": "#minimap-view", "req": "req/shell/image/minimap"}
+                      ]
+                    },
                     {"name": "Tasks' bar", "select": "#gt-bar", "req": "req/shell/ground-truth/tasks"},
                     {"name": "Tasks' counters", "select": "#gt-counters", "req": "req/shell/ground-truth/tasks", "approval": "tentative"}
                   ]
@@ -405,11 +419,6 @@
                 {"when": {"image": ["none"]}, "is": "disabled", "req": "req/shell/image/idle"}
               ]
             },
-            {"name": "Minimap button", "select": "#minimap-btn", "control": true, "req": "req/shell/image/minimap", "steady": "hidden unless a study hands the minimap its areas",
-              "rule": [
-                {"is": "hidden", "approval": "tentative", "about": "shown only while a study hands the minimap the areas of its walk"}
-              ]
-            },
             {"name": "Reset view group", "select": "#v3-tools", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d",
               "rule": [
                 {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/viewer-3d"},
@@ -491,22 +500,6 @@
                   "children": [
                     {"name": "3D picture", "select": "#v3-gl", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d"},
                     {"name": "Drawn over the 3D view", "select": "#v3-hud", "made": "by the 3D view, once a stack opens", "req": "req/shell/viewer-3d"}
-                  ]
-                },
-                {"name": "Minimap", "select": "#minimap", "req": "req/shell/image/minimap", "steady": "hidden unless a study hands the minimap its areas",
-                  "rule": [
-                    {"is": "hidden", "approval": "tentative", "about": "shown only while a study hands it the areas of its walk"}
-                  ],
-                  "children": [
-                    {"name": "Hide the minimap", "select": "#minimap-hide", "control": true, "req": "req/shell/image/minimap"},
-                    {"name": "Fold the minimap", "select": "#minimap-fold", "control": true, "req": "req/shell/image/minimap"},
-                    {"name": "Minimap's picture", "select": "#minimap-canvas", "req": "req/shell/image/minimap"},
-                    {"name": "Minimap's areas", "select": "#minimap-areas", "req": "req/shell/ground-truth/area-map", "steady": "hidden unless a study hands the minimap its areas",
-                      "rule": [
-                        {"is": "hidden", "about": "shown only by a study that hands the minimap its areas", "unwalked": "the minimap is hidden with them"}
-                      ]
-                    },
-                    {"name": "Minimap's view", "select": "#minimap-view", "req": "req/shell/image/minimap"}
                   ]
                 },
                 {"name": "Edit History", "select": "#edit-history", "req": "req/shell/ground-truth/tasks", "steady": "closed until its toolbar button is pressed, which no path here does",

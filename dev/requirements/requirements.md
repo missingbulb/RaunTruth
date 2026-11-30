@@ -1700,8 +1700,13 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_point_page.py`.
   </details>
 
-- `req/shell/image/minimap` A minimap hovers over the image only while an analysis's areas are worked: the whole image, the part in view outlined, the areas over it.
+- `req/shell/image/minimap` While an analysis's areas are worked, a minimap is embedded in the Analysis Tasks, under their strip's head: the whole image, the part in view outlined, the areas over it; it has no control of its own.
   <details>
+
+  Changed by the owner on 2026-11-30: "we can drop the minimap control and just embed the gridded minimap in the analysis
+  tasks area." It no longer floats over the image: no toolbar button, no opacity, no collapse or hide, and nothing kept
+  of it on the device. It takes the tasks' width, and it is the one picture of the image the left bar holds. Test:
+  `web-tests/test_image_box_page.py`. What follows is the minimap as it was.
 
   Set by the owner on 2026-11-26: "we don't need it for general viewing. The image is small enough. It's certainly
   needed for the GT tagging of areas, but before analysis stage - drop the minimap." The minimap and its toolbar button
