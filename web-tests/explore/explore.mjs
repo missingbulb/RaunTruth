@@ -117,6 +117,8 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   // once the world has taken this person's access to the study's folder (the accessRemoved event), Drive answers every read of it
   // or of what it holds 404 and Chromium's console says so of each; the page says the folder cannot be seen
   let accessGone = false;
+  // once the walk has been on Study Setup, whose listing of the study's folders runs on after the step that started it
+  let onSetup = false;
   const REFUSED = /status of 40[13] |Drive refused the [a-z ]+ \(40[13]\)|refused the token|Invalid Credentials|sign-in has run out/;
   // what the page says of Google's window answering otherwise than granting, while it does (the googleAnswers event)
   const DECLINED = /sign-in window|popup_failed_to_open|popup_closed|access_denied/;
@@ -179,6 +181,9 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     try { after = await look(page); } catch (e) { error = (error ? error + "; " : "") + "the page could not be read: " + e.message.split("\n")[0]; after = before; }
     const nowOffline = !after.vars.online;
     seen.writes = drive.writes.slice(marks.writes);
+    if ([before.url, after.url].some((u) => /^\/web\/setup\b/.test(u))) onSetup = true;
+    // what the page writes on its own, at whatever step its work ends, is no step's write (effects.json's background)
+    const ownWrites = (ws) => ws.filter(([op, name]) => !EFFECTS.background.some((b) => (!b.onSetup || onSetup) && b.ops.includes(op) && b.name === name));
     seen.settings = google.calls.slice(marks.gcalls).filter((c) => /^(POST|PATCH) /.test(c));
     seen.asked = google.asked.slice(marks.asked);
     seen.reads = drive.calls.length - marks.calls - seen.writes.length;
@@ -213,7 +218,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     const last = action.kind === "click" ? steps.findLastIndex((t) => t.action.kind === "click" && t.action.key === action.key) : -1;
     const quiet = (c) => c.categories.every((k) => EFFECTS.always.includes(k)) && !c.controls.added.length && !c.controls.removed.length && !c.controls.changed.length;
     const repeated = last >= 0 && steps.slice(last + 1).every((t) => quiet(t.change));
-    const s = { i, action, family: fam, before, after, control, repeated, change: change(before, after, seen), heard, settled, writes: seen.writes, popups: [...seen.popups, ...lastPopups],
+    const s = { i, action, family: fam, before, after, control, repeated, change: change(before, after, seen), heard, settled, writes: ownWrites(seen.writes), popups: [...seen.popups, ...lastPopups],
       reads: seen.reads, shell, width,
       // while its token is refused, the page renews it in the person's next click, whatever the click was for
       always: [...EFFECTS.always, ...bookkeeping(EFFECTS, before, after, action), ...(refusing ? ["signin", "settings", "storage.nor-google-sign-in"] : [])], written, deadLinks: await deadLinks(after), previous: steps.length ? { ...steps.at(-1).full } : null };
