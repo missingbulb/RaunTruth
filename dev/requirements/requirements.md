@@ -887,12 +887,14 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-21 (WP4 of `dev/requirements/study-stages-spec.md`). Every annotation of an image, a person's
   or a batch run's, is the same kind of file in one store: the study's model as its `document` gives it, one more key,
-  `history` (`req/shell/ground-truth/history-file`), holding the actions in force, and `tagger`, `created` and `image`
-  (its name and SHA-256). A `run` action records `version`, `{site, code}`: the site's version string and a hash of the
+  `history` (`req/shell/ground-truth/history-file`), holding the actions in force, and `tagger`, `created` and `image`.
+  `image` is the study's block about the image, to which save adds its name, SHA-256 and source; the hash that checks a
+  file against its history leaves it out, and a stored file the log starts from keeps it, so a study's calibration
+  there survives (set by the owner on 2026-11-30, #1208). A `run` action records `version`, `{site, code}`: the site's version string and a hash of the
   study's Python as the release's offline list names its files (the worker reads it from the list it already fetches, so no
   call is added; where the page has no list the hash is null). A file written before has no `version`: it loads
   as before, its run's version is unknown, and none is guessed. Tests: `web-tests/test_truth_actions.py`,
-  `web-tests/test_python_files.py`, `web-tests/test_gt_drive_page.py`.
+  `web-tests/test_python_files.py`, `web-tests/test_gt_drive_page.py`, `studies/nor/tests/test_gt_actions_page.py`.
   </details>
 
 - `req/shell/extractions/layout` The extractions folder holds each image's model as `<stem>__<sha8>.json` and its batch runs' records in `Runs`; the layout of before, one subfolder per image, is still read until the owner has migrated it.

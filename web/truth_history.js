@@ -3,7 +3,7 @@
 // image a few seconds after each edit (req/shell/ground-truth/save-draft). The study reaches it as shell.gt. The log itself, and what replays it, are
 // truth_actions.js; the drafts' storage is truth_drafts.js; the Edit History window is edit_history.js.
 "use strict";
-import { actionLog, check, writeHistory, bare } from "./truth_actions.js";
+import { actionLog, check, writeHistory, modelOf } from "./truth_actions.js";
 import { editHistory } from "./edit_history.js";
 import { work } from "./pending.js";
 import { settle } from "./pacing.js";
@@ -268,7 +268,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       // a document from before the log, taken as the log's base
       base(doc, from) {
         if (!log) return;
-        log.load([...active(), { type: "base", at: new Date().toISOString(), model: bare(doc), from: from ?? {} }]);
+        log.load([...active(), { type: "base", at: new Date().toISOString(), model: modelOf(doc), from: from ?? {} }]);
         mutated("load");
       },
       // what the study kept of the tagger's edits before it kept GT actions, offered as Load earlier edits: {model: the study's
@@ -304,7 +304,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     if (!log || !old || oldTaken) return;
     if (old.actions) return takeActions();
     if (!mayReplace("the earlier edits")) return;
-    log.load([...active(), { type: "base", at: new Date().toISOString(), model: bare(old.model), from: { note: old.from, earlier: true } }]);
+    log.load([...active(), { type: "base", at: new Date().toISOString(), model: modelOf(old.model), from: { note: old.from, earlier: true } }]);
     oldTaken = true; replayState = "verified"; markSaved(null);
     status(`Earlier edits loaded as a base: ${old.from}.`);
     mutated("load");
