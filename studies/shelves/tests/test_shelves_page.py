@@ -13,9 +13,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..', '..')
 
 
-def test_shelves_page(tmp_path):
+# the driver's two halves, run side by side
+@pytest.mark.parametrize('half', [1, 2])
+def test_shelves_page(tmp_path, half):
     sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
     import build
     studies = tmp_path / 'studies.json'
     studies.write_text(json.dumps(build.studies(ROOT)))
-    run_driver(os.path.join(HERE, 'shelves_page_driver.mjs'), str(studies), timeout=180)
+    run_driver(os.path.join(HERE, 'shelves_page_driver.mjs'), str(studies), str(half), timeout=180)
