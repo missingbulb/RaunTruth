@@ -59,11 +59,10 @@ const mode = () => page.evaluate(() => window.vascular.model().view);
 // the view toggles as the Show menu and the keys legend each draw them: label and pressed, in order
 const toggles = () => page.evaluate(() => ({
   menu: [...document.querySelectorAll("#model-mode button, #model-dim button")].map((b) => `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`).join(" "),
-  legend: ["#alone-key", "#markings-key", "#side-key"].map((id) => { const b = $(id); return `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`; })
-    .concat([...document.querySelectorAll("#swap-key span")].map((h) => `${h.textContent}${getComputedStyle(h).backgroundColor === getComputedStyle($("#alone-key")).getPropertyValue("--blue") || /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d/.test(getComputedStyle(h).backgroundColor) ? "*" : ""}`)).join(" "),
+  legend: ["#alone-key", "#markings-key", "#side-key", "#swap-key"].map((id) => { const b = $(id); return `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`; }).join(" "),
 }));
-// a chip's look while its key is held: its dashed ring, filled or not
-const ring = (id) => page.evaluate((id) => { const b = $(`#${{ model: "alone", side: "side", swap: "swap" }[id]}-key`), cs = getComputedStyle(b);
+// a tile's look while its key is held: its picture's dashed ring, rimmed as on or not
+const ring = (id) => page.evaluate((id) => { const b = $(`#${{ model: "alone", side: "side", swap: "swap" }[id]}-key`), cs = getComputedStyle(b.querySelector(".key-thumb"));
   return { held: b.classList.contains("held"), dashed: cs.outlineStyle === "dashed", pressed: b.getAttribute("aria-pressed") }; }, id);
 const row = async (key) => (await legend(page)).find((r) => r.key === key);
 
@@ -127,13 +126,13 @@ try {
   // req/vascular/model/view, 2026-11-18: the Show menu and the legend hold the same four toggles, a click on either
   // keeps one for both, and a held number flips its toggle over what is kept, whatever the view
   let t = await toggles();
-  check(t.menu === "Model Side by side 3D* 2D" && t.legend === "Model No markings Side by side 3D* 2D",
+  check(t.menu === "Model Side by side 3D* 2D" && t.legend === "Model No markings Side by side 2D",
     `the Show menu and the keys legend hold the same toggles, 3D shown: ${JSON.stringify(t)}`);
   await page.evaluate(() => { $("#show").open = true; });
   await page.click('#model-dim [data-v="2d"]');
   await page.evaluate(() => { $("#show").open = false; });
   t = await toggles();
-  check((await mode()) === "widths" && t.legend.endsWith("3D 2D*") && t.menu.endsWith("3D 2D*"), `2D clicked in the Show menu shows 2D, the legend's 3D | 2D too: ${await mode()} ${JSON.stringify(t)}`);
+  check((await mode()) === "widths" && t.legend.endsWith("Side by side 3D") && t.menu.endsWith("3D 2D*"), `2D clicked in the Show menu shows 2D, the legend's tile on 5 offering 3D: ${await mode()} ${JSON.stringify(t)}`);
   // in 2D a plain drag pans, Panning shown on without being pressed, and it is a view's drag: no Escape hint
   {
     const pan = () => page.evaluate(() => $("#v3-pan")?.getAttribute("aria-pressed") === "true");
@@ -150,7 +149,7 @@ try {
   const inverse4 = await mode(), ring4 = await ring("swap");
   await page.keyboard.up("5");
   check(inverse4 === "overlay" && ring4.held && ring4.dashed && ring4.pressed === "false" && (await mode()) === "widths",
-    `with 2D kept, holding 5 shows 3D, its chip ringed and unfilled, letting go 2D again: ${inverse4} ${JSON.stringify(ring4)} → ${await mode()}`);
+    `with 2D kept, holding 5 shows 3D, its tile ringed and never on, letting go 2D again: ${inverse4} ${JSON.stringify(ring4)} → ${await mode()}`);
   await page.click("#side-key");
   t = await toggles();
   check((await mode()) === "wside" && t.menu === "Model Side by side* 3D 2D*", `Side by side clicked in the legend shows in the Show menu too: ${await mode()} ${t.menu}`);
@@ -170,12 +169,12 @@ try {
   await page.click('#model-dim [data-v="3d"]');
   await page.evaluate(() => { $("#show").open = false; });
   check(menuOff === "widths" && (await mode()) === "overlay", `clicking an on toggle in the Show menu turns it off, as in the legend: ${menuOff} → ${await mode()}`);
-  await page.click("#swap-key span:last-child");
-  const half2 = await mode();
-  await page.click("#swap-key span:last-child");
-  const half2again = await mode();
-  await page.click("#swap-key span:first-child");
-  check(half2 === "widths" && half2again === "widths" && (await mode()) === "overlay", `each half of the legend's 3D | 2D shows its own view: ${half2} ${half2again} → ${await mode()}`);
+  const offer3 = (await toggles()).legend;
+  await page.click("#swap-key");
+  const flat2 = await mode(), offer2 = (await toggles()).legend;
+  await page.click("#swap-key");
+  check(offer3.endsWith(" 2D") && flat2 === "widths" && offer2.endsWith(" 3D") && (await mode()) === "overlay",
+    `the legend's tile on 5 names the view a click turns to, and turns to it: ${offer3} → ${flat2} ${offer2} → ${await mode()}`);
   // the model alone is 1 and the Show menu's Model: kept from the menu, the markings hidden over it show the stack alone
   await page.evaluate(() => { $("#show").open = true; });
   await page.click('#model-mode [data-v="alone"]');

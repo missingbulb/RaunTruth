@@ -53,6 +53,7 @@ import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
 import { asLoaded } from "./as_loaded.js";
 import { actions } from "./actions.js";
 import { viewToggles } from "./image_layers.js";
+import { viewTiles } from "./view_tiles.js";
 import { summaryBox } from "./summary_box.js";
 import { imageKeeping, IMAGES, IMAGE_NAME, IMAGE_STUDY, HOLDS, THUMBS_CACHE, FOLDER_PREVIEWS, IMAGE_AT } from "./image_keeping.js";
 import { imageDialog, REMOTE_LINK, REMOTE_LINKS, THUMBS, STUDY_INDEX, LISTINGS, THROTTLE } from "./image_dialog.js";
@@ -1796,39 +1797,37 @@ const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox(
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
 const keys = actions(legend);
+// the numbered views a viewer offers while an image is open, their tiles faded while it carries no model, each tile's
+// picture the image as its key would show it
+const imageOpen = () => !!manifest && !!page.get("image");
+const tiles = viewTiles({ page, viewer: () => view });
 // key 2, the shell's in every study with a model: No markings, the image without the model drawn over it
 // (req/shell/image/markings-key); held it flips the markings until let go, and a click on its row keeps them flipped
 keys.add({ id: "markings-key", label: "No markings", title: "Hold 2 to see the image without the markings while held; click to keep it", keys: ["Digit2", "Numpad2"],
-  kind: "hold", legend: true, active: () => !!manifest && !!page.get("image") && hasModel(), on: () => !page.get("modelShown"),
+  kind: "hold", legend: true, active: () => imageOpen() && hasModel(), offered: imageOpen, on: () => !page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
 // keys 1 and 3, the shell's in either viewer with a model: the model alone and side by side (req/shell/image/views-2d,
 // req/vascular/model/view), and in the 3D viewer key 5, the stack in 3D or flat from straight above; the Show menu's Views and
 // 3D or 2D the same; each image opens with none. The page's imageView and flat are the view on show, which the viewers draw.
 const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
-const withModel = () => !!manifest && !!page.get("image") && hasModel();
+const withModel = () => imageOpen() && hasModel();
 const in3d = () => withModel() && manifest.viewer === "image3d";
 for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Side by side", 3, "side", "the picture alone beside the picture with the model"]]) {
   keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
-    kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
+    kind: "hold", legend: true, active: withModel, offered: imageOpen, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
 }
-keys.add({ id: "swap-key", label: "3D / 2D", title: "Hold 5 to flip 3D | 2D while held: the stack in colour in 3D, or flat from straight above; click a half to keep it",
-  keys: ["Digit5", "Numpad5"], kind: "hold", legend: true, active: in3d, on: () => !!page.get("flat"), handler: (phase) => views.act("swap", phase) });
-// the legend's 3D | 2D as its two halves, the one shown filled, each a click that keeps it
-{
-  const row = $("#swap-key");
-  if (row) {
-    row.textContent = ""; row.setAttribute("aria-label", "2D");
-    for (const [label, flat] of [["3D", false], ["2D", true]]) {
-      const h = Object.assign(document.createElement("span"), { textContent: label });
-      h.addEventListener("click", (e) => { e.stopPropagation(); if (in3d()) views.set({ flat }); });
-      row.append(h);
-    }
-  }
-}
+// key 5's tile names and shows the view a click turns to, 2D while the stack is in 3D and 3D while it is flat, and so is
+// never filled as on (req/shell/image/keys)
+keys.add({ id: "swap-key", label: "2D", title: "Hold 5 to flip 3D | 2D while held: the stack in colour in 3D, or flat from straight above; click to keep it",
+  keys: ["Digit5", "Numpad5"], kind: "hold", legend: true, active: in3d, offered: () => imageOpen() && manifest.viewer === "image3d",
+  on: () => false, handler: (phase) => views.act("swap", phase) });
 function drawViews() {
   for (const b of document.querySelectorAll("#show-pop #model-mode button")) { b.disabled = !withModel(); b.setAttribute("aria-pressed", String(withModel() && page.get("imageView") === b.dataset.v)); }
   for (const b of document.querySelectorAll("#show-pop #model-dim button")) { b.disabled = !in3d(); b.setAttribute("aria-pressed", String(in3d() && (b.dataset.v === "2d") === !!page.get("flat"))); }
+  const swap = $("#swap-key .key-label");
+  if (swap) swap.textContent = page.get("flat") ? "3D" : "2D";
+  tiles.later();
 }
 for (const key of ["imageView", "flat"]) page.watch(key, () => { drawViews(); keys.refresh(); });
 page.watch("image", () => views.reset());

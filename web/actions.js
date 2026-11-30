@@ -25,9 +25,12 @@ const busy = () => !!document.querySelector("dialog[open], details.menu[open], :
   || [...document.querySelectorAll('[role="menu"]:not([hidden])')].some((m) => m.checkVisibility());
 const shown = (el) => !!el && !el.disabled && el.checkVisibility() && !el.closest("[inert]");
 
-// legend: the element the rows go into
+// legend: the element the rows go into: the numbered views as tiles in a tray, a picture of the view over each label, the
+// other rows under it as chips
 export function actions(legend) {
   const html = (tag, props) => Object.assign(document.createElement(tag), props);
+  const tray = html("div", { className: "key-tiles" });
+  legend.append(tray);
   // every action now: {spec, keys, codes, order, row, label, hint, active(), on(), control(), held: its key went down
   // and it acted}; down: the codes held now, typed in no field
   const list = [];
@@ -50,13 +53,21 @@ export function actions(legend) {
       const c = a.control();
       return spec.kind === "toggle" && !!c && (c.getAttribute("aria-pressed") === "true" || !!c.checked);
     };
-    a.label = html("button", { type: "button", className: a.number != null && spec.legend ? "key-chip numbered" : "key-chip", textContent: spec.label, title: spec.title || "" });
+    a.tile = a.number != null && spec.legend;
+    a.label = html("button", { type: "button", className: a.tile ? "key-chip numbered" : "key-chip", title: spec.title || "" });
+    if (a.tile) {
+      // the picture the shell paints of the view, and the label under it
+      a.label.append(html("span", { className: "key-thumb" }), html("span", { className: "key-label", textContent: spec.label }));
+    } else a.label.textContent = spec.label;
     a.label.id = Number.isFinite(order) ? `key-${spec.id}` : spec.id;
-    a.label.onclick = () => { act(a, "click"); paint(); };
-    a.hint = html("span", { className: "key-hint", textContent: spec.hint || hintOf(spec.keys) });
-    a.row = html("div", { className: "key-row" }); a.row.append(a.label, a.hint);
+    a.label.onclick = () => { if (a.active()) { act(a, "click"); paint(); } };
+    a.hint = html(a.tile ? "kbd" : "span", { className: "key-hint", textContent: spec.hint || hintOf(spec.keys) });
+    a.row = html("div", { className: a.tile ? "key-row key-tile" : "key-row" }); a.row.append(a.label, a.hint);
+    if (a.tile) a.row.dataset.number = a.number;
     list.push(a); list.sort((x, y) => rank(x) - rank(y) || x.order - y.order);
-    legend.append(...list.filter((x) => x.spec.legend).map((x) => x.row));
+    const listed = list.filter((x) => x.spec.legend);
+    tray.append(...listed.filter((x) => x.tile).map((x) => x.row));
+    legend.append(...listed.filter((x) => !x.tile).map((x) => x.row));
     signal?.addEventListener("abort", () => { list.splice(list.indexOf(a), 1); a.row.remove(); a.control()?.querySelector(":scope > kbd.key-on")?.remove(); });
     paint();
     return a;
@@ -69,11 +80,13 @@ export function actions(legend) {
     if (fn) return fn(phase, { event: e, control: c });
     if (c && phase !== "up") c.click();
   }
-  // every row shown or not, filled or not, and each control carrying its key
+  // every row shown or not, filled or not, and each control carrying its key; a tile whose key does not act just now but
+  // whose view is offered (spec.offered) stays in the tray faded, so the tiles beside it never move
   function paint() {
     for (const a of list) {
-      const on = a.active();
-      if (a.row.hidden === on) a.row.hidden = !on;
+      const on = a.active(), offered = on || (a.tile && typeof a.spec.offered === "function" && !!a.spec.offered());
+      if (a.row.hidden === offered) a.row.hidden = !offered;
+      if (a.tile) a.label.setAttribute("aria-disabled", String(!on));
       const pressed = String(on && a.on());
       if (a.spec.kind !== "press" && a.label.getAttribute("aria-pressed") !== pressed) a.label.setAttribute("aria-pressed", pressed);
       a.label.classList.toggle("held", on && a.codes.some((c) => down.has(c)));
