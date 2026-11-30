@@ -14,8 +14,11 @@ export function mount(shell) {
   // (req/shell/analysis/modes)
   const { $ } = shell, V = shell.viewer.three, truth = () => shell.makesTruth;
   let algorithms = [], ran = null, running = null, zStep = null;
-  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), () => shell.page.get("modelShown"), shell.popup);
+  // the view on show is the shell's, its imageView and flat (req/shell/image/views-2d)
+  const views = { ...shell.views, now: () => ({ content: shell.page.get("imageView"), flat: !!shell.page.get("flat") }) };
+  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), () => shell.page.get("modelShown"), shell.popup, views);
   shell.page.watch("modelShown", MV.markingsChanged, { signal: shell.signal });
+  for (const key of ["imageView", "flat"]) shell.page.watch(key, MV.viewChanged, { signal: shell.signal });
   shell.signal.addEventListener("abort", () => MV.leave());
   pictures.init(V);
   // the summary and its mask show the model on the image, in view mode and edit mode alike

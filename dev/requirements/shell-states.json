@@ -515,18 +515,23 @@
                 },
                 {"name": "Keys legend", "select": "#keys-legend", "made": "by the shell, as the page starts", "req": "req/shell/image/keys",
                   "children": [
-                    {"name": "2D Model alone's key", "select": "#alone-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
+                    {"name": "Model alone's key", "select": "#alone-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
-                        {"when": {"shows3d": [true]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 2D viewer's alone; a study in the 3D viewer gives its own"},
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in the 2D viewer while the image carries a model, as No markings is"}
+                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in either viewer while the image carries a model, as No markings is"}
                       ]
                     },
-                    {"name": "2D Side by side's key", "select": "#side-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
+                    {"name": "Side by side's key", "select": "#side-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
-                        {"when": {"shows3d": [true]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 2D viewer's alone; a study in the 3D viewer gives its own"},
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in the 2D viewer while the image carries a model, as No markings is"}
+                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in either viewer while the image carries a model, as No markings is"}
+                      ]
+                    },
+                    {"name": "3D or 2D's key", "select": "#swap-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
+                      "rule": [
+                        {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 3D viewer's alone"},
+                        {"when": {"image": ["none"]}, "is": "hidden"},
+                        {"when": {"hasModel": [false]}, "is": "hidden", "approval": "tentative", "about": "shown in the 3D viewer while the stack carries a model"}
                       ]
                     },
                     {"name": "No markings' key", "select": "#markings-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/markings-key",

@@ -45,11 +45,7 @@
     ]},
     {"under": "Keys legend", "tree": [
       {"name": "Image alone's key", "select": "#key-image-alone", "made": "by the shell, from the study's actions", "control": true, "req": "req/vascular/truth/widths",
-        "unwalked": "shows only in the widths look", "rule": [{"is": "hidden", "approval": "tentative"}]},
-      {"name": "Model's key", "select": "#key-model", "made": "by the shell, from the study's actions", "control": true, "req": "req/vascular/model/view",
-        "rule": [{"when": {"counted": [false]}, "is": "hidden", "approval": "tentative"}]},
-      {"name": "Side by side's key", "select": "#key-side", "made": "by the shell, from the study's actions", "control": true, "req": "req/vascular/model/view",
-        "rule": [{"when": {"counted": [false]}, "is": "hidden", "approval": "tentative"}]}
+        "unwalked": "shows only in the widths look", "rule": [{"is": "hidden", "approval": "tentative"}]}
     ]}
   ],
   "samples": "tests/state_samples.py",

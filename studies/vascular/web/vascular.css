@@ -132,9 +132,4 @@
 .vm-far input { width: 4.5em; }
 .vm-far b { color: var(--text); }
 .vm-downloads { font-size: 12px; color: var(--dim); }
-/* the legend's 3D | 2D (req/vascular/model/view) as two halves, the one shown filled */
-.key-row > #key-swap { display: flex; padding: 0; overflow: hidden; color: #b4b9c0; background: #000a; border-color: #6b7078; }
-.key-row > #key-swap.held { border-color: var(--blue); }
-#key-swap span { padding: 2px 8px; }
-#key-swap[aria-pressed="false"] span:first-child, #key-swap[aria-pressed="true"] span:last-child { color: #fff; background: var(--blue); }
 .key-row:has(.held) > .key-hint { opacity: 1; color: #fff; }

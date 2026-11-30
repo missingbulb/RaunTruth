@@ -1835,8 +1835,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
-- `req/shell/image/views-2d` In the 2D viewer with a model, key 1 shows the model alone and key 3 the image alone beside the image with the model, the shell's in every study.
+- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone and key 3 the picture alone beside the picture with the model, and in the 3D viewer key 5 the stack flat from straight above; all the shell's, in every study.
   <details>
+
+  Changed by the owner on 2026-11-30: "make sure the view changes are done by the shell, and not the studies ... this is
+  an image-viewer and rendering layers change." The toggles behind keys 1, 3 and 5, what is kept and what is held, their
+  keys legend rows (3D | 2D as two halves) and the Show menu's Views and 3D or 2D are the shell's in the 3D viewer too;
+  the page's `imageView` and `flat` are the view on show. A study sets what a step of its own opens with (Vascular's
+  widths step opens flat) through `shell.views`, the keys held still applying over it, and draws the view the shell
+  says is on. Test: `studies/vascular/tests/test_vessel_keys_page.py`, `web-tests/test_image_layers_page.py`.
 
   Set by the owner on 2026-11-29, with the one numbering of the view keys (`req/shell/image/keys`): Model alone and Side
   by side work in the 2D viewer too, once in the shell for every study that uses it (NoR, the Bookshelf Reader, the

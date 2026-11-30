@@ -172,6 +172,9 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/view` The toolbar's left shows the image, the model, the model over the image, or both side by side, and how the model is drawn.
   <details>
 
+  Changed by the owner on 2026-11-30 (`req/shell/image/views-2d`): the view toggles on 1, 3 and 5, their legend rows and
+  the Show menu's views are the shell's; the study tells the shell what each step opens with and draws the view on show.
+
   Set by the owner on 2026-11-04. The toolbar chooses what the main view shows: Image (the stack
   alone), Model (the model alone), Overlay (the model over the stack, in green) and Side by side
   (the stack and the model each in a half, turning together). While CD31 is coloured by depth

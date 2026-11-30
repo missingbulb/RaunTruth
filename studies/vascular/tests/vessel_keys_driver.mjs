@@ -59,11 +59,11 @@ const mode = () => page.evaluate(() => window.vascular.model().view);
 // the view toggles as the Show menu and the keys legend each draw them: label and pressed, in order
 const toggles = () => page.evaluate(() => ({
   menu: [...document.querySelectorAll("#model-mode button, #model-dim button")].map((b) => `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`).join(" "),
-  legend: ["#key-model", "#markings-key", "#key-side"].map((id) => { const b = $(id); return `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`; })
-    .concat([...document.querySelectorAll("#key-swap span")].map((h) => `${h.textContent}${getComputedStyle(h).backgroundColor === getComputedStyle($("#key-model")).getPropertyValue("--blue") || /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d/.test(getComputedStyle(h).backgroundColor) ? "*" : ""}`)).join(" "),
+  legend: ["#alone-key", "#markings-key", "#side-key"].map((id) => { const b = $(id); return `${b.textContent.trim()}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`; })
+    .concat([...document.querySelectorAll("#swap-key span")].map((h) => `${h.textContent}${getComputedStyle(h).backgroundColor === getComputedStyle($("#alone-key")).getPropertyValue("--blue") || /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d/.test(getComputedStyle(h).backgroundColor) ? "*" : ""}`)).join(" "),
 }));
 // a chip's look while its key is held: its dashed ring, filled or not
-const ring = (id) => page.evaluate((id) => { const b = $(`#key-${id}`), cs = getComputedStyle(b);
+const ring = (id) => page.evaluate((id) => { const b = $(`#${{ model: "alone", side: "side", swap: "swap" }[id]}-key`), cs = getComputedStyle(b);
   return { held: b.classList.contains("held"), dashed: cs.outlineStyle === "dashed", pressed: b.getAttribute("aria-pressed") }; }, id);
 const row = async (key) => (await legend(page)).find((r) => r.key === key);
 
@@ -96,19 +96,19 @@ try {
   await page.keyboard.up("3");
   check(side === "side" && sideRow.lit && sideRow.label === "Side by side" && (await mode()) === "overlay" && !(await row("3")).lit,
     `holding 3 shows side by side, its row filled, letting go the view as it was: ${side} → ${await mode()}`);
-  await page.click("#key-side");
+  await page.click("#side-key");
   const keptSide = await mode();
-  await page.click("#key-side");
+  await page.click("#side-key");
   check(keptSide === "side" && (await mode()) === "overlay", `clicking the 3 row keeps side by side on, again off: ${keptSide} → ${await mode()}`);
   // No markings leaves side by side as it is, held over it or kept with it (owner, 2026-11-30)
-  await page.click("#key-side");
+  await page.click("#side-key");
   await page.keyboard.down("2");
   const side2 = await mode();
   await page.keyboard.up("2");
   await page.click("#markings-key");
   const sideKept2 = await mode();
   await page.click("#markings-key");
-  await page.click("#key-side");
+  await page.click("#side-key");
   check(side2 === "side" && sideKept2 === "side" && (await mode()) === "overlay",
     `No markings over side by side leaves it side by side: 2 held ${side2}, kept ${sideKept2} → ${await mode()}`);
   // 5 is the grey picture with the widths on the whole stack too, and 4, the area's, no key out of an area; no key switches Vessel widths or Missed
@@ -146,7 +146,7 @@ try {
   await page.keyboard.up("5");
   check(inverse4 === "overlay" && ring4.held && ring4.dashed && ring4.pressed === "false" && (await mode()) === "widths",
     `with 2D kept, holding 5 shows 3D, its chip ringed and unfilled, letting go 2D again: ${inverse4} ${JSON.stringify(ring4)} → ${await mode()}`);
-  await page.click("#key-side");
+  await page.click("#side-key");
   t = await toggles();
   check((await mode()) === "wside" && t.menu === "Model Side by side* 3D 2D*", `Side by side clicked in the legend shows in the Show menu too: ${await mode()} ${t.menu}`);
   await page.keyboard.down("3");
@@ -165,11 +165,11 @@ try {
   await page.click('#model-dim [data-v="3d"]');
   await page.evaluate(() => { $("#show").open = false; });
   check(menuOff === "widths" && (await mode()) === "overlay", `clicking an on toggle in the Show menu turns it off, as in the legend: ${menuOff} → ${await mode()}`);
-  await page.click("#key-swap span:last-child");
+  await page.click("#swap-key span:last-child");
   const half2 = await mode();
-  await page.click("#key-swap span:last-child");
+  await page.click("#swap-key span:last-child");
   const half2again = await mode();
-  await page.click("#key-swap span:first-child");
+  await page.click("#swap-key span:first-child");
   check(half2 === "widths" && half2again === "widths" && (await mode()) === "overlay", `each half of the legend's 3D | 2D shows its own view: ${half2} ${half2again} → ${await mode()}`);
   // the model alone is 1 and the Show menu's Model: kept from the menu, the markings hidden over it show the stack alone
   await page.evaluate(() => { $("#show").open = true; });
@@ -184,7 +184,7 @@ try {
   await page.click("#markings-key");
   check(alone === "model" && aloneRow?.label === "Model" && aloneRow.lit && over3 === "side" && over2 === "image" && (await mode()) === "model",
     `Model in the Show menu keeps the model alone, its 1 row blue; 3 held applies over it, and No markings shows the stack alone: ${alone} → ${over3}, ${over2} → ${await mode()}`);
-  await page.click("#key-model");
+  await page.click("#alone-key");
   check((await mode()) === "overlay" && !(await row("1")).lit, `clicking the 1 row turns the model alone off: ${await mode()}`);
 
   await device.close();

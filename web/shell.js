@@ -201,7 +201,7 @@ const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: nu
 // info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
 // modelShown, whether the user has the model drawn over the image (req/shell/image/layers); imageView, the 2D viewer's view
 // over it, null, "alone" (the model alone) or "side" (side by side, req/shell/image/views-2d); and the viewer's own fields.
-const page = pageState({ image: null, opening: null, modelShown: true, imageView: null });
+const page = pageState({ image: null, opening: null, modelShown: true, imageView: null, flat: false });
 // what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
 // what it measures, which stay
 const SHELL_STATE = new Set(Object.keys(st)), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
@@ -1720,7 +1720,9 @@ async function mountNow(id, read) {
     $("#show-markings").addEventListener("change", (e) => page.set({ modelShown: e.target.checked }));
     $("#show-markings").disabled = !runs();
   }
-  $("#show-pop #model-mode")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled && manifest?.viewer === "image2d") views2d.act(b.dataset.v, "click"); });
+  $("#show-pop #model-mode")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) views.act(b.dataset.v, "click"); });
+  $("#show-pop #model-dim")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) views.set({ flat: b.dataset.v === "2d" }); });
+  drawViews();
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
   view = viewers[manifest.viewer] ||= VIEWERS[manifest.viewer](shell);
@@ -1762,7 +1764,7 @@ function showBoxes() {
   $("#summary-box").hidden = !filled("#summary-box");
   $("#analysis-box").hidden = !(runs() || filled("#tasks-box") || runsFirst() || stageAllows("annotate"));
   drawDownloads();
-  drawBoxes(); drawSteps(); drawMode(); drawViews2d();
+  drawBoxes(); drawSteps(); drawMode(); drawViews();
   summaryFollows();
 }
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
@@ -1777,21 +1779,36 @@ keys.add({ id: "markings-key", label: "No markings", title: "Hold 2 to see the i
   kind: "hold", legend: true, active: () => !!manifest && !!page.get("image") && hasModel(), on: () => !page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
-// keys 1 and 3, the shell's in the 2D viewer with a model: the model alone and side by side (req/shell/image/views-2d), the
-// Show menu's Views the same; each image opens with neither
-const views2d = viewToggles((v) => page.set({ imageView: v }));
-const in2d = () => !!manifest && manifest.viewer === "image2d" && !!page.get("image") && hasModel();
-for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Side by side", 3, "side", "the image beside the image with the model"]]) {
+// keys 1 and 3, the shell's in either viewer with a model: the model alone and side by side (req/shell/image/views-2d,
+// req/vascular/model/view), and in the 3D viewer key 5, the stack in 3D or flat from straight above; the Show menu's Views and
+// 3D or 2D the same; each image opens with none. The page's imageView and flat are the view on show, which the viewers draw.
+const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
+const withModel = () => !!manifest && !!page.get("image") && hasModel();
+const in3d = () => withModel() && manifest.viewer === "image3d";
+for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Side by side", 3, "side", "the picture alone beside the picture with the model"]]) {
   keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
-    kind: "hold", legend: true, active: in2d, on: () => page.get("imageView") === name, handler: (phase) => views2d.act(name, phase) });
+    kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
 }
-function drawViews2d() {
-  const g = $("#show-pop #model-mode");
-  if (!g || manifest?.viewer !== "image2d") return;
-  for (const b of g.querySelectorAll("button")) { b.disabled = !in2d(); b.setAttribute("aria-pressed", String(in2d() && page.get("imageView") === b.dataset.v)); }
+keys.add({ id: "swap-key", label: "3D / 2D", title: "Hold 5 to flip 3D | 2D while held: the stack in colour in 3D, or flat from straight above; click a half to keep it",
+  keys: ["Digit5", "Numpad5"], kind: "hold", legend: true, active: in3d, on: () => !!page.get("flat"), handler: (phase) => views.act("swap", phase) });
+// the legend's 3D | 2D as its two halves, the one shown filled, each a click that keeps it
+{
+  const row = $("#swap-key");
+  if (row) {
+    row.textContent = ""; row.setAttribute("aria-label", "2D");
+    for (const [label, flat] of [["3D", false], ["2D", true]]) {
+      const h = Object.assign(document.createElement("span"), { textContent: label });
+      h.addEventListener("click", (e) => { e.stopPropagation(); if (in3d()) views.set({ flat }); });
+      row.append(h);
+    }
+  }
 }
-page.watch("imageView", () => { drawViews2d(); keys.refresh(); });
-page.watch("image", () => views2d.reset());
+function drawViews() {
+  for (const b of document.querySelectorAll("#show-pop #model-mode button")) { b.disabled = !withModel(); b.setAttribute("aria-pressed", String(withModel() && page.get("imageView") === b.dataset.v)); }
+  for (const b of document.querySelectorAll("#show-pop #model-dim button")) { b.disabled = !in3d(); b.setAttribute("aria-pressed", String(in3d() && (b.dataset.v === "2d") === !!page.get("flat"))); }
+}
+for (const key of ["imageView", "flat"]) page.watch(key, () => { drawViews(); keys.refresh(); });
+page.watch("image", () => views.reset());
 // key 4, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {
@@ -1845,6 +1862,9 @@ const shell = {
   // a stack shows as its slices flattened, with no 3D view (req/setup/image)
   flatOnly: SETUP,
   tasks, algorithm: algorithms.api,
+  // the views over the image, the shell's (req/shell/image/views-2d): get() what is kept, {content, flat}; set(v) what a study's
+  // step opens with, the keys held still applying over it; the view on show is the page's imageView and flat
+  views: { get: () => views.get(), set: (v) => views.set(v) },
   // the walk's current area, which key 4 frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
   // new current area, framed, or current(null) for none; framed, whether it is framed now
   area: { current: (fn) => area.current(fn), get framed() { return area.framed; } },
