@@ -61,7 +61,6 @@ export function mount(shell) {
       if (action !== "run") return;
       shell.busy(false);
       ran = running; running = null;
-      // said before the run is recorded: what the run could not carry over is then the line that stands
       shell.status(`The vessel model is drawn: ${meta.edges.length} vessels, in ${meta.score?.seconds ?? "?"} s.`);
       shell.gt.ran({ algorithm: { key: ran, params: { z_step: zStep } }, output: meta });
       shell.gt.legacy(oldEdits(meta));

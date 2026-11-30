@@ -78,11 +78,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   window keeps its top below the selected candidate's card at the top right, which shows outside tagging only, and its
   ring is mint (`#00ff96`), the one colour apart from the channels' and the rest of what the page draws (yellow, pink and
   blue included); mint being still a green beside the image's own, the ring has a dark casing under it. Tentative: outside annotation mode nothing is kept across visits.
-  A run after stored ground truth (a file read with no history, a draft that did not replay, earlier edits loaded;
-  `req/shell/ground-truth/history-carry`) carries it onto the new candidates, each decision and edited line by the
-  candidate's id and then by its rounded place: an approval, a rejection, the
-  tagger's lines, the NoRs added and the areas checked. An approval or a rejection of a candidate the run does not have
-  is left out and counted on the status line. A `/2` file read again gives a candidate marked wrong back as a rejected
+  A run's candidates take the ids c1, c2, … in the finder's order. A `/2` file read again gives a candidate marked wrong back as a rejected
   one, and its lines as the tagger's; a `/3` file keeps `next`, the ids it will give next, so one given up is not given again.
   Test: `studies/nor/tests/test_gt_actions.mjs`, `studies/nor/tests/test_nor_gt_actions.py`, `studies/nor/tests/test_gt_actions_page.py`, `studies/nor/tests/test_ground_truth_page.py`.
   </details>

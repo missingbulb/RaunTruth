@@ -123,7 +123,7 @@ export function mount(shell) {
   // recorded once per detection; what the older keys hold is offered after the image's first one
   function recordRun() {
     if (!st.meta || st.meta.drafted) return;
-    const output = N.identify(outputOf(), shell.gt.model());
+    const output = N.identify(outputOf());
     for (const c of output.cands) st.cands[c.i].id = c.id;
     shell.gt.ran({ algorithm: { key: st.meta.finder, params: {} }, output });
     if (st.offered) return;
@@ -1020,7 +1020,6 @@ export function mount(shell) {
       if (action === "run") {
         busy(false);
         st.lastRun = st.running; st.running = null;
-        // said before the run is recorded, which may say what it could not carry over
         status("Done.");
         onDetected(meta, bytes); shell.statusBar(); updateFind();
       }

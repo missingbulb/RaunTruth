@@ -1208,7 +1208,7 @@ nobody has decided: what the page does there is not a requirement yet.
   drop; a drag Escaped is none, `req/shell/drag/escape`). The shell keeps them in order in the action log, after its
   own: `open` (the image and the study), `run` (the algorithm, its settings and what it emitted) and `base` (stored
   ground truth that has no log). A study names a module of pure functions in its `study.json` (`groundTruth.actions`):
-  `start(output, previous)`, the run's output as a model, lending it the ids of the model before by place; `run(model,
+  `start(output)`, the run's output as a model; `run(model,
   action)`, the next model, or `{skip}` when its target is not there, never changing the one it was given;
   `describe(action, count, model)`; `where(action, model)`; `document(model)`, the study's file; and `load(document)`,
   its inverse. The study records an action with `shell.gt.act` and draws the model the shell hands it; the log, replay,
@@ -1236,21 +1236,14 @@ nobody has decided: what the page does there is not a requirement yet.
   will undo. Tests: `web-tests/test_truth_actions.py`, `web-tests/test_gt_history_page.py`.
   </details>
 
-- `req/shell/ground-truth/history-carry` A run after stored ground truth, or after earlier work, carries that work onto its new output; only what no longer fits is left out, and said.
+- `req/shell/ground-truth/history-carry` What the tagger does while the algorithm's run is under way stands on its output once it lands; an action whose item the output lacks is greyed.
   <details>
 
-  Set by the owner on 2026-11-17 (the design's decision 4). Ground truth read from a file with no log, a draft that did not
-  replay, or Load earlier edits is a base; the algorithm then runs, and the study's `start(output, previous)` is handed that
-  base as `previous`. It puts the base's ground truth onto the new output: decisions (approvals, rejections, verdicts),
-  edited lines, widths, corners and titles, the areas and junctions checked, and the items the tagger added, each matched
-  to the new output by its id and then by its place within the study's tolerance. An added item is kept as added. A decision
-  or edit on an item the new output does not have is dropped, and the model lists what was dropped, in `dropped`; the shell
-  says how many on the status line, and on the run's row in Edit History ("Algorithm ran: 12 vessels · 3 not carried
-  over"), whose tooltip names them by the ids the study gave them. An item the base does not hold but the new output does is the output's own, undecided.
-  Run after run with no base, `previous` holds no ground truth and nothing is carried. A study says its own line about a run
-  before it records the run (`shell.gt.ran`), so that the count of what was left out is the line that stands. Tests: `web-tests/test_truth_actions.py`,
-  `web-tests/test_gt_resume_page.py`, each study's `tests/test_gt_actions.mjs`, `studies/nor/tests/test_gt_actions_page.py` and
-  `studies/vascular/tests/test_vessel_tasks_page.py`.
+  Set by the owner on 2026-11-17, narrowed on 2026-11-30: Run algorithm shows only while the image has no model, so no run
+  lands on stored ground truth, and the study's `start(output)` makes a model of the output alone. The actions recorded
+  since the last base (an item added before the run answered, on the image alone) are replayed onto it by their ids; one
+  the study skips is greyed in Edit History ("didn't carry over"). Tests: `web-tests/test_truth_actions.py`,
+  `web-tests/test_gt_history_page.py` and `studies/shelves/tests/test_shelves_page.py`.
   </details>
 
 - `req/shell/ground-truth/history-file` The saved file is the study's model with one more key, `history`, the log that made it; a file without it still loads.

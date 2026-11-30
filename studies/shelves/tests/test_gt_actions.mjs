@@ -2,7 +2,7 @@
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
 import * as S from '../web/gt_actions.js';
-import { actionLog, check, leftOut } from '../../../web/truth_actions.js';
+import { actionLog, check } from '../../../web/truth_actions.js';
 
 const DAY = '2026-11-17T10:00:00.000Z';
 const act = (a) => ({ at: DAY, ...a });
@@ -12,7 +12,7 @@ const output = (over = {}) => ({ image: 'shelf.png', W: 400, H: 300, reader: 'te
   { corners: rect(60, 40, 95, 280), view: 'spine', turn: 3, text: 'Title 1', confidence: .9, reader: 'tesseract' },
   { corners: rect(10, 20, 50, 280), view: 'spine', turn: 3, text: 'Title 2', confidence: .8, reader: 'tesseract' },
   { corners: rect(120, 100, 300, 280), view: 'cover', turn: 0, text: 'Title 3', confidence: .7, reader: 'tesseract' }], ...over });
-const start = (over, previous) => S.start(output(over), previous);
+const start = (over) => S.start(output(over));
 const book = (m, id) => m.books.find((b) => b.id === id);
 const doc = (m) => S.document(m);
 const frozen = (x) => { if (x && typeof x === 'object') { Object.values(x).forEach(frozen); Object.freeze(x); } return x; };
@@ -26,17 +26,6 @@ const tests = {
     assert.equal(book(m, 'b1').verdict, null);
     assert.equal(m.noneMissed, false);
     assert.equal(m.reader, 'tesseract');
-  },
-  'a run again gives a book at the same corners (each within 3 px) its id, and a new book an id above both runs\''() {
-    const before = start();
-    const again = start({ books: [
-      { ...output().books[2], corners: rect(121, 99, 301, 281) },
-      { corners: rect(200, 20, 240, 280), view: 'spine', turn: 3, text: 'new', confidence: .5, reader: 'tesseract' },
-      { ...output().books[0], corners: rect(60, 40, 95, 290) }], }, before);
-    assert.equal(again.books[0].id, 'b3');
-    assert.equal(again.books[1].id, 'b4');
-    assert.ok(!['b1', 'b3', 'b4'].includes(again.books[2].id), 'a book 10 px off takes a new id, not the one it stood at');
-    assert.equal(new Set(again.books.map((b) => b.id)).size, 3);
   },
   'move-corners stores the corners clockwise from the top left and sets the view from their shape'() {
     const m = start();
@@ -76,22 +65,6 @@ const tests = {
     log.act(act({ type: 'approve', book: 'b1', text: 'Dune' }));
     log.undo();
     assert.deepEqual([book(log.model, 'b1').text, book(log.model, 'b1').typed, book(log.model, 'b1').verdict], ['Title 1', false, null]);
-  },
-  'a photo with no book found is a model: books are added to it, and carried over when the finder runs'() {
-    const none = S.blank({ image: 'shelf.png', W: 400, H: 300, reader: 'lines' });
-    assert.deepEqual(none, { image: 'shelf.png', W: 400, H: 300, reader: 'lines', books: [], none_missed: false, next: { b: 1, u: 1 } });
-    assert.deepEqual(doc(S.load(none)), none);
-    const log = actionLog(S);
-    log.open({ name: 'shelf.png' }, 'shelves');
-    log.load([...log.actions, { type: 'base', at: DAY, model: none, from: { note: 'the photo alone, before Find books' } }]);
-    assert.equal(S.nextAdded(log.model), 'u1');
-    assert.ok(log.act(act({ type: 'add', book: 'u1', corners: rect(330, 60, 380, 280) })).model);
-    log.ran({ algorithm: { key: 'r9' }, output: output() });
-    assert.deepEqual(log.model.books.map((b) => b.id).sort(), ['b1', 'b2', 'b3', 'u1']);
-    assert.equal(log.skipped.size, 0);
-    assert.equal(S.nextAdded(log.model), 'u2');
-    log.undo();
-    assert.deepEqual(log.model.books.map((b) => b.id), ['u1'], 'Undo takes the finder\'s run back, the book added kept');
   },
   'add makes a book of the tagger\'s own kind of id, missed, undecided, and takes back none missed'() {
     let m = S.run(start(), act({ type: 'none-missed', on: true }));
@@ -145,52 +118,13 @@ const tests = {
     assert.equal(d.none_missed, true);
     assert.ok(!JSON.stringify(d).includes('typed') && !JSON.stringify(d).includes('confidence'));
   },
-  'a run after a base carries its verdicts, typed titles, turns, moved corners, added books and none missed, finding a book by its corners or by what was proposed'() {
-    let m = start();
-    for (const a of [{ type: 'approve', book: 'b2' }, { type: 'flip', book: 'b2' }, { type: 'set-text', book: 'b1', text: 'Dune' },
-      { type: 'move-corners', book: 'b3', corners: rect(200, 100, 380, 280) }, { type: 'add', book: 'u1', corners: rect(330, 60, 380, 90) }, { type: 'none-missed', on: true }]) m = S.run(m, act(a));
-    const log = actionLog(S);
-    log.open({ name: 'shelf.png' }, 'shelves');
-    log.load([...log.actions, { type: 'base', at: DAY, model: doc(m), from: {} }]);
-    log.ran({ algorithm: { key: 'r9' }, output: output({ books: [{ ...output().books[2], text: 'Re 3' }, { ...output().books[0], text: 'Re 1' }, { ...output().books[1], text: 'Re 2' }] }) });
-    const got = log.model;
-    assert.deepEqual(got.books.map((b) => b.id), ['b3', 'b1', 'b2', 'u1'], 'b3 was moved since, and is found by the corners the finder proposed');
-    assert.deepEqual([book(got, 'b2').verdict, book(got, 'b2').turn, book(got, 'b2').turnSet], ['right', 1, true], 'a turn the tagger set stands');
-    assert.deepEqual([book(got, 'b1').text, book(got, 'b1').typed, book(got, 'b2').text, book(got, 'b2').typed], ['Dune', true, 'Re 2', false], 'a typed title stands, a read one is the new reading');
-    assert.deepEqual(book(got, 'b3').corners, rect(200, 100, 380, 280));
-    assert.deepEqual(book(got, 'b3').proposed.corners, rect(120, 100, 300, 280), 'what is proposed is this run\'s');
-    assert.deepEqual([book(got, 'u1').source, got.noneMissed, got.added, got.dropped], ['missed', true, 1, undefined]);
-    assert.equal(log.skipped.size, 0);
-  },
-  'a run after a base lists a decision whose book it did not find, and loses an undecided one in silence'() {
-    let m = start();
-    for (const a of [{ type: 'approve', book: 'b1' }, { type: 'set-text', book: 'b2', text: 'Dune' }]) m = S.run(m, act(a));
-    const got = S.start(output({ books: [output().books[2]] }), S.load(doc(m)));
-    assert.deepEqual([got.books.map((b) => b.id), got.dropped], [['b3'], ['b2', 'b1']], 'listed in the order the file stands them');
-    const quiet = S.start(output({ books: [output().books[2]] }), start());
-    assert.deepEqual([quiet.books.map((b) => b.id), quiet.dropped], [['b3'], undefined]);
-  },
-  'the log says from its actions alone what a run after a base could not carry over, and a run after a run left nothing out'() {
-    let m = start();
-    for (const a of [{ type: 'approve', book: 'b1' }, { type: 'set-text', book: 'b2', text: 'Dune' }]) m = S.run(m, act(a));
-    const log = actionLog(S);
-    log.open({ name: 'shelf.png' }, 'shelves');
-    log.load([...log.actions, { type: 'base', at: DAY, model: doc(m), from: {} }]);
-    log.ran({ algorithm: { key: 'r9' }, output: output({ books: [output().books[2]] }) });
-    assert.deepEqual(leftOut(S, log.actions, 2), ['b2', 'b1']);
-    assert.deepEqual(leftOut(S, log.actions, 2), log.model.dropped);
-    const quiet = actionLog(S);
-    quiet.open({ name: 'shelf.png' }, 'shelves');
-    quiet.ran({ algorithm: { key: 'r9' }, output: output() });
-    assert.deepEqual(leftOut(S, quiet.actions, 1), []);
-  },
   'a file keeps the next ids, so one given up before it was written is not given again once it is read'() {
     let m = start();
     m = S.run(S.run(S.run(m, act({ type: 'add', book: 'u1', corners: rect(1, 1, 9, 90) })), act({ type: 'add', book: 'u2', corners: rect(11, 1, 19, 90) })), act({ type: 'delete', book: 'u2' }));
     m = S.run(m, act({ type: 'delete', book: 'b3' }));
     const back = S.load(JSON.parse(JSON.stringify(doc(m))));
     assert.equal(S.nextAdded(back), 'u3');
-    assert.equal(S.start(output({ books: [output().books[2]] }), back).books[0].id, 'b4', 'b3 was deleted and its id is not given to the book at its place');
+    assert.equal(back.next, 4, 'b3 was deleted and its id is not given again');
   },
   'load is the document\'s inverse: a document of the loaded model is the document'() {
     let m = start();
@@ -229,22 +163,6 @@ const tests = {
     assert.equal(new Set(docs.map((d) => JSON.stringify(d))).size, docs.length, 'every action changed the document');
     for (let k = acts.length; k > 0; k--) { log.undo(); assert.deepEqual(doc(log.model), docs[k - 1], `undone ${acts[k - 1].type}`); }
     for (let k = 1; k <= acts.length; k++) { log.redo(); assert.deepEqual(doc(log.model), docs[k], `redone ${acts[k - 1].type}`); }
-  },
-  'a run again carries the verdict to the book at the same corners, and skips an action whose book is gone'() {
-    const log = actionLog(S);
-    log.open({ name: 'shelf.png' }, 'shelves');
-    log.ran({ algorithm: { key: 'r9' }, output: output() });
-    log.act(act({ type: 'approve', book: 'b3' }));
-    log.act(act({ type: 'set-text', book: 'b2', text: 'Dune' }));
-    log.act(act({ type: 'add', book: 'u1', corners: rect(330, 60, 380, 280) }));
-    log.ran({ algorithm: { key: 'r8' }, output: output({ books: [
-      { ...output().books[2], corners: rect(121, 101, 299, 281), text: 'Re 3' }, { ...output().books[0], text: 'Re 1' }] }) });
-    const m = log.model;
-    assert.equal(book(m, 'b3').verdict, 'right', 'the book at the same corners is right again');
-    assert.equal(book(m, 'b3').text, 'Re 3');
-    assert.ok(book(m, 'u1'), 'a book the tagger added is still there');
-    assert.ok(!book(m, 'b2'), 'the book that is no longer found is gone');
-    assert.equal([...log.skipped.values()].length, 1, 'and the title typed for it was not carried over');
   },
   'no model is changed in place'() {
     let m = frozen(start());
@@ -320,12 +238,6 @@ const tests = {
     const back = S.load(JSON.parse(JSON.stringify(doc(m))));
     assert.deepEqual(doc(back), doc(m));
     assert.deepEqual(book(back, 'b1').typedFields, { title: true, author: true }, 'a field unlike the proposal is the tagger\'s');
-  },
-  'a run after a base carries the fields the tagger typed, one by one'() {
-    let m = start();
-    m = S.run(m, act({ type: 'set-fields', book: 'b1', fields: { author: 'Herbert' } }));
-    const got = S.start(output({ books: [{ ...output().books[0], text: 'Re 1 / Re A', fields: { title: 'Re 1', author: 'Re A' } }] }), S.load(doc(m)));
-    assert.deepEqual(book(got, 'b1').fields, { title: 'Re 1', author: 'Herbert' });
   },
   'a check against the document it replays to says verified'() {
     return check(S, [{ type: 'open', at: DAY }, { type: 'run', at: DAY, output: output() }, act({ type: 'approve', book: 'b1' })],

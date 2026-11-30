@@ -124,7 +124,7 @@ await check((await marks(page)) === edited && await page.isDisabled("#gt-undo") 
 await check(list.some((r) => /Ground truth by tester@example\.com, .*, no history/.test(r.text)), "its Edit History row says whose it is, when, and no history", list);
 await page.context().close();
 
-// a run after a loaded base carries what it can and says what it could not: on the status line, and on the run's row
+// a loaded base leaves no Run algorithm to run over it
 const far = { ...plain, marks: [{ id: "m1", x: 5, y: 55 }, { id: "m2", x: 75, y: 3 }] };
 file.bytes = Buffer.from(JSON.stringify(far));
 page = await open(true);
