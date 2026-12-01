@@ -1960,6 +1960,10 @@ nobody has decided: what the page does there is not a requirement yet.
   opening it from the store saves to the study; Analysis orange, not final until its tasks are done, red, another
   person saved it last, green, final; Summary red, an area the user drew is counted and the mask's button counts the
   study's again. A tooltip, so not page text for approval (`ui-text-approved`). Test: `web-tests/test_left_bar_page.py`.
+  Set by the owner on 2026-12-01, a tooltip on the title being one nobody thinks to hover: an orange or red edge carries
+  a round mark of its colour at the box's top-left corner, folded or open, and hovering it (or its keyboard focus) says
+  that reason in the page's own tip box, not the browser's tooltip; a click on it neither folds nor opens the box. A
+  green edge has no mark, its reason staying on the title. Test: `web-tests/test_left_bar_page.py`.
   </details>
 
 - `req/shell/left-bar/folding` The left bar's three boxes are always there; one waits, folded to its title and inert, until the stage before it is done, and opens as that ends.

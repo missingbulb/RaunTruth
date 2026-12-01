@@ -1318,7 +1318,8 @@ function drawEdges() {
   const edge = { "image-box": !im ? null : remote.owns(st.source) ? "green" : "red",
     "analysis-box": !model ? null : annotating && othersModel() ? "red" : gtSession.final(viewing?.doc) ? "green" : "orange",
     "summary-box": !model || $("#summary-box").hidden ? null : !$("#mask-warning").hidden ? "red" : "green" };
-  // why each edge has its colour, and what changes it, on the box's title (a tooltip)
+  // why each edge has its colour, and what changes it: a warning's on a round mark at the box's corner, in the tip box
+  // while it is hovered; green's on the box's title (a tooltip)
   const why = {
     "image-box": { green: `An image of the study's ${remote.label}.`, red: `Opened from this computer, not from the study's ${remote.label}: work on it cannot be uploaded to the study. Open the image from ${remote.label} to save to the study.` },
     "analysis-box": { green: "The model is final: every task the study asks for is done.", orange: "The model is not final yet: finish its tasks (Enter Edit Mode, then the Analysis Tasks) to make it final.",
@@ -1327,7 +1328,15 @@ function drawEdges() {
   for (const b of boxes()) {
     const e = edge[b.id], h = b.querySelector(":scope > .sec-head h2");
     if (e) b.dataset.edge = e; else delete b.dataset.edge;
-    if (e && why[b.id]?.[e]) h.title = why[b.id][e]; else h.removeAttribute("title");
+    const text = e && why[b.id]?.[e], warns = !!text && e !== "green";
+    let dot = h.querySelector(":scope > .edge-why");
+    if (warns && !dot) {
+      dot = Object.assign(document.createElement("span"), { className: "edge-why", tabIndex: 0 });
+      dot.setAttribute("role", "img");
+      h.prepend(dot);
+    }
+    if (dot) { dot.hidden = !warns; dot.dataset.help = warns ? text : ""; dot.setAttribute("aria-label", warns ? text : ""); }
+    if (text && !warns) h.title = text; else h.removeAttribute("title");
   }
 }
 function unfoldFirst() { boxes().forEach((b) => b.classList.toggle("folded", waits(b))); drawBoxes(); }
@@ -1373,8 +1382,10 @@ function foldable() {
     const box = h.closest(".box"), flip = () => { if (!box.classList.contains("waits")) slide(() => box.classList.toggle("folded")); };
     // folded, the whole drawer opens it; open, its header row folds it, but for the controls in that row
     const head = h.closest(".sec-head"), control = (t) => head.contains(t.closest("button, a, input, select, summary, .pop"));
-    box.onclick = (e) => { if (box.classList.contains("folded") || (head.contains(e.target) && !control(e.target))) flip(); };
-    h.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
+    // the edge's mark only says why, and folds nothing
+    const why = (t) => !!t.closest(".edge-why");
+    box.onclick = (e) => { if (!why(e.target) && (box.classList.contains("folded") || (head.contains(e.target) && !control(e.target)))) flip(); };
+    h.onkeydown = (e) => { if (!why(e.target) && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } };
   });
   unfoldFirst();
 }

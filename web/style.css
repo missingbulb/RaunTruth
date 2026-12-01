@@ -661,6 +661,14 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #left > .box.foldable[data-edge=green] { box-shadow: inset 3px 0 0 var(--yes); }
 #left > .box.foldable[data-edge=orange] { box-shadow: inset 3px 0 0 var(--orange); }
 #left > .box.foldable[data-edge=red] { box-shadow: inset 3px 0 0 var(--no); }
+/* an orange or red edge's mark, a round "!" on the box's top-left corner: hovered, it says why */
+#left > .box.foldable .edge-why { position: absolute; top: -5px; left: -5px; width: 14px; height: 14px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--edge); color: #fff; font: 700 10px/1 system-ui, sans-serif;
+  box-shadow: 0 0 0 2px var(--panel); cursor: help; z-index: 1; }
+#left > .box.foldable .edge-why::before { content: "!"; }
+#left > .box.foldable .edge-why[hidden] { display: none; }
+#left > .box.foldable[data-edge=orange] .edge-why { --edge: var(--orange); }
+#left > .box.foldable[data-edge=red] .edge-why { --edge: var(--no); }
 #left > .box.foldable > .sec-head { min-height: 38px; margin: 0 -12px; padding: 4px 12px; box-sizing: border-box; border-bottom: 1px solid transparent; }
 #left > .box.foldable:not(.folded) > .sec-head { margin-bottom: 10px; border-bottom-color: var(--line); }
 #left > .box.foldable > .sec-head h2 { font-size: 14px; }
