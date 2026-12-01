@@ -83,3 +83,16 @@ def test_a_github_call_that_fails_says_what_github_answered(monkeypatch):
         assert 'jobs/1/logs' in str(e) and 'HTTP 403' in str(e)
     else:
         raise AssertionError('no failure')
+
+
+def test_a_log_with_colour_codes_is_read_where_gh_would_refuse_it(monkeypatch):
+    import subprocess
+    calls = []
+
+    def run(args, **k):
+        calls.append(args)
+        out = '--allow-escape-sequences   Allow terminal escape sequences' if args[-1] == '--help' else 'log'
+        return subprocess.CompletedProcess(args, 0, out, '')
+    monkeypatch.setattr(subprocess, 'run', run)
+    assert shard.gh('repos/o/r/actions/jobs/1/logs') == 'log'
+    assert '--allow-escape-sequences' in calls[-1]
