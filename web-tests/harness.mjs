@@ -368,22 +368,23 @@ export async function atRest() {
 // In each page: its calls to the outside systems now on their way (a library's download is not one), kept where
 // idle() reads them beside the page's own count of its work. A call ends here before the page's code takes its answer.
 // the page explains a control only through its own help (req/shell/help): an element of the site's pages given a
-// native tooltip, a title attribute, says so as an error, which fails the run unless its case expected it. A <meta>'s
-// title is no tooltip.
+// native tooltip, a title attribute, or a help reading "undefined", says so as an error, which fails the run unless its
+// case expected it. A <meta>'s title is no tooltip.
 const NO_NATIVE_TOOLTIP = () => {
   if (location.protocol === "about:" || !/^\/(web|studies)\//.test(location.pathname)) return;
   const say = (el) => {
+    if (el.nodeType === 1 && el.getAttribute("data-help") === "undefined") console.error(`help reading "undefined": <${el.localName}${el.id ? "#" + el.id : ""}>`);
     if (el.nodeType !== 1 || !el.hasAttribute("title") || el.localName === "meta") return;
     console.error(`native tooltip: <${el.localName}${el.id ? "#" + el.id : ""}${el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).join(".") : ""}> title="${el.getAttribute("title")}"`);
   };
   const watch = () => {
-    document.querySelectorAll("[title]").forEach(say);
+    document.querySelectorAll("[title], [data-help]").forEach(say);
     new MutationObserver((records) => {
       for (const r of records) {
         if (r.type === "attributes") say(r.target);
-        else for (const a of r.addedNodes) if (a.nodeType === 1) { say(a); a.querySelectorAll("[title]").forEach(say); }
+        else for (const a of r.addedNodes) if (a.nodeType === 1) { say(a); a.querySelectorAll("[title], [data-help]").forEach(say); }
       }
-    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["title"] });
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["title", "data-help"] });
   };
   if (document.documentElement) watch(); else document.addEventListener("DOMContentLoaded", watch, { once: true });
 };

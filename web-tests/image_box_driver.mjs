@@ -15,7 +15,7 @@ import { record } from "./page_motions.mjs";
 import { pw, launch, mustHold } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
-import { orMissed } from "./page_until.mjs";
+import { orMissed, idle } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { stepsOf } from "./page_steps.mjs";
 import { areaAt } from "../web/gt_areas.js";
@@ -154,6 +154,8 @@ await mustHold(line.h <= 24 && Math.max(...line.mids) - Math.min(...line.mids) <
 await mustHold(line.frame.wide && line.frame.thick, "the colour picker is a swatch wider than tall in a thick frame", line.frame);
 // its swatch is shaded on the diagonal: lighter at the top left, darker at the bottom right, the colour at the centre
 await page.$eval("#channels .channel:nth-child(1) input[type=color]", (i) => { i.value = "#808080"; i.dispatchEvent(new Event("input", { bubbles: true })); });
+// the pointer off the row, so no control's help is drawn over the swatch (req/shell/help)
+await page.mouse.move(0, 0); await idle(page);
 const swatch = await page.locator("#channels .channel:nth-child(1) input[type=color]").screenshot();
 const shade = await page.evaluate(async (b64) => {
   const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode();

@@ -167,8 +167,8 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
   const OFF = "Off screen — click to go there";
   list.addEventListener("mouseover", (e) => {
     const el = rowOf(e), box = el ? boxOf(el) : null, off = !!box && viewer()?.inView && !viewer().inView(box);
-    if (el && off && el.dataset.help !== OFF) { el.dataset.was = el.dataset.help; el.dataset.help = OFF; }
-    else if (el && !off && el.dataset.help === OFF) { el.dataset.help = el.dataset.was ?? ""; delete el.dataset.was; }
+    if (el && off && el.dataset.help !== OFF) { el.dataset.was = el.dataset.help ?? ""; el.dataset.help = OFF; }
+    else if (el && !off && el.dataset.help === OFF) { if (el.dataset.was) el.dataset.help = el.dataset.was; else delete el.dataset.help; delete el.dataset.was; }
     viewer()?.ring?.(off ? null : box);
   });
   list.addEventListener("mouseleave", () => viewer()?.ring?.(null));

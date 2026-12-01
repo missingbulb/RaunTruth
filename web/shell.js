@@ -422,59 +422,73 @@ async function fillStageLines(stage, id) {
   $("#stage-actions").replaceChildren(...stageLines(stage, { save: maySave(), manage: mayManage() }, facts).map(([action, text]) => item(text, action)));
 }
 // the page's one way to explain a control (req/shell/help): a [data-help] element's help, while it is hovered, has the
-// keyboard's focus or was tapped, in the tip box beside it, or above it in the status bar. The pointer may rest on the
-// box, Escape closes it, and a screen reader reads the help as the element's description, after its name
+// keyboard's focus or was tapped, in the tip box beside it, or above it in the status bar. The pointer may move onto the
+// box and rest there, the box taking no clicks from what it covers; a press or Escape closes it, and a screen reader
+// reads the help as the element's description, after its name
 {
   const box = $("#tip"), helped = (e) => e.target.closest?.("[data-help]");
   box.setAttribute("role", "tooltip");
-  let owner = null, leaving = null;
+  let owner = null, leaving = null, resting = false;
   const stay = () => { if (leaving) { clearTimeout(leaving.timer); leaving.end(); leaving = null; } };
-  const close = () => { stay(); owner = null; box.hidden = true; box.classList.remove("help"); };
+  const close = () => { stay(); owner = null; resting = false; box.hidden = true; };
   const open = (el) => {
-    stay(); owner = el; box.textContent = el.dataset.help; box.hidden = false; box.classList.add("help");
+    stay(); owner = el; resting = false; box.textContent = el.dataset.help; box.hidden = false;
     popup(box, el.closest("#statusbar") ? { anchor: el, side: "top", gap: 6 } : { anchor: el, side: "right", gap: 8 }).place();
+  };
+  // over the box, or the gap between it and its element
+  const onBox = (e) => {
+    if (box.hidden) return false;
+    const r = box.getBoundingClientRect();
+    return e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8;
   };
   const show = (e) => {
     const el = helped(e);
-    if (owner && e.type === "pointerover" && box.contains(e.target)) return stay();
     if (!el || !el.dataset.help || (e.type === "focusin" && !el.matches(":focus-visible"))) return;
-    if (e.pointerType === "touch" && e.type === "pointerover") return;
-    if (el === owner) return stay();
+    if (e.type === "pointerover" && (e.pointerType === "touch" || (owner && el !== owner && resting && onBox(e)))) return;
+    if (el === owner) { resting = false; return stay(); }
     open(el);
   };
-  const stays = (t) => t instanceof Node && (owner?.contains(t) || box.contains(t));
-  // the pointer leaving goes on showing it a moment, for the pointer to cross the gap onto the box
+  // the pointer leaving the element for the box keeps it; leaving for anywhere else goes on showing it a moment
   const hide = (e) => {
-    if (!owner || stays(e.relatedTarget) || !(owner.contains(e.target) || box.contains(e.target))) return;
+    if (!owner || !owner.contains(e.target) || (e.relatedTarget instanceof Node && owner.contains(e.relatedTarget))) return;
     if (e.type === "focusout") return close();
+    if (onBox(e)) { resting = true; return; }
     stay(); leaving = { end: work.begin("a help closing"), timer: setTimeout(close, 300) };
   };
   document.addEventListener("pointerover", show); document.addEventListener("focusin", show);
   document.addEventListener("pointerout", hide); document.addEventListener("focusout", hide);
+  document.addEventListener("pointermove", (e) => {
+    if (!owner || e.pointerType === "touch") return;
+    if (onBox(e) && !owner.contains(e.target)) { resting = true; stay(); }
+    else if (resting && !owner.contains(e.target)) close();
+  });
+  document.addEventListener("pointerdown", (e) => { if (owner && e.pointerType !== "touch") close(); }, true);
   // a tap shows an element's help, and the next tap anywhere else closes it
   document.addEventListener("pointerup", (e) => {
     if (e.pointerType !== "touch") return;
     const el = helped(e);
-    if (el?.dataset.help && el !== owner) open(el); else if (!box.contains(e.target)) close();
+    if (el?.dataset.help && el !== owner) open(el); else close();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && owner) close(); }, true);
-  // each help's text, kept apart for the element's aria-describedby; none where it says only what the element's own name
-  // says already
+  // each help's text, kept apart for the element's aria-describedby
   const kept = Object.assign(document.createElement("div"), { id: "helps", hidden: true });
   document.body.append(kept);
   let n = 0;
   const describe = (el) => {
     let id = el.dataset.helpId;
-    const text = el.dataset.help, said = (el.getAttribute("aria-label") || el.textContent || "").trim();
-    if (!text || text === said) {
+    const text = el.dataset.help;
+    if (!text) {
       if (id) { document.getElementById(id)?.remove(); delete el.dataset.helpId; el.removeAttribute("aria-describedby"); }
       return;
     }
-    if (!id) { id = el.dataset.helpId = `help-${++n}`; el.setAttribute("aria-describedby", id); }
+    if (!id) id = el.dataset.helpId = `help-${++n}`;
+    // put back where what restores a control as it loaded took it off
+    if (el.getAttribute("aria-describedby") !== id) el.setAttribute("aria-describedby", id);
     let s = document.getElementById(id);
     if (!s) { s = Object.assign(document.createElement("span"), { id }); kept.append(s); }
-    s.textContent = text;
-    if (owner === el) box.textContent = text;
+    // written only when it changed: a write is itself a change others watching the page answer
+    if (s.textContent !== text) s.textContent = text;
+    if (owner === el && box.textContent !== text) box.textContent = text;
   };
   document.querySelectorAll("[data-help]").forEach(describe);
   new MutationObserver((records) => {
@@ -486,7 +500,7 @@ async function fillStageLines(stage, id) {
       }
     }
     if (owner && !owner.isConnected) close();
-  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-help"] });
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-help", "data-help-id", "aria-describedby"] });
 }
 // the stages pop up beside the switcher while a study's stage label is hovered, about that study
 const stagePop = $("#stage-pop"), stageClose = closesOnLeave(stagePop, () => stagePop.matches(":hover"));
@@ -1385,10 +1399,10 @@ function drawEdges() {
     let dot = h.querySelector(":scope > .edge-why");
     if (warns && !dot) {
       dot = Object.assign(document.createElement("span"), { className: "edge-why", tabIndex: 0 });
-      dot.setAttribute("role", "img");
+      dot.setAttribute("role", "img"); dot.setAttribute("aria-label", "Warning");
       h.prepend(dot);
     }
-    if (dot) { dot.hidden = !warns; dot.dataset.help = warns ? text : ""; dot.setAttribute("aria-label", "Warning"); }
+    if (warns) dot.dataset.help = text; else dot?.remove();
     if (text && !warns) h.dataset.help = text; else h.removeAttribute("data-help");
   }
 }

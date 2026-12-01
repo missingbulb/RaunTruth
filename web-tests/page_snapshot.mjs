@@ -7,9 +7,10 @@
 // what changes between two readings of the same page with nothing done on it
 export const VOLATILE = {
   // the status bar's measures of the tab, which a switch does not restart: memory, CPU, network, disk; and the empty
-  // view's plug, chosen afresh on each visit; and the help kept apart for a screen reader, numbered in the order its
-  // elements came in (req/shell/help), which help an element has being read off its data-help
-  subtrees: ["#sb-res-items", "#plug", "#helps"],
+  // view's plug, chosen afresh on each visit; the help kept apart for a screen reader, numbered in the order its
+  // elements came in (req/shell/help), which help an element has being read off its data-help; and the tip box, placed
+  // by whichever help it last showed
+  subtrees: ["#sb-res-items", "#plug", "#helps", "#tip"],
   // the browser's own reading of what is scrolled out of view, kept on whatever ever animated, to pause it; and the
   // resources block raised by those measures, which a fresh load has not taken yet
   classes: ["offscreen", "raised"],

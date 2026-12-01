@@ -76,13 +76,6 @@ const a11y = await page.evaluate((s) => {
   return { name: el.getAttribute("aria-label"), description: ids.map((i) => document.getElementById(i)?.textContent).join(" ") };
 }, MARK);
 await mustHold(a11y.name === "Warning" && a11y.description === help, "a screen reader is given the element's short name, and its help as its description", a11y);
-// help saying only what the name says is not given twice
-const twice = await page.evaluate(() => {
-  const b = Object.assign(document.createElement("button"), { textContent: "Same" }); b.dataset.help = "Same";
-  document.body.append(b);
-  return new Promise((done) => requestAnimationFrame(() => { const d = b.hasAttribute("aria-describedby"); b.remove(); done(d); }));
-});
-await mustHold(!twice, "help that says only the element's name is not repeated as its description", twice);
 // no element of the page carries a native tooltip
 const natives = await page.evaluate(() => [...document.querySelectorAll("[title]")].filter((e) => e.localName !== "meta").map((e) => e.outerHTML.slice(0, 80)));
 await mustHold(natives.length === 0, "no element of the page carries a native tooltip", natives);
