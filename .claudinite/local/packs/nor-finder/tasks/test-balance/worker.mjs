@@ -13,5 +13,5 @@ export async function worker({ root, repo, log }) {
   if (checked.status !== 0) fail('failure', checked.stderr.trim());
   log(checked.stdout.trim());
   // even: the fresh times are read and left, the checkout as the run found it
-  await git('checkout', '--', 'dev/tools/test-image/durations.json');
+  await git('checkout', '--', 'dev/tools/test-image/long_test_durations.json');
 }

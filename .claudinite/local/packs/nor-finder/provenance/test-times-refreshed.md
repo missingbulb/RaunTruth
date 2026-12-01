@@ -14,3 +14,8 @@
   time, so the refresh ends in moving a file between groups. the Full tests run now prints every
   test's time, so the first refresh needs no commit of its own.
 - **Actor:** @missingbulb (owner).
+
+## 2026-12-01 · reworded · the test times file renamed long_test_durations.json (#1263)
+- **Reason:** it now holds only the tests over a quarter second; the path followed the file.
+- **Actor:** @missingbulb (owner).
+- **Landed:** #1263

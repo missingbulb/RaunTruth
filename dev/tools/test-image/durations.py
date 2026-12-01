@@ -1,12 +1,15 @@
-"""Writes durations.json, what each test took, from the output of a pytest run with --durations=0 (a file, or stdin):
-the seconds of each test's call, setup and teardown summed, to a tenth. shard.py splits the PR's runners by it; a test
-it does not name counts as a middling one, so a stale file costs balance, never a test.
+"""Writes long_test_durations.json, what each test took, from the output of a pytest run with --durations=0 (a file, or stdin):
+the seconds of each test's call, setup and teardown summed, to a tenth, for the tests taking over a quarter of a second.
+shard.py weighs the runners' groups by it; a test it does not name only counts as none.
     python3 -m pytest ... --durations=0 > run.txt; python3 dev/tools/test-image/durations.py run.txt"""
 import json
 import re
 import sys
 
 from shard import TOOK
+
+# a test taking less counts as none in a group's time
+LEAST = 0.25
 
 
 def took(lines):
@@ -15,7 +18,7 @@ def took(lines):
         m = re.match(r'^\s*([\d.]+)s (?:call|setup|teardown)\s+(\S+)', line)
         if m:
             out[m.group(2)] = out.get(m.group(2), 0) + float(m.group(1))
-    return {i: round(s, 1) for i, s in sorted(out.items())}
+    return {i: round(s, 1) for i, s in sorted(out.items()) if s > LEAST}
 
 
 if __name__ == '__main__':
