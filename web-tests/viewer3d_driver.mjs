@@ -298,7 +298,8 @@ try {
     const label = () => page.evaluate(() => {
       const b = $("#v3-pan"), v = $("#v3-stage").getBoundingClientRect(), r = b?.getBoundingClientRect();
       return b && { text: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", fill: getComputedStyle(b).backgroundColor, tip: b.title,
-        shown: b.checkVisibility(), corner: r.bottom <= v.bottom && v.bottom - r.bottom < 24 && r.left >= v.left && r.left - v.left < 24 };
+        shown: b.checkVisibility(), corner: (() => { const l = $("#keys-legend").getBoundingClientRect();
+          return l.bottom <= v.bottom && v.bottom - l.bottom < 24 && r.top === l.top && r.left >= v.left && r.left - v.left < 24; })() };
     });
     const drag = async () => {
       const at = () => page.evaluate(() => { const S = window.shellForTests.viewer.three.S; return JSON.stringify([S.rot, S.pivot]); });

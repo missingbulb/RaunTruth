@@ -1,0 +1,42 @@
+package checks
+
+import (
+	"strings"
+	"testing"
+
+	"claudinite.com/checksdk"
+)
+
+func toldFindings(t *testing.T, changed []string, messages ...string) []string {
+	t.Helper()
+	f := &checksdk.Fake{ChangedFiles: changed, Messages: messages}
+	var out []string
+	for _, x := range versionHistoryTold(f.Repo(t.TempDir())) {
+		out = append(out, x.Sentence)
+	}
+	return out
+}
+
+func TestAChangeToThePageWithNoLineIsFound(t *testing.T) {
+	want(t, toldFindings(t, []string{"web-tests/test_x.py", "web/shell.js"}, "Fix the bubble"), `^web/shell\.js `)
+	want(t, toldFindings(t, []string{"studies/nor/web/finder.js"}, "Fix the bubble"), `^studies/nor/web/finder\.js `)
+	// pending work with no commit yet still owes the line its commit will carry
+	want(t, toldFindings(t, []string{"web/shell.js"}), `^web/shell\.js `)
+}
+
+func TestALineOrNoneTellsIt(t *testing.T) {
+	want(t, toldFindings(t, []string{"web/shell.js"}, "Fix the bubble\n\nVersion-history: none\n"))
+	want(t, toldFindings(t, []string{"web/shell.js"}, "Fix the bubble", "Tell it\n\nVersion-history: The bubble shows.\n"))
+}
+
+func TestAChangeAwayFromThePageOwesNone(t *testing.T) {
+	want(t, toldFindings(t, []string{"studies/nor/docs/notes.md", "web-tests/test_x.py", "dev/tools/build/build.py", "studies/web.md"}, "Lab notes"))
+}
+
+func TestTheLastLineIsAtMostTwentyWords(t *testing.T) {
+	words := func(n int) string { return "Version-history: " + strings.TrimSpace(strings.Repeat("word ", n)) + "\n" }
+	want(t, toldFindings(t, []string{"README.md"}, words(21)), `\b21 words`)
+	want(t, toldFindings(t, []string{"web/shell.js"}, words(20)))
+	// the last line is the one kept, so an earlier long one is no matter
+	want(t, toldFindings(t, []string{"web/shell.js"}, words(21), words(3)))
+}

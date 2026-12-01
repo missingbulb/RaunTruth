@@ -55,15 +55,31 @@ jobs:
     permissions:
       contents: read
       packages: write
+  # the names of the runners' groups (shard.py)
+  groups:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      names: ${{ steps.names.outputs.names }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: dev/tools/test-image
+          persist-credentials: false
+      - id: names
+        run: echo "names=$(python3 dev/tools/test-image/shard.py names)" >> "$GITHUB_OUTPUT"
   # every test, on Chromium, before the pull request can merge (req/checks/ci-sets), in the test image, with no way off the
-  # machine: a third of them on each of three runners side by side
+  # machine: a group of them by what they cover on each runner, side by side
   shard:
-    needs: image
+    needs: [image, groups]
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
-    name: tests (${{ matrix.shard }} of 3)
+        group: ${{ fromJSON(needs.groups.outputs.names) }}
+    name: ${{ matrix.group }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -78,29 +94,8 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
           IMAGE: ${{ needs.image.outputs.image }}-chromium
-      - name: Run a third of the tests
+      - name: Run the group's tests
         run: sh dev/tools/test-image/run.sh "$IMAGE"
         env:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
-          SHARD: ${{ matrix.shard }}/3
-  # the one check every test passed, the three runners' together
-  tests:
-    if: always() && github.event_name != 'push'
-    needs: shard
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - run: test "$RESULT" = success
-        env:
-          RESULT: ${{ needs.shard.result }}
-  version-history:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      - name: Each pull request tells its change for the page's users, or that it tells none
-        run: python3 dev/tools/build/version_history.py check origin/${{ github.base_ref }}
+          GROUP: ${{ matrix.group }}

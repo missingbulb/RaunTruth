@@ -865,10 +865,10 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 #v3-stage.flat #v3-hud { visibility: hidden; }
 #v3-stage .v3-side { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; border-left: 1px solid #333; }
 #v3-stage:not(.split) .v3-side { left: 0; width: 100%; border-left: 0; }
-/* the keys legend (req/shell/image/keys): at the image's bottom left, the numbered views as tiles in one dark tray, a
-   picture of the view over its label and its key in the corner, rimmed blue while it is on and ringed dashed while its
-   key is held, faded while its key does not act; under the tray a chip for each other key that acts now, filled blue
-   while held or on, its key beside it faded grey; the 3D view's Panning last */
+/* the keys legend (req/shell/image/keys): at the image's bottom left, a chip for each key that acts now and is no numbered
+   view, filled blue while held or on, its key beside it faded grey (the 3D view's Panning); under them the numbered
+   views as tiles on no background of their own, an icon of the view with its label on the icon's lower edge and its key
+   in the corner, rimmed blue while on, ringed dashed while its key is held, faded while its key does not act */
 .keys-legend { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .key-row { display: flex; align-items: center; gap: 6px; }
 .key-row[hidden] { display: none; }
@@ -877,21 +877,23 @@ img.avatar { border-radius: 50%; object-fit: cover; }
   color: #b4b9c0; background: #000a; border: 1px solid #6b7078; border-radius: var(--r-chip); cursor: pointer; }
 .key-row:not(.key-tile) > .key-chip[aria-pressed="true"], .key-row:not(.key-tile) > .key-chip.held { color: #fff; background: var(--blue); border-color: var(--blue); }
 .key-hint { font-size: 11px; color: var(--dim); opacity: .6; }
-.key-tiles { display: flex; gap: 6px; padding: 6px; background: #0d0f12cc; border-radius: 12px; box-shadow: 0 2px 10px #0008; }
+.key-tiles { display: flex; gap: 4px; }
 .key-tiles:not(:has(> .key-row:not([hidden]))) { display: none; }
 /* the views (1 to 3) apart from the area and the stack's flip (4 and 5) */
-.key-tiles > .key-row:not([hidden]) ~ .key-row:is([data-number="4"], [data-number="5"]):not([hidden]) { border-left: 1px solid #343941; padding-left: 6px; }
-.key-tiles > .key-row:is([data-number="4"]):not([hidden]) ~ [data-number="5"] { border-left: 0; padding-left: 0; }
+.key-tiles > .key-row:not([hidden]) ~ .key-row:is([data-number="4"], [data-number="5"]):not([hidden]) { margin-left: 8px; }
+.key-tiles > .key-row[data-number="4"]:not([hidden]) ~ [data-number="5"] { margin-left: 0; }
 .key-tile { position: relative; }
-.key-tile > .key-chip { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 66px; padding: 2px 0 1px;
-  font-size: 11px; color: #b4b9c0; background: none; border: 0; cursor: pointer; }
-.key-thumb { display: block; width: 52px; height: 52px; border-radius: 7px; border: 2px solid #3a3f47; background: #000; overflow: hidden; }
-.key-thumb canvas { display: block; width: 100%; height: 100%; }
-.key-label { white-space: nowrap; }
+.key-tile > .key-chip { display: flex; flex-direction: column; align-items: center; min-width: 46px; padding: 0; background: none; border: 0; cursor: pointer; }
+.key-thumb { display: block; flex: none; width: 40px; height: 40px; border-radius: 7px; border: 2px solid #4a5059; background: #000; overflow: hidden;
+  box-shadow: 0 1px 4px #0008; }
+.key-thumb svg { display: block; width: 100%; height: 100%; }
+/* the label sits on the icon's lower edge, dark in either theme */
+.key-label { position: relative; margin-top: -8px; padding: 0 5px; border-radius: 6px;
+  font-size: 10.5px; line-height: 15px; white-space: nowrap; color: #d4d8dd; background: #000c; }
 .key-tile > .key-chip[aria-pressed="true"] .key-thumb { border-color: var(--blue); }
-.key-tile > .key-chip[aria-pressed="true"] .key-label { color: #fff; font-weight: 600; }
+.key-tile > .key-chip[aria-pressed="true"] .key-label { color: #fff; background: var(--blue); }
 .key-tile > .key-chip.held .key-thumb { outline: 1.5px dashed #fff; outline-offset: 2px; }
-.key-tile > .key-hint { position: absolute; top: 0; right: 4px; font-size: 10px; font-weight: 600; color: #fff; opacity: 1;
+.key-tile > .key-hint { position: absolute; top: -3px; left: calc(50% + 12px); font-size: 9.5px; font-weight: 600; line-height: 13px; color: #fff; opacity: 1;
   background: #000c; border: 1px solid #555b63; border-radius: 4px; padding: 0 3px; pointer-events: none; }
 .key-tile:has(> [aria-pressed="true"]) > .key-hint { background: var(--blue); border-color: var(--blue); }
 /* a button's key, small at its end */

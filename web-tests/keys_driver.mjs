@@ -58,11 +58,11 @@ let page;
 const BLUE = /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/;
 const legend = () => page.evaluate((blue) => {
   const box = document.querySelector(".keys-legend"), v = $("#image-view").getBoundingClientRect();
-  const rows = [...(box?.querySelectorAll(".key-chip") || [])].filter((b) => b.checkVisibility() && b.getAttribute("aria-disabled") !== "true").map((b) => {
+  const rows = [...(box?.querySelectorAll(".key-chip") || [])].filter((b) => b.checkVisibility()).map((b) => {
     const k = b.nextElementSibling, r = b.getBoundingClientRect(), kr = k.getBoundingClientRect();
     return { label: b.textContent.trim(), key: k.textContent.trim(), lit: new RegExp(blue).test(getComputedStyle(b).backgroundColor),
       faded: Number(getComputedStyle(k).opacity) < 1, beside: kr.left >= r.right && kr.left - r.right < 16,
-      corner: r.left - v.left < 24 && v.bottom - r.bottom < 40 };
+      corner: r.left - v.left < 24 && v.bottom - box.getBoundingClientRect().bottom < 40 && r.bottom <= box.getBoundingClientRect().bottom };
   });
   return rows;
 }, BLUE.source);

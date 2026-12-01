@@ -1658,21 +1658,21 @@ nobody has decided: what the page does there is not a requirement yet.
   `req/shell/viewer-3d`): what it does in a small label, its key beside it in a faded grey. A row is filled blue while
   its key is held, and a toggle's or a hold's while it is on, as Panning is; clicking a row does what its key does,
   a hold's click keeping it on or off. Changed by the owner on 2026-11-29: the views on number keys are numbered the same
-  in every study, and the legend lists them first, in that order: 1 Model alone, 2 No markings, 3 Side by side, 4 Area
+  in every study, and the legend lists them first, in that order: 1 Model alone, 2 Markings, 3 Side by side (labelled Both since 2026-11-30, owner), 4 Area
   (in edit mode, `req/shell/analysis/area-key`) and 5 3D / 2D (only where there is a stack); every view of the five that
   makes sense for the study is offered. Each is a `hold`: its key shows the view only while held, the view as it was
   once let go, and a click on its row keeps it on or off, kept until clicked again; a numbered view declared as
   anything else is refused with an error naming it, never wired. A held row is ringed dashed, and unfilled with a blue
   border while holding it turns its view off. A row whose shortcut does not act just now is not shown, and with none the
   legend is empty. Changed by the owner on 2026-11-30, the numbered views drawn as tiles, as a map's layer picker draws
-  its layers: in one dark tray over the other rows, each a small picture of the image open as its key would show it, its
-  label under the picture and its key in the picture's corner; the picture follows the image, its markings and the view
-  a moment after they change. On is a blue rim round the picture, held a dashed ring round it. The tiles of 1 to 3 (and 5
-  where there is a stack) stay in the tray while an image is open, faded while there is no model for their keys to act
-  on, so the tiles beside them never move; 4 shows only in edit mode, as before. A thin line parts 1 to 3 from 4 and 5.
-  Side by side's picture is the image with the model beside the image alone, each whole. Key 5 is one tile, never
-  shown on, that names and shows the view a click turns to: 2D, the stack from above, while it is in 3D, and 3D while it
-  is flat. The other rows, such as the 3D view's Panning, stay chips under the tray. Set by the owner on 2026-11-17, the shell's own: Undo (Ctrl+Z, ⌘Z) and Redo (Ctrl+Shift+Z, ⌘⇧Z, Ctrl+Y)
+  its layers: in one row on no background of their own, under the other rows (the 3D view's Panning above them), each a
+  small fixed icon of what its key shows, the same in every study, with its label on the icon's lower edge and its key in
+  the icon's corner. On is a blue rim round the icon, held a dashed ring round it. The tiles of 1 to 3 (and 5 where there
+  is a stack) stay in the row while an image is open, faded while there is no model for their keys to act on, so the
+  tiles beside them never move; 4 shows only in edit mode, as before. A gap parts 1 to 3 from 4 and 5. Key 5 is one tile,
+  never shown on, whose icon and label are the view a click turns to: 2D, the stack from above, while it is in 3D, and 3D
+  while it is flat. The same day the owner corrected the first take, live pictures of the image open, to these icons.
+  Set by the owner on 2026-11-17, the shell's own: Undo (Ctrl+Z, ⌘Z) and Redo (Ctrl+Shift+Z, ⌘⇧Z, Ctrl+Y)
   press their buttons in Analysis Tasks and so act only while those show and are on; typed in a field they are the
   browser's own text undo, and during a drag they do nothing. Test: `web-tests/test_keys_page.py`, the tiles `web-tests/test_image_layers_page.py`, and the vascular
   study's `req/vascular/truth/keys`; the shell's Undo and Redo, `web-tests/test_gt_history_page.py`.
@@ -1705,8 +1705,12 @@ nobody has decided: what the page does there is not a requirement yet.
   candidate in view mode too. Test: `web-tests/test_image_layers_page.py`.
   </details>
 
-- `req/shell/image/markings-key` Key 2, the shell's in every study with a model, No markings, shows the image without what is drawn over it; the Show menu's Markings is the same toggle.
+- `req/shell/image/markings-key` Key 2, the shell's in every study with a model, Markings, on while what is drawn over the image shows; held it shows the image without it; the Show menu's Markings is the same toggle.
   <details>
+
+  Changed by the owner on 2026-11-30: the legend's tile is named Markings, rimmed blue while the markings show, like
+  the Show menu's Markings ticked, its icon the image with its markings; holding 2 turns it off until let go. Until then it
+  was No markings, filled blue while they were hidden, as below.
 
   Changed by the owner on 2026-11-29, correcting what the same day's change below made of key 1: that change was really
   the old 2D Markings, the overlay dropped, and it took key 1 from Vascular's model alone. Key **2**, the shell's own
@@ -2966,7 +2970,8 @@ nobody has decided: what the page does there is not a requirement yet.
   release, newest first, with its date and what changed for the user. Each pull request that
   changes what users see tells it in a `Version-history:` line of one of its commit messages, at
   most 20 words, or says `Version-history: none`; a pull request changing `web/` or a study's
-  `web/` without one fails the Tests workflow, and no pull request edits a shared file for it. The
+  `web/` without one is blocked by the `version-history-told` work check, on the pending change as on
+  the pull request, and no pull request edits a shared file for it. The
   site build files each line under the release that first carried its pull request, read from
   main's history, beside the releases told before in
   [`web/version_history.md`](../../web/version_history.md). The browser remembers the version last seen; when the page has been
@@ -3316,10 +3321,11 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-20, in place of the fast set each PR ran and the full set only main did. Each PR runs
-  the whole set on Chromium (`.github/workflows/tests.yml`), split across three runners side by side, each running a
-  third of the tests (set by the owner on 2026-11-21), the thirds as near each other in time as the tests' lengths
-  allow, by what each test last took (set by the owner on 2026-11-27; `dev/tools/test-image/shard.py`, its times in
-  `durations.json`, written by `durations.py` from a run with `--durations=0`; test `dev/tools/test-image/test_shard.py`), and every push to main runs it again, so it has run on
+  the whole set on Chromium (`.github/workflows/tests.yml`), split across five runners side by side (three set by the owner on
+  2026-11-21, four on 2026-11-30, five on 2026-12-01), each running a group of the tests named for what it covers, the
+  groups as near each other in time as their files allow (named groups set by the owner on 2026-12-01;
+  `dev/tools/test-image/groups.json`, read by `shard.py`, whose `totals` adds each group's time from `durations.json`,
+  written by `durations.py` from a run with `--durations=0`; test `dev/tools/test-image/test_shard.py`), and every push to main runs it again, so it has run on
   anything a release can ship: a green run on main wakes the site release (`.github/workflows/tests-full.yml`). The
   nightly run also runs it on Firefox and WebKit (`req/checks/other-engines`). The `full` mark still names the tests that
   drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` stays a quick local loop
