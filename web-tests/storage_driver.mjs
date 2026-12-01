@@ -105,7 +105,7 @@ try {
   const marks = await page.$$eval("#study-list a", (as) => as.map((a) => {
     const m = a.querySelector(".offline-mark"), cs = m && getComputedStyle(m);
     const end = Math.max(...[...a.children].filter((c) => c.offsetParent).map((c) => c.getBoundingClientRect().right));
-    return { id: a.dataset.id, mark: m?.getAttribute("aria-label") || "", title: m?.title || "", cursor: cs?.cursor, colour: cs?.color, room: a.getBoundingClientRect().right - end };
+    return { id: a.dataset.id, mark: m?.getAttribute("aria-label") || "", title: m?.dataset.help || "", cursor: cs?.cursor, colour: cs?.color, room: a.getBoundingClientRect().right - end };
   }));
   const green = await page.evaluate(() => { const s = document.createElement("span"); s.style.color = "var(--yes)"; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; });
   const viewerMark = marks.find((m) => m.id === "viewer") || {};

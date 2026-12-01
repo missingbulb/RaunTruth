@@ -20,7 +20,8 @@ export function loadBox(shell) {
   // the details (req/shell/image/file-info): the fields pinned, then every other field the file carries, folded
   function fileInfo(rows, more = []) {
     const item = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
-    const list = (r) => r.flatMap(([k, v]) => [item("dt", k), Object.assign(item("dd", v), v === BLOB ? { className: "unsaid", title: "Binary data, which the file holds and the page does not spell out" } : {})]);
+    const unsaid = (dd) => { dd.className = "unsaid"; dd.dataset.help = "Binary data, which the file holds and the page does not spell out"; return dd; };
+    const list = (r) => r.flatMap(([k, v]) => [item("dt", k), v === BLOB ? unsaid(item("dd", v)) : item("dd", v)]);
     $("#file-info").replaceChildren(...list(rows || []));
     $("#file-more-list").replaceChildren(...list(rows ? more : []));
     $("#file-more-n").textContent = rows ? String(more.length) : "";
@@ -193,13 +194,13 @@ export function loadBox(shell) {
     return h < 1 ? "<1h" : h < 24 ? `${Math.floor(h)}h` : d < 30 ? `${Math.floor(d)}d` : d < 365 ? `${Math.floor(d / 30)}mo` : `${Math.floor(d / 365)}y`;
   }
 
-  const agoTag = (at) => (at == null ? "" : `<span class="age" title="Opened ${esc(new Date(at).toLocaleString())}">${ago(at)}</span>`);
+  const agoTag = (at) => (at == null ? "" : `<span class="age" data-help="Opened ${esc(new Date(at).toLocaleString())}">${ago(at)}</span>`);
   function showRecent() {
     const list = recentAll(), box = $("#recent"), open = page.get("image")?.source;
     const on = remote.owns(open) && list.some((r) => r.id === open.id) ? open.id : list[0]?.id;
     box.replaceChildren(...list.map((r) => {
       const b = document.createElement("button"), where = r.local ? "This computer" : ["Data", ...(r.path || [])].join(" / ");
-      b.type = "button"; b.className = "item recent"; b.title = `${where} / ${r.name}`; b.dataset.id = r.id; if (r.local) b.dataset.local = "";
+      b.type = "button"; b.className = "item recent"; b.dataset.help = `${where} / ${r.name}`; b.dataset.id = r.id; if (r.local) b.dataset.local = "";
       b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(r.id === on));
       const logo = r.local ? "computer-logo" : remote.logo.id;
       b.innerHTML = `<svg class="${logo}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${esc(r.name)}</span><span class="where">${esc(where)}</span></span>${r.local ? "" : '<span class="gt-tag"></span><span class="kept"></span>'}${agoTag(r.at)}`;

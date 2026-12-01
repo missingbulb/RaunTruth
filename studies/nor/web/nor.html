@@ -6,7 +6,7 @@
 <template data-slot="tasks">
     <div id="nor-tasks">
       <div class="missed-slot"></div><div id="area-check"><p class="hint">Right-click where the finder missed a NoR in the framed area.</p><button id="area-ok" class="primary" type="button">No missed NoRs here</button></div>
-      <span id="task-tools"><button id="task-back" class="link" type="button" title="The one you were on before, to change your mind" disabled>‹ Back</button><button id="task-skip" class="link" type="button" title="The next one, leaving this one for later">Skip ›</button></span>
+      <span id="task-tools"><button id="task-back" class="link" type="button" data-help="The one you were on before, to change your mind" disabled>‹ Back</button><button id="task-skip" class="link" type="button" data-help="The next one, leaving this one for later">Skip ›</button></span>
       <details class="menu" id="card-menu" hidden>
         <summary>Options</summary>
         <div class="pop right">
@@ -24,7 +24,7 @@
 </template>
 <template data-slot="docked">
     <section id="selected-box" data-dock="top-right" hidden aria-label="The selected candidate">
-      <div class="stepper" id="sel-step"><button id="sel-prev" title="Previous candidate" aria-label="Previous candidate" disabled>‹</button><button id="sel-next" title="Next candidate" aria-label="Next candidate" disabled>›</button></div>
+      <div class="stepper" id="sel-step"><button id="sel-prev" data-help="Previous candidate" aria-label="Previous candidate" disabled>‹</button><button id="sel-next" data-help="Next candidate" aria-label="Next candidate" disabled>›</button></div>
       <div id="selected"></div>
     </section>
 </template>

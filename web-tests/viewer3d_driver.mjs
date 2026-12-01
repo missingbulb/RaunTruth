@@ -89,7 +89,7 @@ try {
       const r = $(".toolbar #v3-reset"), zoom = $("#zoom-out").parentElement;
       const z = zoom.getBoundingClientRect(), g = r?.getBoundingClientRect();
       return {
-        title: r?.title, label: r?.getAttribute("aria-label"), icon: !!r?.querySelector("svg"), text: r?.textContent.trim(),
+        title: r?.dataset.help, label: r?.getAttribute("aria-label"), icon: !!r?.querySelector("svg"), text: r?.textContent.trim(),
         menu: !!document.querySelector("#v3-look, #v3-look-menu, [data-look]"),
         beside: !!g && g.right <= z.left && z.left - g.right < 24 && Math.abs((g.top + g.bottom) / 2 - (z.top + z.bottom) / 2) < 4,
         gone: ["#v3-render-btn", "#v3-depth", "#vm-depth", "#v3-slices-btn"].filter((s) => document.querySelector(s)),
@@ -297,7 +297,7 @@ try {
     const before = await stored();
     const label = () => page.evaluate(() => {
       const b = $("#v3-pan"), v = $("#v3-stage").getBoundingClientRect(), r = b?.getBoundingClientRect();
-      return b && { text: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", fill: getComputedStyle(b).backgroundColor, tip: b.title,
+      return b && { text: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", fill: getComputedStyle(b).backgroundColor, tip: b.dataset.help,
         shown: b.checkVisibility(), corner: (() => { const l = $("#keys-legend").getBoundingClientRect();
           return l.bottom <= v.bottom && v.bottom - l.bottom < 24 && r.top === l.top && r.left >= v.left && r.left - v.left < 24; })() };
     });
@@ -343,7 +343,7 @@ try {
     check(slab.sum < top.sum * 0.6, `showing only the first slice hides the rest: brightness ${top.sum.toFixed(1)} → ${slab.sum.toFixed(1)}`);
 
     // req/shell/viewer-3d: who stated the spacing is the spacing's tooltip, and no text sits over the 3D view
-    const said = await page.evaluate(() => ({ tip: $("#v3-zs").title, over: [...$("#v3-stage").querySelectorAll("p")].filter((e) => e.checkVisibility() && e.textContent.trim()).map((e) => e.textContent) }));
+    const said = await page.evaluate(() => ({ tip: $("#v3-zs").dataset.help, over: [...$("#v3-stage").querySelectorAll("p")].filter((e) => e.checkVisibility() && e.textContent.trim()).map((e) => e.textContent) }));
     check(/owner/i.test(said.tip) && !said.over.length, `the spacing's tooltip says who stated it, and no text is over the view: ${JSON.stringify(said)}`);
     // req/shell/viewer-3d: the spacing reads with its unit, "1 µm", and steps up and down from the keys and its arrows
     const zs = () => page.evaluate(() => $("#v3-zs").value);

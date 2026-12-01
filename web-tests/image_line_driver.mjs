@@ -76,7 +76,7 @@ const rows = () => page.$$eval("#image-menu .recent", (bs) => bs.map((b) => ({ n
   age: b.querySelector(".age")?.textContent || "", grey: b.disabled, selected: b.getAttribute("aria-selected") === "true", kept: !!b.querySelector(".offline-mark") })));
 // the dialog's rows: name, age, whether greyed and marked kept
 const listed = () => page.$$eval("#remote-list .item", (bs) => bs.map((b) => ({ name: b.querySelector(".name").textContent, age: b.querySelector(".age")?.textContent || "",
-  grey: b.disabled, kept: !!b.querySelector(".offline-mark"), fresh: b.querySelector(".new")?.title ?? null, meta: b.querySelector(".meta")?.textContent || "" })));
+  grey: b.disabled, kept: !!b.querySelector(".offline-mark"), fresh: b.querySelector(".new")?.dataset.help ?? null, meta: b.querySelector(".meta")?.textContent || "" })));
 
 try {
   // ---- req/shell/load/from: the Image Viewer opens from this computer and from Drive ----
@@ -197,7 +197,7 @@ try {
     const at = (sel) => [...b.querySelectorAll("*")].indexOf(b.querySelector(sel)), r = (sel) => b.querySelector(sel).getBoundingClientRect();
     return { meta: b.lastElementChild.classList.contains("meta"), inward: [".age", ".offline-mark"].every((sel) => r(sel).right <= r(".meta").left + 1 && r(sel).left >= r(".name").left),
       before: at(".age") < at(".offline-mark"), shape: at(".offline-mark") < at(".shape") && (!r(".shape").width || r(".offline-mark").right <= r(".shape").left + 1),
-      tip: b.querySelector(".offline-mark").title };
+      tip: b.querySelector(".offline-mark").dataset.help };
   });
   check(order.meta && order.inward && order.before && order.shape, "a row's size and date, which every image shows, sit at its edge; its age and mark inward, the mark before what the image holds", order);
   check(order.tip === "Available for offline", "the mark carries a tiny tooltip", order);
@@ -210,7 +210,7 @@ try {
   check(r.find((x) => x.name === "kept.png").kept && r.filter((x) => x.name !== "kept.png").every((x) => !x.kept), "the selector marks the image kept here, the others nothing", r);
   const sel = await page.$eval('#image-menu .recent[data-id] .offline-mark', (m) => {
     const b = m.closest(".recent"), r = (e) => e.getBoundingClientRect();
-    return { tip: m.title, inward: r(m).right <= r(b.querySelector(".age")).left + 1 && r(m).left >= r(b.querySelector(".what")).right - 1 };
+    return { tip: m.dataset.help, inward: r(m).right <= r(b.querySelector(".age")).left + 1 && r(m).left >= r(b.querySelector(".what")).right - 1 };
   });
   check(sel.tip === "Available for offline" && sel.inward, "the same mark, between the image's name and its age", sel);
   await shot("selector_kept", "#left");

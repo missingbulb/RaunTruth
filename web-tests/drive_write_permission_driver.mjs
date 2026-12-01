@@ -38,7 +38,7 @@ page = await open(true, { scopes: BEFORE });
 await dataManagement(page);
 const viewOnly = await access(page, "No permission");
 await check(!!viewOnly, "a sign-in without the per-file permission reads every folder as No permission", viewOnly);
-const why = await page.getAttribute("#data-tree .tree-folder .access", "title");
+const why = await page.getAttribute("#data-tree .tree-folder .access", "data-help");
 await check(/sign out/i.test(why || "") && /tick/i.test(why || "") && !/owner/.test(why || ""), "saying to sign in again ticking the box, not to ask the folder's owner", why);
 await check(await orMissed(page.waitForFunction(() => /not written/.test($("#data-index").textContent), null, { timeout: 5000 })) && !writes.length,
   "and writes nothing, saying the study index was not written", writes);

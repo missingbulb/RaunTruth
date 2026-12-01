@@ -85,7 +85,7 @@ await check(/undone/.test(rows[0].cls) && /undone/.test(rows[1].cls) && /here/.t
 const ink = (sel) => page.evaluate((s) => { const c = getComputedStyle(document.querySelector(s)); return { line: c.textDecorationLine, colour: c.color }; }, sel);
 const [struck, plain] = [await ink("#eh-list li.undone .what"), await ink("#eh-list li.here .what")];
 await check(struck.line === "line-through" && struck.colour !== plain.colour && plain.line === "none", "an undone row is struck through and dimmed, the current one neither", { struck, plain });
-await check(/^Undo: Moved mark m1/.test(await page.getAttribute("#gt-undo", "title")), "Undo's tooltip names what it will undo", await page.getAttribute("#gt-undo", "title"));
+await check(/^Undo: Moved mark m1/.test(await page.getAttribute("#gt-undo", "data-help")), "Undo's tooltip names what it will undo", await page.getAttribute("#gt-undo", "data-help"));
 await page.evaluate(() => $("#fx-done").click());
 await until(page, () => !document.querySelector("#eh-list .undone"));
 rows = real(await rowsOf(page));
@@ -196,7 +196,7 @@ await page.evaluate(() => { document.querySelector("#scroller").scrollTop = 0; }
 const mid = await page.evaluate((x) => { const s = document.querySelector("#scroller"), b = document.querySelector("#base").getBoundingClientRect(), r = s.getBoundingClientRect(); return b.left + x * st.zoom > r.right || b.left + x * st.zoom < r.left; }, m2.x);
 await check(scrolled === 0 && mid, "zoomed in, the second mark is out of view");
 await hover("Moved mark m2");
-const offTitle = await page.evaluate(() => [...document.querySelectorAll("#eh-list > li")].find((li) => li.textContent.includes("Moved mark m2")).title);
+const offTitle = await page.evaluate(() => [...document.querySelectorAll("#eh-list > li")].find((li) => li.textContent.includes("Moved mark m2")).dataset.help);
 await check(offTitle === "Off screen — click to go there" && (await ringBox()) === null, "hovering the row of an item out of view rings nothing, and its title says to click to go there", { offTitle, ring: await ringBox() });
 await click(page, "Moved mark m2");
 await until(page, () => { const s = document.querySelector("#scroller"), b = document.querySelector("#base").getBoundingClientRect(), r = s.getBoundingClientRect(); const x = b.left + 60 * st.zoom; return x >= r.left && x <= r.right; });
@@ -268,7 +268,7 @@ rows = await rowsOf(page);
 const text = rows.map((r) => r.text);
 await check(JSON.stringify((await model(page)).marks) === JSON.stringify([{ id: "m1", x: 1, y: 2 }]) && /^Ground truth/.test(text[0]) && text.includes("Earlier history, not replayable in this version")
   && rows.filter((r) => /dead/.test(r.cls)).length >= 2, "a draft whose log does not replay says so, the stored model wins, its earlier rows are greyed and set aside", { rows });
-const opening = await page.evaluate(() => { const li = [...document.querySelectorAll("#eh-list > li")].find((l) => l.querySelector(".what")?.textContent === "Image opened"); return { cls: li.className, title: li.title }; });
+const opening = await page.evaluate(() => { const li = [...document.querySelectorAll("#eh-list > li")].find((l) => l.querySelector(".what")?.textContent === "Image opened"); return { cls: li.className, title: li.dataset.help }; });
 await check(!/dead/.test(opening.cls) && opening.title === "", "the image's opening is not among the rows set aside: it was never history to replay", opening);
 await ask(page, true, () => page.click("#eh-clear"));
 await check(/History cleared/.test(await page.textContent("#status")) && /back to the stored ground truth/.test(await page.textContent("#status")) && JSON.stringify((await model(page)).marks) === JSON.stringify([{ id: "m1", x: 1, y: 2 }]),

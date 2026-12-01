@@ -7,13 +7,16 @@
 // what changes between two readings of the same page with nothing done on it
 export const VOLATILE = {
   // the status bar's measures of the tab, which a switch does not restart: memory, CPU, network, disk; and the empty
-  // view's plug, chosen afresh on each visit
-  subtrees: ["#sb-res-items", "#plug"],
+  // view's plug, chosen afresh on each visit; and the help kept apart for a screen reader, numbered in the order its
+  // elements came in (req/shell/help), which help an element has being read off its data-help
+  subtrees: ["#sb-res-items", "#plug", "#helps"],
   // the browser's own reading of what is scrolled out of view, kept on whatever ever animated, to pause it; and the
   // resources block raised by those measures, which a fresh load has not taken yet
   classes: ["offscreen", "raised"],
   // attributes that say nothing when empty, which a control set and cleared again leaves behind
-  emptied: ["style", "title", "class"],
+  emptied: ["style", "data-help", "class"],
+  // the ids pointing at that help, by the same numbers
+  numbered: ["aria-describedby", "data-help-id"],
   // how long Python has run and what it took, which a page that kept Python running counts from its own start, and
   // whether it runs at all: a Run starts it and a switch keeps it, where a fresh load has none (req/shell/python/on-run)
   state: ["heap", "files", "busySince", "worker", "ready", "readyInfo", "failed"],
@@ -31,7 +34,8 @@ export const snapshot = (page) => page.evaluate((VOLATILE) => {
     for (const a of [...el.attributes].sort((x, y) => x.name.localeCompare(y.name))) {
       if (a.name === "id" || (!a.value && VOLATILE.emptied.includes(a.name))) continue;
       // a class list is a set: the order its classes were added in shows nowhere
-      const value = a.name === "class" ? [...el.classList].filter((c) => !VOLATILE.classes.includes(c)).sort().join(" ") : a.value;
+      const value = a.name === "class" ? [...el.classList].filter((c) => !VOLATILE.classes.includes(c)).sort().join(" ")
+        : VOLATILE.numbered.includes(a.name) ? a.value.replace(/\bhelp-\d+\b/g, "help-#") : a.value;
       if (value || !VOLATILE.emptied.includes(a.name)) lines.push(`${here} @${a.name}=${value}`);
     }
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join("").trim();

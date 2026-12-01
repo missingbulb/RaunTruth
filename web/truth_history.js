@@ -68,12 +68,12 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     const undo = $("#gt-undo"), redo = $("#gt-redo");
     undo.hidden = redo.hidden = !on || !makesTruth();
     undo.disabled = !on || !log.canUndo; redo.disabled = !on || !log.canRedo;
-    undo.title = `${!undo.disabled ? `Undo: ${describe(active().at(-1))}` : "Nothing to undo"} (Ctrl+Z)`;
-    redo.title = `${!redo.disabled ? `Redo: ${describe(log.undone[0])}` : "Nothing to redo"} (Ctrl+Y)`;
+    undo.dataset.help = `${!undo.disabled ? `Undo: ${describe(active().at(-1))}` : "Nothing to undo"} (Ctrl+Z)`;
+    redo.dataset.help = `${!redo.disabled ? `Redo: ${describe(log.undone[0])}` : "Nothing to redo"} (Ctrl+Y)`;
     const earlier = on && !!old && !oldTaken;
     $("#gt-offers").hidden = !earlier;
     $("#gt-load-legacy").hidden = !earlier;
-    if (earlier) $("#gt-load-legacy").title = `${old.said ? `${nameOfCount(old.said)}, ` : ""}${old.from}`;
+    if (earlier) $("#gt-load-legacy").dataset.help = `${old.said ? `${nameOfCount(old.said)}, ` : ""}${old.from}`;
     editWindow?.paint(); drawn();
   }
 

@@ -18,7 +18,7 @@ const { openImage, openKept, marks, records, ask } = kit({ drive, png });
 const KEY = `fx-legacy:${png.name}`;
 const OLD = { edits: 3, model: { labels: [{ threshold: 5, count: 3 }], marks: [{ id: "m1", x: 11, y: 12 }, { id: "m2", x: 30, y: 31 }, { id: "m9", x: 5, y: 5 }], checked: true } };
 const offers = (page) => page.evaluate(() => ({ box: !$("#gt-offers").hidden, legacy: !$("#gt-load-legacy").hidden,
-  text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").title }));
+  text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").dataset.help }));
 const kept = (page) => page.evaluate((k) => localStorage.getItem(k) !== null, KEY);
 
 let page = await open(true);

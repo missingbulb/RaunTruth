@@ -28,7 +28,7 @@ const shown = (el) => !!el && !el.disabled && el.checkVisibility() && !el.closes
 // legend: the element the rows go into: the numbered views as tiles in a tray, an icon of the view over each label, the
 // other rows above it as chips
 export function actions(legend) {
-  const html = (tag, props) => Object.assign(document.createElement(tag), props);
+  const html = (tag, { help, ...props } = {}) => { const e = Object.assign(document.createElement(tag), props); if (help) e.dataset.help = help; return e; };
   const tray = html("div", { className: "key-tiles" });
   legend.append(tray);
   // every action now: {spec, keys, codes, order, row, label, hint, active(), on(), control(), held: its key went down
@@ -54,7 +54,7 @@ export function actions(legend) {
       return spec.kind === "toggle" && !!c && (c.getAttribute("aria-pressed") === "true" || !!c.checked);
     };
     a.tile = a.number != null && spec.legend;
-    a.label = html("button", { type: "button", className: a.tile ? "key-chip numbered" : "key-chip", title: spec.title || "" });
+    a.label = html("button", { type: "button", className: a.tile ? "key-chip numbered" : "key-chip", help: spec.title || "" });
     if (a.tile) {
       // the icon the shell draws of the view, and the label on its lower edge
       a.label.append(html("span", { className: "key-thumb" }), html("span", { className: "key-label", textContent: spec.label }));

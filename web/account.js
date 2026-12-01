@@ -148,7 +148,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
       was.outerHTML = summary.dataset.anonymous;
     }
     $("#who-avatar").replaceChildren(summary.querySelector(".avatar").cloneNode(true));
-    summary.title = summary.ariaLabel = user ? `${user.name}, signed in` : "You, on this device";
+    summary.dataset.help = summary.ariaLabel = user ? `${user.name}, signed in` : "You, on this device";
     changed();
   };
 

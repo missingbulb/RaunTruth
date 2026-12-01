@@ -35,9 +35,9 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
   let said = "";
   function retitle() {
     const done = new Set(rows().filter((li) => li.classList.contains("done")).map((li) => li.dataset.task));
-    const open = [...$("#gt-bar").children].filter((p) => !done.has(p.dataset.task)).map((p) => p.title);
-    if (!said && !$("#gt-bar").children.length) return $("#gt-submit").removeAttribute("title");
-    $("#gt-submit").title = said || (open.length ? `Still open: ${open.join(", ")}` : "Upload your analysis to the study");
+    const open = [...$("#gt-bar").children].filter((p) => !done.has(p.dataset.task)).map((p) => p.dataset.help);
+    if (!said && !$("#gt-bar").children.length) return $("#gt-submit").removeAttribute("data-help");
+    $("#gt-submit").dataset.help = said || (open.length ? `Still open: ${open.join(", ")}` : "Upload your analysis to the study");
   }
   function tagged(now) {
     if (!now) for (const el of [...rows(), ...$("#gt-counters").children, ...$("#gt-bar").children]) el.classList.remove("now");
@@ -57,17 +57,17 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
       for (const t of tasks) {
         const li = document.createElement("li");
         li.dataset.task = t.key;
-        li.innerHTML = `<div class="task-head"><button class="tick" type="button" role="checkbox" aria-checked="true" title="Done. Press to open it again"></button><button class="t" type="button"><span class="n"></span> </button></div><div class="task-body"></div>`;
+        li.innerHTML = `<div class="task-head"><button class="tick" type="button" role="checkbox" aria-checked="true" data-help="Done. Press to open it again"></button><button class="t" type="button"><span class="n"></span> </button></div><div class="task-body"></div>`;
         const b = li.querySelector(".t");
         b.append(t.name);
-        if (t.title) b.title = t.title;
+        if (t.title) b.dataset.help = t.title;
         $('#gt-tasks > li[data-task="submit"]').before(li);
         const c = Object.assign(document.createElement("button"), { type: "button", innerHTML: `<span class="n"></span> ` });
         c.dataset.task = t.key; c.hidden = true; c.append(t.name, Object.assign(document.createElement("span"), { className: "tick", ariaHidden: "true" }));
-        if (t.title) c.title = t.title;
+        if (t.title) c.dataset.help = t.title;
         $("#gt-counters").append(c);
         const p = document.createElement("span");
-        p.dataset.task = t.key; p.title = t.name;
+        p.dataset.task = t.key; p.dataset.help = t.name;
         $("#gt-bar").append(p);
       }
       api.ready(false);

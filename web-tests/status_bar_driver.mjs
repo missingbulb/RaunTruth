@@ -535,7 +535,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   const { ctx, page } = await open("fixture");
   const icon = () => page.evaluate(() => {
     const b = document.querySelector("#sb-online"), seen = (sel) => { const e = b.querySelector(sel); return !!e && e.getBoundingClientRect().width > 0; };
-    return { on: seen(".on"), off: seen(".off"), title: b.title, colour: getComputedStyle(b.querySelector(".off")).color };
+    return { on: seen(".on"), off: seen(".off"), title: b.dataset.help, colour: getComputedStyle(b.querySelector(".off")).color };
   });
   const on = await icon();
   await mustHold(on.on && !on.off && /online/i.test(on.title) && /offline/i.test(on.title), "online, a Wi-Fi icon, its tooltip saying online and that it sets up offline", on);

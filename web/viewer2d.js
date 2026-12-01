@@ -65,7 +65,7 @@ export function viewer(shell) {
   // what an image changes on the page, as it loaded: put back when none is open
   const asBuilt = asLoaded(["#stage", "#minimap .mm-body", "#zoom-label"].map((s) => $(s)));
   let hooks = {}, declared = [], chans = [], ringAt = null;
-  const html = (tag, props) => Object.assign(document.createElement(tag), props);
+  const html = (tag, { help, ...props } = {}) => { const e = Object.assign(document.createElement(tag), props); if (help) e.dataset.help = help; return e; };
 
 
   // ---------- the channels ----------
@@ -83,13 +83,13 @@ export function viewer(shell) {
       const row = html("div", { className: "channel" + (c.on ? "" : " off") });
       row.dataset.colour = c.colour; row.style.setProperty("--ch", c.colour);
       const box = html("input", { type: "checkbox", id: "show-" + k, checked: c.on });
-      const pick = html("input", { type: "color", value: c.colour, title: "The colour " + c.name + " is shown in" });
+      const pick = html("input", { type: "color", value: c.colour, help: "The colour " + c.name + " is shown in" });
       pick.setAttribute("aria-label", c.name + " colour");
       const name = html("span", { className: "ch-name" });
-      name.append(html("label", { htmlFor: box.id, textContent: c.name, title: c.name }));
+      name.append(html("label", { htmlFor: box.id, textContent: c.name, help: c.name }));
       if (c.about) { const h = html("span", { className: "help", tabIndex: 0, textContent: "?" }); h.dataset.help = c.about; name.append(h); }
-      if (c.fileName) name.append(html("span", { className: "from-file", textContent: c.fileName, title: `The file calls this channel ${c.fileName}` }));
-      const levels = html("div", { className: "levels", title: "Black and white points: below the black one is dark, above the white one full colour. Double click to put them back." });
+      if (c.fileName) name.append(html("span", { className: "from-file", textContent: c.fileName, help: `The file calls this channel ${c.fileName}` }));
+      const levels = html("div", { className: "levels", help: "Black and white points: below the black one is dark, above the white one full colour. Double click to put them back." });
       const black = html("input", { type: "range", className: "black", min: 0, max: 255, value: c.black });
       const white = html("input", { type: "range", className: "white", min: 0, max: 255, value: c.white });
       black.setAttribute("aria-label", c.name + " black point"); white.setAttribute("aria-label", c.name + " white point");

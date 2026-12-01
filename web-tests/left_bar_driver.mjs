@@ -136,8 +136,8 @@ const hoverWhy = async (id) => { await page.mouse.move(0, 0); await page.hover(`
 const whyImage = await hoverWhy("image-box"), whyAnalysis = await hoverWhy("analysis-box");
 await mustHold(/this computer/.test(whyImage) && /Drive/.test(whyImage) && /not final/i.test(whyAnalysis) && /task/i.test(whyAnalysis),
   "hovering a box's mark shows why its edge has its colour, and how to change it, in the page's tip box", [whyImage, whyAnalysis]);
-await mustHold(/study's area/.test(await page.getAttribute("#summary-box > .sec-head h2", "title")), "a green edge's reason stays on its box's title",
-  await page.getAttribute("#summary-box > .sec-head h2", "title"));
+await mustHold(/study's area/.test(await page.getAttribute("#summary-box > .sec-head h2", "data-help")), "a green edge's reason stays on its box's title",
+  await page.getAttribute("#summary-box > .sec-head h2", "data-help"));
 await page.click("#analysis-box .edge-why");
 await boxes(["Image folded", "Analysis open", "Summary open"], "a click on the mark neither folds nor opens its box");
 await page.click("#image-box .edge-why");
@@ -150,8 +150,8 @@ await mustHold(d[0]?.colour === red && d[1]?.colour === orange && d[2] === "none
 await title(1); await title(2);
 await page.check("#fx-done");
 await edgesAre(["red", "green", "green"], "every task done: the model is final, and Analysis's edge turns green");
-await mustHold(/final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "title")) && !/not final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "title")),
-  "and its title says the model is final", await page.getAttribute("#analysis-box > .sec-head h2", "title"));
+await mustHold(/final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "data-help")) && !/not final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "data-help")),
+  "and its title says the model is final", await page.getAttribute("#analysis-box > .sec-head h2", "data-help"));
 d = await dots();
 await mustHold(d[1] === "none", "green now, the Analysis box's mark is gone", d);
 await page.click("#gt-undo");
@@ -171,7 +171,7 @@ const split = await page.evaluate(() => {
     aboveRunner: !!q("#gt-strip") && !!(q("#gt-strip").compareDocumentPosition(q("#processing-box")) & Node.DOCUMENT_POSITION_FOLLOWING),
     rows: [...document.querySelectorAll("#gt-tasks > li")].filter((li) => li.checkVisibility()).map((li) => li.dataset.task),
     tools: [q("#history-btn").nextElementSibling?.id, q("#history-btn").nextElementSibling?.nextElementSibling?.id], toolsShown: !!q("#gt-undo").checkVisibility() && !!q("#gt-redo").checkVisibility(),
-    keys: [q("#gt-undo").title, q("#gt-redo").title], unsaved: !!q("#gt-unsaved") };
+    keys: [q("#gt-undo").dataset.help, q("#gt-redo").dataset.help], unsaved: !!q("#gt-unsaved") };
 });
 await mustHold(split.strip && !split.holds.length && split.aboveRunner, "the tasks' progress is a strip under the Analysis header and its mode row, above the runner: the title, the Areas menu, the bar and the counters", split);
 await mustHold(split.counters.join() === "0/1 Count checked", "each task is a counter in the strip", split.counters);

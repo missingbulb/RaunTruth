@@ -107,11 +107,11 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
     if (r.kind === "rule" || r.kind === "mark") { el.textContent = r.what; return el; }
     if (r.i !== undefined) el.dataset.i = r.i;
     if (r.go != null) { el.dataset.go = r.go; el.tabIndex = 0; el.classList.add("go"); }
-    if (r.title) el.title = r.title;
+    if (r.title) el.dataset.help = r.title;
     const dot = document.createElement("span"); dot.className = "dot"; dot.textContent = r.dot ? "●" : "";
     const what = document.createElement("span"); what.className = "what"; what.textContent = r.what;
     const when = document.createElement("span"); when.className = "when"; when.textContent = r.when;
-    if (r.by) when.title = `by ${r.by}`;
+    if (r.by) when.dataset.help = `by ${r.by}`;
     if (r.group) {
       const chev = document.createElement("button");
       chev.type = "button"; chev.className = "eh-fold"; chev.dataset.key = r.key; chev.setAttribute("aria-expanded", String(r.open));
@@ -167,8 +167,8 @@ export function editHistory({ $, log, study, viewer, shown, goto, clearAll }) {
   const OFF = "Off screen — click to go there";
   list.addEventListener("mouseover", (e) => {
     const el = rowOf(e), box = el ? boxOf(el) : null, off = !!box && viewer()?.inView && !viewer().inView(box);
-    if (el && off && el.title !== OFF) { el.dataset.was = el.title; el.title = OFF; }
-    else if (el && !off && el.title === OFF) { el.title = el.dataset.was ?? ""; delete el.dataset.was; }
+    if (el && off && el.dataset.help !== OFF) { el.dataset.was = el.dataset.help; el.dataset.help = OFF; }
+    else if (el && !off && el.dataset.help === OFF) { el.dataset.help = el.dataset.was ?? ""; delete el.dataset.was; }
     viewer()?.ring?.(off ? null : box);
   });
   list.addEventListener("mouseleave", () => viewer()?.ring?.(null));

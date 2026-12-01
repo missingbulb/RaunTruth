@@ -231,14 +231,14 @@ try {
     await count(page); await counted(60000);
     check(true, "offline, the Python already on this device runs");
     check(await page.isVisible("#sb-online .off"), "the status bar's online icon shows offline");
-    check(/offline/i.test(await page.getAttribute("#sb-net", "title")), "its tooltip says the page is offline: " + (await page.getAttribute("#sb-net", "title")));
+    check(/offline/i.test(await page.getAttribute("#sb-net", "data-help")), "its tooltip says the page is offline: " + (await page.getAttribute("#sb-net", "data-help")));
     // going offline leaves the resources block folded (req/shell/status-bar/resources): the network is a hover away
     await page.hover("#sb-res-icon");
     await page.click("#sb-net");
     check(await page.evaluate(() => document.querySelector("#usage-dlg").open && document.querySelector("#usage-dlg").dataset.tab === "network"), "clicking it still opens the Network tab");
     check(/offline/i.test(await page.textContent("#net-total")), "whose total says the page is offline: " + (await page.textContent("#net-total")));
     await page.keyboard.press("Escape");
-    check(await page.$eval("#study-request", (a) => a.getAttribute("aria-disabled") === "true" && /offline/i.test(a.title)), "Submit New Study Request is held, its tooltip saying why");
+    check(await page.$eval("#study-request", (a) => a.getAttribute("aria-disabled") === "true" && /offline/i.test(a.dataset.help)), "Submit New Study Request is held, its tooltip saying why");
     // the avatar's menu: a held action struck through in red beside the offline icon, not dimmed
     await page.click("#user-menu summary");
     const held = await page.$eval("#report-problem", (b) => { const c = getComputedStyle(b), m = b.querySelector(".offline-mark");
@@ -307,7 +307,7 @@ try {
   // the browser here still says it is online, as on a plane's Wi-Fi: the page notices the site answering again
   await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: 40000 }));
   check(!(await page.isVisible("#sb-online .off")), "back online, the online icon shows online again");
-  check(!/offline/i.test(await page.getAttribute("#sb-net", "title")), "and the network's tooltip is its own again");
+  check(!/offline/i.test(await page.getAttribute("#sb-net", "data-help")), "and the network's tooltip is its own again");
   check(await page.$eval("#study-request", (a) => !a.hasAttribute("aria-disabled")), "back online, Submit New Study Request is offered again");
   check(await page.$eval("#report-problem", (b) => getComputedStyle(b).textDecorationLine === "none" && !b.querySelector(".offline-mark")), "and the menu's held action is plain again");
 

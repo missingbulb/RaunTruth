@@ -500,13 +500,13 @@ export function mount(shell) {
     d.className = "card " + (r === null ? "pass" : "fail") + (f === "in" ? " approved" : f === "out" ? " byyou" : "") + (c.added ? " added" : "");
     d.dataset.i = c.i;
     const state = r === null ? "Finalist" : "Rejected by you";
-    const num = c.added ? `<span class="num added" title="Added by you" aria-label="Added by you, #${numOf(c)}">${ADD_ICON}#${numOf(c)}</span>` : `<span class="num">#${numOf(c)}</span>`;
+    const num = c.added ? `<span class="num added" data-help="Added by you" aria-label="Added by you, #${numOf(c)}">${ADD_ICON}#${numOf(c)}</span>` : `<span class="num">#${numOf(c)}</span>`;
     d.innerHTML = `<div class="head">${num}<span class="state">${state}</span>
       <span class="verdict" role="group" aria-label="Your verdict"></span></div>`;
     const acts = d.querySelector(".verdict");
     const btn = (cls, on, title, fn) => {
       const b = document.createElement("button"); b.type = "button"; b.className = cls + (on ? " on" : ""); b.innerHTML = THUMB;
-      b.title = title; b.setAttribute("aria-label", title); b.setAttribute("aria-pressed", on);
+      b.dataset.help = title; b.setAttribute("aria-label", title); b.setAttribute("aria-pressed", on);
       // on a task's card, a verdict moves on to the task's next candidate
       b.onclick = (e) => { e.stopPropagation(); st.sel = c.i; fn(); if (where === "task" && verdictOf(c)) moveOn(); }; acts.append(b);
     };
@@ -516,7 +516,7 @@ export function mount(shell) {
     btn("down", f === "out", f === "out" ? "You said this is not a NoR. Click to undo" : c.added ? "Not a NoR: remove it" : "Not a NoR: reject it (saved as ground truth)",
       () => say(f === "out" ? null : "reject"));
     if (c.added) {
-      acts.insertAdjacentHTML("beforeend", `<button type="button" class="remove" title="Remove this NoR you added" aria-label="Remove this NoR you added">×</button>`);
+      acts.insertAdjacentHTML("beforeend", `<button type="button" class="remove" data-help="Remove this NoR you added" aria-label="Remove this NoR you added">×</button>`);
       acts.lastChild.onclick = (e) => { e.stopPropagation(); removeAdded(c.k); };
     }
     const wrap = document.createElement("div"); wrap.className = "crop-wrap";
@@ -524,7 +524,7 @@ export function mount(shell) {
     wrap.append(crop(c, where === "task" ? Math.max(160, Math.round($("#gt-tasks").clientWidth || 280)) : 320));
     const show = () => { select(c.i); focusOn(c); };
     if (where !== "task") {
-      wrap.insertAdjacentHTML("beforeend", `<button class="goto" title="Show it on the image" aria-label="Show it on the image">${GOTO}</button>`);
+      wrap.insertAdjacentHTML("beforeend", `<button class="goto" data-help="Show it on the image" aria-label="Show it on the image">${GOTO}</button>`);
       wrap.querySelector(".goto").onclick = show;
     }
     d.append(wrap);
@@ -967,7 +967,7 @@ export function mount(shell) {
     pad.oninput = () => { const v = parseInt(pad.value, 10); st.opt.pad = isFinite(v) && v >= 0 ? v : CARD_DEFAULTS.pad; changed(); };
     // the options open from a cogwheel
     const sum = $("#card-menu summary");
-    sum.innerHTML = COG; sum.title = "Card options"; sum.setAttribute("aria-label", "Card options");
+    sum.innerHTML = COG; sum.dataset.help = "Card options"; sum.setAttribute("aria-label", "Card options");
   }
 
   // for the study's page tests, which drive it from outside

@@ -223,7 +223,7 @@ export function dataMode(ctx) {
       b.textContent = t; b.dataset.tag = t;
       if (from) b.append(Object.assign(document.createElement("small"), { className: "from", textContent: ` from folder ${from}` }));
       else {
-        const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", title: `Take ${t} off`, textContent: "×" });
+        const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", textContent: "×" }); x.dataset.help = `Take ${t} off`;
         x.dataset.needsNetwork = ""; x.onclick = () => untag(t); b.append(x);
       }
       return b;
@@ -243,7 +243,7 @@ export function dataMode(ctx) {
     $("#areas-damaged-count").textContent = n("damaged", "damaged area");
     $("#areas-interest-count").textContent = n("interest", "area");
     for (const [k, b] of [["damaged", "#areas-damaged-mark"], ["interest", "#areas-interest-mark"]]) {
-      $(b).disabled = !open; $(b).title = open ? "" : "Load Original first: areas are marked on the image itself, not its preview";
+      $(b).disabled = !open; $(b).dataset.help = open ? "" : "Load Original first: areas are marked on the image itself, not its preview";
       $(b.replace("mark", "clear")).hidden = !own[k]?.length;
     }
     $("#areas-hint").hidden = open;
@@ -313,7 +313,7 @@ export function dataMode(ctx) {
     sel.value = look.group || FOLDER;
     $("#study-hide-list").replaceChildren(...look.hide.map((t) => {
       const b = Object.assign(document.createElement("span"), { className: "tag-chip" }); b.textContent = t; b.dataset.tag = t;
-      const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", title: `Stop hiding images tagged ${t}`, textContent: "×" });
+      const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", textContent: "×" }); x.dataset.help = `Stop hiding images tagged ${t}`;
       x.dataset.needsNetwork = ""; x.onclick = () => setLook({ hide: look.hide.filter((h) => h !== t) }); b.append(x);
       return b;
     }));
@@ -374,7 +374,7 @@ export function dataMode(ctx) {
     const b = $("#gt-setup");
     b.hidden = !gtStudy() || !place.root() || !!s?.set;
     b.classList.toggle("nudge", !gt.extractions);
-    b.title = gt.extractions ? "Name the study's Analysis folder in its study file" : "Make the study's Analysis folder in its root";
+    b.dataset.help = gt.extractions ? "Name the study's Analysis folder in its study file" : "Make the study's Analysis folder in its root";
   }
   $("#gt-setup").onclick = () => { msg($("#setup-msg"), ""); $("#setup-dlg").showModal(); };
   $("#setup-cancel").onclick = () => $("#setup-dlg").close();
@@ -426,7 +426,7 @@ export function dataMode(ctx) {
       }
       el.querySelector(".name span").textContent = n.name;
       const acc = el.querySelector(".access");
-      acc.dataset.access = n.access || "unknown"; acc.textContent = a[0]; acc.title = n.error ? "The store did not list it: " + n.error : a[1];
+      acc.dataset.access = n.access || "unknown"; acc.textContent = a[0]; acc.dataset.help = n.error ? "The store did not list it: " + n.error : a[1];
       const count = el.querySelector(".count");
       count.textContent = ims.length === 1 ? "1 image" : `${ims.length} images`; count.disabled = !ims.length;
       el.classList.toggle("chosen", folderChosen() === id);
@@ -436,7 +436,7 @@ export function dataMode(ctx) {
     $("#data-tree").replaceChildren(...roots.map((id) => {
       const el = make(id), row = el.querySelector?.(":scope > .row");
       if (row && !row.querySelector(".unlist")) {
-        const b = Object.assign(document.createElement("button"), { type: "button", className: "unlist", title: "Remove from study: take this folder out of the study's folders" });
+        const b = Object.assign(document.createElement("button"), { type: "button", className: "unlist" }); b.dataset.help = "Remove from study: take this folder out of the study's folders";
         b.setAttribute("aria-label", "Remove from study");
         b.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
         b.dataset.needsNetwork = "";
@@ -538,7 +538,7 @@ export function dataMode(ctx) {
     }));
     const todo = count(unpreviewed);
     $("#update-previews").disabled = !todo || n.access !== "write";
-    $("#update-previews").title = !todo ? `Every TIFF has an up-to-date preview; ${remote.label} pictures the photos` : n.access !== "write" ? ACCESS[n.access || "unknown"][1] : `Make the ${todo} missing or out-of-date previews`;
+    $("#update-previews").dataset.help = !todo ? `Every TIFF has an up-to-date preview; ${remote.label} pictures the photos` : n.access !== "write" ? ACCESS[n.access || "unknown"][1] : `Make the ${todo} missing or out-of-date previews`;
     drawItems(n, all, pv);
     ctx.setup?.folderShown({ id: n.id, name: n.name, images: all.map((s) => ({ id: s.f.id, name: s.f.name, sha: s.f.sha, folder: n.id })) });
   });
@@ -567,7 +567,7 @@ export function dataMode(ctx) {
       cell.innerHTML = `<span class="pic"></span><span class="name">${esc(s.f.name)}</span><span class="meta">${esc(s.f.size == null ? "" : sizeText(s.f.size))}</span>` +
         `<span class="tags">${tag ? `<span class="tag warn">${tag}</span>` : ""}${s.extracted ? '<span class="tag">Analysis File</span>' : ""}${s.truth ? '<span class="tag yes">Ground truth</span>' : ""}${s.official ? '<span class="tag yes">Official</span>' : ""}${chips}</span>` +
         `<button type="button" class="mark-gt" data-needs-network aria-pressed="${!!s.marker}">${s.marker ? "GT requested" : "Request GT"}</button>` +
-        `<input type="checkbox" class="pick" data-needs-network data-id="${esc(s.f.id)}" aria-label="Select ${esc(s.f.name)}" title="Select it, to act on the images selected together">`;
+        `<input type="checkbox" class="pick" data-needs-network data-id="${esc(s.f.id)}" aria-label="Select ${esc(s.f.name)}" data-help="Select it, to act on the images selected together">`;
       cell.onclick = (e) => { if (!e.target.closest(".mark-gt, .pick")) chooseImage(n, s.f); };
       cell.onkeydown = (e) => { if (e.key === "Enter" && e.target === cell) chooseImage(n, s.f); };
       const mark = cell.querySelector(".mark-gt");
@@ -575,7 +575,7 @@ export function dataMode(ctx) {
       const why = !gt.extractions ? "Set up Analysis Files first: a request is kept in their folder"
         : ["view", "unpermitted"].includes(access) ? "The request is kept in the Analysis folder: " + ACCESS[access][1]
         : !s.f.sha ? "The store does not say this image's SHA-256, which names its mark" : s.truth ? "It has ground truth" : "";
-      mark.disabled = !!why; mark.title = why || (s.marker ? "Ground truth is requested for it: press to take the request off" : "Request ground truth for it: a file in the Analysis folder");
+      mark.disabled = !!why; mark.dataset.help = why || (s.marker ? "Ground truth is requested for it: press to take the request off" : "Request ground truth for it: a file in the Analysis folder");
       mark.onclick = () => markTruth(n, s, mark);
       picture(cell.querySelector(".pic"), pv, s.f);
       return cell;
@@ -669,7 +669,7 @@ export function dataMode(ctx) {
     $("#image-panel").hidden = !image;
     if (name != null) $("#image-panel-name").textContent = name;
     $("#image-open").disabled = !image || ctx.imageOpen()?.id !== chosen.id;
-    $("#image-open").title = !image ? "Choose one image to open it" : $("#image-open").disabled ? "The image is still being read" : "";
+    $("#image-open").dataset.help = !image ? "Choose one image to open it" : $("#image-open").disabled ? "The image is still being read" : "";
     for (const c of $("#folder-items").querySelectorAll(".cell")) c.classList.toggle("chosen", image && c.dataset.id === chosen.id);
   }
   // an image chosen, in the grid or in the tree: its folder stays the one chosen and on show, read first where another's was

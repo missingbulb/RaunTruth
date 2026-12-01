@@ -1540,6 +1540,25 @@ nobody has decided: what the page does there is not a requirement yet.
   so the picture seems not to move as the menu opens. Test: `web-tests/test_study_runs.py`, `web-tests/test_account_page.py`.
   </details>
 
+- `req/shell/help` The page explains a control in one way only, its own help box: never the browser's native tooltip.
+  <details>
+
+  Set by the owner on 2026-12-01: the native tooltip looks poor beside the page's own hover boxes, a control must
+  never have both, and the question of which to use is settled by there being one common control. Whatever explains
+  a control is its help (`data-help`), shown in the page's tip box. It follows the WAI-ARIA tooltip pattern and WCAG
+  2.2 SC 1.4.13:
+  - it shows while the control is hovered or has the keyboard's focus, and on a tap on a touch screen, which the next
+    tap anywhere else closes;
+  - the pointer may move from the control onto the box and rest there without it closing;
+  - Escape closes it without moving the pointer or the focus;
+  - the box has role `tooltip`, and a screen reader hears the control's name (its text, or a short `aria-label`) and
+    then its help, as its description (`aria-describedby`); help saying only what the name says is not repeated.
+
+  No element of the page carries a `title` attribute; every page test fails on one (`web-tests/harness.mjs`). A
+  `<meta>`'s is no tooltip. Help is a tooltip, so not page text for approval (`ui-text-approved`). Test:
+  `web-tests/test_help_page.py`, and every page test.
+  </details>
+
 - `req/shell/image/cellsens` An Olympus cellSens image, a `.vsi` and its `_<name>_` folder, is one image: one row in the Drive dialog, opened in 2D or 3D like any other.
   <details>
 

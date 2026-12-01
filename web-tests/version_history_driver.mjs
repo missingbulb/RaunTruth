@@ -59,7 +59,7 @@ const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#histo
   const { ctx, page } = await open(null);
   await mustHold(!(await bubble(page)), "a first visit shows no bubble");
   await mustHold(await stored(page) === VERSION, "and remembers the version seen");
-  const box = await page.evaluate(() => ({ text: $("#sb-version").textContent, title: $("#sb-version").getAttribute("title") }));
+  const box = await page.evaluate(() => ({ text: $("#sb-version").textContent, title: $("#sb-version").getAttribute("data-help") }));
   await mustHold(box.text === "v" + VERSION && !box.title, `the version box shows "${box.text}" with no tooltip`);
   await page.click("#sb-version");
   await mustHold(await page.evaluate(() => $("#history-dlg").open && $("#history-title").textContent === "Version history"), "clicking it opens Version history");

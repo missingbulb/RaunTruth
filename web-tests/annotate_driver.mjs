@@ -100,7 +100,7 @@ await check(led.primary === "annotate-load" && led.shine === "annotate-load", "w
 // the four ways are icons in one line, each with a word under the owner's choice and named in its tooltip, the common
 // model's badge saying it is marked GT (owner, 2026-11-30)
 const row = await page.evaluate(() => [...document.querySelectorAll("#annotate-choices > button")].filter((b) => b.checkVisibility()).map((b) => {
-  const r = b.getBoundingClientRect(); return { top: Math.round(r.top), svg: !!b.querySelector("svg"), words: b.querySelector(".label")?.textContent.trim() ?? "", title: b.title, name: b.getAttribute("aria-label") };
+  const r = b.getBoundingClientRect(); return { top: Math.round(r.top), svg: !!b.querySelector("svg"), words: b.querySelector(".label")?.textContent.trim() ?? "", title: b.dataset.help, name: b.getAttribute("aria-label") };
 }));
 const badge = await page.evaluate(() => $("#annotate-load .badge")?.checkVisibility() ? $("#annotate-load .badge").textContent : null);
 await check(row.length === 3 && row.every((b) => b.top === row[0].top && b.svg && b.title.startsWith(b.name)) && row.map((b) => b.words).join() === "New,Common,File" && badge === "GT" && /GT/.test(row[1].title),
@@ -279,7 +279,7 @@ await page.context().close();
 page = await open(true, { email: OTHER, prepare: async (ctx) => { await seedDrafts(ctx, drafts); } });
 await opened(page);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && document.querySelector("#annotate-local").checkVisibility() && !!$("#annotate-load").checkVisibility());
-const offered = await choices(page), resumeTip = await page.getAttribute("#annotate-local", "title");
+const offered = await choices(page), resumeTip = await page.getAttribute("#annotate-local", "data-help");
 await check(offered.join() === "Resume work,Start New,Load Common Model,Load from File" && /^Resume work · saved today \d\d:\d\d · \d+ edits?$/.test(resumeTip),
   "the image the device holds a draft of offers Resume work first, its tooltip saying when it was saved and how many edits", { offered, resumeTip });
 const lead = await page.evaluate(() => ({ local: $("#annotate-local").classList.contains("primary"), start: $("#annotate-scratch").classList.contains("primary"),
@@ -305,7 +305,7 @@ await check(askedStore() === askedBefore + 1 && listings(sub.id) === listedBefor
 await page.click("#annotate-clear");
 await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
 await scratch(page);
-let line = await page.evaluate(() => ({ upload: !!$("#gt-submit").checkVisibility(), download: $("#analysis-dl").checkVisibility() && !$("#analysis-dl").disabled, title: $("#analysis-dl").title,
+let line = await page.evaluate(() => ({ upload: !!$("#gt-submit").checkVisibility(), download: $("#analysis-dl").checkVisibility() && !$("#analysis-dl").disabled, title: $("#analysis-dl").dataset.help,
   onHeader: $("#analysis-dl").closest(".sec-head") === $("#analysis-box > .sec-head"), say: $("#left .gt-access").textContent.trim(), tools: !!$("#fx-add").checkVisibility() }));
 await check(!line.upload && line.download && line.onHeader && line.title === "Download Analysis" && line.tools && /sign in/i.test(line.say),
   "signed out, there is no Upload, Download Analysis is on the box's header, the tools work and a line says to sign in", line);

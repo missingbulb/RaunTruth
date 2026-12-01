@@ -113,7 +113,7 @@ try {
     await page.mouse.move(cv[0] + tipOf.p[0], cv[1] + tipOf.p[1]); await page.mouse.down();
     await page.mouse.move(cv[0] + (tipOf.p[0] + tipOf.q[0]) / 2, cv[1] + (tipOf.p[1] + tipOf.q[1]) / 2, { steps: 4 });
     await page.mouse.move(cv[0] + tipOf.q[0], cv[1] + tipOf.q[1], { steps: 4 }); await page.mouse.up();
-    const title = await page.getAttribute("#gt-undo", "title");
+    const title = await page.getAttribute("#gt-undo", "data-help");
     check((await count()) === had + 1 && title === "Undo: Moved a point (Ctrl+Z)", `a tip dropped on its vessel's next point is one move, not an attachment: ${title}`);
     await page.click("#gt-undo");
     check((await count()) === had, "and Undo takes it back");
@@ -153,7 +153,7 @@ try {
   check(await page.evaluate(() => !$("#gt-load-legacy").hidden), "the old draft is offered");
   const accepted = async () => (await doc()).edges.filter((e) => e.state === "accepted").length;
   const had = await accepted();
-  const offered = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").title }));
+  const offered = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").dataset.help }));
   check(/^Load earlier edits/.test(offered.text) && /2 actions/.test(offered.title) && await page.evaluate((k) => localStorage.getItem(k) !== null, key),
     `the old store is offered once Execute has run: ${JSON.stringify(offered)}`);
   check(had === run.edges.filter((e) => e.state === "accepted").length, "and is not loaded unasked");
