@@ -31,5 +31,5 @@ Each pull request runs its tests on five runners side by side, each running one 
    python3 -m pytest dev/tools/test-image/test_shard.py -q
    ```
 
-5. **Deliver.** Commit `groups.json` and `durations.json` together and open the pull request on the target branch.
+5. **Deliver.** Commit `groups.json` and `long_test_durations.json` together and open the pull request on the target branch.
    Its body lists each group: its name, its seconds before and after, and the files that moved into it.

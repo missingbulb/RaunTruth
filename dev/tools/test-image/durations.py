@@ -1,4 +1,4 @@
-"""Writes durations.json, what each test took, from the output of a pytest run with --durations=0 (a file, or stdin):
+"""Writes long_test_durations.json, what each test took, from the output of a pytest run with --durations=0 (a file, or stdin):
 the seconds of each test's call, setup and teardown summed, to a tenth, for the tests taking over a quarter of a second.
 shard.py weighs the runners' groups by it; a test it does not name only counts as none.
     python3 -m pytest ... --durations=0 > run.txt; python3 dev/tools/test-image/durations.py run.txt"""

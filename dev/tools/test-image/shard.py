@@ -4,9 +4,9 @@ it. Loaded with pytest -p shard; with no GROUP, every test runs. Run from the re
 
   python3 dev/tools/test-image/shard.py names     the groups' names, as JSON, for the workflow's runners
   python3 dev/tools/test-image/shard.py paths     the folders the test set is collected from
-  python3 dev/tools/test-image/shard.py totals    each group's time, by what each test last took (durations.json)
+  python3 dev/tools/test-image/shard.py totals    each group's time, by what each test last took (long_test_durations.json)
   python3 dev/tools/test-image/shard.py measure OWNER/REPO
-                                                  durations.json from main's last green Full tests run (through gh)
+                                                  long_test_durations.json from main's last green Full tests run (through gh)
   python3 dev/tools/test-image/shard.py check     exits 1 when a group runs more than 20% over the groups' average
 """
 import fnmatch
@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOK = os.path.join(HERE, 'durations.json')
+TOOK = os.path.join(HERE, 'long_test_durations.json')
 GROUPS = os.path.join(HERE, 'groups.json')
 # how far over the groups' average one may run before they are grouped again
 OVER = 0.2
@@ -68,7 +68,7 @@ def gh(*args):
 
 
 def measure(repo):
-    """durations.json from the tests job of main's last green Full tests run, which prints every test's time."""
+    """long_test_durations.json from the tests job of main's last green Full tests run, which prints every test's time."""
     run = json.loads(gh(f'repos/{repo}/actions/workflows/tests-full.yml/runs?branch=main&event=push&status=success&per_page=1'))['workflow_runs'][0]
     jobs = json.loads(gh(f'repos/{repo}/actions/runs/{run["id"]}/jobs?per_page=100'))['jobs']
     job = next(j for j in jobs if j['name'] == 'tests')

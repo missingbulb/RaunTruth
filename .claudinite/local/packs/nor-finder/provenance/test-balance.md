@@ -12,3 +12,8 @@
 - **Rejected:** a test run of the task's own to time things (a full run's minutes every week, where
   main's Full tests run already times every test).
 - **Retire when:** the runners are no longer split by named groups.
+
+## 2026-12-01 · reworded · the test times file renamed long_test_durations.json (#1263)
+- **Reason:** it now holds only the tests over a quarter second; the path followed the file.
+- **Actor:** @missingbulb (owner).
+- **Landed:** #1263
