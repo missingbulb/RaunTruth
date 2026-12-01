@@ -64,7 +64,10 @@ def took_from_log(log):
 
 
 def gh(*args):
-    done = subprocess.run(['gh', 'api', *args], capture_output=True, text=True)
+    # a newer gh refuses a job log's colour codes unless told to pass them; an older one knows no such flag
+    helped = subprocess.run(['gh', 'api', '--help'], capture_output=True, text=True)
+    passes = '--allow-escape-sequences' in helped.stdout + helped.stderr
+    done = subprocess.run(['gh', 'api', *args, *(['--allow-escape-sequences'] if passes else [])], capture_output=True, text=True)
     if done.returncode:
         sys.exit(f'gh api {" ".join(args)}: {done.stderr.strip()}')
     return done.stdout
