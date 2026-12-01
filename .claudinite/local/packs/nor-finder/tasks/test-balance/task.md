@@ -21,9 +21,9 @@ Each pull request runs its tests on five runners side by side, each running one 
    five groups. Prefer moving a file whose subject sits near the group it joins: a group is worth its name only
    while its tests share a subject.
 
-3. **Name each group** for what its tests cover, at most 50 characters, so a red runner says which part of the
-   product broke: "Ground truth: annotating, Edit History, NoR's tasks", not "Shell pages 2". No numbers, no
-   "misc".
+3. **Name each group** in two or three key words for what its tests cover, at most 25 characters, so a red runner
+   says which part of the product broke: "Ground truth", "Data & accounts", never "Shell pages 2", a sentence,
+   or "misc".
 
 4. **Check.** `shard.py check` exits 0, and the group tests pass:
 

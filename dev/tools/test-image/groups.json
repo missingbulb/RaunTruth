@@ -1,13 +1,13 @@
 [
  {
-  "name": "Every shell state, and the explorer's walks",
+  "name": "States & explorer",
   "files": [
    "web-tests/test_shell_states_page.py",
    "web-tests/explore/*"
   ]
  },
  {
-  "name": "Ground truth: annotating, Edit History, NoR's tasks",
+  "name": "Ground truth",
   "files": [
    "web-tests/test_gt_*_page.py",
    "web-tests/test_annotate_mode_page.py",
@@ -16,14 +16,14 @@
   ]
  },
  {
-  "name": "Vascular and Bookshelf pages, every study's algorithms",
+  "name": "Studies & algorithms",
   "files": [
    "studies/*",
    "lab/*"
   ]
  },
  {
-  "name": "Data and accounts: Drive, Study Setup, storage, offline",
+  "name": "Data & accounts",
   "files": [
    "web-tests/test_drive_*_page.py",
    "web-tests/test_setup*_page.py",
@@ -42,7 +42,7 @@
   ]
  },
  {
-  "name": "Viewer, controls and the status bar, and the unit tests",
+  "name": "Viewer & units",
   "files": [
    "web-tests/test_status_bar_page.py",
    "web-tests/*",

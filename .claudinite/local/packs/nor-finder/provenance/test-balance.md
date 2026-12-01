@@ -2,7 +2,8 @@
 - **Source:** the owner: "there should be a weekly test improvement run. One of the key things it
   can do is remeasure test durations for balancing, check that the tester groups timings aren't more
   than 20% more than the average, and if it is - rebalance again and find a good mix of balanced
-  groups plus a good groups name."
+  groups plus a good groups name." the owner: "Please choose a shorter runner names. Key words, not
+  sentences."
 - **Actor:** @missingbulb (owner), who approved the weekly read of the Full tests job's log and the
   pull request merging itself under dev/tools/test-image.
 - **Mechanism:** a scheduled task: code-work measures and checks the 20% bound with shard.py,
