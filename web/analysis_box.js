@@ -20,7 +20,7 @@ export const OUTBOX = "nor-gt-outbox";
 
 export function analysisBox(shell) {
   const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
-    writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile } = shell;
+    writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, holdView, calls } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
     heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges(),
@@ -43,11 +43,11 @@ export function analysisBox(shell) {
     if (model ?? id === commonOf()?.id) await knew(st.sha, doc);
     return doc;
   }
-  // the image's model on the store, as its opening found it: {id, mark: "GT" | "Official" | null}; {ask: true} where the
+  // the image's model on the store, as its opening found it: {id, sha: its file's SHA-256 or null, mark: "GT" | "Official" | null}; {ask: true} where the
   // store was not asked, the user signed out; or null where there is none or it cannot be asked
   const commonOf = () => {
     const l = shell.listedFor;
-    if (l?.sha === st.sha) return l.found?.model ? { id: l.found.model.id, mark: l.mark ?? null } : null;
+    if (l?.sha === st.sha) return l.found?.model ? { id: l.found.model.id, sha: l.found.model.sha ?? null, mark: l.mark ?? null } : null;
     return !signIn.signedIn() && st.sha && !listHeld() ? { ask: true, mark: null } : null;
   };
 
@@ -89,8 +89,10 @@ export function analysisBox(shell) {
     const c = commonOf(), mine = shell.listing;
     if (!c && shell.listedFor?.sha === st.sha) return status(`This image has no common model on ${remote.label} yet.`);
     if (!c || shell.annotating || !st.img) return;
+    // the read held over the image, and said beside the store's logo while it is under way
     let doc;
-    try { doc = await readStored(c.id, true); } catch (e) { return status(`The common model could not be read: ${e.message || e}`, true); }
+    holdView(true, `Loading the common model from ${remote.short}…`);
+    try { doc = await calls.during("store", "the common model", () => readStored(c.id, true)); } catch (e) { return status(`The common model could not be read: ${e.message || e}`, true); } finally { holdView(false); }
     if (mine !== shell.listing || shell.annotating || !st.img) return;
     showRead(doc, `the common model${c.mark ? ` (${c.mark})` : ""}`, c.id, "stored");
   }
@@ -211,7 +213,7 @@ export function analysisBox(shell) {
   const choice = annotateChoice({ $, remote,
     start: () => startEditing(),
     local: () => enterAnnotating("local", () => shell.gtSession.loadDraft()),
-    common: () => loadCommon(),
+    common: () => working($("#annotate-load"), loadCommon),
     clear: () => clearAnnotations() });
   // the boxes that follow whether an image is open
   page.watch("image", () => { showBoxes(); drawAnnotate(); });
@@ -303,7 +305,7 @@ export function analysisBox(shell) {
         const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256));
         if (r.moved) return replayOver(r.moved, doc);
         noteSaved(image.sha256); shell.listedFor = null; await knew(image.sha256, r.doc);
-        if (shell.gtSession.on()) { shell.gtSession.submitted(); await shell.gtSession.flush(); }
+        if (shell.gtSession.on()) { await shell.gtSession.submitted(r.sha); await shell.gtSession.flush(); }
         // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote)
         const late = frozen(await readStage({ fresh: true }));
         $("#gt-msg").textContent = `Uploaded to the study's Analysis Files, as the model of ${st.fileName}${late ? ", after the freeze, not counted" : ""}.`;

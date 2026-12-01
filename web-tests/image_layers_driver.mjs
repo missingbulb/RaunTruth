@@ -23,12 +23,12 @@ const kinds = (page) => page.evaluate(() => [...document.querySelectorAll("#over
 const shownKinds = async (page) => (await kinds(page)).filter((k) => k.shown).map((k) => k.kind).join(" ");
 const refused = (page, ...args) => page.evaluate((a) => { try { window.shellForTests.viewer.layer(...a); return null; } catch (e) { return e.message; } }, args);
 
-// the keys legend's numbered views as tiles (req/shell/image/keys): in one row, each faded or not, whether its label lies
+// the keys legend's numbered views as tiles (req/shell/image/keys): in one row, whether its label lies
 // across its icon's lower edge, and what shows behind the tray
 const tiles = (page) => page.evaluate(() => [...document.querySelectorAll(".key-tiles > .key-row")].filter((r) => r.checkVisibility()).map((r) => {
   const b = r.querySelector(".key-chip"), box = b.getBoundingClientRect();
   const icon = b.querySelector(".key-thumb").getBoundingClientRect(), label = b.querySelector(".key-label").getBoundingClientRect();
-  return { label: b.querySelector(".key-label").textContent, key: r.querySelector(".key-hint").textContent, faded: b.getAttribute("aria-disabled") === "true",
+  return { label: b.querySelector(".key-label").textContent, key: r.querySelector(".key-hint").textContent,
     top: Math.round(box.top), left: Math.round(box.left), onEdge: label.top < icon.bottom && label.bottom > icon.bottom,
     tray: getComputedStyle(r.parentElement).backgroundColor };
 }));
@@ -36,8 +36,7 @@ const tiles = (page) => page.evaluate(() => [...document.querySelectorAll(".key-
 let page = await open(true);
 await openImage(page);
 const unmodelled = await tiles(page);
-await check(unmodelled.map((t) => `${t.label} ${t.key}`).join(", ") === "Model 1, Markings 2, Both 3" && unmodelled.every((t) => t.faded),
-  "an image open with no model yet: the tiles of 1, 2 and 3 stay in the tray, faded", unmodelled);
+await check(unmodelled.length === 0, "an image open with no model yet shows no view tiles: 1, 2 and 3 are hidden until there is a model", unmodelled);
 await fromScratch(page, "#run", { edit: false });
 await counted(page);
 await until(page, () => !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask'));
@@ -64,8 +63,8 @@ const look = () => page.evaluate(() => ({ image: getComputedStyle($("#base")).vi
   beside: !!$("#beside")?.checkVisibility(), right: $("#beside") ? $("#beside").getBoundingClientRect().left >= $("#base").getBoundingClientRect().right : null }));
 let rows = await legend(page);
 const drawn = await tiles(page);
-await check(drawn.every((t) => !t.faded && t.top === drawn[0].top) && drawn[1].left > drawn[0].left && drawn[2].left > drawn[1].left,
-  "with a model, the three tiles sit in one row, none faded", drawn);
+await check(drawn.every((t) => t.top === drawn[0].top) && drawn[1].left > drawn[0].left && drawn[2].left > drawn[1].left,
+  "with a model, the three tiles sit in one row", drawn);
 await check(drawn.every((t) => t.onEdge && t.tray === "rgba(0, 0, 0, 0)"), "each tile's label lies across its icon's lower edge, the tray behind them clear", drawn);
 await check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Model 1, Markings 2, Both 3" && rows.map((r) => r.lit).join() === "false,true,false",
   "with a model on the image, the keys legend lists Model on 1, Markings on 2 and Both on 3, only Markings blue, the markings showing", rows);

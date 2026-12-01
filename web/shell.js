@@ -577,7 +577,7 @@ function drawSteps() {
   for (const b of shone.splice(0)) b.classList.remove("shine");
   steps.forEach((p, k) => {
     // a step of the study's whose button waits behind Start: Start is what to press now
-    const own = p.button && $(p.button), b = own && route !== "scratch" && $("#processing-box").contains(own) && !$("#annotate-box").hidden ? ($("#annotate-local").hidden ? $("#annotate-scratch") : $("#annotate-local")) : own;
+    const own = p.button && $(p.button), b = own && route !== "scratch" && $("#processing-box").contains(own) && !$("#annotate-box").hidden ? $("#annotate-choices > [data-lead]") : own;
     if (b && k === now && !b.disabled && !b.hidden) { b.classList.add("shine"); shone.push(b); }
   });
 }
@@ -636,7 +636,7 @@ async function runAlgorithm() {
 }
 // Run algorithm waits for an image, and for a study with an algorithm to run
 function drawRun() { const b = $("#run"); if (!b.classList.contains("working")) b.disabled = !runs() || !page.get("image"); }
-// before an analysis has started, Run algorithm starts one as Start does, which runs it
+// before an analysis has started (a batch run on Study Setup, the button hidden), Run algorithm starts one as Start does
 $("#run").onclick = () => (route === "scratch" ? runAlgorithm() : startAnalysis());
 // once only: the shell's own buttons outlive a study, so a study slowing one again on its next mount would hold
 // it from inside its own hold, and the click would do nothing
@@ -1220,7 +1220,8 @@ const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hid
 // opening asked; mark, the study file's mark on its model, "GT" | "Official" | null; a save, or another opening, lets it go
 let listing = 0, listedFor = null;
 const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
-  writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, get manifest() { return manifest; }, get steps() { return steps; },
+  writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
+  holdView: (on, text) => busy(on, text), get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return memberIds; },
   get listedReady() { return listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
   set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; },
@@ -1776,11 +1777,12 @@ const hasModel = () => !!viewing || !gtSession.on() || !!gtSession.api.model();
 function showBoxes() {
   if (!manifest) return;
   const filled = (sel) => !!$(sel).querySelector("[data-study-panel]");
-  // the runner only while the image carries no model, or one standing on the study's empty model: before a run, and while
-  // a run is under way (req/shell/processing/runner)
-  $("#processing-box").hidden = !runs() || !page.get("image") || !!viewing || (gtSession.on() && !!gtSession.api.model() && !gtSession.api.blank());
+  // the runner from Start New on, while the image carries no model or one standing on the study's empty model: before a
+  // run, and while a run is under way; the tasks only where the runner is not (req/shell/processing/runner)
+  const runner = runs() && !!page.get("image") && !viewing && route === "scratch" && !(gtSession.on() && !!gtSession.api.model() && !gtSession.api.blank());
+  $("#processing-box").hidden = !runner;
   drawRun();
-  $("#tasks-box").hidden = !filled("#tasks-box") || !makesTruth();
+  $("#tasks-box").hidden = runner || !filled("#tasks-box") || !makesTruth();
   $("#summary-box").hidden = !filled("#summary-box");
   $("#analysis-box").hidden = !(runs() || filled("#tasks-box") || runsFirst() || stageAllows("annotate"));
   drawDownloads();
@@ -1797,12 +1799,12 @@ const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox(
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
 const keys = actions(legend);
-// the numbered views a viewer offers while an image is open, their tiles faded while it carries no model
+// the numbered views a viewer offers while the image open carries a model, hidden until it does
 const imageOpen = () => !!manifest && !!page.get("image");
 // key 2, the shell's in every study with a model: Markings, on while what is drawn over the image shows
 // (req/shell/image/markings-key); held it flips the markings until let go, and a click on its row keeps them flipped
 keys.add({ id: "markings-key", label: "Markings", title: "Hold 2 to see the image without the markings while held; click to turn them off or on", keys: ["Digit2", "Numpad2"],
-  kind: "hold", legend: true, active: () => imageOpen() && hasModel(), offered: imageOpen, on: () => !!page.get("modelShown"),
+  kind: "hold", legend: true, active: () => imageOpen() && hasModel(), on: () => !!page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
 // keys 1 and 3, the shell's in either viewer with a model: the model alone and side by side (req/shell/image/views-2d,
@@ -1813,12 +1815,12 @@ const withModel = () => imageOpen() && hasModel();
 const in3d = () => withModel() && manifest.viewer === "image3d";
 for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Both", 3, "side", "the picture alone beside the picture with the model"]]) {
   keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
-    kind: "hold", legend: true, active: withModel, offered: imageOpen, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
+    kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
 }
 // key 5's tile names and shows the view a click turns to, 2D while the stack is in 3D and 3D while it is flat, and so is
 // never filled as on (req/shell/image/keys)
 keys.add({ id: "swap-key", label: "2D", title: "Hold 5 to flip 3D | 2D while held: the stack in colour in 3D, or flat from straight above; click to keep it",
-  keys: ["Digit5", "Numpad5"], kind: "hold", legend: true, active: in3d, offered: () => imageOpen() && manifest.viewer === "image3d",
+  keys: ["Digit5", "Numpad5"], kind: "hold", legend: true, active: in3d,
   on: () => false, handler: (phase) => views.act("swap", phase) });
 function drawViews() {
   for (const b of document.querySelectorAll("#show-pop #model-mode button")) { b.disabled = !withModel(); b.setAttribute("aria-pressed", String(withModel() && page.get("imageView") === b.dataset.v)); }

@@ -64,6 +64,7 @@
     {"root": "Develop, Annotator", "actions": ["drive", "scratch", "count"]},
     {"root": "Develop, Study owner", "actions": ["data", "leave", "load", "data"]},
     {"root": "Develop, Annotator", "actions": ["load", "zoom"]},
+    {"root": "Develop, Annotator", "actions": ["load", "new", "count"]},
     {"root": "Develop, Annotator", "actions": ["large"]}
   ],
   "tree": [
@@ -244,7 +245,8 @@
                 },
                 {"name": "Tasks' progress", "select": "#gt-strip", "req": "req/shell/ground-truth/tasks",
                   "rule": [
-                    {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "the strip is there while the tasks are listed"}
+                    {"when": {"makesTruth": [false]}, "is": "hidden", "approval": "tentative", "about": "the strip is there while the tasks are listed"},
+                    {"when": {"route": ["scratch"], "counted": [false]}, "is": "hidden", "req": "req/shell/processing/runner", "about": "never on show with Run algorithm (owner, 2026-11-30)"}
                   ],
                   "children": [
                     {"name": "Analysis Tasks' title", "select": "#tasks-title", "req": "req/shell/ground-truth/tasks"},
@@ -326,7 +328,7 @@
                   "rule": [
                     {"when": {"image": ["none"]}, "is": "hidden", "unwalked": "the Analysis box is folded, waiting, until an image is open"},
                     {"when": {"counted": [true]}, "is": "hidden", "req": "req/shell/processing/runner"},
-                    {"when": {"route": ["local", "drive"]}, "is": "hidden", "req": "req/shell/processing/runner"}
+                    {"when": {"route": ["none", "local", "drive"]}, "is": "hidden", "req": "req/shell/processing/runner", "about": "shown from Start New on (owner, 2026-11-30)"}
                   ],
                   "children": [
                     {"name": "Run algorithm", "select": "#run", "control": true, "req": "req/shell/processing/runner"},
@@ -340,7 +342,8 @@
                 },
                 {"name": "Analysis Tasks", "select": "#tasks-box", "req": "req/shell/left-bar/shells",
                   "rule": [
-                    {"when": {"makesTruth": [false]}, "is": "hidden"}
+                    {"when": {"makesTruth": [false]}, "is": "hidden"},
+                    {"when": {"route": ["scratch"], "counted": [false]}, "is": "hidden", "req": "req/shell/processing/runner", "about": "never on show with Run algorithm (owner, 2026-11-30)"}
                   ],
                   "children": [
                     {"name": "Drafts offered", "select": "#gt-offers", "req": "req/shell/ground-truth/draft-offer", "steady": "hidden while no draft of the image is on this device, no study offers an old store and the store holds no submission of the tagger's, which no path makes",
@@ -523,26 +526,26 @@
                     {"name": "Model alone's key", "select": "#alone-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "disabled", "req": "req/shell/image/keys", "about": "its tile stays in the tray faded until the image carries a model (owner, 2026-11-30)"}
+                        {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the image carries a model (owner, 2026-12-01)"}
                       ]
                     },
                     {"name": "Side by side's key", "select": "#side-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "disabled", "req": "req/shell/image/keys", "about": "its tile stays in the tray faded until the image carries a model (owner, 2026-11-30)"}
+                        {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the image carries a model (owner, 2026-12-01)"}
                       ]
                     },
                     {"name": "3D or 2D's key", "select": "#swap-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
                         {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 3D viewer's alone"},
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "disabled", "req": "req/shell/image/keys", "about": "its tile stays in the tray faded until the stack carries a model (owner, 2026-11-30)"}
+                        {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the stack carries a model (owner, 2026-12-01)"}
                       ]
                     },
                     {"name": "No markings' key", "select": "#markings-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/markings-key",
                       "rule": [
                         {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "disabled", "req": "req/shell/image/keys", "about": "its tile stays in the tray faded until the image carries a model, always on for a study that keeps no GT actions (owner, 2026-11-30)"}
+                        {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the image carries a model, always on for a study that keeps no GT actions (owner, 2026-12-01)"}
                       ]
                     },
                     {"name": "Area's key", "select": "#area-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/analysis/area-key", "steady": "shows only in edit mode while a walk has an area open, which the shell's test study has none of",

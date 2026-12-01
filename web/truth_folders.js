@@ -43,7 +43,7 @@ export const folderOf = (settings) => settings?.extractions || null;
 export async function lookup(reader, folder, image) {
   const name = analysisName(image.name, image.sha256), got = await reader.named(folder, [modelFile(image), name, RUNS]);
   const model = got.find((f) => !f.folder && f.name === modelFile(image));
-  return { model: model ? { id: model.id, name: model.name, modified: model.modified, by: null, run: null, model: true } : null,
+  return { model: model ? { id: model.id, name: model.name, modified: model.modified, sha: model.sha ?? null, by: null, run: null, model: true } : null,
     sub: got.find((f) => f.folder && f.name === name)?.id ?? null, runs: got.find((f) => f.folder && f.name === RUNS)?.id ?? null };
 }
 // an extraction file of an image's subfolder of before, as the listing gives it, {id, name, modified, by, run}: by the person's key
@@ -131,7 +131,8 @@ const TRIES = 3;
 // is read first, and written over only where it is the one this page last loaded or saved (known, its historyKey, or null)
 // or where doc's history holds every session of its; it is asked for again just before the write, and a model that moved
 // meanwhile is judged again. The store offers no write conditional on a file's content, so this narrows the race and does not
-// close it. {id, key} once written, key the historyKey of doc; {moved: {doc, id, modified}}, the model there, where it is not.
+// close it. {id, key, sha} once written, key the historyKey of doc, sha the written file's SHA-256 where the store gave it, else
+// null; {moved: {doc, id, modified}}, the model there, where it is not.
 export async function saveModel({ reader, writer, folder, image, doc, known = null }) {
   let there = await modelIn(reader, folder, image);
   for (let k = 0; ; k++) {
@@ -145,7 +146,7 @@ export async function saveModel({ reader, writer, folder, image, doc, known = nu
     there = now;
   }
   const r = there ? await writer.replace(there.id, json(doc), { keepForever: true }) : await writer.create(folder, modelFile(image), json(doc));
-  return { id: r?.id ?? r, key: historyKey(doc) };
+  return { id: r?.id ?? r, key: historyKey(doc), sha: r?.sha256Checksum ?? null };
 }
 
 // A batch run's document written as the image's model in folder where it has none, or over the one there where over is set

@@ -185,20 +185,22 @@ export function driveAnswers(drive, google) {
       return json(200, { files: drive.files.filter((g) => (g.parent === call.parent || g.also?.includes(call.parent)) && (call.names === null || call.names.includes(g.name)) && (!call.foldersOnly || g.folder)).concat(offered).map((g) => meta(g, fields)) });
     }
     if (u.pathname.startsWith("/upload/")) {
+      // the file's SHA-256 in the answer where the write asks for it, as Drive gives it
+      const written = (g) => ({ id: g.id, ...(drive.checksums && (u.searchParams.get("fields") || "").includes("sha256Checksum") ? { sha256Checksum: sha(g.bytes) } : {}) });
       if (!who) return json(401, { error: { code: 401, message: "Login Required" } });
       if (method === "POST") {
         const { metadata, bytes } = parts(req.body, req.headers["content-type"]);
         if (!writable(metadata.parents?.[0], who)) return json(403, { error: { code: 403, message: "The user has not granted the app write access to the folder" } });
         const g = drive.file({ name: metadata.name, parent: metadata.parents[0], bytes, mimeType: metadata.mimeType, mine: metadata.appProperties?.rauntruth === "made" });
         drive.writes.push(["create", g.name]); drive.uploaded(g);
-        return json(200, { id: g.id, sha256Checksum: sha(bytes) });
+        return json(200, written(g));
       }
       if (!f?.mine) return notFound();
       f.revisions.push({ id: String(f.revisions.length + 1), bytes: f.bytes, modifiedTime: f.modified, keepForever: !!f.keepsHead });
       f.keepsHead = u.searchParams.get("keepRevisionForever") === "true";
       f.bytes = req.body || Buffer.alloc(0); f.modified = tick(); drive.writes.push(["replace", f.name]); drive.uploaded(f);
       if (u.searchParams.get("keepRevisionForever") === "true") drive.keptForever.push(f.name);
-      return json(200, { id: f.id });
+      return json(200, written(f));
     }
     if (drive.refuseSharing && (method === "POST" || method === "DELETE") && /\/permissions(\/[^/]+)?$/.test(u.pathname)) {
       return json(403, { error: { code: 403, message: "The user does not have sufficient permissions for this file.", errors: [{ reason: "insufficientFilePermissions" }] } });

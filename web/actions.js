@@ -80,13 +80,11 @@ export function actions(legend) {
     if (fn) return fn(phase, { event: e, control: c });
     if (c && phase !== "up") c.click();
   }
-  // every row shown or not, filled or not, and each control carrying its key; a tile whose key does not act just now but
-  // whose view is offered (spec.offered) stays in the tray faded, so the tiles beside it never move
+  // every row shown or not, filled or not, and each control carrying its key
   function paint() {
     for (const a of list) {
-      const on = a.active(), offered = on || (a.tile && typeof a.spec.offered === "function" && !!a.spec.offered());
-      if (a.row.hidden === offered) a.row.hidden = !offered;
-      if (a.tile) a.label.setAttribute("aria-disabled", String(!on));
+      const on = a.active();
+      if (a.row.hidden === on) a.row.hidden = !on;
       const pressed = String(on && a.on());
       if (a.spec.kind !== "press" && a.label.getAttribute("aria-pressed") !== pressed) a.label.setAttribute("aria-pressed", pressed);
       a.label.classList.toggle("held", on && a.codes.some((c) => down.has(c)));
