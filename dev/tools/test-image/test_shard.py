@@ -64,11 +64,11 @@ def test_the_full_runs_log_is_read_for_every_tests_time():
     assert shard.took_from_log('\n'.join(said)) == {'web-tests/test_a.py::test_x[1]': 12.7}
 
 
-def test_only_the_tests_taking_over_a_tenth_of_a_second_are_kept():
+def test_only_the_tests_taking_over_a_quarter_of_a_second_are_kept():
     import durations
-    said = ['0.08s call     web-tests/test_a.py::test_fast',
-            '0.10s call     web-tests/test_a.py::test_on_the_bound',
-            '0.07s call     web-tests/test_a.py::test_two_parts',
-            '0.06s setup    web-tests/test_a.py::test_two_parts',
+    said = ['0.20s call     web-tests/test_a.py::test_fast',
+            '0.25s call     web-tests/test_a.py::test_on_the_bound',
+            '0.17s call     web-tests/test_a.py::test_two_parts',
+            '0.14s setup    web-tests/test_a.py::test_two_parts',
             '2.00s call     web-tests/test_a.py::test_slow']
-    assert durations.took(said) == {'web-tests/test_a.py::test_two_parts': 0.1, 'web-tests/test_a.py::test_slow': 2.0}
+    assert durations.took(said) == {'web-tests/test_a.py::test_two_parts': 0.3, 'web-tests/test_a.py::test_slow': 2.0}
