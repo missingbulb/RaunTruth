@@ -115,17 +115,45 @@ await fromScratch(page, "#run");
 await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
 await boxes(["Image folded", "Analysis open", "Summary open"], "the algorithm run: Analysis stays open and Summary, the image carrying a model, opens");
 await edgesAre(["red", "orange", "green"], "a model the algorithm made: Analysis orange, not final; Summary green, its area the study's");
-// each coloured edge says why on its box's title, and what changes it (req/shell/left-bar/edges)
-const whys = await page.evaluate(() => ["image-box", "analysis-box", "summary-box"].map((id) => document.querySelector(`#${id} > .sec-head h2`).title));
-await mustHold(/this computer/.test(whys[0]) && /Drive/.test(whys[0]) && /not final/i.test(whys[1]) && /task/i.test(whys[1]) && /study's area/.test(whys[2]),
-  "hovering a box's title says why its edge has its colour, and how to change it", whys);
+// an orange or red edge carries a round mark at the box's top-left corner, in its colour; hovering it says why the edge
+// has its colour and what changes it, in the page's tip box; a green edge has none, its reason on the title
+// (req/shell/left-bar/edges)
+const dots = () => page.evaluate(() => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => {
+  const d = b.querySelector(".edge-why");
+  if (!d?.checkVisibility()) return "none";
+  const r = d.getBoundingClientRect(), box = b.getBoundingClientRect(), c = getComputedStyle(d);
+  return { colour: c.backgroundColor, round: parseFloat(c.borderTopLeftRadius) >= r.width / 2 - 0.5,
+    corner: r.left < box.left + 12 && r.top < box.top + 12, help: d.dataset.help, title: d.title };
+}));
+const tone = (v) => page.evaluate((v) => { const i = document.createElement("i"); document.body.append(i); i.style.color = `var(${v})`; const c = getComputedStyle(i).color; i.remove(); return c; }, v);
+const [red, orange] = [await tone("--no"), await tone("--orange")];
+let d = await dots();
+await mustHold(d[0]?.colour === red && d[1]?.colour === orange && d[2] === "none" && d.slice(0, 2).every((x) => x.round && x.corner && !x.title),
+  "a red and an orange edge each carry a round mark of its colour at the box's top-left corner, no browser tooltip on it; a green edge none", d);
+const hoverWhy = async (id) => { await page.mouse.move(0, 0); await page.hover(`#${id} .edge-why`);
+  await page.waitForFunction(() => !document.querySelector("#tip").hidden);
+  return page.evaluate(() => { const t = document.querySelector("#tip"); return t.checkVisibility() ? t.textContent : null; }); };
+const whyImage = await hoverWhy("image-box"), whyAnalysis = await hoverWhy("analysis-box");
+await mustHold(/this computer/.test(whyImage) && /Drive/.test(whyImage) && /not final/i.test(whyAnalysis) && /task/i.test(whyAnalysis),
+  "hovering a box's mark shows why its edge has its colour, and how to change it, in the page's tip box", [whyImage, whyAnalysis]);
+await mustHold(/study's area/.test(await page.getAttribute("#summary-box > .sec-head h2", "data-help")), "a green edge's reason stays on its box's title",
+  await page.getAttribute("#summary-box > .sec-head h2", "data-help"));
+await page.click("#analysis-box .edge-why");
+await boxes(["Image folded", "Analysis open", "Summary open"], "a click on the mark neither folds nor opens its box");
+await page.click("#image-box .edge-why");
+await boxes(["Image folded", "Analysis open", "Summary open"], "nor a folded one");
+await page.mouse.move(0, 0);
 await title(1); await title(2);
 await edgesAre(["red", "orange", "green"], "every box folded, each edge still says its state");
+d = await dots();
+await mustHold(d[0]?.colour === red && d[1]?.colour === orange && d[2] === "none", "and the marks stay on the folded boxes", d);
 await title(1); await title(2);
 await page.check("#fx-done");
 await edgesAre(["red", "green", "green"], "every task done: the model is final, and Analysis's edge turns green");
-await mustHold(/final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "title")) && !/not final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "title")),
-  "and its title says the model is final", await page.getAttribute("#analysis-box > .sec-head h2", "title"));
+await mustHold(/final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "data-help")) && !/not final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "data-help")),
+  "and its title says the model is final", await page.getAttribute("#analysis-box > .sec-head h2", "data-help"));
+d = await dots();
+await mustHold(d[1] === "none", "green now, the Analysis box's mark is gone", d);
 await page.click("#gt-undo");
 await edgesAre(["red", "orange", "green"], "the check undone: orange again");
 const parts = await page.evaluate(() => ({ runner: document.querySelector("#run").closest(".box").id, tasks: document.querySelector("#gt-tasks").closest(".box").id,
@@ -143,7 +171,7 @@ const split = await page.evaluate(() => {
     aboveRunner: !!q("#gt-strip") && !!(q("#gt-strip").compareDocumentPosition(q("#processing-box")) & Node.DOCUMENT_POSITION_FOLLOWING),
     rows: [...document.querySelectorAll("#gt-tasks > li")].filter((li) => li.checkVisibility()).map((li) => li.dataset.task),
     tools: [q("#history-btn").nextElementSibling?.id, q("#history-btn").nextElementSibling?.nextElementSibling?.id], toolsShown: !!q("#gt-undo").checkVisibility() && !!q("#gt-redo").checkVisibility(),
-    keys: [q("#gt-undo").title, q("#gt-redo").title], unsaved: !!q("#gt-unsaved") };
+    keys: [q("#gt-undo").dataset.help, q("#gt-redo").dataset.help], unsaved: !!q("#gt-unsaved") };
 });
 await mustHold(split.strip && !split.holds.length && split.aboveRunner, "the tasks' progress is a strip under the Analysis header and its mode row, above the runner: the title, the Areas menu, the bar and the counters", split);
 await mustHold(split.counters.join() === "0/1 Count checked", "each task is a counter in the strip", split.counters);

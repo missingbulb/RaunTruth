@@ -133,7 +133,7 @@ await check((await cells(page)).join() === first.join() && late.title !== "sub" 
 await shot(page, "3-folder");
 
 // an image chosen: beside the grid, and in a dialog on Open image…
-const openSays = () => page.evaluate(() => $("#image-open").title);
+const openSays = () => page.evaluate(() => $("#image-open").dataset.help);
 await check(/choose one image/i.test(await openSays()), "with no image chosen, Open image… says to choose one", await openSays());
 await page.click("#folder-items .cell");
 await check(await page.evaluate(() => !$("#image-panel").hidden && !$("#image-open").disabled) && (await openSays()) === "", "... and says nothing more once it can be pressed", await openSays());

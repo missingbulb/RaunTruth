@@ -1540,6 +1540,26 @@ nobody has decided: what the page does there is not a requirement yet.
   so the picture seems not to move as the menu opens. Test: `web-tests/test_study_runs.py`, `web-tests/test_account_page.py`.
   </details>
 
+- `req/shell/help` The page explains a control in one way only, its own help box: never the browser's native tooltip.
+  <details>
+
+  Set by the owner on 2026-12-01: the native tooltip looks poor beside the page's own hover boxes, a control must
+  never have both, and the question of which to use is settled by there being one common control. Whatever explains
+  a control is its help (`data-help`), shown in the page's tip box. It follows the WAI-ARIA tooltip pattern and WCAG
+  2.2 SC 1.4.13:
+  - it shows while the control is hovered or has the keyboard's focus, and on a tap on a touch screen, which the next
+    tap anywhere else closes; a hover shows it once the pointer has rested about 400 ms, as the browser's tooltip
+    waited, or at once while another control's help already shows (set by the owner on 2026-12-01);
+  - the pointer may move from the control onto the box and rest there without it closing;
+  - Escape closes it without moving the pointer or the focus;
+  - the box has role `tooltip`, and a screen reader hears the control's name (its text, or a short `aria-label`) and
+    then its help, as its description (`aria-describedby`).
+
+  No element of the page carries a `title` attribute; every page test fails on one (`web-tests/harness.mjs`). A
+  `<meta>`'s is no tooltip. Help is a tooltip, so not page text for approval (`ui-text-approved`). Test:
+  `web-tests/test_help_page.py`, and every page test.
+  </details>
+
 - `req/shell/image/cellsens` An Olympus cellSens image, a `.vsi` and its `_<name>_` folder, is one image: one row in the Drive dialog, opened in 2D or 3D like any other.
   <details>
 
@@ -1963,6 +1983,10 @@ nobody has decided: what the page does there is not a requirement yet.
   opening it from the store saves to the study; Analysis orange, not final until its tasks are done, red, another
   person saved it last, green, final; Summary red, an area the user drew is counted and the mask's button counts the
   study's again. A tooltip, so not page text for approval (`ui-text-approved`). Test: `web-tests/test_left_bar_page.py`.
+  Set by the owner on 2026-12-01, a tooltip on the title being one nobody thinks to hover: an orange or red edge carries
+  a round mark of its colour at the box's top-left corner, folded or open, and hovering it (or its keyboard focus) says
+  that reason in the page's own tip box, not the browser's tooltip; a click on it neither folds nor opens the box. A
+  green edge has no mark, its reason staying on the title. Test: `web-tests/test_left_bar_page.py`.
   </details>
 
 - `req/shell/left-bar/folding` The left bar's three boxes are always there; one waits, folded to its title and inert, until the stage before it is done, and opens as that ends.

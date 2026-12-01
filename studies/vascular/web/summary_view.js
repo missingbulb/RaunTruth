@@ -121,7 +121,7 @@ function map(m) {
 function shares(C) {
   const top = C.slice(0, COLOURED), rest = C.slice(COLOURED), restShare = rest.reduce((t, c) => t + c.share, 0);
   const parts = [...top.map((c) => ({ cls: tone(c.id), share: c.share, label: `#${c.id}`, id: c.id })), ...(rest.length ? [{ cls: 'c0', share: restShare, label: `${rest.length} more` }] : [])];
-  const bar = parts.map((p) => `<span class="${p.cls}" style="flex-grow:${Math.max(p.share, 0.002)}"${p.id ? ` data-c="${p.id}"` : ''} title="${p.label}: ${pct(p.share, 1)} of the length"></span>`).join('');
+  const bar = parts.map((p) => `<span class="${p.cls}" style="flex-grow:${Math.max(p.share, 0.002)}"${p.id ? ` data-c="${p.id}"` : ''} data-help="${p.label}: ${pct(p.share, 1)} of the length"></span>`).join('');
   const legend = parts.map((p) => `<span${p.id ? ` data-c="${p.id}"` : ''}><i class="${p.cls}"></i>${p.label} ${pct(p.share, p.share < 0.1 ? 1 : 0)}</span>`).join('');
   return `<div class="vm-share-label dim">Share of the vessel length</div><div class="vm-share">${bar}</div><div class="vm-legend">${legend}</div>`;
 }

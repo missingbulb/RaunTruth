@@ -331,7 +331,7 @@ export function mount(shell) {
     $("#bs-list").replaceChildren(...shown.map((b) => {
       const li = document.createElement("li"); li.className = b.id === curId ? "current" : ""; li.value = books.indexOf(b) + 1;
       li.innerHTML = `<span class="bs-text" dir="auto"></span>`; li.querySelector(".bs-text").textContent = b.text || "";
-      li.title = `${b.view}${b.confidence != null ? `, ${Math.round(b.confidence * 100)}% sure` : ""}`;
+      li.dataset.help = `${b.view}${b.confidence != null ? `, ${Math.round(b.confidence * 100)}% sure` : ""}`;
       li.onclick = () => { curId = b.id; focus(b); draw(); };
       return li;
     }));
@@ -462,7 +462,7 @@ export function mount(shell) {
   function item(b) {
     const box = document.createElement("div"); box.className = "bs-item";
     box.innerHTML = `<div class="bs-tools"><a data-do="back">Back</a><a data-do="next">Next</a></div><canvas></canvas>
-      <div class="bs-row"><button type="button" data-do="flip" title="Turn the picture upside down">Flip</button></div>
+      <div class="bs-row"><button type="button" data-do="flip" data-help="Turn the picture upside down">Flip</button></div>
       <div class="bs-fields"></div><div class="bs-add"></div><p class="bs-reading dim" hidden>Reading again…</p>
       <p class="bs-confirm hint" role="status" hidden>Left as read: Enter again if it is exactly right</p>
       <div class="bs-verdicts"><button type="button" class="primary" data-do="right">Right</button><button type="button" data-do="wrong">Not a book</button></div>`;
@@ -474,7 +474,7 @@ export function mount(shell) {
     const list = shown(b), rows = box.querySelector(".bs-fields");
     list.forEach((k, i) => {
       if (i) {
-        const sw = Object.assign(document.createElement("button"), { type: "button", className: "bs-swap", tabIndex: -1, textContent: "⇅", title: `Swap ${FIELD[list[i - 1]].name} and ${FIELD[k].name} (Alt+↑ / Alt+↓)` });
+        const sw = Object.assign(document.createElement("button"), { type: "button", className: "bs-swap", tabIndex: -1, textContent: "⇅" }); sw.dataset.help = `Swap ${FIELD[list[i - 1]].name} and ${FIELD[k].name} (Alt+↑ / Alt+↓)`;
         sw.onclick = () => { commitTitle(); act({ type: "swap-fields", book: b.id, a: list[i - 1], b: k }); };
         rows.append(sw);
       }

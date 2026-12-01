@@ -47,6 +47,9 @@ for (const image of FILES.filter((f) => !f.folder && /\.(png|jpe?g|tiff?)$/i.tes
 const ready = (page) => page.waitForFunction(() => /^(Ready|Image loaded|Counted)/.test(document.querySelector("#status").textContent));
 // done: the page settled, its drawers and fades over (a spinner going round never ends, so it is left out)
 const settled = async (page) => {
+  // the pointer off the page, as a hand rests once it has clicked: a state is the page at rest, not what one control's
+  // help says while it is hovered (req/shell/help)
+  await page.mouse.move(0, 0);
   // nothing of the page's own work under way: its store's and Python's calls, its folders' listing
   await idle(page);
   await page.waitForFunction(() => !document.documentElement.hasAttribute("data-drawers")

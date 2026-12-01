@@ -35,7 +35,7 @@ const shown = () => page.evaluate(() => window.vascular.model());
 const actions = () => page.evaluate(() => +(/\d+/.exec($("#eh-count").textContent)?.[0] ?? 0));
 // Edit History's newest row, which folds actions of one kind in a row together
 const latest = () => page.evaluate(() => document.querySelector("#eh-list .what")?.textContent.trim());
-const menu = () => page.evaluate(() => (document.querySelector("#ctx").hidden ? [] : [...document.querySelectorAll("#ctx .item")].map((b) => ({ label: b.textContent, off: b.disabled, why: b.title }))));
+const menu = () => page.evaluate(() => (document.querySelector("#ctx").hidden ? [] : [...document.querySelectorAll("#ctx .item")].map((b) => ({ label: b.textContent, off: b.disabled, why: b.dataset.help }))));
 // the view from straight above, drawn, and where its canvas sits on the page
 const flat = async () => { await page.evaluate(() => { const v = window.shellForTests.viewer.three; v.S.rot = v.facing(0, 0); }); await viewDrawn(page); };
 const canvas = () => page.evaluate(() => { const r = $("#mcv").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });

@@ -95,7 +95,7 @@ $("#image-open").onclick = () => {
 $("#image-close").onclick = () => imageDialog.close();
 // Load Original in the dialog stands for the image box's, which does not show here
 $("#image-original").onclick = () => $("#load-original").click();
-const original = () => { $("#image-original").hidden = $("#load-original").hidden; $("#image-original").title = $("#load-original").title; };
+const original = () => { $("#image-original").hidden = $("#load-original").hidden; $("#image-original").dataset.help = $("#load-original").dataset.help ?? ""; };
 new MutationObserver(original).observe($("#load-original"), { attributes: true, attributeFilter: ["hidden"] });
 original();
 // Esc gives up a lasso being drawn before it shuts the dialog

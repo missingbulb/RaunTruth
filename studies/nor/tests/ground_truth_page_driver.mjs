@@ -171,7 +171,7 @@ async function markAndVote(page) {
   }
   // with another candidate voted on, only the added NoR keeps the button red
   await page.evaluate(() => nor.decide(st.order[0].i, "approve"));
-  const waiting = await page.$eval("#gt-submit", (b) => ({ state: b.dataset.state, why: b.title }));
+  const waiting = await page.$eval("#gt-submit", (b) => ({ state: b.dataset.state, why: b.dataset.help }));
   await page.evaluate(() => nor.decide(st.order[0].i, null));
   mustHold(waiting.state === "todo" && /Approve or reject the 1 NoR you added/.test(waiting.why), `an added NoR without a verdict keeps the button red: "${waiting.why}"`);
   await page.click("#task-card .verdict .up");
@@ -329,7 +329,7 @@ async function mask(page) {
   mustHold(gt.image.location.source === "local", "the file says the image was local");
   mustHold(!("mask" in gt), "the file holds no mask");
   await popup(page);
-  const send = await page.$eval("#gt-send", (b) => ({ off: b.disabled, why: b.title }));
+  const send = await page.$eval("#gt-send", (b) => ({ off: b.disabled, why: b.dataset.help }));
   mustHold(send.off && /local files/.test(send.why), `Upload is off for a local image, and says why: "${send.why}"`);
   await page.click("#gt-close");
   await page.evaluate(() => st.order.filter((c) => !st.forced.has(c.i)).forEach((c) => nor.decide(c.i, "approve")));
@@ -395,7 +395,7 @@ async function mask(page) {
   const { said, name, gt } = await download(page);
   mustHold(!/mask/i.test(said), `with no mask the mask item is crossed out: "${said}"`);
   mustHold(gt.image.location.source === "drive" && gt.image.location.drive_id === DRIVE_ID, "the file names the image's Drive id");
-  const send = await page.$eval("#gt-send", (b) => ({ off: b.disabled, why: b.title }));
+  const send = await page.$eval("#gt-send", (b) => ({ off: b.disabled, why: b.dataset.help }));
   mustHold(send.off && /No permission/.test(send.why) && /sign out/i.test(send.why), `with no per-file permission, Submit is off and says to sign in again ticking its box: "${send.why}"`);
   await device.close();
 }

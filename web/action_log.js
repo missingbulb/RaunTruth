@@ -10,7 +10,7 @@ const LONGEST = 160;
 function nameOf(el) {
   const own = el.closest("[data-log-as]");
   if (own) return own.dataset.logAs;
-  const label = el.getAttribute("aria-label") || el.labels?.[0]?.textContent || el.textContent || el.title || el.id || el.tagName.toLowerCase();
+  const label = el.getAttribute("aria-label") || el.labels?.[0]?.textContent || el.textContent || el.dataset.help || el.id || el.tagName.toLowerCase();
   return label.replace(/\s+/g, " ").trim().slice(0, 60);
 }
 // where a control is: the dialog or popup it is in, by its title

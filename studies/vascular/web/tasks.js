@@ -169,7 +169,7 @@ function doubtCard(m, v) {
   requestAnimationFrame(() => vesselPicture(cv, m, v, px));
   const keep = button('Keep', () => answered({ type: 'decide', segments: ids(m, v), verdict: 'accepted' }), 'yes');
   const reject = button('Reject', () => answered({ type: 'decide', segments: ids(m, v), verdict: 'rejected' }), 'no');
-  keep.title = 'A vessel: keep it in the model'; reject.title = 'Not a vessel: leave it out';
+  keep.dataset.help = 'A vessel: keep it in the model'; reject.dataset.help = 'Not a vessel: leave it out';
   card.append(cv, el('p', 'note', `Low confidence · ${v.length.toFixed(0)} µm`), verdicts(keep, reject));
   return card;
 }
@@ -196,8 +196,8 @@ function junctionCard(m, j) {
   // a crossing is a finding, not a rejection: neutral, though J presses it as the box's second answer
   const no = button('They cross', () => answered({ type: 'split-junction', node: j.id, zScale: V.S.zs }), 'no neutral');
   const unclear = button("Can't tell", () => answered({ type: 'unclear-junction', node: j.id, on: true }), 'unclear');
-  yes.title = 'Three or more vessels really meet here'; no.title = 'The vessels only pass each other at different depths: split them';
-  unclear.title = 'Neither can be told: kept apart and left out of the score';
+  yes.dataset.help = 'Three or more vessels really meet here'; no.dataset.help = 'The vessels only pass each other at different depths: split them';
+  unclear.dataset.help = 'Neither can be told: kept apart and left out of the score';
   card.append(pics, el('p', 'note', 'As the image shows it, and coloured by depth: red the first slice, blue the last. Each arm\'s depth where it leaves.'), verdicts(yes, no, unclear));
   return card;
 }
@@ -263,7 +263,7 @@ function widthCard(m, v) {
   const reset = button('Reset', () => step(m, v, null));
   narrower.id = 'w-narrower'; wider.id = 'w-wider'; reset.id = 'w-reset';
   reset.disabled = !on.some((id) => st.adjust.get(id)); narrower.disabled = shown.every((x) => x.um == null || x.um <= STEP_UM); wider.disabled = shown.every((x) => x.um == null);
-  narrower.title = '0.25 µm narrower'; wider.title = '0.25 µm wider'; reset.title = 'The width at half height again';
+  narrower.dataset.help = '0.25 µm narrower'; wider.dataset.help = '0.25 µm wider'; reset.dataset.help = 'The width at half height again';
   const steps = el('div', 'verdict steps'); steps.append(narrower, wider, reset);
   card.append(facts, width, verdicts(agree, not, unclear), steps);
   return card;
@@ -434,10 +434,10 @@ function show(moved) {
   $('area-ok').hidden = !own;
   if (missing) {
     label($('area-ok'), 'Nothing else missing'); $('area-ok').disabled = false;
-    $('area-ok').title = 'Nothing else missing here';
+    $('area-ok').dataset.help = 'Nothing else missing here';
   } else if (own) {
     label($('area-ok'), 'Area done'); $('area-ok').disabled = false;
-    $('area-ok').title = 'Every task here done: on to the next area';
+    $('area-ok').dataset.help = 'Every task here done: on to the next area';
   }
   work.querySelector('.hint').textContent = open ? { doubts: 'Is each faint line a vessel?', junctions: 'Do the vessels meet here, or only pass each other at different depths?',
     missed: 'What did the algorithm miss here?', vessels: item ? 'How wide is this vessel?' : 'Every vessel here has an answer.' }[step] : HINT;

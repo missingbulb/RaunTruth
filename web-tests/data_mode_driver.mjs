@@ -153,7 +153,7 @@ await expecting(NETWORK_GONE, async () => {
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
   await page.click("#user-menu summary");
   const offered = await page.evaluate(() => { const b = document.querySelector("#open-setup");
-    return !b.hidden && { needs: /needs the internet/i.test(b.title), struck: getComputedStyle(b).textDecorationLine === "line-through" }; });
+    return !b.hidden && { needs: /needs the internet/i.test(b.dataset.help), struck: getComputedStyle(b).textDecorationLine === "line-through" }; });
   await page.click("#open-setup", { force: true });
   // the item's own click closes the menu at once, so a menu still open is a click that reached nothing
   const after = await page.evaluate(() => ({ open: $("#user-menu").open, mode: document.documentElement.dataset.mode || "" }));

@@ -293,7 +293,7 @@ export function analysisBox(shell) {
     const goes = `Goes to the study's Analysis Files, as the model of ${st.fileName}${replaces ? ", adding to the one there" : ""}.`;
     $("#gt-msg").textContent = n ? why() || (maySave() ? goes : "") : gt.empty;
     send.hidden = !maySave();
-    send.disabled = !n || !!why() || !maySave(); send.title = why();
+    send.disabled = !n || !!why() || !maySave(); send.dataset.help = why();
     const done = (is) => { $("#gt-close").textContent = is ? "Close" : "Cancel"; $("#gt-close").classList.toggle("primary", is); send.hidden = is; };
     done(false);
     // a study with GT actions saves the model's document with its history

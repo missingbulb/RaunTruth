@@ -28,7 +28,7 @@ const SAYS = {
 };
 export function offlineMark(what) {
   const m = document.createElement("span");
-  m.className = "offline-mark"; m.setAttribute("role", "img"); m.setAttribute("aria-label", SAYS[what]); m.title = "Available for offline";
+  m.className = "offline-mark"; m.setAttribute("role", "img"); m.setAttribute("aria-label", SAYS[what]); m.dataset.help = "Available for offline";
   // an arrow into a tray: saved to this device
   m.innerHTML = `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7M5 6.8 8 9.8l3-3"/><path d="M2.5 10.5v2.2c0 .5.4.8.8.8h9.4c.4 0 .8-.3.8-.8v-2.2"/></svg>`;
   return m;
@@ -43,7 +43,7 @@ export function markOffline(el, what, on) {
 const MAX_FOLDERS = 200, MAX_FILES = 2000;
 
 // an attribute offline's hold on a control owns while it lasts, for what puts the page back to leave as it is
-const HOLD = new Set(["title", "aria-disabled", "data-online-title"]);
+const HOLD = new Set(["data-help", "aria-disabled", "data-online-title"]);
 export const holdOwns = (el, name) => el.dataset.onlineTitle !== undefined && HOLD.has(name);
 
 export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttled, throttle, stored }) {
@@ -53,18 +53,21 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   let unreached = false;
   const isOffline = () => !navigator.onLine || unreached;
   const ONLINE = "Online. Click to set up working offline.", OFFLINE = "Offline: no internet. The page runs what is on this device. Click to set up working offline.";
-  const net = $("#sb-net"), netTitle = net.title, online = $("#sb-online");
+  const net = $("#sb-net"), netTitle = net.dataset.help, online = $("#sb-online");
   let was = null;
   const mark = () => {
     const off = isOffline();
     if (was !== null && off !== was) dispatchEvent(new CustomEvent(CONNECTION, { detail: { online: !off } }));
     was = off;
     document.documentElement.classList.toggle("offline", off);
-    net.title = off ? NET_OFF : netTitle;
-    online.title = off ? OFFLINE : ONLINE;
+    net.dataset.help = off ? NET_OFF : netTitle;
+    online.dataset.help = off ? OFFLINE : ONLINE;
     for (const el of document.querySelectorAll(NEEDS)) {
-      if (off && el.dataset.onlineTitle === undefined) { el.dataset.onlineTitle = el.title; el.title = WHY; el.setAttribute("aria-disabled", "true"); }
-      if (!off && el.dataset.onlineTitle !== undefined) { el.title = el.dataset.onlineTitle; delete el.dataset.onlineTitle; el.removeAttribute("aria-disabled"); }
+      if (off && el.dataset.onlineTitle === undefined) { el.dataset.onlineTitle = el.dataset.help ?? ""; el.dataset.help = WHY; el.setAttribute("aria-disabled", "true"); }
+      if (!off && el.dataset.onlineTitle !== undefined) {
+        if (el.dataset.onlineTitle) el.dataset.help = el.dataset.onlineTitle; else delete el.dataset.help;
+        delete el.dataset.onlineTitle; el.removeAttribute("aria-disabled");
+      }
       // in the avatar's menu a held action carries the status bar's offline icon
       const badge = el.querySelector(":scope > .offline-mark");
       if (off && !badge && el.closest("#user-menu")) { const b = online.querySelector(".off").cloneNode(true); b.setAttribute("class", "offline-mark"); el.prepend(b); }

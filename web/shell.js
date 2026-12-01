@@ -20,7 +20,7 @@
 import { drag, dragging } from "./drag.js";
 import { svgEl } from "./svg.js";
 import { viewer as viewer2d, closesOnLeave } from "./viewer2d.js";
-import { every, within, after } from "./pacing.js";
+import { every, within, after, settle as debounce } from "./pacing.js";
 import { work } from "./pending.js";
 import { popup, menusIn } from "./placement.js";
 import { screenLayers } from "./screen_layers.js";
@@ -144,8 +144,8 @@ function pythonLoads(on, failed) {
 const remoteHint = () => { $("#remote-hint").textContent = remote.words.hint(signIn.signedIn()); };
 // the remote store's name, words and logo, where the page shows them
 $("#logos").insertAdjacentHTML("afterbegin", remote.logo.symbol);
-$("#load-remote").title = $("#load-remote").ariaLabel = `Open from ${remote.label}`;
-$("#load-original").title = `Open the image itself, not its preview: from this device when it is kept here, else from ${remote.label}`;
+$("#load-remote").dataset.help = $("#load-remote").ariaLabel = `Open from ${remote.label}`;
+$("#load-original").dataset.help = `Open the image itself, not its preview: from this device when it is kept here, else from ${remote.label}`;
 $("#remote-title").textContent = "Open Image";
 $("#remote-link").placeholder = remote.words.placeholder;
 $("#remote-throttle-say").textContent = remote.words.throttled;
@@ -279,7 +279,7 @@ function statusBar() {
   const { js, total } = memoryNow(), gb = navigator.deviceMemory, el = $("#sb-memory");
   showNumber(el, total == null ? "" : `${mbOf(total)} MB`);
   el.classList.toggle("warn", !!gb && total > gb * 2 ** 30 / 4);
-  el.title = total == null ? "" : `Python ${mbOf(st.heap)} MB, its files ${mbOf(st.files)} MB` + (js ? `, the page ${mbOf(js)} MB` : "") +
+  el.dataset.help = total == null ? "" : `Python ${mbOf(st.heap)} MB, its files ${mbOf(st.files)} MB` + (js ? `, the page ${mbOf(js)} MB` : "") +
     `, and an estimated ${UNREAD_MB} MB for Python's compiled code and the browser. Click for more.`;
   if (tabOn("memory")) ramList();
 }
@@ -421,19 +421,91 @@ async function fillStageLines(stage, id) {
   $("#stage-gates").replaceChildren(...gates(stage, facts).map((t) => item(t)));
   $("#stage-actions").replaceChildren(...stageLines(stage, { save: maySave(), manage: mayManage() }, facts).map(([action, text]) => item(text, action)));
 }
-// a [data-help] element's help, while it is hovered or has the keyboard's focus: in the tip box beside it, or above it in
-// the status bar
+// the page's one way to explain a control (req/shell/help): a [data-help] element's help, while it is hovered, has the
+// keyboard's focus or was tapped, in the tip box beside it, or above it in the status bar; a hover shows it once the
+// pointer has rested a moment, or at once while another help shows. The pointer may move onto the
+// box and rest there, the box taking no clicks from what it covers; a press or Escape closes it, and a screen reader
+// reads the help as the element's description, after its name
 {
   const box = $("#tip"), helped = (e) => e.target.closest?.("[data-help]");
-  const show = (e) => {
-    const el = helped(e);
-    if (!el || (e.type === "focusin" && !el.matches(":focus-visible"))) return;
-    box.textContent = el.dataset.help; box.hidden = false;
+  box.setAttribute("role", "tooltip");
+  let owner = null, resting = false;
+  const later = debounce(300, () => close());
+  const stay = () => later.cancel();
+  const rested = debounce(400, (el) => { if (el.isConnected && el.matches(":hover")) open(el); });
+  const close = () => { stay(); owner = null; resting = false; box.hidden = true; };
+  const open = (el) => {
+    stay(); owner = el; resting = false; box.textContent = el.dataset.help; box.hidden = false;
     popup(box, el.closest("#statusbar") ? { anchor: el, side: "top", gap: 6 } : { anchor: el, side: "right", gap: 8 }).place();
   };
-  const hide = (e) => { const el = helped(e); if (el && !el.contains(e.relatedTarget) && box.textContent === el.dataset.help) box.hidden = true; };
+  // over the box, or the gap between it and its element
+  const onBox = (e) => {
+    if (box.hidden) return false;
+    const r = box.getBoundingClientRect();
+    return e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8;
+  };
+  const show = (e) => {
+    const el = helped(e);
+    if (!el || !el.dataset.help || (e.type === "focusin" && !el.matches(":focus-visible"))) return;
+    if (e.type === "pointerover" && (e.pointerType === "touch" || (owner && el !== owner && resting && onBox(e)))) return;
+    if (el === owner) { resting = false; return stay(); }
+    if (e.type === "pointerover" && !owner) return rested(el);
+    open(el);
+  };
+  // the pointer leaving the element for the box keeps it; leaving for anywhere else goes on showing it a moment
+  const hide = (e) => {
+    if (e.type === "pointerout" && !helped({ target: e.relatedTarget ?? document })) rested.cancel();
+    if (!owner || !owner.contains(e.target) || (e.relatedTarget instanceof Node && owner.contains(e.relatedTarget))) return;
+    if (e.type === "focusout") return close();
+    if (onBox(e)) { resting = true; return; }
+    later();
+  };
   document.addEventListener("pointerover", show); document.addEventListener("focusin", show);
   document.addEventListener("pointerout", hide); document.addEventListener("focusout", hide);
+  document.addEventListener("pointermove", (e) => {
+    if (!owner || e.pointerType === "touch") return;
+    if (onBox(e) && !owner.contains(e.target)) { resting = true; stay(); }
+    else if (resting && !owner.contains(e.target)) close();
+  });
+  document.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") return; rested.cancel(); if (owner) close(); }, true);
+  // a tap shows an element's help, and the next tap anywhere else closes it
+  document.addEventListener("pointerup", (e) => {
+    if (e.pointerType !== "touch") return;
+    const el = helped(e);
+    if (el?.dataset.help && el !== owner) open(el); else close();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { rested.cancel(); if (owner) close(); } }, true);
+  // each help's text, kept apart for the element's aria-describedby
+  const kept = Object.assign(document.createElement("div"), { id: "helps", hidden: true });
+  document.body.append(kept);
+  let n = 0;
+  const describe = (el) => {
+    let id = el.dataset.helpId;
+    const text = el.dataset.help;
+    if (!text) {
+      if (id) { document.getElementById(id)?.remove(); delete el.dataset.helpId; el.removeAttribute("aria-describedby"); }
+      return;
+    }
+    if (!id) id = el.dataset.helpId = `help-${++n}`;
+    // put back where what restores a control as it loaded took it off
+    if (el.getAttribute("aria-describedby") !== id) el.setAttribute("aria-describedby", id);
+    let s = document.getElementById(id);
+    if (!s) { s = Object.assign(document.createElement("span"), { id }); kept.append(s); }
+    // written only when it changed: a write is itself a change others watching the page answer
+    if (s.textContent !== text) s.textContent = text;
+    if (owner === el && box.textContent !== text) box.textContent = text;
+  };
+  document.querySelectorAll("[data-help]").forEach(describe);
+  new MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === "attributes") describe(r.target);
+      else {
+        for (const a of r.addedNodes) if (a.nodeType === 1) { if (a.matches("[data-help]")) describe(a); a.querySelectorAll("[data-help]").forEach(describe); }
+        for (const a of r.removedNodes) if (a.nodeType === 1 && !a.isConnected) for (const el of [a, ...a.querySelectorAll("[data-help-id]")]) if (el.dataset.helpId) document.getElementById(el.dataset.helpId)?.remove();
+      }
+    }
+    if (owner && !owner.isConnected) close();
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-help", "data-help-id", "aria-describedby"] });
 }
 // the stages pop up beside the switcher while a study's stage label is hovered, about that study
 const stagePop = $("#stage-pop"), stageClose = closesOnLeave(stagePop, () => stagePop.matches(":hover"));
@@ -959,7 +1031,7 @@ function truthTag(g) {
 }
 const putTruthTag = (tag, g) => {
   const [text, title, state] = truthTag(g);
-  if (tag && text) Object.assign(tag, { textContent: text, title }).dataset.state = state;
+  if (tag && text) Object.assign(Object.assign(tag, { textContent: text }).dataset, { help: title, state });
 };
 
 const { throttle, throttled, openRemote, openRecent, remoteLeft, remoteDialog } = imageDialog({ $, readJSON, writeJSON, savedImage, sha256, peek, remember, picture, tip, openBytes, busy, autoSave, saveImage, page, showImage, idOf, sizeText, esc,
@@ -1137,7 +1209,7 @@ async function listStorage(fresh) {
     for (const e of items) {
       const row = document.createElement("div"); row.className = "entry"; row.dataset.name = e.name; row.dataset.kind = e.kind;
       row.innerHTML = `<span class="label"><span class="name"></span>${e.what ? '<span class="what"></span>' : ""}</span><span class="size">${sizeText(e.size)}</span>` +
-        (e.del ? `<button type="button" class="del" title="Delete from this device" aria-label="Delete ${esc(e.name)} from this device">×</button>` : `<span class="del-none"></span>`);
+        (e.del ? `<button type="button" class="del" data-help="Delete from this device" aria-label="Delete ${esc(e.name)} from this device">×</button>` : `<span class="del-none"></span>`);
       row.querySelector(".name").textContent = e.name;
       if (e.what) row.querySelector(".what").textContent = e.what;
       if (e.del) row.querySelector(".del").onclick = () => act([e], e.ask && `Delete everything kept for ${e.name}?`);
@@ -1244,7 +1316,7 @@ calls.during("site", "the supported browsers", () => fetch(new URL("browsers.jso
   if (browserVerdict.ok) return;
   const b = $("#sb-report");
   b.classList.add("unsupported"); b.setAttribute("aria-label", "Unsupported browser");
-  b.title = `${browserVerdict.why} Click to report a problem.`;
+  b.dataset.help = `${browserVerdict.why} Click to report a problem.`;
 }).catch((e) => console.warn("the list of supported browsers could not be read:", e));
 // Chromium browsers give their full version only when asked, and the report is opened within the click, so asked now
 const BRANDS = { Chrome: "Google Chrome", Edge: "Microsoft Edge", Opera: "Opera" };
@@ -1318,7 +1390,8 @@ function drawEdges() {
   const edge = { "image-box": !im ? null : remote.owns(st.source) ? "green" : "red",
     "analysis-box": !model ? null : annotating && othersModel() ? "red" : gtSession.final(viewing?.doc) ? "green" : "orange",
     "summary-box": !model || $("#summary-box").hidden ? null : !$("#mask-warning").hidden ? "red" : "green" };
-  // why each edge has its colour, and what changes it, on the box's title (a tooltip)
+  // why each edge has its colour, and what changes it: a warning's on a round mark at the box's corner, in the tip box
+  // while it is hovered; green's on the box's title (a tooltip)
   const why = {
     "image-box": { green: `An image of the study's ${remote.label}.`, red: `Opened from this computer, not from the study's ${remote.label}: work on it cannot be uploaded to the study. Open the image from ${remote.label} to save to the study.` },
     "analysis-box": { green: "The model is final: every task the study asks for is done.", orange: "The model is not final yet: finish its tasks (Enter Edit Mode, then the Analysis Tasks) to make it final.",
@@ -1327,7 +1400,15 @@ function drawEdges() {
   for (const b of boxes()) {
     const e = edge[b.id], h = b.querySelector(":scope > .sec-head h2");
     if (e) b.dataset.edge = e; else delete b.dataset.edge;
-    if (e && why[b.id]?.[e]) h.title = why[b.id][e]; else h.removeAttribute("title");
+    const text = e && why[b.id]?.[e], warns = !!text && e !== "green";
+    let dot = h.querySelector(":scope > .edge-why");
+    if (warns && !dot) {
+      dot = Object.assign(document.createElement("span"), { className: "edge-why", tabIndex: 0 });
+      dot.setAttribute("role", "img"); dot.setAttribute("aria-label", "Warning");
+      h.prepend(dot);
+    }
+    if (warns) dot.dataset.help = text; else dot?.remove();
+    if (text && !warns) h.dataset.help = text; else h.removeAttribute("data-help");
   }
 }
 function unfoldFirst() { boxes().forEach((b) => b.classList.toggle("folded", waits(b))); drawBoxes(); }
@@ -1373,8 +1454,10 @@ function foldable() {
     const box = h.closest(".box"), flip = () => { if (!box.classList.contains("waits")) slide(() => box.classList.toggle("folded")); };
     // folded, the whole drawer opens it; open, its header row folds it, but for the controls in that row
     const head = h.closest(".sec-head"), control = (t) => head.contains(t.closest("button, a, input, select, summary, .pop"));
-    box.onclick = (e) => { if (box.classList.contains("folded") || (head.contains(e.target) && !control(e.target))) flip(); };
-    h.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
+    // the edge's mark only says why, and folds nothing
+    const why = (t) => !!t.closest(".edge-why");
+    box.onclick = (e) => { if (!why(e.target) && (box.classList.contains("folded") || (head.contains(e.target) && !control(e.target)))) flip(); };
+    h.onkeydown = (e) => { if (!why(e.target) && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } };
   });
   unfoldFirst();
 }
@@ -1459,7 +1542,7 @@ $("#sb-version").textContent = "v" + VERSION;
       const live = ((html.match(/id="site-version" title="version ([^"]*)"/) || [])[1]);
       if (!live || live === VERSION || v.classList.contains("stale")) return;
       v.classList.add("stale"); v.textContent = "Refresh for v" + live;
-      v.title = `This page is v${VERSION}; v${live} is out. Click to refresh.`;
+      v.dataset.help = `This page is v${VERSION}; v${live} is out. Click to refresh.`;
     } catch { /* offline: try again next time */ }
   };
   every(5 * 60 * 1000, check);

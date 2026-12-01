@@ -83,7 +83,7 @@ const issue = async (page) => { const u = new URL(await page.evaluate(() => wind
 
 // the status bar's report icon: shown, at the bar's right, its look and words
 const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); return { shown: !b.hidden && b.getBoundingClientRect().width > 0,
-  right: b.getBoundingClientRect().left > innerWidth / 2, warns: b.classList.contains("unsupported"), label: b.getAttribute("aria-label"), title: b.title }; });
+  right: b.getBoundingClientRect().left > innerWidth / 2, warns: b.classList.contains("unsupported"), label: b.getAttribute("aria-label"), title: b.dataset.help }; });
 
 // ---- a supported browser: the plain report icon, opening a report ----
 {

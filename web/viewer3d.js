@@ -171,7 +171,7 @@ function binned(planes, at, C, Z, W, H, bin) {
 
 export function viewer3d(shell, flat) {
   const { $, page } = shell;
-  const html = (tag, props) => Object.assign(document.createElement(tag), props);
+  const html = (tag, { help, ...props } = {}) => { const e = Object.assign(document.createElement(tag), props); if (help) e.dataset.help = help; return e; };
   let active = false, gl = null, U = {}, tex = [], frame = 0, vol = null, mode3d = false;
   // clip: [x0, y0, x1, y1] in world units, the part of the stack shown, or null for all; spot: {x, y, r}, the part of the
   // screen kept clear while the rest dims (x and y fractions of the width and height, r of the height), or null;
@@ -189,7 +189,7 @@ export function viewer3d(shell, flat) {
   // under the channels' rows, the stage in the 2D one's place ----------
   const tools = html("div", { id: "v3-tools", className: "group", hidden: true });
   // a cube seen from above its lit top face, an arrow coming down onto it
-  tools.innerHTML = `<button id="v3-reset" class="tool" type="button" title="Reset view to top" aria-label="Reset view to top"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"
+  tools.innerHTML = `<button id="v3-reset" class="tool" type="button" data-help="Reset view to top" aria-label="Reset view to top"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"
     ><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 9.5 19 13 12 16.5 5 13Z" fill="currentColor" fill-opacity=".35"/><path d="M5 13v5.5L12 22l7-3.5V13M12 16.5V22M12 1.5v5.5M9.5 4.5 12 7l2.5-2.5"/></g></svg></button>`;
   const bar = $("#view .toolbar"), zoom = $("#zoom-out").parentElement;
   // the slices shown, from the first to the last, as a channel's row holds its points, and in the colour picker's
@@ -199,8 +199,8 @@ export function viewer3d(shell, flat) {
   const slicesRow = html("div", { className: "channel v3-slices" });
   slicesRow.innerHTML = `<span></span><span class="ch-name"><label>Slices</label><span class="help" tabindex="0" data-help="The part of the stack's depth shown, from its first slice to its last, and the spacing between slices in µm."
     >?</span></span>
-    <div class="levels" title="The first and the last slice shown"><input type="range" class="black" id="v3-z0" min="0" step="1" aria-label="First slice shown"><input type="range" class="white" id="v3-z1" min="0" step="1" aria-label="Last slice shown"><span class="bubble" hidden></span></div>
-    <span class="v3-spin"><input id="v3-zs" type="text" inputmode="decimal" role="spinbutton" aria-valuemin="${ZS.min}" aria-valuemax="${ZS.max}" title="Spacing between slices, µm" aria-label="Spacing between slices, µm"
+    <div class="levels" data-help="The first and the last slice shown"><input type="range" class="black" id="v3-z0" min="0" step="1" aria-label="First slice shown"><input type="range" class="white" id="v3-z1" min="0" step="1" aria-label="Last slice shown"><span class="bubble" hidden></span></div>
+    <span class="v3-spin"><input id="v3-zs" type="text" inputmode="decimal" role="spinbutton" aria-valuemin="${ZS.min}" aria-valuemax="${ZS.max}" data-help="Spacing between slices, µm" aria-label="Spacing between slices, µm"
     ><span class="v3-steps"><button type="button" id="v3-zs-up" tabindex="-1" aria-label="More spacing">▴</button><button type="button" id="v3-zs-down" tabindex="-1" aria-label="Less spacing">▾</button></span></span>`;
   // colour by depth, each channel's own: an icon tick beside its colour picker and, ticked, a palette picker in the
   // colour picker's place; the palettes in one popup the picker opens
@@ -215,12 +215,12 @@ export function viewer3d(shell, flat) {
     return Object.keys(PALETTES).find((p) => !used.includes(p)) || Object.keys(PALETTES)[k % Object.keys(PALETTES).length]; };
   function depthRow(c, k, { pick }) {
     if (c.depth && !PALETTES[c.depth]) c.depth = freePalette(k);
-    const tick = html("input", { type: "checkbox", id: `depth-${k}`, className: "v3-tick", title: "Colour by depth", checked: !!c.depth });
+    const tick = html("input", { type: "checkbox", id: `depth-${k}`, className: "v3-tick", help: "Colour by depth", checked: !!c.depth });
     tick.setAttribute("aria-label", `${c.name}: colour by depth`);
     tick.onchange = () => { c.depth = tick.checked ? freePalette(k) : null; depthRows(); };
     let picker = pick;
     if (c.depth) {
-      picker = html("button", { type: "button", className: "v3-palette", title: `${c.name} by depth in ${PALETTES[c.depth].name}: choose its palette` });
+      picker = html("button", { type: "button", className: "v3-palette", help: `${c.name} by depth in ${PALETTES[c.depth].name}: choose its palette` });
       picker.dataset.palette = c.depth; picker.style.setProperty("--scale", gradient(c.depth)); picker.setAttribute("aria-label", `${c.name} depth palette`);
       picker.onclick = () => {
         // a palette another channel coloured by depth has is not offered, so the two read apart
@@ -602,7 +602,7 @@ export function viewer3d(shell, flat) {
   // spacing's tooltip says so
   function spacingNote(from) {
     S.zsFrom = from;
-    ui("v3-zs").title = from === "file" ? `${S.zs} µm between slices, as the file records.`
+    ui("v3-zs").dataset.help = from === "file" ? `${S.zs} µm between slices, as the file records.`
       : from === "you" ? `${S.zs} µm between slices, as you set it.`
       : from ? `${S.zs} µm between slices, as ${from} stated; the file does not record it.`
       : `${S.zs} µm between slices is a guess: the file does not record it. Judge shapes, not depth in µm.`;

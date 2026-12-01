@@ -33,24 +33,24 @@ function control(x) {
   if (x.kind === "group") {
     const g = el("div", { className: x.layout === "column" ? "col" : "opt" }, ...x.items.map(control));
     if (x.id) g.id = x.id;
-    if (x.title) g.title = x.title;
+    if (x.title) g.dataset.help = x.title;
     g.hidden = !!x.hidden;
     return g;
   }
   if (x.kind === "choice") {
     const g = el("div", { className: "seg", id: x.key, role: "group" });
     g.setAttribute("aria-label", x.label || x.key);
-    if (x.title) g.title = x.title;
+    if (x.title) g.dataset.help = x.title;
     for (const o of x.options) {
       const b = el("button", { type: "button", textContent: o.label, disabled: !!x.disabled });
       b.dataset.v = o.value; b.setAttribute("aria-pressed", String(o.value === x.value));
-      if (o.title) b.title = o.title;
+      if (o.title) b.dataset.help = o.title;
       g.append(b);
     }
     return g;
   }
   const input = el("input", { id: x.key, disabled: !!x.disabled });
-  if (x.title) input.title = x.title;
+  if (x.title) input.dataset.help = x.title;
   if (x.kind === "toggle") { input.type = "checkbox"; input.checked = !!x.on; }
   else if (x.kind === "colour") { input.type = "color"; if (x.value) input.value = x.value; }
   else if (x.kind === "range") {
@@ -60,7 +60,7 @@ function control(x) {
   }
   if (!x.label) return input;
   const label = el("label", {}, ...(x.kind === "toggle" ? [input, " " + x.label] : [x.label + " ", input]));
-  if (x.title) label.title = x.title;
+  if (x.title) label.dataset.help = x.title;
   if (x.kind === "range" && x.readout) label.append(" ", el("output", { id: `${x.key}-o` }));
   return label;
 }

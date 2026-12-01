@@ -73,7 +73,7 @@ export function imageDialog(shell) {
   // the remote files dialog: a pasted file link loads at once; a folder link lists its images and subfolders, where a
   // click selects and Open (or a double click) opens the selection
   function remoteDialog() {
-    const msg = (t, err) => { const m = $("#remote-msg"); m.textContent = m.title = t; m.classList.toggle("err", !!err); };
+    const msg = (t, err) => { const m = $("#remote-msg"); m.textContent = m.dataset.help = t; m.classList.toggle("err", !!err); };
     // keptOn: the dialog lists the images kept here, offline, in place of a remote folder
     let trail = [], chosen = null, listing = 0, keptOn = false;
     // what browsing changes in the dialog, as the page loaded; its choices (thumbnails, auto-save) are the user's and stay
@@ -187,16 +187,16 @@ export function imageDialog(shell) {
       b.setAttribute("aria-selected", "false");
       const meta = f.size == null ? "" : sizeText(f.size);
       const added = f.created ? `Added to ${remote.label} on ${f.created.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}` : `When it was added to ${remote.label} is not known`;
-      const fresh = !f.folder && seen && !seen.has(f.id) ? `<span class="new" title="${esc(added)}">new</span>` : "";
+      const fresh = !f.folder && seen && !seen.has(f.id) ? `<span class="new" data-help="${esc(added)}">new</span>` : "";
       // what only some rows show sits inward, what every image shows at the row's edge
       // an index row's description under its name, its tags and whether it is hidden inward (req/shell/load/study-images)
       const label = `<span class="label"><span class="name">${esc(f.name)}</span>${f.description ? `<span class="desc">${esc(f.description)}</span>` : ""}</span>`;
-      const tags = (f.hidden ? '<span class="tag-chip hidden-mark" title="Hidden from viewers and taggers by the study\'s hiding rules">hidden</span>' : "")
+      const tags = (f.hidden ? '<span class="tag-chip hidden-mark" data-help="Hidden from viewers and taggers by the study\'s hiding rules">hidden</span>' : "")
         + (f.tags || []).map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("");
       b.innerHTML = `<span class="pic"></span>${label}${fresh}${f.folder ? "" : agoTag(opened[f.id])}${tags ? `<span class="tags">${tags}</span>` : ""}<span class="gt-tag"></span><span class="kept"></span><span class="shape">${esc(readJSON(HOLDS)[f.id] || "")}</span><span class="meta">${esc(meta)}</span>`;
       if (!f.folder) { b.dataset.id = f.id; markOffline(b.querySelector(".kept"), "image", kept.has(f.id)); }
       if (off && (f.folder ? !listings[f.id] : !kept.has(f.id))) {
-        b.disabled = true; b.title = f.folder ? "Not listed on this device yet: it needs the internet." : "Not kept on this device: it needs the internet.";
+        b.disabled = true; b.dataset.help = f.folder ? "Not listed on this device yet: it needs the internet." : "Not kept on this device: it needs the internet.";
       }
       b.onclick = () => choose(f, b);
       b.ondblclick = () => enter(f);
@@ -402,7 +402,7 @@ export function imageDialog(shell) {
     $("#remote-open").onclick = () => chosen && enter(chosen);
     if (!remote.ready) {
       const d = $("#load-remote");
-      d.disabled = true; d.title = remote.words.unready;
+      d.disabled = true; d.dataset.help = remote.words.unready;
     }
     // offline, a folder link opens on the folder as last listed, and anything else on the images kept here
     const open = work.counting("the images dialog's listing", async () => {

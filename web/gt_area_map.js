@@ -11,7 +11,7 @@ export function areaMap(body, { n, state, now, pick }) {
     const a = r * n + (r % 2 ? n - 1 - k : k), s = state(a), b = document.createElement("button");
     b.type = "button"; b.dataset.area = a; b.className = s.mark || "";
     if (a === now) b.classList.add("now");
-    b.title = s.title; b.setAttribute("aria-label", s.title);
+    b.dataset.help = s.title; b.setAttribute("aria-label", s.title);
     b.onclick = () => pick(a);
     cells.push(b);
   }

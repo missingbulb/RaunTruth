@@ -16,7 +16,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
   $("#annotate-load").onclick = () => common();
   $("#annotate-clear").onclick = () => clear();
   // a title an offline hold may be keeping in its place
-  const title = (el, t) => { if (el.dataset.onlineTitle === undefined) el.title = t; else el.dataset.onlineTitle = t; };
+  const title = (el, t) => { if (el.dataset.onlineTitle === undefined) el.dataset.help = t; else el.dataset.onlineTitle = t; };
   return {
     // v: {shown, annotating, loads: whether the stage lets an analysis be loaded, draft: {saved, count, common} | null, common: the
     // store's model of the image, {sha, mark: "GT" | "Official" | null}, or null where there is none or it is not known, viewing: the
@@ -26,7 +26,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
       $("#annotate-choices").hidden = v.annotating || v.model;
       const local = $("#annotate-local");
       local.hidden = !v.draft;
-      local.title = v.draft ? `Resume work · saved ${savedAt(v.draft.saved)} · ${v.draft.count} edit${v.draft.count === 1 ? "" : "s"}` : "Resume work";
+      local.dataset.help = v.draft ? `Resume work · saved ${savedAt(v.draft.saved)} · ${v.draft.count} edit${v.draft.count === 1 ? "" : "s"}` : "Resume work";
       const load = $("#annotate-load"), badge = load.querySelector(".badge");
       load.hidden = !v.loads || !v.common;
       // the one to press leads, primary and the one the step shines on: the device's draft where it differs from the common

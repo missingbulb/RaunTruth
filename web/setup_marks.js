@@ -72,7 +72,7 @@ export function setupMarks({ $, reader, writer, place, data, allows, calls }) {
       for (const [kind, word, title] of allows("mark") ? KINDS : []) {
         const b = Object.assign(document.createElement("button"), { type: "button", className: "mark-" + kind, textContent: word });
         b.dataset.kind = kind; b.dataset.needsNetwork = ""; b.setAttribute("aria-pressed", String(row.marks.includes(kind)));
-        b.title = row.marks.includes(kind) ? `Take off the ${word} mark` : `Mark it ${word}: ${title}`;
+        b.dataset.help = row.marks.includes(kind) ? `Take off the ${word} mark` : `Mark it ${word}: ${title}`;
         b.onclick = () => work.during(mark(row, kind), "a mark written");
         el.append(b);
       }

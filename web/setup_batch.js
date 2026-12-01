@@ -51,13 +51,13 @@ export function setupBatch({ $, runner, remote, account, reader, writer, place, 
     go.hidden = !runs; over.closest("label").hidden = !runs; over.disabled = busy;
     go.textContent = running ? "Stop" : "Run analysis";
     go.disabled = (!running && !chosen.size) || acting;
-    go.title = running ? "Stop after the image being run" : "Run the study's analysis on each selected image";
+    go.dataset.help = running ? "Stop after the image being run" : "Run the study's analysis on each selected image";
     hide.hidden = request.hidden = !edits;
     hide.disabled = request.disabled = busy || !chosen.size;
     for (const b of items.querySelectorAll(".pick")) b.disabled = busy;
     official.hidden = !reached.length; official.disabled = busy;
     official.textContent = marked ? "Official ✓ · Undo" : "Mark official";
-    official.title = marked ? `Take the official mark off the ${plural(reached.length, "image")} the run reached` : `Mark each of the ${plural(reached.length, "image")} the run reached official`;
+    official.dataset.help = marked ? `Take the official mark off the ${plural(reached.length, "image")} the run reached` : `Mark each of the ${plural(reached.length, "image")} the run reached official`;
     list.hidden = !found.length;
     list.replaceChildren(...found.map((f) => Object.assign(document.createElement("li"), { textContent: `${f.name} · ${f.text}` })));
   }

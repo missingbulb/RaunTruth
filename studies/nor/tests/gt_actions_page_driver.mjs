@@ -294,7 +294,7 @@ try {
   await fromScratch(page, "#run");
   await unfold(page, "#analysis-box");
   await page.waitForFunction(() => !$("#gt-load-legacy").hidden);
-  const offer = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").title }));
+  const offer = await page.evaluate(() => ({ text: $("#gt-load-legacy").textContent.trim(), title: $("#gt-load-legacy").dataset.help }));
   mustHold(/^Load earlier edits/.test(offer.text) && /your earlier work in this browser/.test(offer.title) && (await read(page)).forced.length === 0 && (await keys(page)).length === 4,
     "it is offered once, not loaded unasked, its keys kept", { offer, keys: await keys(page) });
   mustHold(/7 actions/.test(offer.title), "saying how many GT actions it makes", offer);

@@ -621,7 +621,7 @@ export function showMenu(items, x, y) {
     if (!fn && !why) { const p = document.createElement('div'); p.className = 'note'; p.textContent = label; return p; }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'item'; b.textContent = label;
     if (fn) b.onclick = () => { closeMenu(); fn(); V.redraw(); };
-    else { b.disabled = true; b.title = why; }
+    else { b.disabled = true; b.dataset.help = why; }
     return b;
   }));
   m.hidden = false;
@@ -778,7 +778,7 @@ function closeMenu() { if (!$('ctx').hidden) { $('ctx').hidden = true; hover = n
 function setReview(r) {
   review = r;
   for (const b of $('review-mode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === r));
-  $('review-mode').title = {
+  $('review-mode').dataset.help = {
     all: 'The whole stack.',
     detected: 'Only the signal within reach of the model’s vessels: check them and measure their widths (hover a vessel).',
     missed: 'Only the signal away from the model’s vessels: whatever bright line is left is a vessel the model does not have.',

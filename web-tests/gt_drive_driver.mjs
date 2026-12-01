@@ -105,7 +105,7 @@ const other = await page.evaluate((id) => document.querySelector(`#remote-list .
 await check(wanted === "GT wanted" && !other, "to the tagger, the Drive dialog tags the marked image GT wanted, the other nothing", { wanted, other });
 await page.keyboard.press("Escape");
 // a study that says nothing of what is left: Upload's tooltip names the tasks still open, from the tasks the shell draws
-const openTitle = await page.evaluate(() => $("#gt-submit").title);
+const openTitle = await page.evaluate(() => $("#gt-submit").dataset.help);
 await check(/Count checked/.test(openTitle) && /still open/i.test(openTitle), "with a task still open, Upload's tooltip names it", openTitle);
 // req/shell/ground-truth/tagging: annotating, the study's task is open once there is a count; a task's name opens it again
 const tagging = () => page.evaluate(() => ({ open: document.querySelector("#gt-tasks > li.now")?.dataset.task || null, check: !!document.querySelector("#gt-tasks li.now #fx-check"),
