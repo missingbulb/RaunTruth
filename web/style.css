@@ -903,6 +903,10 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 .key-tile > .key-hint { position: absolute; top: -3px; left: calc(50% + 12px); font-size: 9.5px; font-weight: 600; line-height: 13px; color: #fff; opacity: 1;
   background: #000c; border: 1px solid #555b63; border-radius: 4px; padding: 0 3px; pointer-events: none; }
 .key-tile:has(> [aria-pressed="true"]) > .key-hint { background: var(--blue); border-color: var(--blue); }
+/* a row drawn as a small tile of no words, its icon what it does now (the 3D view's Panning) */
+.key-mini > .key-chip { min-width: 0; }
+.key-mini .key-thumb { width: 26px; height: 26px; border-radius: 6px; }
+.key-mini > .key-hint { left: 18px; top: -6px; }
 /* a button's key, small at its end */
 kbd.key-on { display: none; }
 #processing-box[hidden], #tasks-box[hidden] { display: none; }
@@ -1100,11 +1104,6 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 .key-hint { font-size: 11px; color: var(--dim); opacity: .6; }
 .key-row[hidden] { display: none; }
 /* a button's key, small at its end */
-/* the keys legend's 3D | 2D as its two halves, the one shown filled (req/shell/image/views-2d) */
-.key-row > #swap-key { display: flex; padding: 0; overflow: hidden; color: #b4b9c0; background: #000a; border-color: #6b7078; }
-.key-row > #swap-key.held { border-color: var(--blue); }
-#swap-key span { padding: 2px 8px; }
-#swap-key[aria-pressed="false"] span:first-child, #swap-key[aria-pressed="true"] span:last-child { color: #fff; background: var(--blue); }
 kbd.key-on { font-size: 10px; padding: 0 4px; margin-left: 4px; opacity: .6; color: inherit; vertical-align: 1px; }
 /* Reset View: the button and its arrow joined */
 

@@ -1691,7 +1691,10 @@ nobody has decided: what the page does there is not a requirement yet.
   is a stack) stay in the row while an image is open, faded while there is no model for their keys to act on, so the
   tiles beside them never move; 4 shows only in edit mode, as before. A gap parts 1 to 3 from 4 and 5. Key 5 is one tile,
   never shown on, whose icon and label are the view a click turns to: 2D, the stack from above, while it is in 3D, and 3D
-  while it is flat. The same day the owner corrected the first take, live pictures of the image open, to these icons.
+  while it is flat. The same day the owner corrected the first take, live pictures of the image open, to these icons. Changed by the owner on 2026-12-01: the 3D
+  view's Panning is a tile too, an icon only (its name in its tooltip), much smaller than a view's, still above the
+  views' row, its "shift" in the icon's top right corner as a view's key is; its icon is what a drag does now, a hand
+  while panning and an orbit while a drag turns the view, rimmed blue while on.
   Set by the owner on 2026-11-17, the shell's own: Undo (Ctrl+Z, ⌘Z) and Redo (Ctrl+Shift+Z, ⌘⇧Z, Ctrl+Y)
   press their buttons in Analysis Tasks and so act only while those show and are on; typed in a field they are the
   browser's own text undo, and during a drag they do nothing. Test: `web-tests/test_keys_page.py`, the tiles `web-tests/test_image_layers_page.py`, and the vascular
@@ -3015,11 +3018,11 @@ nobody has decided: what the page does there is not a requirement yet.
   WebGL2 does the flattened stack show instead. The 3D view casts rays through the stack in the browser (WebGL2), looking straight down
   as the microscope does. Dragging turns it about the screen's two axes, on past looking straight
   across, a sideways scroll spins it about the line of sight (owner, 2026-11-03), the wheel zooms,
-  shift-drag pans, and a reset button puts the view back to the top. A Panning label at the bottom left of the 3D view always shows, filled
-  blue while panning is on and outlined grey while off, its tooltip saying to press Shift to pan (owner,
-  2026-11-07), a faded grey "shift" right beside it (owner, 2026-11-08); clicking it turns panning on or off, so that a plain drag
+  shift-drag pans, and a reset button puts the view back to the top. A Panning tile at the bottom left of the 3D view always shows,
+  on while panning is on and off while off, its tooltip saying to press Shift to pan (owner,
+  2026-11-07), its key "shift" with it (owner, 2026-11-08; drawn as `req/shell/image/keys` says since 2026-12-01); clicking it turns panning on or off, so that a plain drag
   pans instead of turning. Holding shift turns it on until shift is let go, which returns it to the state
-  the label holds. That state lives only while the page is open: it is never stored or restored (owner,
+  the tile holds. That state lives only while the page is open: it is never stored or restored (owner,
   2026-11-05). Panning is the bottom row of the image's keys legend (`req/shell/image/keys`, owner, 2026-11-16). The toolbar's right holds, beside Zoom, one icon button, its tooltip "Reset view to top", that puts
   the view back to looking straight down, at the zoom the stack loaded at (owner, 2026-11-29); no menu of other views (owner, 2026-11-08), and the 2D view's Zoom, which zooms the 3D view (owner,
   2026-11-04) and its Ruler, measuring on the top slice shown (`req/shell/tools/ruler`, owner, 2026-11-15); the 2D view's other tools step aside. Brightest shows the brightest point along each

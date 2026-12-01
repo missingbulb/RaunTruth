@@ -54,15 +54,20 @@ export function actions(legend) {
       return spec.kind === "toggle" && !!c && (c.getAttribute("aria-pressed") === "true" || !!c.checked);
     };
     a.tile = a.number != null && spec.legend;
+    // icons: an icon for the row while it is on and one while off, {on, off} as SVG, drawn as a small tile of no words
+    a.mini = !a.tile && !!spec.icons;
     a.label = html("button", { type: "button", className: a.tile ? "key-chip numbered" : "key-chip", help: spec.title || "" });
     if (a.tile) {
       // the icon the shell draws of the view, and the label on its lower edge
       a.label.append(html("span", { className: "key-thumb" }), html("span", { className: "key-label", textContent: spec.label }));
+    } else if (a.mini) {
+      a.label.append(html("span", { className: "key-thumb" }));
+      a.label.setAttribute("aria-label", spec.label);
     } else a.label.textContent = spec.label;
     a.label.id = Number.isFinite(order) ? `key-${spec.id}` : spec.id;
     a.label.onclick = () => { if (a.active()) { act(a, "click"); paint(); } };
-    a.hint = html(a.tile ? "kbd" : "span", { className: "key-hint", textContent: spec.hint || hintOf(spec.keys) });
-    a.row = html("div", { className: a.tile ? "key-row key-tile" : "key-row" }); a.row.append(a.label, a.hint);
+    a.hint = html(a.tile || a.mini ? "kbd" : "span", { className: "key-hint", textContent: spec.hint || hintOf(spec.keys) });
+    a.row = html("div", { className: a.tile ? "key-row key-tile" : a.mini ? "key-row key-tile key-mini" : "key-row" }); a.row.append(a.label, a.hint);
     if (a.tile) a.row.dataset.number = a.number;
     list.push(a); list.sort((x, y) => rank(x) - rank(y) || x.order - y.order);
     const listed = list.filter((x) => x.spec.legend);
@@ -87,6 +92,8 @@ export function actions(legend) {
       if (a.row.hidden === on) a.row.hidden = !on;
       const pressed = String(on && a.on());
       if (a.spec.kind !== "press" && a.label.getAttribute("aria-pressed") !== pressed) a.label.setAttribute("aria-pressed", pressed);
+      const icon = pressed === "true" ? "on" : "off", thumb = a.mini && a.label.firstChild;
+      if (thumb && thumb.dataset.state !== icon) { thumb.dataset.state = icon; thumb.innerHTML = a.spec.icons[icon]; }
       a.label.classList.toggle("held", on && a.codes.some((c) => down.has(c)));
       const c = a.control();
       if (c && !c.querySelector(":scope > kbd.key-on")) {
