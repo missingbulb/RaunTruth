@@ -175,6 +175,12 @@ try {
   await page.click("#swap-key");
   check(offer3.endsWith(" 2D") && flat2 === "widths" && offer2.endsWith(" 3D") && (await mode()) === "overlay",
     `the legend's tile on 5 names the view a click turns to, and turns to it: ${offer3} → ${flat2} ${offer2} → ${await mode()}`);
+  // never shown on, tile 5 is drawn as an off tile is, Model's on 1 here
+  const looks = await page.evaluate(() => ["#alone-key", "#swap-key"].map((id) => {
+    const b = $(id), t = getComputedStyle(b.querySelector(".key-thumb")), l = getComputedStyle(b.querySelector(".key-label")), c = getComputedStyle(b);
+    return JSON.stringify({ chip: c.backgroundColor, thumb: [t.backgroundColor, t.padding, t.width, t.borderColor], label: [l.backgroundColor, l.color, l.padding] });
+  }));
+  check(looks[0] === looks[1], `the tile on 5 looks as the off tile on 1 does: ${looks[0]} | ${looks[1]}`);
   // the model alone is 1 and the Show menu's Model: kept from the menu, the markings hidden over it show the stack alone
   await page.evaluate(() => { $("#show").open = true; });
   await page.click('#model-mode [data-v="alone"]');

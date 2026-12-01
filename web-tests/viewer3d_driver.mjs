@@ -3,7 +3,7 @@
 // second one level across it, the second a blob. Checks req/shell/viewer-3d: a stack opens on the 3D view, which draws it; the
 // channel rows drive it (hiding a channel or raising its black point darkens it); the toolbar's right holds Look from's
 // four buttons in a row beside Zoom, and the image box a row for the slices shown and their spacing and, per channel, Colour by depth; Side turns the view; a sideways scroll turns the picture about the line of sight; a drag turns on past
-// looking straight across; the Panning label, at the bottom left with a faded "shift" beside it, toggles panning, shift holds it on, and it is stored nowhere; the depth slab hides slices; the spacing's tooltip says where it came from; no 2D/3D switch
+// looking straight across; the Panning tile, a small icon at the bottom left with "shift" in its corner, a hand while on and an orbit while off, toggles panning, shift holds it on, and it is stored nowhere; the depth slab hides slices; the spacing's tooltip says where it came from; no 2D/3D switch
 // anywhere. And req/shell/image-viewer: the Image Viewer
 // opens a stack in 3D and a flat image (a .png here) in 2D, and keeps its Image box open once either has loaded.
 // Exits 1 on a failed check, 2 when it cannot run.
@@ -290,16 +290,18 @@ try {
       `dragging down by half a turn turns on past looking straight across, to the stack from beneath: ${top.lit} → ${under.lit} lit pixels`);
     await page.click("#v3-reset");
 
-    // the Panning label: always at the bottom of the view, blue outlined while on, grey while off; a click toggles it,
-    // shift holds it on until let go, back to what the label holds; and nothing of it is stored
+    // Panning: a small icon tile at the bottom of the view, smaller than a view's, a hand while a drag pans and an orbit
+    // while it turns, rimmed blue while on; its "shift" in the icon's top right corner; a click toggles it, shift holds
+    // it on until let go, back to what the tile holds; and nothing of it is stored
     // (the action log, which records the clicks for a problem report, aside)
     const stored = () => page.evaluate(() => { const l = { ...localStorage }; delete l["nor-actions"]; return JSON.stringify([l, { ...sessionStorage }]); });
     const before = await stored();
     const label = () => page.evaluate(() => {
-      const b = $("#v3-pan"), v = $("#v3-stage").getBoundingClientRect(), r = b?.getBoundingClientRect();
-      return b && { text: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", fill: getComputedStyle(b).backgroundColor, tip: b.title,
-        shown: b.checkVisibility(), corner: (() => { const l = $("#keys-legend").getBoundingClientRect();
-          return l.bottom <= v.bottom && v.bottom - l.bottom < 24 && r.top === l.top && r.left >= v.left && r.left - v.left < 24; })() };
+      const b = $("#v3-pan"), t = b?.querySelector(".key-thumb"), v = $("#v3-stage").getBoundingClientRect(), r = t?.getBoundingClientRect();
+      return b && t && { name: b.getAttribute("aria-label"), text: b.textContent.trim(), on: b.getAttribute("aria-pressed") === "true", icon: t.firstElementChild?.dataset.icon,
+        rim: getComputedStyle(t).borderTopColor, size: Math.round(r.width), tip: b.title, shown: b.checkVisibility(),
+        corner: (() => { const l = $("#keys-legend").getBoundingClientRect();
+          return l.bottom <= v.bottom && v.bottom - l.bottom < 24 && r.left >= v.left && r.left - v.left < 24; })() };
     });
     const drag = async () => {
       const at = () => page.evaluate(() => { const S = window.shellForTests.viewer.three.S; return JSON.stringify([S.rot, S.pivot]); });
@@ -309,29 +311,29 @@ try {
       return { turned: JSON.stringify(rot0) !== JSON.stringify(rot1), panned: JSON.stringify(piv0) !== JSON.stringify(piv1) };
     };
     const off = await label();
-    check(off && off.text === "Panning" && off.shown && off.corner && !off.on && /press shift to pan/i.test(off.tip),
-      `a Panning label shows at the 3D view's bottom left, off, its tooltip saying to press Shift: ${JSON.stringify(off)}`);
+    check(off && off.name === "Panning" && !off.text && off.shown && off.corner && !off.on && off.icon === "turn" && off.size <= 30 && /press shift to pan/i.test(off.tip),
+      `a small Panning tile with no words shows at the 3D view's bottom left, off, an orbit icon, its tooltip saying to press Shift: ${JSON.stringify(off)}`);
     const key = await page.evaluate(() => {
-      const b = $("#v3-pan").getBoundingClientRect(), k = $("#v3-pan").nextElementSibling, r = k?.getBoundingClientRect();
-      return k && { text: k.textContent.trim(), shown: k.checkVisibility(), color: getComputedStyle(k).color, opacity: getComputedStyle(k).opacity,
-        beside: r.left >= b.right && r.left - b.right < 16 && Math.abs((r.top + r.bottom) / 2 - (b.top + b.bottom) / 2) < 4 };
+      const t = $("#v3-pan .key-thumb").getBoundingClientRect(), k = $("#v3-pan").nextElementSibling, r = k?.getBoundingClientRect();
+      return k && { text: k.textContent.trim(), shown: k.checkVisibility(),
+        corner: r.left > t.left + t.width / 2 && r.top < t.top + t.height / 2 && r.bottom > t.top && r.left < t.right };
     });
-    check(key && key.text === "shift" && key.shown && key.beside && (Number(key.opacity) < 1 || /^rgba\(.*, 0?\.\d+\)$/.test(key.color)),
-      `a faded grey "shift" sits right beside the Panning label: ${JSON.stringify(key)}`);
+    check(key && key.text === "shift" && key.shown && key.corner, `"shift" sits in the Panning icon's top right corner: ${JSON.stringify(key)}`);
     const d0 = await drag();
     check(d0.turned && !d0.panned, `with panning off a drag turns the view: ${JSON.stringify(d0)}`);
     await page.click("#v3-pan");
     const on = await label();
-    check(on.on && on.fill !== off.fill && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(on.fill), `clicking the label turns panning on, filled blue: ${off.fill} → ${on.fill}`);
+    check(on.on && on.icon === "pan" && on.rim !== off.rim && /^rgba?\(\s*\d{1,2},\s*\d+,\s*2\d\d(,\s*1)?\)$/.test(on.rim),
+      `clicking the tile turns panning on, a hand rimmed blue: ${JSON.stringify([off.icon, off.rim])} → ${JSON.stringify([on.icon, on.rim])}`);
     const d1 = await drag();
     check(d1.panned && !d1.turned, `with panning on a drag pans: ${JSON.stringify(d1)}`);
     await page.keyboard.down("Shift"); await page.keyboard.up("Shift");
     check((await label()).on, "pressing and letting go of shift leaves panning on when it was on");
     await page.click("#v3-pan");
-    check(!(await label()).on, "clicking the label again turns panning off");
+    check(!(await label()).on && (await label()).icon === "turn", "clicking the tile again turns panning off, the orbit back");
     await page.keyboard.down("Shift");
     const held = await label(), d2 = await drag();
-    check(held.on && d2.panned && !d2.turned, `holding shift turns panning on: ${JSON.stringify({ on: held.on, ...d2 })}`);
+    check(held.on && held.icon === "pan" && d2.panned && !d2.turned, `holding shift turns panning on: ${JSON.stringify({ on: held.on, ...d2 })}`);
     await page.keyboard.up("Shift");
     const let_ = await label(), d3 = await drag();
     check(!let_.on && d3.turned && !d3.panned, `letting go of shift returns panning to off: ${JSON.stringify({ on: let_.on, ...d3 })}`);
