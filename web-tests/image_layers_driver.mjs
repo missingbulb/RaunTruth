@@ -23,7 +23,7 @@ const kinds = (page) => page.evaluate(() => [...document.querySelectorAll("#over
 const shownKinds = async (page) => (await kinds(page)).filter((k) => k.shown).map((k) => k.kind).join(" ");
 const refused = (page, ...args) => page.evaluate((a) => { try { window.shellForTests.viewer.layer(...a); return null; } catch (e) { return e.message; } }, args);
 
-// the keys legend's numbered views as tiles (req/shell/image/keys): in one row, each faded or not, and its picture as
+// the keys legend's numbered views as tiles (req/shell/image/keys): in one row, and its picture as
 // pixels, to tell the views it shows apart
 const tiles = (page) => page.evaluate(() => [...document.querySelectorAll(".key-tiles > .key-row")].filter((r) => r.checkVisibility()).map((r) => {
   const b = r.querySelector(".key-chip"), cv = b.querySelector(".key-thumb canvas"), box = b.getBoundingClientRect();
@@ -33,15 +33,14 @@ const tiles = (page) => page.evaluate(() => [...document.querySelectorAll(".key-
   const px = g ? g.getImageData(0, 0, cv.width, cv.height).data : [];
   let lit = 0, sum = 0;
   for (let i = 0; i < px.length; i += 4) { const v = px[i] + px[i + 1] + px[i + 2]; if (v > 30) lit++; sum = (sum * 31 + v) % 1000003; }
-  return { label: b.querySelector(".key-label").textContent, key: r.querySelector(".key-hint").textContent, faded: b.getAttribute("aria-disabled") === "true",
+  return { label: b.querySelector(".key-label").textContent, key: r.querySelector(".key-hint").textContent,
     top: Math.round(box.top), left: Math.round(box.left), lit, sum };
 }));
 
 let page = await open(true);
 await openImage(page);
 const unmodelled = await tiles(page);
-await check(unmodelled.map((t) => `${t.label} ${t.key}`).join(", ") === "Model 1, No markings 2, Side by side 3" && unmodelled.every((t) => t.faded),
-  "an image open with no model yet: the tiles of 1, 2 and 3 stay in the tray, faded", unmodelled);
+await check(unmodelled.length === 0, "an image open with no model yet shows no view tiles: 1, 2 and 3 are hidden until there is a model", unmodelled);
 await fromScratch(page, "#run", { edit: false });
 await counted(page);
 await until(page, () => !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask'));
@@ -69,8 +68,8 @@ const look = () => page.evaluate(() => ({ image: getComputedStyle($("#base")).vi
 let rows = await legend(page);
 await idle(page);
 const drawn = await tiles(page);
-await check(drawn.every((t) => !t.faded && t.lit > 0 && t.top === drawn[0].top) && drawn[1].left > drawn[0].left && drawn[2].left > drawn[1].left,
-  "with a model, the three tiles sit in one row, none faded, each with a picture of the image", drawn);
+await check(drawn.every((t) => t.lit > 0 && t.top === drawn[0].top) && drawn[1].left > drawn[0].left && drawn[2].left > drawn[1].left,
+  "with a model, the three tiles sit in one row, each with a picture of the image", drawn);
 await check(new Set(drawn.map((t) => t.sum)).size === 3, "each tile's picture shows its own view: the model alone, the image bare, the two side by side", drawn);
 await check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Model 1, No markings 2, Side by side 3" && !rows.some((r) => r.lit),
   "with a model on the image, the keys legend lists Model on 1, No markings on 2 and Side by side on 3, none blue", rows);

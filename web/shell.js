@@ -1799,14 +1799,14 @@ const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox(
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
 const keys = actions(legend);
-// the numbered views a viewer offers while an image is open, their tiles faded while it carries no model, each tile's
-// picture the image as its key would show it
+// the numbered views a viewer offers while the image open carries a model, hidden until it does, each tile's picture the
+// image as its key would show it
 const imageOpen = () => !!manifest && !!page.get("image");
 const tiles = viewTiles({ page, viewer: () => view });
 // key 2, the shell's in every study with a model: No markings, the image without the model drawn over it
 // (req/shell/image/markings-key); held it flips the markings until let go, and a click on its row keeps them flipped
 keys.add({ id: "markings-key", label: "No markings", title: "Hold 2 to see the image without the markings while held; click to keep it", keys: ["Digit2", "Numpad2"],
-  kind: "hold", legend: true, active: () => imageOpen() && hasModel(), offered: imageOpen, on: () => !page.get("modelShown"),
+  kind: "hold", legend: true, active: () => imageOpen() && hasModel(), on: () => !page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
 // keys 1 and 3, the shell's in either viewer with a model: the model alone and side by side (req/shell/image/views-2d,
@@ -1817,12 +1817,12 @@ const withModel = () => imageOpen() && hasModel();
 const in3d = () => withModel() && manifest.viewer === "image3d";
 for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Side by side", 3, "side", "the picture alone beside the picture with the model"]]) {
   keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
-    kind: "hold", legend: true, active: withModel, offered: imageOpen, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
+    kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
 }
 // key 5's tile names and shows the view a click turns to, 2D while the stack is in 3D and 3D while it is flat, and so is
 // never filled as on (req/shell/image/keys)
 keys.add({ id: "swap-key", label: "2D", title: "Hold 5 to flip 3D | 2D while held: the stack in colour in 3D, or flat from straight above; click to keep it",
-  keys: ["Digit5", "Numpad5"], kind: "hold", legend: true, active: in3d, offered: () => imageOpen() && manifest.viewer === "image3d",
+  keys: ["Digit5", "Numpad5"], kind: "hold", legend: true, active: in3d,
   on: () => false, handler: (phase) => views.act("swap", phase) });
 function drawViews() {
   for (const b of document.querySelectorAll("#show-pop #model-mode button")) { b.disabled = !withModel(); b.setAttribute("aria-pressed", String(withModel() && page.get("imageView") === b.dataset.v)); }

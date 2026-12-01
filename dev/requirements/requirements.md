@@ -1623,6 +1623,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/keys` A study declares its keyboard shortcuts as data; the shell wires them and lists those that act now at the image's bottom left.
   <details>
 
+  Changed by the owner on 2026-12-01: "View buttons shouldn't be disabled when irrelevant (before loading the model), they
+  should be hidden." The tiles of 1 to 3, and 5 where there is a stack, show only while the image carries a model, as
+  any other row whose key does not act; none stays in the tray faded. Where what follows says they stay faded, they are
+  hidden instead. Test: `web-tests/test_image_layers_page.py`.
+
   Set by the owner on 2026-11-16: every study's shortcuts are the shell's, each study saying what it supports and the
   shell wiring the keys, drawing the controls and adapting them. A study's `study.json` lists its `actions`, in the
   order the legend shows them, each with:
