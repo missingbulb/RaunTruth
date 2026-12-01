@@ -20,7 +20,7 @@
 import { drag, dragging } from "./drag.js";
 import { svgEl } from "./svg.js";
 import { viewer as viewer2d, closesOnLeave } from "./viewer2d.js";
-import { every, within, after } from "./pacing.js";
+import { every, within, after, settle as debounce } from "./pacing.js";
 import { work } from "./pending.js";
 import { popup, menusIn } from "./placement.js";
 import { screenLayers } from "./screen_layers.js";
@@ -428,8 +428,9 @@ async function fillStageLines(stage, id) {
 {
   const box = $("#tip"), helped = (e) => e.target.closest?.("[data-help]");
   box.setAttribute("role", "tooltip");
-  let owner = null, leaving = null, resting = false;
-  const stay = () => { if (leaving) { clearTimeout(leaving.timer); leaving.end(); leaving = null; } };
+  let owner = null, resting = false;
+  const later = debounce(300, () => close());
+  const stay = () => later.cancel();
   const close = () => { stay(); owner = null; resting = false; box.hidden = true; };
   const open = (el) => {
     stay(); owner = el; resting = false; box.textContent = el.dataset.help; box.hidden = false;
@@ -453,7 +454,7 @@ async function fillStageLines(stage, id) {
     if (!owner || !owner.contains(e.target) || (e.relatedTarget instanceof Node && owner.contains(e.relatedTarget))) return;
     if (e.type === "focusout") return close();
     if (onBox(e)) { resting = true; return; }
-    stay(); leaving = { end: work.begin("a help closing"), timer: setTimeout(close, 300) };
+    later();
   };
   document.addEventListener("pointerover", show); document.addEventListener("focusin", show);
   document.addEventListener("pointerout", hide); document.addEventListener("focusout", hide);
