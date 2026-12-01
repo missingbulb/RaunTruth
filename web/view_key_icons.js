@@ -31,3 +31,14 @@ export function drawViewIcon(id, { flat = false } = {}) {
   if (!thumb || !draw) return;
   thumb.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${BG}${draw()}</svg>`;
 }
+
+// the 3D view's Panning tile: what a drag does now, a hand while it pans, an orbit while it turns the view (Lucide's
+// hand and rotate-3d, ISC licence)
+const line = (name, d) => `<svg viewBox="-3 -3 30 30" data-icon="${name}" aria-hidden="true"><rect x="-3" y="-3" width="30" height="30" fill="#07090b"/><g fill="none"
+  stroke="#d4d8dd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d.map((p) => `<path d="${p}"/>`).join("")}</g></svg>`;
+export const PAN_ICONS = {
+  pan: line("pan", ["M18 11V6a2 2 0 0 0-4 0", "M14 10V4a2 2 0 0 0-4 0v2", "M10 10.5V6a2 2 0 0 0-4 0v8",
+    "M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"]),
+  turn: line("turn", ["M16.466 7.5C15.643 4.237 13.952 2 12 2 9.239 2 7 6.477 7 12s2.239 10 5 10c.342 0 .677-.069 1-.2",
+    "m15.194 13.707 3.814 1.86-1.86 3.814", "M19 15.57c-1.804.885-4.274 1.43-7 1.43-5.523 0-10-2.239-10-5s4.477-5 10-5c4.838 0 8.873 1.718 9.8 4"]),
+};

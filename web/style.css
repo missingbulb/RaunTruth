@@ -896,6 +896,10 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 .key-tile > .key-hint { position: absolute; top: -3px; left: calc(50% + 12px); font-size: 9.5px; font-weight: 600; line-height: 13px; color: #fff; opacity: 1;
   background: #000c; border: 1px solid #555b63; border-radius: 4px; padding: 0 3px; pointer-events: none; }
 .key-tile:has(> [aria-pressed="true"]) > .key-hint { background: var(--blue); border-color: var(--blue); }
+/* a row drawn as a small tile of no words, its icon what it does now (the 3D view's Panning) */
+.key-mini > .key-chip { min-width: 0; }
+.key-mini .key-thumb { width: 26px; height: 26px; border-radius: 6px; }
+.key-mini > .key-hint { left: 18px; top: -6px; }
 /* a button's key, small at its end */
 kbd.key-on { display: none; }
 #processing-box[hidden], #tasks-box[hidden] { display: none; }
