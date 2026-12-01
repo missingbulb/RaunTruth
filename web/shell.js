@@ -422,7 +422,8 @@ async function fillStageLines(stage, id) {
   $("#stage-actions").replaceChildren(...stageLines(stage, { save: maySave(), manage: mayManage() }, facts).map(([action, text]) => item(text, action)));
 }
 // the page's one way to explain a control (req/shell/help): a [data-help] element's help, while it is hovered, has the
-// keyboard's focus or was tapped, in the tip box beside it, or above it in the status bar. The pointer may move onto the
+// keyboard's focus or was tapped, in the tip box beside it, or above it in the status bar; a hover shows it once the
+// pointer has rested a moment, or at once while another help shows. The pointer may move onto the
 // box and rest there, the box taking no clicks from what it covers; a press or Escape closes it, and a screen reader
 // reads the help as the element's description, after its name
 {
@@ -431,6 +432,7 @@ async function fillStageLines(stage, id) {
   let owner = null, resting = false;
   const later = debounce(300, () => close());
   const stay = () => later.cancel();
+  const rested = debounce(400, (el) => { if (el.isConnected && el.matches(":hover")) open(el); });
   const close = () => { stay(); owner = null; resting = false; box.hidden = true; };
   const open = (el) => {
     stay(); owner = el; resting = false; box.textContent = el.dataset.help; box.hidden = false;
@@ -447,10 +449,12 @@ async function fillStageLines(stage, id) {
     if (!el || !el.dataset.help || (e.type === "focusin" && !el.matches(":focus-visible"))) return;
     if (e.type === "pointerover" && (e.pointerType === "touch" || (owner && el !== owner && resting && onBox(e)))) return;
     if (el === owner) { resting = false; return stay(); }
+    if (e.type === "pointerover" && !owner) return rested(el);
     open(el);
   };
   // the pointer leaving the element for the box keeps it; leaving for anywhere else goes on showing it a moment
   const hide = (e) => {
+    if (e.type === "pointerout" && !helped({ target: e.relatedTarget ?? document })) rested.cancel();
     if (!owner || !owner.contains(e.target) || (e.relatedTarget instanceof Node && owner.contains(e.relatedTarget))) return;
     if (e.type === "focusout") return close();
     if (onBox(e)) { resting = true; return; }
@@ -463,14 +467,14 @@ async function fillStageLines(stage, id) {
     if (onBox(e) && !owner.contains(e.target)) { resting = true; stay(); }
     else if (resting && !owner.contains(e.target)) close();
   });
-  document.addEventListener("pointerdown", (e) => { if (owner && e.pointerType !== "touch") close(); }, true);
+  document.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") return; rested.cancel(); if (owner) close(); }, true);
   // a tap shows an element's help, and the next tap anywhere else closes it
   document.addEventListener("pointerup", (e) => {
     if (e.pointerType !== "touch") return;
     const el = helped(e);
     if (el?.dataset.help && el !== owner) open(el); else close();
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && owner) close(); }, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { rested.cancel(); if (owner) close(); } }, true);
   // each help's text, kept apart for the element's aria-describedby
   const kept = Object.assign(document.createElement("div"), { id: "helps", hidden: true });
   document.body.append(kept);

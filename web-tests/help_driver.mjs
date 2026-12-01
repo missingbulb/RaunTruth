@@ -42,8 +42,16 @@ const MARK = "#analysis-box .edge-why";
 const tip = () => page.evaluate(() => { const t = document.querySelector("#tip"); return t.checkVisibility() ? t.textContent : null; });
 const help = await page.evaluate((s) => document.querySelector(s).dataset.help, MARK);
 
-await page.hover(MARK);
-await mustHold(await tip() === help, "hovering an element with help shows that help in the tip box", await tip());
+// a hover waits a moment before its help shows: none drawn in the same moment the pointer arrives
+const atOnce = await page.evaluate((s) => {
+  document.querySelector(s).dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+  return document.querySelector("#tip").checkVisibility();
+}, MARK);
+await mustHold(!atOnce, "a hover's help does not show the moment the pointer arrives", atOnce);
+await page.evaluate((s) => document.querySelector(s).dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse" })), MARK);
+const hovered = async (sel) => { await page.hover(sel); await page.waitForFunction(() => document.querySelector("#tip").checkVisibility()); };
+await hovered(MARK);
+await mustHold(await tip() === help, "hovering an element with help shows that help in the tip box, a moment later", await tip());
 await mustHold(await page.evaluate(() => document.querySelector("#tip").getAttribute("role")) === "tooltip", "the tip box is a tooltip to assistive tech");
 // onto the box, across the gap between them: it stays
 const t = await page.locator("#tip").boundingBox();
@@ -55,7 +63,7 @@ await page.mouse.move(2, 2);
 await idle(page);
 await mustHold(await tip() === null, "the pointer gone from the element and its box, the box closes", await tip());
 // Escape closes it, the pointer kept where it is
-await page.hover(MARK);
+await hovered(MARK);
 await mustHold(await tip() === help, "hovered again, it shows again", await tip());
 await page.keyboard.press("Escape");
 await mustHold(await tip() === null, "Escape closes it without the pointer moving", await tip());
