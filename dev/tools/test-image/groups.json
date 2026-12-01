@@ -1,0 +1,53 @@
+[
+ {
+  "name": "States & explorer",
+  "files": [
+   "web-tests/test_shell_states_page.py",
+   "web-tests/explore/*"
+  ]
+ },
+ {
+  "name": "Ground truth",
+  "files": [
+   "web-tests/test_gt_*_page.py",
+   "web-tests/test_annotate_mode_page.py",
+   "web-tests/test_extractions_page.py",
+   "studies/nor/tests/test_*_page.py"
+  ]
+ },
+ {
+  "name": "Studies & algorithms",
+  "files": [
+   "studies/*",
+   "lab/*"
+  ]
+ },
+ {
+  "name": "Data & accounts",
+  "files": [
+   "web-tests/test_drive_*_page.py",
+   "web-tests/test_setup*_page.py",
+   "web-tests/test_storage_page.py",
+   "web-tests/test_offline_page.py",
+   "web-tests/test_account_page.py",
+   "web-tests/test_stage_*_page.py",
+   "web-tests/test_study_*_page.py",
+   "web-tests/test_welcome_page.py",
+   "web-tests/test_data_mode_page.py",
+   "web-tests/test_world_page.py",
+   "web-tests/test_problem_report_page.py",
+   "web-tests/test_version_history_page.py",
+   "web-tests/test_reload_page.py",
+   "web-tests/test_background_tab_page.py"
+  ]
+ },
+ {
+  "name": "Viewer & units",
+  "files": [
+   "web-tests/test_status_bar_page.py",
+   "web-tests/*",
+   "dev/*",
+   ".claudinite/*"
+  ]
+ }
+]

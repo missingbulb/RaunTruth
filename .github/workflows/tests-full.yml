@@ -40,6 +40,8 @@ jobs:
         run: sh dev/tools/test-image/run.sh "$IMAGE"
         env:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
+          # every test's time, which the weekly test-balance task reads (shard.py measure)
+          DURATIONS: 0
 
   # Main is released only once the full set is green on it; the release task owns the deploy.
   # The full set on Firefox and WebKit, nightly or by hand only; it gates no release, and other_engines.py says

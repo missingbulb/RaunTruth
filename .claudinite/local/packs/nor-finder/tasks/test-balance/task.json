@@ -1,0 +1,17 @@
+{
+  "id": "test-balance",
+  "description": "Times every test again from main's last green full run, and where a runner's group of tests takes more than a fifth over the groups' average, regroups the tests into even groups, each named for what its tests cover.",
+  "trigger": "schedule",
+  "preconditions": [
+    "schedule:at-most-weekly",
+    "repo-active",
+    "last-run-not-parked"
+  ],
+  "expected_outcome": "fresh_pr",
+  "automerge": ["under:dev/tools/test-image"],
+  "code_worker_mjs": "worker.mjs",
+  "code_work_timeout": 300,
+  "agent_model": "opus",
+  "agent_instructions": "task.md",
+  "agent_execution_timeout": 3600
+}

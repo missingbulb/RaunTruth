@@ -8,3 +8,9 @@
 - **Mechanism:** prose in nor-finder, keyed to the session's act; no check can see that a timing
   file has drifted from runs it never read.
 - **Retire when:** CI writes the times itself from every run, so no session refreshes them.
+
+## 2026-12-01 · reworded · the runners run named groups, evened by hand from the totals
+- **Reason:** the owner asked for runners named for what they test; shard.py no longer splits by
+  time, so the refresh ends in moving a file between groups. the Full tests run now prints every
+  test's time, so the first refresh needs no commit of its own.
+- **Actor:** @missingbulb (owner).
