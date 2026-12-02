@@ -19,7 +19,7 @@ export const READERS = {
 // the languages a book may be read in, by Tesseract's names: both, or the one the tagger says the title is in
 export const LANGS = { both: ["heb", "eng"], heb: ["heb"], eng: ["eng"] };
 // the Hebrew words readings are spelled by, most frequent first: FrequencyWords' subtitle list at a pinned commit
-// (CC BY-SA 4.0), then the names of Hebrew Wikipedia's titles it lacks, the site's own (relative to this module)
+// (CC BY-SA 4.0), then the names of Hebrew Wikipedia's titles it lacks, the site's own (relative to the study's web/, as the page module reads it)
 export const WORDS = {
   list: "https://cdn.jsdelivr.net/gh/hermitdave/FrequencyWords@525f9b560de45753a5ea01069454e72e9aa541c6/content/2018/he/he_50k.txt",
   names: "words/names.txt",

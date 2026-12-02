@@ -2,7 +2,7 @@
 // each vessel's width drawn as two rims through its points' widths and written in µm, or nothing. In an area's widths
 // step a click selects a vessel, and the person's word on it is a step narrower or wider at each of its points or the
 // estimate put back.
-import * as Mo from './model.js';
+import * as Mo from '../model/model.js';
 
 // magenta: the algorithm's estimate, a colour the shell's grey picture never carries; amber: set by the person; grey dotted:
 // it cannot be told

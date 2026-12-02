@@ -5,8 +5,8 @@
 // crossing, or can't tell), a look for what was missed, one answer, and each vessel's width at its points (width_card.js); the walk
 // opens the first not done. The areas float as a map over the view meanwhile. Every answer is an edit of the model, so
 // it is undone, saved and submitted with the rest.
-import * as Mo from './model.js';
-import * as MV from './model_view.js';
+import * as Mo from '../model/model.js';
+import * as MV from '../model-layer/model_view.js';
 import { build, junctionPicture, junctionArms, vesselPicture } from './item_pictures.js';
 import { umText } from './widths.js';
 import { widthAt } from './width_card.js';

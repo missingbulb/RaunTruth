@@ -1,10 +1,10 @@
-// The Summary's three levels over a vessel model (web/networks.js): the whole image, each sub-network (a connected
+// The Summary's three levels over a vessel model (web/summary/networks.js): the whole image, each sub-network (a connected
 // component of the confirmed vessels inside the volume) and each branch. Run: node tests/test_vessel_networks.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as Mo from '../web/model.js';
-import { networks } from '../web/networks.js';
-import { summarize, nearestVessel } from '../web/summary.js';
+import * as Mo from '../web/model/model.js';
+import { networks } from '../web/summary/networks.js';
+import { summarize, nearestVessel } from '../web/summary/summary.js';
 
 // an H in one slice of a 100 × 100 µm field, 10 slices of 1 µm: two junctions joined by a 20 µm bridge drawn in two
 // edges, each with two 20 µm arms to tips; a declined bar across the top; and apart, an island 30 µm long from the

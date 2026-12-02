@@ -349,7 +349,7 @@ def test_the_areas_map_is_the_shells():
         if 'panels' in m['web']:
             html = open(os.path.join(base, m['web']['panels']), encoding='utf8').read()
             assert 'mm-areas' not in html and 'mm-head' not in html, f"{m['id']} draws an areas map of its own"
-        for js in glob.glob(os.path.join(base, 'web', '*.js')):
+        for js in glob.glob(os.path.join(base, 'web', '**', '*.js'), recursive=True):
             scripts += 1
             assert not re.search(r'\bareas\.map\(', open(js, encoding='utf8').read()), f'{js}: the shell draws the areas map'
     assert scripts >= 15, f'read only {scripts} study scripts'

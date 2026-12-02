@@ -3,7 +3,7 @@
 // stack inside it and the Missed review shows it outside, so whatever signal is left in Missed is
 // signal no vessel in the model explains. Plain data in, data out, so it can be tested without a
 // browser.
-import { sampleSegment } from './model.js';
+import { sampleSegment } from '../model/model.js';
 
 // Paints a mask over a [Z, Y, X] volume: 255 inside the tubes, 0 outside. The model's x, y and r are
 // µm and z is slices; zStepUm is how many µm one slice stands for, which sets how far the tube reaches

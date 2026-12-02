@@ -1,4 +1,4 @@
-import { WORDS } from "../web/reading.js";
+import { WORDS } from "../web/services/reading.js";
 import { cdnFile } from "../../../web-tests/fakes/cdn.mjs";
 // A stand-in Tesseract for the Bookshelf Reader's page tests, and the reader it is kept as: the real one comes from a
 // CDN the tests do not reach. It reads the BMP's own width and height: "Title <w>x<h>", 90% sure across, 20% sure up

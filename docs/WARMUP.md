@@ -28,6 +28,10 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 
 - Every study under `studies/` is listed: the header's study switcher may offer it, to those who can read its Drive
   root, and to everyone once its stage is released (`web/members.js`). The landing page lists no study.
+- `web/` — its page part, the study's module at the top (it mounts the parts) and a folder per UI part it adds to the
+  shell: `gt-controls/` (its GT actions, the left bar's tasks and what they show), `model-layer/` (what it draws over
+  the image), `edit-layer/`, `context-menu/`, `summary/`, `panels/` (its HTML and CSS), `image/` (how its images are
+  read or previewed), `services/` (what its algorithm asks the page for) and `model/` (page-free logic the parts share).
 - `algorithm-tests/` and `web-tests/` — its tests, split by what they check: `algorithm-tests/` the Python algorithm's
   answers (its bridge tests too, which check them in the page's Python), `web-tests/` the page and the study's `web/` code.
 - `article` — optional, a link to the study's article, which the header shows beside its name (`req/shell/study/article`).
@@ -86,7 +90,7 @@ change only it, never each other; a study reaches it as `shell.page`.
 The shell reads and shows every image itself (`web/image_open.js`, `req/shell/image/open`): TIFFs and what the
 browser decodes, each channel under the file's name and colour, a stack flattened and slice by slice; a study's
 module may return `order(im)`, the file's channel for each of its own channels, where display colours do not say
-which is which (Vascular's `web/channel_order.js`, NoR's role rule). Python starts only at the first `call`
+which is which (Vascular's `web/image/channel_order.js`, NoR's role rule). Python starts only at the first `call`
 (`req/shell/python/on-run`), its files kept on the device in the background meanwhile, and is handed the image's file
 as stored (`req/shell/python/file-bytes`). Its entry module offers `ready()` (JSON, what Python tells the page once
 loaded; what the page needs before any Python ships beside the page part instead), `Session(path)`, which reads

@@ -1,6 +1,6 @@
 """req/shelves/read/readers (2026-11-10): the dictionary sets a reading's Hebrew words right, by one letter print
 makes look alike, the most frequent such word first, and leaves every other word as read; the algorithm's own
-(algorithm/reading.py) and the page's tagger tools' (web/reading.js) alike, on every case."""
+(algorithm/reading.py) and the page's tagger tools' (web/services/reading.js) alike, on every case."""
 import json
 import os
 import sys
@@ -10,7 +10,7 @@ import pytest
 pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-READING_JS = os.path.join(HERE, '..', 'web', 'reading.js')
+READING_JS = os.path.join(HERE, '..', 'web', 'services', 'reading.js')
 NAMES = os.path.join(HERE, '..', 'web', 'words', 'names.txt')
 sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
 import reading

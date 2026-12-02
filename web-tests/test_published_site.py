@@ -56,7 +56,7 @@ def test_every_file_a_study_page_fetches_is_published():
     """req/nor/metrics: a file the page reads beside its own module (new URL(..., import.meta.url)) must ship with it; a
     folder it reads under (a base address handed to an engine) must ship with files in it."""
     got, fetched = published(), []
-    for module in glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '*.js')):
+    for module in glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '**', '*.js'), recursive=True):
         rel = os.path.relpath(module, ROOT)
         for target in re.findall(r'new URL\("([^"]+)", import\.meta\.url\)', open(module).read()):
             fetched.append((rel, os.path.normpath(os.path.join(os.path.dirname(rel), target))))

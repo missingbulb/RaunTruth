@@ -1,7 +1,7 @@
-// The Bookshelf Reader's GT actions (web/gt_actions.js), on small hand-built books, under Node.
+// The Bookshelf Reader's GT actions (web/gt-controls/gt_actions.js), on small hand-built books, under Node.
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
-import * as S from '../web/gt_actions.js';
+import * as S from '../web/gt-controls/gt_actions.js';
 import { actionLog, check } from '../../../web/truth_actions.js';
 
 const DAY = '2026-11-17T10:00:00.000Z';

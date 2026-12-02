@@ -2,7 +2,7 @@
 // counted inside the tissue (connected inside the imaged volume, which may join outside it), and each branch with the
 // sub-network it belongs to; then how the network branches at its points, and how evenly its vessels fill the field.
 // Plain data in, data out, so it can be tested without a browser.
-import * as Mo from './model.js';
+import * as Mo from '../model/model.js';
 import { branches, counted, stats, tissueRuns, withDamaged, withRadii } from './summary.js';
 
 const len3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);

@@ -2,7 +2,7 @@
 // outlined from straight above, [[x, y], ...] in µm, combined by exclusive or, each running through every slice;
 // with none it is the whole field. Areas the model marks as damaged, and the image's damaged areas (in µm), are never
 // tissue. Plain data in, data out, so it can be tested without a browser.
-import * as Mo from './model.js';
+import * as Mo from '../model/model.js';
 
 const len3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 

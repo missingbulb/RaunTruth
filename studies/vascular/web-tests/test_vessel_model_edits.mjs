@@ -2,7 +2,7 @@
 // Run: node tests/test_vessel_model_edits.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as Mo from '../web/model.js';
+import * as Mo from '../web/model/model.js';
 
 const base = (nodes, segments) => ({ format: 'vessel-model/1', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1,
   nodes: nodes.map(([id, x, y, z]) => ({ id, x, y, z })),

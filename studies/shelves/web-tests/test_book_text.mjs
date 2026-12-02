@@ -1,8 +1,8 @@
-// req/shelves/books/text: how a book's text is laid over it on the photo (web/book_text.js), under Node: the lines it
+// req/shelves/books/text: how a book's text is laid over it on the photo (web/model-layer/book_text.js), under Node: the lines it
 // shows, along the book as its text runs and never upside down, inside the book's box, and the backing picked against
 // the photo's own colours. Run: node tests/test_book_text.mjs
 import assert from 'node:assert/strict';
-import { lines, placement, backing, BACKINGS } from '../web/book_text.js';
+import { lines, placement, backing, BACKINGS } from '../web/model-layer/book_text.js';
 
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const SPINE = rect(0, 0, 30, 300), COVER = rect(0, 0, 200, 160);

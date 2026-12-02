@@ -1,8 +1,8 @@
-// The Summary box's numbers over a vessel model and a mask (web/summary.js). Run: node tests/test_vessel_summary.mjs
+// The Summary box's numbers over a vessel model and a mask (web/summary/summary.js). Run: node tests/test_vessel_summary.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import * as Mo from '../web/model.js';
-import { summarize, nearestVessel, branches } from '../web/summary.js';
+import * as Mo from '../web/model/model.js';
+import { summarize, nearestVessel, branches } from '../web/summary/summary.js';
 
 // an H in one slice of a 100 × 100 µm field at 1 µm/px, 10 slices of 1 µm: two junctions joined by a 20 µm bridge,
 // each with two arms 20 µm long to tips; the bridge drawn as two edges, one a vessel and one an approved candidate

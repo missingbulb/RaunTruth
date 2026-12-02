@@ -1,12 +1,12 @@
 // The Bookshelf Reader's page: the books found on a photo of shelves, each a four-cornered box with its view (spine or
 // cover) and the title read from it, and, while ground truth is made, one task that takes each book in turn, in the
 // order they stand, its corners, its turn and its text set right, and adds the books the finder missed.
-import { engineSet, reader, services, rotate, READERS, MODELS, WORDS } from "./reading.js";
-import { clockwise, shape, inPlace, nextAdded, blank, FIELDS, final, run as change } from "./gt_actions.js";
-import { oldDraft } from "./old_draft.js";
-import { homography, straighten as cut } from "./straighten.js";
-import { label as fieldsOf } from "./fields.js";
-import { lines as textOf, placement, backing } from "./book_text.js";
+import { engineSet, reader, services, rotate, READERS, MODELS, WORDS } from "./services/reading.js";
+import { clockwise, shape, inPlace, nextAdded, blank, FIELDS, final, run as change } from "./gt-controls/gt_actions.js";
+import { oldDraft } from "./gt-controls/old_draft.js";
+import { homography, straighten as cut } from "./gt-controls/straighten.js";
+import { label as fieldsOf } from "./gt-controls/fields.js";
+import { lines as textOf, placement, backing } from "./model-layer/book_text.js";
 
 const CDN = "https://cdn.jsdelivr.net/npm/";
 const TESSERACT = CDN + "tesseract.js@7.0.0/dist/", CORE = CDN + "tesseract.js-core@7.0.0", ORT = CDN + "onnxruntime-web@1.31.1/dist/";

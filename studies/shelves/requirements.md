@@ -56,7 +56,7 @@ read for a title matcher; matching the titles is not part of it.
   2026-11-18 (#1011), the algorithm is both the boxing and the reading of the titles: Find books is one run of the
   study's algorithm (`algorithm/`, its one entry point the page and the lab both run), which boxes the books and
   reads each one's title (`req/shelves/read/readers`), and its answer holds both; the page answers the engines the run
-  asks for with its own (`web/reading.js`), and the lab with the same models run natively (`lab/services.py`). Set by the owner on
+  asks for with its own (`web/services/reading.js`), and the lab with the same models run natively (`lab/services.py`). Set by the owner on
   2026-11-10, Find books finds the same books in a photo the camera took turned, in one taken with one side of the
   shelf nearer than the other, and in one where shade cuts across the books. Test: `studies/shelves/algorithm-tests/test_books.py`,
   `studies/shelves/web-tests/test_shelves_page.py`.
@@ -176,7 +176,7 @@ read for a title matcher; matching the titles is not part of it.
   reading of the titles is part of the algorithm: Find books reads every book it boxed in the same run, with the
   algorithm's reader (lines: PaddleOCR's text finder, then Tesseract on each line; `algorithm/reading.py`), whatever
   reader is chosen. The reader choice, Read titles and the re-reading of a book while it is tagged are the page's own
-  tools for making ground truth (`web/reading.js`), like the boxes' handles: not the algorithm, and free to use other
+  tools for making ground truth (`web/services/reading.js`), like the boxes' handles: not the algorithm, and free to use other
   engines. Set by the owner on 2026-11-10, a dictionary sets each reading's Hebrew words right: a word of three
   letters or more that is not in it, nor is once a prefix letter or two (ו, ה, ב, כ, ל, מ, ש) is taken off, becomes the most
   frequent word in it that differs by one letter for a letter print makes look alike (ב כ נ, ד ר ך, ה ח ת, ו ז ן י,

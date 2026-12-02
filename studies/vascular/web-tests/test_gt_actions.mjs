@@ -1,9 +1,9 @@
-// The vessel model's ids, and the study's GT actions (web/gt_actions.js), on small drawn models, under Node.
+// The vessel model's ids, and the study's GT actions (web/gt-controls/gt_actions.js), on small drawn models, under Node.
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
-import * as Mo from '../web/model.js';
-import * as S from '../web/gt_actions.js';
-import { build } from '../web/model_items.js';
+import * as Mo from '../web/model/model.js';
+import * as S from '../web/gt-controls/gt_actions.js';
+import { build } from '../web/model/model_items.js';
 import { actionLog, replay } from '../../../web/truth_actions.js';
 
 // a v2 file: a vessel 1 - 2 with a curve point between, and two branches off 2, to 3 and to 4

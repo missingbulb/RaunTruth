@@ -1,8 +1,8 @@
 // The part of the stack a vessel model accounts for, which the MicroViewer's Detected and Missed
 // reviews show and hide. Run: node tests/test_microviewer_coverage.mjs
 import assert from 'node:assert/strict';
-import * as Mo from '../web/model.js';
-import { coverage } from '../web/coverage.js';
+import * as Mo from '../web/model/model.js';
+import { coverage } from '../web/model-layer/coverage.js';
 
 // a 40 × 40 µm image of 4 slices at 1 µm/px, with one straight vessel along y = 20 in slice 1
 const model = (r, state = 'vessel') => Mo.parse({ format: 'vessel-model/2', source: 'acme.tif', slices: 4, size_px: [40, 40], um_per_px: 1,

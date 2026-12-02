@@ -8,9 +8,9 @@
 // the model's vessels, to check and measure them; Missed keeps only the signal away from them, to find
 // vessels the extractor did not draw, which can then be drawn in a click at a time. While the owner tags ground
 // truth, the current task's item and area are marked on the view.
-import * as Mo from './model.js';
+import * as Mo from '../model/model.js';
 import { coverage } from './coverage.js';
-import { widthsLook } from './widths.js';
+import { widthsLook } from '../gt-controls/widths.js';
 
 const $ = (id) => document.getElementById(id);
 // the shell's 3D view (viewer3d.js `three`): its camera, the stack's place in it and its hooks

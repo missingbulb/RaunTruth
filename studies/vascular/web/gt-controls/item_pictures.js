@@ -1,8 +1,8 @@
 // The pictures of a junction or a vessel the ground-truth tasks' cards show: the stack around the item, flattened over
 // the shown slices, with the model drawn over it; and the model's items, its junctions and its vessels, by the slice
 // spacing the view draws.
-import * as Mo from './model.js';
-import { build as buildItems, SAMPLES } from './model_items.js';
+import * as Mo from '../model/model.js';
+import { build as buildItems, SAMPLES } from '../model/model_items.js';
 
 // the shell's 3D view (viewer3d.js `three`)
 let V = null;

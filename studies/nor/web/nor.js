@@ -2,9 +2,9 @@
 // and mask become the summary, the CSVs and the ground truth. Finding them is the study's Python
 // (algorithm/nor_finder.py), the one thing the page asks of Python; this module draws and keeps the user's
 // decisions and measurements. It runs in the shell's page (web/shell.js), which hands it the services below.
-import "./peek.js";
-import * as N from "./gt_actions.js";
-import { oldMarks, OLD_KEYS } from "./old_marks.js";
+import "./image/peek.js";
+import * as N from "./gt-controls/gt_actions.js";
+import { oldMarks, OLD_KEYS } from "./gt-controls/old_marks.js";
 
 export function mount(shell) {
   const { $, status, busy, until, readJSON, writeJSON } = shell, st = shell.state;

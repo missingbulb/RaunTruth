@@ -15,7 +15,7 @@ edges, MEASURE = the sum of their curve lengths, CATEGORIZE = each edge's width.
 
 **Phone**: no model editing at all. The phone collects **verdicts on questions the extractor poses**,
 and the corrected model is *recomposed* by replaying those verdicts onto the draft with the edits
-`web/model.js` already has (`review`, `decide`, `splitJunction`, `checkJunction`, `connect`, `attach`,
+`web/model/model.js` already has (`review`, `decide`, `splitJunction`, `checkJunction`, `connect`, `attach`,
 `drawSegment`). Two things follow.
 
 1. **The stored thing is a verdict ledger, anchored to geometry, not to model ids.** One record per

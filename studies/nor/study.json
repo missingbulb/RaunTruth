@@ -125,8 +125,8 @@
   },
   "web": {
     "module": "web/nor.js",
-    "panels": "web/nor.html",
-    "style": "web/nor.css"
+    "panels": "web/panels/nor.html",
+    "style": "web/panels/nor.css"
   },
   "root": "https://drive.google.com/drive/folders/1DQ-FPkXqVj24D2ieszpuCtBGN8r4dJHy",
   "files": {
@@ -161,7 +161,7 @@
   },
   "groundTruth": {
     "areas": 10,
-    "actions": "web/gt_actions.js",
+    "actions": "web/gt-controls/gt_actions.js",
     "ring": "#00ff96"
   },
   "actions": [

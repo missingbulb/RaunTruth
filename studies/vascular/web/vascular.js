@@ -1,13 +1,13 @@
 // The vascular study's page: the stack in the shell's 3D viewer; Processing runs an extraction algorithm in the page's
 // Python and opens the vessel model it draws over the stack or beside it, to correct (model_view.js); while the study
 // makes ground truth its tasks are in the left bar (tasks.js). The corrected model is sent as ground truth.
-import * as MV from "./model_view.js";
-import * as Mo from "./model.js";
-import * as pictures from "./item_pictures.js";
-import * as tasks from "./tasks.js";
-import * as summary from "./summary_view.js";
-import { order } from "./channel_order.js";
-import { oldEdits } from "./old_edits.js";
+import * as MV from "./model-layer/model_view.js";
+import * as Mo from "./model/model.js";
+import * as pictures from "./gt-controls/item_pictures.js";
+import * as tasks from "./gt-controls/tasks.js";
+import * as summary from "./summary/summary_view.js";
+import { order } from "./image/channel_order.js";
+import { oldEdits } from "./gt-controls/old_edits.js";
 
 export function mount(shell) {
   // whether the study makes ground truth now (edit mode); the mode changes in place, which the tasks' tagging tells

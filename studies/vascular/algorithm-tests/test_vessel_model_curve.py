@@ -1,6 +1,6 @@
 """The extractor fits the same curve the 3D MicroViewer draws, and fits it with few points.
 
-The curve is written twice, in algorithm/vessel_model.py (which fits it) and web/model.js
+The curve is written twice, in algorithm/vessel_model.py (which fits it) and web/model/model.js
 (which draws and edits it); this runs both on the format sample and on random points and requires
 them to agree, so neither can drift from the other. Needs node on the PATH.
 
@@ -20,7 +20,7 @@ from drivers import run_driver
 
 pytestmark = pytest.mark.full
 
-MODEL_JS = os.path.join(HERE, '..', 'web', 'model.js')
+MODEL_JS = os.path.join(HERE, '..', 'web', 'model', 'model.js')
 JS = """
 const Mo = await import(process.argv[1]);
 const quads = JSON.parse(process.argv[2]), ts = JSON.parse(process.argv[3]);

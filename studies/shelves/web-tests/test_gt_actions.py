@@ -1,4 +1,4 @@
-"""req/shelves/truth/task: the study's GT actions (web/gt_actions.js) on small hand-built books, and the colour of Edit History's ring against the photo's channels and what the page draws, run under Node."""
+"""req/shelves/truth/task: the study's GT actions (web/gt-controls/gt_actions.js) on small hand-built books, and the colour of Edit History's ring against the photo's channels and what the page draws, run under Node."""
 import os
 
 import pytest

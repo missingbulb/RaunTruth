@@ -97,8 +97,8 @@
   },
   "web": {
     "module": "web/vascular.js",
-    "panels": "web/vascular.html",
-    "style": "web/vascular.css"
+    "panels": "web/panels/vascular.html",
+    "style": "web/panels/vascular.css"
   },
   "root": "https://drive.google.com/drive/folders/1vxDqz4_PjQEZirXMtSsPAc-pyCuEsc2J",
   "files": {
@@ -135,7 +135,7 @@
   },
   "groundTruth": {
     "areas": 4,
-    "actions": "web/gt_actions.js",
+    "actions": "web/gt-controls/gt_actions.js",
     "ring": "#00ff00"
   },
   "actions": [

@@ -1,8 +1,8 @@
 // The Vascular study's GT actions: pure functions the shell's action log replays, with no page and no clock (the day an
 // action carries is its own, `at`). The model is model.js's; an action names a segment by its id and a point by its
 // number, so it means the same item after the model is saved and read again.
-import * as Mo from './model.js';
-import { build, inBox, region } from './model_items.js';
+import * as Mo from '../model/model.js';
+import { build, inBox, region } from '../model/model_items.js';
 
 const GONE_VESSEL = { skip: 'its vessel is gone' }, GONE_POINT = { skip: 'its point is gone' }, SAME = { skip: 'nothing to change' };
 const isSkip = (r) => !!r && typeof r === 'object' && 'skip' in r;

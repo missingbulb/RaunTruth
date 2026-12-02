@@ -20,7 +20,7 @@ assert.ok(study.groundTruth.ring, 'the study names its ring: the shell\'s own ye
 const ring = rgb(study.groundTruth.ring);
 const carried = (study.channels ?? []).filter((c) => c.colour).map((c) => [`channel ${c.name}`, rgb(c.colour)]);
 const drawn = [];
-for (const file of ['nor.css', 'nor.js']) {
+for (const file of ['panels/nor.css', 'nor.js']) {
   const text = fs.readFileSync(new URL(`../web/${file}`, here), 'utf8');
   for (const hex of new Set(text.match(/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi) ?? [])) {
     const c = rgb(hex);
