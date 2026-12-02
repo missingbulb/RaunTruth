@@ -17,18 +17,36 @@ export function mount(shell) {
   const submit = () => {
     shell.submitTruth({ count: model() ? 1 : 0, items: [], empty: "Count first." });
   };
-  // its one task, checking the count, open once there is one and the tagger tags
+  // its tasks, checking the count and its marks, each mark an item of the second (req/shell/ground-truth/selection); the
+  // open one the tagger's choice, else the first not done, open once there is a count and the tagger tags
+  let opened = null, shown = null, wasDone = false;
+  const firstNotDone = (m) => (m && !final(m) ? "check" : null);
   const task = (m) => {
     const done = !!m && final(m);
+    // the count checked, the tagger's choice of task is over, as a verdict moves the walk on
+    if (done && !wasDone) opened = null;
+    wasDone = done;
     shell.tasks.count("check", done ? 1 : 0, 1);
+    shell.tasks.count("marks", m ? m.marks.length : null, null, done);
     shell.tasks.ready(!!m, m ? (done ? "done" : "todo") : undefined);
     $("#fx-check").hidden = $("#fx-marks-tools").hidden = !m;
-    const body = shell.tasks.open(m && !done ? "check" : null)?.querySelector(".task-body");
+    const key = m ? opened ?? firstNotDone(m) : null;
+    if (key !== "marks") selected = null;
+    const row = shell.tasks.open(key);
+    shown = row ? key : null;
+    const body = row?.querySelector(".task-body");
     if (body) body.append($("#fx-check"), $("#fx-marks-tools"));
   };
-  const pick = (key) => { if (model()) shell.tasks.open(key).querySelector(".task-body").append($("#fx-check"), $("#fx-marks-tools")); };
-  shell.tasks.list([{ key: "check", name: "Count checked", title: "Whether the count is right" }], { submit, pick, tagging: () => task(model()),
-    untick: () => { shell.gt.act({ type: "check", on: false }); } });
+  const go = ({ task: key, item }) => { opened = key; selected = key === "marks" ? item ?? model()?.marks[0]?.id ?? null : null; render(model(), "act"); };
+  shell.tasks.list([{ key: "check", name: "Count checked", title: "Whether the count is right" },
+    { key: "marks", name: "Marks", title: "Each mark where it belongs" }], {
+    submit, pick: (key) => { if (model()) go({ task: key }); },
+    tagging: () => { opened = null; selected = null; task(model()); },
+    untick: (key) => { if (key === "check") shell.gt.act({ type: "check", on: false }); },
+    itemsOf: (id) => (model()?.marks.some((k) => k.id === id) ? [{ task: "marks", item: id, done: final(model()) }] : []),
+    go,
+    current: () => (shown ? { task: shown, item: shown === "marks" ? selected : null } : null),
+  });
 
   // the model's layer, its two groups: the counted pixels of this visit's Count, and a ring per mark
   const groups = () => {
@@ -61,7 +79,7 @@ export function mount(shell) {
   };
 
   function render(m, why) {
-    if (why === "open" || why === "load") { mask = null; selected = null; }
+    if (why === "open" || why === "load") { mask = null; selected = null; opened = null; }
     if (m && selected && !m.marks.some((k) => k.id === selected)) selected = null;
     $("#fx-done").checked = !!m?.checked;
     $("#fx-del").disabled = !m || !selected;
@@ -87,6 +105,7 @@ export function mount(shell) {
     if (!shell.gt.act({ type: "add-mark", mark: "m" + m.next, to: [Math.round(W / 2), Math.round(H / 2)] })) render(model(), "act");
   };
   $("#fx-del").onclick = () => { if (selected && !shell.gt.act({ type: "delete-mark", mark: selected })) render(model(), "act"); };
+  // out of annotating, what a click picks; annotating, the tasks pick it (req/shell/ground-truth/selection)
   const select = (id) => { selected = id; render(model(), "act"); };
 
   // the mark a pointer is over, in the image's pixels
@@ -100,7 +119,7 @@ export function mount(shell) {
     const m = e.button === 0 && shell.tasks.tagging() ? markAt(e) : null;
     if (!m) return;
     e.preventDefault();
-    select(m.id);
+    shell.tasks.picked(m.id);
     shell.drag($("#scroller"), e, {
       move: (ev) => {
         const [x, y] = shell.viewer.toImage(ev);
