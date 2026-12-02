@@ -111,6 +111,10 @@ export function mount(shell) {
   // one task: every book, found or added, decided, and none left missed. The mode changes in place (req/shell/analysis/modes):
   // edit mode opens the walk where it is, with the old draft on offer; view mode lets the book open go and lists the titles
   shell.tasks.list([{ key: "books", name: "Books", title: "Every book on the photo, each checked, the missed ones added" }], { submit, pick: () => { if (!curId) next(null); else draw(); },
+    // a book on the photo is the task's item, the view left where it is while the book is partly in it (req/shell/ground-truth/selection)
+    itemsOf: (b) => (drawing || !byId(b.id) ? [] : [{ task: "books", item: b.id, done: !!b.verdict }]),
+    go: ({ item }) => show(item, !!byId(item) && inView(byId(item))),
+    current: () => ({ task: "books", item: curId }),
     tagging: (on) => {
       if (!on) { commitTitle(); if (!truth()) curId = null; draw(); return; }
       if (shell.gt.model()) legacy();
@@ -332,7 +336,7 @@ export function mount(shell) {
       const li = document.createElement("li"); li.className = b.id === curId ? "current" : ""; li.value = books.indexOf(b) + 1;
       li.innerHTML = `<span class="bs-text" dir="auto"></span>`; li.querySelector(".bs-text").textContent = b.text || "";
       li.dataset.help = `${b.view}${b.confidence != null ? `, ${Math.round(b.confidence * 100)}% sure` : ""}`;
-      li.onclick = () => { curId = b.id; focus(b); draw(); };
+      li.onclick = () => { if (tagging()) return show(b.id); curId = b.id; focus(b); draw(); };
       return li;
     }));
   }
@@ -688,9 +692,9 @@ export function mount(shell) {
     error() { shell.busy(false); },
     capturesPointer: () => !!drawing || drag !== null,
     pickAt(e) { return bookAt(at(e)); },
-    // a book clicked on the photo opens in the task, whatever its verdict, the view left where it is
-    pick(b) { if (!b || drawing) return; if (truth() && !tagging()) return; if (truth()) show(b.id, inView(b)); else { curId = b.id; draw(); } },
-    // a book double-clicked in edit mode opens its text in place
+    // in view mode a book clicked on the photo is the one shown; annotating, the shell opens it in the task
+    pick(b) { if (!b || drawing || truth()) return; curId = b.id; draw(); },
+    // a book double-clicked in edit mode, opened in the task as a click opens it, opens its text in place
     open(b) { if (b && tagging() && !drawing) editText(b.id); },
     zoomed: () => { closeText(true); drawBoxes(); },
   };
