@@ -33,7 +33,7 @@ def test_every_study_ships_its_manifest_page_part_and_python():
         for key in ('module', 'panels', 'style'):
             if key in m['web']:
                 assert f'{base}/{m["web"][key]}' in got, m['web'][key]
-        for d in m['python']['paths']:
+        for d in m.get('python', {}).get('paths', []):
             for f in glob.glob(os.path.join(ROOT, base, d, '*.py')):
                 assert os.path.relpath(f, ROOT) in got, f
         if 'driveThumbs' in m:
@@ -46,7 +46,7 @@ def test_nothing_else_of_a_study_ships():
             continue
         sid, rest = p.split('/')[1], p.split('/', 2)[2]
         m = json.load(open(os.path.join(ROOT, 'studies', sid, 'study.json')))
-        top = [d.rstrip('/') for d in m['python']['paths']]
+        top = [d.rstrip('/') for d in m.get('python', {}).get('paths', [])]
         python = rest.endswith('.py') and os.path.dirname(rest) in top
         page = rest.startswith('web/') and not rest.endswith('.py')
         assert rest == 'study.json' or python or page, p
@@ -56,7 +56,7 @@ def test_every_file_a_study_page_fetches_is_published():
     """req/nor/metrics: a file the page reads beside its own module (new URL(..., import.meta.url)) must ship with it; a
     folder it reads under (a base address handed to an engine) must ship with files in it."""
     got, fetched = published(), []
-    for module in glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '*.js')):
+    for module in glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '**', '*.js'), recursive=True):
         rel = os.path.relpath(module, ROOT)
         for target in re.findall(r'new URL\("([^"]+)", import\.meta\.url\)', open(module).read()):
             fetched.append((rel, os.path.normpath(os.path.join(os.path.dirname(rel), target))))
@@ -67,7 +67,7 @@ def test_every_file_a_study_page_fetches_is_published():
 
 def test_research_files_stay_home():
     got = published()
-    for kept in ('studies/nor/docs/requirements.md', 'studies/nor/tests/test_red_floor.py',
+    for kept in ('studies/nor/docs/requirements.md', 'studies/nor/algorithm-tests/test_red_floor.py',
                  'studies/nor/lab/ledger.md', 'studies/nor/lab/STATE.md',
                  'studies/nor/lab/browser/bench_live.mjs', 'studies/nor/data/sources.json',
                  'studies/nor/docs/WARMUP.md'):
@@ -102,7 +102,8 @@ def test_the_app_is_under_app_beside_the_studies_and_the_site_pages_at_the_top(t
     build.assemble(ROOT, str(tmp_path), {})
     assert (tmp_path / 'app' / 'index.html').is_file() and (tmp_path / 'app' / 'shell.js').is_file()
     assert not (tmp_path / 'web').exists() and not (tmp_path / 'shell.js').exists()
-    assert (tmp_path / 'studies' / 'fixture' / 'study.json').is_file()
+    assert (tmp_path / 'studies' / 'nor' / 'study.json').is_file()
+    assert not (tmp_path / 'studies' / 'fixture').exists(), 'the tests\' study is not published'
     for page in ('index.html', 'privacy.html', 'terms.html', 'license.html', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'favicon.ico'):
         assert (tmp_path / page).is_file(), page
     assert build.served('web/sw.js') == 'app/sw.js' and build.served('site/index.html') == 'index.html'
@@ -131,20 +132,20 @@ def test_the_wrangler_config_builds_and_publishes_the_site_tree():
 
 
 def listed_studies(tmp_path, *studies):
-    for sid, visibility in studies:
+    for sid in studies:
         os.makedirs(tmp_path / 'studies' / sid)
-        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(id=sid, title=sid.title(), visibility=visibility)))
+        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(id=sid, title=sid.title())))
     return str(tmp_path)
 
 
 def test_each_listed_study_is_published_under_its_own_path(tmp_path):
     """req/shell/study/folder-and-address: rauntruth.com/app/<id> is the page, published again as app/<id>.html, which Cloudflare serves at /app/<id>."""
-    root = listed_studies(tmp_path, ('alpha', 'listed'), ('hidden', 'unlisted'), ('mine', 'listed'))
+    root = listed_studies(tmp_path, 'alpha', 'mine')
     assert build.study_pages(root, {'index.html', 'shell.js'}) == ['alpha.html', 'mine.html']
 
 
 def test_a_study_whose_path_the_site_already_serves_is_refused(tmp_path):
-    root = listed_studies(tmp_path, ('vendor', 'listed'))
+    root = listed_studies(tmp_path, 'vendor')
     for taken in ({'vendor'}, {'vendor.html'}):
         try:
             build.study_pages(root, taken)
@@ -156,7 +157,7 @@ def test_a_study_whose_path_the_site_already_serves_is_refused(tmp_path):
 
 def test_a_study_named_setup_is_refused(tmp_path):
     """req/setup/page: app/setup is Study Setup's address, which no study may take, whatever the app serves at its top."""
-    root = listed_studies(tmp_path, ('setup', 'listed'))
+    root = listed_studies(tmp_path, 'setup')
     with pytest.raises(ValueError, match='setup'):
         build.study_pages(root, {'index.html', 'shell.js'})
 

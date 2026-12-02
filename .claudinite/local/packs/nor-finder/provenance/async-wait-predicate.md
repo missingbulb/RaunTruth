@@ -8,3 +8,9 @@
   so a regex catches every instance and nothing else.
 - **Retire when:** Playwright's waitForFunction awaits a predicate's promise.
 - **Landed:** #680
+
+## 2026-12-02 · scope-changed · a study's tests/ split into algorithm-tests/ and web-tests/ (#1279)
+- **Reason:** the owner split each study's tests by what they check; the paths and scans follow the folders.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
+- **Landed:** #1279

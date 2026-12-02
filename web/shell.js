@@ -33,7 +33,7 @@ import { networkCalls } from "./network_calls.js";
 import { members, offers, released } from "./members.js";
 import { STAGES, LIGHT, WHAT, NEXT, stageAllows as allows, stageOf, gates, lines as stageLines } from "./stages.js";
 import { settingsDialog } from "./settings_dialog.js";
-import { offline, APP_ASKED, markOffline, CONNECTION, holdOwns } from "./offline.js";
+import { offline, APP_ASKED, markOffline, CONNECTION, holdOwns, SAYS } from "./offline.js";
 import { welcome, WELCOME } from "./welcome.js";
 import { guide } from "./guide.js";
 import { actionLog, ACTIONS } from "./action_log.js";
@@ -1052,6 +1052,8 @@ const OWN_SETTINGS = {
 // absent for what cannot go alone. Kinds in a section's order:
 const KINDS = ["site", "python", "code", "image", "thumb", "selections", "other"];
 const SHARED_ABOUT = "The site itself, so it opens offline; Python itself; and the packages two studies or more use.";
+// which offline mark a study carries: "site" for one that needs nothing beyond the site's own copy
+const markOf = (s) => (s && !s.manifest.python && !s.manifest.web.offline?.length ? "site" : "study");
 // a package's name from its wheel's file name
 const packageOf = (url) => decodeURIComponent(url.split("/").pop()).split("-")[0].replace(/_/g, "-");
 // [{id, title, about, mark, entries}], what the settings take apart from them, and the rest
@@ -1059,7 +1061,7 @@ async function inventory() {
   const drop = (...keys) => keys.forEach((k) => { try { localStorage.removeItem(k); } catch { /* nothing kept */ } });
   const studies = await offlineCopy.studyFiles().catch((e) => { console.warn("the studies could not be read:", e); return []; });
   const live = await offlineCopy.available().catch(() => new Set());
-  const sections = studies.map((s) => ({ id: "study:" + s.id, study: s.id, title: s.title, mark: live.has(s.id), folders: !!s.manifest.root, entries: [] }));
+  const sections = studies.map((s) => ({ id: "study:" + s.id, study: s.id, title: s.title, mark: live.has(s.id), folders: !!s.manifest.root, kind: markOf(s), entries: [] }));
   const shared = { id: "shared", title: "Shared", about: SHARED_ABOUT, entries: [] };
   // a study's own, else the study on show's: kept before images were told apart by study
   const sectionOf = (id) => sections.find((x) => x.study === id) || sections.find((x) => x.study === manifest?.id) || shared;
@@ -1189,7 +1191,7 @@ async function listStorage(fresh) {
     total += size;
     const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id);
     box.innerHTML = `<summary><span class="title">${esc(x.title)}</span><span class="count">${items.length ? `${items.length} · ${sizeText(size)}` : x.study ? "Nothing of its own" : "Nothing kept"}</span></summary>`;
-    if (x.mark) markOffline(box.querySelector(".title"), "study", true);
+    if (x.mark) markOffline(box.querySelector(".title"), x.kind || "study", true);
     // a study not available offline offers to make it so; one with a remote folder, to keep more of its images
     if (x.study && (!x.mark || x.folders)) {
       const make = Object.assign(document.createElement("button"), { type: "button", className: "link make-offline", textContent: "Make Available Offline" });
@@ -1204,8 +1206,8 @@ async function listStorage(fresh) {
       box.firstChild.append(clear);
     }
     const needs = x.folders ? "its Python and at least one of its images" : "its Python";
-    const about = x.about || (x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
-    box.append(Object.assign(document.createElement("p"), { className: "hint", textContent: about }));
+    const about = x.about || (x.kind === "site" ? (x.mark ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
+    if (about) box.append(Object.assign(document.createElement("p"), { className: "hint", textContent: about }));
     for (const e of items) {
       const row = document.createElement("div"); row.className = "entry"; row.dataset.name = e.name; row.dataset.kind = e.kind;
       row.innerHTML = `<span class="label"><span class="name"></span>${e.what ? '<span class="what"></span>' : ""}</span><span class="size">${sizeText(e.size)}</span>` +
@@ -1705,8 +1707,11 @@ function filterStudies() {
   mark(rows().find((a) => a.hasAttribute("aria-current")) || rows()[0]);
 }
 $("#study-menu").addEventListener("toggle", () => {
-  if (!$("#study-menu").open) { mark(null); if (stagePop.matches(":popover-open")) stagePop.hidePopover(); return; }
-  offlineCopy.available().then((ids) => { for (const a of $("#study-list").children) markOffline(a, "study", ids.has(a.dataset.id)); }, () => {});
+  // the marks say what is available offline as the menu opens, so a closed menu holds none
+  if (!$("#study-menu").open) { mark(null); for (const m of $("#study-list").querySelectorAll(".offline-mark")) m.remove(); if (stagePop.matches(":popover-open")) stagePop.hidePopover(); return; }
+  Promise.all([offlineCopy.available(), offlineCopy.studyFiles()]).then(([ids, files]) => {
+    for (const a of $("#study-list").children) markOffline(a, markOf(files.find((s) => s.id === a.dataset.id)), ids.has(a.dataset.id));
+  }, () => {});
   $("#study-search").value = ""; filterStudies(); $("#study-search").focus();
 });
 $("#study-request").href = `https://github.com/${REPO}/issues/new?template=${STUDY_REQUEST}`;
@@ -1842,6 +1847,7 @@ async function mountNow(id, read) {
   if (manifest.groundTruth?.ring) $("#view").style.setProperty("--gt-ring", manifest.groundTruth.ring);
   const mod = await import(base + manifest.web.module);
   study = (await mod.mount(shell)) || {};
+  await mountParts(base, manifest.web.parts || {});
   toolbarMenus();
   view.use(study);
   showStage();
@@ -1850,6 +1856,18 @@ async function mountNow(id, read) {
   foldable();
   showRecent();
   showAccess();
+}
+// The study's UI parts (req/shell/study/parts): each a module under its own folder of the study's web/, which study.json
+// names by its part and the shell mounts into that part's slot, handing it what the study's page module shares
+// (its hooks' shared). A hook of a part's is taken from that part alone, never from the page module.
+const PARTS = { "context-menu": ["menuAt"] };
+async function mountParts(base, named) {
+  for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];
+  for (const [part, file] of Object.entries(named)) {
+    if (!PARTS[part]) { console.warn(`the study names a part the shell has no slot for: ${part}`); continue; }
+    const own = (await (await import(base + file)).mount(shell, study.shared)) || {};
+    for (const h of PARTS[part]) if (h in own) study[h] = own[h];
+  }
 }
 // What the study fills of the left bar's boxes (req/shell/left-bar/shells): in the Analysis box its processing, from Start on, and
 // its Analysis Tasks, while the user annotates; the Summary box, which waits until the image carries a model. A box the study

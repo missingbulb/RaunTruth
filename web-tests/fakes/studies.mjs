@@ -7,8 +7,7 @@
 //   studies(ctx).summarised(id, [{file, title, paper}]); the article summaries the site lists for the study, in place
 //                                          of the build's list, which a checkout may not have made
 //   studies(ctx).atStage(id, "Analyze");   the study in that stage; fromThisComputer(id): it opens files from this
-//                                          computer alone; rootedAt(id, folder): its own Drive folder is that one;
-//                                          shownTo(id, ...accounts): shown to those accounts alone
+//                                          computer alone; rootedAt(id, folder): its own Drive folder is that one
 const fakes = new WeakMap();
 export const studies = (ctx) => fakes.get(ctx);
 
@@ -20,7 +19,6 @@ const making = (parent) => {
     atStage(id, stage) { this.edit(id, (m) => ({ ...m, stage })); },
     fromThisComputer(id) { this.edit(id, (m) => ({ ...m, files: { ...m.files, from: ["local"] } })); },
     rootedAt(id, folder) { this.edit(id, (m) => ({ ...m, root: `https://drive.google.com/drive/folders/${folder.id ?? folder}` })); },
-    shownTo(id, ...accounts) { this.edit(id, (m) => ({ ...m, visibility: { accounts } })); },
     summarised(id, summaries) { own.literature.set(id, summaries); },
     literatureOf: () => ({ ...(parent?.literatureOf() || {}), ...Object.fromEntries(own.literature) }),
     // the browser's edits, then the context's own

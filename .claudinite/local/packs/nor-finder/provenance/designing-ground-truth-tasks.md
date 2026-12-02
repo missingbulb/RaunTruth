@@ -92,3 +92,9 @@
   would list 100 at NoR's grid.
 - **Actor:** @missingbulb (owner).
 - **Retire when:** no study walks its ground truth by areas, or the owner wants every area listed.
+
+## 2026-12-02 · scope-changed · a study's tests/ split into algorithm-tests/ and web-tests/ (#1279)
+- **Reason:** the owner split each study's tests by what they check; the paths and scans follow the folders.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
+- **Landed:** #1279

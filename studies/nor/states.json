@@ -60,7 +60,7 @@
       }
     ]}
   ],
-  "samples": "tests/state_samples.py",
+  "samples": "web-tests/state_samples.py",
   "differ": {
     "Tasks' counters": {
       "steady": "its tasks, the areas, say no count on every path",

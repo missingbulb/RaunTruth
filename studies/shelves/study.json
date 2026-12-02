@@ -2,7 +2,6 @@
   "id": "shelves",
   "title": "Bookshelf Reader",
   "description": "Each book on a photo of bookshelves boxed and its title read, in Hebrew and English.",
-  "visibility": "listed",
   "stage": "Develop",
   "summary": {"mask": false},
   "results": {"measures": [{"title": "Books", "count": ["books"]}]},
@@ -50,8 +49,11 @@
   },
   "web": {
     "module": "web/shelves.js",
-    "panels": "web/shelves.html",
-    "style": "web/shelves.css",
+    "parts": {
+      "context-menu": "web/context-menu/menu.js"
+    },
+    "panels": "web/panels/shelves.html",
+    "style": "web/panels/shelves.css",
     "offline": [
       "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs",
       "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.mjs",
@@ -94,7 +96,7 @@
     "run": "Finding the books and reading their titles…"
   },
   "groundTruth": {
-    "actions": "web/gt_actions.js",
+    "actions": "web/gt-controls/gt_actions.js",
     "ring": "#ff00ff"
   },
   "view": {

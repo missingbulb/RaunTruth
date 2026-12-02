@@ -26,13 +26,18 @@ second study needs it, not before.
 A study is a folder with a `study.json`, and a `requirements.md` for what its page does beyond the shell
 (`req/<id>`, `req/checks/spec-layout`):
 
-- `visibility` — `"listed"` (the header's study switcher may offer it: to those who can read its Drive root, and to everyone
-  once its stage is released; `web/members.js`) or `"unlisted"` (only by its address; the fixture). The landing page lists
-  no study.
+- Every study under `studies/` is listed: the header's study switcher may offer it, to those who can read its Drive
+  root, and to everyone once its stage is released (`web/members.js`). The landing page lists no study.
+- `web/` — its page part, the study's module at the top (it mounts the parts) and a folder per UI part it adds to the
+  shell: `gt-controls/` (its GT actions, the left bar's tasks and what they show), `model-layer/` (what it draws over
+  the image), `edit-layer/`, `context-menu/`, `summary/`, `panels/` (its HTML and CSS), `image/` (how its images are
+  read or previewed), `services/` (what its algorithm asks the page for) and `model/` (page-free logic the parts share).
+- `algorithm-tests/` and `web-tests/` — its tests, split by what they check: `algorithm-tests/` the Python algorithm's
+  answers (its bridge tests too, which check them in the page's Python), `web-tests/` the page and the study's `web/` code.
 - `article` — optional, a link to the study's article, which the header shows beside its name (`req/shell/study/article`).
 - `icon`, `poster` and `description` — its tab icon (an SVG), its shared link's preview (a 1200 × 630 JPEG), both
-  under its `web/`, and one line of at most 160 characters for that preview. Required of every study but an
-  unlisted one (`req/shell/site/icons`); a poster is a screenshot of the study's page at work under a banner with
+  under its `web/`, and one line of at most 160 characters for that preview. Required of every study under
+  `studies/` (`req/shell/site/icons`); a poster is a screenshot of the study's page at work under a banner with
   its icon, title and a tagline, as NoR's.
 - `viewer` — the viewer it is shown in (`image2d`, or `image3d` for z-stacks: the stack in 3D
   only, no switch to a flat view), and optionally `view`, how an image opens: `upper` (the quantile each
@@ -85,7 +90,7 @@ change only it, never each other; a study reaches it as `shell.page`.
 The shell reads and shows every image itself (`web/image_open.js`, `req/shell/image/open`): TIFFs and what the
 browser decodes, each channel under the file's name and colour, a stack flattened and slice by slice; a study's
 module may return `order(im)`, the file's channel for each of its own channels, where display colours do not say
-which is which (Vascular's `web/channel_order.js`, NoR's role rule). Python starts only at the first `call`
+which is which (Vascular's `web/image/channel_order.js`, NoR's role rule). Python starts only at the first `call`
 (`req/shell/python/on-run`), its files kept on the device in the background meanwhile, and is handed the image's file
 as stored (`req/shell/python/file-bytes`). Its entry module offers `ready()` (JSON, what Python tells the page once
 loaded; what the page needs before any Python ships beside the page part instead), `Session(path)`, which reads
@@ -95,7 +100,8 @@ what `shell` offers, heads `web/shell.js`, and the viewer's own heads `web/viewe
 view through `shell.viewer.three` (its camera, the stack's place in it and its hooks, listed where `web/viewer3d.js` builds it). The header's
 switcher swaps studies in place, in the same page and the same Python, so a study must be able to
 leave: every listener it adds outside its own panels takes `shell.signal` (req/shell/study/switch-in-place).
-`studies/fixture/` is the smallest study there is; the shell's own tests run on it.
+`web-tests/studies/fixture/` is the smallest study there is; the shell's own tests run on it. The tests' server
+serves it at `/studies/fixture/` and `/app/fixture`, beside the real studies; the site never publishes it.
 `studies/viewer/`, the Image Viewer the page opens on, is the study with nothing of its own: what the
 shell shows there is what every study gets.
 
@@ -113,7 +119,7 @@ python3 dev/tools/build/serve.py 8000
 ```
 
 then open `http://localhost:8000/` (the landing page), `http://localhost:8000/app/` (the Image Viewer),
-`http://localhost:8000/app/nor` or `http://localhost:8000/app/fixture`. `serve.py` serves `/app/nor` from
+or `http://localhost:8000/app/nor`. `serve.py` serves `/app/nor` from
 the `app/nor.html` the build writes, as Cloudflare does; a plain file server would answer a reload there
 with a 404.
 The build assembles under `dev/build/site/` exactly what is published (req/shell/site/published-files), with the
@@ -142,11 +148,11 @@ sh dev/tools/test-image/run.sh rauntruth-tests
 ```
 web/              the shell, the viewer, the Python runtime (worker.js, bridge.js)
 web-tests/        the shell's tests, run on the fixture study
-studies/nor/      the NoR Finder study: study.json, requirements.md, web/, algorithm/, lab/, data/, docs/, tests/
-studies/vascular/ the Vascular Measurements study: study.json, requirements.md, algorithm/, web/, lab/, data/, docs/, tests/
-studies/shelves/  the Bookshelf Reader, an image-processing outlier: study.json, requirements.md, algorithm/, web/, data/, docs/, tests/
+web-tests/studies/fixture/  the smallest study, for the shell's tests only, never published; states.json, its part of the shell's states tree
+studies/nor/      the NoR Finder study: study.json, requirements.md, web/, algorithm/, lab/, data/, docs/, algorithm-tests/, web-tests/
+studies/vascular/ the Vascular Measurements study: study.json, requirements.md, algorithm/, web/, lab/, data/, docs/, algorithm-tests/, web-tests/
+studies/shelves/  the Bookshelf Reader, an image-processing outlier: study.json, requirements.md, algorithm/, web/, data/, docs/, algorithm-tests/, web-tests/
 studies/viewer/   the Image Viewer, the page's default: any image, no analysis
-studies/fixture/  the smallest study, for the shell's tests (`/fixture`); states.json, its part of the shell's states tree
 lab/              the shared lab: fetches a study's data and ground truth, runs and scores every version (lab/README.md)
 docs/             this map
 dev/requirements/ the shell's spec and the repo's checks, and the shell's states tree

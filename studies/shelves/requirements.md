@@ -17,7 +17,7 @@ read for a title matcher; matching the titles is not part of it.
   areas (`req/shell/data/damaged`) are filled from the pixels around them, so neither the finders, the text finder
   nor the readers see what was there. A box may still be drawn over a damaged area, as one may run off the photo's
   edge. The scorer leaves out the ground truth's books and the answer's books whose box centre lies in a damaged
-  area. Test: `studies/shelves/tests/test_shelves_damaged.py`.
+  area. Test: `studies/shelves/algorithm-tests/test_shelves_damaged.py`.
   </details>
 
 - `req/shelves/books/find` Find books boxes every book on the photo and reads its title, in one go: four corners, spine or cover, standing or lying.
@@ -56,10 +56,10 @@ read for a title matcher; matching the titles is not part of it.
   2026-11-18 (#1011), the algorithm is both the boxing and the reading of the titles: Find books is one run of the
   study's algorithm (`algorithm/`, its one entry point the page and the lab both run), which boxes the books and
   reads each one's title (`req/shelves/read/readers`), and its answer holds both; the page answers the engines the run
-  asks for with its own (`web/reading.js`), and the lab with the same models run natively (`lab/services.py`). Set by the owner on
+  asks for with its own (`web/services/reading.js`), and the lab with the same models run natively (`lab/services.py`). Set by the owner on
   2026-11-10, Find books finds the same books in a photo the camera took turned, in one taken with one side of the
-  shelf nearer than the other, and in one where shade cuts across the books. Test: `studies/shelves/tests/test_books.py`,
-  `studies/shelves/tests/test_shelves_page.py`.
+  shelf nearer than the other, and in one where shade cuts across the books. Test: `studies/shelves/algorithm-tests/test_books.py`,
+  `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/books/open` Load takes any single 2D photo: JPEG, PNG, WebP, BMP, a one-page TIFF or HEIC.
@@ -69,7 +69,7 @@ read for a title matcher; matching the titles is not part of it.
   orientation); a grey or 16-bit image is shown grey. Set by the owner on 2026-11-10, a phone's HEIC photo is
   listed and opened too: the shell decodes it for the view (`req/shell/image/open`), and the study's Python reads
   the file itself, through Pillow's HEIF plugin, never what the view decoded (`req/shell/python/file-bytes`). Test:
-  `studies/shelves/tests/test_books.py`, `web-tests/test_image_open.py`.
+  `studies/shelves/algorithm-tests/test_books.py`, `web-tests/test_image_open.py`.
   </details>
 
 - `req/shelves/books/text` Each book's text is drawn over it on the photo, on an opaque backing, as part of the model: in view and edit mode, and key 1 hides it.
@@ -85,7 +85,7 @@ read for a title matcher; matching the titles is not part of it.
   the photo's lit pixels carry, within the cosine of 0.9 Edit History's ring is kept apart by. A line wider in its font
   than its backing is pressed to fit it. The text is model, so it shows wherever the outlines do and key 2 hides both
   (`req/shell/image/markings-key`; key 1 until the owner's correction of 2026-11-29); it takes no pointer, so a click on it is the book's. Test:
-  `studies/shelves/tests/test_book_text.py`, `studies/shelves/tests/test_shelves_page.py`.
+  `studies/shelves/web-tests/test_book_text.py`, `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/books/versions` Find books runs the study's default finder, text-guided (R9); precise (R8) and edge-only (R5) stay in its list for a batch run and the lab.
@@ -116,8 +116,8 @@ read for a title matcher; matching the titles is not part of it.
   ground-truth file from before the fields reads its text as the title, its one box having held the whole spine, so
   text read in any field counts against it. Every version is measured again under
   this score. Test:
-  `studies/shelves/tests/test_versions.py`, `studies/shelves/tests/test_score.py`,
-  `studies/shelves/tests/test_shelves_page.py`, `studies/shelves/tests/test_find_bridge.py`.
+  `studies/shelves/algorithm-tests/test_versions.py`, `studies/shelves/algorithm-tests/test_score.py`,
+  `studies/shelves/web-tests/test_shelves_page.py`, `studies/shelves/algorithm-tests/test_find_bridge.py`.
   </details>
 
 - `req/shelves/matcher/export` Download for the matcher writes each book's text, view, corners and how sure the reading is.
@@ -129,7 +129,7 @@ read for a title matcher; matching the titles is not part of it.
   (`req/shelves/read/fields`), the reader's confidence (0 to 1,
   null when it was not read) and the reader's name, and its corners: every book of the photo, since the study takes no
   summary mask (`req/shelves/summary`). Test:
-  `studies/shelves/tests/test_shelves_page.py`.
+  `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/read/fields` The algorithm reads a spine into fields: title, author and publisher, and a volume and a library mark where it carries them.
@@ -153,8 +153,8 @@ read for a title matcher; matching the titles is not part of it.
   the matcher. The routes and what they cost: `docs/fields/EXTRACTION.md`. Set by the owner on 2026-11-20 (#1059):
   the text the tagger's readers read (Read titles, a book read again while tagged) is read into fields in the page,
   on its text alone, exactly as the algorithm reads a block whose place is unknown, asking Python for nothing. Test:
-  `studies/shelves/tests/test_reading.py`, `studies/shelves/tests/test_fields_page.py`,
-  `studies/shelves/tests/test_shelves_page.py`.
+  `studies/shelves/algorithm-tests/test_reading.py`, `studies/shelves/web-tests/test_fields_page.py`,
+  `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/read/readers` The algorithm reads each book's title in the same run; a book is read again while tagged with the algorithm's own reader, in Hebrew and English.
@@ -176,7 +176,7 @@ read for a title matcher; matching the titles is not part of it.
   reading of the titles is part of the algorithm: Find books reads every book it boxed in the same run, with the
   algorithm's reader (lines: PaddleOCR's text finder, then Tesseract on each line; `algorithm/reading.py`), whatever
   reader is chosen. The reader choice, Read titles and the re-reading of a book while it is tagged are the page's own
-  tools for making ground truth (`web/reading.js`), like the boxes' handles: not the algorithm, and free to use other
+  tools for making ground truth (`web/services/reading.js`), like the boxes' handles: not the algorithm, and free to use other
   engines. Set by the owner on 2026-11-10, a dictionary sets each reading's Hebrew words right: a word of three
   letters or more that is not in it, nor is once a prefix letter or two (ו, ה, ב, כ, ל, מ, ש) is taken off, becomes the most
   frequent word in it that differs by one letter for a letter print makes look alike (ב כ נ, ד ר ך, ה ח ת, ו ז ן י,
@@ -185,8 +185,8 @@ read for a title matcher; matching the titles is not part of it.
   word fits is parted into the likeliest listed words, of three letters or more each. The words are FrequencyWords'
   subtitle list, fetched from jsDelivr at a pinned commit on Find books' first run and kept offline with the study's
   Python, then, the owner's choice of 2026-11-10, the names of Hebrew Wikipedia's article titles (authors, book
-  titles, publishers), the site's own file, made by the lab from one dated dump. Test: `studies/shelves/tests/test_reading.py`, `studies/shelves/tests/test_spelling.py`,
-  `studies/shelves/tests/test_shelves_page.py`.
+  titles, publishers), the site's own file, made by the lab from one dated dump. Test: `studies/shelves/algorithm-tests/test_reading.py`, `studies/shelves/algorithm-tests/test_spelling.py`,
+  `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/summary` Summary counts the books, spines and covers, and lists each one's text, over the whole photo.
@@ -199,7 +199,7 @@ read for a title matcher; matching the titles is not part of it.
   counts, how many of them spines and how many covers, above the list of their texts. A book counts when any part of
   its box lies inside the shell's summary mask (`req/shell/summary/mask`), every book with no mask. The shell's
   Download Summary saves the three counts and a row per book, its number, view and text
-  (`req/shell/summary/download`). Test: `studies/shelves/tests/test_shelves_page.py`.
+  (`req/shell/summary/download`). Test: `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/truth/fields` A book's text is set field by field: Title and Author always, Publisher, Volume and Library mark when used.
@@ -217,8 +217,8 @@ read for a title matcher; matching the titles is not part of it.
   per book, `fields` (only the fields that hold text), `text` (every field joined, as before) and `regions` (the
   reader's outlines, as shares of the straightened book at its first turn), and for a found book what the reader
   proposed for each field. A file from before the fields reads its text as the title. The reasoning behind the
-  panel: `docs/fields/GT-UI.md`. Test: `studies/shelves/tests/test_gt_actions.mjs`,
-  `studies/shelves/tests/test_shelves_page.py`.
+  panel: `docs/fields/GT-UI.md`. Test: `studies/shelves/web-tests/test_gt_actions.mjs`,
+  `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/truth/keys` While a book is open in the task, the keyboard gives its verdicts: Enter Right, Alt+← Back, Alt+→ Next, Ctrl+↑ Flip, Ctrl+Backspace Not a book.
@@ -236,7 +236,7 @@ read for a title matcher; matching the titles is not part of it.
   bottom left while a book is open, the study listening to no key itself. Set by the owner on 2026-11-19 (#899),
   with the book's fields (`req/shelves/truth/fields`): Alt+↓ and Alt+↑ in a field swap it with the field below or
   above, or move only the text selected in it there; Tab moves between the fields; and the second Enter is asked
-  while the title and the author are both exactly as read. Test: `studies/shelves/tests/test_shelves_page.py`.
+  while the title and the author are both exactly as read. Test: `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/truth/menu` In edit mode, right-clicking a book offers its edits, each the GT action its task's control makes: Edit text, Approve this book, Swap title and author, Flip upside down, Delete this book.
@@ -252,7 +252,7 @@ read for a title matcher; matching the titles is not part of it.
   moving under it commits it. **Tentative**: a double-click on a book in edit mode opens its text the same way, so that
   the text drawn over it (`req/shelves/books/text`) reads as editable where it stands. In view mode the menu offers none
   of them, and a double-click opens nothing. Each is one GT action, one row of Edit History. Test:
-  `studies/shelves/tests/test_shelves_page.py`.
+  `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/truth/task` One ground-truth task: each book in turn, in the order they stand, has its corners, turn and title set right, and the missed books are added.
@@ -275,8 +275,8 @@ read for a title matcher; matching the titles is not part of it.
     reading of the same book replaces one still under way. Set by the owner on 2026-11-20 (#1059): the book is
     straightened for its reading in the page, from the photo's pixels as the shell decoded them, the same
     straightening as the finder's (`books.straighten`, within a level per channel), asking Python for nothing
-    (`req/shell/python/file-bytes`). Test: `studies/shelves/tests/test_shelves_page.py`,
-    `studies/shelves/tests/test_straighten.py`.
+    (`req/shell/python/file-bytes`). Test: `studies/shelves/web-tests/test_shelves_page.py`,
+    `studies/shelves/web-tests/test_straighten.py`.
   - A corner may be dragged past the photo's edge, for a book the camera cut off, so that every book keeps four
     corners; the picture is black where the box leaves the photo.
   - The picture is shown upright at the turn the reader read it at, and Flip (half a turn) and Turn 90° set it
@@ -324,7 +324,7 @@ read for a title matcher; matching the titles is not part of it.
     kept before Edit History is offered once (`req/shell/ground-truth/legacy`).
     The file keeps `next`, the ids the finder's books and
     the added ones are given next, so an id given up is not given again after the file is read.
-    Test: `studies/shelves/tests/test_gt_actions.mjs`.
+    Test: `studies/shelves/web-tests/test_gt_actions.mjs`.
   - The file lists every book with its id and its verdict (right, or none while it is not decided), in the walk's
     order; the readers and the lab take the books marked right.
 
@@ -336,7 +336,7 @@ read for a title matcher; matching the titles is not part of it.
   where the two differ: Undo brings a book taken off back. Continue GT tagging is gone: Load draft, or Continue local annotation work
   (`req/shell/annotate/choice`), begins the walk at the first book not yet decided. The file lists every book, not only those marked right.
 
-  Test: `studies/shelves/tests/test_shelves_page.py`.
+  Test: `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shelves/visibility` The study is shown to its owner's account alone.

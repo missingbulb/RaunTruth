@@ -17,7 +17,7 @@ def test_a_study_failing_on_its_image_is_an_error_message_not_an_uncaught_one(an
     y, x = np.mgrid[0:60, 0:80]
     tifffile.imwrite(two, np.stack([(x * 3).astype(np.uint8), (y * 4).astype(np.uint8)]), imagej=True, metadata={'axes': 'CYX'})
     import os, sys
-    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'studies', 'nor', 'tests'))
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'studies', 'nor', 'algorithm-tests'))
     from synthetic_nor import nor_image
     nor = nor_image(str(tmp_path / 'nor.tif'))
     live = tmp_path / 'answers.json'

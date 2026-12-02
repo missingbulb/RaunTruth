@@ -151,7 +151,7 @@ depth between its neighbours, a leftover branch detached as a tip), or any point
 right-drag from one piece to another to connect them. Candidates are drawn faded, can be hidden,
 and a click on one approves or declines its whole vessel (junction to junction; A or D while
 pointing at it). Edits are kept in the browser until
-**Download corrected model**, with undo and redo. `tests/test_vessel_model_edits.mjs` pins the edits.
+**Download corrected model**, with undo and redo. `web-tests/test_vessel_model_edits.mjs` pins the edits.
 In memory the viewer holds an edge's via points as points of their own, so moving a point drags the
 curve, **Add a curve point here** adds a bend, and removing one lets the curve run smoother; the
 download collapses them back into edges. It still reads `vessel-model/1` files and writes them out
@@ -210,7 +210,7 @@ below honour the review. Hovering a vessel shows its width (⌀ = 2 r) there.
 vessel snaps to it, anywhere else lands on the brightest shown voxel under the pointer (so in Missed
 the depth comes from the unexplained signal itself). Joining an existing vessel, Enter or Escape
 ends it; each click is one undo step. The drawn vessel is an owner-drawn `vessel` edge with no
-radius yet. `tests/test_microviewer_coverage.mjs` pins the tube.
+radius yet. `web-tests/test_microviewer_coverage.mjs` pins the tube.
 
 **First draft (2026-10-03):** 961 points, 920 segments, 136 junctions, 222 tips, 55 KB. Seen before
 the owner's corrections: the main network is followed; the bright tissue edge down the left side is

@@ -1,12 +1,12 @@
 // The Bookshelf Reader's page: the books found on a photo of shelves, each a four-cornered box with its view (spine or
 // cover) and the title read from it, and, while ground truth is made, one task that takes each book in turn, in the
 // order they stand, its corners, its turn and its text set right, and adds the books the finder missed.
-import { engineSet, reader, services, rotate, READERS, MODELS, WORDS } from "./reading.js";
-import { clockwise, shape, inPlace, nextAdded, blank, FIELDS, final, run as change } from "./gt_actions.js";
-import { oldDraft } from "./old_draft.js";
-import { homography, straighten as cut } from "./straighten.js";
-import { label as fieldsOf } from "./fields.js";
-import { lines as textOf, placement, backing } from "./book_text.js";
+import { engineSet, reader, services, rotate, READERS, MODELS, WORDS } from "./services/reading.js";
+import { clockwise, shape, inPlace, nextAdded, blank, FIELDS, final, run as change } from "./gt-controls/gt_actions.js";
+import { oldDraft } from "./gt-controls/old_draft.js";
+import { homography, straighten as cut } from "./gt-controls/straighten.js";
+import { label as fieldsOf } from "./gt-controls/fields.js";
+import { lines as textOf, placement, backing } from "./model-layer/book_text.js";
 
 const CDN = "https://cdn.jsdelivr.net/npm/";
 const TESSERACT = CDN + "tesseract.js@7.0.0/dist/", CORE = CDN + "tesseract.js-core@7.0.0", ORT = CDN + "onnxruntime-web@1.31.1/dist/";
@@ -555,20 +555,8 @@ export function mount(shell) {
     shell.submitTruth({ count: kept.length, items, empty: "No book marked right yet." });
   }
 
-  // ---------- the right-click menu: a book added anywhere, a book flipped or deleted ----------
   // the book under a point: of several, the last drawn
   const bookAt = (p) => books.findLast((b) => inside(p, b.corners)) || null;
-  // in edit mode, a book's own edits too, each the GT action its task's control makes (req/shelves/truth/menu)
-  function menuAt(e) {
-    if (!opened || !tagging() || drawing) return [];
-    const p = at(e), b = bookAt(p);
-    // a box drawn over two books hides one of them: a book may be added on a box too
-    return [{ label: "Add a book here", run: () => addAt(p) },
-      ...(b ? [{ label: "Edit text", run: () => editText(b.id) },
-        ...(b.verdict === "right" ? [] : [{ label: "Approve this book", run: () => approve(b.id) }]),
-        ...(b.fields?.title || b.fields?.author ? [{ label: "Swap title and author", run: () => { commitTitle(); act({ type: "swap-fields", book: b.id, a: "title", b: "author" }); } }] : []),
-        { label: "Flip upside down", run: () => { show(b.id); flip(b.id); } }, { label: "Delete this book", run: () => remove(b.id) }] : [])];
-  }
   // Right, on the book open in the task, or on another, which stays where the task is
   function approve(id) {
     if (id === curId) return verdict("right");
@@ -664,7 +652,8 @@ export function mount(shell) {
   });
 
   return {
-    menuAt,
+    // what its UI parts need of the page (req/shell/study/parts)
+    shared: { opened: () => opened, drawing: () => drawing, bookAt, addAt, editText, approve, commitTitle, show, flip, remove },
     blank: () => blankDoc(),
     opened() {
       openedFields.clear(); focusTo = null;

@@ -46,7 +46,7 @@ finds test-first, fixes small gaps, and brings the owner only the calls that are
 - Phone-width cut-off controls (call: phones are not supported, `req/shell/browsers/supported`).
 - The fake Drive answers 404 to `fields=appProperties` for a file the site did not make, where Drive answers 200
   (fake behaviour, owner's call); the CDN fake lacks the Bookshelf's offline libraries.
-- `studies/nor/tests/test_ground_truth_page.py` flaked once under a parallel full run.
+- `studies/nor/web-tests/test_ground_truth_page.py` flaked once under a parallel full run.
 
 ### Left by WP3, to triage at the end
 

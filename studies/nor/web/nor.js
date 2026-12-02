@@ -2,9 +2,9 @@
 // and mask become the summary, the CSVs and the ground truth. Finding them is the study's Python
 // (algorithm/nor_finder.py), the one thing the page asks of Python; this module draws and keeps the user's
 // decisions and measurements. It runs in the shell's page (web/shell.js), which hands it the services below.
-import "./peek.js";
-import * as N from "./gt_actions.js";
-import { oldMarks, OLD_KEYS } from "./old_marks.js";
+import "./image/peek.js";
+import * as N from "./gt-controls/gt_actions.js";
+import { oldMarks, OLD_KEYS } from "./gt-controls/old_marks.js";
 
 export function mount(shell) {
   const { $, status, busy, until, readJSON, writeJSON } = shell, st = shell.state;
@@ -295,36 +295,6 @@ export function mount(shell) {
     svg.append(g);
     renderTasks();
   }
-  // in edit mode alone (req/shell/image/edits), right-clicking the image offers to add a NoR there, or to remove the added
-  // one under the pointer, and the verdicts on the candidate under it and its area's check, each the GT action its card or
-  // #area-ok makes (req/nor/truth/menu)
-  function menuAt(e) {
-    if (!st.img || !truth()) return [];
-    const [x, y] = shell.viewer.toImage(e);
-    if (x < 0 || y < 0 || x > st.W || y > st.H) return [];
-    const k = addedCands().findIndex((c) => Math.hypot(c.cx - x, c.cy - y) <= radiusOf(c));
-    return [k < 0 ? { label: "Add a NoR Here", run: () => addAdded(x, y) } : { label: `Remove Added NoR #${numOf(addedCand(k))}`, run: () => removeAdded(k) },
-      ...(tagging() && st.passes ? [...verdictsAt(k < 0 ? candAt(e) : addedCand(k)), ...areaCheckAt(x, y)] : [])];
-  }
-  function verdictsAt(c) {
-    if (!c) return [];
-    const v = verdictOf(c), name = nameOf(c);
-    // a verdict on the walk's own step moves the walk on, as its card does
-    const say = (d) => () => { decide(c.i, d); if (st.cur === "c:" + c.i && verdictOf(c)) moveOn(); };
-    return [...(v === "in" ? [] : [{ label: `Approve ${name}`, run: say("approve") }]),
-      // an added NoR's thumbs down is its Remove, offered above
-      ...(v === "out" || c.added ? [] : [{ label: `Reject ${name}`, run: say("reject") }]),
-      ...(v ? [{ label: `Undecide ${name}`, run: say(null) }] : [])];
-  }
-  function areaCheckAt(x, y) {
-    const a = areaOf({ cx: x, cy: y });
-    return st.areas.has(a) || waitingIn(a) ? [] : [{ label: "No missed NoRs here", run: () => checkArea(a) }];
-  }
-  function checkArea(a) {
-    act({ type: "check-area", area: a, grid: AREAS.count(), box: areaPixels(a), on: true });
-    if (st.cur === "a:" + a) moveOn();
-  }
-
   // the result shown for candidate i: null = a NoR, else rejected by the user
   const result = (i) => (!isAdded(i) && st.forced.get(i) === "out" ? BY_YOU : null);
 
@@ -1042,7 +1012,8 @@ export function mount(shell) {
     },
     idle: updateFind,
     pickAt: candAt,
-    menuAt,
+    // what its UI parts need of the page (req/shell/study/parts)
+    shared: { verdictOf, nameOf, decide, moveOn, areaPixels, areaOf, waitingIn, addedCands, radiusOf, addAdded, numOf, addedCand, removeAdded, candAt },
     pick: (c) => (truth() ? c && tagging() && takeUp(c) : select(c && st.sel !== c.i ? c.i : null)),
     open: (c) => (truth() ? tagging() && takeUp(c) : select(c.i)),
     step,

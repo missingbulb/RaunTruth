@@ -40,9 +40,9 @@ func TestAReloadAndASecondTabOnTheSameContextAreFound(t *testing.T) {
 			"await page.reload();\n" +
 			"const again = await ctx.newPage();\n" +
 			"const third = await page.context().newPage();\n",
-		"studies/x/tests/b_driver.mjs": "await fresh.reload({ waitUntil: \"load\" });\n",
+		"studies/x/web-tests/b_driver.mjs": "await fresh.reload({ waitUntil: \"load\" });\n",
 	})
-	want := []string{"studies/x/tests/b_driver.mjs:1", "web-tests/a_driver.mjs:2", "web-tests/a_driver.mjs:3", "web-tests/a_driver.mjs:4"}
+	want := []string{"studies/x/web-tests/b_driver.mjs:1", "web-tests/a_driver.mjs:2", "web-tests/a_driver.mjs:3", "web-tests/a_driver.mjs:4"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %q, want %q", got, want)
 	}

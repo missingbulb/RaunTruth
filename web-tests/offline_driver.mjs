@@ -27,7 +27,7 @@ import { held } from "./held.mjs";
 import { pw, launch, expecting, check } from "./harness.mjs";
 import { siteHeaders } from "./site_headers.mjs";
 import { world } from "./world.mjs";
-import { serveSite, AS_SERVED, CUT } from "./site_server.mjs";
+import { serveSite, releasedList, AS_SERVED, CUT } from "./site_server.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
 
 const [site, tiffPath, shots] = process.argv.slice(2);
@@ -59,7 +59,7 @@ const { origin, server } = await serveSite({
     if (down && unanswered && u === "/app/offline.json") { await unanswered.hold(); return CUT; }
     if (down || (pyDown && u.endsWith(".py"))) return CUT;
     if (u === "/app/offline.json") {
-      const list = servedList(JSON.parse(fs.readFileSync(path.join(site, "app", "offline.json"))));
+      const list = servedList(releasedList(site));
       if (!release) return { type: "application/json", headers: HEADERS[u], body: JSON.stringify(list) };
       list.files = [...list.files, { path: "slow.js", sha256: "0".repeat(64) }];
       return { type: "application/json", body: JSON.stringify(list) };
@@ -130,7 +130,7 @@ try {
   check(!(await page.$("link[rel=manifest]")), "the page names no app manifest before the user asks for the app (req/shell/offline/per-study)");
 
   // every file offline.json lists is kept, once the page has run
-  const listed = JSON.parse(fs.readFileSync(path.join(site, "app", "offline.json"))).files.map((f) => f.path);
+  const listed = releasedList(site).files.map((f) => f.path);
   const missing = () => page.evaluate(async (paths) => {
     const out = [];
     for (const p of paths) {

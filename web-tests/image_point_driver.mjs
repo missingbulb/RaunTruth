@@ -151,4 +151,15 @@ for (const [z, moves, what] of [
   v = await view();
   check(moves ? Math.abs(v.zoom - fit) < 1e-9 : v.zoom === was, what, { fit, was, now: v.zoom });
 }
+
+// ---------- the menu is the study's context-menu part's (req/shell/study/parts) ----------
+// the same study naming no context-menu part offers no menu at a point its part offers one
+w.studies.edit("fixture", (m) => ({ ...m, web: { ...m.web, parts: Object.fromEntries(Object.entries(m.web.parts || {}).filter(([k]) => k !== "context-menu")) } }));
+const bare = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("fixture");
+await bare.setInputFiles("#file", image);
+check(await bare.textContent("#status") === "Image loaded.", "the image opens in the study with no menu part", await bare.textContent("#status"));
+const [bx, by] = await bare.evaluate(() => { const b = $("#base").getBoundingClientRect(); return [b.left + 20 * st.zoom, b.top + 15 * st.zoom]; });
+await bare.mouse.click(bx, by, { button: "right" });
+check(await bare.evaluate(() => { const m = document.querySelector("#point-menu"); return !m || m.hidden; }),
+  "a study naming no context-menu part offers no menu, whatever its page module returns");
 await done(0);

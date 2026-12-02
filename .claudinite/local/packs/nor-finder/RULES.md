@@ -84,7 +84,7 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   a `flaky` mark: the mark is for a failure that comes and goes. (engine-failure-not-flaky)
 
 - **Testing code that needs a study's image** - draw a small one in the test (NoR's is
-  `studies/nor/tests/synthetic_nor.py`); never a study's real data, which no test downloads.
+  `studies/nor/algorithm-tests/synthetic_nor.py`); never a study's real data, which no test downloads.
   (tests-draw-images)
 
 - **Guarding a study algorithm's quality** - record it once per version, in the effort that makes the

@@ -1141,6 +1141,7 @@ html.offline #sb-online .off { display: block; }
 #offline-dlg h2 { margin: 0 0 6px; }
 #offline-dlg p { margin: 4px 0; }
 #offline-dlg .file-row, #offline-dlg .all-row { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
+#offline-dlg .file-row[hidden] { display: none; }
 #offline-dlg .size, #offline-dlg .where { color: var(--dim); font-size: 12px; white-space: nowrap; }
 #offline-dlg .file-row .size { margin-left: auto; display: inline-flex; align-items: center; }
 #offline-dlg .files { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow: auto; margin: 2px 0 4px 22px; }

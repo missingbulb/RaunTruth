@@ -15,7 +15,8 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 RULES = os.path.join(ROOT, 'dev', 'requirements', 'shell-states.json')
-STUDIES = os.path.join(ROOT, 'studies')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build import study_dirs
 MATRIX = os.path.join(ROOT, 'dev', 'requirements', 'shell-states.GENERATED.md')
 EXPECT = os.path.join(ROOT, 'web-tests', 'shell-states.GENERATED.json')
 
@@ -308,15 +309,16 @@ def load():
     with open(RULES, encoding='utf-8') as f:
         rules = json.load(f)
     studies = {}
-    for i in sorted(os.listdir(STUDIES)):
-        if not os.path.exists(os.path.join(STUDIES, i, 'states.json')):
+    for d in study_dirs():
+        if not os.path.exists(os.path.join(d, 'states.json')):
             continue
-        with open(os.path.join(STUDIES, i, 'states.json'), encoding='utf-8') as f, \
-                open(os.path.join(STUDIES, i, 'study.json'), encoding='utf-8') as g:
+        i = os.path.basename(d)
+        with open(os.path.join(d, 'states.json'), encoding='utf-8') as f, \
+                open(os.path.join(d, 'study.json'), encoding='utf-8') as g:
             studies[i] = {**json.load(f), 'study': json.load(g)}
         panels = studies[i]['study']['web'].get('panels')
         if panels:
-            with open(os.path.join(STUDIES, i, panels), encoding='utf-8') as f:
+            with open(os.path.join(d, panels), encoding='utf-8') as f:
                 studies[i]['panels'] = f.read()
     return rules, studies
 
