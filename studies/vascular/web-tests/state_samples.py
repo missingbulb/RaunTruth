@@ -5,7 +5,7 @@ import sys
 
 
 def stack(d):
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'algorithm-tests'))
     from test_extract_bridge import stack as tubes
     path = os.path.join(d, 'tubes.tif')
     tubes(path)

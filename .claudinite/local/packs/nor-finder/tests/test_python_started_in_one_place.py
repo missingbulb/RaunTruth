@@ -29,6 +29,6 @@ def test_the_worker_the_bridge_the_tiff_codecs_a_comment_tests_and_benchmarks_ar
         'web/python_files.js': '// Python itself: what loadPyodide( fetches before any package\n',
         'web/vendor/lib.js': 'py.runPython("1");\n',
         'web-tests/a_driver.mjs': 'py.runPython("1");\n',
-        'studies/x/tests/b_driver.mjs': 'py.runPython("1");\n',
+        'studies/x/web-tests/b_driver.mjs': 'py.runPython("1");\n',
         'studies/x/lab/bench.mjs': 'const py = await loadPyodide({});\n',
     }) == []

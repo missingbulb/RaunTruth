@@ -2,7 +2,7 @@
 tubes, in µm of centerline. Every error at rising severity lowers F, every fix raises it, the truth scores 1 and an
 empty answer 0; how a model is cut into edges changes nothing. The networks are drawn here.
 
-Run: python3 -m pytest studies/vascular/tests/test_scoring.py
+Run: python3 -m pytest studies/vascular/algorithm-tests/test_scoring.py
 """
 import copy
 import os

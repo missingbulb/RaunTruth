@@ -7,7 +7,7 @@
 // (F), stepped and agreed (+, F), can't tell (Q), a vessel not a vessel (J); Area done (Space) moves on, and the export
 // carries every answer.
 // Exits 1 on a failed check, 2 when it cannot run.
-//   node studies/vascular/tests/vessel_steps_driver.mjs STUDIES [SHOTS_DIR]
+//   node studies/vascular/web-tests/vessel_steps_driver.mjs STUDIES [SHOTS_DIR]
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";

@@ -18,10 +18,10 @@ def test_set_up_reaching_into_a_fake_or_writing_the_device_by_hand_is_found(tmp_
                                    'google.account = { email };\n'
                                    'drive.folder({ id: ROOT, name: "Cache", access: "public" });\n'
                                    'googleOf(browser).drive.file({ id: X, name: "a.tif", bytes });\n'),
-        'studies/x/tests/b_driver.mjs': ('await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; });\n'
+        'studies/x/web-tests/b_driver.mjs': ('await ctx.addInitScript(() => { delete Navigator.prototype.serviceWorker; });\n'
                                          'localStorage.setItem("nor-google-sign-in", JSON.stringify(record));\n'
                                          'localStorage.setItem("nor-welcome", JSON.stringify({ choice: "google" }));\n'),
-    }) == ['studies/x/tests/b_driver.mjs:1', 'studies/x/tests/b_driver.mjs:2', 'studies/x/tests/b_driver.mjs:3',
+    }) == ['studies/x/web-tests/b_driver.mjs:1', 'studies/x/web-tests/b_driver.mjs:2', 'studies/x/web-tests/b_driver.mjs:3',
            'web-tests/a_driver.mjs:1', 'web-tests/a_driver.mjs:2', 'web-tests/a_driver.mjs:3', 'web-tests/a_driver.mjs:4',
            'web-tests/a_driver.mjs:5', 'web-tests/a_driver.mjs:6', 'web-tests/a_driver.mjs:7']
 

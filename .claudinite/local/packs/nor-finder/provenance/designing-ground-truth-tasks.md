@@ -47,7 +47,6 @@
 - **Reason:** the owner asked to delete the reveal picture: "Drop the image, the fetch, the relevant
   study settings."
 - **Actor:** @missingbulb (owner).
-- **Model:** claude-opus-5-5
 
 ## 2026-11-21 · policy-changed · annotating is the walk; statistics sit beside the tasks
 - **Reason:** the role menu and the Start/Stop tagging buttons are gone; after an image loads the
@@ -56,7 +55,6 @@
   now sit beside the tasks instead of being for viewing only. Replaces "tagging starts and stops by
   hand" and "statistics are for viewing, not for making ground truth".
 - **Actor:** @missingbulb (owner).
-- **Model:** claude-opus-5-5
 - **Mechanism:** the skill's prose, loaded when building or changing ground-truth controls; the walk's entry is
   now the page's per-image choice, which its tests pin.
 - **Source:** the owner, on #1015: "only the last option should actually show the algorithms
@@ -68,7 +66,6 @@
 - **Reason:** the rule and skill named stages that no longer exist; annotating is open in Setup,
   Develop and Analyze.
 - **Actor:** Claude, work package WP6 of the study-stages plan (owner's decisions of 2026-11-22).
-- **Model:** claude-opus-5-5
 
 ## 2026-11-26 · reworded · a done task stays as a ticked line
 - **Source:** the three-persona walk of 2026-11-25; a persona ticked the fixture's one task and lost
@@ -92,3 +89,10 @@
   would list 100 at NoR's grid.
 - **Actor:** @missingbulb (owner).
 - **Retire when:** no study walks its ground truth by areas, or the owner wants every area listed.
+
+## 2026-12-02 · scope-changed · a study's tests/ split into algorithm-tests/ and web-tests/ (#1279)
+- **Reason:** the owner split each study's tests by what they check; the paths and scans follow the
+  folders.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
+- **Landed:** #1279

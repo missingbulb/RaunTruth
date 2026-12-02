@@ -7,7 +7,7 @@
 // Ctrl no longer does, 2, the shell's No markings (req/shell/image/markings-key), held hides the lines over the stack,
 // 3 held shows side by side, each kept on by clicking its row, no key for Vessel widths or Missed, and a digit typed in
 // a field does nothing. Exits 1 on a failed check, 2 when it cannot run.
-//   node studies/vascular/tests/vessel_keys_driver.mjs STUDIES
+//   node studies/vascular/web-tests/vessel_keys_driver.mjs STUDIES
 import { annotateIfAsked } from "../../../web-tests/annotating.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";

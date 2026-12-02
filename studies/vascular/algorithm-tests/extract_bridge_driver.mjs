@@ -3,7 +3,7 @@
 // vessel model from it with each algorithm asked for, named as its version's module names it, every vessel with its
 // widths; the page reads and shows the stack itself, so Python only holds it.
 // Exits 1 on a wrong answer, 2 when it cannot run (no pyodide, or Pyodide's packages cannot be downloaded).
-//   node studies/vascular/tests/extract_bridge_driver.mjs STACK.tif TIFFFILE_DIR ALGORITHM...
+//   node studies/vascular/algorithm-tests/extract_bridge_driver.mjs STACK.tif TIFFFILE_DIR ALGORITHM...
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";

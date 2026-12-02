@@ -3,7 +3,7 @@
 // the page offers first (Find books) answers with its books and their titles, every engine it asks for answered by the page's own services
 // (web/reading.js) on stand-in engines: a text finder that finds no text, a Tesseract that reads "Title".
 // Exits 1 on a wrong answer, 2 when it cannot run (no pyodide, or Pyodide's packages cannot be downloaded).
-//   node studies/shelves/tests/find_bridge_driver.mjs PHOTO
+//   node studies/shelves/algorithm-tests/find_bridge_driver.mjs PHOTO
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";

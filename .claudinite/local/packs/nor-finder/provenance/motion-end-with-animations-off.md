@@ -5,7 +5,6 @@
   which strips every animation and transition: a popup no longer closed on leave and the busy
   counter froze.
 - **Actor:** @missingbulb (owner).
-- **Model:** claude-opus-5-5
 - **Mechanism:** a regex over page code with an `ends with animations off:` marker; a CSS-only clock
   nothing listens to rides on timers-in-one-file's fix text instead.
 - **Retire when:** animations off no longer cancels motions wholesale (an allow-list replaces `* {
@@ -15,4 +14,10 @@
 - **Reason:** basics/declared-check-messages caps a fix at 32 words; the first run of the checks on
   a pull request (#974) found it past.
 - **Actor:** @missingbulb (owner).
-- **Model:** claude-opus-5-5
+
+## 2026-12-02 · scope-changed · a study's tests/ split into algorithm-tests/ and web-tests/ (#1279)
+- **Reason:** the owner split each study's tests by what they check; the paths and scans follow the
+  folders.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
+- **Landed:** #1279

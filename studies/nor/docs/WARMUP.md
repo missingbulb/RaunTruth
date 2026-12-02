@@ -129,7 +129,8 @@ web/old_marks.js   what the page kept in five browser keys before the log, offer
 algorithm/   the finders and the page's entry, nor_finder.py: the only Python the page loads, and the code the lab runs
 lab/         the research records: STATE.md, ledger.md, the lab's labels (truth/), browser measurements
 data/        sources.json: the Drive images by checksum (the images stay out of git)
-tests/       every requirement that can be executed, on drawn images (synthetic_nor.py), never the study's own
+algorithm-tests/  the algorithm's requirements, on drawn images (synthetic_nor.py), never the study's own
+web-tests/   the page's requirements for this study: its drivers and page tests
 docs/
   WARMUP.md                          this file
   requirements.md                    standing constraints on HOW it is built, which no user sees;

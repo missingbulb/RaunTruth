@@ -2,7 +2,7 @@
 names and colours the file gives its channels, and says what the file says about the image, as the page's own reader
 (web/image_open.js, under Node) opens it; it offers no action of its own.
 
-Run: python3 -m pytest studies/viewer/tests
+Run: python3 -m pytest studies/viewer/web-tests
 """
 import os
 import sys

@@ -9,13 +9,13 @@ import shard
 GROUPS = [{'name': 'Pages', 'files': ['web-tests/test_*_page.py']},
           {'name': 'Studies', 'files': ['studies/*']},
           {'name': 'The rest', 'files': ['web-tests/*', 'dev/*']}]
-IDS = ['web-tests/test_a_page.py::t', 'web-tests/test_units.py::t[1]', 'studies/nor/tests/test_b_page.py::t',
+IDS = ['web-tests/test_a_page.py::t', 'web-tests/test_units.py::t[1]', 'studies/nor/web-tests/test_b_page.py::t',
        'dev/tools/test-image/test_x.py::t', 'web-tests/explore/test_e.py::t']
 
 
 def test_each_test_runs_in_the_first_group_naming_its_file_and_in_no_other():
     parts = {g['name']: shard.mine(IDS, g['name'], GROUPS) for g in GROUPS}
-    assert parts == {'Pages': ['web-tests/test_a_page.py::t'], 'Studies': ['studies/nor/tests/test_b_page.py::t'],
+    assert parts == {'Pages': ['web-tests/test_a_page.py::t'], 'Studies': ['studies/nor/web-tests/test_b_page.py::t'],
                      'The rest': ['web-tests/test_units.py::t[1]', 'dev/tools/test-image/test_x.py::t', 'web-tests/explore/test_e.py::t']}
 
 
@@ -32,7 +32,7 @@ def test_every_test_file_of_the_set_is_in_one_of_the_repos_groups():
 
 
 def test_each_groups_time_is_what_its_tests_took():
-    took = {'web-tests/test_a_page.py::t': 5.0, 'studies/nor/tests/test_b_page.py::t': 2.5, 'dev/tools/test-image/test_x.py::t': 1.0}
+    took = {'web-tests/test_a_page.py::t': 5.0, 'studies/nor/web-tests/test_b_page.py::t': 2.5, 'dev/tools/test-image/test_x.py::t': 1.0}
     assert shard.totals(took, GROUPS) == {'Pages': 5.0, 'Studies': 2.5, 'The rest': 1.0}
 
 

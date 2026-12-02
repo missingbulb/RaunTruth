@@ -13,8 +13,8 @@ def test_each_hand_written_frame_wait_is_found_in_a_driver_and_a_study_test(tmp_
     assert findings(tmp_path, {
         'web-tests/a_driver.mjs': ('const frames = () => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));\n'
                                    'await page.evaluate(() => new Promise((ok) => requestAnimationFrame(ok)));\n'),
-        'studies/x/tests/b_driver.mjs': 'await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));\n',
-    }) == ['studies/x/tests/b_driver.mjs:1', 'web-tests/a_driver.mjs:1', 'web-tests/a_driver.mjs:2']
+        'studies/x/web-tests/b_driver.mjs': 'await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));\n',
+    }) == ['studies/x/web-tests/b_driver.mjs:1', 'web-tests/a_driver.mjs:1', 'web-tests/a_driver.mjs:2']
 
 
 def test_the_helper_a_comment_a_stubbed_frame_and_page_code_are_not(tmp_path):

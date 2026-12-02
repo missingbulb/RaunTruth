@@ -28,7 +28,8 @@ web/reading.js           the page's engines: the services the run asks for, and 
 web/words/names.txt      Hebrew Wikipedia titles' words the readings are spelled by after the subtitle list (CC BY-SA 4.0, names.py)
 web/tessdata/            Tesseract's Hebrew and English (4.0.0_best_int, from @tesseract.js-data/*@1.0.0, MIT): served by the site, pinned
 data/sources.json        the owner's photos on Drive, each with its SHA-256, which `python3 lab/fetch.py shelves` fetches
-tests/                   finder_scenes.py (lab: the drawn shelves a finder change is tried on, run by name), test_books.py, test_score.py, test_fields.py, test_versions.py (fast), test_reading.py, test_spelling.py, test_find_bridge.py, test_shelves_page.py, test_gt_actions.py (full)
+algorithm-tests/         finder_scenes.py (lab: the drawn shelves a finder change is tried on, run by name), test_books.py, test_score.py, test_fields.py, test_versions.py (fast), test_reading.py, test_spelling.py, test_find_bridge.py (full)
+web-tests/               test_shelves_page.py, test_gt_actions.py, test_fields_page.py and the page's drivers (full)
 docs/fields/             the two designs behind the fields (#899): the tagger's panel, and the routes to reading them
 docs/literature/         what spine detection, dense-shelf detection and library science already know (start at its README)
 ```
@@ -103,7 +104,7 @@ load rather than kept 30 days as the CDN's are (`req/shell/site/caching`).
 ```
 python3 -m pytest studies/shelves -q -m "not full"
 python3 -m pytest studies/shelves -q
-python3 -m pytest studies/shelves/tests/finder_scenes.py -q   # the drawn shelves, when the finder changes
+python3 -m pytest studies/shelves/algorithm-tests/finder_scenes.py -q   # the drawn shelves, when the finder changes
 ```
 
 The photos and the ground truth (the files the study file's GT marks name on Drive), then every version end to end, natively, scored
@@ -160,7 +161,7 @@ a book added, None missed, and each answer of the reader landing on a book (`rea
 reading are the log's `run`; a book added before any find starts the log from a `base` with no book (`blank`), which a later find
 carries over. The page draws the model it hands over. Save Draft and Load draft are the shell's; a draft kept before Edit
 History is offered once (`old_draft.js`). The ring Edit History draws is magenta (`groundTruth.ring`), the shell's yellow being the open
-book's outline, guarded by `tests/test_ring_colour.mjs`. The approved books are cut out of the photo by
+book's outline, guarded by `web-tests/test_ring_colour.mjs`. The approved books are cut out of the photo by
 the viewer (`viewer.doneMask`). The book's picture in the task is
 the page's own, warped in JS from the photo the viewer shows (`picture` in `shelves.js`), so it follows a dragged
 corner at once; what the reader reads is still Python's straightening of the file, run behind it with the photo

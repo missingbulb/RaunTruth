@@ -1,7 +1,7 @@
 """req/vascular/model/damaged — the model leaves the damaged areas out of its measurements, and the scorer out of the
 score.
 
-Run: python3 -m pytest studies/vascular/tests/test_damaged.py
+Run: python3 -m pytest studies/vascular/algorithm-tests/test_vascular_damaged.py
 """
 import os
 import sys

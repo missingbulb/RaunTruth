@@ -32,7 +32,7 @@
       }
     ]}
   ],
-  "samples": "tests/state_samples.py",
+  "samples": "web-tests/state_samples.py",
   "standIn": "tests/reader_stand_in.mjs",
   "differ": {
     "Ruler": {

@@ -31,7 +31,7 @@ console.log(JSON.stringify(quads.map((q) => ts.map((t) => { const c = Mo.catmull
 
 def test_python_and_viewer_draw_the_same_curve():
     rng = np.random.default_rng(3)
-    sample = json.load(open(os.path.join(HERE, 'fixtures', 'format-v2-sample.vessels.json')))
+    sample = json.load(open(os.path.join(HERE, '..', 'web-tests', 'fixtures', 'format-v2-sample.vessels.json')))
     N = {n['id']: n for n in sample['nodes']}
     e = sample['edges'][0]
     pts = [[p['x'], p['y'], p['z']] for p in [N[e['a']], *e['via'], N[e['b']]]]

@@ -4,7 +4,7 @@
 // only the signal near the model; req/vascular/model/cards: there is no item view, its cards gone
 // outside a ground-truth stage and approves a low-confidence vessel from one; and the model's canvas leaves the 3D
 // view with the study. Exits 1 on a failed check, 2 when it cannot run.
-//   node studies/vascular/tests/model_page_driver.mjs STUDIES
+//   node studies/vascular/web-tests/model_page_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";

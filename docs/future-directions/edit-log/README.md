@@ -18,7 +18,7 @@ owner's review: minimal actions, undo by replay, explicit Save Draft, ids kept.
 | mark | source | trust |
 |---|---|---|
 | **[repo]** | Read in this repo, 2026-11-16/17 | Exact |
-| **[measured]** | A throwaway Node script over `studies/vascular/tests/fixtures/cd31_frontal_x20_r_1_slices1-12.vessels.json` (680 points, 646 segments), one run, this container; script not kept | Indicative of order of magnitude |
+| **[measured]** | A throwaway Node script over `studies/vascular/web-tests/fixtures/cd31_frontal_x20_r_1_slices1-12.vessels.json` (680 points, 646 segments), one run, this container; script not kept | Indicative of order of magnitude |
 | **[estimate]** | Sized from a synthetic row of the shape the code writes; no real NoR run (the container has no SciPy) | Rough |
 | **[exact]** | Page fetched with `curl`, text read from disk | Exact text |
 | **[fetch]** | Page read through a summarizing fetch tool | Content right, wording not byte-exact |

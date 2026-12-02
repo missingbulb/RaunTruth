@@ -2,7 +2,7 @@
 covers on a bench, a line across the books. Lab work, not CI: what the finder finds is scored against ground truth in
 the lab, and these scenes are what a change to the finder is tried on while it is made. pytest collects them only when
 named:
-  python3 -m pytest studies/shelves/tests/finder_scenes.py
+  python3 -m pytest studies/shelves/algorithm-tests/finder_scenes.py
 """
 import os
 import sys

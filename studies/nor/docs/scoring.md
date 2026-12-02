@@ -2,7 +2,7 @@
 
 The study's scorer since 2026-11-18, when the owner switched to it ("Switch both", lengths as "Half the credit"):
 [`studies/nor/algorithm/truth.py`](../algorithm/truth.py) (`score`, `SCORING`), tested by
-[`studies/nor/tests/test_truth.py`](../tests/test_truth.py) on drawn files. It redefines precision and recall (soft, one-to-one
+[`studies/nor/algorithm-tests/test_truth.py`](../algorithm-tests/test_truth.py) on drawn files. It redefines precision and recall (soft, one-to-one
 counts), so **no number recorded before that day compares with one after**; every finder and preset was re-measured
 (`python3 lab/run.py nor --write`). This file is the record the next change starts from: the error types, the
 matching types, the sources, what was turned down and the validation.
@@ -49,7 +49,7 @@ lengths only; an added NoR placed at its length line's middle and a candidate at
 
 ## 2. Error types and matching types
 
-F is 2tp / (2tp + fp + fn). Each row's movement is asserted in `tests/test_truth.py`.
+F is 2tp / (2tp + fp + fn). Each row's movement is asserted in `algorithm-tests/test_truth.py`.
 
 | error | at rising severity | what the score does |
 |---|---|---|

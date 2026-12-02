@@ -7,7 +7,7 @@
 // a time and picked on the view, the Missed step and the widths, Area done, Ctrl or the Model label showing the model alone, Back to image and Back to task, a file of
 // the earlier three steps read; req/vascular/truth/marks: an area done stays in the stack, the Show menu offering no cut out; req/vascular/model/ground-truth: Submit
 // last, its export carrying every verdict. Exits 1 on a failed check, 2 when it cannot run.
-//   node studies/vascular/tests/vessel_tasks_driver.mjs STUDIES
+//   node studies/vascular/web-tests/vessel_tasks_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";

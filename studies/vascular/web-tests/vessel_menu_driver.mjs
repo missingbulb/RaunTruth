@@ -5,7 +5,7 @@
 // at any time, and Area done, each greyed saying why where it does not apply, each the GT action its card makes,
 // one row of Edit History; in view mode it offers none of them, and, as req/vascular/model/correct has it, no edit of the model
 // at all, by its menu, its A and D or a right-drag. Exits 1 on a failed check, 2 when it cannot run.
-//   node studies/vascular/tests/vessel_menu_driver.mjs STUDIES
+//   node studies/vascular/web-tests/vessel_menu_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";

@@ -28,6 +28,8 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 
 - Every study under `studies/` is listed: the header's study switcher may offer it, to those who can read its Drive
   root, and to everyone once its stage is released (`web/members.js`). The landing page lists no study.
+- `algorithm-tests/` and `web-tests/` — its tests, split by what they check: `algorithm-tests/` the Python algorithm's
+  answers (its bridge tests too, which check them in the page's Python), `web-tests/` the page and the study's `web/` code.
 - `article` — optional, a link to the study's article, which the header shows beside its name (`req/shell/study/article`).
 - `icon`, `poster` and `description` — its tab icon (an SVG), its shared link's preview (a 1200 × 630 JPEG), both
   under its `web/`, and one line of at most 160 characters for that preview. Required of every study under
@@ -143,9 +145,9 @@ sh dev/tools/test-image/run.sh rauntruth-tests
 web/              the shell, the viewer, the Python runtime (worker.js, bridge.js)
 web-tests/        the shell's tests, run on the fixture study
 web-tests/studies/fixture/  the smallest study, for the shell's tests only, never published; states.json, its part of the shell's states tree
-studies/nor/      the NoR Finder study: study.json, requirements.md, web/, algorithm/, lab/, data/, docs/, tests/
-studies/vascular/ the Vascular Measurements study: study.json, requirements.md, algorithm/, web/, lab/, data/, docs/, tests/
-studies/shelves/  the Bookshelf Reader, an image-processing outlier: study.json, requirements.md, algorithm/, web/, data/, docs/, tests/
+studies/nor/      the NoR Finder study: study.json, requirements.md, web/, algorithm/, lab/, data/, docs/, algorithm-tests/, web-tests/
+studies/vascular/ the Vascular Measurements study: study.json, requirements.md, algorithm/, web/, lab/, data/, docs/, algorithm-tests/, web-tests/
+studies/shelves/  the Bookshelf Reader, an image-processing outlier: study.json, requirements.md, algorithm/, web/, data/, docs/, algorithm-tests/, web-tests/
 studies/viewer/   the Image Viewer, the page's default: any image, no analysis
 lab/              the shared lab: fetches a study's data and ground truth, runs and scores every version (lab/README.md)
 docs/             this map

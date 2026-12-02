@@ -10,7 +10,7 @@
 // keyboard), req/shell/image/toolbar (no ruler or grid on a photo) and
 // req/shell/waiting/visible (the light sweeping the photo while the study works). The real
 // engines' readings are test_reading.py's. Exits 1 on a failed check, 2 when it cannot run.
-//   node studies/shelves/tests/shelves_page_driver.mjs STUDIES [HALF]
+//   node studies/shelves/web-tests/shelves_page_driver.mjs STUDIES [HALF]
 import { fromScratch, defaultIs, startAgain } from "../../../web-tests/annotating.mjs";
 import { noisePng } from "../../../web-tests/png_fixture.mjs";
 import fs from "node:fs";

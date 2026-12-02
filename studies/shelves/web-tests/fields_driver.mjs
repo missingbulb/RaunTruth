@@ -1,6 +1,6 @@
 // The page's labelling of a reading's text (web/fields.js) on texts read from a JSON file, its fields written to
 // another, for test_fields_page.py to hold against fields.label.
-//   node studies/shelves/tests/fields_driver.mjs IN OUT
+//   node studies/shelves/web-tests/fields_driver.mjs IN OUT
 import fs from "node:fs";
 import { label } from "../web/fields.js";
 

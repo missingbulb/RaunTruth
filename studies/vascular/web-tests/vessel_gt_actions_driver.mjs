@@ -3,7 +3,7 @@
 // while it moves or when Escape cancels it; Undo and Redo are the shell's; the file keeps the ids and has no clock; Save Draft, and
 // Load draft in a page opened afresh, bring the model back without Execute; and the edits kept in this browser before Edit History are offered
 // once as a base. Exits 1 on a failed check, 2 when it cannot run.
-//   node studies/vascular/tests/vessel_gt_actions_driver.mjs STUDIES
+//   node studies/vascular/web-tests/vessel_gt_actions_driver.mjs STUDIES
 import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
 import { fileURLToPath } from "node:url";

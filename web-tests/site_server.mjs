@@ -35,12 +35,10 @@ export const AS_SERVED = Symbol("the site's own file"), CUT = Symbol("the connec
 export function releasedList(site) {
   const list = JSON.parse(fs.readFileSync(path.join(site, "app", "offline.json"), "utf8"));
   const tests = path.join(REPO, TEST_STUDIES);
-  for (const { id, dir } of studyDirs(REPO).filter((s) => s.dir.startsWith(tests + path.sep))) {
-    for (const f of fs.readdirSync(dir, { recursive: true })) {
-      const file = path.join(dir, f);
-      if (fs.statSync(file).isFile()) list.files.push({ path: `../studies/${id}/${f.split(path.sep).join("/")}`, sha256: crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex") });
-    }
-  }
+  const own = studyDirs(REPO).filter((s) => s.dir.startsWith(tests + path.sep)).flatMap(({ id, dir }) =>
+    fs.readdirSync(dir, { recursive: true }).map((f) => path.join(dir, f)).filter((file) => fs.statSync(file).isFile())
+      .map((file) => ({ path: `../studies/${id}/${path.relative(dir, file).split(path.sep).join("/")}`, sha256: crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex") })));
+  list.files = [...list.files, ...own];
   list.files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   return list;
 }

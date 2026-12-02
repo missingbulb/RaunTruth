@@ -55,8 +55,8 @@ truth (`web/tasks.js`; `req/vascular/truth/tasks`, `req/vascular/truth/order`, `
 (`shell.gt`): `web/gt_actions.js` holds the pure functions the shell replays (the items it reads are `web/model_items.js`),
 `web/model_view.js` draws whatever model the shell hands it, and the edits kept before the log under `mv-model:` are
 `web/old_edits.js`, offered once through `shell.gt.legacy`. Tests:
-`tests/test_model_page.py` (Review: views and cards), `tests/test_vessel_tasks_page.py` (Develop: Execute
-and the tasks), `tests/test_vessel_gt_actions_page.py` (the GT actions in the page), all against the stand-in worker in `tests/stand_in.mjs`, and
-`tests/test_extract_bridge.py` (the real Python in Pyodide). The model's format and edits are
+`web-tests/test_model_page.py` (Review: views and cards), `web-tests/test_vessel_tasks_page.py` (Develop: Execute
+and the tasks), `web-tests/test_vessel_gt_actions_page.py` (the GT actions in the page), all against the stand-in worker in `web-tests/stand_in.mjs`, and
+`algorithm-tests/test_extract_bridge.py` (the real Python in Pyodide). The model's format and edits are
 `web/model.js` (`web/coverage.js` the review's tube), pinned
-by `tests/test_model_js.py` (with `tests/test_gt_actions.mjs`: the ids and the GT actions) and, against the Python fit, `tests/test_vessel_model_curve.py`.
+by `web-tests/test_model_js.py` (with `web-tests/test_gt_actions.mjs`: the ids and the GT actions) and, against the Python fit, `algorithm-tests/test_vessel_model_curve.py`.
