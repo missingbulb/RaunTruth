@@ -8,14 +8,6 @@
   "stage": null,
   "phases": [],
   "viewer": "image3d",
-  "python": {
-    "paths": [
-      "algorithm/"
-    ],
-    "entry": "viewer",
-    "packages": [],
-    "wheels": []
-  },
   "web": {
     "module": "web/viewer.js"
   },

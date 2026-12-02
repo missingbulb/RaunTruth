@@ -150,23 +150,22 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   const sizeOf = (url) => sizes.has(url) ? sizes.get(url) : fetch(url, { method: "HEAD" })
     .then((r) => +r.headers.get("content-length") || null, () => null).then((n) => (sizes.set(url, n), n));
   const here = async (url) => !!(await caches.match(url).catch(() => null));
-  // every listed study, [{id, title, manifest, python}], python its packages' urls, Python itself apart; read once,
-  // and again after a failure
+  // every listed study, [{id, title, manifest, python}], python the urls of Python, its packages and the files its page
+  // names to keep offline (web.offline), Python none for a study with no step to run; read once, and again after a failure
   let listing = null;
   const studyFiles = () => (listing ||= (async () => {
     const [listed, lock, vendored] = await Promise.all([new URL("studies.json", import.meta.url), CORE.at(-1), new URL("vendor/wheels.json", import.meta.url)]
       .map(async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); }));
     return Promise.all(listed.map(async (s) => {
       const m = await (await fetch(new URL(`../studies/${s.id}/study.json`, import.meta.url))).json();
-      // with the files its page fetches beyond Python that it names to keep offline (web.offline), such as a model
-      return { ...s, manifest: m, python: [...packagesOf(m.python, lock, vendored, new URL("vendor/", import.meta.url).href).map((w) => w.url), ...(m.web.offline || [])] };
+      const own = m.python ? [...CORE, ...packagesOf(m.python, lock, vendored, new URL("vendor/", import.meta.url).href).map((w) => w.url)] : [];
+      return { ...s, manifest: m, python: [...own, ...(m.web.offline || [])] };
     }));
   })().catch((e) => { listing = null; throw e; }));
   // the ids of the studies available offline: their Python all on this device and, with a remote folder of their
   // own, at least one of its images
   async function available() {
-    const core = (await Promise.all(CORE.map(here))).every(Boolean), out = new Set();
-    if (!core) return out;
+    const out = new Set();
     const images = await keptIn().catch(() => new Set());
     for (const s of await studyFiles()) {
       if (remote.study(s.manifest).root && !images.has(s.id)) continue;
@@ -216,6 +215,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     const s = (await studyFiles()).find((x) => x.id === id);
     if (!s) return;
     for (const el of ["#offline-python", "#offline-warn"]) $(el).textContent = "";
+    $("#offline-dlg .file-row.python").hidden = !s.python.length;
     $("#offline-dlg .file-row.python .name").textContent = s.manifest.web.offline?.length ? "Python and models" : "Python";
     $("#offline-files").textContent = `Reading its ${remote.label} folder…`; msg(""); $("#offline-go").disabled = true; $("#offline-go").hidden = false;
     $("#offline-go").textContent = "Download Now";
@@ -249,7 +249,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   // what the choice downloads, on Download; Download is refused a choice larger than the room left
   async function recount(s, images) {
     const asked = ++run;
-    const python = await missing([...CORE, ...s.python]);
+    const python = await missing(s.python);
     const ticked = new Set([...$("#offline-files").querySelectorAll("input.file:checked:not(:disabled)")].map((b) => b.dataset.id));
     const chosen = images.filter((f) => ticked.has(f.id)), imageBytes = chosen.reduce((a, f) => a + (f.size || 0), 0);
     const free = await (navigator.storage?.estimate?.().then((e) => e.quota - e.usage, () => null) ?? null);
@@ -311,7 +311,10 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
       msg(`Could not finish: ${error.message || error}.${soFar}`);
     }
     else if (signal.aborted) msg(`Stopped.${soFar}`);
-    else msg(`${s.title} is available offline: its Python${images ? ` and ${images === 1 ? "1 image" : images + " images"}` : ""}. ${keptFor}`);
+    else {
+      const what = [python.length && "its Python", images && (images === 1 ? "1 image" : images + " images")].filter(Boolean).join(" and ");
+      msg(`${s.title} is available offline${what ? ": " + what : ""}. ${keptFor}`);
+    }
   };
   $("#offline-stop").onclick = () => ctl?.abort();
 

@@ -30,8 +30,10 @@ def test_there_are_studies_and_the_default_is_one():
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_files_that_exist(path):
     m, base = manifest(path), os.path.dirname(path)
-    for key in ('id', 'title', 'visibility', 'viewer', 'python', 'web', 'files', 'channels'):
+    for key in ('id', 'title', 'visibility', 'viewer', 'web', 'files', 'channels'):
         assert key in m, f'{key} missing'
+    # req/shell/python/on-run: Python is for running a step, so a study names its Python exactly when it has a step
+    assert ('python' in m) == bool(m['phases']), 'a study names python when, and only when, it has a step to run'
     assert 'listed' not in m, 'a study says who sees it in visibility (req/shell/study/visibility)'
     assert 'generated' not in m, 'the build runs none of a study\'s code: it contributes data (req/shell/site/published-files)'
     v = m['visibility']
@@ -51,8 +53,8 @@ def test_a_study_names_files_that_exist(path):
     actions = m.get('groundTruth', {}).get('actions')
     if actions:
         assert actions.startswith('web/') and os.path.isfile(os.path.join(base, actions)), actions
-    py = m['python']
-    assert any(os.path.isfile(os.path.join(base, d, py['entry'] + '.py')) for d in py['paths']), py
+    py = m.get('python') or {'paths': [], 'entry': None}
+    assert not m['phases'] or any(os.path.isfile(os.path.join(base, d, py['entry'] + '.py')) for d in py['paths']), py
     for c in m['channels']:
         # what the viewer can draw (web/channels.js): a name, a #rrggbb colour, shown or not, a description short
         # enough for its (?), and black and white points on the 8-bit planes
@@ -282,7 +284,7 @@ def test_the_build_vendors_every_studys_wheels():
     import sys
     sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
     import build
-    assert set(build.wheels()) >= {w for p in STUDIES for w in manifest(p)['python']['wheels']}
+    assert set(build.wheels()) >= {w for p in STUDIES for w in manifest(p).get('python', {}).get('wheels', [])}
 
 
 def test_the_runner_is_the_shells():

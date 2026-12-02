@@ -15,9 +15,7 @@ from PIL import Image
 pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
 sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'web-tests'))
-import viewer
 from image_open import open_image
 
 H, W = 30, 40

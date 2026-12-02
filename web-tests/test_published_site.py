@@ -33,7 +33,7 @@ def test_every_study_ships_its_manifest_page_part_and_python():
         for key in ('module', 'panels', 'style'):
             if key in m['web']:
                 assert f'{base}/{m["web"][key]}' in got, m['web'][key]
-        for d in m['python']['paths']:
+        for d in m.get('python', {}).get('paths', []):
             for f in glob.glob(os.path.join(ROOT, base, d, '*.py')):
                 assert os.path.relpath(f, ROOT) in got, f
         if 'driveThumbs' in m:
@@ -46,7 +46,7 @@ def test_nothing_else_of_a_study_ships():
             continue
         sid, rest = p.split('/')[1], p.split('/', 2)[2]
         m = json.load(open(os.path.join(ROOT, 'studies', sid, 'study.json')))
-        top = [d.rstrip('/') for d in m['python']['paths']]
+        top = [d.rstrip('/') for d in m.get('python', {}).get('paths', [])]
         python = rest.endswith('.py') and os.path.dirname(rest) in top
         page = rest.startswith('web/') and not rest.endswith('.py')
         assert rest == 'study.json' or python or page, p

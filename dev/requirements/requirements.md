@@ -2378,7 +2378,9 @@ nobody has decided: what the page does there is not a requirement yet.
   are kept on this device in the background, when they are not there yet, and nothing runs; the first Run starts
   Python from them, and the status bar names each stage (downloading, with the megabytes so far, only for what
   is not on this device; starting Python; reading and installing the packages; loading the study, in the study's
-  own words; then the algorithm's own progress). Later runs reuse the running Python. With no network and the
+  own words; then the algorithm's own progress). Later runs reuse the running Python. A study with no step to run, the
+  Image Viewer, names no Python in its `study.json` (set by the owner on 2026-12-02): it has no algorithm package, and
+  its offline copy keeps no Python. With no network and the
   files not all here, the status line says the study's Python is not on this device, plainly and not as an error,
   before any Run; once the network is back they are kept, with no reload. Python's importer asks the
   site only for a module the study's folders hold on the release (its offline list), never for a name they

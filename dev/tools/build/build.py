@@ -51,7 +51,7 @@ def wheels():
     """Every study's pinned wheels, once each."""
     pins = set()
     for path in glob.glob(os.path.join(ROOT, 'studies', '*', 'study.json')):
-        pins.update(json.load(open(path))['python']['wheels'])
+        pins.update(json.load(open(path)).get('python', {}).get('wheels', []))
     return sorted(pins)
 
 
@@ -150,7 +150,7 @@ def published(root):
             sid = parts[1]
             if sid not in dirs:
                 manifest = os.path.join(root, 'studies', sid, 'study.json')
-                dirs[sid] = {d.strip('/') for d in json.load(open(manifest))['python']['paths']} if os.path.isfile(manifest) else None
+                dirs[sid] = {d.strip('/') for d in json.load(open(manifest)).get('python', {}).get('paths', [])} if os.path.isfile(manifest) else None
             if dirs[sid] is not None and study_ships('/'.join(parts[2:]), dirs[sid]):
                 yield rel
 
