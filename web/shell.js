@@ -1847,6 +1847,7 @@ async function mountNow(id, read) {
   if (manifest.groundTruth?.ring) $("#view").style.setProperty("--gt-ring", manifest.groundTruth.ring);
   const mod = await import(base + manifest.web.module);
   study = (await mod.mount(shell)) || {};
+  await mountParts(base, manifest.web.parts || {});
   toolbarMenus();
   view.use(study);
   showStage();
@@ -1855,6 +1856,18 @@ async function mountNow(id, read) {
   foldable();
   showRecent();
   showAccess();
+}
+// The study's UI parts (req/shell/study/parts): each a module under its own folder of the study's web/, which study.json
+// names by its part and the shell mounts into that part's slot, handing it what the study's page module shares
+// (its hooks' shared). A hook of a part's is taken from that part alone, never from the page module.
+const PARTS = { "context-menu": ["menuAt"] };
+async function mountParts(base, named) {
+  for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];
+  for (const [part, file] of Object.entries(named)) {
+    if (!PARTS[part]) { console.warn(`the study names a part the shell has no slot for: ${part}`); continue; }
+    const own = (await (await import(base + file)).mount(shell, study.shared)) || {};
+    for (const h of PARTS[part]) if (h in own) study[h] = own[h];
+  }
 }
 // What the study fills of the left bar's boxes (req/shell/left-bar/shells): in the Analysis box its processing, from Start on, and
 // its Analysis Tasks, while the user annotates; the Summary box, which waits until the image carries a model. A box the study

@@ -49,6 +49,9 @@
   },
   "web": {
     "module": "web/shelves.js",
+    "parts": {
+      "context-menu": "web/context-menu/menu.js"
+    },
     "panels": "web/panels/shelves.html",
     "style": "web/panels/shelves.css",
     "offline": [

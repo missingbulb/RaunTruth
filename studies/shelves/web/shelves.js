@@ -555,20 +555,8 @@ export function mount(shell) {
     shell.submitTruth({ count: kept.length, items, empty: "No book marked right yet." });
   }
 
-  // ---------- the right-click menu: a book added anywhere, a book flipped or deleted ----------
   // the book under a point: of several, the last drawn
   const bookAt = (p) => books.findLast((b) => inside(p, b.corners)) || null;
-  // in edit mode, a book's own edits too, each the GT action its task's control makes (req/shelves/truth/menu)
-  function menuAt(e) {
-    if (!opened || !tagging() || drawing) return [];
-    const p = at(e), b = bookAt(p);
-    // a box drawn over two books hides one of them: a book may be added on a box too
-    return [{ label: "Add a book here", run: () => addAt(p) },
-      ...(b ? [{ label: "Edit text", run: () => editText(b.id) },
-        ...(b.verdict === "right" ? [] : [{ label: "Approve this book", run: () => approve(b.id) }]),
-        ...(b.fields?.title || b.fields?.author ? [{ label: "Swap title and author", run: () => { commitTitle(); act({ type: "swap-fields", book: b.id, a: "title", b: "author" }); } }] : []),
-        { label: "Flip upside down", run: () => { show(b.id); flip(b.id); } }, { label: "Delete this book", run: () => remove(b.id) }] : [])];
-  }
   // Right, on the book open in the task, or on another, which stays where the task is
   function approve(id) {
     if (id === curId) return verdict("right");
@@ -664,7 +652,8 @@ export function mount(shell) {
   });
 
   return {
-    menuAt,
+    // what its UI parts need of the page (req/shell/study/parts)
+    shared: { opened: () => opened, drawing: () => drawing, bookAt, addAt, editText, approve, commitTitle, show, flip, remove },
     blank: () => blankDoc(),
     opened() {
       openedFields.clear(); focusTo = null;

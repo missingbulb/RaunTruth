@@ -31,6 +31,9 @@
   },
   "web": {
     "module": "web/fixture.js",
+    "parts": {
+      "context-menu": "web/context-menu/menu.js"
+    },
     "panels": "web/fixture.html",
     "style": "web/fixture.css"
   },

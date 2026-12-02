@@ -120,12 +120,6 @@ export function mount(shell) {
     // the count with no mark, before any run
     blank: () => docOf({ threshold: THRESHOLD, count: 0, marks: [], checked: false }),
     pickAt: (e) => markAt(e)?.id ?? null,
-    // on the image, one item: the point clicked, said in the status line
-    menuAt(e) {
-      const [x, y] = shell.viewer.toImage(e), { W, H } = shell.state;
-      if (x < 0 || y < 0 || x > W || y > H) return [];
-      return [{ label: "Note this point", run: () => shell.status(`Noted ${Math.round(x)}, ${Math.round(y)}`) }];
-    },
     pick: (id) => select(id),
     // the shell's Run algorithm (req/shell/processing/runner): the count's threshold with the call
     starting() { shell.busy(true, "Counting…"); return { threshold: THRESHOLD }; },

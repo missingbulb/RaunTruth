@@ -125,6 +125,9 @@
   },
   "web": {
     "module": "web/nor.js",
+    "parts": {
+      "context-menu": "web/context-menu/menu.js"
+    },
     "panels": "web/panels/nor.html",
     "style": "web/panels/nor.css"
   },

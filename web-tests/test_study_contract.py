@@ -54,6 +54,9 @@ def test_a_study_names_files_that_exist(path):
     for u in m['web'].get('offline', []):
         assert (re.fullmatch(r'https://cdn\.jsdelivr\.net/npm/(@[\w.-]+/)?[\w.-]+@\d+\.\d+\.\d+/[\w./-]+\.\w+', u)
                 or re.fullmatch(r'https://cdn\.jsdelivr\.net/gh/[\w.-]+/[\w.-]+@[0-9a-f]{40}/[\w./-]+\.\w+', u)), u
+    # req/shell/study/parts: each UI part the study names is a module under the part's own folder of its web/
+    for part, file in m['web'].get('parts', {}).items():
+        assert file.startswith(f'web/{part}/') and os.path.isfile(os.path.join(base, file)), (part, file)
     # req/shell/ground-truth/history: the module of the study's pure GT actions is a file under its web/
     actions = m.get('groundTruth', {}).get('actions')
     if actions:
