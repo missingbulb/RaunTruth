@@ -33,7 +33,7 @@
     ]}
   ],
   "samples": "web-tests/state_samples.py",
-  "standIn": "tests/reader_stand_in.mjs",
+  "standIn": "web-tests/reader_stand_in.mjs",
   "differ": {
     "Ruler": {
       "steady": "hidden in every state of this study",
