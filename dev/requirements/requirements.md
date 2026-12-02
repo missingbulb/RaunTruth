@@ -2190,7 +2190,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-02, so the user knows before doing anything what works with no network
   (`req/shell/offline/default`). A small green mark, the same everywhere, an arrow into a tray for saved on this device,
   follows a study whose Python is all on this device and, for a study with a Google Drive folder of its own, at least
-  one of its images too (set by the owner on 2026-11-07), in the header's switcher and its Storage
+  one of its images too (set by the owner on 2026-11-07), or a study with no Python, the Image Viewer, which needs
+  nothing beyond the site's own copy the page keeps (set by the owner on 2026-12-02; its mark says so: "Available
+  offline: this study needs nothing beyond the site, which is kept on this device."), in the header's switcher and its Storage
   section, and an image kept on this device, in the Google Drive dialog's rows; what is not available
   offline carries nothing. Set by the owner on 2026-11-27, in place of the image selector's images carrying none: the
   selector's list is the user's on every device, so listing an image says nothing of this one, and an image from Drive

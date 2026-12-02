@@ -109,8 +109,9 @@ try {
   }));
   const green = await page.evaluate(() => { const s = document.createElement("span"); s.style.color = "var(--yes)"; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; });
   const viewerMark = marks.find((m) => m.id === "viewer") || {};
-  check(/without the internet/.test(viewerMark.mark) && !marks.find((m) => m.id === "nor")?.mark,
-    `the switcher marks the study whose Python is all here, and only it: ${JSON.stringify(marks)}`);
+  // the Image Viewer names no Python: the site's own copy is all it needs, and its mark says so
+  check(viewerMark.mark === "Available offline: this study needs nothing beyond the site, which is kept on this device." && !marks.find((m) => m.id === "nor")?.mark,
+    `the switcher marks the study that needs nothing more here, and only it: ${JSON.stringify(marks)}`);
   check(viewerMark.colour === green && viewerMark.title === "Available for offline" && viewerMark.cursor !== "help",
     `the mark is green, with a tiny tooltip and no question-mark pointer: ${JSON.stringify({ ...viewerMark, green })}`);
   check(marks.every((m) => m.room >= 8 - 0.01), // to within the sub-pixel Firefox lays out in

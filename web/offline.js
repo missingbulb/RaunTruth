@@ -21,9 +21,11 @@ export const CONNECTION = "nor-connection";
 export const APP_ASKED = "nor-app-asked";
 
 // The mark of what is available offline (req/shell/offline/mark): a study whose Python is all on this device, with one
-// of its images when it has a remote folder, or an image kept on it. Its tooltip is a tiny one; what it means in full is said to assistive tech.
-const SAYS = {
+// of its images when it has a remote folder, a study with no Python once the site's copy is, or an image kept on it.
+// Its tooltip is a tiny one; what it means in full is said to assistive tech.
+export const SAYS = {
   study: "Available offline: this study's Python, and an image when it has a folder of them, are on this device, so the study runs without the internet.",
+  site: "Available offline: this study needs nothing beyond the site, which is kept on this device.",
   image: "Available offline: this image is kept on this device, so it opens without the internet.",
 };
 export function offlineMark(what) {
@@ -163,7 +165,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     }));
   })().catch((e) => { listing = null; throw e; }));
   // the ids of the studies available offline: their Python all on this device and, with a remote folder of their
-  // own, at least one of its images
+  // own, at least one of its images; a study with no Python needs only the site's copy, which the page keeps itself
   async function available() {
     const out = new Set();
     const images = await keptIn().catch(() => new Set());
