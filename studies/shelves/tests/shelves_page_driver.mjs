@@ -89,8 +89,6 @@ const { origin, server } = await serveSite({
 });
 const browser = await launch(pw), w = world(browser, origin);
 const tagger = w.tagger("shelves");
-// the study shown to the stand-in tagger's account, as it is to its owner's (req/shell/study/visibility)
-w.studies.shownTo("shelves", tagger.email);
 let failed = false;
 
 const PNG = noisePng(W, H);

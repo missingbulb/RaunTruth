@@ -120,7 +120,7 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   w.studies.rootedAt("fixture", ROOT);
   if (studies) w.studies.editList(() => JSON.parse(fs.readFileSync(studies, "utf8")));
   // inList: the list of studies names ROOT as each rooted study's root, so that Drive's sharing of it decides who is a member (shell/study/members)
-  // (the fixture, which the build leaves out of the list as unlisted, is put in it rooted)
+  // (the fixture, which the site never publishes, is put in it rooted)
   if (inList) w.studies.editList((list) => (Array.isArray(list) ? [...list.map((m) => (m.root ? { ...m, root: ROOT } : m)), ...(list.some((m) => m.id === "fixture") ? [] : [{ id: "fixture", title: "Fixture", stage: "Develop", root: ROOT }])] : list));
 
   const close = async () => { await browser.close(); server.close(); py?.kill(); };

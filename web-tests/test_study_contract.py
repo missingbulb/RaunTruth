@@ -4,6 +4,7 @@ import glob
 import json
 import os
 import re
+import sys
 from html.parser import HTMLParser
 
 import pytest
@@ -12,7 +13,10 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..')
 WEB = os.path.join(ROOT, 'web')
-STUDIES = sorted(glob.glob(os.path.join(ROOT, 'studies', '*', 'study.json')))
+sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
+import build
+
+STUDIES = [os.path.join(d, 'study.json') for d in build.study_dirs()]
 # the NoR study's own words: none of them may appear in the shell
 STUDY_WORDS = re.compile(r'(?-i:\bNoRs?\b|\bNav\b)|Ranvier|Caspr|Nav1|DAPI|\bfinders?\b|\bcandidates?\b|paranode', re.I)
 
@@ -30,14 +34,15 @@ def test_there_are_studies_and_the_default_is_one():
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_files_that_exist(path):
     m, base = manifest(path), os.path.dirname(path)
-    for key in ('id', 'title', 'visibility', 'viewer', 'web', 'files', 'channels'):
+    for key in ('id', 'title', 'viewer', 'web', 'files', 'channels'):
         assert key in m, f'{key} missing'
+    # req/shell/study/visibility: every study under studies/ is offered; the tests' own studies live with the tests
+    assert 'visibility' not in m, 'a study does not name its visibility: every study under studies/ is listed'
+    offered = os.path.dirname(base) == os.path.join(ROOT, 'studies')
     # req/shell/python/on-run: Python is for running a step, so a study names its Python exactly when it has a step
     assert ('python' in m) == bool(m['phases']), 'a study names python when, and only when, it has a step to run'
     assert 'listed' not in m, 'a study says who sees it in visibility (req/shell/study/visibility)'
     assert 'generated' not in m, 'the build runs none of a study\'s code: it contributes data (req/shell/site/published-files)'
-    v = m['visibility']
-    assert v in ('listed', 'unlisted'), f'visibility is "listed" or "unlisted", who sees a listed study being Drive\'s sharing of its root (shell/study/members): {v!r}'
     assert os.path.exists(os.path.join(WEB, {'image2d': 'viewer2d.js', 'image3d': 'viewer3d.js'}[m['viewer']]))
     assert 'module' in m['web']
     for key in ('module', 'panels', 'style'):
@@ -77,8 +82,8 @@ def test_a_study_names_files_that_exist(path):
     if 'driveThumbs' in m:
         assert os.path.isdir(os.path.join(base, m['driveThumbs']))
     # req/shell/site/icons: its own tab icon, link-preview poster and description, published with its page part;
-    # required of every study a person can open
-    if v != 'unlisted':
+    # required of every study a person can open, every one under studies/
+    if offered:
         for key in ('icon', 'poster', 'description'):
             assert key in m, f'a study a person can open names its own {key}'
     if 'icon' in m:
@@ -265,25 +270,18 @@ def test_the_shell_names_no_study():
 
 
 def test_the_header_offers_the_studies_each_visitor_may_see_by_title(tmp_path):
-    """req/shell/study/visibility: the build's list holds every study not marked unlisted, which of them a visitor is
+    """req/shell/study/visibility: the build's list holds every study under studies/, which of them a visitor is
     offered being the page's to decide from Drive's sharing (shell/study/members)."""
-    import sys
-    sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
-    import build
-    for sid, title, visibility in (('zeta', 'Zeta Counter', 'listed'), ('alpha', 'Alpha Viewer', 'listed'), ('test-only', 'A Fixture', 'unlisted'),
-                                   ('mine', 'My Own', 'listed')):
+    for sid, title in (('zeta', 'Zeta Counter'), ('alpha', 'Alpha Viewer'), ('mine', 'My Own')):
         os.makedirs(tmp_path / 'studies' / sid)
         icon = dict(icon='web/icon.svg') if sid == 'zeta' else {}
         root = dict(root='https://drive.google.com/drive/folders/1AbC-dEf_ghi?usp=sharing') if sid == 'alpha' else {}
-        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(id=sid, title=title, visibility=visibility, **icon, **root)))
+        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(id=sid, title=title, **icon, **root)))
     assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'root': '1AbC-dEf_ghi'}, {'id': 'mine', 'title': 'My Own'},
                                             {'id': 'zeta', 'title': 'Zeta Counter', 'icon': 'web/icon.svg'}]
 
 
 def test_the_build_vendors_every_studys_wheels():
-    import sys
-    sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
-    import build
     assert set(build.wheels()) >= {w for p in STUDIES for w in manifest(p).get('python', {}).get('wheels', [])}
 
 

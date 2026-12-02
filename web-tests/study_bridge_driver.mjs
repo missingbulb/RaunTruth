@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
+import { studyDir } from "./repo_file.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.join(here, "..");
 const require = createRequire(import.meta.url);
@@ -18,12 +19,12 @@ try { entry = require.resolve("pyodide/pyodide.mjs", { paths: [here] }); } catch
 }
 const { loadPyodide } = await import(pathToFileURL(entry).href);
 const { bridge } = await import(pathToFileURL(path.join(repo, "web", "bridge.js")).href);
-const study = JSON.parse(fs.readFileSync(path.join(repo, "studies", "fixture", "study.json"), "utf8"));
+const study = JSON.parse(fs.readFileSync(path.join(studyDir(repo, "fixture"), "study.json"), "utf8"));
 
 const py = await loadPyodide();
 await py.loadPackage(study.python.packages);
 py.FS.mkdirTree("/py");
-py.FS.writeFile("/py/fixture.py", fs.readFileSync(path.join(repo, "studies", "fixture", study.python.paths[0], study.python.entry + ".py"), "utf8"));
+py.FS.writeFile("/py/fixture.py", fs.readFileSync(path.join(studyDir(repo, "fixture"), study.python.paths[0], study.python.entry + ".py"), "utf8"));
 py.runPython(`import sys, json, importlib; sys.path.insert(0, '/py'); study = importlib.import_module('${study.python.entry}')`);
 
 let out = [];

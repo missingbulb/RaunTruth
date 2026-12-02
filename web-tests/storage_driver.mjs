@@ -52,7 +52,7 @@ const SHARED = ["numpy"].map((n) => PYODIDE + LOCK.packages[n].file_name), OWN =
 const PILLOW = PYODIDE + LOCK.packages.pillow.file_name;
 // the studies the build lists, as it lists them but the Bookshelf Reader, whose Python packages the stand-in lock below does not hold
 const LISTED = JSON.stringify(fs.readdirSync(path.join(repo, "studies")).filter((d) => fs.existsSync(path.join(repo, "studies", d, "study.json")))
-  .map((d) => JSON.parse(fs.readFileSync(path.join(repo, "studies", d, "study.json")))).filter((m) => m.visibility === "listed" && m.id !== "shelves")
+  .map((d) => JSON.parse(fs.readFileSync(path.join(repo, "studies", d, "study.json")))).filter((m) => m.id !== "shelves")
   .map((m) => ({ id: m.id, title: m.title })).sort((a, b) => a.title.localeCompare(b.title)));
 
 const browser = await launch(pw), w = world(browser, origin), drive = w.drive;

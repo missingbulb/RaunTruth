@@ -23,6 +23,7 @@ import run
 import stage as lab_stage
 import study as lab_study
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'dev', 'tools', 'build'))
+from build import study_dirs
 from drivers import run_driver
 
 
@@ -71,7 +72,7 @@ def acme(tmp_path, monkeypatch):
     that holds only what the study file names: ten bright pixels and twenty; the second's GT is the count of 18, its
     official mark a file of 99 that is never scored."""
     studies = tmp_path / 'studies'
-    shutil.copytree(os.path.join(lab_study.STUDIES, 'fixture'), studies / 'acme')
+    shutil.copytree(next(d for d in study_dirs() if os.path.basename(d) == 'fixture'), studies / 'acme')
     monkeypatch.setattr(lab_study, 'STUDIES', str(studies))
     monkeypatch.setattr(fetch, 'STUDIES', str(studies))
     monkeypatch.setenv('RAUNTRUTH_STUDY_ACME', STUDY_FILE_ID)

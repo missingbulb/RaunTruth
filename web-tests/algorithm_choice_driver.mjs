@@ -16,6 +16,7 @@ import path from "node:path";
 import { pw, launch, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
+import { studyDir } from "./repo_file.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -39,7 +40,7 @@ const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
 w.studies.fromThisComputer("fixture");
-const own = (rel) => JSON.parse(fs.readFileSync(path.join(repo, "studies", "fixture", rel), "utf8"));
+const own = (rel) => JSON.parse(fs.readFileSync(path.join(studyDir(repo, "fixture"), rel), "utf8"));
 const LIST = own("web/algorithms.json"), [first, second] = LIST, listed = own("web/algorithm_metrics.json"), SCORING = listed.scoring;
 if (first.default !== true || LIST.length < 2) { console.error("the fixture's list must mark its first of several algorithms default for this driver"); await done(2); }
 

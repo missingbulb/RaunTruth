@@ -2515,10 +2515,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-02. The site's pages carry the site's favicon (`favicon.svg`, and
   `favicon.ico` for whatever asks for it unnamed) and its poster; the app carries a different icon
-  and its own poster. Every study a person can open (any but an `unlisted` one, which only the tests
-  open) names its own in `study.json`, set by the owner on 2026-11-10: `icon` (an SVG) and `poster`
+  and its own poster. Every study a person can open (every one under `studies/`; the tests' own fixture, which
+  the site never publishes, is exempt) names its own in `study.json`, set by the owner on 2026-11-10: `icon` (an SVG) and `poster`
   (a 1200 × 630 JPEG), files under its `web/`, and `description`, one line of at most 160 characters.
-  Its address then carries them, and while it is on show the tab's icon is its own; an unlisted study
+  Its address then carries them, and while it is on show the tab's icon is its own; a study
   naming none shows the app's. A poster is named by its full address (`og:image`), with the page's
   title and description, for a shared link's preview; posters are JPEG, which every link preview
   shows. Test: `web-tests/test_published_site.py`, `web-tests/test_study_contract.py`,
@@ -2930,9 +2930,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/visibility` A study's address opened by someone who may not see it says so, naming the account signed in.
   <details>
 
-  Set by the owner on 2026-11-04; rewritten on 2026-11-21. Every `study.json` names its `visibility`: `"listed"` (the
-  header's switcher may offer it, to those `req/shell/study/members` says) or `"unlisted"` (offered nowhere, opened only
-  by its address; the fixture). A study's address opened by someone who may not see it, signed in with an account
+  Set by the owner on 2026-11-04; rewritten on 2026-11-21. Every study under `studies/` is listed: the header's switcher
+  may offer it, to those `req/shell/study/members` says, and a `study.json` names no `visibility`. The shell's tests
+  run on a study of their own, `web-tests/studies/fixture/`, which the tests' server serves beside the real ones and
+  the site never publishes (set by the owner on 2026-12-02). A study's address opened by someone who may not see it, signed in with an account
   Drive does not let read its root, says that account cannot open it, naming the account, and offers Sign out; signed
   out, it says the study is "not open right now". Either way the study's own code is not fetched, and the Image Viewer
   opens instead. Where Drive cannot be asked (offline, the token run out with nothing learned), the study opens.

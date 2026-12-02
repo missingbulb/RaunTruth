@@ -2,7 +2,6 @@
   "id": "shelves",
   "title": "Bookshelf Reader",
   "description": "Each book on a photo of bookshelves boxed and its title read, in Hebrew and English.",
-  "visibility": "listed",
   "stage": "Develop",
   "summary": {"mask": false},
   "results": {"measures": [{"title": "Books", "count": ["books"]}]},

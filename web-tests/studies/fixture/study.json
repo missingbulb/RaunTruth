@@ -1,7 +1,6 @@
 {
   "id": "fixture",
   "title": "Fixture",
-  "visibility": "unlisted",
   "stage": "Develop",
   "summary": {
     "mask": false

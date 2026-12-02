@@ -44,7 +44,7 @@ def write_answers(png, d):
     study's ready() on loading, with the image as the page's own reader opens it, and the build's list of studies,
     written in the folder d: (answers.json, studies.json)."""
     import base64, json, sys
-    sys.path.insert(0, os.path.join(HERE, '..', 'studies', 'fixture', 'algorithm'))
+    sys.path.insert(0, os.path.join(HERE, 'studies', 'fixture', 'algorithm'))
     import fixture
     from image_open import open_image
     meta, planes, _ = open_image(d, png, view={'stretch': False})

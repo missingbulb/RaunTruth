@@ -102,7 +102,8 @@ def test_the_app_is_under_app_beside_the_studies_and_the_site_pages_at_the_top(t
     build.assemble(ROOT, str(tmp_path), {})
     assert (tmp_path / 'app' / 'index.html').is_file() and (tmp_path / 'app' / 'shell.js').is_file()
     assert not (tmp_path / 'web').exists() and not (tmp_path / 'shell.js').exists()
-    assert (tmp_path / 'studies' / 'fixture' / 'study.json').is_file()
+    assert (tmp_path / 'studies' / 'nor' / 'study.json').is_file()
+    assert not (tmp_path / 'studies' / 'fixture').exists(), 'the tests\' study is not published'
     for page in ('index.html', 'privacy.html', 'terms.html', 'license.html', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'favicon.ico'):
         assert (tmp_path / page).is_file(), page
     assert build.served('web/sw.js') == 'app/sw.js' and build.served('site/index.html') == 'index.html'
@@ -131,20 +132,20 @@ def test_the_wrangler_config_builds_and_publishes_the_site_tree():
 
 
 def listed_studies(tmp_path, *studies):
-    for sid, visibility in studies:
+    for sid in studies:
         os.makedirs(tmp_path / 'studies' / sid)
-        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(id=sid, title=sid.title(), visibility=visibility)))
+        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(id=sid, title=sid.title())))
     return str(tmp_path)
 
 
 def test_each_listed_study_is_published_under_its_own_path(tmp_path):
     """req/shell/study/folder-and-address: rauntruth.com/app/<id> is the page, published again as app/<id>.html, which Cloudflare serves at /app/<id>."""
-    root = listed_studies(tmp_path, ('alpha', 'listed'), ('hidden', 'unlisted'), ('mine', 'listed'))
+    root = listed_studies(tmp_path, 'alpha', 'mine')
     assert build.study_pages(root, {'index.html', 'shell.js'}) == ['alpha.html', 'mine.html']
 
 
 def test_a_study_whose_path_the_site_already_serves_is_refused(tmp_path):
-    root = listed_studies(tmp_path, ('vendor', 'listed'))
+    root = listed_studies(tmp_path, 'vendor')
     for taken in ({'vendor'}, {'vendor.html'}):
         try:
             build.study_pages(root, taken)
@@ -156,7 +157,7 @@ def test_a_study_whose_path_the_site_already_serves_is_refused(tmp_path):
 
 def test_a_study_named_setup_is_refused(tmp_path):
     """req/setup/page: app/setup is Study Setup's address, which no study may take, whatever the app serves at its top."""
-    root = listed_studies(tmp_path, ('setup', 'listed'))
+    root = listed_studies(tmp_path, 'setup')
     with pytest.raises(ValueError, match='setup'):
         build.study_pages(root, {'index.html', 'shell.js'})
 

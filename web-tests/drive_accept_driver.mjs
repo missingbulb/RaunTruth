@@ -26,11 +26,9 @@ for (const name of NAMES) shelf.holds(image.bytes(name, 100, "application/octet-
 
 // what the dialog lists for the folder in the study at this address; paste: the folder's link, where the dialog takes one
 async function listed(id, paste) {
-  // the study's own folder becomes the fake's, and the study is shown to anyone
+  // the study's own folder becomes the fake's
   w.studies.edit(id, (m) => {
     if (m.files.folders) m.files.folders = [folder];
-    // shown to everyone, so the page opens it signed out
-    m.visibility = "listed";
   });
   const device = w.device(), page = await device.opens(id, { until: "title" });
   await pressDrive(page);
