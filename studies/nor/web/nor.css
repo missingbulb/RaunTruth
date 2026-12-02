@@ -138,7 +138,8 @@
 #overlay.gt g[data-i] path { stroke: #fff; stroke-width: 1px; stroke-opacity: .8; stroke-dasharray: none; }
 #overlay.gt g[data-i] .lines { display: none; }
 #overlay.gt g.todo .lines, #overlay.gt .added .lines { display: inline; }
-#overlay.gt g.yes path, #overlay.gt g.no path, #overlay.gt .added.yes, #overlay.gt .added.no { display: none; }
+/* a decided added NoR keeps its hit circle alone, still picked on the image (req/shell/ground-truth/selection) */
+#overlay.gt g.yes path, #overlay.gt g.no path, #overlay.gt .added.yes > :not(.hit), #overlay.gt .added.no > :not(.hit) { display: none; }
 /* the Show menu's rows for the tasks' markings */
 #overlay.gt.no-gt-pass g.pass.todo, #overlay.gt.no-gt-added .added-marks,
 #overlay.gt.no-gt-frame .area-frame { display: none; }

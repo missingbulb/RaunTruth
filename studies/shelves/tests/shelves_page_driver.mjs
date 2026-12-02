@@ -703,8 +703,16 @@ try {
     await page.keyboard.press("Enter");
     check(await editor(page) === null && await unsaved(page) === 3 && /Dune$/.test(await latest()) && (await labels(page))[2].lines[0] === "Dune",
       "Enter commits it, the same set-fields GT action the task makes, and the photo shows it", [await unsaved(page), await labels(page)]);
+    // what is selected on the photo is the task's book (req/shell/ground-truth/selection): a click opens the first, a double-click the cover
+    const opened = () => page.evaluate(() => ({ item: shellForTests.tasks.current()?.item ?? null,
+      current: [...document.querySelectorAll('#overlay g[data-layer="bs"] g.bs-book')].map((g, k) => (g.classList.contains("current") ? k : -1)).filter((k) => k >= 0) }));
+    await page.mouse.click(...(await at(r1)));
+    const first = await opened();
+    check(first.item != null && first.current.join() === "0", "a book clicked on the photo is the task's, the one drawn current", first);
     await page.mouse.dblclick(...(await at(r3)));
     check(JSON.stringify((await editor(page))?.[0]) === JSON.stringify(["title", "Dune"]), "a double-click on a book opens its text the same way", await editor(page));
+    const cover = await opened();
+    check(cover.item != null && cover.item !== first.item && cover.current.join() === "2", "and opens the book in the task, as a click does", cover);
     await page.keyboard.type(" Messiah");
     await page.keyboard.press("Escape");
     check(await editor(page) === null && await unsaved(page) === 3 && (await labels(page))[2].lines[0] === "Dune", "Escape closes it, recording nothing", await unsaved(page));

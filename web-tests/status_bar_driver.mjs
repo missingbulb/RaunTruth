@@ -235,8 +235,8 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
       filled: +part.style.getPropertyValue("--done"), submit: !s.disabled, state: s.dataset.state || "" };
   });
   const l0 = await list();
-  await mustHold(l0.rows.join() === "0/1 Count checked,Update Common Model" && l0.last && l0.submit && l0.state === "todo",
-    "the study's task is a row, 0 of 1 done, and Upload, on, is the last", l0);
+  await mustHold(l0.rows[0] === "0/1 Count checked" && l0.rows.at(-1) === "Update Common Model" && l0.last && l0.submit && l0.state === "todo",
+    "the study's first task is a row, 0 of 1 done, and Upload, on, is the last", l0);
   await mustHold(l0.open, "annotating, the study's task is open (req/shell/ground-truth/tagging)", l0);
   const lt = await list();
   await mustHold(lt.open && lt.body && !lt.done && !lt.tick && lt.filled === 0, "the open task holds what the study puts under it, its bar part empty", lt);

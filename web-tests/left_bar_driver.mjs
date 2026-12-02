@@ -174,7 +174,7 @@ const split = await page.evaluate(() => {
     keys: [q("#gt-undo").dataset.help, q("#gt-redo").dataset.help], unsaved: !!q("#gt-unsaved") };
 });
 await mustHold(split.strip && !split.holds.length && split.aboveRunner, "the tasks' progress is a strip under the Analysis header and its mode row, above the runner: the title, the Areas menu, the bar and the counters", split);
-await mustHold(split.counters.join() === "0/1 Count checked", "each task is a counter in the strip", split.counters);
+await mustHold(split.counters.join() === "0/1 Count checked,2 Marks", "each task is a counter in the strip", split.counters);
 await mustHold(split.rows.join() === "check,submit", "under the runner the open task alone is drawn, and Upload's row last", split.rows);
 // an item of the open task brought into view, as a scroll to it or a Tab onto it does, lands above Update Common Model's row
 // resting at the bar's foot, never under it

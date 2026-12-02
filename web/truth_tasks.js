@@ -5,11 +5,18 @@
 "use strict";
 import * as Areas from "./gt_areas.js";
 
+// of the task items a thing on the image is, [{task, step, item, done}], the one a pick on it opens: the first not done,
+// else the first (req/shell/ground-truth/selection)
+export const firstOpen = (items) => items.find((e) => !e.done) ?? items[0] ?? null;
+
 // started(): whether the study's first step is done; until it is, Submit stays off whatever the study says; heardBy(on):
 // the shell's own listener, told as the study is each time tagging starts or stops; restated(): told each time the study
 // says again how far its ground truth has got; changed(): whether the model differs from the store's copy, Update Common Model off where not
 export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
   let pick = null, submit = null, heard = null, untick = null, wants = false, on = false;
+  // the study's items on the image (req/shell/ground-truth/selection): itemsOf(thing), go(item), current(); listed, whether
+  // it has said its tasks
+  let itemsOf = null, go = null, current = null, listed = false;
   // the areas each way the study's walk takes, null for a study not walked by areas; who hears each change of it
   let n = null, moved = [];
   $("#gt-areas").replaceChildren(...Areas.COUNTS.map((k) => new Option(k === 1 ? "The whole field" : `${k} × ${k}`, String(k))));
@@ -45,10 +52,13 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
 
   const api = {
     // tasks: [{key, name, title}] in the order they are done, or null to show none for now; hooks: {pick(key), submit(),
-    // tagging(on), untick(key)}, tagging heard each time tagging starts or stops, untick how the study takes a done task back. The same tasks again keep their rows, and what the
-    // study put on them.
+    // tagging(on), untick(key), itemsOf(thing), go(item), current()}, tagging heard each time tagging starts or stops, untick
+    // how the study takes a done task back; itemsOf the task items a thing on the image is, [{task, step, item, done}],
+    // go(item) making one the open task's item and current() saying which is, {task, step, item}, item null where the open
+    // task has none (req/shell/ground-truth/selection). The same tasks again keep their rows, and what the study put on them.
     list(tasks, hooks = {}) {
       pick = hooks.pick || pick; submit = hooks.submit || submit; heard = hooks.tagging || heard; untick = hooks.untick || untick;
+      itemsOf = hooks.itemsOf || itemsOf; go = hooks.go || go; current = hooks.current || current; listed = true;
       if (!tasks) api.tagging(false);
       $("#gt-list").hidden = !tasks;
       if (!tasks || rows().map((li) => li.dataset.task).join() === tasks.map((t) => t.key).join()) return;
@@ -119,8 +129,23 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
       now = !!now;
       if (now === on) return on;
       on = now; tagged(on); heardBy?.(on); heard?.(on);
+      if (on && listed && !(itemsOf && go && current)) console.error("the study's tasks name no items on the image: it gives no itemsOf, go and current (req/shell/ground-truth/selection)");
       return on;
     },
+    // a thing picked on the image while the user annotates opens its task at it (req/shell/ground-truth/selection): whether
+    // it was one of the tasks' items
+    picked(thing) {
+      if (!on || thing == null || !itemsOf) return false;
+      const e = firstOpen(itemsOf(thing) ?? []);
+      if (!e) return false;
+      go(e);
+      const now = current();
+      if (now?.task !== e.task || now?.item !== e.item || (e.step != null && now?.step !== e.step))
+        console.error(`the item picked is not the open task's (req/shell/ground-truth/selection): picked ${JSON.stringify(e)}, open ${JSON.stringify(now)}`);
+      return true;
+    },
+    // the open task's item, {task, step, item}; null while the user does not annotate
+    current: () => (on ? current?.() ?? null : null),
     row,
     // the areas the study's ground truth is walked through (req/shell/ground-truth/areas): count(), the areas each way now,
     // null for a study not walked by areas; on(fn), fn(count) heard each time the tagger chooses another; place(a), areaAt(fx,
@@ -152,7 +177,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
     // the study leaving: its tasks go
     leave() {
       api.tagging(false);
-      pick = submit = heard = untick = null; n = null; moved = []; $("#gt-areas-row").hidden = true; $("#gt-areas").selectedIndex = 0;
+      pick = submit = heard = untick = itemsOf = go = current = null; listed = false; n = null; moved = []; $("#gt-areas-row").hidden = true; $("#gt-areas").selectedIndex = 0;
       for (const li of rows()) li.remove();
       $("#gt-bar").replaceChildren(); $("#gt-counters").replaceChildren(); $("#gt-list").hidden = true; api.ready(false);
     },

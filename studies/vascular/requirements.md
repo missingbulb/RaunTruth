@@ -348,6 +348,9 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/truth/keys` While an area is tagged, F and J give the box's two verdicts, Q says can't tell, Space does the step; − + and ⌫ step the chosen point's width.
   <details>
 
+  Changed by the owner on 2026-12-02 (`req/shell/ground-truth/selection`): there is no vessel chosen apart from the
+  width card's, so − + and ⌫ are the card's buttons alone, on its chosen point or every point of its vessel.
+
   Changed by the owner on 2026-11-30, widths are on points (`req/vascular/truth/widths`): − + and ⌫ act on the point
   chosen on the image, or with none every point of the vessel chosen.
 
@@ -498,8 +501,15 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/tests/test_vessel_tasks_page.py`.
   </details>
 
-- `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height; in edit mode any vessel chosen on the image has its width set from the image.
+- `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height; a vessel clicked on the image opens its card, its width set from the image there.
   <details>
+
+  Changed by the owner on 2026-12-02 (`req/shell/ground-truth/selection`): nothing on the image is chosen apart from the
+  tasks. A vessel clicked on the image, whatever step is open, opens its own task at it: its doubt while it is one not
+  yet decided, else its width card in the Vessels step; a junction clicked opens the Junctions step at it, in any step.
+  The vessel the card asks about is the one drawn with its rims and dots, and its dots dragged, − and + and ⌫ step its
+  widths on the card, which Agree records. Where what follows says a vessel is chosen on the image apart from the
+  card's, or its width set from the image as each change happens, it no longer holds.
 
   Changed by the owner on 2026-11-30, widths are on points (`req/vascular/model/point-widths`): "In the UI the widths
   should be defined on the points, so the fancy UI for vessel widths over the length seems redundant - only the width at

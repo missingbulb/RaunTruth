@@ -1416,6 +1416,22 @@ nobody has decided: what the page does there is not a requirement yet.
   The count beside Undo and Save Draft are the guard against all of them. Test: `web-tests/test_gt_history_page.py`.
   </details>
 
+- `req/shell/ground-truth/selection` While the user annotates, what is selected on the image is the open task's item: picking a thing opens its task there.
+  <details>
+
+  Set by the owner on 2026-12-02. Nothing on the image is selected apart from the tasks: a thing picked, by a click, a
+  double-click or a press that drags it, opens the task and step it is an item of, at it, and a tool that acts on "the
+  selected" one acts on the open task's item alone. Where a thing is the item of more than one task (a candidate vessel
+  is a doubt and a width), the pick opens the first of them not done, else the first. A pick on nothing changes nothing.
+  Every task worked item by item has its items pickable on the image; an area's check for what was missed, and Save,
+  have none. The right-click menu stays apart: it acts on the thing under the pointer and the walk stays where it is
+  (`req/nor/truth/menu`). A study says, for a thing it lets be picked, the task items it is, goes to one when asked and
+  says which is the open one; the shell decides which a pick opens, and a study that lists tasks but names no items on
+  the image is an error as annotating starts, as is a pick that leaves another item open. The fixture's marks are its
+  Marks task's items. Test: `web-tests/test_task_selection_page.py`, `studies/nor/tests/test_truth_tasks_page.py`,
+  `studies/vascular/tests/test_vessel_steps_page.py`, `studies/shelves/tests/test_shelves_page.py`.
+  </details>
+
 - `req/shell/ground-truth/setup` Set up Analysis Files, on Study Setup, makes the study's Analysis folder and names it in the root's study file.
   <details>
 

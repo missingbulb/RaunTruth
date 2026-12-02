@@ -1843,13 +1843,21 @@ async function mountNow(id, read) {
   const mod = await import(base + manifest.web.module);
   study = (await mod.mount(shell)) || {};
   toolbarMenus();
-  view.use(study);
+  view.use(selecting(study));
   showStage();
   truth.draw();
   makeSteps();
   foldable();
   showRecent();
   showAccess();
+}
+// the study's hooks to the viewer, a pick on the image while the user annotates opening the thing's task at it, and a pick on
+// nothing changing nothing; a double-click picks before the study acts on it (req/shell/ground-truth/selection)
+function selecting(s) {
+  return Object.assign(Object.create(s), {
+    pick: (it) => { if (!tasks.tagging()) s.pick?.(it); else tasks.picked(it); },
+    open: (it) => { if (tasks.tagging()) tasks.picked(it); s.open?.(it); },
+  });
 }
 // What the study fills of the left bar's boxes (req/shell/left-bar/shells): in the Analysis box its processing, from Start on, and
 // its Analysis Tasks, while the user annotates; the Summary box, which waits until the image carries a model. A box the study
@@ -2075,7 +2083,7 @@ $("#sign-in").addEventListener("click", () => { welcomed.chose(); closeTip("sign
 $("#sign-out").addEventListener("click", () => welcomed.forgot());
 $("#user-menu").addEventListener("toggle", () => { if ($("#user-menu").open) closeTip("sign-in"); });
 // for the page's tests, which drive it from outside
-window.st = st; window.$ = $; window.shellForTests = { saveThumb, page, work, calls, mask: summaryMasks.api, get viewer() { return view; }, get steps() { return steps.map(({ key, name, done }) => ({ key, name, done })); } };
+window.st = st; window.$ = $; window.shellForTests = { saveThumb, page, work, calls, tasks, mask: summaryMasks.api, get viewer() { return view; }, get steps() { return steps.map(({ key, name, done }) => ({ key, name, done })); } };
 
 // an old address, ?study=<id> or index.html, becomes the study's own
 if (!SETUP && (new URLSearchParams(location.search).has("study") || location.pathname.endsWith("/index.html"))) history.replaceState(null, "", addressOf(studyOf(location)) + location.hash);
