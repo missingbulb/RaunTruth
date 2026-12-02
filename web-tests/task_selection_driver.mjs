@@ -8,7 +8,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
-import { until } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { expecting } from "./harness.mjs";
 import { firstOpen } from "../web/truth_tasks.js";
@@ -56,7 +55,6 @@ s = await now(page);
 await check(s.current?.item === ids[0] && s.rings.join() === ids[0], "a click on nothing leaves the item as it was", s);
 
 await dragMark(page, ids[1], 6, 6);
-await until(page, (id) => window.shellForTests.tasks.current()?.item === id, ids[1]).catch(() => null);
 s = await now(page);
 await check(s.current?.task === "marks" && s.current?.item === ids[1] && s.rings.join() === ids[1],
   "a mark pressed to drag is picked as a click picks it, the item it is and the only ring", s);
