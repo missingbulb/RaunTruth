@@ -107,7 +107,7 @@ const nextOpen = async (key) => {
   return [...xs.slice(k + 1), ...xs.slice(0, Math.max(k, 0))].find((x) => !x.done)?.key ?? null;
 };
 
-const now = () => page.evaluate(() => ({ cur: st.cur, task: st.task, sel: st.sel, card: document.querySelector("#task-card .card")?.dataset.i,
+const now = () => page.evaluate(() => ({ cur: st.cur, task: st.task, sel: st.sel, shell: window.shellForTests.tasks.current(), card: document.querySelector("#task-card .card")?.dataset.i,
   rows: [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits])")].filter((l) => l.getClientRects().length).map((l) => l.querySelector(".task-head .t, .task-head #gt-submit").textContent.replace(/\s+/g, " ").trim()),
   open: document.querySelector("#gt-tasks > li.now")?.dataset.task, back: !$("#task-back").disabled,
   steps: [...document.querySelectorAll("#gt-tasks > li.now .gt-steps button")].map((b) => b.textContent.trim()),
@@ -285,13 +285,15 @@ mustHold(await page.evaluate(() => !st.edits.has(st.sel)), "Undo puts the finder
 // a candidate clicked on the image becomes the current one; the Edit History window floats over the image's corner, where the candidate may be, so the
 // tagger's own switch puts it away first
 await page.evaluate(() => { if ($("#history-btn").getAttribute("aria-pressed") === "true") $("#history-btn").click(); });
-const target = +W.filter((x) => x.t === "pass")[2].key.slice(2);
+// one in another area than the open one, which the click opens with it (req/shell/ground-truth/selection)
+const openArea = await page.evaluate(() => st.area), picked = W.find((x) => x.t === "pass" && x.a !== openArea), target = +picked.key.slice(2);
 await page.evaluate((i) => nor.focusOn(nor.candOf(i)), target);
 await viewAt(...await page.evaluate((i) => { const c = nor.candOf(i); return [c.cx, c.cy]; }, target));
 const at = await page.evaluate((i) => { const r = document.querySelector(`#overlay g[data-i="${i}"] .hit`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, target);
 await page.mouse.click(at.x, at.y);
 s = await now();
-mustHold(s.task === "pass" && s.sel === target && s.card === String(target), "a candidate clicked on the image is the current task's", s);
+mustHold(s.task === "pass" && s.sel === target && s.card === String(target) && s.open === "a" + picked.a && s.shell?.task === "a" + picked.a && s.shell?.item === picked.key,
+  "a candidate clicked on the image, in another area, is the current task's, its area open", s);
 mustHold(!(await shown(page, "#selected-box")), "no card hovers over the image");
 
 // an area done: every candidate in it decided, then its check; nothing of it is cut out, and the walk enters the next.
@@ -313,6 +315,13 @@ mustHold(s.cur === "c:u1" && s.card === "u1" && s.open === "a" + A && s.step ===
 await page.click("#task-card .verdict .up");
 s = await now();
 mustHold(s.cur === "a:" + A, "its verdict given, the walk is back at the area's check", s);
+// decided, it is still an item of the area's Missed step, picked on the image as any other (req/shell/ground-truth/selection)
+await framedAtRest();
+const u1 = await page.evaluate(() => { const r = document.querySelector('#overlay g[data-i="u1"] .hit')?.getBoundingClientRect(); return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; });
+mustHold(!!u1, "a decided added NoR keeps its place to be picked on the image", u1);
+if (u1) await page.mouse.click(u1.x, u1.y);
+s = await now();
+mustHold(s.cur === "c:u1" && s.card === "u1" && s.step === "missed" && s.shell?.item === "c:u1", "a decided added NoR clicked on the image is the current item again", s);
 // removed again, Back passes over it, once the view the verdict moved is at rest
 // the NoR was added at the framed area's middle, wherever the view now has it
 await framedAtRest();
