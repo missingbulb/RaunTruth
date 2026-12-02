@@ -4,6 +4,7 @@
 - **Reason:** a boundary that outlives any one feature; only a check keeps the next change from
   leaking Drive back out.
 - **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
 - **Mechanism:** a declared line check over web/ and studies' web/, every file but web/drive.js,
   web/account.js, web/welcome.js and web/config.js; browser keys and cache paths named before the
   rule pass as a constant alone on its line, sign-in words and the Chrome brand pass by name.
@@ -17,6 +18,7 @@
 - **Reason:** the welcome popup, the menu and the role hint carried Google's words; now only
   web/account.js may.
 - **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
 - **Mechanism:** the same line check, its exemptions narrowed to web/drive.js and web/account.js
   (web/welcome.js and the sign-in phrases no longer pass).
 - **Landed:** missingbulb/NoRFinder#804
@@ -26,16 +28,17 @@
   main, the failure message at 47 words and the fix at 44.
 - **Reason:** a declaration's messages are the whole check, read as one clause each.
 - **Actor:** Claude, on missingbulb/NoRFinder#796.
+- **Model:** claude-opus-5-5
 - **Mechanism:** unchanged: the same line check, the same exemptions; only the words shortened.
 - **Landed:** missingbulb/NoRFinder#796
 
 ## 2026-11-06 · reworded · the messages fit the declared-check-messages cap
 - **Reason:** both ran past 32 words, which blocked Full tests on main.
 - **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
 
 ## 2026-12-02 · scope-changed · a study's tests/ split into algorithm-tests/ and web-tests/ (#1279)
-- **Reason:** the owner split each study's tests by what they check; the paths and scans follow the
-  folders.
+- **Reason:** the owner split each study's tests by what they check; the paths and scans follow the folders.
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
 - **Landed:** #1279
