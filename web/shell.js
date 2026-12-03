@@ -1858,15 +1858,25 @@ async function mountNow(id, read) {
   showAccess();
 }
 // The study's UI parts (req/shell/study/parts): each a module under its own folder of the study's web/, which study.json
-// names by its part and the shell mounts into that part's slot, handing it what the study's page module shares
-// (its hooks' shared). A hook of a part's is taken from that part alone, never from the page module.
-const PARTS = { "context-menu": ["menuAt"] };
+// names by its part and the shell mounts into that part's slot, in this order, after the study's page module, handing
+// each what the page module shares (its hooks' shared), to which a part may add what the others call once all are
+// mounted. A slot's hooks are taken from its part alone, never from the page module.
+const PARTS = {
+  image: ["painter", "order"],
+  "model-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
+  "edit-layer": ["capturesPointer"],
+  "gt-controls": ["blank", "step"],
+  "context-menu": ["menuAt"],
+  summary: [],
+};
 async function mountParts(base, named) {
   for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];
-  for (const [part, file] of Object.entries(named)) {
-    if (!PARTS[part]) { console.warn(`the study names a part the shell has no slot for: ${part}`); continue; }
-    const own = (await (await import(base + file)).mount(shell, study.shared)) || {};
-    for (const h of PARTS[part]) if (h in own) study[h] = own[h];
+  for (const part of Object.keys(named)) if (!PARTS[part]) console.warn(`the study names a part the shell has no slot for: ${part}`);
+  const shared = study.shared || {};
+  for (const [part, hooks] of Object.entries(PARTS)) {
+    if (!named[part]) continue;
+    const own = (await (await import(base + named[part])).mount(shell, shared)) || {};
+    for (const h of hooks) if (h in own) study[h] = own[h];
   }
 }
 // What the study fills of the left bar's boxes (req/shell/left-bar/shells): in the Analysis box its processing, from Start on, and

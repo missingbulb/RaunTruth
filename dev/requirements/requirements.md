@@ -2852,10 +2852,17 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-02. A study's `web/` keeps its page module at the top and a folder per UI part it adds:
   GT controls, the model layer, the edit layer, the context menu, the summary, its panels. `study.json` names each
   part's module under `web.parts`, by its part, from that part's own folder (`"context-menu": "web/context-menu/menu.js"`);
-  the shell mounts the page module first, then each part into its slot, handing it what the page module shares (its
-  hooks' `shared`), and takes a slot's hooks from its part alone, never from the page module: the right-click menu's
-  items (`req/shell/image/menu`) are the context-menu part's. A part the shell has no slot for is refused, with a
-  warning. Test: `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`.
+  the shell mounts the page module first, then each part into its slot, in a fixed order (image, model layer, edit
+  layer, GT controls, context menu, summary), handing each what the page module shares (its hooks' `shared`), to
+  which a part may add what the page module and the other parts call once all are mounted. The shell takes a slot's
+  hooks from its part alone, never from the page module: how the image is read and previewed (`order`, `painter`)
+  are the image part's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
+  `showTruth`, `dropTruth`) the model layer's; the study's own tool taking the pointer (`capturesPointer`) the edit
+  layer's; the empty model and the walk's next item (`blank`, `step`) the GT controls'; the right-click menu's items
+  (`menuAt`, `req/shell/image/menu`) the context menu's. The page module keeps the study's lifecycle: opening,
+  running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
+  `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on the fixture,
+  whose page is split into every part.
   </details>
 
 - `req/shell/study/request-form` The switcher ends with Submit New Study Request, a GitHub issue form for proposing a study.

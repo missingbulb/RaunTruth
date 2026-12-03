@@ -11,7 +11,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { until, idle } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { replay } from "../web/truth_actions.js";
-import * as fixture from "./studies/fixture/web/gt_actions.js";
+import * as fixture from "./studies/fixture/web/gt-controls/gt_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir });

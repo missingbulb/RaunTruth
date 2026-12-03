@@ -28,8 +28,9 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 
 - Every study under `studies/` is listed: the header's study switcher may offer it, to those who can read its Drive
   root, and to everyone once its stage is released (`web/members.js`). The landing page lists no study.
-- `web/` — its page part, the study's module at the top (it mounts the parts) and a folder per UI part it adds to the
-  shell: `gt-controls/` (its GT actions, the left bar's tasks and what they show), `model-layer/` (what it draws over
+- `web/` — its page part: the study's page module at the top (its lifecycle, and what its parts share) and a folder per
+  UI part it adds to the shell, each part's module named in `study.json` under `web.parts` and mounted by the shell into
+  its slot (`req/shell/study/parts`): `gt-controls/` (its GT actions, the left bar's tasks and what they show), `model-layer/` (what it draws over
   the image), `edit-layer/`, `context-menu/`, `summary/`, `panels/` (its HTML and CSS), `image/` (how its images are
   read or previewed), `services/` (what its algorithm asks the page for) and `model/` (page-free logic the parts share).
 - `algorithm-tests/` and `web-tests/` — its tests, split by what they check: `algorithm-tests/` the Python algorithm's

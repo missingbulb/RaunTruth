@@ -41,6 +41,8 @@ export const inspect = () => ({ mask, summary: last, networks: net && { ...net, 
 // ---------- the numbers, once a frame however many changes come in it ----------
 function later() { if (!timer) timer = requestAnimationFrame(() => { timer = 0; render(); }); }
 function render() {
+  // a change heard before the summary part is mounted waits for its first draw
+  if (!shell) return;
   const m = model(), box = $('vm-summary');
   if (!m) { last = net = near = null; box.replaceChildren(); shell.summary.set(null); return; }
   const o = { mask, damaged, zStepUm: V.S.zs };

@@ -8,7 +8,7 @@ import { studyDir, studyDirs } from "./repo_file.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ta = await import(path.join(repo, "web", "truth_actions.js"));
-const fx = await import(path.join(studyDir(repo, "fixture"), "web", "gt_actions.js"));
+const fx = await import(path.join(studyDir(repo, "fixture"), "web", "gt-controls", "gt_actions.js"));
 
 const out = {};
 const same = (a, b) => ta.canonical(a) === ta.canonical(b);

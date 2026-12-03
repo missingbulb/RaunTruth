@@ -8,6 +8,7 @@
 // the model's vessels, to check and measure them; Missed keeps only the signal away from them, to find
 // vessels the extractor did not draw, which can then be drawn in a click at a time. While the owner tags ground
 // truth, the current task's item and area are marked on the view.
+import { menuItems } from '../context-menu/menu3d.js';
 import * as Mo from '../model/model.js';
 import { coverage } from './coverage.js';
 import { widthsLook } from '../gt-controls/widths.js';
@@ -628,30 +629,9 @@ export function showMenu(items, x, y) {
   menuAt.at({ x, y });
 }
 
-// The same options on every vessel, in one order; what does not apply to what was clicked stays, greyed, saying why.
+// The 3D view's right-click menu (context-menu/menu3d.js) at the pointer, the vessel under it marked
 function openMenu(h, x, y) {
-  const items = [];
-  const zScale = V.S.zs;   // µm per slice, as the view draws it
-  const seg = h.segment != null, cand = isCandidate(h);
-  // every vessel at the point counts, a low-confidence one too, as the edits see them
-  const d = seg ? 0 : Mo.neighbours(model, h.node).length;
-  const onSeg = 'Right-click the vessel’s line, between its points';
-  const onPoint = handles() ? 'Right-click one of the vessel’s points' : 'Zoom in to pick a vessel’s points';
-  // an edit is offered in edit mode alone; the look from the side in any mode
-  const opt = (label, ok, why, fn, edit = true) => { if (edit && !editing()) return; items.push(ok ? [label, fn] : [label, null, why]); };
-  opt('Approve this vessel (A)', cand, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: ref(h).segment, verdict: 'accepted' }));
-  opt('Decline this vessel (D)', cand, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: ref(h).segment, verdict: 'rejected' }));
-  if (cand) { const c = model.segments[h.segment].confidence; if (c != null) items.push([`low confidence: ${c.toFixed(2)}`, null]); }
-  opt('Delete this segment', seg, onSeg, () => act({ type: 'delete-segment', segments: [ref(h).segment] }));
-  opt('Split this segment here', seg, onSeg, () => splitAt(h));
-  opt('Add a curve point here', seg, onSeg, () => act({ type: 'split', segment: ref(h).segment, t: h.t }));
-  const junction = seg ? onPoint : 'Only where three or more vessels meet';
-  opt('Look at it from the side: crossing or split?', d >= 3, junction, () => lookAt(h.node), false);
-  opt('Wrong junction: these vessels cross, split them', d >= 3, junction, () => act({ type: 'split-junction', node: h.node, zScale }));
-  opt('Remove this point: its two lines become one', d === 2, seg ? onPoint : 'Only on a point between two lines', () => act({ type: 'remove-bend', node: h.node }));
-  opt(d === 1 ? 'Delete this tip and its segment' : 'Delete this point and its segments', !seg, onPoint, () => act({ type: 'delete-node', node: h.node }));
-  if (editing() && answers) items.push(...answers(h));
-  showMenu(items, x, y);
+  showMenu(menuItems(h, { model, zScale: V.S.zs, editing, handles, isCandidate, act, ref, splitAt, lookAt, answers }), x, y);
   hover = h; V.redraw();
 }
 

@@ -97,6 +97,12 @@
   },
   "web": {
     "module": "web/vascular.js",
+    "parts": {
+      "image": "web/image/channel_order.js",
+      "model-layer": "web/model-layer/layer.js",
+      "gt-controls": "web/gt-controls/controls.js",
+      "summary": "web/summary/box.js"
+    },
     "panels": "web/panels/vascular.html",
     "style": "web/panels/vascular.css"
   },
