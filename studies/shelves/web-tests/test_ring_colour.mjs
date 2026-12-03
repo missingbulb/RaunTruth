@@ -1,6 +1,6 @@
 // The ring Edit History draws round an action's book (study.json's groundTruth.ring) is in a colour neither the photo's
 // channels nor anything the page draws over it carries: measured against the channels' own colours and each colour
-// shelves.css, shelves.js and book_text.js draw in (the current book's outline and corners are the shell's own yellow, which is why the
+// shelves.css, shelves.js, book_text.js, the edit layer and the task draw in (the current book's outline and corners are the shell's own yellow, which is why the
 // ring is not). A photo's own colours are not guarded: any cover can carry any. Run: node tests/test_ring_colour.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -20,7 +20,7 @@ assert.ok(study.groundTruth.ring, 'the study names its ring: the shell\'s own ye
 const ring = rgb(study.groundTruth.ring);
 const carried = (study.channels ?? []).filter((c) => c.colour).map((c) => [`channel ${c.name}`, rgb(c.colour)]);
 const drawn = [];
-for (const file of ['panels/shelves.css', 'shelves.js', 'model-layer/book_text.js']) {
+for (const file of ['panels/shelves.css', 'shelves.js', 'model-layer/book_text.js', 'edit-layer/edit.js', 'gt-controls/tasks.js']) {
   const text = fs.readFileSync(new URL(`../web/${file}`, here), 'utf8');
   for (const hex of new Set(text.match(/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi) ?? [])) {
     const c = rgb(hex);
