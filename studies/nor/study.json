@@ -126,7 +126,12 @@
   "web": {
     "module": "web/nor.js",
     "parts": {
-      "context-menu": "web/context-menu/menu.js"
+      "image": "web/image/channels.js",
+      "model-layer": "web/model-layer/layer.js",
+      "edit-layer": "web/edit-layer/lines.js",
+      "gt-controls": "web/gt-controls/tasks.js",
+      "context-menu": "web/context-menu/menu.js",
+      "summary": "web/summary/summary.js"
     },
     "panels": "web/panels/nor.html",
     "style": "web/panels/nor.css"
