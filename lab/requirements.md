@@ -23,8 +23,8 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Set by the owner on 2026-11-22 (WP8 of `dev/requirements/study-stages-spec.md`). `python3 lab/freeze.py <study>` is the second of the three
   steps of entering Review (Study Setup's Freeze, this, then the sharing check) and refuses unless the study file's stage is Review. It
-  writes each GT mark's file in its model-only form (`req/lab/dataset-sha`) as `studies/<id>/gt/<freeze date>/<image SHA-256>.json`, one per
-  GT mark and none for official marks or the lab's own labels, with no `history`, `tagger`, `created` or email anywhere in the bytes (a file
+  writes each locked model's file in its model-only form (`req/lab/dataset-sha`) as `studies/<id>/gt/<freeze date>/<image SHA-256>.json`, one per
+  locked model and none for the marks of before or the lab's own labels, with no `history`, `tagger`, `created` or email anywhere in the bytes (a file
   that still holds an email address stops the freeze, nothing written). The scores are measured on those committed files alone and written to
   the study's metrics file, whose every version carries a stamp `{version, dataset_sha256, frozen, commit}` (the page shows it from Review
   on, `req/shell/processing/stamp`); the metrics record, for each image, the algorithm and code version the GT file's history began with, since
@@ -33,8 +33,13 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   the files, stamps, and commits the metrics. Test: `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/gt-marks` The lab scores against GT marks only, reading each marked file's latest content.
+- `req/lab/gt-marks` The lab scores against the models the study's owner locked only, reading each locked file's latest content.
   <details>
+
+  Changed by the owner on 2026-12-07 (issue 1320): GT and official marks merge into the owner's lock on an image's model
+  (`req/shell/extractions/lock`), and the ground truth is the locked models alone. The GT and official marks of before are
+  ignored: scoring starts afresh from what the owner locks. A locked model with a tagging task undone is still left out
+  (`req/lab/gt-tasks-done`).
 
   Set by the owner on 2026-11-22. For each image the study file's marks give a GT mark, the lab downloads the
   extraction file the mark names afresh on each run, so an author's later edit counts at once and changes the dataset
@@ -48,7 +53,7 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Set by the owner on 2026-11-26 (issue 1100): scoring is model to model, the expected set against the answer's, so a
   file whose tagging is not finished is not ground truth yet. A study's module words the task a file left undone
-  (its `undone(doc)`, NoR's in `studies/nor/algorithm/truth.py`); the lab leaves such a file out, from the GT marks
+  (its `undone(doc)`, NoR's in `studies/nor/algorithm/truth.py`); the lab leaves such a file out, from the locked models
   and from the study's own `lab/truth/` alike, and prints the task. Test: `lab/tests/test_lab.py`.
   </details>
 

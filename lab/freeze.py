@@ -4,7 +4,7 @@
     python3 lab/freeze.py STUDY --stamp   # after those files are committed: put the commit that holds them into the stamp
 
 The second of the three steps of entering Review (study Setup's Freeze first, this next, then the sharing check). Only a
-study in Review is frozen here. Each GT mark's file, as the study file names it, is written in its model-only form
+study in Review is frozen here. Each locked model's file, as the study file names it, is written in its model-only form
 (fetch.model_only) as studies/STUDY/gt/<freeze date>/<image SHA-256>.json, and the scores are measured on those files and
 nothing else, so the committed set is what the numbers name; the metrics file then carries, for each version, a stamp
 {version, dataset_sha256, frozen, commit}, which the page shows from Review on (req/shell/processing/stamp). The commit does
@@ -63,7 +63,7 @@ def freeze(sid, transport=None, today=None):
     for label, why in refused.items():
         print(f'ground truth {label} left out: {why}', file=sys.stderr)
     if not kept:
-        raise SystemExit(f'{sid} has no GT mark to freeze')
+        raise SystemExit(f'{sid} has no locked model to freeze')
     texts = {t['doc']['image']['sha256']: json.dumps(t['doc'], indent=1, sort_keys=True, ensure_ascii=False) + '\n' for t in kept}
     for sha, text in texts.items():
         if EMAIL.search(text):
