@@ -126,3 +126,17 @@ width estimator from a widening one until the scorer stops rewarding width beyon
 
 **Scorer made symmetric the same day** (the owner's call; `docs/scoring.md` §8): the numbers above are under the old
 tiers. Re-measured: v5 P .816 R .783 F .799, v4 .802, v3 .801, v2 .801; widening ×1.2 now gains +0.005, not +0.025.
+
+## Masking the model, both ways (owner, 2026-12-07)
+
+The owner's idea, from the page's two masks: after v5 runs, hide its tubes (+ a margin) and search what is left, or
+look only inside its tubes and refine. Scored on frontal r1 under the symmetric scorer (v5 P .816 R .783 F .799,
+width agreement 0.103).
+
+| id | flow | mechanism | result | verdict / revisit if |
+|---|---|---|---|---|
+| L14 | model hidden, by algorithm | v5's tubes (×1.5, ×2; ±2 slices) masked; background, median and noise per slice from unmasked voxels only; hysteresis or Sato with thresholds from the residue's own percentiles; pieces kept on length ≥ 4 widths, v4's quarter-turn lead, a random-translation null and a halo guard | missed runs stand out in the residue (8.7 noise units against 1.3 turned 90°), but only 10-15 pieces survive: F .800-.804, added length 44-57% true (the unmasked ridge map, L13: 49%); the faint 142 µm run is lost | dropped: masking does not lift the precision of what is added. Revisit to join residue pieces across the mask into the vessels they leave |
+| L15 | model hidden, by eye | a vision agent traced every vessel on 8 tiles (5 over v5's largest misses, 3 controls), masked view against the raw view as control, without labels or model | masked: 184 µm of v5's missed truth found, 227 µm of marks on no vessel; raw: 194 found, 312 on no vessel | dropped: hiding the model does not help an eye find what v5 misses |
+| L16 | model only: validity | straightened band per vessel, normalised by its margin ring: core contrast, ridge share, depth consistency | best AUC 0.68 on the 8 bad edges (4 owner-rejected vessels, 5 on no truth); dropping on contrast gives F +.003-.007 | dropped: no feature separates them; 10 of the 14 rejected edges are v5 candidates already |
+| L17 | model only: junction or crossing | each arm's depth inside its tube 2-10 radii out; the stem's depth apart from the through pair | of v5's 75 junctions, 52 the owner checked and 9 they split as crossings; calls 18-25% precise (base rate 13%), and would split 16-33 true junctions | dropped: arm depths are as noisy as the slice step |
+| L18 | model only: width | half-height width on the depth slab, the tube's margin ring (2.5-4 radii) as background | width agreement 0.103 → 0.080 and median ratio 1.045 → 0.997, but F .799 → .788 | kept as evidence, not as a version: the truest widths so far, yet the symmetric scorer still pays for v5's slightly wide ones. Revisit if the owner weighs width fidelity over F |
