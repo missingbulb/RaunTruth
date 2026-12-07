@@ -141,57 +141,63 @@ def test_a_vessel_found_in_part_scores_by_how_much_of_it_is_found_and_a_gap_by_i
     assert falling([f(answer_of(rest + [part(0, .5 - g), part(.5 + g, 1)]), truth) for g in (0, .01, .05, .2)])
 
 
-def test_a_tube_offset_in_the_plane_scores_less_the_further_and_keeps_most_of_its_credit_when_slightly_off():
+def test_a_tube_offset_in_the_plane_scores_in_full_within_a_pixel_and_less_the_further_past_it():
     truth, net = truth_of(), network()
-    scores = [f(answer_of(moved(net, dx=d, dy=d)), truth) for d in (0, .2, .5, 1, 2, 4, 8, 16, 32)]
+    # d µm off, diagonally, so no vessel slides along itself
+    off = lambda d: answer_of(moved(net, dx=d / 2 ** .5, dy=d / 2 ** .5))
+    assert [f(off(d), truth) for d in (0, .2, .5)] == [pytest.approx(1.0, abs=1e-3)] * 3
+    scores = [f(off(d), truth) for d in (.5, 1, 2, 4, 8, 16, 32)]
     assert falling(scores) and scores[1] > 0.85 and scores[-1] < 0.05
-    assert falling([f(answer_of(moved(net, k=k)), truth) for k in (1, 1.01, 1.03, 1.08, 1.2)])
+    assert falling([f(answer_of(moved(net, k=k)), truth) for k in (1.01, 1.03, 1.08, 1.2)])
 
 
-def test_a_tube_offset_in_depth_scores_less_the_further_by_the_µm_between_slices():
+def test_a_tube_offset_in_depth_scores_in_full_within_a_slice_and_less_the_further_past_it():
     truth, net = truth_of(), network()
-    scores = [f(answer_of(moved(net, dz=d)), truth) for d in (0, .5, 1, 2, 4, 8, 16)]
-    assert falling(scores) and scores[1] > 0.7
-    # the same slices twice as far apart are twice the offset
-    deep = truth_of(z_step_um=2)
-    assert f(answer_of(moved(net, dz=1)), deep) == pytest.approx(f(answer_of(moved(net, dz=2)), truth), abs=0.01)
+    assert [f(answer_of(moved(net, dz=d)), truth) for d in (0, .5, 1)] == [pytest.approx(1.0, abs=1e-3)] * 3
+    scores = [f(answer_of(moved(net, dz=d)), truth) for d in (1, 1.5, 2, 3, 4)]
+    assert falling(scores) and scores[-1] < 0.05
+    # depth is counted in slices, the instrument's own step, however far apart they are
+    assert f(answer_of(moved(net, dz=2)), truth_of(z_step_um=2)) == pytest.approx(f(answer_of(moved(net, dz=2)), truth), abs=0.01)
     # without the µm between slices depth cannot be placed, and is left out
     assert f(answer_of(moved(net, dz=5)), truth_of(z_step_um=None)) == pytest.approx(1.0, abs=1e-4)
 
 
-def test_a_tube_too_thin_or_too_wide_scores_less_the_more_it_is_off_and_keeps_most_when_slightly_off():
+def width_of(answer, truth):
+    g = S.score(answer, truth)
+    return g['caliber_same_um'] / g['width_placed_um'], g['width_log_um'] / g['width_placed_um']
+
+
+def test_a_tube_s_width_is_scored_apart_from_where_it_lies():
     truth, net = truth_of(), network()
-    thin = [f(answer_of(moved(net, width=w)), truth) for w in (1, .9, .75, .5, .25)]
-    wide = [f(answer_of(moved(net, width=w)), truth) for w in (1, 1.1, 1.3, 2, 4, 8)]
-    assert falling(thin) and falling(wide) and thin[1] > 0.85 and wide[1] > 0.85
-    # too thin leaves the truth's tube uncovered (fn), too wide puts the answer's outside it (fp): each side a quarter
-    # inside the other's tube, the rest within twice its diameter and so counted half, the same either way
-    g = S.score(answer_of(moved(net, width=.5)), truth)
-    assert g['fp'] < 0.005 * g['answer_um'] and g['fn'] == pytest.approx(.375 * g['truth_um'], rel=0.02)
-    g = S.score(answer_of(moved(net, width=2)), truth)
-    assert g['fn'] < 0.005 * g['truth_um'] and g['fp'] == pytest.approx(.375 * g['answer_um'], rel=0.02)
-    # and on one vessel a tracing too thin by a factor misses what one too wide by it invents
+    exact = S.score(answer_of(net), truth)
+    for w in (.25, .5, .9, 1.1, 2, 4):
+        g = S.score(answer_of(moved(net, width=w)), truth)
+        assert (g['tp'], g['fp'], g['fn']) == (pytest.approx(exact['tp'], abs=0.05), pytest.approx(exact['fp'], abs=0.05),
+                                               pytest.approx(exact['fn'], abs=0.05)), w
+    # the width error grows the more a tube is off, the same too thin as too wide by one factor
+    errs = [width_of(answer_of(moved(net, width=w)), truth)[1] for w in (1, 1.1, 1.3, 2)]
+    assert falling(errs[::-1]) and errs[0] == 0 and errs[1] == pytest.approx(np.log(1.1), abs=1e-3)
+    assert width_of(answer_of(moved(net, width=.5)), truth)[1] == pytest.approx(width_of(answer_of(moved(net, width=2)), truth)[1], abs=1e-3)
+    # caliber: the share of the placed length whose diameter falls in the truth's class (under 5, 5 to 10, over 10 µm)
+    assert width_of(answer_of(net), truth)[0] == pytest.approx(1.0)
     one = lambda r, state: [(line((20, 100), (220, 100), n=2), state, r)]
-    for k in (1.1, 1.3, 2, 4):
-        thin, wide = (S.score(answer_of(one(3.0 * w, 'vessel')), truth_of(one(3.0, 'accepted'))) for w in (1 / k, k))
-        assert thin['fp'] == wide['fn'] == 0 and thin['fn'] == pytest.approx(wide['fp'], abs=0.05) and thin['fn'] > 1, k
+    assert width_of(answer_of(one(2.4, 'vessel')), truth_of(one(2.0, 'accepted')))[0] == pytest.approx(1.0)
+    assert width_of(answer_of(one(2.6, 'vessel')), truth_of(one(2.0, 'accepted')))[0] == pytest.approx(0.0)
+    assert S.CALIBER_DIAMETERS_UM == (5, 10)
 
 
-def test_what_the_tubes_leave_unmatched_counts_half_within_twice_the_truth_s_diameter_and_a_quarter_within_four_times():
-    # a 3 µm-radius truth vessel and a 1 µm-radius tracing beside it, wholly outside the tube at each distance
+def test_a_tracing_beside_a_vessel_counts_in_full_within_a_pixel_then_less_to_none_two_truth_radii_past_it():
+    # a 3 µm-radius truth vessel and a 1 µm-radius tracing beside it
     truth = truth_of([(line((20, 100), (220, 100), n=2), 'accepted', 3.0)])
     beside = lambda d: answer_of([(line((20, 100 + d), (220, 100 + d), n=2), 'vessel', 1.0)])
-    for d, worth in ((0, 1.0), (1.9, 1.0), (4.5, .5), (4.9, .5), (9, .25), (10.9, .25), (13.1, 0.0)):
+    for d, worth in ((0, 1.0), (UM, 1.0), (UM + 1.5, .75), (UM + 3, .5), (UM + 4.5, .25), (UM + 6.1, 0.0), (20, 0.0)):
         g = S.score(beside(d), truth)
-        assert g['fp'] == pytest.approx(200 * (1 - worth), abs=0.5), d
-        # the truth's tube is judged the same way against the tracing's: swapping the two swaps fp and fn
-        swapped = S.score(answer_of([(line((20, 100), (220, 100), n=2), 'vessel', 3.0)]),
-                          truth_of([(line((20, 100 + d), (220, 100 + d), n=2), 'accepted', 1.0)]))
-        assert (swapped['fp'], swapped['fn']) == (pytest.approx(g['fn'], abs=0.5), pytest.approx(g['fp'], abs=0.5)), d
-    # between the tiers the credit runs smoothly: no step as a tracing nears the vessel, so sampling twice as finely
-    # halves the largest change between neighbours
-    jump = lambda step: max(np.abs(np.diff([f(beside(d), truth) for d in np.arange(14, -.01, -step)])))
-    scores = [f(beside(d), truth) for d in np.arange(14, -.01, -.25)]
+        assert g['fp'] == pytest.approx(200 * (1 - worth), abs=0.6), d
+        # both sides are judged by the same distance and the truth's radius: what is missed is what is invented
+        assert g['fn'] == pytest.approx(g['fp'], abs=0.6), d
+    # the credit runs smoothly: sampling twice as finely halves the largest change between neighbours
+    jump = lambda step: max(np.abs(np.diff([f(beside(d), truth) for d in np.arange(8, -.01, -step)])))
+    scores = [f(beside(d), truth) for d in np.arange(8, -.01, -.25)]
     assert falling(scores[::-1], strictly=False) and scores[0] == 0 and jump(.125) < .6 * jump(.25)
 
 
@@ -212,11 +218,13 @@ def test_a_vessel_with_no_width_takes_that_of_the_vessels_it_joins_else_the_mode
     # the branch joins the trunk (3 µm): scored as a 3 µm vessel
     truth = bare(truth_of([trunk, wide, branch(9.0)]), 2)
     assert f(answer_of([trunk, wide, branch(3.0)]), truth) == pytest.approx(1.0, abs=1e-4)
-    assert f(answer_of([trunk, wide, branch(1.5)]), truth) < 0.98 > f(answer_of([trunk, wide, branch(6.0)]), truth)
+    assert width_of(answer_of([trunk, wide, branch(3.0)]), truth)[1] == pytest.approx(0, abs=1e-6)
+    assert width_of(answer_of([trunk, wide, branch(1.5)]), truth)[1] > 0.05 < width_of(answer_of([trunk, wide, branch(6.0)]), truth)[1]
     # the island joins nothing: the mean of the model's vessels, by length (3 and 5 µm, as long as each other)
     truth = bare(truth_of([trunk, wide, island(9.0)]), 2)
     assert f(answer_of([trunk, wide, island(4.0)]), truth) == pytest.approx(1.0, abs=1e-4)
-    assert f(answer_of([trunk, wide, island(2.0)]), truth) < 0.95
+    assert width_of(answer_of([trunk, wide, island(4.0)]), truth)[1] == pytest.approx(0, abs=1e-6)
+    assert width_of(answer_of([trunk, wide, island(2.0)]), truth)[1] > 0.1
 
 
 def test_a_width_a_person_measured_on_a_point_is_its_width():
@@ -226,7 +234,7 @@ def test_a_width_a_person_measured_on_a_point_is_its_width():
     for p in e['via'] + [n for n in truth['nodes'] if n['id'] in (e['a'], e['b'])]:
         p['width'] = dict(um=6.0, how='measured')
     as_set = [(p, st, 3.0 if k == 7 else r) for k, (p, st, r) in enumerate(net)]
-    assert f(answer_of(as_set), truth) == pytest.approx(1.0, abs=1e-4) and f(answer_of(net), truth) < 0.99
+    assert width_of(answer_of(as_set), truth)[1] == pytest.approx(0, abs=1e-6) and width_of(answer_of(net), truth)[1] > 0.05
 
 
 def test_a_vessel_from_a_curve_point_to_a_junction_has_the_point_s_width_whatever_the_junction_s():
@@ -239,10 +247,10 @@ def test_a_vessel_from_a_curve_point_to_a_junction_has_the_point_s_width_whateve
         assert f(answer_of(arms), truth) == pytest.approx(1.0, abs=1e-4), r
     answer = answer_of(arms)
     next(n for n in answer['nodes'] if (n['x'], n['y']) == (100, 50))['r'] = 9.0
-    assert f(answer, truth) == pytest.approx(1.0, abs=1e-4)
+    assert f(answer, truth) == pytest.approx(1.0, abs=1e-4) and width_of(answer, truth)[1] == pytest.approx(0, abs=1e-6)
     # a junction is no width point: a vessel between two of them runs straight between its own points
     narrow = [(p, st, 1.0 if k == 1 else r) for k, (p, st, r) in enumerate(arms)]
-    assert f(answer_of(narrow), truth) < 0.95
+    assert width_of(answer_of(narrow), truth)[1] > 0.2
 
 
 def test_a_pair_barely_touching_costs_about_what_the_two_cost_apart():
@@ -283,7 +291,10 @@ def test_every_fix_of_one_error_raises_the_score():
     steps.append(steps[-1] + [net[6]])                                              # a missed vessel added
     steps.append(steps[-1] + net[8:])                                               # the rest added
     scores = [f(answer_of(s), truth) for s in steps]
-    assert falling(scores[::-1]) and scores[-1] == pytest.approx(1.0, abs=1e-4)
+    # correcting the widths (step 3) leaves where the vessels lie, and so the score, as it was; it lowers the width error
+    assert scores[3] == pytest.approx(scores[2], abs=1e-6)
+    assert width_of(answer_of(steps[3]), truth)[1] < width_of(answer_of(steps[2]), truth)[1]
+    assert falling((scores[:3] + scores[4:])[::-1]) and scores[-1] == pytest.approx(1.0, abs=1e-4)
 
 
 def test_a_candidate_of_the_answer_is_not_a_vessel_of_its_model():
@@ -337,6 +348,8 @@ def test_the_provisional_labels_are_scored_inside_their_tiles_as_vessels_without
 
 def test_scoring_states_the_scorer_s_own_numbers():
     assert f'{S.STEP_UM:g} µm steps' in S.SCORING and f'{S.BARE_RADIUS_UM:g} µm radius' in S.SCORING
-    assert S.TIERS == ((1, 1.0), (2, .5), (4, .25))
-    assert 'counts ½ where it is inside that tube widened to twice its diameter, and ¼ where inside four times; the same both ways' in S.SCORING
-    assert 'a candidate is not one' in S.SCORING and 'depth by the µm between slices' in S.SCORING
+    assert (S.FULL_SLICES, S.REACH_RADII, S.REACH_SLICES) == (1, 2, 3)
+    assert 'in full within one pixel across and one slice in depth' in S.SCORING
+    assert 'to none two of the truth\'s radii further across, or three slices further in depth' in S.SCORING
+    assert 'Widths are scored apart' in S.SCORING and 'under 5, 5 to 10, over 10 µm' in S.SCORING
+    assert 'a candidate is not one' in S.SCORING and 'depth in slices' in S.SCORING

@@ -146,3 +146,6 @@ width agreement 0.103).
 | L22 | caliber agreement (new yardstick) | Stefanitsch bins (<5 / 5-10 / >10 µm), length-weighted on well-placed truth steps; 87% of GT length is <5 µm | v5 0.939; L18 0.923-0.935 across its margin rings; re-centring 0.938-0.942 | the measure for any width change from now on, beside F; quadrants of the stack spread 0.89-0.96, so differences under ~0.02 are noise |
 
 Single stack, no held-out data: deltas under about ±.005 F (L14, L16, L20) are within noise.
+
+The scorer then changed (the owner, 2026-12-07; `docs/scoring.md` §9): placement in full within a pixel and a slice,
+width scored apart. L14-L22's F values are under §8's scorer; on §9's, v5 is .844 (caliber .889).
