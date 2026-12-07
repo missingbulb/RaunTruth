@@ -17,8 +17,8 @@ pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
 STUDY = os.path.join(HERE, '..')
 sys.path.insert(0, os.path.join(STUDY, 'algorithm'))
-import vascular  # noqa: E402
-import vessel_model  # noqa: E402
+import vascular  # noqa: E402  (found once its folder is on the path)
+import vessel_model  # noqa: E402  (found once its folder is on the path)
 
 with open(os.path.join(STUDY, 'model.schema.json'), encoding='utf-8') as f:
     SCHEMA = json.load(f)

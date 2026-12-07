@@ -17,8 +17,8 @@ from drivers import run_driver
 
 sys.path.insert(0, STUDY)
 sys.path.insert(0, os.path.join(STUDY, 'algorithm'))
-import scorer  # noqa: E402
-import shelves  # noqa: E402
+import scorer  # noqa: E402  (found once its folder is on the path)
+import shelves  # noqa: E402  (found once its folder is on the path)
 
 with open(os.path.join(STUDY, '..', '..', 'web', 'truth_actions.js'), encoding='utf-8') as f:
     SHELL_KEYS = json.loads(re.search(r'export const SHELL_KEYS = (\[[^\]]*\])', f.read()).group(1))
@@ -57,7 +57,8 @@ def test_a_file_read_back_writes_the_same_file(written):
 
 def test_a_run_s_file_is_the_algorithm_s_model_of_its_answer(written):
     doc, model = bare(written['runs']['run']['doc']), shelves.model(copy.deepcopy(written['output']))
-    by_id = lambda m: dict(m, books=sorted(m['books'], key=lambda b: b['id']))  # noqa: E731
+    def by_id(m):
+        return dict(m, books=sorted(m['books'], key=lambda b: b['id']))
     assert by_id(doc) == by_id(model)
 
 

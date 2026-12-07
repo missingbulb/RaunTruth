@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STUDY = os.path.join(HERE, '..')
 sys.path.insert(0, os.path.join(STUDY, 'algorithm'))
 import nor_finder  # noqa: E402  (found once its folder is on the path)
-from drivers import run_driver  # noqa: E402
+from drivers import run_driver  # noqa: E402  (found once its folder is on the path)
 
 _spec = importlib.util.spec_from_file_location('nor_scorer', os.path.join(STUDY, 'scorer.py'))
 scorer = importlib.util.module_from_spec(_spec)
