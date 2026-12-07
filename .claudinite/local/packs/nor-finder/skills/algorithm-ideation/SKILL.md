@@ -1,6 +1,6 @@
 ---
 name: algorithm-ideation
-description: Finding a genuinely new algorithm when a study's current one is stuck - two iterations without a gain, a failure class every fix trades against another, or the owner asking for a new version. Names the wall, then runs the four routes to a new version (mutation, child explanation, transformed view, fresh lenses) and hands a near-tie to fusion.
+description: Finding a genuinely new algorithm when a study's current one is stuck - two iterations without a gain, a failure class every fix trades against another, or the owner asking for a new version. Names the wall, then runs the five routes to a new version (mutation, published pipelines, child explanation, transformed view, fresh lenses) and hands a near-tie to fusion.
 metadata:
   body: workflow
   usage:
@@ -51,6 +51,7 @@ without waiting for the other routes.
 | Route | Where the idea comes from | Skill |
 |---|---|---|
 | Mutate | Every trick in the repo's trick pool the study can run, the catalog-only ones built first, one per mutant, spliced into the best version and scored for *any* good | [mutating-an-algorithm](../mutating-an-algorithm/SKILL.md) |
+| Published pipelines | The recipe book: the base written as pseudocode and ranked against every published pipeline of its class and of neighbouring classes, for the ops and sub-chains they have that ours lacks. A command and a read, so it is always one of the three | [borrowing-published-pipelines](../borrowing-published-pipelines/SKILL.md) §2 |
 | Explain to a child | Fresh agents, each under a different constraint, explaining the task step by step without pointing | [explaining-to-a-child](../explaining-to-a-child/SKILL.md) |
 | Transformed view | A vision-capable agent solving the task by eye on images a trick has transformed first | [solving-a-transformed-view](../solving-a-transformed-view/SKILL.md) |
 | Fresh lenses | The lens table below, one line per lens | - |
@@ -64,7 +65,7 @@ what would kill it. Go through every lens, including the ones that seem not to f
 | Flip the direction | Bottom-up (threshold, then join) against top-down (propose a structure, then check it against the pixels); local against global; deleting against growing. |
 | Use the invariants to generate, not only to filter | Use a rule from the study's own domain, taken from its literature notes, to *propose* candidates rather than only to reject them. |
 | Change the evidence | The flattened picture against the 3D stack; one scale against several; intensity against orientation; one channel against two. |
-| Borrow from a neighbouring field | Roads in satellite images, neuron tracing, river networks, crack detection, particle tracking. What does that field's standard method assume, and does that hold here? |
+| Borrow from a neighbouring field | Roads in satellite images, neuron tracing, river networks, crack detection, particle tracking. What does that field's standard method assume, and does that hold here? Start from the recipe book's out-of-class list (route above) before reasoning from memory. |
 | Optimise the score directly | The score is an objective: search over edits (greedy, annealing, a graph cut) instead of hand-ordered rules. |
 
 ## 3. Narrow by evidence, not by taste
