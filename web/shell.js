@@ -1943,7 +1943,7 @@ page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").
 // 3D or 2D the same; each image opens with none. The page's imageView and flat are the view on show, which the viewers draw.
 const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
 const withModel = () => imageOpen() && hasModel();
-const in3d = () => imageOpen() && !!view?.can3d;
+const in3d = () => withModel() && !!view?.can3d;
 for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Both", 3, "side", "the picture alone beside the picture with the model"]]) {
   keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
     kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
