@@ -11,6 +11,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 import { until, idle, orMissed } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
+import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);
 const { drive, GT, studyFile, root, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
@@ -62,7 +63,7 @@ await page.click("#gt-close");
 await idle(page);
 const model = modelOf();
 await check(!!model, "the model is saved to the Analysis folder");
-let l = await orMissed(page.waitForFunction(() => document.querySelector("#gt-lock").checkVisibility(), null, { timeout: 5000 })) && await lock(page);
+let l = await orMissed(page.waitForFunction(() => document.querySelector("#gt-lock").checkVisibility(), null, { timeout: STEP })) && await lock(page);
 await check(l && l.shown && l.help && !l.disabled && l.pressed === "false" && l.icon && l.label === "Lock the model",
   "to the study's owner, right after the upload, the lock shows beside Update Common Model, open, with its (?)", l);
 

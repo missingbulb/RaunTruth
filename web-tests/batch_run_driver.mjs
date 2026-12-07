@@ -11,6 +11,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
+import { RUN } from "./deadlines.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, drive, ROOT, FILES, GT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });
@@ -51,7 +52,7 @@ async function listed(page) {
 const pick = (page, n) => page.check(`#batch-run-list label.batch-image:has(.name:text-is("${n}")) input.pick`);
 const came = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#batch-run-list .batch-image")].map((l) => [l.querySelector(".name").textContent, l.querySelector(".came").textContent])));
 const said = (page) => page.textContent("#batch-run-msg");
-const ended = (page) => page.waitForFunction(() => document.querySelector("#batch-run-go").textContent === "Run" && /^(Done|Stopped|The run stopped|Your sign-in)/.test(document.querySelector("#batch-run-msg").textContent), null, { timeout: 60000 });
+const ended = (page) => page.waitForFunction(() => document.querySelector("#batch-run-go").textContent === "Run" && /^(Done|Stopped|The run stopped|Your sign-in)/.test(document.querySelector("#batch-run-msg").textContent), null, { timeout: RUN });
 
 // signed out: nobody may save, so the menu holds no Batch run…
 let page = await open(false);
