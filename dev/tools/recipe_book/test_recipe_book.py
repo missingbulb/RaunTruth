@@ -118,12 +118,14 @@ def test_a_recipe_ranks_at_the_top_against_its_own_steps():
 def test_a_borrow_is_an_op_the_neighbour_has_and_ours_lacks():
     book = M.Book(HERE)
     _, r = next((s, r) for s, r in RECIPES
-                 if len({x['op'] for x in r['steps']}) >= 3 and r['steps'][0]['op'] != r['steps'][1]['op'])
+                 if len({x['op'] for x in r['steps']}) >= 3 and r['steps'][0]['op'] != r['steps'][1]['op']
+                 and book.borrowable_op(r['steps'][1]['op']) and book.borrowable_op(r['steps'][2]['op'])
+                 and r['steps'][1]['op'] not in [x['op'] for x in r['steps'][2:]])
     ops = [s['op'] for s in r['steps']]
     dropped = ops[1]
     mine = [o for o in ops if o != dropped]
     borrows = book.borrowable(mine, r)
-    assert [b['op'] for b in borrows] == [dropped]
+    assert [b['ops'] for b in borrows] == [[dropped]]
     assert borrows[0]['after'] == ops[0]
 
 
@@ -141,3 +143,38 @@ def test_the_cli_answers_a_class_and_a_pseudocode_file(tmp_path):
                                     capture_output=True, text=True, check=True).stdout
     assert 'vessel-network' in run('--class', 'vessel-network', '--top', '3')
     assert 'borrow' in run('--pseudocode', str(p), '--top', '3').lower()
+
+
+def fake_book(recipes):
+    book = M.Book(HERE)
+    book.recipes = recipes
+    return book
+
+
+def recipe(rid, ops, cls='vessel-network'):
+    return {'id': rid, 'name': rid, 'problem_class': cls, 'verified': 'code', 'steps': [{'op': o} for o in ops]}
+
+
+def test_a_shared_rare_op_outranks_shared_common_ops():
+    common = ['gaussian-denoise', 'threshold-otsu', 'skeletonize']
+    rs = [recipe(f'filler-{i}', common) for i in range(20)]
+    rs += [recipe('shares-common', common + ['analyze-particles']), recipe('shares-rare', ['tensor-voting', 'h-maxima'])]
+    ranked = fake_book(rs).rank(common + ['tensor-voting'], 'vessel-network')
+    order = [r['id'] for _, r in ranked]
+    assert order.index('shares-rare') < order.index('shares-common')
+
+
+def test_consecutive_missing_ops_come_as_one_sub_chain_borrow():
+    book = fake_book([])
+    r = recipe('acme', ['gaussian-denoise', 'rolling-ball', 'clahe', 'threshold-otsu', 'skeletonize'])
+    borrows = book.borrowable(['gaussian-denoise', 'threshold-otsu', 'skeletonize'], r)
+    assert [b['ops'] for b in borrows] == [['rolling-ball', 'clahe']]
+    assert (borrows[0]['after'], borrows[0]['before']) == ('gaussian-denoise', 'threshold-otsu')
+
+
+def test_measurement_and_bookkeeping_ops_are_never_borrows():
+    book = fake_book([])
+    r = recipe('acme', ['gaussian-denoise', 'duplicate', 'threshold-otsu', 'measure-regions'])
+    assert book.borrowable(['gaussian-denoise', 'threshold-otsu'], r) == []
+    book.recipes = [r]
+    assert book.tally(['gaussian-denoise'], 'vessel-network') == [('threshold-otsu', 1)]
