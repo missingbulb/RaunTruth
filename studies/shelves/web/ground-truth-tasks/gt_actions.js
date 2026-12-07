@@ -60,31 +60,38 @@ export function start(output) {
 }
 
 // ---------- the model and its file ----------
-// the file: every book in the order they stand, with its id and its verdict (right, or null while it is not decided). A
-// book whose text is a title alone is written as before the fields, its text the title
+// the file is a model of model.schema.json: every book there in the order they stand, checked once marked right. What the
+// finder proposed and the reader's confidence stay in the page's model, and a book marked not a book is no book; neither
+// is written. A book whose text is a title alone keeps no fields, its text the title
+export const FORMAT = "shelves-model/1";
 const fieldsKept = (f) => (titleAlone(f) ? {} : { fields: { ...f } });
 export function document(model) {
-  return { image: model.image, W: model.W, H: model.H, reader: model.reader,
-    books: inPlace(model.books).map((b) => ({ id: b.id, source: b.source, verdict: b.verdict, corners: copy(b.corners), turn: b.turn || 0, text: b.text ?? "",
-      ...fieldsKept(fieldsOf(b)), ...(empty(boxes(b.regions)) ? {} : { regions: boxes(b.regions) }),
-      ...(b.proposed ? { proposed: { corners: copy(b.proposed.corners), text: b.proposed.text, ...fieldsKept(fieldsOf(b.proposed)) } } : {}) })),
+  return { format: FORMAT, image: model.image, W: model.W, H: model.H, reader: model.reader,
+    books: inPlace(model.books).map((b) => ({ id: b.id, corners: copy(b.corners), turn: b.turn || 0, text: b.text ?? "",
+      ...fieldsKept(fieldsOf(b)), ...(empty(boxes(b.regions)) ? {} : { regions: boxes(b.regions) }), checked: b.verdict === "right" })),
     none_missed: model.noneMissed, next: { b: model.next, u: model.added + 1 } };
 }
 
 // the file of a photo on which no book is found: what the log starts from when a book is added before the finder has run
-export const blank = ({ image, W, H, reader }) => ({ image, W, H, reader: reader ?? null, books: [], none_missed: false, next: { b: 1, u: 1 } });
+export const blank = ({ image, W, H, reader }) => ({ format: FORMAT, image, W, H, reader: reader ?? null, books: [], none_missed: false, next: { b: 1, u: 1 } });
 
-// the file read again; a file from before the books had ids lists the books marked right alone, and was submitted only
-// once none was missed
+// the file read again, of the model schema or of a format before it. Before the schema a book carried its verdict (right,
+// wrong or null) and what was proposed for it, and a book marked wrong is no book; a file from before the books had ids
+// lists the books marked right alone, and was submitted only once none was missed
 export function load(doc) {
   const old = doc.books.some((b) => b.id == null);
+  const kept = doc.format === FORMAT ? doc.books : doc.books.filter((b) => b.verdict !== "wrong");
   // a field unlike what was proposed for it, or on a book none proposed, is the tagger's
   const typedOf = (f, p) => Object.fromEntries(FIELDS.filter((k) => (p ? (f[k] ?? "") !== (p[k] ?? "") : !!f[k])).map((k) => [k, true]));
-  const books = doc.books.map((b, i) => withFields({
-    id: b.id ?? `b${i + 1}`, corners: copy(b.corners), view: shape(b.corners), turn: b.turn ?? 0, turnSet: true,
-    confidence: null, reader: doc.reader ?? null, source: b.source, verdict: b.verdict ?? null,
-    proposed: b.proposed ? { corners: copy(b.proposed.corners), text: b.proposed.text, fields: fieldsOf(b.proposed) } : null },
-  fieldsOf(b), typedOf(fieldsOf(b), b.proposed ? fieldsOf(b.proposed) : null), b.regions));
+  const books = kept.map((b, i) => {
+    const id = b.id ?? `b${i + 1}`;
+    return withFields({
+      id, corners: copy(b.corners), view: shape(b.corners), turn: b.turn ?? 0, turnSet: true,
+      confidence: null, reader: doc.reader ?? null, source: b.source ?? (id[0] === "u" ? "missed" : "found"),
+      verdict: b.checked === true || b.verdict === "right" ? "right" : null,
+      proposed: b.proposed ? { corners: copy(b.proposed.corners), text: b.proposed.text, fields: fieldsOf(b.proposed) } : null },
+    fieldsOf(b), typedOf(fieldsOf(b), b.proposed ? fieldsOf(b.proposed) : null), b.regions);
+  });
   return { image: doc.image, W: doc.W, H: doc.H, reader: doc.reader ?? null, books, noneMissed: old ? true : !!doc.none_missed,
     next: Math.max(doc.next?.b ?? 1, largest(books, "b") + 1), added: Math.max((doc.next?.u ?? 1) - 1, largest(books, "u")) };
 }

@@ -553,10 +553,11 @@ try {
     check((await rows()).join() === "4/4 Books" && !(await page.evaluate(() => $("#gt-submit").disabled)), "None missed ends the task, and Submit opens", await rows());
     const gt = await saved(page, "#analysis-dl");
     const [b1, b2, b3, b4] = gt.doc.books;
-    check(gt.name === "shelf_analysis.json" && gt.doc.books.length === 4 && !("view" in b1) && b1.text === "הארי פוטר" && b1.turn === 3 && b1.proposed.text === "Title 260x40"
-      && !("view" in b1.proposed) && b2.verdict === "right" && b3.corners[0][0] === dragged[0][0] && b3.proposed.corners[0][0] === 120 && b4.source === "missed" && Math.abs(b4.corners[0][0] - 330) < 1 && Math.abs(b4.corners[0][1] - 60) < 1 && !b4.proposed,
-    "Submit's file carries each book in the order they stand: its verdict, corners (past the photo's edge where dragged there), turn and text, and what the finder and the reader proposed", gt.doc);
-    check(gt.doc.books.map((b) => b.id).join() === "b2,b1,b3,u2" && gt.doc.none_missed === true && gt.doc.books.every((b) => b.verdict === "right"),
+    check(gt.name === "shelf_analysis.json" && gt.doc.format === "shelves-model/1" && gt.doc.books.length === 4 && !("view" in b1) && b1.text === "הארי פוטר" && b1.turn === 3
+      && b2.checked === true && b3.corners[0][0] === dragged[0][0] && Math.abs(b4.corners[0][0] - 330) < 1 && Math.abs(b4.corners[0][1] - 60) < 1
+      && gt.doc.books.every((b) => !("proposed" in b) && !("verdict" in b) && !("source" in b)),
+    "Submit's file is a model: each book in the order they stand, checked, its corners (past the photo's edge where dragged there), turn and text, and nothing the finder proposed", gt.doc);
+    check(gt.doc.books.map((b) => b.id).join() === "b2,b1,b3,u2" && gt.doc.none_missed === true && gt.doc.books.every((b) => b.checked === true),
       "each book carries its id, the finder's b1, b2, b3 and the tagger's own kind, u1 taken by the book added and deleted again; none missed is in the file", gt.doc.books.map((b) => b.id));
     const logged = await readHistory(gt.doc.history), kinds = logged.map((a) => a.type);
     check(gt.doc.history.replay === "verified" && kinds[0] === "open" && kinds[1] === "run" && kinds.includes("move-corners") && kinds.includes("flip") && kinds.includes("add") && kinds.includes("delete")

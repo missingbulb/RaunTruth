@@ -91,10 +91,10 @@ export function mount(shell, bs) {
   bs.bookAt = (p) => S.books.findLast((b) => inside(p, b.corners)) || null;
 
   return {
-    // a curated ground truth's final results (req/shell/ground-truth/view): the books marked right, each boxed, and
-    // none of the task's marks
+    // a curated ground truth's final results (req/shell/ground-truth/view): the books checked (in a file of before the
+    // model schema, marked right), each boxed, and none of the task's marks
     showTruth(doc) {
-      S.books = (doc.books || []).filter((b) => b.verdict === "right" && Array.isArray(b.corners)).map((b, i) => ({ id: b.id ?? `b${i + 1}`, ...b }));
+      S.books = (doc.books || []).filter((b) => (b.checked ?? b.verdict === "right") === true && Array.isArray(b.corners)).map((b, i) => ({ id: b.id ?? `b${i + 1}`, ...b }));
       S.curId = null; bs.draw();
       const titled = S.books.filter((b) => b.text).length;
       return `${S.books.length} book${S.books.length === 1 ? "" : "s"}, ${titled} with a title`;
