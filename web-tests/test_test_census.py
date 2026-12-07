@@ -53,3 +53,10 @@ def test_a_test_ignored_under_a_flaky_mark_is_counted_where_it_is_ignored_with_i
 def test_the_line_says_all_of_them(tmp_path):
     line = test_census.said(drawn(tmp_path))
     assert '14 tests' in line and '6 ' in line and '8 postponed' in line and '#7' in line, line
+
+
+def test_the_paths_chromium_runs_are_read_off_the_test_image_as_folders_there_are():
+    # the test image may name its paths outright or by a command that prints them: either way the census gets the folders
+    paths = test_census.chromium_paths()
+    assert 'web-tests' in paths
+    assert all(os.path.isdir(os.path.join(test_census.ROOT, p)) for p in paths), paths
