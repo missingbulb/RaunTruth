@@ -22,7 +22,7 @@ const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, google, drive, GT, studyFile, writes, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
 const OTHER = "someone@example.com", OWNER = "owner@acme.example";
 
-// the owner's extraction of IMAGE on Drive, marked GT in the study file, and the user's own, as the page's own saves are made
+// the owner's extraction of IMAGE on Drive and the user's own, as the page's own saves are made
 const bytes = fs.readFileSync(image), sha = createHash("sha256").update(bytes).digest("hex");
 const subName = `${path.basename(image).replace(/\.[^.]*$/, "")}__${sha.slice(0, 8)}`;
 const sub = w.of(GT.extractions).folder(subName, { bySite: true });
@@ -30,10 +30,10 @@ const seed = async (who, marks, bySite = false) => sub.holds({ name: await perso
   bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: who, image: { name: path.basename(image), sha256: sha },
     labels: [{ threshold: 100, count: 7 }], marks: marks.map(([x, y], k) => ({ id: "m" + (k + 1), x, y })), checked: true })) }, { bySite });
 await seed(OWNER, [[12, 12], [55, 35]]); await seed(OTHER, [[20, 20]], true);
-// the image's common model, beside its subfolder of before, the one the study file marks GT
+// the image's common model, beside its subfolder of before, the one the study file marked GT and official before the owner's lock
 const theModel = w.of(GT.extractions).holds({ name: `${subName}.json`, bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
   image: { name: path.basename(image), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 55, y: 35 }], checked: true })) }, { bySite: true });
-studyFile({ marks: { [sha]: { gt: { file: theModel.id, by: OWNER } } } });
+studyFile({ marks: { [sha]: { gt: { file: theModel.id, by: OWNER }, official: { file: theModel.id, by: OWNER } } } });
 
 const shown = (page, sel) => page.evaluate((s) => !!document.querySelector(s)?.checkVisibility(), sel);
 // the choices on show, a disabled one in brackets
@@ -98,13 +98,13 @@ await check(JSON.stringify(await choices(page)) === ALL, "after the image loads,
 let led = await leads(page);
 await check(led.primary === "annotate-load" && led.shine === "annotate-load", "with a common model and no draft on the device, Common is the primary and the one that shines; File never is", led);
 // the four ways are icons in one line, each with a word under the owner's choice and named in its tooltip, the common
-// model's badge saying it is marked GT (owner, 2026-11-30)
+// model's badge shown only for a locked model, so marks of before show none (req/shell/extractions/lock)
 const row = await page.evaluate(() => [...document.querySelectorAll("#annotate-choices > button")].filter((b) => b.checkVisibility()).map((b) => {
   const r = b.getBoundingClientRect(); return { top: Math.round(r.top), svg: !!b.querySelector("svg"), words: b.querySelector(".label")?.textContent.trim() ?? "", title: b.dataset.help, name: b.getAttribute("aria-label") };
 }));
-const badge = await page.evaluate(() => $("#annotate-load .badge")?.checkVisibility() ? $("#annotate-load .badge").textContent : null);
-await check(row.length === 3 && row.every((b) => b.top === row[0].top && b.svg && b.title.startsWith(b.name)) && row.map((b) => b.words).join() === "New,Common,File" && badge === "GT" && /GT/.test(row[1].title),
-  "they are icons in one line, each with its word (New, Common, File) and named in its tooltip; Load Common Model carries a GT badge", { row, badge });
+const badge = await page.evaluate(() => $("#annotate-load .badge")?.checkVisibility() ? $("#annotate-load .badge").innerHTML : null);
+await check(row.length === 3 && row.every((b) => b.top === row[0].top && b.svg && b.title.startsWith(b.name)) && row.map((b) => b.words).join() === "New,Common,File" && badge === null && !/locked|GT|official/i.test(row[1].title),
+  "they are icons in one line, each with its word (New, Common, File) and named in its tooltip; a GT or official mark of before puts no badge on Load Common Model", { row, badge });
 await check(await page.evaluate(() => $("#image-box").dataset.edge === "green" && getComputedStyle($("#image-box")).boxShadow !== "none"),
   "an image of the study's store: the Image box's edge is green (req/shell/left-bar/edges)", await page.evaluate(() => $("#image-box").dataset.edge));
 await check(await page.evaluate(() => !document.querySelector("#annotate-ask") && !$("#annotate-say").checkVisibility()), "with no line asking how, and none saying where the analysis is from");

@@ -176,10 +176,10 @@ const out = {};
   const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
   m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, folders: [data.id], stage: "Review", group: "group", hide: ["x"],
     index: { built_by: "dm@acme.example", built_at: AT.toISOString(), folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"] }] },
-    tags: { images: { I1: { tags: ["group:sick"] } }, folders: {} }, marks: { I1: { gt: { file: "E1" } } } }) });
+    tags: { images: { I1: { tags: ["group:sick"] } }, folders: {} }, marks: { I1: { locked: { file: "E1", by: "owner@lab.example" } } } }) });
   const s = await sr.read(m.reader, "ROOT", { fresh: true });
   const ix = await sr.readIndex(m.reader, "ROOT"), tg = await sr.readTags(m.reader, "ROOT");
-  out.oneFile = { stage: s.stage, folders: s.folders.length, index: ix.images.length, group: ix.group, hide: ix.hide, tags: tg.images.I1.tags, marks: s.marks.I1.gt.file, calls: m.calls.filter(([k]) => k === "text").length };
+  out.oneFile = { stage: s.stage, folders: s.folders.length, index: ix.images.length, group: ix.group, hide: ix.hide, tags: tg.images.I1.tags, marks: s.marks.I1.locked.file, calls: m.calls.filter(([k]) => k === "text").length };
 }
 
 // a root still holding the three files of before is read once and written back as one file by the next manager save, the

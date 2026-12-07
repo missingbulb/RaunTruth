@@ -164,11 +164,11 @@ await check(await page.evaluate(() => new Promise((ok) => { const q = indexedDB.
 // device kept shows its old tag until the folder's listing comes, and draws it again then
 const tagAs = (row, want) => page.waitForFunction(([r, w]) => document.querySelector(r)?.textContent === w, [row, want], { timeout: STEP })
   .then(() => want, () => page.evaluate((r) => document.querySelector(r)?.textContent ?? "", row));
-const dialogTag = async (want) => {
+const dialogTag = async (want, as = tagAs) => {
   await page.evaluate(() => document.querySelector("#load-remote").click());
   await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
   const row = `#remote-list .item[data-id="${png.id}"] .gt-tag`;
-  const tag = await tagAs(row, want);
+  const tag = await as(row, want);
   await page.keyboard.press("Escape");
   return tag;
 };
@@ -184,7 +184,7 @@ const recentTag = async (want) => {
 tag = await recentTag("yours: saved");
 await check(tag === "yours: saved", "and so does the image selector's list of recent images", tag);
 
-// Data Management counts it, and a GT mark in the study file (what Study Setup writes) shows
+// Data Management counts it, and the owner's lock in the study file (req/shell/extractions/lock) shows
 await dataManagement(page);
 await orMissed(page.waitForFunction(() => /1 image has an Analysis File/.test($("#gt-box").textContent), null, { timeout: 5000 }));
 await check(/1 image has an Analysis File/.test(await page.textContent("#gt-box")), "the Analysis Files box counts it", await page.textContent("#gt-box"));
@@ -194,21 +194,24 @@ const cell = `#folder-items .cell[data-id="${png.id}"]`;
 await page.waitForSelector(cell);
 const sums = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#folder-summary dd")].map((d) => [d.dataset.k, +d.textContent])));
 let s = await sums();
-await check(s.extracted === 1 && s.truth === 0 && s.pending === undefined && !(await page.$(cell + " .review-gt")), "Data Management counts one image with an extraction, none with ground truth, and offers no review", s);
+await check(s.extracted === 1 && s.locked === 0 && s.pending === undefined && !(await page.$(cell + " .review-gt")), "Data Management counts one image with an extraction, none with a locked model, and offers no review", s);
 await page.context().close();
-studyFile({ marks: { [createHash("sha256").update(png.bytes).digest("hex")]: { gt: { file: file.id, by: "tester@example.com" } } } });
+studyFile({ marks: { [createHash("sha256").update(png.bytes).digest("hex")]: { locked: { file: file.id, by: "tester@example.com" } } } });
 page = await open(true);
 await dataManagement(page);
 await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
 await page.click("#data-tree .tree-folder .name");
 await page.waitForSelector(cell);
-await page.waitForFunction(() => +document.querySelector('#folder-summary dd[data-k="truth"]')?.textContent === 1, null, { timeout: 8000 });
-await check(await page.isDisabled(cell + " .mark-gt"), "an image with a GT mark needs no marker");
-tag = await dialogTag("yours: GT");
-await check(tag === "yours: GT", "marked GT, the Drive dialog says so", tag);
+await page.waitForFunction(() => +document.querySelector('#folder-summary dd[data-k="locked"]')?.textContent === 1, null, { timeout: 8000 });
+await check(await page.isDisabled(cell + " .mark-gt") && !!(await page.$(cell + " .tag.lock .lock-icon")), "an image whose model is locked shows the lock and needs no marker");
+// the tag's state once it is want, the lock drawn in it; or its state and text once the step's time is up
+const stateAs = (row, want) => page.waitForFunction(([r, w]) => { const t = document.querySelector(r); return t?.dataset.state === w && !!t.querySelector(".lock-icon"); }, [row, want], { timeout: STEP })
+  .then(() => want, () => page.evaluate((r) => { const t = document.querySelector(r); return `${t?.dataset.state ?? ""}: ${t?.textContent ?? ""}`; }, row));
+tag = await dialogTag("locked", stateAs);
+await check(tag === "locked", "its model locked, the Drive dialog shows the lock in place of yours: saved", tag);
 await page.context().close();
 
-// req/shell/annotate/choice, req/shell/extractions/outsiders: someone not signed in loads the image and, from Drive, the marked extraction, with no algorithm run
+// req/shell/annotate/choice, req/shell/extractions/outsiders: someone not signed in loads the image and, from Drive, the locked model, with no algorithm run
 page = await open(false);
 // what the page downloads from the store, to tell the listing from reading the extraction
 const downloads = [];
@@ -222,7 +225,7 @@ await page.click("#annotate-load");
 await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
 await check(downloads.filter((d) => d !== png.id && d !== settings.id).join() === file.id, "signed out, its press reads the model alone", downloads);
 const summed = await page.textContent("#annotate-say"), shown = await page.textContent("#fx-result");
-await check(/GT/.test(summed) && !/@/.test(summed) && /pixels counted/.test(summed), "its line says it is the GT one, with the study's counts and no name", summed);
+await check(/locked/.test(summed) && !/@/.test(summed) && /pixels counted/.test(summed), "its line says the model is locked, with the study's counts and no name", summed);
 await check(/^Ground truth: \d+ pixels/.test(shown) && await page.evaluate(() => !document.querySelector("#busy") || $("#busy").hidden), "the study shows the final result, with nothing run", shown);
 // ground truth loaded or the algorithm run, never both: Processing is not shown
 const afterGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden, image: !$("#image-view").hidden }));
