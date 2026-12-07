@@ -94,21 +94,55 @@ def excluded(damaged, um):
 # the model as the page saves it (model.schema.json)
 MODEL_FORMAT = 'vessel-model/3'
 # what of the stack and its vessels a model keeps; the rest of the extractor's output is its own
-MODEL_KEYS = ('source', 'slices', 'size_px', 'um_per_px', 'z_step_um', 'reviewed_regions', 'excluded_regions', 'checked_junctions')
-EDGE_KEYS = ('id', 'a', 'b', 'via', 'vessel', 'flow')
+MODEL_KEYS = ('source', 'slices', 'size_px', 'um_per_px', 'z_step_um', 'checked_junctions')
+EDGE_KEYS = ('vessel', 'flow')
+# a person's word on a width, the kinds a model keeps (point_widths.SAID)
+WIDTH_HOWS = ('walls', 'nudge', 'measured')
+# an area the page's tasks found done; a file from the earlier three steps did an area with all of these
+AREA_STEP, STEPS_BEFORE = 'area', ('lines', 'missed', 'junctions')
+
+
+def _point(p, own_id=False):
+    out = {k: p[k] for k in ('x', 'y', 'z')}
+    if own_id:
+        out = dict(id=p['id'], **out)
+    if isinstance(p.get('r'), (int, float)) and np.isfinite(p['r']):
+        out['r'] = p['r']
+    w = p.get('width') or {}
+    if w.get('how') in WIDTH_HOWS and (w.get('um') or 0) > 0:
+        out['width'] = {'um': w['um'], 'how': w['how']}
+    return out
+
+
+def _areas_done(boxes):
+    """The boxes of the areas a person did whole: one of the last step, or one of the earlier steps' missed boxes that
+    the other two earlier steps' boxes cover the middle of."""
+    boxes = [g for g in boxes or () if len(g.get('x') or ()) == 2 and len(g.get('y') or ()) == 2]
+    step = lambda g: g.get('step') or 'missed'
+    def within(s, x, y):
+        return any(step(g) == s and g['x'][0] <= x <= g['x'][1] and g['y'][0] <= y <= g['y'][1] for g in boxes)
+    done = [g for g in boxes if step(g) == AREA_STEP or (step(g) == 'missed' and all(
+        within(s, sum(g['x']) / 2, sum(g['y']) / 2) for s in STEPS_BEFORE))]
+    return [{k: g[k] for k in ('x', 'y', 'z', 'on') if k in g} for g in done]
 
 
 def as_model(doc):
     """The extractor's output, or a saved file before vessel-model/3, as the model the page saves: the edges that are
-    vessels (traced with confidence, or accepted), each checked where a person accepted it, and the nodes they meet
-    at. A faint edge waiting for review is the extractor's doubt, and a rejected one a person's no: neither is in it."""
+    vessels (traced with confidence, accepted, or drawn by a person), each checked where a person accepted or drew it,
+    and the nodes they meet at; the areas a person did whole; the widths a person gave. A faint edge waiting for review
+    is the extractor's doubt, and a rejected one, a junction or a width nobody could tell, a person's no or doubt: none
+    is in it."""
     if doc.get('format') == MODEL_FORMAT:
         return doc
-    edges = [dict({k: e[k] for k in EDGE_KEYS if k in e}, checked=e.get('state') == 'accepted')
-             for e in doc['edges'] if e.get('state', 'vessel') in ('vessel', 'accepted')]
+    kept = [e for e in doc['edges'] if e.get('state', 'vessel') in ('vessel', 'accepted')]
+    edges = [dict({k: e[k] for k in EDGE_KEYS if e.get(k) is not None}, id=i + 1, a=e['a'], b=e['b'],
+                  via=[_point(p) for p in e.get('via') or ()], checked=e.get('state') == 'accepted' or bool(e.get('drawn')))
+             for i, e in enumerate(kept)]
     met = {e[k] for e in edges for k in 'ab'}
     return dict({k: doc[k] for k in MODEL_KEYS if k in doc}, format=MODEL_FORMAT,
-                nodes=[n for n in doc['nodes'] if n['id'] in met], edges=edges)
+                nodes=[_point(n, own_id=True) for n in doc['nodes'] if n['id'] in met], edges=edges,
+                reviewed_regions=_areas_done(doc.get('reviewed_regions')),
+                excluded_regions=[{k: r[k] for k in ('polygon', 'reason') if k in r} for r in doc.get('excluded_regions') or ()])
 
 _shared = None
 

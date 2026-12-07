@@ -123,8 +123,8 @@ try {
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
   const logged = await readHistory(out.history), move = logged.find((a) => a.type === "move-node");
-  check(out.edges.every((e) => e.segment_ids?.length === e.via.length + 1 && e.via.every((p) => Number.isInteger(p.id))) && out.status === "corrected" && !("corrected_at" in out) && !("corrections" in out),
-    "the file carries each segment's and curve point's id, and no clock and no count of corrections");
+  check(out.format === "vessel-model/3" && out.edges.every((e) => typeof e.checked === "boolean" && !("segment_ids" in e) && e.via.every((p) => !("id" in p))) && !("status" in out) && !("corrected_at" in out) && !("corrections" in out),
+    "the file is the study's model: each vessel checked or not, and no ids of the page's, no clock and no count of corrections");
   check(out.history.replay === "verified" && move?.node === node.id && move.to.x === after.x, `its history replays to it, and names the point by its id: ${JSON.stringify(move && { node: move.node })}`);
 
   // the draft keeps itself on the device; a page opened with it there: Continue brings the model back and nothing runs

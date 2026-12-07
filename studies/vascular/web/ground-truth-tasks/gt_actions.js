@@ -12,13 +12,23 @@ const isSkip = (r) => !!r && typeof r === 'object' && 'skip' in r;
 export const start = (output) => Mo.identify(Mo.parse(output));
 
 // ---------- the model and its file ----------
-// the file: the model with no clock and no count of corrections in it, and no vessel left undecided: one the tagger left
-// as the algorithm drew it is in the model, so accepted, and a low-confidence one they never took in is not, so rejected
-// (what an area found right says of its own vessels). The model being tagged keeps them open.
+// the file: the model of the study's schema (model.schema.json), the shell's image block beside it. It holds the vessels
+// there, each checked where a person accepted or drew it, the areas done and the widths a person gave; what the
+// algorithm was unsure of, and a person's no or can't tell, are the model's being tagged and the history's alone
+const MODEL_KEYS = ['source', 'slices', 'size_px', 'um_per_px', 'z_step_um', 'checked_junctions'];
+const SAID = ['walls', 'nudge', 'measured'];
+const point = ({ id, x, y, z, r, width }, own = false) => ({ ...(own && { id }), x, y, z, ...(Number.isFinite(r) && { r }),
+  ...(SAID.includes(width?.how) && width.um > 0 && { width: { um: width.um, how: width.how } }) });
+const keys = (o, ks) => Object.fromEntries(ks.filter((k) => k in o && o[k] !== undefined).map((k) => [k, o[k]]));
 export function document(model) {
-  const { corrected_at: _at, corrections: _n, ...rest } = model;
-  const segments = rest.segments.map((s) => (s.proposed && s.state === s.proposed ? { ...s, state: s.proposed === 'vessel' ? 'accepted' : 'rejected' } : s));
-  return Mo.toJSON({ ...rest, segments }, { status: 'corrected', unchecked: Mo.WIDTHS });
+  const whole = Mo.toJSON(model);
+  const edges = whole.edges.filter(Mo.confirmed).map((e, k) => ({ id: k + 1, a: e.a, b: e.b, ...keys(e, ['vessel', 'flow']),
+    via: e.via.map((p) => point(p)), checked: e.state === 'accepted' || !!e.drawn }));
+  const met = new Set(edges.flatMap((e) => [e.a, e.b]));
+  return { ...keys(model, [...MODEL_KEYS, 'image']), format: Mo.MODEL_FORMAT,
+    nodes: whole.nodes.filter((n) => met.has(n.id)).map((n) => point(n, true)), edges,
+    reviewed_regions: areasDone(model).map((g) => keys(g, ['x', 'y', 'z', 'on'])),
+    excluded_regions: (model.excluded_regions || []).map((r) => keys(r, ['polygon', 'reason'])) };
 }
 export const load = (doc) => Mo.identify(Mo.parse(doc));
 
@@ -32,6 +42,9 @@ export const hundredths = (v) => Math.round(v * 100) / 100;
 const boxesOf = (m, step) => (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2 && stepOf(g) === step);
 // whether the point (x, y), in µm, lies in a box kept for the step
 export const within = (m, step, x, y) => boxesOf(m, step).some((g) => x >= g.x[0] && x <= g.x[1] && y >= g.y[0] && y <= g.y[1]);
+// the boxes of the areas done whole: one of the last step, or a missed box whose middle the earlier steps' boxes all cover
+const areasDone = (m) => (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2
+  && (stepOf(g) === STEP || (stepOf(g) === 'missed' && STEPS_BEFORE.every((s) => within(m, s, (g.x[0] + g.x[1]) / 2, (g.y[0] + g.y[1]) / 2)))));
 // whether the model is final (req/shell/ground-truth/final): every area of the field done, whatever the areas it was walked
 // in. The field is cut along every edge a kept box has, and each piece is done where its middle is: in a box of the last
 // step, or in a box of each of the three before it
