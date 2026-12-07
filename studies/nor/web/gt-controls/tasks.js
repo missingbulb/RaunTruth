@@ -1,10 +1,12 @@
-// The NoR Finder's ground-truth controls (req/shell/study/parts): the tasks in the left bar, one item at a time, area by
-// area, the walk's area framed on the image and its areas on the minimap, how finished the ground truth is, its Submit,
-// and the image with no candidate before any finder has run. What it needs of the study's page is the page module's
+// The NoR Finder's ground-truth controls (req/shell/study/parts): the candidates' cards (cards.js), the tasks in the
+// left bar, one item at a time, area by area, the walk's area framed on the image and its areas on the minimap, how
+// finished the ground truth is, its Submit, and the image with no candidate before any finder has run. What it needs of the study's page is the page module's
 // shared, to which it adds the walk the page and the other parts move along.
 import * as N from "./gt_actions.js";
+import { cards } from "./cards.js";
 
 export function mount(shell, n) {
+  cards(shell, n);
   const { $ } = shell, st = shell.state, el = shell.svg;
   const truth = () => shell.makesTruth, tagging = () => truth() && shell.tasks.tagging();
   const AREAS = shell.tasks.areas;
