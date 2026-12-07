@@ -126,15 +126,30 @@
   "web": {
     "module": "web/nor.js",
     "parts": {
-      "image": "web/image/channels.js",
-      "model-layer": "web/model-layer/layer.js",
-      "edit-layer": "web/edit-layer/lines.js",
-      "gt-controls": "web/gt-controls/tasks.js",
-      "context-menu": "web/context-menu/menu.js",
-      "summary": "web/summary/summary.js"
-    },
-    "panels": "web/panels/nor.html",
-    "style": "web/panels/nor.css"
+      "image": {
+        "module": "web/image/channels.js"
+      },
+      "model-layer": {
+        "module": "web/model-layer/layer.js",
+        "style": "web/model-layer/layer.css"
+      },
+      "edit-layer": {
+        "module": "web/edit-layer/lines.js"
+      },
+      "gt-controls": {
+        "module": "web/gt-controls/tasks.js",
+        "panels": "web/gt-controls/tasks.html",
+        "style": "web/gt-controls/tasks.css"
+      },
+      "context-menu": {
+        "module": "web/context-menu/menu.js"
+      },
+      "summary": {
+        "module": "web/summary/summary.js",
+        "panels": "web/summary/summary.html",
+        "style": "web/summary/summary.css"
+      }
+    }
   },
   "root": "https://drive.google.com/drive/folders/1DQ-FPkXqVj24D2ieszpuCtBGN8r4dJHy",
   "files": {

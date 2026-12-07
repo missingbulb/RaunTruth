@@ -31,15 +31,31 @@
   },
   "web": {
     "module": "web/fixture.js",
-    "parts": {
-      "model-layer": "web/model-layer/layer.js",
-      "edit-layer": "web/edit-layer/edit.js",
-      "gt-controls": "web/gt-controls/tasks.js",
-      "context-menu": "web/context-menu/menu.js",
-      "summary": "web/summary/summary.js"
-    },
     "panels": "web/fixture.html",
-    "style": "web/fixture.css"
+    "parts": {
+      "model-layer": {
+        "module": "web/model-layer/layer.js"
+      },
+      "edit-layer": {
+        "module": "web/edit-layer/edit.js",
+        "panels": "web/edit-layer/edit.html"
+      },
+      "gt-controls": {
+        "module": "web/gt-controls/tasks.js",
+        "panels": "web/gt-controls/tasks.html"
+      },
+      "context-menu": {
+        "module": "web/context-menu/menu.js"
+      },
+      "toolbar": {
+        "module": "web/toolbar/pins.js",
+        "panels": "web/toolbar/toolbar.html"
+      },
+      "summary": {
+        "module": "web/summary/summary.js",
+        "panels": "web/summary/summary.html"
+      }
+    }
   },
   "root": "https://drive.google.com/drive/folders/fixturefolder00000001",
   "files": {

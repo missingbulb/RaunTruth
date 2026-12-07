@@ -2850,10 +2850,13 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-02. A study's `web/` keeps its page module at the top and a folder per UI part it adds:
-  GT controls, the model layer, the edit layer, the context menu, the summary, its panels. `study.json` names each
-  part's module under `web.parts`, by its part, from that part's own folder (`"context-menu": "web/context-menu/menu.js"`);
+  GT controls, the model layer, the edit layer, the context menu, the toolbar, the summary. `study.json` names, under
+  `web.parts`, by its part, each part's module and the panels (slot templates) and style it adds to the page, every
+  file from that part's own folder (`"context-menu": {"module": "web/context-menu/menu.js"}`); the page module may name
+  panels and style of its own, for what its processing shows. The shell adds the page module's panels and style, then
+  each part's in the parts' order, before any module mounts;
   the shell mounts the page module first, then each part into its slot, in a fixed order (image, model layer, edit
-  layer, GT controls, context menu, summary), handing each what the page module shares (its hooks' `shared`), to
+  layer, GT controls, context menu, toolbar, summary), handing each what the page module shares (its hooks' `shared`), to
   which a part may add what the page module and the other parts call once all are mounted. The shell takes a slot's
   hooks from its part alone, never from the page module: how the image is read and previewed (`order`, `painter`)
   are the image part's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,

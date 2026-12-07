@@ -16,7 +16,7 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 RULES = os.path.join(ROOT, 'dev', 'requirements', 'shell-states.json')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build import study_dirs
+from build import study_dirs, web_files
 MATRIX = os.path.join(ROOT, 'dev', 'requirements', 'shell-states.GENERATED.md')
 EXPECT = os.path.join(ROOT, 'web-tests', 'shell-states.GENERATED.json')
 
@@ -316,10 +316,9 @@ def load():
         with open(os.path.join(d, 'states.json'), encoding='utf-8') as f, \
                 open(os.path.join(d, 'study.json'), encoding='utf-8') as g:
             studies[i] = {**json.load(f), 'study': json.load(g)}
-        panels = studies[i]['study']['web'].get('panels')
+        panels = web_files(studies[i]['study'], 'panels')
         if panels:
-            with open(os.path.join(d, panels), encoding='utf-8') as f:
-                studies[i]['panels'] = f.read()
+            studies[i]['panels'] = ''.join(open(os.path.join(d, f), encoding='utf-8').read() for f in panels)
     return rules, studies
 
 

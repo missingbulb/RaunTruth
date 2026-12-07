@@ -46,7 +46,7 @@ Execute runs one of its `VERSIONS` on it in the page
 `web/algorithms.json`, gives each version's name, icon and How the algorithm works there, as its `TITLE`, `ICON` and
 `STEPS` state them, and `web/algorithm_metrics.json`, written by `python3 lab/run.py vascular --truth drive --write`,
 its precision and recall). The site ships no
-drawn models. The left bar is the shell's (`req/shell/left-bar/shells`): `web/panels/vascular.html` fills its
+drawn models. The left bar is the shell's (`req/shell/left-bar/shells`): `web/gt-controls/tasks.html` and `web/summary/summary.html` fill its
 Processing, Summary and Ground Truth Tasks boxes, and the toolbar's left with how the model shows
 (`req/shell/image/toolbar`). `web/vascular.js` mounts Processing, the vessel model over or beside the stack
 (`web/model-layer/model_view.js`, drawing through the 3D viewer's `three`, whose Colour by depth it follows; `req/vascular/model/view`,

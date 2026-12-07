@@ -1,0 +1,45 @@
+/* The NoR Finder study's own styles, after the shell's (web/style.css): the candidates on the image, the cards, the
+   summary, the mask and the ground-truth button. */
+#overlay { --pass-c: var(--pink); --fail-c: var(--blue); --pass-w: 1px; --fail-w: 1px; }
+#overlay path { fill: none; vector-effect: non-scaling-stroke; stroke-opacity: .6; }
+#overlay .red { stroke-opacity: .45; }
+#overlay .pass path { stroke: var(--pass-c); stroke-width: var(--pass-w); }
+#overlay .fail path { stroke: var(--fail-c); stroke-width: var(--fail-w); }
+#overlay .pass .num { fill: var(--pass-c); }
+#overlay .fail .num { fill: var(--fail-c); }
+#overlay.no-pass .pass, #overlay.no-fails .fail, #overlay.no-nums .num { display: none; }
+/* the selection: a thin white ring, clear of the markings */
+#overlay .ring { fill: none; stroke: #fff; stroke-opacity: .9; stroke-width: 1.25; vector-effect: non-scaling-stroke; pointer-events: none; }
+#overlay .lines { display: none; }
+#overlay .pass .lines { display: inline; }
+#overlay.no-lines .pass .lines { display: none; }
+#overlay .lines line { stroke: #fff; vector-effect: non-scaling-stroke; stroke-width: 1; }
+#overlay .lines line.r { stroke-width: 2; }
+#overlay .hit { fill: transparent; cursor: pointer; }
+#overlay g[data-i] { cursor: pointer; }
+#overlay .forced path { stroke-dasharray: 2 1; stroke-opacity: 1; }
+#overlay .red, #overlay .lines { pointer-events: none; }
+/* its ring is mint, near enough the image's green that it needs an edge: the glow under it is a dark casing here */
+#overlay g[data-layer="ring"] > :first-child { stroke: #000; stroke-opacity: .8; }
+/* NoRs the user added, in a colour the image never has; the circle glows until the user decides */
+#overlay .added-marks { --miss: #ffd400; }
+#overlay .added .glow { fill: none; stroke: var(--miss); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none;
+  animation: glow 1.6s ease-in-out infinite; }
+@keyframes glow { 0%, 100% { opacity: .8; } 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { #overlay .added .glow { animation: none; opacity: .8; } }
+#overlay .added .lines { display: inline; }
+#overlay .added.out .lines, #overlay.no-lines .added .lines { display: none; }
+#overlay .added text { fill: var(--miss); }
+#settings-box .reset-row { display: flex; justify-content: flex-end; margin-top: 4px; }
+/* the image while the study makes ground truth: a candidate waiting is a thin white outline with the cross of its
+   length and width, the current one has a yellow ring; the area being checked for missed NoRs is framed */
+#overlay.gt .num, #overlay.gt .red, #overlay.gt .lines line.r, #overlay.gt .added text { display: none; }
+#overlay.gt g[data-i] path { stroke: #fff; stroke-width: 1px; stroke-opacity: .8; stroke-dasharray: none; }
+#overlay.gt g[data-i] .lines { display: none; }
+#overlay.gt g.todo .lines, #overlay.gt .added .lines { display: inline; }
+#overlay.gt g.yes path, #overlay.gt g.no path, #overlay.gt .added.yes, #overlay.gt .added.no { display: none; }
+#overlay.gt .ring { stroke: #ffd400; stroke-opacity: 1; stroke-width: 2; }
+/* a curated ground truth's NoRs, in the added NoRs' yellow, none of the image's own colours (req/shell/ground-truth/view) */
+#overlay .truth-marks circle { fill: none; stroke: #ffd400; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#overlay .truth-marks text { fill: #ffd400; font-size: 11px; }
+#show-menu [hidden] { display: none; }

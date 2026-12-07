@@ -1808,9 +1808,14 @@ async function mountNow(id, read) {
   $("#article-link").hidden = !manifest.article; if (manifest.article) $("#article-link").href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);
   $("#favicon").href = manifest.icon ? base + manifest.icon : new URL("icon.svg", import.meta.url).href;
-  if (manifest.web.style) { css = document.createElement("link"); css.rel = "stylesheet"; css.href = base + manifest.web.style; document.head.append(css); }
-  if (manifest.web.panels) {
-    const panels = new DOMParser().parseFromString(await (await calls.during("site", "the study's panels", () => fetch(base + manifest.web.panels))).text(), "text/html");
+  // the page module's own panels and style, then each part's, in the parts' order (req/shell/study/parts)
+  const webOf = [manifest.web, ...Object.keys(PARTS).map((p) => manifest.web.parts?.[p]).filter(Boolean)];
+  css = webOf.filter((w) => w.style).map((w) => {
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + w.style; document.head.append(l); return l;
+  });
+  const panelsOf = await Promise.all(webOf.filter((w) => w.panels).map(async (w) =>
+    new DOMParser().parseFromString(await (await calls.during("site", "the study's panels", () => fetch(base + w.panels))).text(), "text/html")));
+  for (const panels of panelsOf) {
     for (const t of panels.querySelectorAll("template[data-slot]")) {
       const nodes = [...document.importNode(t.content, true).childNodes];
       for (const n of nodes) if (n.nodeType === 1) n.dataset.studyPanel = "";
@@ -1819,8 +1824,8 @@ async function mountNow(id, read) {
       else $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes);
       mounted.push(...nodes);
     }
-    menusIn(document);
   }
+  if (panelsOf.length) menusIn(document);
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
   menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
   // the markings on or off (req/shell/image/markings-key): the menu's Markings and key 2 draw from the page's state
@@ -1857,16 +1862,18 @@ async function mountNow(id, read) {
   showRecent();
   showAccess();
 }
-// The study's UI parts (req/shell/study/parts): each a module under its own folder of the study's web/, which study.json
-// names by its part and the shell mounts into that part's slot, in this order, after the study's page module, handing
-// each what the page module shares (its hooks' shared), to which a part may add what the others call once all are
-// mounted. A slot's hooks are taken from its part alone, never from the page module.
+// The study's UI parts (req/shell/study/parts): each a module, and the panels and style it adds to the page, under its
+// own folder of the study's web/, which study.json names by its part; the shell mounts each into that part's slot, in
+// this order, after the study's page module, handing each what the page module shares (its hooks' shared), to which a
+// part may add what the others call once all are mounted. A slot's hooks are taken from its part alone, never from the
+// page module.
 const PARTS = {
   image: ["painter", "order"],
   "model-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
   "edit-layer": ["capturesPointer"],
   "gt-controls": ["blank", "step"],
   "context-menu": ["menuAt"],
+  toolbar: [],
   summary: [],
 };
 async function mountParts(base, named) {
@@ -1875,7 +1882,8 @@ async function mountParts(base, named) {
   const shared = study.shared || {};
   for (const [part, hooks] of Object.entries(PARTS)) {
     if (!named[part]) continue;
-    const own = (await (await import(base + named[part])).mount(shell, shared)) || {};
+    if (!named[part].module) continue;
+    const own = (await (await import(base + named[part].module)).mount(shell, shared)) || {};
     for (const h of hooks) if (h in own) study[h] = own[h];
   }
 }
@@ -1975,7 +1983,7 @@ function leaveStudy() {
   screen.hint(null);
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;
   studyTables = []; drawDownloads();
-  css?.remove(); css = null;
+  for (const l of css || []) l.remove(); css = null;
   $("#view").style.removeProperty("--gt-ring"); if (!$("#view").getAttribute("style")) $("#view").removeAttribute("style");
   study = {}; manifest = null; view?.use({}); view?.leave();
   for (const k of Object.keys(st)) if (!SHELL_STATE.has(k)) delete st[k];

@@ -30,6 +30,14 @@ def study_dirs():
     """Every study's folder, the real ones' and the tests' own, by id."""
     found = glob.glob(os.path.join(ROOT, 'studies', '*', 'study.json')) + glob.glob(os.path.join(TEST_STUDIES, '*', 'study.json'))
     return sorted((os.path.dirname(p) for p in found), key=os.path.basename)
+
+
+def web_files(m, kind):
+    """A study's web files of one kind ('module', 'panels' or 'style'), its page module's then its parts', each relative
+    to the study's folder (req/shell/study/parts)."""
+    return [w[kind] for w in [m['web'], *m['web'].get('parts', {}).values()] if kind in w]
+
+
 # the address a shared link's preview and the sitemap name the site by
 SITE_URL = 'https://www.rauntruth.com'
 APP = 'app'

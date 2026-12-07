@@ -1,64 +1,3 @@
-/* The vascular study's panels: its part of Processing, Summary and the ground-truth tasks, the toolbar's view controls, the
-   model's right-click menu and the item cards. */
-.col { display: flex; flex-direction: column; gap: 8px; }
-.note { font-size: 12px; color: var(--dim); margin: 0; }
-.note.err { color: var(--err); }
-.seg { display: flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
-.seg button { flex: 1; border: 0; border-radius: 0; border-right: 1px solid var(--line); background: transparent; padding: 5px 4px; font-size: 13px; }
-.seg button:last-child { border-right: 0; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-.views { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.views button { padding: 4px 10px; font-size: 13px; }
-.views button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
-.check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
-#mcv { cursor: grab; touch-action: none; }
-#mcv.over-point { cursor: move; }
-#mcv.connecting { cursor: crosshair; }
-#v3-stage.split #mcv { background: #000; }
-#v3-stage:not(.split) #mcv { background: transparent; }
-
-
-
-/* the open area's tools on its row, and its work under it */
-#vm-tasks[hidden], #task-now[hidden], #task-menu[hidden], #task-tools[hidden] { display: none; }
-#vm-tasks { display: flex; flex-direction: column; gap: 8px; }
-#task-now { display: flex; flex-direction: column; gap: 8px; }
-#task-now .hint, #task-now .note { margin: 0; }
-#task-now .note:empty { display: none; }
-#area-ok { width: 100%; }
-#area-ok:disabled { opacity: .5; }
-#task-tools { display: inline-flex; align-items: center; gap: 6px; }
-#task-tools .link { font-size: 12px; padding: 2px 0; white-space: nowrap; }
-#task-tools .link:disabled { opacity: .4; }
-#task-menu summary { padding: 2px 4px; border: 0; background: none; color: var(--dim); display: inline-flex; }
-#task-menu summary::after { content: none; }
-#task-menu summary:hover, #task-menu[open] summary { color: var(--accent); }
-#task-stage { position: relative; overflow: hidden; }
-#task-stage .leaving { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
-.task-card { display: flex; flex-direction: column; gap: 8px; }
-.task-card canvas { display: block; max-width: 100%; background: #000; border-radius: var(--r-chip); image-rendering: pixelated; }
-.task-card .verdict { display: flex; gap: 6px; }
-.task-card .verdict button { flex: 1; min-height: 44px; font-size: 14px; }
-.task-card .verdict button.yes { border-color: var(--yes); color: var(--yes); }
-.task-card .verdict button.no { border-color: var(--no); color: var(--no); }
-.task-card .verdict button.no.neutral { border-color: var(--line); color: var(--text); }
-.task-card .verdict.steps button { height: 32px; flex: 0 0 auto; min-width: 44px; }
-.task-card .pics { display: flex; gap: 6px; }
-.task-card .pic { position: relative; }
-.task-card .arm-z { position: absolute; transform: translate(-50%, -50%); font: 11px/1.3 "IBM Plex Mono", monospace; color: #fff; background: rgba(0, 0, 0, .7); padding: 0 3px; border-radius: 3px; pointer-events: none; white-space: nowrap; }
-.task-card .facts { margin: 0; font-size: 12px; line-height: 1.4; }
-.task-card .facts span { white-space: nowrap; }
-.task-card .facts strong { color: var(--warn); font-weight: 600; }
-.task-card .w-now { margin: 0; font-weight: 600; }
-
-#ctx { position: fixed; top: 0; left: 0; z-index: 30; display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel);
-  border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px #0006; }
-#ctx[hidden] { display: none; }
-#ctx .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
-#ctx .item:enabled:hover, #ctx .item:focus-visible { color: var(--accent); }
-#ctx .item:disabled { color: var(--dim); cursor: default; }
-#ctx .note { padding: 4px; }
-
 /* Summary: the numbers and their histograms */
 #vm-summary { margin-bottom: 10px; }
 .vm-metrics { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -78,14 +17,17 @@
 /* the charts' colours: three sub-networks of their own and the rest in grey, validated for both themes */
 #vm-summary { --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-0: #6b7079; --viz-seq: #338ced; }
 :root[data-theme=light] #vm-summary { --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-0: #a3a9b2; --viz-seq: #1b64be; }
-@media (prefers-color-scheme: light) { :root:not([data-theme]) #vm-summary { --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-0: #a3a9b2; --viz-seq: #1b64be; } }
-#vm-summary .c1 { --c: var(--viz-1); } #vm-summary .c2 { --c: var(--viz-2); } #vm-summary .c3 { --c: var(--viz-3); } #vm-summary .c0 { --c: var(--viz-0); }
+#vm-summary .c1 { --c: var(--viz-1); }
+ #vm-summary .c2 { --c: var(--viz-2); }
+ #vm-summary .c3 { --c: var(--viz-3); }
+ #vm-summary .c0 { --c: var(--viz-0); }
 #vm-summary h4 { margin: 16px 0 6px; font-size: 12px; font-weight: 600; color: var(--text); text-transform: uppercase; letter-spacing: .04em; }
 #vm-summary h4 .dim { text-transform: none; letter-spacing: 0; font-weight: 400; }
 .vm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
 .vm-tile { padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-chip); font-size: 11px; font-variant-numeric: tabular-nums; }
 .vm-tile .k { color: var(--dim); }
-.vm-tile .v { font-size: 12px; color: var(--dim); } .vm-tile .v b { font-size: 17px; color: var(--text); font-weight: 600; }
+.vm-tile .v { font-size: 12px; color: var(--dim); }
+ .vm-tile .v b { font-size: 17px; color: var(--text); font-weight: 600; }
 .vm-map { display: block; width: 100%; height: auto; border-radius: var(--r-chip); }
 .vm-map .field { fill: color-mix(in srgb, var(--text) 4%, transparent); stroke: var(--line); vector-effect: non-scaling-stroke; }
 .vm-map .mask { fill: none; stroke: var(--dim); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
@@ -103,7 +45,9 @@
 .vm-table-wrap { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-chip); margin-bottom: 10px; }
 .vm-table { border-collapse: collapse; width: 100%; font-size: 11px; font-variant-numeric: tabular-nums; }
 .vm-table th { position: sticky; top: 0; background: var(--panel); color: var(--dim); font-weight: 500; text-align: right; padding: 3px 5px; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap; }
-.vm-table th.sorted { color: var(--text); } .vm-table th.down::after { content: " ↓"; } .vm-table th.up::after { content: " ↑"; }
+.vm-table th.sorted { color: var(--text); }
+ .vm-table th.down::after { content: " ↓"; }
+ .vm-table th.up::after { content: " ↑"; }
 .vm-table td { text-align: right; padding: 2px 5px; white-space: nowrap; }
 .vm-table th:first-child, .vm-table td:first-child { text-align: left; }
 .vm-table tr[data-c] { cursor: pointer; }
@@ -124,4 +68,3 @@
 .vm-far input { width: 4.5em; }
 .vm-far b { color: var(--text); }
 .vm-downloads { font-size: 12px; color: var(--dim); }
-.key-row:has(.held) > .key-hint { opacity: 1; color: #fff; }

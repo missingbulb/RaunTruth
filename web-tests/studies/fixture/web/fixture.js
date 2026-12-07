@@ -6,7 +6,6 @@
 const THRESHOLD = 128;
 
 export function mount(shell) {
-  const $ = shell.$;
   const fx = { THRESHOLD, selected: null, mask: null, truthDoc: null, draws: [], model: () => shell.gt.model() };
   fx.redraw = (m = fx.model(), why = "act") => { for (const draw of fx.draws) draw(m, why); };
   fx.select = (id) => { fx.selected = id; fx.redraw(); };
@@ -16,11 +15,6 @@ export function mount(shell) {
     fx.redraw(m, why);
     if (m) shell.step("count", !shell.gt.blank());
   }, shell.signal);
-
-  // a toggle of the study's own in the toolbar, pressed or not
-  const pinsWait = (im) => { $("#fx-pins").disabled = !im; };
-  shell.page.watch("image", pinsWait, { signal: shell.signal }); pinsWait(shell.page.get("image"));
-  $("#fx-pins").onclick = (e) => e.currentTarget.setAttribute("aria-pressed", e.currentTarget.getAttribute("aria-pressed") !== "true");
 
   window.fixture = { model: fx.model, truth: () => fx.truthDoc };
   return {

@@ -1,0 +1,4 @@
+.bs-list { margin: 0; padding-left: 22px; max-height: 40vh; overflow: auto; }
+.bs-list li { margin: 2px 0; cursor: pointer; }
+.bs-list li .bs-text:empty::before { content: "no text read"; opacity: 0.6; font-style: italic; }
+.bs-list li.current { font-weight: 600; }

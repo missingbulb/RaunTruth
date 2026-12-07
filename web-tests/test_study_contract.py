@@ -25,6 +25,11 @@ def manifest(path):
     return json.load(open(path))
 
 
+def panels_html(m, base):
+    """Every panel the study's page module and its parts add, as one text (req/shell/study/parts)."""
+    return ''.join(open(os.path.join(base, f), encoding='utf8').read() for f in build.web_files(m, 'panels'))
+
+
 def test_there_are_studies_and_the_default_is_one():
     ids = [manifest(p)['id'] for p in STUDIES]
     assert {'viewer', 'nor', 'fixture'} <= set(ids), ids
@@ -46,8 +51,8 @@ def test_a_study_names_files_that_exist(path):
     assert os.path.exists(os.path.join(WEB, {'image2d': 'viewer2d.js', 'image3d': 'viewer3d.js'}[m['viewer']]))
     assert 'module' in m['web']
     for key in ('module', 'panels', 'style'):
-        if key in m['web']:
-            assert os.path.isfile(os.path.join(base, m['web'][key])), m['web'][key]
+        for f in build.web_files(m, key):
+            assert os.path.isfile(os.path.join(base, f)), f
     # req/shell/offline/per-study: what its page fetches beyond Python, kept offline with it, each file on jsDelivr,
     # whose files the site's service worker keeps, pinned: a package at an exact version, or a GitHub repository's
     # file at a whole commit hash
@@ -55,8 +60,10 @@ def test_a_study_names_files_that_exist(path):
         assert (re.fullmatch(r'https://cdn\.jsdelivr\.net/npm/(@[\w.-]+/)?[\w.-]+@\d+\.\d+\.\d+/[\w./-]+\.\w+', u)
                 or re.fullmatch(r'https://cdn\.jsdelivr\.net/gh/[\w.-]+/[\w.-]+@[0-9a-f]{40}/[\w./-]+\.\w+', u)), u
     # req/shell/study/parts: each UI part the study names is a module under the part's own folder of its web/
-    for part, file in m['web'].get('parts', {}).items():
-        assert file.startswith(f'web/{part}/') and os.path.isfile(os.path.join(base, file)), (part, file)
+    for part, own in m['web'].get('parts', {}).items():
+        assert own and set(own) <= {'module', 'panels', 'style'}, (part, own)
+        for file in own.values():
+            assert file.startswith(f'web/{part}/') and os.path.isfile(os.path.join(base, file)), (part, file)
     # req/shell/ground-truth/history: the module of the study's pure GT actions is a file under its web/
     actions = m.get('groundTruth', {}).get('actions')
     if actions:
@@ -121,8 +128,7 @@ def test_a_study_filling_the_summary_says_whether_it_counts_inside_a_mask(path):
     """req/shell/summary/mask: a study filling the Summary box says whether it can count inside the shell's mask, true or
     false, never left to a default; one not filling it offers no mask."""
     m = manifest(path)
-    panels = m.get('web', {}).get('panels')
-    fills = bool(panels) and 'data-slot="summary"' in open(os.path.join(os.path.dirname(path), panels), encoding='utf-8').read()
+    fills = 'data-slot="summary"' in panels_html(m, os.path.dirname(path))
     mask = (m.get('summary') or {}).get('mask')
     if fills:
         assert mask in (True, False), 'summary.mask: true when the study counts inside the shell\'s mask, false when it cannot'
@@ -136,8 +142,8 @@ def test_a_study_offering_algorithms_lists_them_for_the_shell(path):
     with its key, title, icon and how it works, and its numbers in a file of their own, what they were measured on and
     each one's precision and recall; and it draws no list of them of its own."""
     m, base = manifest(path), os.path.dirname(path)
-    if 'panels' in m['web']:
-        html = open(os.path.join(base, m['web']['panels']), encoding='utf8').read()
+    if build.web_files(m, 'panels'):
+        html = panels_html(m, base)
         assert not re.search(r'<template data-slot="processing">\s*(<div[^>]*>\s*)?<select', html), f"{m['id']} draws its own list of algorithms"
     if 'algorithms' not in m:
         return
@@ -234,9 +240,9 @@ def test_the_left_bar_is_the_shells_and_a_study_fills_its_boxes():
     seen = 0
     for path in STUDIES:
         m = manifest(path)
-        if 'panels' not in m['web']:
+        if not build.web_files(m, 'panels'):
             continue
-        p = Panels(open(os.path.join(os.path.dirname(path), m['web']['panels']), encoding='utf8').read())
+        p = Panels(panels_html(m, os.path.dirname(path)))
         seen += len(p.slots)
         assert set(p.slots) <= BOX_SLOTS | PAGE_SLOTS, f"{m['id']} fills slots the shell has not: {set(p.slots) - BOX_SLOTS - PAGE_SLOTS}"
         assert not p.boxes, f"{m['id']} adds boxes of its own: {p.boxes}"
@@ -253,8 +259,8 @@ def test_the_shell_lists_the_ground_truth_tasks_and_their_submit():
     for path in STUDIES:
         m, base = manifest(path), os.path.dirname(path)
         assert 'button' not in (m.get('groundTruth') or {}), f"{m['id']}: Submit Ground Truth is the shell's"
-        if 'panels' in m['web']:
-            html = open(os.path.join(base, m['web']['panels']), encoding='utf8').read()
+        if build.web_files(m, 'panels'):
+            html = panels_html(m, base)
             seen += 1
             for what in ('id="gt-tasks"', 'id="gt-bar"', 'data-viewing'):
                 assert what not in html, f"{m['id']} draws {what}: the shell lists the tasks"
@@ -304,8 +310,8 @@ def test_the_runner_is_the_shells():
         actions += sum(1 for p in m['phases'] if p.get('action'))
         if m.get('python') and m['phases']:
             assert any(p.get('action') for p in m['phases']), f"{m['id']} names no Python action for Run algorithm to call"
-        if 'panels' in m['web']:
-            p = Panels(open(os.path.join(os.path.dirname(path), m['web']['panels']), encoding='utf8').read())
+        if build.web_files(m, 'panels'):
+            p = Panels(panels_html(m, os.path.dirname(path)))
             assert 'processing' not in p.slots, f"{m['id']} puts controls of its own in the runner"
     assert actions >= 4, f'only {actions} steps name an action: the sweep is not reading them'
 
@@ -336,8 +342,8 @@ def test_the_toolbar_menus_are_the_viewers_and_the_shells():
         m = manifest(path)
         declared += len(m.get('model', []))
         items(m.get('model', []), m['id'])
-        if 'panels' in m['web']:
-            html = open(os.path.join(os.path.dirname(path), m['web']['panels']), encoding='utf8').read()
+        if build.web_files(m, 'panels'):
+            html = panels_html(m, os.path.dirname(path))
             for t in re.findall(r'<template data-slot="(?:toolbar|toolbar-end)">(.*?)</template>', html, re.S):
                 assert '<details' not in t, f"{m['id']} puts a menu of its own in the toolbar"
     assert declared >= 3, f'only {declared} Model controls declared: the sweep is not reading them'
@@ -349,8 +355,8 @@ def test_the_areas_map_is_the_shells():
     scripts = 0
     for path in STUDIES:
         m, base = manifest(path), os.path.dirname(path)
-        if 'panels' in m['web']:
-            html = open(os.path.join(base, m['web']['panels']), encoding='utf8').read()
+        if build.web_files(m, 'panels'):
+            html = panels_html(m, base)
             assert 'mm-areas' not in html and 'mm-head' not in html, f"{m['id']} draws an areas map of its own"
         for js in glob.glob(os.path.join(base, 'web', '**', '*.js'), recursive=True):
             scripts += 1
