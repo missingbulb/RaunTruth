@@ -20,6 +20,8 @@ export let V = null;
 let gt = null;
 export const PICK_POINT_PX = 9;
 const PICK_SEGMENT_PX = 6;
+// a press moved further than this on the 2D viewer is its pan, no click
+const DRAG_PX = 4;
 // The overlay draws the model in green: of every hue, the one furthest from all the depth palettes, so a line never
 // vanishes into the signal it is laid over. Over a channel coloured by depth, in the hue furthest from that palette's
 // own colours and apart from the amber, grey and white marks drawn with the lines.
@@ -45,9 +47,8 @@ const HANDLES_ZOOM = 2;
 const FADED = .15;
 
 export let model = null;
-// mode: what the main view shows, "image" (the stack alone), "model" (the model alone), "overlay", "side", or from straight
-// above in the stack's own pixels "widths", "grey" (the picture alone), "wside" (the widths beside the model) or
-// "wmodel" (the model alone)
+// mode: what the main view shows, in 3D "image" (the stack alone), "model" (the model alone), "overlay" or "side", or in the
+// 2D viewer "widths", "wbare" (the picture alone), "wside" (the picture alone beside the widths) or "wmodel" (the widths alone)
 export let mode = 'image', hover = null, showWidths = true;
 let review = 'all', reach = .5, maskKey = null, maskTimer = null;
 // makingTruth(): whether the study makes ground truth now; tagOn: the owner tags it now; task: the task's item, {segments} or
@@ -60,11 +61,13 @@ export const makingTruth = () => makingTruth_();
 // is left
 export let focused = null;
 let outside = null;
-// the widths view (widths.js), drawn while the mode is one of FLAT, over the shell's flat picture; widthStep: the area open
-// is in its widths step, on once its junctions are done; widthPicked hears a vessel selected there
+// the widths view (widths.js), the 2D viewer's layer, drawn while the mode is one of FLAT; widthStep: the area open is in its
+// widths step, on once its junctions are done; widthPicked hears a vessel selected there
 export let look = null, widthStep = false;
 let widthPicked = () => {};
-const FLAT = new Set(['widths', 'grey', 'wside', 'wmodel']);
+const FLAT = new Set(['widths', 'wbare', 'wside', 'wmodel']);
+// the shell's 2D viewer, as the widths view draws on it: in2d() while it shows, frame(box) and fit() in the image's pixels
+let two = { in2d: () => false, frame() {}, fit() {}, size: () => [1, 1] };
 
 // ---------- the model's place in the stack's camera ----------
 const slices = () => V.meta.shape[0];
@@ -80,8 +83,6 @@ export function fromWorld(p) {
 }
 
 export let cv = null, view = null;   // the canvas the model is drawn on, and its last projection
-// the widths view's own canvas while it shows beside the model, over the stack's half
-let wcv = null;
 function project() {
   const W = cv.clientWidth, H = cv.clientHeight, vp = V.camera(W / H), pts = new Map();
   const at = (p) => { const v = V.M.xf(vp, toWorld(p)); return v[3] > 0 ? [(v[0] / v[3] + 1) / 2 * W, (1 - v[1] / v[3]) / 2 * H, v[3], v[2] / v[3]] : null; };
@@ -199,7 +200,7 @@ const hex = (rgb) => '#' + rgb.map((v) => Math.round(v * 255).toString(16).padSt
 const depthTint = (palette, z) => hex(palette((z - V.S.z0) / Math.max(V.S.z1 - V.S.z0, 1)));
 const shade = (hex, f) => `rgb(${[1, 3, 5].map((k) => Math.round(parseInt(hex.slice(k, k + 2), 16) * f)).join(',')})`;
 
-export const alone = () => mode === 'side' || mode === 'model' || mode === 'wside' || mode === 'wmodel';
+export const alone = () => mode === 'side' || mode === 'model';
 // The canvas is painted in the shell's layers (req/shell/image/layers): draw() sets the frame, and the shell then calls
 // each pass whose kind it shows, tools, model and edit in that order. pen: the frame's canvas, null where it paints none
 export let pen = null;
@@ -210,12 +211,7 @@ function draw() {
   cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
   const c = cv.getContext('2d'); c.scale(dpr, dpr);
   view = project();
-  if (look.on && mode !== 'wside') return look.draw(c);
-  if (mode === 'wside' && wcv.clientWidth) {
-    wcv.width = wcv.clientWidth * dpr; wcv.height = wcv.clientHeight * dpr;
-    const w = wcv.getContext('2d'); w.scale(dpr, dpr); look.draw(w);
-  }
-  pen = c;
+  if (!FLAT.has(mode)) pen = c;
 }
 // tools: the area being checked, the axes over the model alone and a model of another stack's depth, said
 function toolsPass() {
@@ -359,12 +355,11 @@ const edit = () => parts.edit ?? NO_EDITS;
 // the model shown while a point is dragged, before the log hears of it; and what the pointer is over
 export function preview(m) { model = m; }
 export function setHover(h) { hover = h; }
-// A press on the view (the model view layer's pickAt and pick): the press itself, where it lands on the model's canvas or on the
-// widths' beside it, which a click there acts on.
-// a click the view acts on itself, on its own click listener: the widths view's, and one while a missed vessel is drawn
-const ownClick = (e) => e.target === wcv || (look?.on && mode !== 'wside') || edit().drawing();
+// A press on the view (the model view layer's pickAt and pick): the press itself, where it lands on the model's canvas,
+// which a click there acts on.
+// a click the view acts on itself, on its own click listener: one while a missed vessel is drawn
+const ownClick = () => edit().drawing();
 function ownClicked(e) {
-  if (e.target === wcv || (look?.on && mode !== 'wside')) return look.click(e);
   if (!model || (mode === 'image' && !focused) || widthStep || look.on) return;
   edit().click(e);
 }
@@ -372,7 +367,7 @@ function ownClicked(e) {
 // truth, the vessel or junction under it, which the tasks take; else the press itself, for clicked; nothing for a press
 // the view takes as its own click
 export const pressAt = (e) => {
-  if ((e.target !== cv && e.target !== wcv) || ownClick(e)) return null;
+  if (e.target !== cv || ownClick(e)) return null;
   return makingTruth() && tagOn ? taskPick(e) : e;
 };
 // the vessel or junction a click picks for the tasks while the study makes ground truth, where the view lets one be
@@ -390,12 +385,12 @@ const listeners = [];
 // Other views of the model (the item cards) hear every change to it, a new model included.
 export const onChange = (fn) => listeners.push(fn);
 // the study left: nothing hears the model any more, and its canvas leaves the 3D view
-export function leave() { listeners.length = 0; V?.place(null); wcv?.remove(); V = null; }
+export function leave() { listeners.length = 0; V?.place(null); look?.setBox(null); V = null; }
 // anew: the model is another one (a run's, one loaded), not the same one changed
 const tell = (anew = false) => listeners.forEach((fn) => fn(model, anew));
 export const current = () => model;
 export function changed() {
-  tell(); facts(); refreshMask(); V.redraw();
+  tell(); facts(); refreshMask(); V.redraw(); look.draw();
 }
 // the shell handed over a model: the algorithm's, a draft's or an edit's, or none as another image opens
 function handed(m, why) {
@@ -485,7 +480,7 @@ export function focusArea(b) {
   if (!b) {
     if (!focused) return;
     focused = null; views.set(outside);
-    V.fit();
+    V.fit(); if (two.in2d()) two.fit();
     show(); refreshMask(true);
     return;
   }
@@ -518,32 +513,44 @@ export function tagging(on) {
   refreshMask(true); V?.redraw(); tellKeys();
 }
 // The view on show is the shell's (req/shell/image/views-2d): Model (the model alone) or Side by side over what the view's
-// content is, and 3D | 2D, from straight above in the stack's own pixels, on its keys 1, 3 and 5 and in its Show menu. The
+// content is, and 3D | 2D, the 2D viewer with the widths as its layer, on its keys 1, 3 and 5 and in its Show menu. The
 // shell's No markings, on 2 (req/shell/image/markings-key), shows the picture without the lines or widths, whichever is
 // on, and leaves Side by side as it is. Each step's view opens with none on: 2D in an area's widths step, else 3D, which
-// the study tells the shell as what is kept; keys held then still apply over it.
+// the study tells the shell as what is kept; keys held then still apply over it. A flat image shows in 2D alone.
 export const BASE3D = { content: null, flat: false };
 const base = () => ({ content: null, flat: widthStep });
 const MODES = { false: { overlay: 'overlay', model: 'model', bare: 'image', side: 'side' },
-  true: { overlay: 'widths', model: 'wmodel', bare: 'grey', side: 'wside' } };
+  true: { overlay: 'widths', model: 'wmodel', bare: 'wbare', side: 'wside' } };
 // the shell's views: get() what is kept, set(v) a step's own, now() the view on show
 let views = { get: () => ({ ...BASE3D }), set() {}, now: () => ({ ...BASE3D }) };
 const show = () => {
   const v = views.now(), content = { alone: 'model', side: 'side' }[v.content] ?? 'overlay';
-  setMode(MODES[!!v.flat][markings() || content === 'side' ? content : 'bare']);
+  setMode(MODES[two.in2d()][markings() || content === 'side' ? content : 'bare']);
 };
 // whether the shell shows the markings now; told again each time it or the view changes
 let markings = () => true;
 export const markingsChanged = () => { if (V) show(); };
-export const viewChanged = () => { if (V) show(); };
+// the 2D viewer frames the area open as it comes to show
+let was2d = false;
+export const viewChanged = () => {
+  if (!V) return;
+  show();
+  if (two.in2d() && !was2d && focused && model) frameFocus();
+  was2d = two.in2d();
+};
+// the widths drawn again at the 2D viewer's zoom
+export const zoomed = () => { if (look?.on) look.draw(); };
 // the step's own view, what is kept
 export function keep(v) { views.set(v); show(); }
 // the area filling the view from straight above, the rest of the stack cut away, as the shell's view frames a box
 const FILL = 1 / 1.05;
 function frameFocus() {
-  const b = focused.box;
+  const b = focused.box, k = pxPerUm();
   V.frame([b.x0, b.y0, b.x1, b.y1], FILL);
+  if (two.in2d()) two.frame([b.x0 * k, b.y0 * k, b.x1 * k, b.y1 * k], FILL);
 }
+// the 2D image's pixels per µm of the model, whose field is the whole image, as it is the whole stack in 3D
+const pxPerUm = () => two.size()[0] / (model.size_px[0] * model.um_per_px);
 
 // ---------- the review: detected or missed ----------
 function setReview(r) {
@@ -582,14 +589,13 @@ function setMode(m) {
   const flat = FLAT.has(mode);
   if (flat) {
     if (!was && !widthStep) look.setBox(focused?.box ?? field());
-    look.display(mode !== 'wmodel', mode === 'grey');
+    look.display(true, mode === 'wbare');
   } else if (was) {
     look.display(false); if (!widthStep) look.setBox(null);
   }
   // the model's canvas stays over the stack in every mode, for the tasks' marks; the shell hides the stack under it or
-  // sets it beside the stack as the view says; beside the widths, the widths over the stack's half
+  // sets it beside the stack as the view says
   V.place(model ? cv : null);
-  if (mode === 'wside') V.stage.append(wcv); else wcv?.remove();
   V.redraw();
   tellKeys();
 }
@@ -665,37 +671,35 @@ function tellKeys() {
 // view: the shell's 3D view; signal ends the listeners outside the study's own panels when the study leaves;
 // makesTruth(): whether the study makes ground truth now; actions: the shell's keys;
 // gts: the shell's GT actions (shell.gt); shown(): whether the shell shows the markings; shellViews: the shell's views,
-// {get(), set(v), now()}; shared: what the study's parts share, the model edit layer's among it (model-edit-layer/edit.js)
-export function init(view, signal, makesTruth, actions, gts, status, shown, shellViews, shared) {
-  say = status; markings = shown; views = shellViews; parts = shared;
+// {get(), set(v), now()}; shared: what the study's parts share, the model edit layer's among it (model-edit-layer/edit.js);
+// flat: the 2D viewer, {in2d(), frame(box, fill), fit(), size(): [W, H] of the image in its pixels, layer(make), el(tag,
+// attrs), zoom(), toImage(e), scroller}
+export function init(view, signal, makesTruth, actions, gts, status, shown, shellViews, shared, flat) {
+  say = status; markings = shown; views = shellViews; parts = shared; two = flat; was2d = false;
   V = view; keys = actions; gt = gts; makingTruth_ = makesTruth; tagOn = false; lit = false; menuOn = null;
   model = null; mode = 'image'; task = null; area = null; picked = null; answers = null;
   focused = null; outside = { ...BASE3D };
   cv = document.createElement('canvas'); cv.id = 'mcv';
-  wcv = document.createElement('canvas'); wcv.id = 'wcv';
-  Object.assign(wcv.style, { position: 'absolute', top: '0', left: '0', width: '50%', height: '100%' });
-  // the widths view's canvas: the model's, or its own beside the model
-  const wCanvas = () => (mode === 'wside' ? wcv : cv);
-  // the stack's middle depth on that canvas, from straight above, for the widths view
-  const plane = (x, y) => { const el = wCanvas(), v = V.M.xf(V.camera(el.clientWidth / el.clientHeight), toWorld({ x, y, z: (model.slices - 1) / 2 }));
-    return [(v[0] / v[3] + 1) / 2 * el.clientWidth, (1 - v[1] / v[3]) / 2 * el.clientHeight]; };
-  look = widthsLook({ V, get canvas() { return wCanvas(); }, model: () => model, act: (action) => act(action), ids, plane, msg: (t) => msg(t), chose: () => widthPicked(), selecting: () => widthStep });
+  look = widthsLook({ model: () => model, act: (action) => act(action), layer: flat.layer, el: flat.el, pxPerUm, zoom: flat.zoom, toImage: flat.toImage,
+    msg: (t) => msg(t), chose: () => widthPicked(), selecting: () => widthStep });
   V.onDraw(draw, signal);
   V.paint('tools', toolsPass, signal); V.paint('model', modelPass, signal);
   V.controls(cv);
-  V.controls(wcv);
-  wcv.addEventListener('pointermove', (e) => { if (look.on && !e.buttons) look.move(e); });
-  wcv.addEventListener('pointerleave', () => look.leave());
+  // on the 2D viewer the widths hear the pointer, and a click there that was no drag
+  const sc = flat.scroller;
+  let down = null;
+  sc.addEventListener('pointermove', (e) => { if (look.on && !e.buttons) look.move(e); }, { signal });
+  sc.addEventListener('pointerleave', () => { if (look.on) look.leave(); }, { signal });
+  sc.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; }, { signal });
+  sc.addEventListener('click', (e) => { if (look.on && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) <= DRAG_PX) look.click(e); }, { signal });
   cv.addEventListener('pointermove', (e) => {
-    if (look.on && !e.buttons) return look.move(e);
     if (!model || e.buttons || edit().rubbering()) return;
     if (lit && !V.menuOpen) lit = false;
     const h = pick(e, false, edit().drawnFrom()), same = JSON.stringify(h) === JSON.stringify(hover);
     cv.classList.toggle('over-point', !!h);
     if ((!same || edit().drawing()) && !V.menuOpen) { hover = h; V.redraw(); }
   });
-  cv.addEventListener('pointerleave', () => { if (look.on) look.leave(); });
-  for (const c of [cv, wcv]) c.addEventListener('click', (e) => { if (ownClick(e)) ownClicked(e); }, { signal });
+  cv.addEventListener('click', (e) => { if (ownClick(e)) ownClicked(e); }, { signal });
   cv.addEventListener('pointerleave', () => { if (hover && !V.menuOpen) { hover = null; V.redraw(); } });
   $('review-mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setReview(b.dataset.v); });
   const reachOut = () => { $('reach-o').value = `${Math.round(reach * 100)}% of its width`; };

@@ -1,11 +1,11 @@
-// The widths view (req/vascular/truth/widths): over the shell's flat picture of a box of the stack, from straight above,
-// each vessel's width drawn as two rims through its points' widths and written in µm, or nothing. In an area's widths
-// step a click selects a vessel, and the person's word on it is a step narrower or wider at each of its points or the
-// estimate put back.
+// The widths view (req/vascular/truth/widths): a layer of the 2D viewer, over the stack's flattened planes, each vessel of
+// a box of the stack drawn with its width as two rims through its points' widths and written in µm, or nothing. In an
+// area's widths step a click selects a vessel, and the person's word on it is a step narrower or wider at each of its
+// points or the estimate put back.
 import * as Mo from '../model/model.js';
 
-// magenta: the algorithm's estimate, a colour the shell's grey picture never carries; amber: set by the person; grey dotted:
-// it cannot be told
+// magenta: the algorithm's estimate, apart from the channels' red and blue; amber: set by the person; grey dotted: it cannot
+// be told
 const ESTIMATE = '#ff4fd8', SET = '#ffb020', CANNOT = '#a8a8a8';
 const RIM_PX = 2;
 // the rims stop this short of each end, where a vessel meets a junction or fades into a tip
@@ -18,10 +18,11 @@ const SAMPLES = 8;
 // a width as the step and the box write it: to the hundredth, a whole tenth with one place
 export const umText = (um) => `${um.toFixed(2).replace(/0$/, '')} µm`;
 
-// ctx: {V, model(), act(action): the model, or null when nothing changed, ids(segs): their ids, canvas, plane(x, y): [sx, sy] screen at the stack's middle depth, msg(text), chose(): a
-// vessel selected, selecting(): a click selects}
+// ctx: {model(), act(action): the model, or null when nothing changed, layer(make): the 2D viewer's group it draws in, made
+// when asked to, else null until it is, el(tag, attrs): an SVG element, pxPerUm(): the image's pixels per µm of the model,
+// zoom(): screen pixels per image pixel,
+// toImage(event): [x, y] in the image's pixels, msg(text), chose(): a vessel selected, selecting(): a click selects}
 export function widthsLook(ctx) {
-  const { V } = ctx;
   // box: the part of the stack, kept while shown or while the step is on it; shown: drawn now; chosen: the selected
   // vessel's number
   let box = null, shown = false, bare = false, hover = null, chosen = null, vessels = null;
@@ -56,65 +57,63 @@ export function widthsLook(ctx) {
   }
   const widest = (v) => Math.max(0, ...v.path.map((p) => p.r).filter(Number.isFinite));
 
-  // ---------- µm and the screen, from straight above ----------
-  function rect() { const [X0, Y0] = ctx.plane(box.x0, box.y0), [X1, Y1] = ctx.plane(box.x1, box.y1); return [X0, Y0, X1, Y1]; }
-  const toScreen = (r, x, y) => [r[0] + (x - box.x0) / (box.x1 - box.x0) * (r[2] - r[0]), r[1] + (y - box.y0) / (box.y1 - box.y0) * (r[3] - r[1])];
-  const pxPerUm = (r) => (r[2] - r[0]) / (box.x1 - box.x0);
-  const at = (e) => { const b = ctx.canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  // ---------- µm, the image's pixels and the screen ----------
+  // a point in µm in the image's pixels, which the layer is drawn in; a screen pixel in them at the 2D viewer's zoom
+  const toPx = (x, y) => { const k = pxPerUm(); return [x * k, y * k]; };
+  const onScreen = (px) => px / ctx.zoom();
+  const pxPerUm = () => ctx.pxPerUm();
 
   // ---------- drawing ----------
-  // a vessel's rims on screen: each a line its offset out from the vessel's, stopping short of its ends
-  function rims(v, s, r) {
+  // a vessel's rims: each a line its offset out from the vessel's, stopping short of its ends
+  function rims(v, s) {
     if (!s.rims) return null;
     const len = [0]; for (let k = 1; k < v.path.length; k++) len.push(len[k - 1] + Math.hypot(v.path[k].x - v.path[k - 1].x, v.path[k].y - v.path[k - 1].y));
     const L = len.at(-1), keep = v.path.map((_, k) => k).filter((k) => len[k] >= END_UM && len[k] <= L - END_UM);
     if (keep.length < 2) return null;
-    return [-1, 1].map((side) => keep.map((k) => { const p = v.path[k], { n } = frame(v.path, k); return toScreen(r, p.x + n[0] * side * p.r, p.y + n[1] * side * p.r); }));
+    return [-1, 1].map((side) => keep.map((k) => { const p = v.path[k], { n } = frame(v.path, k); return toPx(p.x + n[0] * side * p.r, p.y + n[1] * side * p.r); }));
   }
   // a width as written beside a vessel: one, or its narrowest to its widest
   const rangeText = (s) => (!s.range ? '?' : s.range[1] - s.range[0] < .005 ? umText(s.range[0]) : `${s.range[0].toFixed(2)}–${umText(s.range[1])}`);
-  function label(v, s, r) {
-    const k = v.path.length >> 1, p = v.path[k], { n } = frame(v.path, k), out = widest(v) * pxPerUm(r) + 13;
-    const [x, y] = toScreen(r, p.x, p.y), dir = n[1] <= 0 ? 1 : -1;
+  function label(v, s) {
+    const k = v.path.length >> 1, p = v.path[k], { n } = frame(v.path, k), out = widest(v) * pxPerUm() + onScreen(13);
+    const [x, y] = toPx(p.x, p.y), dir = n[1] <= 0 ? 1 : -1;
     return { text: rangeText(s), at: [x + n[0] * out * dir, y + n[1] * out * dir] };
   }
-  function draw(c) {
-    const r = rect();
-    if (bare) return;
-    c.lineCap = 'butt'; c.lineJoin = 'round';
+  const FONT = '11px "IBM Plex Mono", monospace';
+  let measure = null;
+  const textWidth = (t) => { measure ??= document.createElement('canvas').getContext('2d'); measure.font = FONT; return measure.measureText(t).width; };
+  const line = (pts, attrs) => ctx.el('polyline', { points: pts.map((q) => q.join(',')).join(' '), fill: 'none', ...attrs });
+  const centre = (v) => v.path.map((p) => toPx(p.x, p.y));
+  // the widths drawn into the 2D viewer's layer, or the layer emptied
+  function draw() {
+    if (!box || !shown || bare || !ctx.model()) return ctx.layer(false)?.replaceChildren();
+    const g = ctx.layer(true);
+    g.style.pointerEvents = 'none';
+    const kids = [], px = onScreen(1);
     for (const v of list()) {
-      const s = shape(v), lines = rims(v, s, r), colour = { set: SET, cannot: CANNOT, estimate: ESTIMATE, none: ESTIMATE }[s.kind];
-      if (lines) {
-        c.strokeStyle = colour; c.lineWidth = RIM_PX; c.setLineDash(s.kind === 'cannot' ? [2, 3] : []);
-        for (const l of lines) { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); }
-        c.setLineDash([]);
-      }
-      if (s.kind === 'none') {
-        // a vessel the person drew with no width: its line alone
-        c.strokeStyle = ESTIMATE; c.lineWidth = 1; c.beginPath(); v.path.forEach((p, k) => { const [x, y] = toScreen(r, p.x, p.y); k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
-      }
-      const t = label(v, s, r);
-      c.font = '11px "IBM Plex Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      const tw = c.measureText(t.text).width + 8;
-      c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(t.at[0] - tw / 2, t.at[1] - 8, tw, 16);
-      if (s.kind === 'set') { c.strokeStyle = SET; c.lineWidth = 1; c.strokeRect(t.at[0] - tw / 2 + .5, t.at[1] - 7.5, tw - 1, 15); }
-      c.fillStyle = colour; c.fillText(t.text, t.at[0], t.at[1] + 1);
-      if (chosen === v.n || hover?.v.n === v.n) {
-        c.globalAlpha = chosen === v.n ? .9 : .5; c.strokeStyle = '#fff'; c.lineWidth = chosen === v.n ? 2 : 1;
-        c.beginPath(); v.path.forEach((p, k) => { const [x, y] = toScreen(r, p.x, p.y); k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); c.globalAlpha = 1;
-      }
+      const s = shape(v), lines = rims(v, s), colour = { set: SET, cannot: CANNOT, estimate: ESTIMATE, none: ESTIMATE }[s.kind];
+      const one = ctx.el('g', { 'data-vessel': v.n, 'data-kind': s.kind });
+      if (lines) for (const l of lines) one.append(line(l, { stroke: colour, 'stroke-width': RIM_PX * px, 'stroke-linejoin': 'round', ...(s.kind === 'cannot' ? { 'stroke-dasharray': `${2 * px} ${3 * px}` } : {}) }));
+      // a vessel the person drew with no width: its line alone
+      if (s.kind === 'none') one.append(line(centre(v), { stroke: ESTIMATE, 'stroke-width': px }));
+      const t = label(v, s), tw = (textWidth(t.text) + 8) * px;
+      one.append(ctx.el('rect', { x: t.at[0] - tw / 2, y: t.at[1] - 8 * px, width: tw, height: 16 * px, fill: 'rgba(0,0,0,.65)',
+        ...(s.kind === 'set' ? { stroke: SET, 'stroke-width': px } : {}) }));
+      const text = ctx.el('text', { x: t.at[0], y: t.at[1] + px, fill: colour, 'font-size': 11 * px, 'font-family': '"IBM Plex Mono", monospace', 'text-anchor': 'middle', 'dominant-baseline': 'middle' });
+      text.textContent = t.text; one.append(text);
+      if (chosen === v.n || hover?.v.n === v.n) one.append(line(centre(v), { stroke: '#fff', opacity: chosen === v.n ? .9 : .5, 'stroke-width': (chosen === v.n ? 2 : 1) * px, 'stroke-linejoin': 'round' }));
+      kids.push(one);
     }
-    c.textAlign = 'start'; c.textBaseline = 'alphabetic';
+    g.replaceChildren(...kids);
   }
 
   // ---------- the person's word ----------
-  // the vessel under a place on screen, within its rims and a little beyond: {v, k}, k its nearest point
-  function under(sx, sy) {
-    const r = rect(), k = pxPerUm(r);
+  // the vessel under a place on the image, in its pixels, within its rims and a little beyond: {v, k}, k its nearest point
+  function under([ix, iy]) {
     let best = null, bd = Infinity;
     for (const v of list()) {
-      const reach = widest(v) * k + PICK_PX;
-      v.path.forEach((p, j) => { const [x, y] = toScreen(r, p.x, p.y), d = Math.hypot(x - sx, y - sy); if (d < reach && d < bd) { bd = d; best = { v, k: j }; } });
+      const reach = widest(v) * pxPerUm() + onScreen(PICK_PX);
+      v.path.forEach((p, j) => { const [x, y] = toPx(p.x, p.y), d = Math.hypot(x - ix, y - iy); if (d < reach && d < bd) { bd = d; best = { v, k: j }; } });
     }
     return best;
   }
@@ -126,15 +125,15 @@ export function widthsLook(ctx) {
     if (said) ctx.msg(said);
   }
   function move(e) {
-    hover = under(...at(e));
-    V.redraw();
+    const h = under(ctx.toImage(e));
+    if (h?.v.n !== hover?.v.n) { hover = h; draw(); }
   }
   // a click on a vessel selects it; it sets nothing, and a drag is the view's
   function click(e) {
     if (e.button !== 0 || !ctx.selecting()) return;
-    const h = under(...at(e));
+    const h = under(ctx.toImage(e));
     if (h && chosen !== h.v.n) { chosen = h.v.n; ctx.chose(); }
-    V.redraw();
+    draw();
   }
   // each point of the selected vessel a step narrower (-1) or wider (1), from its width, else, where it has none, the
   // median of the area's other widths; or its estimate again
@@ -156,22 +155,22 @@ export function widthsLook(ctx) {
     setBox(b) {
       if (JSON.stringify(b) !== JSON.stringify(box)) { chosen = null; vessels = null; }
       box = b; if (!b) shown = false;
-      hover = null; V.redraw();
+      hover = null; draw();
     },
-    // drawn or not, and with its rims or nothing; the shell draws the picture under it
-    display(on, alone = false) { shown = !!on && !!box; bare = alone; if (!shown) hover = null; V.redraw(); },
+    // drawn or not, and with its rims or nothing; the 2D viewer draws the picture under it
+    display(on, alone = false) { shown = !!on && !!box; bare = alone; if (!shown) hover = null; draw(); },
     // the selected vessel: its number, segments, width in µm and what that width is
     selected() { const v = box && selected(); if (!v) return null; const s = shape(v); return { n: v.n, segs: v.segs, um: s.um, kind: s.kind, drawn: v.drawn }; },
     draw, click, move, nudge, reset,
-    leave() { if (hover) { hover = null; V.redraw(); } },
+    leave() { if (hover) { hover = null; draw(); } },
+    // where each vessel's rims and label are, in the image's pixels
     inspect() {
       if (!box || !shown) return null;
-      const r = rect();
-      return { rect: r, box, marks: !bare, selected: chosen,
+      return { box, marks: !bare, selected: chosen,
         vessels: list().map((v) => {
-          const s = shape(v), l = rims(v, s, r), t = label(v, s, r);
+          const s = shape(v), l = rims(v, s), t = label(v, s);
           return { n: v.n, mid: { x: v.path[v.path.length >> 1].x, y: v.path[v.path.length >> 1].y }, kind: s.kind, label: t.text, um: s.um,
-            rims: l && l.map((q) => q[q.length >> 1]), span: l && [Math.min(...l[0].map((q) => q[0])), Math.max(...l[0].map((q) => q[0]))] };
+            rims: l && l.map((q) => q[q.length >> 1]) };
         }) };
     },
   };

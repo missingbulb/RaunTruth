@@ -214,6 +214,14 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/view` The toolbar's left shows the image, the model, the model over the image, or both side by side, and how the model is drawn.
   <details>
 
+  Changed by the owner on 2026-12-07 (`req/shell/image/views-2d`, `req/shell/study/viewer-choice`): 2D is the shell's 2D
+  viewer, the stack's flattened planes in their channels' colours, in the place of the grey picture from straight above;
+  the widths are the model view layer's layer of the 2D viewer, of the whole stack or of the area open, which the 2D
+  viewer frames as it comes to show, and No markings hides them. Side by side in 2D is the 2D viewer's, and a drag pans
+  it as it pans any image. A flat image opens in the 2D viewer with the widths over it, and has no key 5. Where what
+  follows says the grey picture, it reads so. **Tentative**: Model (1) in 2D shows the widths alone over black. Test:
+  `studies/vascular/web-tests/test_vessel_keys_page.py`.
+
   Changed by the owner on 2026-11-30 (`req/shell/image/views-2d`): the view toggles on 1, 3 and 5, their legend rows and
   the Show menu's views are the shell's; the study tells the shell what each step opens with and draws the view on show.
   The grey picture from straight above is the shell's flat view; the study draws the widths over it.
@@ -509,6 +517,9 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height; a vessel clicked on the image opens its card, its width set from the image there.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/image/views-2d`): the widths view is a layer of the 2D viewer, over the
+  stack's flattened planes in colour; where what follows says the grey widths view or the grey picture, it reads so.
 
   Changed by the owner on 2026-12-02 (`req/shell/ground-truth/selection`): nothing on the image is chosen apart from the
   tasks. A vessel clicked on the image, whatever step is open, opens its own task at it: its doubt while it is one not
