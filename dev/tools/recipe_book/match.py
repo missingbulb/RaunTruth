@@ -9,6 +9,7 @@ own pseudocode with the ops they have that it lacks, every recipe using an op, a
 import argparse
 import collections
 import glob
+import math
 import os
 import sys
 
@@ -18,23 +19,30 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CLASS_BONUS = 0.1
 
 
-def lcs(a, b):
-    row = [0] * (len(b) + 1)
+# what a recipe does to the image is what can be borrowed; measuring, copying and handing over are not
+SKIP_KINDS = {'measure', 'io', 'control', 'manual'}
+
+
+def wlcs(a, b, w):
+    """The heaviest common subsequence of two op chains, each op weighing w(op)."""
+    row = [0.0] * (len(b) + 1)
     for x in a:
-        prev = 0
+        prev = 0.0
         for j, y in enumerate(b):
             cur = row[j + 1]
-            row[j + 1] = prev + 1 if x == y else max(row[j + 1], row[j])
+            row[j + 1] = prev + w(x) if x == y else max(row[j + 1], row[j])
             prev = cur
     return row[-1]
 
 
-def similarity(mine, theirs):
-    """Half the overlap of the op sets, half how much of the order the two share."""
+def similarity(mine, theirs, w=lambda o: 1.0):
+    """Half the weighted overlap of the op sets, half how much of the weighted order the two share."""
     a, b = set(mine), set(theirs)
     if not a or not b:
         return 0.0
-    return 0.5 * len(a & b) / len(a | b) + 0.5 * lcs(mine, theirs) / max(len(mine), len(theirs))
+    overlap = sum(map(w, a & b)) / sum(map(w, a | b))
+    order = wlcs(mine, theirs, w) / max(sum(map(w, mine)), sum(map(w, theirs)))
+    return 0.5 * overlap + 0.5 * order
 
 
 def classes(r):
@@ -52,6 +60,16 @@ class Book:
                 r['_source_file'] = os.path.basename(f)[:-5]
                 self.recipes.append(r)
 
+    def weight(self, op):
+        """How much sharing an op says: rare ops much, ops nearly every recipe runs little (inverse document frequency)."""
+        if getattr(self, '_df_of', None) is not self.recipes:
+            self._df = collections.Counter(o for r in self.recipes for o in set(self.chain(r)))
+            self._df_of = self.recipes
+        return math.log((len(self.recipes) + 1) / (self._df.get(op, 0) + 1)) + 0.05
+
+    def borrowable_op(self, op):
+        return (self.ops.get(op) or {}).get('kind') not in SKIP_KINDS
+
     @staticmethod
     def chain(r):
         return [s['op'] for s in r['steps']]
@@ -61,34 +79,47 @@ class Book:
         rs = [r for r in self.recipes if cls in classes(r) and (not modality or modality in r.get('modality', []))]
 
         def consensus(r):
-            return sum(similarity(self.chain(r), self.chain(o)) >= 0.5 for o in rs if o is not r)
+            return sum(similarity(self.chain(r), self.chain(o), self.weight) >= 0.5 for o in rs if o is not r)
         return sorted(rs, key=lambda r: (r['verified'] != 'code', -consensus(r), r['id']))
 
     def rank(self, ops, cls=None):
         """(score, recipe) for every recipe, nearest first; a recipe of the class gets a small bonus."""
-        out = [(similarity(ops, self.chain(r)) + (CLASS_BONUS if cls and cls in classes(r) else 0), r)
+        out = [(similarity(ops, self.chain(r), self.weight) + (CLASS_BONUS if cls and cls in classes(r) else 0), r)
                for r in self.recipes]
         return sorted(out, key=lambda x: (-x[0], x[1]['id']))
 
     def borrowable(self, ops, r):
-        """The ops r has and ours lacks, each placed between the nearest ops the two share."""
-        mine, out, seen = set(ops), [], set()
+        """What r does that ours does not: each run of consecutive steps ours lacks as one borrow (a sub-chain when
+        it holds more than one op), placed between the nearest ops the two share."""
+        mine, out, seen, run = set(ops), [], set(), []
         chain = self.chain(r)
+
+        def close(end):
+            if run:
+                group = tuple(s['op'] for _, s in run)
+                if group not in seen:
+                    seen.add(group)
+                    first = run[0][0]
+                    after = next((o for o in reversed(chain[:first]) if o in mine), None)
+                    before = next((o for o in chain[end:] if o in mine), None)
+                    tricks = [self.tricks.get((self.ops.get(o) or {}).get('trick')) for o in group]
+                    out.append({'ops': list(group), 'after': after, 'before': before,
+                                'params': [s.get('params') or {} for _, s in run],
+                                'runnable': [bool(t and t.get('runnable')) if t else None for t in tricks]})
+                run.clear()
+
         for i, s in enumerate(r['steps']):
-            if s['op'] in mine or s['op'] in seen:
-                continue
-            seen.add(s['op'])
-            after = next((o for o in reversed(chain[:i]) if o in mine), None)
-            before = next((o for o in chain[i + 1:] if o in mine), None)
-            trick = self.tricks.get((self.ops.get(s['op']) or {}).get('trick'))
-            out.append({'op': s['op'], 'after': after, 'before': before, 'params': s.get('params') or {},
-                        'runnable': bool(trick and trick.get('runnable')) if trick else None})
+            if s['op'] in mine:
+                close(i)
+            elif self.borrowable_op(s['op']):
+                run.append((i, s))
+        close(len(chain))
         return out
 
     def tally(self, ops, cls):
         """Ops ours lacks, by how many recipes of the class use them."""
         c = collections.Counter(o for r in self.recipes if cls in classes(r)
-                                for o in set(self.chain(r)) - set(ops))
+                                for o in set(self.chain(r)) - set(ops) if self.borrowable_op(o))
         return c.most_common()
 
 
@@ -139,10 +170,15 @@ def main(argv=None):
             print(f'## {title}')
             for score, r in rows:
                 print(f'{score:.2f}  ' + line(r))
+                print(f"      idea: {r.get('borrow', '')}")
                 for b in book.borrowable(ops, r):
-                    where = f"after {b['after'] or 'start'}, before {b['before'] or 'end'}"
-                    run = {True: 'runnable', False: 'catalog-only', None: 'vocabulary'}[b['runnable']]
-                    print(f"      borrow {b['op']} ({where}; {run}) {b['params'] or ''}")
+                    where = (f"around {b['after']}" if b['after'] and b['after'] == b['before'] else
+                             f"after {b['after'] or 'start'}, before {b['before'] or 'end'}")
+                    run = '/'.join({True: 'runnable', False: 'catalog-only', None: 'vocabulary'}[x] for x in b['runnable'])
+                    kind = 'sub-chain' if len(b['ops']) > 1 else 'op'
+                    print(f"      borrow {kind} {' > '.join(b['ops'])} ({where}; {run})")
+                for fm in (r.get('failure_modes') or [])[:2]:
+                    print(f'      fails when: {fm}')
                 lacking = [o for o in dict.fromkeys(ops) if o not in book.chain(r)]
                 if lacking:
                     print('      ours only: ' + ', '.join(lacking))
