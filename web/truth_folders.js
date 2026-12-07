@@ -31,8 +31,6 @@ export async function personKey(email) {
 }
 // a person's file in the image's subfolder of before
 export const personFile = async (email) => `x_${await personKey(email)}.json`;
-// a batch run's record of the image in the Runs folder: the algorithm's key and the version that ran it
-export const runFile = (image, algorithm, version) => `${analysisName(image.name, image.sha256)}.${algorithm}__${version}.json`;
 // a person's file of before, a batch run's there and an older person's; a run record's name after the image's
 const PERSON = /^x_([0-9a-f]{16})\.json$/, RUN = /^run_(.+?)__(.+)\.json$/, OLDER = /^gt_(.+@.+)\.json$/, RECORD = /^(.+?)__(.+)\.json$/;
 
@@ -157,12 +155,4 @@ export async function putModel({ reader, writer, folder, image, doc, over = fals
   if (had && !over) return { id: had, kept: true };
   const r = there ? await writer.replace(there, json(doc), { keepForever: true }) : await writer.create(folder, modelFile(image), json(doc));
   return { id: r?.id ?? r, kept: false };
-}
-
-// the batch run's document written as its record of the image in folder's Runs folder, made the first time, the file
-// runFile(image, algorithm, version) names, replacing a file of that name; the file's id
-export async function saveRun({ reader, writer, folder, image, algorithm, version, doc }) {
-  const runs = (await one(reader, folder, RUNS, true))?.id ?? (await writer.folder(folder, RUNS)), name = runFile(image, algorithm, version);
-  const there = await one(reader, runs, name);
-  return there ? writer.replace(there.id, json(doc)) : writer.create(runs, name, json(doc));
 }
