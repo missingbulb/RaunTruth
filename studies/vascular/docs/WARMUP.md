@@ -47,8 +47,8 @@ Execute runs one of its `VERSIONS` on it in the page
 `STEPS` state them, and `web/algorithm_metrics.json`, written by `python3 lab/run.py vascular --truth drive --write`,
 its precision and recall). The site ships no
 drawn models. The left bar is the shell's (`req/shell/left-bar/shells`): `web/gt-controls/tasks.html` and `web/summary/summary.html` fill its
-Processing, Summary and Ground Truth Tasks boxes, and the toolbar's left with how the model shows
-(`req/shell/image/toolbar`). `web/vascular.js` mounts Processing, the vessel model over or beside the stack
+Ground Truth Tasks and Summary boxes; Processing and how the model shows are the shell's (`req/shell/processing/runner`,
+`req/shell/image/toolbar`). `web/vascular.js` mounts Processing, the vessel model over or beside the stack
 (`web/model-layer/model_view.js`, drawing through the 3D viewer's `three`, whose Colour by depth it follows; `req/vascular/model/view`,
 `req/vascular/model/correct`), its edits (`web/edit-layer/edit.js`: the drags, connecting, drawing a missed vessel, the
 edit layer's marks), its right-click items on the shell's menu (`web/context-menu/menu.js`, `menu3d.js`), the Ground Truth Tasks while the study makes ground
