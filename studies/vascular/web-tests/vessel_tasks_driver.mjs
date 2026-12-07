@@ -26,6 +26,8 @@ const site = await serve(studies, model);
 
 const browser = await launch(pw), w = world(browser, site.origin);
 atStage(browser, "Develop");
+// the z-step the owner set in Study Setup (req/setup/z-step), for stacks whose file records none
+w.studyFolder("vascular").saysStudy({ spacing: { um: 1, by: "the owner" } });
 let failed = false;
 const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D, acceptDownloads: true });
 let page;
