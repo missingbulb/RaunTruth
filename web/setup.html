@@ -44,6 +44,7 @@
       <div class="who"><span class="who-text"><b id="who-name">You</b><span class="dim" id="who-where">On this device, not signed in</span></span><span id="who-avatar"></span></div>
       <button class="item" id="sign-in" type="button" data-needs-network hidden></button>
       <a class="item" id="open-setup" href="setup" data-needs-network hidden><span class="word">Study Setup…</span><svg class="new-page" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg></a>
+      <button class="item" id="open-batch-run" type="button" data-needs-network hidden>Batch run…</button>
       <button class="item" id="open-settings" type="button">Settings…</button>
       <button class="item" id="manage-storage" type="button">Manage storage…</button>
       <button class="item" id="report-problem" type="button" data-needs-network>Report a problem…</button>
@@ -330,6 +331,12 @@
     </ul>
     <div class="dlg-row end"><label id="memory-never"><input type="checkbox" id="memory-off"> Don't show this again</label><button value="ok" class="primary" autofocus>OK</button></div>
   </form>
+</dialog>
+<dialog id="batch-run-dlg" aria-labelledby="batch-run-title">
+  <h2 id="batch-run-title">Batch run</h2>
+  <div id="batch-run-list" data-log-as="an image picked for the batch run"></div>
+  <p id="batch-run-msg" class="hint" role="status"></p>
+  <div class="dlg-row end"><span class="grow"></span><button id="batch-run-go" type="button" class="primary" data-needs-network disabled>Run</button><button id="batch-run-close" type="button">Close</button></div>
 </dialog>
 <dialog id="gt-dlg" aria-labelledby="gt-dlg-title">
   <h2 id="gt-dlg-title">Upload Analysis</h2>
