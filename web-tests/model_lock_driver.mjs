@@ -1,0 +1,126 @@
+// Drives req/shell/extractions/lock in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs
+// serving ROOT and the stand-in worker answering from ANSWERS: the study's owner saves an image's model and locks it beside Update
+// Common Model, the study file's marks then naming the model and the owner; Update Common Model disabled while it is locked and
+// enabled again once unlocked; someone else seeing the lock, disabled, only where the model is locked, Load Common Model's badge
+// showing it; and a GT or official mark of before showing no lock. Exits 1 on a failed check, 2 when it cannot run.
+//   node web-tests/model_lock_driver.mjs ANSWERS STUDIES ROOT IMAGE
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { standIn } from "./stand_in_drive.mjs";
+import { openFromDrive } from "./drive_open.mjs";
+import { until, idle, orMissed } from "./page_until.mjs";
+import { fromScratch } from "./annotating.mjs";
+
+const [answers, studies, rootDir, image] = process.argv.slice(2);
+const { drive, GT, studyFile, root, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
+const OTHER = "someone@example.com";
+const sha = createHash("sha256").update(fs.readFileSync(image)).digest("hex");
+const modelOf = () => drive.files.find((f) => f.parent === GT.extractions && f.name === `${path.basename(image).replace(/\.[^.]*$/, "")}__${sha.slice(0, 8)}.json`);
+const marks = () => root.study()?.marks?.[sha] ?? {};
+
+const opened = async (page) => {
+  await openFromDrive(page, image);
+  await page.waitForFunction((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && document.documentElement.dataset.gtLookup === "done", path.basename(image));
+  await idle(page);
+};
+// the lock beside Update Common Model as it stands: {shown, pressed, disabled, label}
+const lock = (page) => page.evaluate(() => {
+  const b = document.querySelector("#gt-lock");
+  return { shown: b.checkVisibility(), pressed: b.getAttribute("aria-pressed"), disabled: b.disabled, label: b.getAttribute("aria-label"), icon: !!b.querySelector(".lock-icon"),
+    help: document.querySelector("#gt-lock-help").checkVisibility() };
+});
+const submit = (page) => page.evaluate(() => ({ disabled: document.querySelector("#gt-submit").disabled, help: document.querySelector("#gt-submit").dataset.help ?? "" }));
+// the lock pressed, and the page done with its write
+const press = async (page) => { await page.click("#gt-lock"); await idle(page); };
+// Load Common Model's badge, its lock icon where it shows one
+const badge = (page) => page.evaluate(() => { const b = document.querySelector("#annotate-load .badge"); return b?.checkVisibility() ? !!b.querySelector(".lock-icon") : null; });
+// the image's model entered in edit mode from Load Common Model
+const editCommon = async (page) => {
+  await page.waitForFunction(() => !!$("#annotate-load").checkVisibility() && !$("#annotate-load").disabled);
+  await page.click("#annotate-load");
+  await page.waitForFunction(() => /^Showing/.test($("#annotate-say").textContent.trim()));
+  // someone else's model asks first whether to work over it (req/shell/analysis/others-model): they go on
+  page.once("dialog", (d) => d.accept());
+  await page.click("#edit-mode");
+  await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held"));
+  await idle(page);
+};
+
+// the owner, with no model yet: no lock to show
+let page = await open(true);
+await opened(page);
+await fromScratch(page, "#run");
+await until(page, () => !!window.fixture.model());
+await check(!(await lock(page)).shown, "with no model on the image there is no lock");
+// the model saved, as Update Common Model saves it
+await page.evaluate(() => $("#gt-submit").click());
+await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
+await page.click("#gt-send");
+await page.waitForFunction(() => /^Uploaded/.test($("#gt-msg").textContent));
+await page.click("#gt-close");
+await idle(page);
+const model = modelOf();
+await check(!!model, "the model is saved to the Analysis folder");
+let l = await orMissed(page.waitForFunction(() => document.querySelector("#gt-lock").checkVisibility(), null, { timeout: 5000 })) && await lock(page);
+await check(l && l.shown && l.help && !l.disabled && l.pressed === "false" && l.icon && l.label === "Lock the model",
+  "to the study's owner, right after the upload, the lock shows beside Update Common Model, open, with its (?)", l);
+
+// an edit leaves something to send: Update Common Model enabled, then the lock disables it
+await page.click("#fx-add");
+await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);
+const w0 = drive.writes.length;
+await press(page);
+l = await lock(page);
+await check(l.pressed === "true" && !l.disabled && l.label === "Unlock the model", "pressed, the lock closes and offers to unlock", l);
+await check(JSON.stringify(marks()) === JSON.stringify({ locked: { file: model.id, by: EMAIL } }) && drive.writes.length - w0 === 1,
+  "the study file's marks name the model and the owner who locked it, in one write", { marks: marks(), writes: drive.writes.slice(w0) });
+let s = await submit(page);
+await check(s.disabled && /locked by the study's owner/.test(s.help), "while the model is locked, Update Common Model is disabled, its tooltip saying why, with the edit still to send", s);
+
+// unlocked: the lock opens, the mark goes, and Update Common Model is enabled for the edit again
+await press(page);
+l = await lock(page);
+s = await submit(page);
+await check(l.pressed === "false" && !marks().locked && !s.disabled, "pressed again, the model is unlocked, its mark gone, and Update Common Model enabled", { l, marks: marks(), s });
+await press(page);
+await check(marks().locked?.file === model.id, "and locked once more");
+await page.context().close();
+
+// someone else, the model locked: the lock shown closed and disabled, Load Common Model's badge showing it
+page = await open(true, { email: OTHER, name: "Someone" });
+await opened(page);
+await check(await badge(page) === true, "to someone else, Load Common Model carries the lock where the model is locked", await badge(page));
+await editCommon(page);
+l = await lock(page);
+s = await submit(page);
+await check(l.shown && l.disabled && l.pressed === "true", "they see the lock, closed and disabled", l);
+await check(s.disabled && /locked by the study's owner/.test(s.help), "and Update Common Model disabled, its tooltip saying the owner locked it", s);
+await page.context().close();
+
+// the model unlocked: someone else is shown no lock and no badge
+studyFile({ marks: {} });
+page = await open(true, { email: OTHER, name: "Someone" });
+await opened(page);
+await check(await badge(page) === null, "the model not locked, Load Common Model carries no badge", await badge(page));
+await editCommon(page);
+await check(!(await lock(page)).shown, "and someone else is shown no lock");
+await page.context().close();
+
+// a GT and an official mark of before on the model lock nothing: no lock to someone else, and the owner's lock open
+studyFile({ marks: { [sha]: { gt: { file: model.id, by: EMAIL }, official: { file: model.id, by: EMAIL } } } });
+page = await open(true, { email: OTHER, name: "Someone" });
+await opened(page);
+await check(await badge(page) === null, "a GT or official mark of before puts no badge on Load Common Model", await badge(page));
+await editCommon(page);
+await check(!(await lock(page)).shown, "and shows someone else no lock");
+await page.click("#fx-add");
+await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);
+await page.context().close();
+page = await open(true);
+await opened(page);
+await editCommon(page);
+l = await lock(page);
+await check(l.shown && l.pressed === "false" && !l.disabled, "to the owner, the lock shows open", l);
+await page.context().close();
+await done(0);

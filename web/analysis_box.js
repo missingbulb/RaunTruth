@@ -46,6 +46,13 @@ export function analysisBox(shell) {
   }
   // the image's model on the store, as its opening found it: {id, sha: its file's SHA-256 or null, locked: whether its owner locked it}; {ask: true} where the
   // store was not asked, the user signed out; or null where there is none or it cannot be asked
+  // a model this page just saved for the image of SHA-256 sha, its file r.id, is the image's model as the store would now list it,
+  // unlocked, as a save is refused where it is locked
+  const stored = (sha, r) => {
+    if (sha !== st.sha) return;
+    const l = shell.listedFor;
+    shell.listedFor = r.id ? { sha, found: { ...(l?.sha === sha ? l.found : {}), model: { id: r.id, sha: r.sha ?? null } }, locked: false } : null;
+  };
   const commonOf = () => {
     const l = shell.listedFor;
     if (l?.sha === st.sha) return l.found?.model ? { id: l.found.model.id, sha: l.found.model.sha ?? null, locked: !!l.locked } : null;
@@ -302,7 +309,7 @@ export function analysisBox(shell) {
           status(`The waiting analysis of ${w.name} was not uploaded: someone saved a newer model on ${remote.short}. It is kept on this device: Continue it and upload, and your edits are replayed on theirs.`, true);
           continue;
         }
-        noteSaved(w.sha256); await knew(w.sha256, r.doc);
+        noteSaved(w.sha256); stored(w.sha256, r); await knew(w.sha256, r.doc);
         log.add(`Uploaded the waiting analysis of ${w.name}`);
       }
     } finally { sending = false; }
@@ -337,7 +344,7 @@ export function analysisBox(shell) {
         const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256));
         if (r.locked) { $("#gt-msg").textContent = "The model is locked by the study's owner, so nothing was uploaded. Download Analysis, on the Analysis box, keeps a copy."; return; }
         if (r.moved) return replayOver(r.moved, doc);
-        noteSaved(image.sha256); shell.listedFor = null; await knew(image.sha256, r.doc);
+        noteSaved(image.sha256); stored(image.sha256, r); await knew(image.sha256, r.doc);
         if (shell.gtSession.on()) { await shell.gtSession.submitted(r.sha); await shell.gtSession.flush(); }
         // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote)
         const late = frozen(await readStage({ fresh: true }));
