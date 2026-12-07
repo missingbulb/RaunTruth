@@ -43,9 +43,8 @@ attach(data = dataMode({
   // image's areas, shown at once on the original open
   lasso: (done, hint) => summaryMasks.lassoFor(done, hint),
   areasOf: (id, areas) => { if (st.source?.id === id && st.source.kind !== "preview") summaryMasks.areas(areas); },
-  // whether the grid shows; a folder chosen shuts the image's dialog
-  showFolder(on) {
-    $("#folder-view").hidden = !on;
+  // a folder chosen or none: anything but an image chosen shuts the image's dialog
+  showFolder() {
     if (document.documentElement.dataset.sel !== "image" && imageDialog.open) imageDialog.close();
   },
   // the image open in the image view, by its source, or null

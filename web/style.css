@@ -1206,8 +1206,8 @@ html:not(.offline) #welcome-offline { display: none; }
 #setup-aspect > * { min-height: 0; min-width: 0; overflow-y: auto; }
 #setup-aspect:not([data-aspect=images]) > :is(#data-col, #folder-view, #setup-side),
 #setup-aspect:not([data-aspect=literature]) > #literature-box, #setup-aspect:not([data-aspect=truth]) > #truth-panel, #setup-aspect:not([data-aspect=people]) > #sharing-box, #setup-aspect:not([data-aspect=results]) > #results-box { display: none !important; }
-:root[data-sel] #side-hint { display: none; }
-#setup-aspect[data-aspect=images] > #folder-view[hidden] { display: block; visibility: hidden; }
+/* Images' boxes stand with nothing chosen, each saying what it waits for */
+.none-chosen { color: var(--dim); }
 #data-col[hidden] { display: none; }
 #data-col { grid-column: 1; padding: 0; scrollbar-gutter: auto; display: flex; flex-direction: column; }
 #data-body { display: flex; flex: 1; min-height: 0; flex-direction: column; }
@@ -1310,7 +1310,7 @@ html:not(.offline) #welcome-offline { display: none; }
 
 /* in the mode the left bar keeps the Image box; the study's own panels and the steps step aside */
 :root[data-mode=data] [data-study-panel], :root[data-mode=data] .study-box { display: none !important; }
-:root:not([data-sel]) #folder-box, :root[data-sel=folder] #image-box { display: none !important; }
+:root[data-sel=folder] #image-box { display: none !important; }
 :root:not([data-mode=data]) #tags-box { display: none !important; }
 /* the Tags box and Study images: a tag as a chip, its × taking it off; a folder's tags on its images dimmed */
 #tags-list, #study-hide-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; min-height: 4px; }
