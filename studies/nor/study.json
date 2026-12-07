@@ -4,7 +4,7 @@
   "stage": "Develop",
   "article": "https://docs.google.com/document/d/1bv3iQPHhjCzYWPgaxIca8qeHcz1cdgII0L1uc7PhdbU/edit?tab=t.0",
   "summary": {"mask": true},
-  "results": {"measures": [{"title": "Candidates", "count": ["candidates"]}, {"title": "Added NoRs", "count": ["added"]}]},
+  "results": {"measures": [{"title": "NoRs", "count": ["nors"]}]},
   "phases": [
     {
       "key": "find",

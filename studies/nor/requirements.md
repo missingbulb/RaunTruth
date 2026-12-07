@@ -52,8 +52,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 
   Numbered top to bottom. Added
   NoRs are numbered after the finder's candidates, in the order added (set by the owner on
-  2026-10-07). The image, the cards, the Candidates CSV and the ground-truth file all name a
-  candidate by that number (`studies/nor/web-tests/test_ground_truth_page.py`).
+  2026-10-07). The image, the cards and the Candidates CSV name a candidate by that number, and the
+  ground-truth file by its id (`studies/nor/web-tests/test_ground_truth_page.py`).
   </details>
 
 - `req/nor/candidates/remembered` Decisions, lengths, added NoRs and checked areas are GT actions; a tagger saves them with Save Draft.
@@ -124,21 +124,22 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Download Summary gives the summary (owner, 2026-11-16: the shell's one CSV, `req/shell/summary/download`): the
   NoRs, their density and the area counted, and each measurement's statistics. Upload, the last of the Analysis Tasks (`req/nor/truth/tasks`, moved there by the owner on
   2026-11-03, and shown only while annotating is open, `req/shell/study/stage`), gives the ground truth
-  (`norfinder-ground-truth/4`, the model of the tagger's work as the shell's GT actions leave it,
-  `req/shell/ground-truth/history`): a JSON file naming the image (its SHA-256, and where it was loaded
-  from: its Google Drive id and link, or "local") and the finder it was run with, with
-  `candidates`, the finder's candidates that remain, each with its id, number, place, `approved` once the tagger
-  approved it, and its lengths and length lines (`edited` holding those the tagger moved); `added`, the NoRs the tagger
-  added, each with its id, its lines and `approved`; and `checked`, the parts of the image checked for missed NoRs,
-  each a box `[x0, y0, x1, y1]` in whole pixels, `x0` to `x1` not included (changed by the owner on 2026-11-19: a check
-  covers pixels, whatever count of areas it was made under, `req/shell/ground-truth/areas`; a `/3` file's `areas`, each
-  an area of its `grid`, read as their boxes), and `next`, the ids the candidates and added NoRs are given next. A candidate the tagger rejected is absent, and is read from the file's `history`: its
-  `delete`, and the output of the run it was in; one the file lacks that no `delete` names is not known, and no label. The lab's scorer (`scorer.py`, through `algorithm/truth.py`) reads it, and the `/2` files already
-  curated, which list `labels` (every candidate voted up or down, and every added NoR approved). The scorer reads
-  each element's state alone (a NoR, not a NoR, undecided), never where it came from, and scores an answer's place
-  and, where the element carries lengths, its lengths ([`docs/scoring.md`](docs/scoring.md),
-  `studies/nor/algorithm-tests/test_truth.py`). A candidate nobody voted on is undecided: in `candidates` without
-  `approved`, and neither a miss nor an invention.
+  (`nor-model/1`, the study's model, `req/shell/study/model-schema`, made by the owner the page's file on 2026-12-07 in
+  place of `norfinder-ground-truth/4`): a JSON file naming the image (its SHA-256, and where it was loaded from: its
+  Google Drive id and link, or "local") with `nors`, the NoRs there: each finalist of the finder the tagger did not
+  reject and each NoR the tagger added, each with its id, its place, its length lines (the tagger's over the finder's)
+  and `checked` once the tagger approved it; and `checked_areas`, the parts of the image checked for missed NoRs, each a
+  box `[x0, y0, x1, y1]` in whole pixels, `x0` to `x1` not included (changed by the owner on 2026-11-19: a check covers
+  pixels, whatever count of areas it was made under, `req/shell/ground-truth/areas`). A candidate the finder's filters
+  failed is a hint for the review, in the file only once the tagger approved it; one the tagger rejected is absent, and
+  is read from the file's `history`. The next ids count on from the largest the file holds. Files saved before
+  (`norfinder-ground-truth/4`, `/3` and `/2`) still open, a `/3` file's `areas`, each an area of its `grid`, read as
+  their boxes. The lab's scorer (`scorer.py`, through `algorithm/truth.py`) reads every one of them as a model, and the
+  `/2` files already curated, which list `labels` (every candidate voted up or down, and every added NoR approved). The
+  scorer reads each NoR's state alone (checked or undecided), never where it came from, and scores an answer's place
+  and, where the NoR carries lengths, its lengths ([`docs/scoring.md`](docs/scoring.md),
+  `studies/nor/algorithm-tests/test_truth.py`, `studies/nor/web-tests/test_nor_model.py`). A NoR nobody voted on is
+  undecided: in `nors` unchecked, and neither a miss nor an invention.
   </details>
 
 - `req/nor/find/blue-mask` The blue mask is only a filter: no finder blanks nuclei before finding.

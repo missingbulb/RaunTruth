@@ -134,7 +134,7 @@ export function mount(shell) {
     shell.gt.legacy(oldMarks(readJSON, { name: st.fileName, finder: st.meta.finder, output, typical: (x, y) => typicalLines(x, y) }));
   }
   // the image alone, with no candidate
-  const blankDoc = () => N.blank(imageInfo(), { finder: shell.algorithm.key });
+  const blankDoc = () => N.blank(imageInfo());
   // the log's first entry where no finder has run
   function rooted() {
     if (shell.gt.model()) return true;

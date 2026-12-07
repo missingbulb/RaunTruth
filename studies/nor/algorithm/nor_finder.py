@@ -179,15 +179,18 @@ NOTES = {f: 'with one filter on, not stick-like' for f in FINDERS}
 
 def model(answer):
     """An answer as the model the page saves of it (model.schema.json): the candidates its filters pass, each a NoR
-    none has checked; a candidate that failed is the finder's doubt, not a NoR."""
+    none has checked, measured by its lines or, where it has none, by its lengths; a candidate that failed is the
+    finder's doubt, not a NoR."""
     nors = []
     for n, c in enumerate(answer['cands']):
         if c.get('fail') is not None:
             continue
         m = c.get('m') or {}
         nor = dict(id=c.get('id') or f'c{n + 1}', x=c['cx'], y=c['cy'], checked=False)
-        nor.update({k: v for k, v in (('lines', c.get('lines')), ('length', m.get('length')), ('red', m.get('red_length')),
-                                       ('width', m.get('width'))) if v is not None})
+        if c.get('lines'):
+            nor['lines'] = c['lines']
+        else:
+            nor.update({k: v for k, v in (('length', m.get('length')), ('red', m.get('red_length')), ('width', m.get('width'))) if v is not None})
         nors.append(nor)
     return dict(format='nor-model/1', nors=nors, checked_areas=[])
 

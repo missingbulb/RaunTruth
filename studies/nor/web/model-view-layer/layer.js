@@ -128,13 +128,13 @@ export function mount(shell, n) {
     open: (c) => { if (!truth()) n.select(c.i); },
     zoomed: placeRing,
     // a curated ground truth's final results (req/shell/ground-truth/view): each NoR it marks, ringed, numbered as in its
-    // file, and none of the tasks' marks (no areas, no rejected candidates, nothing blacked out). A /3 file's NoRs are its approved
-    // candidates and added NoRs; a /2 file's, its labels marked right, and what it judged not NoRs
+    // file, and none of the tasks' marks (no areas, no rejected candidates, nothing blacked out): the NoRs a person approved; a file
+    // of labels, its labels marked right, and what it judged not NoRs
     showTruth(doc) {
       $("#overlay").querySelector(".truth-marks")?.remove();
       const svg = drawing(), g = el("g", { class: "truth-marks" });
       let nors, added, not = null;
-      if (doc.format === N.FORMAT) {
+      if (!Array.isArray(doc.labels)) {
         const m = N.load(doc);
         nors = [...m.cands.filter((c) => c.approved).map((c) => ({ id: c.n, x: c.x, y: c.y })),
           ...m.added.filter((a) => a.approved).map((a) => { const [[p, q], [r, t]] = a.lines.length; return { id: N.numberOf(m, a.id), x: (p + r) / 2, y: (q + t) / 2, added: true }; })];

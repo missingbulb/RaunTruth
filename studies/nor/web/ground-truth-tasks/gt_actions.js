@@ -9,8 +9,10 @@
 // {meta, cands, deleted, added: [{id, lines, approved?}], checked: [box], nextC, nextU}; a candidate carries `approved` once
 // approved and `edited` ({length, red, width}, those the tagger moved); a rejected one is in `deleted`. A box is
 // [x0, y0, x1, y1] in whole image pixels, x1 and y1 not in it; `checked` covers the pixels checked for missed NoRs.
+// The file is a model of the study's schema (model.schema.json), the NoRs there: what the finder was unsure of and a
+// person has not approved is the review's hint, and a person's no is the history's, neither in the file.
 
-export const FORMAT = "norfinder-ground-truth/4";
+export const FORMAT = "nor-model/1";
 const OLD_FORMAT = "norfinder-ground-truth/2", AREAS_FORMAT = "norfinder-ground-truth/3";
 // the areas each way a /3 file's `grid` names when it names none, an action checking an area before checks named their box,
 // and the areas the browser's older keys kept
@@ -43,26 +45,50 @@ export function start(output) {
   return { meta, cands: fresh, deleted: [], added: [], checked: [], nextU: 1, nextC: largest(cands, "c") + 1 };
 }
 
-// the file of an image on which no finder has run, with no candidate: what the log starts from when a NoR is added before Find Candidates
-export const blank = (image, meta = {}) => document(start({ image, finder: null, finder_settings: {}, filters: {}, numbered: 0, ...meta, cands: [] }));
+// the file of an image on which no finder has run, with no NoR: what the log starts from when a NoR is added before Find Candidates
+export const blank = (image) => document(start({ image, finder: null, finder_settings: {}, filters: {}, numbered: 0, cands: [] }));
 
 // ---------- the model and its file ----------
-// the file: the model's candidates that remain, the added NoRs and what is checked, no clock in it
+const isNoR = (c) => c.fail == null || !!c.approved;
+const nor = (id, x, y, lines, approved) => ({ id, ...(x != null && y != null ? { x, y } : {}), ...(lines ? { lines } : {}), checked: !!approved });
+
+// the file: the NoRs there and the boxes checked, with the image the shell keeps beside them, no clock in it
 export function document(model) {
-  const { image, size, finder, finder_settings, filters, numbered } = model.meta;
   return {
-    format: FORMAT, image, size, finder, finder_settings, filters, numbered,
-    candidates: model.cands.map((c) => ({ ...c })), added: model.added.map((a) => ({ ...a })), checked: model.checked.map((b) => [...b]),
-    next: { c: model.nextC, u: model.nextU },
+    format: FORMAT, image: model.meta.image,
+    nors: [...model.cands.filter(isNoR).map((c) => nor(c.id, c.x, c.y, c.lines || c.edited ? { ...copyLines(c.lines), ...copyLines(c.edited) } : null, c.approved)),
+      ...model.added.map((a) => nor(a.id, a.x, a.y, copyLines(a.lines), a.approved))],
+    checked_areas: model.checked.map((b) => [...b]),
   };
 }
 
 const dist = ([[a, b], [c, d]]) => Math.hypot(c - a, d - b);
 const boxOf = (lines) => { const pts = Object.values(lines).flat(); return [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))]; };
+const measuresOf = (lines) => ({ length: dist(lines.length), red_length: dist(lines.red), width: dist(lines.width) });
+const middle = ([[a, b], [c, d]]) => [(a + c) / 2, (b + d) / 2];
 
-// the file read again. A /2 file lists its marked candidates as labels: those marked right are the model's approved
-// candidates and added NoRs, and the model has no more of them.
+// a model file read as the model: its NoRs a person added (ids u…) the added ones, the rest the finder's, numbered top to
+// bottom; what it never held (the finder's doubts, a person's no, the finder's settings) the model has none of, and the
+// next ids count on from the largest it holds
+function loadModel(doc) {
+  const { width, height } = doc.image ?? {};
+  const mine = (n) => String(n.id ?? "")[0] === "u";
+  const found = (doc.nors ?? []).filter((n) => !mine(n)).map((n, i) => {
+    const lines = n.lines ? copyLines(n.lines) : null, [x, y] = n.x != null && n.y != null ? [n.x, n.y] : middle(n.lines.red);
+    return { id: n.id ?? `c${i + 1}`, i, x, y, bb: lines ? boxOf(lines).map(Math.round) : [x - 8, y - 8, x + 8, y + 8].map(Math.round),
+      ...(lines ? { lines, m: measuresOf(lines) } : {}), fail: null, ...(n.checked ? { approved: true } : {}) };
+  });
+  const rank = new Map([...found].sort((a, b) => a.y - b.y || a.x - b.x).map((c, k) => [c.i, k + 1]));
+  const cands = found.map((c) => ({ ...c, n: rank.get(c.i) }));
+  const added = (doc.nors ?? []).filter(mine).map((n) => ({ id: n.id, ...(n.lines ? { lines: copyLines(n.lines) } : { x: n.x, y: n.y }), ...(n.checked ? { approved: true } : {}) }));
+  return { meta: { image: doc.image, size: [width, height], finder: null, finder_settings: {}, filters: {}, numbered: cands.length },
+    cands, deleted: [], added, checked: (doc.checked_areas ?? []).map((b) => [...b]), nextC: largest(cands, "c") + 1, nextU: largest(added, "u") + 1 };
+}
+
+// the file read again: a model file, or one the page saved before the schema. A /2 file lists its marked candidates as
+// labels: those marked right are the model's approved candidates and added NoRs, and the model has no more of them.
 export function load(doc) {
+  if (doc.format === FORMAT) return loadModel(doc);
   if (doc.format === OLD_FORMAT) {
     let c = 0, u = 0;
     const cands = [], deleted = [], added = [];
@@ -74,7 +100,7 @@ export function load(doc) {
       ++c;
       // the lines a /2 file holds are the tagger's own: they stand over the finder's
       (right ? cands : deleted).push({ id: `c${c}`, i: c - 1, n: typeof L.id === "number" ? L.id : c, x: L.x, y: L.y, bb: lines ? boxOf(lines).map(Math.round) : [L.x - 8, L.y - 8, L.x + 8, L.y + 8],
-        ...(lines ? { lines, m: { length: dist(lines.length), red_length: dist(lines.red), width: dist(lines.width) }, edited: copyLines(lines) } : {}), fail: null, ...(right ? { approved: true } : {}) });
+        ...(lines ? { lines, m: measuresOf(lines), edited: copyLines(lines) } : {}), fail: null, ...(right ? { approved: true } : {}) });
     }
     const { name, sha256, width, height, um_per_px, location } = doc.image ?? {};
     return { meta: { image: { name, sha256, width, height, um_per_px, location }, size: [width, height], finder: doc.finder ?? null, finder_settings: doc.finder_settings ?? {}, filters: doc.filters ?? {},
