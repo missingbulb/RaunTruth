@@ -5,6 +5,7 @@ empty answer 0; how a model is cut into edges changes nothing. The networks are 
 Run: python3 -m pytest studies/vascular/algorithm-tests/test_scoring.py
 """
 import copy
+import importlib.util
 import os
 import random
 import sys
@@ -12,8 +13,10 @@ import sys
 import numpy as np
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-import scorer as S
+# the study's own scorer, by a name of its own: every study's is scorer.py
+_spec = importlib.util.spec_from_file_location('vascular_scorer', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scorer.py'))
+S = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(S)
 
 UM = 0.55
 

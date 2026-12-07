@@ -4,6 +4,7 @@ its icon, its name and its steps as a Markdown outline, as its module says; and 
 those versions, scored as the study's scorer says it scores."""
 import importlib
 import json
+import importlib.util
 import os
 import sys
 
@@ -13,8 +14,10 @@ sys.path.insert(0, os.path.join(STUDY, 'algorithm'))
 
 import vascular
 
-sys.path.insert(0, STUDY)
-import scorer  # noqa: E402  (the study's, at the top of its folder)
+# the study's own scorer, by a name of its own: every study's is scorer.py
+_spec = importlib.util.spec_from_file_location('vascular_scorer', os.path.join(STUDY, 'scorer.py'))
+scorer = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(scorer)
 
 METRICS = os.path.join(STUDY, 'web', 'algorithm_metrics.json')
 

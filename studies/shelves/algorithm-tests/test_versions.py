@@ -2,6 +2,7 @@
 study's algorithm runs, in its order, and each one's numbers (the study's metrics file, written by
 `python3 lab/run.py shelves --write`) were measured with the scorer the study holds, on every version."""
 import json
+import importlib.util
 import os
 import sys
 
@@ -9,8 +10,10 @@ STUDY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.join(STUDY, 'algorithm'))
 import shelves
 
-sys.path.insert(0, STUDY)
-import scorer  # noqa: E402  (the study's, at the top of its folder)
+# the study's own scorer, by a name of its own: every study's is scorer.py
+_spec = importlib.util.spec_from_file_location('shelves_scorer', os.path.join(STUDY, 'scorer.py'))
+scorer = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(scorer)
 
 sys.path.insert(0, os.path.join(STUDY, '..', '..', 'lab'))
 import study_layout  # noqa: E402  (the lab's, which knows where a study keeps its files)
