@@ -217,6 +217,8 @@ export function analysisBox(shell) {
     common: () => working($("#annotate-load"), loadCommon),
     clear: () => clearAnnotations() });
   // the boxes that follow whether an image is open
+  const lock = $("#gt-lock");
+  let locking = false;
   page.watch("image", () => { showBoxes(); drawAnnotate(); });
   // the choice drawn from where things stand
   function drawAnnotate() {
@@ -232,8 +234,6 @@ export function analysisBox(shell) {
   }
   // The owner's lock on the image's model (req/shell/extractions/lock), beside Update Common Model: the owner locks or unlocks it, and
   // anyone sees it locked; its (?) says what locking means
-  const lock = $("#gt-lock");
-  let locking = false;
   function drawLock() {
     const c = commonOf(), owner = mayManage() && stageAllows("mark");
     const shown = !!shell.manifest && makesTruth() && !!page.get("image") && !data.on && !!c?.id && (owner || c.locked);
