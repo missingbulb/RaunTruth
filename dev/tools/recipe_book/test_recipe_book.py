@@ -55,6 +55,9 @@ def test_each_recipe_is_complete_and_draws_on_the_closed_lists(src, r):
     assert set(r['hooks']) <= set(TAX['hooks'])
     assert r['language'] in TAX['languages']
     assert r['verified'] in TAX['verified']
+    for k in ('assumptions', 'failure_modes'):
+        assert isinstance(r[k], list) and all(isinstance(x, str) for x in r[k]), (k, 'a line read as a mapping: quote it')
+    assert isinstance(r['borrow'], str)
     assert str(r['source']).startswith('http')
     assert r['license']
     assert len(r['steps']) >= 2
