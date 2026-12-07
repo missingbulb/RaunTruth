@@ -8,7 +8,7 @@ import * as N from "./gt-controls/gt_actions.js";
 import { oldMarks, OLD_KEYS } from "./gt-controls/old_marks.js";
 
 export function mount(shell) {
-  const { $, status, busy, until, readJSON } = shell, st = shell.state;
+  const { status, busy, until, readJSON } = shell, st = shell.state;
   const OLD_FILTERS = "nor-filter-settings-v1"; // what the page's filters were set to, when it had them
   const SHOW = "nor-show-v1"; // the image view's Show menu
   const CARDS = "nor-cards-v3"; // the cards' options: {pass: {...}}, only what the user changed
@@ -300,8 +300,7 @@ export function mount(shell) {
   const waitingIn = (a) => addedCands().find((c) => !verdictOf(c) && areaOf(c) === a);
   // what the mode draws differently: the overlay's markings, the Show menu's, and each candidate's and added NoR's verdict
   function moded() {
-    $("#overlay").classList.toggle("gt", truth());
-    n.applyShow();
+    n.markMode();
     if (st.meta) render();
     n.drawAdded();
   }

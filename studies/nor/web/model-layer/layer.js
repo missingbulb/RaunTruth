@@ -113,10 +113,12 @@ export function mount(shell, n) {
         writeJSON(n.SHOW, st.show); applyShow(); n.tellKeys(); if (/C$/.test(k) && st.meta) { st.crops.clear(); n.renderSelected(); }
       };
     }
-    $("#overlay").classList.toggle("gt", truth()); applyShow();
   }
+  // the overlay in the mode the study is in: the tasks' markings while it makes ground truth, the finder's while not
+  function markMode() { $("#overlay").classList.toggle("gt", truth()); applyShow(); }
+  markMode();
 
-  Object.assign(n, { buildOverlay, drawLines, drawAdded, markResults, placeRing, candAt, applyShow });
+  Object.assign(n, { buildOverlay, drawLines, drawAdded, markResults, placeRing, candAt, applyShow, markMode });
   return {
     pickAt: candAt,
     pick: (c) => (truth() ? c && tagging() && n.takeUp(c) : n.select(c && st.sel !== c.i ? c.i : null)),
