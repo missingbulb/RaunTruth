@@ -94,3 +94,32 @@ Considered and left alone:
   algorithm change, to be graded as a version, not a performance pass.
 - `skeleton_graph`'s pixel walk and `theilslopes` (about 1 s each): small, and the walk's tie-breaking
   order would have to be reproduced exactly.
+
+## Improvement run on the owner's ground truth (2026-12-07)
+
+The first ground truth by a person: one corrected model of frontal r1 (`python3 lab/run.py vascular --truth drive`),
+widths on its points (577 the page's half-height reading, agreed; 224 nudged). On it v2-v5 tie (F1 0.767-0.770; v5 P
+0.805 R 0.731): the gains v3-v5 showed on the model-judged tiles do not show on one stack. Its centerlines were
+corrected from v5's, so most of them lie on v5's (median offset 0.01 µm).
+
+Where v5 loses, by kind (µm of centerline): **width** first (v5's centerlines with the truth's radii: 2D F1 0.796 →
+0.865), then 11 wholly missed vessels (448), 6 false ones (303), depth (~220). On well-placed steps, 261 of the 265
+µm lost to width is where v5 is narrower: the scorer's half and quarter credit for near misses makes a tube drawn
+too wide nearly free. **Every radius × 1.2 raises F1 0.767 → 0.792 while agreeing worse with the truth's widths**
+(median |log(r / truth r)| 0.108 → 0.198), so a width change is graded on that agreement beside F1.
+
+| id | idea (source) | mechanism | result on the GT stack | verdict / revisit if |
+|---|---|---|---|---|
+| L10 | Pooled widths (`recipe:reaver-quantify-network`, `recipe:vesselvio-graph-features`) | each edge one robust median half-height radius, shrunk to its run's; tapers kept where known | F1 0.723-0.724, width agreement 0.148-0.182 | dropped: `fit_widths` already pools along the edge; a constant radius loses real tapers |
+| L11 | Width at the vessel's depth (`recipe:snt-astar-semiautomatic-tracing`, `recipe:nor-literature-caspr-profile-half-max`) | cross profiles from the raw slices at the edge's depth ±1, averaged along a width, one half-height read; outer flanks of a wall-stained double peak | F1 0.778-0.781 but agreement 0.135-0.157 (reads 12-15% wide: the raw slices keep the halo the flattened picture removes) | dropped: its gain is the widening trap. Double peaks are 0.8% of profiles, so wall staining is not why v5 reads narrow |
+| L12 | Promote candidate edges (`recipe:sgext-merge-low-high-info-graphs`) | faint `candidate` edges become vessels when attached and line-tested | killed before building: candidates lie on 3 µm of the missed truth; 15% of their length is on a vessel | dropped: the missed vessels are not in the model at all |
+| L13 | Oriented multiscale ridge map as a second candidate source (`recipe:twombli-multiscale-ridge-mask-metrics`, `recipe:curvetrace-oriented-line-filter-link`, `recipe:snt-frangi-skeleton-to-tree`) | per-slice Sato at the graph's radius quartiles in noise units, averaged along 16 orientations over 10 µm, hysteresis between background and confirmed-edge percentiles; new pieces off v5's tubes added | missed runs score 7.6 on the map against 0-2 turned 90°; added vessels half true at every threshold: best F1 0.773 (+0.0065, noise) | dropped; revisit with a second gate (continuity across slices) on what it adds |
+
+Also seen: re-running `evidence.card` on v5's own model changes its widths (F1 0.767 → 0.763), so the width fit is
+not idempotent.
+
+Untried from this run, ranked: a Gaussian refit of each averaged profile as a gate on width samples and a re-centre
+(`recipe:curvetrace-steger-gaussian-refit`); Steger's edge-based width with its bias table as a second estimator
+(`recipe:ij-ridgedetection-steger-lines-widths`); over-tracing on the grey image and pruning by coverage
+(`recipe:vaa3d-tools-app2-all-path-pruning`, `recipe:rivuletpy-rivulet2-backtracking`). One stack cannot tell a
+width estimator from a widening one until the scorer stops rewarding width beyond the truth's.
