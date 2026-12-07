@@ -28,7 +28,6 @@ const setup = {
   // the folder whose images are on show, read; or being read again
   folderShown: (info) => batch.chose("folder", info),
   folderGone: () => batch.chose(null),
-  busy: () => batch.busy(),
   // the study file's index or marks were written: what the stage box lists of them is read again
   indexed: () => stage?.stageChanged(),
   leave() { marks.leave(); batch.leave(); },

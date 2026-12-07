@@ -52,7 +52,6 @@ export function setupBatch({ $, data, allows }) {
   request.onclick = () => act(data.requestTruth, "ground truth requested for the selected images");
 
   return {
-    busy: () => acting,
     // a folder chosen in Data Management, with its images; an image chosen in it, which leaves the folder's selection as it is; or nothing
     chose(kind, info) {
       if (kind === "image") return;

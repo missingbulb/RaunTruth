@@ -510,7 +510,6 @@ export function dataMode(ctx) {
 
   // keep: the image chosen in the folder, which stays chosen while the folder is read again
   const chooseFolder = work.counting("the folder's listing", async (n, keep = null) => {
-    if (ctx.setup?.busy()) return ctx.status("A run is under way: choose a folder or image once it is over.");
     ctx.setup?.folderGone();
     if (!keep) ctx.setup?.chose(null);
     chosen = keep || { kind: "folder", id: n.id }; root.dataset.sel = keep ? "image" : "folder"; ctx.relabel();
@@ -678,7 +677,6 @@ export function dataMode(ctx) {
   }
   // an image chosen, in the grid or in the tree: its folder stays the one chosen and on show, read first where another's was
   async function chooseImage(n, f) {
-    if (ctx.setup?.busy()) return ctx.status("A run is under way: choose a folder or image once it is over.");
     if (gridOf !== n.id) {
       await chooseFolder(n);
       if (chosen?.kind !== "folder" || chosen.id !== n.id) return;
