@@ -123,3 +123,6 @@ Untried from this run, ranked: a Gaussian refit of each averaged profile as a ga
 (`recipe:ij-ridgedetection-steger-lines-widths`); over-tracing on the grey image and pruning by coverage
 (`recipe:vaa3d-tools-app2-all-path-pruning`, `recipe:rivuletpy-rivulet2-backtracking`). One stack cannot tell a
 width estimator from a widening one until the scorer stops rewarding width beyond the truth's.
+
+**Scorer made symmetric the same day** (the owner's call; `docs/scoring.md` §8): the numbers above are under the old
+tiers. Re-measured: v5 P .816 R .783 F .799, v4 .802, v3 .801, v2 .801; widening ×1.2 now gains +0.005, not +0.025.

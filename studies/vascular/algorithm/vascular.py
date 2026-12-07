@@ -90,8 +90,9 @@ VERSIONS = {key: functools.partial(run, module) for key, module in [
 # The centerlines are walked in steps well under a capillary's radius (about 2 µm on the corrected stacks); the
 # distance between two tubes is taken across the other's centerline, so where its steps fall does not count.
 STEP_UM = 0.5
-# The ground truth's tube as it is counts whole; widened to twice its diameter, what that newly holds counts half;
-# to four times, a quarter (the owner, 2026-11-18: a leeway so that a near miss is told from a far one).
+# The other model's tube as it is counts whole; widened to twice its diameter, what that newly holds counts half;
+# to four times, a quarter (the owner, 2026-11-18: a leeway so that a near miss is told from a far one; 2026-12-07:
+# the same both ways, so a tube too thin is forgiven as much as one too wide).
 TIERS = ((1, 1.0), (2, 0.5), (4, 0.25))
 # A model with no width anywhere (the lab's provisional labels) is given a capillary's radius.
 BARE_RADIUS_UM = 2.5
@@ -101,7 +102,7 @@ NEIGHBOURS = 8
 SCORING = """- Each model is its vessels as tubes: the centerline with its radius, in µm, depth by the µm between slices; how the vessels are cut into edges does not count
 - Both are walked in 0.5 µm steps; counts are µm of centerline
 - A step of the ground truth is *found* by the share of its cross-section (a disc of its radius) that the answer's nearest tube covers; a step of the answer is *right* by the share of its cross-section inside the ground truth's tube
-- Near misses: what the answer's tube leaves outside the ground truth's tube counts ½ where it is inside that tube widened to twice its diameter, and ¼ where inside four times
+- Near misses: what a step's disc leaves outside the other model's tube counts ½ where it is inside that tube widened to twice its diameter, and ¼ where inside four times; the same both ways, so too thin costs what too wide does
 - tp: the ground truth's µm, each by how much it is found; fn: the rest of its length
 - fp: the answer's µm, each by how much it is not right
 - A vessel traced twice counts once: tracings on one ground-truth vessel share what was found of it
@@ -325,12 +326,14 @@ def _in(P, Q, p_is_truth, z_um):
         beyond = np.maximum(np.abs(run) - half[j], 0)
         d = np.sqrt(np.maximum(np.sum(gap * gap, axis=1) - run * run, 0) + beyond * beyond)
         rt, ra = (P.r, Q.r[j]) if p_is_truth else (Q.r[j], P.r)
-        # the answer's disc inside the truth's tube at each width, over the disc that is judged: the truth's own
-        # when the truth is asked how much of it is found, the answer's when the answer is asked how right it is
-        over = np.pi * (rt if p_is_truth else ra) ** 2
+        # the judged step's own disc inside the other model's tube at each width, over its own disc: a truth step
+        # against the answer's tube, an answer step against the truth's, so a tube too thin is forgiven as much as
+        # one too wide
+        own, other = P.r, Q.r[j]
+        over = np.pi * own ** 2
         credit, before = np.zeros(len(P)), np.zeros(len(P))
         for times, worth in TIERS:
-            held = np.minimum(_lens(d, times * rt, ra) / over, 1.0)
+            held = np.minimum(_lens(d, own, times * other) / over, 1.0)
             credit += worth * np.maximum(held - before, 0)
             before = np.maximum(held, before)
         # the nearer step keeps a tie: a branch's first steps lie inside the trunk's tube as much as in its own

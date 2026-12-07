@@ -164,12 +164,17 @@ def test_a_tube_too_thin_or_too_wide_scores_less_the_more_it_is_off_and_keeps_mo
     thin = [f(answer_of(moved(net, width=w)), truth) for w in (1, .9, .75, .5, .25)]
     wide = [f(answer_of(moved(net, width=w)), truth) for w in (1, 1.1, 1.3, 2, 4, 8)]
     assert falling(thin) and falling(wide) and thin[1] > 0.85 and wide[1] > 0.85
-    # too thin leaves the truth's tube uncovered (fn); too wide puts the answer's outside it (fp), a quarter of it
-    # in the tube, the rest within twice its diameter and so counted half
+    # too thin leaves the truth's tube uncovered (fn), too wide puts the answer's outside it (fp): each side a quarter
+    # inside the other's tube, the rest within twice its diameter and so counted half, the same either way
     g = S.score(answer_of(moved(net, width=.5)), truth)
-    assert g['fp'] < 0.005 * g['answer_um'] and g['fn'] == pytest.approx(.75 * g['truth_um'], rel=0.02)
+    assert g['fp'] < 0.005 * g['answer_um'] and g['fn'] == pytest.approx(.375 * g['truth_um'], rel=0.02)
     g = S.score(answer_of(moved(net, width=2)), truth)
     assert g['fn'] < 0.005 * g['truth_um'] and g['fp'] == pytest.approx(.375 * g['answer_um'], rel=0.02)
+    # and on one vessel a tracing too thin by a factor misses what one too wide by it invents
+    one = lambda r, state: [(line((20, 100), (220, 100), n=2), state, r)]
+    for k in (1.1, 1.3, 2, 4):
+        thin, wide = (S.score(answer_of(one(3.0 * w, 'vessel')), truth_of(one(3.0, 'accepted'))) for w in (1 / k, k))
+        assert thin['fp'] == wide['fn'] == 0 and thin['fn'] == pytest.approx(wide['fp'], abs=0.05) and thin['fn'] > 1, k
 
 
 def test_what_the_tubes_leave_unmatched_counts_half_within_twice_the_truth_s_diameter_and_a_quarter_within_four_times():
@@ -179,11 +184,15 @@ def test_what_the_tubes_leave_unmatched_counts_half_within_twice_the_truth_s_dia
     for d, worth in ((0, 1.0), (1.9, 1.0), (4.5, .5), (4.9, .5), (9, .25), (10.9, .25), (13.1, 0.0)):
         g = S.score(beside(d), truth)
         assert g['fp'] == pytest.approx(200 * (1 - worth), abs=0.5), d
-        # the truth's own tube is found by what of the tracing's disc that width holds, over its own disc
-        assert g['tp'] == pytest.approx(200 * worth / 9, abs=0.5), d
-    # between the tiers the credit runs smoothly: no step as a tracing nears the vessel
+        # the truth's tube is judged the same way against the tracing's: swapping the two swaps fp and fn
+        swapped = S.score(answer_of([(line((20, 100), (220, 100), n=2), 'vessel', 3.0)]),
+                          truth_of([(line((20, 100 + d), (220, 100 + d), n=2), 'accepted', 1.0)]))
+        assert (swapped['fp'], swapped['fn']) == (pytest.approx(g['fn'], abs=0.5), pytest.approx(g['fp'], abs=0.5)), d
+    # between the tiers the credit runs smoothly: no step as a tracing nears the vessel, so sampling twice as finely
+    # halves the largest change between neighbours
+    jump = lambda step: max(np.abs(np.diff([f(beside(d), truth) for d in np.arange(14, -.01, -step)])))
     scores = [f(beside(d), truth) for d in np.arange(14, -.01, -.25)]
-    assert falling(scores[::-1], strictly=False) and max(np.diff(scores)) < 0.03 and scores[0] == 0
+    assert falling(scores[::-1], strictly=False) and scores[0] == 0 and jump(.125) < .6 * jump(.25)
 
 
 def test_a_vessel_with_no_width_takes_that_of_the_vessels_it_joins_else_the_model_s_mean():
@@ -203,7 +212,7 @@ def test_a_vessel_with_no_width_takes_that_of_the_vessels_it_joins_else_the_mode
     # the branch joins the trunk (3 µm): scored as a 3 µm vessel
     truth = bare(truth_of([trunk, wide, branch(9.0)]), 2)
     assert f(answer_of([trunk, wide, branch(3.0)]), truth) == pytest.approx(1.0, abs=1e-4)
-    assert f(answer_of([trunk, wide, branch(1.5)]), truth) < 0.95
+    assert f(answer_of([trunk, wide, branch(1.5)]), truth) < 0.98 > f(answer_of([trunk, wide, branch(6.0)]), truth)
     # the island joins nothing: the mean of the model's vessels, by length (3 and 5 µm, as long as each other)
     truth = bare(truth_of([trunk, wide, island(9.0)]), 2)
     assert f(answer_of([trunk, wide, island(4.0)]), truth) == pytest.approx(1.0, abs=1e-4)
@@ -329,5 +338,5 @@ def test_the_provisional_labels_are_scored_inside_their_tiles_as_vessels_without
 def test_scoring_states_the_scorer_s_own_numbers():
     assert f'{S.STEP_UM:g} µm steps' in S.SCORING and f'{S.BARE_RADIUS_UM:g} µm radius' in S.SCORING
     assert S.TIERS == ((1, 1.0), (2, .5), (4, .25))
-    assert 'counts ½ where it is inside that tube widened to twice its diameter, and ¼ where inside four times' in S.SCORING
+    assert 'counts ½ where it is inside that tube widened to twice its diameter, and ¼ where inside four times; the same both ways' in S.SCORING
     assert 'a candidate is not one' in S.SCORING and 'depth by the µm between slices' in S.SCORING
