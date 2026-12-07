@@ -13,11 +13,11 @@ Working on a study? Read its own warm-up next: [NoR Finder](../studies/nor/docs/
 | Layer | Where | Swapped by |
 |---|---|---|
 | Shell: loading (computer, or the remote store: everything Google Drive, its reads, writes, folder access and words, is in `web/drive.js`, and identity, signing in and the settings it keeps, is in `web/account.js`; nothing else knows Google; the Open Image dialog is `web/image_dialog.js`, and what is kept on the device of the images opened, thumbnails, folder previews and the images themselves, `web/image_keeping.js`), the left bar's three boxes (`web/load_box.js`, `web/analysis_box.js`, `web/summary_box.js`, which `web/shell.js` wires together), the Python runtime, status and memory (the status bar's resources in `web/status_resources.js`; the calls in flight to another server, shown in the status bar and in the place they fill, in `web/network_calls.js`), notices, theme, side bars, version history, downloads, ground-truth submission, Study Setup for a study's owners (the page `web/setup.html`, a layout of its own, the stages across the top and a rail of the study's aspects, which loads `web/setup.js`: the shell, `web/shell.js`, with Data Management, `web/data_mode.js`, attached to it and the image view in a dialog, the study's own page holding none of it: the tree of the study's listed folders, the Tags box and Study images, the study index it writes and Load study images reads, kept in the study's one study file in its root, with the tags, by `web/study_root.js`, the tag rules in `web/tags.js`, previews made in the browser by `web/previews_writer.js`), the TIFF reader and writer (`web/tiff_file.js`), working offline and making a study available offline from the Storage tab (`web/offline.js`, with the service worker `web/sw.js`) | `web/` | — |
-| Viewer: shows the opened image and what a study draws over it, zoom, pan, the minimap, each channel's row and its black and white points (`web/channels.js`) | `web/viewer2d.js`; `web/viewer3d.js` adds a 3D view of a z-stack | a study's `viewer` |
+| Viewer: shows the opened image and what a study draws over it, zoom, pan, the minimap, each channel's row and its black and white points (`web/channels.js`) | `web/viewer2d.js`; `web/viewer3d.js` adds a 3D view of a z-stack | the image: a stack in 3D where the study's layers draw there (`on3d`) |
 | Study: its panels, its flow, its Python | `studies/<id>/` | `/app/<id>` (rauntruth.com/app/nor) |
 | The site's own pages around the app: the landing page, privacy, terms, license, icons, poster, the retired root service worker | `site/` | — |
 
-The 3D viewer (`image3d`) keeps the 2D viewer's interface and adds a 3D view beside it; a method shared by
+The 3D viewer keeps the 2D viewer's interface and adds a 3D view beside it; a method shared by
 several studies (the NoR study's candidates-then-filters flow, say) is lifted out of its study once a
 second study needs it, not before.
 
@@ -44,8 +44,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   at those places, and in `study.json` one line of at most 160 characters for that preview. Required of every study under
   `studies/` (`req/shell/site/icons`); a poster is a screenshot of the study's page at work under a banner with
   its icon, title and a tagline, as NoR's.
-- `viewer` — the viewer it is shown in (`image2d`, or `image3d` for z-stacks: the stack in 3D
-  only, no switch to a flat view), and optionally `view`, how an image opens: `upper` (the quantile each
+- `view` (optional) — how an image opens: `upper` (the quantile each
   channel's contrast tops out at, 0.998 when it says none), `stretch` (`false` to show an 8-bit image as stored, a
   photo), and for the 3D view `render` (`brightest` or `surface`); the µm between slices when the file does not say is
   the study file's z-step, set in Study Setup (`req/setup/z-step`).

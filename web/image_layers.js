@@ -36,6 +36,7 @@ export function viewToggles(show) {
     set(v) { kept = { ...kept, ...v }; tell(); },
     get: () => ({ ...kept }),
     now,
-    reset() { kept = { ...NONE }; held.length = 0; tell(); },
+    // each image opens with neither view, in the viewer `start` names
+    reset(start = {}) { kept = { ...NONE, ...start }; held.length = 0; tell(); },
   };
 }

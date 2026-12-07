@@ -303,6 +303,9 @@ const lent = {
     drawing: drawing && { end: drawEnd(), onto: hover } }),
 };
 
+// the viewers it draws on (req/shell/study/viewer-choice)
+export const on2d = false;
+export const on3d = true;
 export function mount(shell, v) {
   const signal = shell.signal;
   rubber = null; drawing = null; moving = null; live = false;

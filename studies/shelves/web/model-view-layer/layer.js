@@ -14,6 +14,9 @@ function inside([x, y], poly) {
   return yes;
 }
 
+// the viewers it draws on (req/shell/study/viewer-choice)
+export const on2d = true;
+export const on3d = false;
 export function mount(shell, bs) {
   const $ = shell.$, st = shell.state, S = bs.state;
   const { truth, tagging, live } = bs;

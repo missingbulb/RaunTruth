@@ -655,6 +655,11 @@
                                 {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
                               ]
                             },
+                            {"name": "Z-step", "select": "#study-zstep", "control": true, "req": "req/setup/z-step",
+                              "rule": [
+                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                              ]
+                            },
                             {"name": "Hidden tags", "select": "#study-hide-list", "req": "req/shell/data/hidden"},
                             {"name": "Tag to hide", "select": "#study-hide-add", "control": true, "req": "req/shell/data/hidden",
                               "rule": [

@@ -4,6 +4,9 @@ import * as MV from "./model_view.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const style = "layer.css";
 
+// the viewers it draws on (req/shell/study/viewer-choice)
+export const on2d = false;
+export const on3d = true;
 export function mount(shell, v) {
   const V = shell.viewer.three, truth = () => shell.makesTruth;
   // the view on show is the shell's, its imageView and flat (req/shell/image/views-2d)

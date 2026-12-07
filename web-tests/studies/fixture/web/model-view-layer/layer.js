@@ -1,5 +1,8 @@
 // The fixture's model view layer: its two groups, the counted pixels of this visit's Count and a ring per mark; a click on a
 // mark selects it; and the curated ground truth's final result, the count.
+// the viewers it draws on (req/shell/study/viewer-choice)
+export const on2d = true;
+export const on3d = false;
 export function mount(shell, fx) {
   const $ = shell.$, NS = "http://www.w3.org/2000/svg", RING = "#ffd400";
   const groups = () => {

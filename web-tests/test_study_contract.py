@@ -75,8 +75,16 @@ def test_a_study_lists_its_parts_in_its_page_module(path):
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_files_that_exist(path):
     m, base = manifest(path), os.path.dirname(path)
-    for key in ('title', 'viewer', 'files', 'channels'):
+    for key in ('title', 'files', 'channels'):
         assert key in m, f'{key} missing'
+    # req/shell/study/viewer-choice: the shell chooses the viewer per image, from what the study's layers draw on
+    assert 'viewer' not in m, 'a study names no viewer: the shell chooses it per image'
+    for part in ('model-view-layer', 'model-edit-layer'):
+        js = glob.glob(os.path.join(base, 'web', part, '*.js'))
+        if js:
+            said = ''.join(open(f, encoding='utf-8').read() for f in js)
+            for k in ('on2d', 'on3d'):
+                assert re.search(rf'^export const {k} = (true|false);', said, re.M), f'its {part} says whether it draws on the {k[2:]} viewer ({k})'
     # req/shell/study/visibility: every study under studies/ is offered; the tests' own studies live with the tests
     assert 'visibility' not in m, 'a study does not name its visibility: every study under studies/ is listed'
     offered = os.path.dirname(base) == os.path.join(ROOT, 'studies')
@@ -84,7 +92,6 @@ def test_a_study_names_files_that_exist(path):
     assert ('python' in m) == bool(m['phases']), 'a study names python when, and only when, it has a step to run'
     assert 'listed' not in m, 'a study says who sees it in visibility (req/shell/study/visibility)'
     assert 'generated' not in m, 'the build runs none of a study\'s code: it contributes data (req/shell/site/published-files)'
-    assert os.path.exists(os.path.join(WEB, {'image2d': 'viewer2d.js', 'image3d': 'viewer3d.js'}[m['viewer']]))
     assert os.path.isfile(os.path.join(base, m['page'])), m['page']
     # req/shell/offline/per-study: what its page fetches beyond Python, kept offline with it, each file on jsDelivr,
     # whose files the site's service worker keeps, pinned: a package at an exact version, or a GitHub repository's

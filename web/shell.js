@@ -79,8 +79,6 @@ export const attach = (d) => { attached.push(d); };
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
 const log = actionLog();
 log.watch();
-// image3d is the 2D viewer of a stack's flattened planes with a 3D view beside it, sharing the one 2D viewer
-const VIEWERS = { image2d: viewer2d, image3d: (shell) => viewer3d(shell, viewers.image2d ||= viewer2d(shell)) };
 const DEFAULT_STUDY = "viewer";
 // the browser keys the shell saves under; their names predate studies, and a user's saved state lives in them
 const THEME = "nor-theme"; // "dark" | "light"; absent = follow the system
@@ -1340,7 +1338,7 @@ function pageNow() {
     ["Python", st.ready ? "ready" : st.worker ? "loading" : "not started"],
     ["Steps", steps.map((p) => p.name + (p.done ? " (done)" : "")).join(" → ") || "none"],
     ["Image", im ? `from ${from(im.source)}, ${im.W} × ${im.H} px, ${im.channels?.length ?? "?"} channel(s), ${im.Z} slice(s)` : page.get("opening") ? "opening" : "none open"],
-    ["View", manifest?.viewer || "no viewer"],
+    ["View", page.get("image") ? (page.get("flat") || !view?.can3d ? "2D" : "3D") : "no image"],
     ["Online", navigator.onLine ? "yes" : "no"],
     ["Signed in", $("#sign-out").hidden ? "no" : "yes"],
     ["Window", `${innerWidth} × ${innerHeight}, pixel ratio ${devicePixelRatio}`],
@@ -1833,7 +1831,7 @@ async function mountNow(id, read) {
   }
   if (panelsOf.length) menusIn(document);
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
-  menus.draw({ viewer: manifest.viewer, model: manifest.modelMenu, annotating: makesTruth() });
+  menus.draw({ model: manifest.modelMenu, annotating: makesTruth() });
   // the markings on or off (req/shell/image/markings-key): the menu's Markings and key 2 draw from the page's state
   if ($("#show-markings")) {
     $("#show-markings").checked = page.get("modelShown");
@@ -1845,8 +1843,12 @@ async function mountNow(id, read) {
   drawViews();
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
-  view = viewers[manifest.viewer] ||= VIEWERS[manifest.viewer](shell);
-  for (const v of new Set(Object.values(viewers))) v.active?.(v === view);
+  // one viewer for every study, the 2D viewer with the 3D view over it for a stack (req/shell/study/viewer-choice)
+  view ||= viewer3d(shell, viewer2d(shell));
+  view.active?.(true);
+  // a stack opens in 3D where one of the study's layers draws there, or the study has none
+  const layers = ["model-view-layer", "model-edit-layer"].map((p) => parts[p]).filter(Boolean);
+  draws3d = !layers.length || layers.some((l) => l.on3d);
   view.channels(manifest.channels);
   algorithms.mount(manifest, base, lifetime.signal);
   keys.mount(manifest.actions, lifetime.signal);
@@ -1919,7 +1921,7 @@ function showBoxes() {
   summaryFollows();
 }
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
-const viewers = {};
+let draws3d = true;
 // what floats over the image area: the hint line and the docks (req/shell/image/screen-layers)
 const screen = screenLayers($);
 const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges, hint: screen.hint,
@@ -1941,7 +1943,7 @@ page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").
 // 3D or 2D the same; each image opens with none. The page's imageView and flat are the view on show, which the viewers draw.
 const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
 const withModel = () => imageOpen() && hasModel();
-const in3d = () => withModel() && manifest.viewer === "image3d";
+const in3d = () => imageOpen() && !!view?.can3d;
 for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Both", 3, "side", "the picture alone beside the picture with the model"]]) {
   keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
     kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
@@ -1959,7 +1961,7 @@ function drawViews() {
   drawViewIcon("swap-key", { flat: !!page.get("flat") });
 }
 for (const key of ["imageView", "flat"]) page.watch(key, () => { drawViews(); keys.refresh(); });
-page.watch("image", () => views.reset());
+page.watch("image", (im) => views.reset({ flat: (im?.Z || 1) > 1 && !draws3d }));
 // key 4, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {

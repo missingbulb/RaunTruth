@@ -15,7 +15,6 @@
       "name": "Read titles"
     }
   ],
-  "viewer": "image2d",
   "python": {
     "entry": "shelves",
     "packages": [

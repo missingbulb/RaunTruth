@@ -5,6 +5,9 @@ import { FIELDS } from "../ground-truth-tasks/gt_actions.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const style = "edit.css";
 
+// the viewers it draws on (req/shell/study/viewer-choice)
+export const on2d = true;
+export const on3d = false;
 export function mount(shell, bs) {
   const $ = shell.$, st = shell.state, here = { signal: shell.signal }, S = bs.state;
   const { FIELD, tagging, byId, cur, act, changed, commitTitle, draw, drawBoxes } = bs;

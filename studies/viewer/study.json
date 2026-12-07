@@ -3,7 +3,6 @@
   "description": "Microscopy images and z-stacks opened in the browser, each channel in its own colour, in 2D and 3D.",
   "stage": null,
   "phases": [],
-  "viewer": "image3d",
   "files": {
     "from": [
       "local",

@@ -8,6 +8,7 @@ matrix (dev/requirements/shell-states.GENERATED.md) and as the browser test's ex
     python3 dev/tools/build/shell_states.py --check  # exit 1 when either is out of date
 """
 import copy
+import glob
 import json
 import os
 import re
@@ -120,7 +121,7 @@ def facts(study):
     toolbar's Model menu (req/shell/image/toolbar)."""
     d = study['study']
     return {'fromComputer': 'local' in d['files']['from'], 'hasSteps': bool(d['phases']),
-            'shows3d': d.get('viewer') == 'image3d', 'masks': (d.get('summary') or {}).get('mask') is True,
+            'shows3d': study.get('opens3d', False), 'masks': (d.get('summary') or {}).get('mask') is True,
             'walksAreas': 'areas' in (d.get('groundTruth') or {}), 'namesArticle': bool(d.get('article')), 'keepsLog': 'actions' in (d.get('groundTruth') or {}),
             'runs': any(ph.get('action') for ph in d['phases']), 'declaresModel': bool(d.get('modelMenu'))}
 
@@ -303,6 +304,13 @@ def graft(rules, study):
     return rules
 
 
+def opens3d(d):
+    """Whether the study opens a stack in 3D (req/shell/study/viewer-choice): one of its layers draws there, or it has none."""
+    said = [open(f, encoding='utf-8').read() for part in ('model-view-layer', 'model-edit-layer')
+            for f in glob.glob(os.path.join(d, 'web', part, '*.js'))]
+    return not said or any(re.search(r'^export const on3d = true;', t, re.M) for t in said)
+
+
 def load():
     """(the shell's rules, {id: what each study's states.json says, with its study.json as 'study' and its
     panels' HTML as 'panels'})."""
@@ -316,6 +324,7 @@ def load():
         with open(os.path.join(d, 'states.json'), encoding='utf-8') as f, \
                 open(os.path.join(d, 'study.json'), encoding='utf-8') as g:
             studies[i] = {**json.load(f), 'study': study_layout.complete(json.load(g), d)}
+        studies[i]['opens3d'] = opens3d(d)
         panels = web_files(d, 'panels')
         if panels:
             studies[i]['panels'] = ''.join(open(os.path.join(d, f), encoding='utf-8').read() for f in panels)

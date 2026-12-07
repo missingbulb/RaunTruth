@@ -34,6 +34,9 @@ export function dragLines(L, k, j, P) {
   return { ...L, ...out, width: [at(c, nn, side * hw), at(c, nn, -side * hw)] };
 }
 
+// the viewers it draws on (req/shell/study/viewer-choice)
+export const on2d = true;
+export const on3d = false;
 export function mount(shell, n) {
   const st = shell.state, el = shell.svg;
   const truth = () => shell.makesTruth, tagging = () => truth() && shell.tasks.tagging();

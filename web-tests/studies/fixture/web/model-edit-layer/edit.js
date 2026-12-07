@@ -2,6 +2,9 @@
 // place, each a GT action.
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "edit.html";
+// the viewers it draws on (req/shell/study/viewer-choice)
+export const on2d = true;
+export const on3d = false;
 export function mount(shell, fx) {
   const $ = shell.$;
   const chosen = (m) => { const c = fx.ring(m, 5); c.dataset.selected = m.id; return c; };

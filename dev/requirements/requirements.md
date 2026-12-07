@@ -1945,17 +1945,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
-- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone and key 3 the picture alone beside the picture with the model, and in the 3D viewer key 5 the stack flat from straight above; all the shell's, in every study.
+- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone and key 3 the picture alone beside the picture with the model, and on a stack key 5 switches between the 3D viewer and the 2D viewer; all the shell's, in every study.
   <details>
+
+  Changed by the owner on 2026-12-07: a stack's 2D view is the real 2D viewer, its flattened planes in their channels'
+  colours with the study's 2D layers over them, in the place of the grey picture from straight above. Key 5 and the Show
+  menu's 3D or 2D switch a stack between the two viewers, in any study, with a model or without; a flat image has no
+  key 5. Which of the two a stack opens in is `req/shell/study/viewer-choice`'s. Test: `web-tests/test_viewer3d_page.py`.
 
   Changed by the owner on 2026-11-30: "make sure the view changes are done by the shell, and not the studies ... this is
   an image-viewer and rendering layers change." The toggles behind keys 1, 3 and 5, what is kept and what is held, their
   keys legend rows (3D | 2D as two halves) and the Show menu's Views and 3D or 2D are the shell's in the 3D viewer too;
   the page's `imageView` and `flat` are the view on show. A study sets what a step of its own opens with (Vascular's
   widths step opens flat) through `shell.views`, the keys held still applying over it, and draws the view the shell
-  says is on. The flat view's picture is the shell's too: the part of the stack shown, every slice flattened, grey at the
-  stack's own pixels, from straight above, never turning, the camera as it was back after it; a study draws only its
-  marks over it (Vascular's widths). Test: `studies/vascular/web-tests/test_vessel_keys_page.py`,
+  says is on. Test: `studies/vascular/web-tests/test_vessel_keys_page.py`,
   `web-tests/test_image_layers_page.py`, `web-tests/test_viewer3d_page.py`.
 
   Set by the owner on 2026-11-29, with the one numbering of the view keys (`req/shell/image/keys`): Model alone and Side
@@ -3009,13 +3012,19 @@ nobody has decided: what the page does there is not a requirement yet.
   (set by the owner on 2026-11-20, in place of every path: the other paths' last states add little the first does not).
   </details>
 
-- `req/shell/study/viewer-choice` The viewer is the study's choice.
+- `req/shell/study/viewer-choice` The shell chooses the viewer per image: a flat image in 2D, a stack in 3D where the study's layers draw in 3D, else in 2D.
   <details>
 
-  The image a study works on is shown by a viewer the study names (`viewer` in `study.json`),
-  behind one interface: show the opened image, draw the study's layers over it, report a pick and a
-  lasso in image coordinates, zoom and pan. The 3D viewer (`req/shell/viewer-3d`) keeps that interface and shows
-  a stack in 3D in the 2D view's place, with no change to the studies that keep the 2D viewer.
+  Changed by the owner on 2026-12-07: the viewer is not a study setting, and `study.json` names none. A study's layers
+  (its model view layer and its model edit layer) say which viewers they draw on, `on2d` and `on3d`; the shell puts each
+  on whenever a viewer it draws on is showing, and nothing else is the study's to decide. A stack opens in 3D when one of
+  the study's layers draws in 3D or the study has none, and in 2D otherwise; key 5 switches it either way
+  (`req/shell/image/views-2d`). A study that wants no stacks refuses them by the files it accepts. Test:
+  `web-tests/test_viewer3d_page.py`, `web-tests/test_study_contract.py`.
+
+  Both viewers are behind one interface: show the opened image, draw the study's layers over it, report a pick and a
+  lasso in image coordinates, zoom and pan. The 3D viewer (`req/shell/viewer-3d`) keeps that interface and shows a stack
+  in 3D in the 2D view's place.
   </details>
 
 - `req/shell/study/visibility` A study's address opened by someone who may not see it says so, naming the account signed in.
@@ -3102,14 +3111,13 @@ nobody has decided: what the page does there is not a requirement yet.
   (`web-tests/test_version_history.py`, `web-tests/test_version_history_page.py`).
   </details>
 
-- `req/shell/viewer-3d` A study whose viewer is `image3d` shows a z-stack in 3D, turning it by mouse; its channel rows drive it.
+- `req/shell/viewer-3d` The 3D viewer shows a z-stack in 3D, turning it by mouse; its channel rows drive it.
   <details>
 
   Set by the owner on 2026-10-31, moving the 3D MicroViewer into the shell. The page reads a stack as its
   flattened planes, which the 2D view shows unchanged, and every slice of every channel
-  (`req/shell/image/open`). A stack is shown in 3D only, with no switch to a flat view
-  (owner, 2026-11-03: a 2D image makes no sense in 3D, nor a 3D one in 2D); only where the browser lacks
-  WebGL2 does the flattened stack show instead. The 3D view casts rays through the stack in the browser (WebGL2), looking straight down
+  (`req/shell/image/open`). A stack opens in 3D or in 2D as `req/shell/study/viewer-choice` says, and key 5 switches
+  it (owner, 2026-12-07, in the place of 2026-11-03's 3D only); where the browser lacks WebGL2 it shows in 2D alone. The 3D view casts rays through the stack in the browser (WebGL2), looking straight down
   as the microscope does. Dragging turns it about the screen's two axes, on past looking straight
   across, a sideways scroll spins it about the line of sight (owner, 2026-11-03), the wheel zooms,
   shift-drag pans, and a reset button puts the view back to the top. A Panning tile at the bottom left of the 3D view always shows,

@@ -16,7 +16,6 @@
       "name": "Review all items"
     }
   ],
-  "viewer": "image2d",
   "modelMenu": [
     {
       "kind": "group",
