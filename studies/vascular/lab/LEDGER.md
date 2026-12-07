@@ -149,3 +149,26 @@ Single stack, no held-out data: deltas under about ±.005 F (L14, L16, L20) are 
 
 The scorer then changed (the owner, 2026-12-07; `docs/scoring.md` §9): placement in full within a pixel and a slice,
 width scored apart. L14-L22's F values are under §8's scorer; on §9's, v5 is .844 (caliber .889).
+
+## Two passes under the §9 scorer (owner, 2026-12-07)
+
+The owner's direction: run once, then run again with the first pass's result masked, either excluded (look for what
+it missed) or included (look again only where it found). Pass 1 is v5; pass 2 is a version run in full on the stack
+with the hidden voxels filled by their slice's local background plus noise of the visible residual's spread, so the
+tracer meets neither a hole nor an edge. Frontal r1, §9 scorer: v5 P .871 R .818 F .844, caliber .889.
+
+Where v5 loses under §9 (µm): fn 1,799, of which 1,108 is truth with no v5 tracing within reach in the plane (581 of
+it over 15 µm from any v5 centerline, 416 at 5-15 µm: continuations and gaps; 64 runs, 837 µm of them over 15 µm long);
+the rest is partial placement and depth. fp 1,095 (the scorer's twice-traced rule adds 96), 545 of it on no truth.
+
+| id | flow | mechanism | result | verdict / revisit if |
+|---|---|---|---|---|
+| L23 | exclusive, v5 again | v5's tubes hidden (radius ×1.5 or ×2.5; ±2 slices or every slice), v5 or v4 (no island rule) run in full on the filled stack; its vessels mostly (≥ 50% or ≥ 80%) outside the hidden area added | best F .8349 (v5, ×1.5, ±2, ≥ 80%: +362 µm added, +70 tp, +298 fp); every setting below v5; v4 in pass 2 adds 828-3,132 µm at 20-25% true | dropped. Pass 2's bar sinks with the field: v2-v4 judge each vessel against the field's own median vessel, and with the bright ones hidden that median is a faint one |
+| L24 | exclusive, held to pass 1's bar | L23's additions judged by v4's ridge and quarter-turn tests against pass 1's typical vessel (either test, both, or both at 75% of typical) | the strictest keeps 83-332 µm at about 40% true: F .8405-.8427 (v5 .8436) | dropped: what pass 2 finds that clears pass 1's bar is still mostly speckle |
+| L25 | exclusive, lower seeds | pass 2 (v4) with the hysteresis at 4/2, 3.5/2 or 3/1.5 noise units (v5: 5/2.5), additions kept only when their lead over the quarter-turned copy beats 90% or 99% of 40 random translations | recall ceiling .852-.856 at 7.6-20.9 mm added; at the 99% null, 1.4-1.7 mm added, F .792-.802 | dropped. It shows the wall: even at 3σ seeds with v5's vessels out of the way, the tracer reaches 374 µm of the 1,254 µm v5 misses outright; the rest is not separable from speckle on this stack by a pixel tracer |
+| L26 | inclusive, v5 again | everything outside v5's tubes (×2, ×3, ×5; ±2 slices or every slice) filled, v5 run on what is left; used alone, or to drop pass-1 vessels pass 2 does not re-trace (under 30% or 50% of their length) | alone: F .05-.75 (the stencil's own walls read as vessels, and a ±2-slice stencil cuts every vessel to five slices); dropping: F .568-.839, every setting below v5 (the least harmful drops 193 µm, −.005) | dropped: a whole-field tracer is the wrong tool on a stencil. Refining inside the tubes needs measurements made per vessel (L16-L18, L21), not a second run |
+| L27 | v5's own cut-offs under §9 | one at a time: ISLAND_UM, v4's TURNED_SHARE, RIDGE_SHARE, SHORT_WIDTHS | ISLAND_UM 30 / 60 / 90 (45): F .848 / .825 / .805; TURNED_SHARE .5 or .7 (.35): .841; RIDGE_SHARE .7 or .9 (.5): .842; SHORT_WIDTHS 20 (10): unchanged | kept as they are. The one gain, islands under 30 µm, is +.004 (noise on one stack) against a literature constant the owner's rule rests on; with v4 at .846 the island rule costs this stack recall, which is worth the owner's look on a second stack, not a tune on this one |
+
+The figure of L23's additions (v4 in pass 2, ×2.5, ±2 slices): they are winding paths through bright speckle, plus
+stretches along the rim of a hidden vessel, which the fill does not fully remove (these count as true, on the
+hidden vessel's own truth). Whether any addition is a faint vessel the ground truth leaves unmarked was not checked.

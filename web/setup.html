@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Setup</title>
-<meta name="version" id="site-version" title="version 0.11207.197">
+<meta name="version" id="site-version" title="version 0.11207.198">
 <meta name="description" content="Image studies that run in your browser: find, count and measure in microscopy images, then review every result. Online or offline.">
 <link rel="icon" id="favicon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -95,8 +95,8 @@
       </section>
       </div>
       </aside>
-      <div id="folder-view" hidden>
-      <div class="folder-bar"><h2 id="folder-title"></h2><label id="batch-select"><input type="checkbox" id="batch-all" data-needs-network autocomplete="off" aria-label="Select all the folder's images" data-log-as="Select all"><span id="batch-for"></span></label><span class="grow"></span><div class="tabs" id="folder-layout" role="group" aria-label="Show the images as"><button type="button" data-layout="grid" aria-pressed="true">Grid</button><button type="button" data-layout="list" aria-pressed="false">List</button></div></div>
+      <div id="folder-view">
+      <div class="folder-bar"><h2 id="folder-title" class="none-chosen">No folder chosen</h2><label id="batch-select"><input type="checkbox" id="batch-all" data-needs-network autocomplete="off" disabled aria-label="Select all the folder's images" data-log-as="Select all"><span id="batch-for"></span></label><span class="grow"></span><div class="tabs" id="folder-layout" role="group" aria-label="Show the images as"><button type="button" data-layout="grid" aria-pressed="true">Grid</button><button type="button" data-layout="list" aria-pressed="false">List</button></div></div>
       <!-- what can be done to the images selected (req/setup/batch) -->
       <div id="batch-bar" role="group" aria-label="The selected images" data-needs-network data-fold hidden><button id="batch-run" type="button" class="primary" data-needs-network>Run analysis</button><label class="batch-over" data-help="Where an image already has a model, write the run's over it"><input type="checkbox" id="batch-over" autocomplete="off" data-log-as="Replace models">Replace models</label><button id="batch-hide" type="button" data-needs-network data-help="Take the selected images out of what the study shows: each is tagged hidden">Hide</button><button id="batch-gt" type="button" data-needs-network data-help="Mark each selected image as needing ground truth">Request GT</button><button id="batch-official" type="button" data-needs-network hidden>Mark official</button></div>
       <p id="batch-msg" class="hint" role="status"></p>
@@ -106,32 +106,31 @@
       <aside id="setup-side">
         <section class="box foldable" id="folder-box" data-needs-network>
         <div class="sec-head"><h2>Selected Folder</h2></div>
-        <div id="folder-name"></div>
+        <div id="folder-name" class="none-chosen">No folder chosen</div>
         <dl id="folder-summary"></dl>
         <div class="folder-actions"><button id="update-previews" type="button" data-needs-network disabled autocomplete="off">Update previews</button></div>
         <p id="folder-msg" class="hint" role="status"></p>
         </section>
-        <section class="box" id="image-panel" hidden>
+        <section class="box" id="image-panel">
           <div class="sec-head"><h2>Selected Image</h2></div>
-          <div id="image-panel-name"></div>
+          <div id="image-panel-name" class="none-chosen">No image chosen</div>
           <div class="folder-actions"><button id="image-open" type="button" class="primary" disabled autocomplete="off">Open image…</button></div>
         </section>
-        <section class="box" id="tags-box" data-needs-network hidden>
+        <section class="box" id="tags-box" data-needs-network>
         <div class="sec-head"><h2>Tags</h2></div>
-        <p id="tags-for" class="hint"></p>
+        <p id="tags-for" class="hint none-chosen">No folder or image chosen</p>
         <div id="tags-list" data-log-as="a tag of the folder or image chosen"></div>
-        <div class="tags-add-row"><input id="tags-add" type="text" spellcheck="false" autocomplete="off" placeholder="Add a tag" aria-label="A tag to add" data-log-as="a tag typed to add" data-needs-network><button id="tags-add-go" type="button" data-needs-network>Add</button></div>
+        <div class="tags-add-row"><input id="tags-add" type="text" spellcheck="false" autocomplete="off" placeholder="Add a tag" aria-label="A tag to add" data-log-as="a tag typed to add" data-needs-network disabled><button id="tags-add-go" type="button" data-needs-network disabled>Add</button></div>
         <label id="tags-desc-row" hidden><span class="hint">Description</span><textarea id="tags-desc" rows="3" data-log-as="an image's description" data-needs-network></textarea></label>
         <p id="tags-msg" class="hint" role="status"></p>
         </section>
         <!-- the image's Analysis Files and their marks (req/setup/marks) -->
-        <section class="box" id="marks-box" data-needs-network hidden>
+        <section class="box" id="marks-box" data-needs-network>
         <div class="sec-head"><h2>Analysis Files</h2></div>
-        <p id="marks-for" class="hint"></p>
+        <p id="marks-for" class="hint none-chosen">No image chosen</p>
         <div id="marks-list" role="list" data-log-as="an Analysis File of the image, to mark"></div>
         <p id="marks-msg" class="hint" role="status"></p>
         </section>
-        <p id="side-hint" class="hint">Choose a folder or an image to see what is set on it.</p>
       </aside>
       <section id="truth-panel" aria-label="Ground Truth">
         <button id="gt-setup" type="button" data-needs-network hidden>Set up Analysis Files…</button>

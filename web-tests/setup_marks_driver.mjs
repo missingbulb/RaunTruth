@@ -34,7 +34,8 @@ const press = async (page, file, kind) => {
 let page = await open(true, { setup: true });
 await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
 await page.click("#data-tree .tree-folder .name");
-await check(await page.evaluate(() => !!document.querySelector("#folder-items .cell") && document.querySelector("#marks-box").hidden), "with a folder chosen, the extractions box is not there");
+await check(await page.evaluate(() => !!document.querySelector("#folder-items .cell") && $("#marks-for").textContent === "No image chosen" && !document.querySelector("#marks-list button")),
+  "with a folder chosen, the extractions box waits for an image, listing nothing");
 await page.click('#folder-items .cell:has(.name:text-is("img1.png")) .name');
 await check(await page.evaluate(() => !document.querySelector("#marks-box").hidden), "choosing an image shows its extractions");
 await check(JSON.stringify((await rowsOf(page)).sort()) === JSON.stringify([yFile.id, zFile.id].sort()), "it lists the image's two extractions", await rowsOf(page));

@@ -43,7 +43,6 @@ export function setupBatch({ $, runner, remote, account, reader, writer, place, 
     if (folder !== mine) return;
     if (s !== undefined) setUp = !!s?.extractions;
     const n = folder?.images.length || 0, busy = !!running || acting;
-    $("#batch-select").hidden = !folder;
     $("#batch-for").textContent = folder ? `${chosen.size} of ${n} selected` : "";
     all.checked = n > 0 && chosen.size === n; all.indeterminate = chosen.size > 0 && chosen.size < n; all.disabled = busy || !n;
     bar.hidden = !folder || !(chosen.size || running || reached.length);

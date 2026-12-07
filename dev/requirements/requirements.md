@@ -3210,7 +3210,10 @@ nobody has decided: what the page does there is not a requirement yet.
   it keeps no aspect, fold or choice. Set by the owner on 2026-11-26, after the walk of 2026-11-25: there is no Run on all images aspect,
   the images of a folder being selected on Images and acted on together (`req/setup/batch`); and an image chosen, in the grid or in the
   tree, keeps its folder chosen: the folder stays highlighted in the tree, its images and its sums stay on show, and what is set on the
-  image shows beside them. Test:
+  image shows beside them. Set by the owner on 2026-12-07: Images' places stand whether or not anything is chosen, so the page
+  does not shift as a choice is made: with nothing chosen the folder's images, Selected Folder, Selected Image, Tags and
+  Analysis Files show empty, each saying in one dim line what it waits for (No folder chosen, No image chosen, No folder or
+  image chosen), their controls disabled; no other line asks for a choice. Test:
   `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
   </details>
 
