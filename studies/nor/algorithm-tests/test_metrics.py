@@ -2,6 +2,7 @@
 preset, are on record
 in the lab's metrics file (lab/run.py nor --write), and the presets move every filter the way their names say."""
 import json
+import importlib.util
 import os
 import sys
 
@@ -9,6 +10,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
 import controls
 import nor_finder
+
+# the study's own scorer, by a name of its own: every study's is scorer.py
+_spec = importlib.util.spec_from_file_location('nor_scorer', os.path.join(HERE, '..', 'scorer.py'))
+scorer = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(scorer)
 
 REGENERATE = 'run python3 lab/run.py nor --write and commit web/algorithm_metrics.json'
 
@@ -36,7 +42,7 @@ def test_every_finder_and_setting_is_on_record():
     d = doc()
     assert d['format'] == 'rauntruth-metrics/1'
     assert list(d['versions']) == list(nor_finder.VERSIONS), f'the page offers other finders: {REGENERATE}'
-    assert d['scoring'] == nor_finder.SCORING, f'the scoring changed: {REGENERATE}'
+    assert d['scoring'] == scorer.SCORING, f'the scoring changed: {REGENERATE}'
     for f, v in d['versions'].items():
         assert sorted(v['settings']) == sorted(nor_finder.SETTINGS[f]), f
     assert all(len(im['image_sha256']) == 64 and len(im['truth_sha256']) == 64 for im in d['images'])

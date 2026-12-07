@@ -133,7 +133,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   each a box `[x0, y0, x1, y1]` in whole pixels, `x0` to `x1` not included (changed by the owner on 2026-11-19: a check
   covers pixels, whatever count of areas it was made under, `req/shell/ground-truth/areas`; a `/3` file's `areas`, each
   an area of its `grid`, read as their boxes), and `next`, the ids the candidates and added NoRs are given next. A candidate the tagger rejected is absent, and is read from the file's `history`: its
-  `delete`, and the output of the run it was in; one the file lacks that no `delete` names is not known, and no label. The lab's scorer (`algorithm/truth.py`) reads it, and the `/2` files already
+  `delete`, and the output of the run it was in; one the file lacks that no `delete` names is not known, and no label. The lab's scorer (`scorer.py`, through `algorithm/truth.py`) reads it, and the `/2` files already
   curated, which list `labels` (every candidate voted up or down, and every added NoR approved). The scorer reads
   each element's state alone (a NoR, not a NoR, undecided), never where it came from, and scores an answer's place
   and, where the element carries lengths, its lengths ([`docs/scoring.md`](docs/scoring.md),

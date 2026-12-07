@@ -2,6 +2,7 @@
 model.schema.json and scores one model against another in scorer.py, both at the top of its folder. The schema's own
 examples are models of it; each scores perfectly against itself, and the shell's fields change no score."""
 import copy
+import glob
 import importlib.util
 import json
 import os
@@ -70,3 +71,15 @@ def test_the_shells_fields_change_no_score(d):
     sc = scorer(d)
     for e in schema(d)['examples']:
         assert sc.score(with_shell_fields(e), e) == sc.score(e, e) == sc.score(e, with_shell_fields(e))
+
+
+@pytest.mark.parametrize('d', MODELLED, ids=ids)
+def test_every_ground_truth_file_the_study_keeps_reads_as_a_model(d):
+    """A file saved in a format before the schema, read by the scorer, is a model of it; the lab's provisional labels,
+    which a scorer may take as they are, name no format of the schema and are left as they are."""
+    s, sc = schema(d), scorer(d)
+    for path in glob.glob(os.path.join(d, 'lab', 'truth', '*.json')) + glob.glob(os.path.join(d, 'gt', '**', '*.json'), recursive=True):
+        with open(path, encoding='utf-8') as f:
+            m = sc.read(json.load(f))
+        if m.get('format') == s['properties']['format']['const']:
+            jsonschema.validate(m, s)

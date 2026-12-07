@@ -27,13 +27,18 @@ module defines:
 | `read(path)` | the image file opened as the versions take it (channels, masks, its pixel size): everything the file says, nothing the viewer does |
 | `VERSIONS` | `{key: run}`, the study's algorithm versions in the order `web/algorithms.json` lists them; `run(image, **params)` returns the answer; a `run` that takes `damaged` is handed the image's damaged areas |
 | `STAGES` | `{name: stage}`, optional: a later step the page runs on an answer without running the version again, `stage(image, answer, **args)` |
-| `score(answer, truth)` | how one answer did against one ground-truth file: at least `tp`, `fp` and `fn`; a `score` that takes `damaged` is handed the image's damaged areas |
-| `SCORING` | how `score` counts, as a short Markdown outline: what the page shows beside the precision and recall |
+| `model(answer)` | an answer as the model the page saves of it, of the study's `model.schema.json`: what the lab scores |
 | `SETTINGS` | optional, `{version: {name: params}}`: settings the lab scores beside each version's default (NoR's filter presets, its default one filter on) |
 | `NOTES` | optional, `{version: text}`: the note the page shows beside a version's numbers |
 
-`score` may also return `items` (each truth and answer unit's verdict), which `items.py` and `mutate.py` read, and
-a study may give a `verify` stage the mutation sweep runs on a mutant's map.
+Beside it, at the top of the study's folder, `scorer.py` (`req/shell/study/scorer`) holds `score(model, truth)`, how
+one model did against one ground-truth file read as a model (at least `tp`, `fp` and `fn`; a `score` that takes
+`damaged` is handed the image's damaged areas), `read(doc)`, any file the study saved as a model, and `SCORING`, how
+`score` counts as a short Markdown outline: what the page shows beside the precision and recall.
+
+`score` may also return `items` (each truth and answer unit's verdict), which `items.py` and `mutate.py` read; the
+module's optional `refused_items(model, truth, damaged)` adds the items a file marks false, which no model holds. A
+study may give a `verify` stage the mutation sweep runs on a mutant's map.
 
 An image's damaged areas (`req/shell/data/damaged`) are `[[[x, y], ...], ...]` in its pixels, `[]` for none: the lab
 reads them from the tags in the study file (`rauntruth-study.json`), by the image's Drive id, and keeps an answer for the

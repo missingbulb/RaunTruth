@@ -3,7 +3,6 @@ it from, so the lab runs exactly the code the page runs."""
 import importlib
 import importlib.util
 import inspect
-import json
 import os
 import sys
 
@@ -58,6 +57,14 @@ class Study:
         if takes(self.scorer.score, 'damaged'):
             return self.scorer.score(self.model(answer), truth, damaged=damaged or [])
         return self.scorer.score(self.model(answer), truth)
+
+    def items(self, answer, truth, damaged=None):
+        """The graded items of a version's answer on one ground-truth file: the scorer's, and the ones the file marks
+        false, which no model holds, where the study's module grades them (its refused_items)."""
+        model = self.model(answer)
+        out = list(self.score(answer, truth, damaged)['items'])
+        refused = getattr(self.module, 'refused_items', None)
+        return out + (refused(model, truth, damaged or []) if refused else [])
 
     @property
     def scoring(self):

@@ -8,7 +8,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'algorithm'))
 import nor_finder
 from synthetic_nor import nor_image
-from test_truth import PLACES, cand, right, three
+from test_truth import PLACES, cand, right, score, three
 
 # the image's left half, in its pixels
 LEFT = [[[0, 0], [80, 0], [80, 160], [0, 160]]]
@@ -49,7 +49,7 @@ def test_the_scorer_counts_no_nor_in_a_damaged_area():
     # the truth's NoRs in the left half go unfound, and the answer adds a pass there the truth does not have
     left = [p for p in PLACES if p[0] < 200]
     cands = [c for c in right() if c['cx'] >= 200] + [cand(100.0, 20.0, i=99)]
-    whole = nor_finder.score(dict(cands=cands), three())
+    whole = score(cands, three())
     assert whole['fn'] >= len(left) - 1e-6 and whole['fp'] > 0
-    cut = nor_finder.score(dict(cands=cands), three(), damaged=[[[0, 0], [200, 0], [200, 400], [0, 400]]])
+    cut = score(cands, three(), damaged=[[[0, 0], [200, 0], [200, 400], [0, 400]]])
     assert (cut['tp'], cut['fp'], cut['fn']) == pytest.approx((len(PLACES) - len(left), 0, 0))
