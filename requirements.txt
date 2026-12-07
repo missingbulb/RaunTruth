@@ -10,3 +10,4 @@ pytest
 pyyaml
 pytest-xdist
 onnxruntime
+jsonschema

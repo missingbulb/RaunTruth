@@ -2873,6 +2873,18 @@ nobody has decided: what the page does there is not a requirement yet.
   readers are Drive's: the repo lists no one. Test: `web-tests/test_study_members_page.py`.
   </details>
 
+- `req/shell/study/model-schema` A study that makes a model describes its model files in one schema, `model.schema.json` at the top of its folder.
+  <details>
+
+  Set by the owner on 2026-12-07. A model is what an algorithm outputs, what ground truth is, and what an analysis
+  saves: one format for all three. The schema (JSON Schema) holds the study's own fields; the fields the shell adds to
+  every model (its history, who tagged it, when it was made, its image) are the shell's, defined once, and no study's
+  schema repeats them. A model holds what is there and nothing else: a NoR model lists NoRs, not candidates. What an
+  algorithm was unsure of (a filter's near miss, a faint vessel) it hands the review task as hints beside the model,
+  never saved in it and never scored; a person's no (not a NoR, a rejected vessel) is kept in the history alone.
+  Test: `web-tests/test_study_models.py`.
+  </details>
+
 - `req/shell/study/one-file` A study keeps one study file in its Drive root, holding its folders, images index, tags, hide and grouping rules, marks and stage.
   <details>
 
@@ -2931,6 +2943,16 @@ nobody has decided: what the page does there is not a requirement yet.
   Google account: the study opens at its address, whose root the site's key can then read, and the switcher does not
   list it to anyone signed out: its stage in the study file is Review (`req/shell/study/stage`). Test:
   `web-tests/test_study_members_page.py`.
+  </details>
+
+- `req/shell/study/scorer` A study that makes a model scores one model against a ground-truth model in `scorer.py` at the top of its folder: how it scores, in words, and the code that does it.
+  <details>
+
+  Set by the owner on 2026-12-07. `scorer.py` holds `SCORING`, the outline the page shows under How precision and recall
+  are scored, and `score(model, truth)`, which compares two documents of the study's model schema
+  (`req/shell/study/model-schema`) and returns the counts precision and recall are made of. Neither reads the
+  shell's fields: a model scores the same whatever its history says. The lab scores an algorithm by turning its output
+  into a model first, so what is scored is what the page would save. Test: `web-tests/test_study_models.py`.
   </details>
 
 - `req/shell/study/stage` A study's stage, Setup, Develop, Analyze, Review or Public, is kept in its study file and set by the owner in Study Setup; it opens and closes actions as the table in the map says.
