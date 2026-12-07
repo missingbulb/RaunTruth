@@ -103,7 +103,7 @@
     - light-sheet
     - 3d
   assumptions:
-    - wall-stained vessels: large ones appear as tubes with an empty lumen in the mask
+    - 'wall-stained vessels: large ones appear as tubes with an empty lumen in the mask'
   source: https://github.com/ClearAnatomics/ClearMap/blob/aa6ab4c857f631a83942ef2200e431dd0e57f501/ClearMap/Scripts/TubeMap.py
   paper: https://doi.org/10.1016/j.cell.2020.01.028
   license: GPL-3.0

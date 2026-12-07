@@ -49,7 +49,7 @@
     - lengths
     - branch-counts
   failure_modes:
-    - no pruning step: Sauvola speckle becomes short tip-tip branches (filter the table by branch type)
+    - 'no pruning step: Sauvola speckle becomes short tip-tip branches (filter the table by branch type)'
     - threshold radius must exceed the widest structure or thick parts are hollowed
   borrow: Carry a ridge-quality value (shape index of the raw image) on every skeleton pixel and average it per branch - a per-branch
     confidence for filtering spurs by evidence instead of by length.

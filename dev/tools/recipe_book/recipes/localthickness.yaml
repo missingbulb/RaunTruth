@@ -9,7 +9,7 @@
     - 3d
   assumptions:
     - a binary structure (threshold 128 by default; inverse option measures the spacing instead)
-    - isotropic voxels: the transform ignores calibration
+    - 'isotropic voxels: the transform ignores calibration'
   source: https://github.com/fiji/LocalThickness/blob/9131c8c5a8df26a89c8b56142a562be4ec291da7/src/main/java/sc/fiji/localThickness/LocalThicknessWrapper.java
   paper: https://doi.org/10.1017/S1431927607074430
   license: GPL-3.0

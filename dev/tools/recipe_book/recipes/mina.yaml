@@ -54,7 +54,7 @@
     - areas
   failure_modes:
     - a global threshold merges perinuclear clusters into blobs whose skeleton is meaningless
-    - no spur pruning: mask roughness adds short branches and inflates branch counts
+    - 'no spur pruning: mask roughness adds short branches and inflates branch counts'
   borrow: Split skeleton components into individuals (no junction) and networks (>= 1 junction) and report branches per network - a
     fragmentation readout that needs no width.
   hooks:

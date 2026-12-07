@@ -55,8 +55,7 @@
     - branch-counts
     - density
   failure_modes:
-    - stated in the article: mixed thin and distended vessels need several scales plus weak-intensity settings, which admits false structures
-        that the particle and hole filters must then remove
+    - 'stated in the article: mixed thin and distended vessels need several scales plus weak-intensity settings, which admits false structures that the particle and hole filters must then remove'
     - no pruning step is described, so skeleton spurs count as end points
   borrow: Normalise network metrics to the convex hull of the vessel region rather than the image frame, so explants of different size
     compare; and add lacunarity as a one-number measure of how unevenly the network fills space.
