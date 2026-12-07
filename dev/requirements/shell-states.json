@@ -369,6 +369,16 @@
                                 {"when": {"route": ["drive"], "edited": [false]}, "is": "disabled", "req": "req/shell/extractions/save", "about": "a model as the store has it has nothing to update there (owner, 2026-11-29)"},
                                 {"when": {"hasModel": [false]}, "is": "disabled", "unwalked": "annotating, an image carries no model only while Start's run is under way, which no walk settles on"}
                               ]
+                            },
+                            {"name": "Lock the model", "select": "#gt-lock", "control": true, "req": "req/shell/extractions/lock", "steady": "shows to the study's owner annotating an image that has a common model, or to anyone on a locked model, which no path does",
+                              "rule": [
+                                {"is": "hidden", "approval": "tentative", "about": "no path has the owner annotate, and no image's model is locked"}
+                              ]
+                            },
+                            {"name": "What locking means", "select": "#gt-lock-help", "control": true, "req": "req/shell/extractions/lock", "steady": "shows with Lock the model, which no path shows",
+                              "rule": [
+                                {"is": "hidden", "approval": "tentative", "about": "shows with Lock the model"}
+                              ]
                             }
                           ]
                         }
@@ -694,19 +704,11 @@
                         {"is": "hidden", "approval": "tentative", "about": "shows once an image is selected, which no path does"}
                       ],
                       "children": [
-                        {"name": "Run analysis", "select": "#batch-run", "control": true, "req": "req/setup/batch"},
-                        {"name": "Replace models", "select": "#batch-over", "control": true, "req": "req/setup/batch"},
                         {"name": "Hide the selected", "select": "#batch-hide", "control": true, "req": "req/setup/batch"},
-                        {"name": "Request GT for the selected", "select": "#batch-gt", "control": true, "req": "req/setup/batch"},
-                        {"name": "Mark official", "select": "#batch-official", "control": true, "req": "req/setup/batch"}
+                        {"name": "Request GT for the selected", "select": "#batch-gt", "control": true, "req": "req/setup/batch"}
                       ]
                     },
                     {"name": "The run's message", "select": "#batch-msg", "req": "req/setup/batch"},
-                    {"name": "The run's results", "select": "#batch-results", "req": "req/setup/batch", "steady": "shows only once a run has reached an image, which no path does",
-                      "rule": [
-                        {"is": "hidden"}
-                      ]
-                    },
                     {"name": "Folder's images", "select": "#folder-items", "req": "req/shell/data/folder"}
                   ]
                 },
@@ -806,27 +808,6 @@
                         {"name": "Where annotations are saved", "select": "#gt-mode", "req": "req/shell/ground-truth/summary"},
                         {"name": "Extraction counts", "select": "#gt-counts", "req": "req/shell/ground-truth/summary"}
                       ]
-                    },
-                    {"name": "Newer Analysis Files", "select": "#newer-box", "req": "req/setup/promote",
-                      "children": [
-                        {"name": "Newer Analysis Files' title", "select": "#newer-title", "req": "req/setup/promote"},
-                        {"name": "Find newer extractions", "select": "#stage-find", "control": true, "req": "req/setup/promote",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "approval": "tentative"},
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                          ]
-                        },
-                        {"name": "Newer than their GT", "select": "#stage-newer-box", "req": "req/setup/promote", "unwalked": "shows only after the Find images with newer extractions press, and the walked study never presses it",
-                          "rule": [
-                            {"is": "hidden", "approval": "tentative"}
-                          ],
-                          "children": [
-                            {"name": "Newer's title", "select": "#stage-newer-title", "req": "req/setup/promote"},
-                            {"name": "The images", "select": "#stage-newer", "req": "req/setup/promote"},
-                            {"name": "No newer extraction", "select": "#stage-newer-none", "req": "req/setup/promote"}
-                          ]
-                        }
-                      ]
                     }
                   ]
                 },
@@ -867,15 +848,7 @@
                         {"is": "hidden", "approval": "tentative"}
                       ]
                     },
-                    {"name": "Results' message", "select": "#results-msg", "req": "req/setup/results"},
-                    {"name": "Run and not marked official", "select": "#results-pending", "req": "req/setup/batch", "steady": "shows only once a run has reached an image, which no path does",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative"}
-                      ],
-                      "children": [
-                        {"name": "Back to the images", "select": "#results-to-images", "control": true, "req": "req/setup/batch"}
-                      ]
-                    }
+                    {"name": "Results' message", "select": "#results-msg", "req": "req/setup/results"}
                   ]
                 },
                 {"name": "Literature", "select": "#literature-box", "unwalked": "its aspect of Study Setup is one no path chooses", "box": true, "req": "req/setup/literature",
