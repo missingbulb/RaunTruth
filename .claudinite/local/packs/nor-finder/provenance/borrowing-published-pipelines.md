@@ -2,9 +2,12 @@
 - **Source:** the owner, in this session: "enhance the algorithms improvement skill to also take
   advantage of the existing know-how for the problem domain" (ImageJ/Fiji macros and scripts), with
   "a dictionary between ImageJ functions/filters and python" and "a psudocode description of all the
-  fetchable algorithms you can find".
+  fetchable algorithms you can find". an Opus trial of §2 on vascular v5: the ledger's failure
+  classes predated the scorer, five of eight new directions came from recipes no list ranked, and
+  the study had no sweep record.
 - **Reason:** the trick pool held single operations, and nothing held how published tools chain them
-  for a named problem, so first versions were invented from nothing.
+  for a named problem, so first versions were invented from nothing. §2 now breaks the score down
+  with the current scorer, reads past the ranking, and covers a study without a sweep.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a workflow skill reached by its description, and handed to from

@@ -70,13 +70,18 @@ output is what the first render shows the owner (State 2), and it becomes the fi
 
    It prints three lists: the nearest recipes of our class, the nearest of other classes (the
    neighbouring field), and the ops ours lacks, ordered by how many recipes of our class use them.
-   Under each recipe come its **borrows** (an op it has and ours lacks, placed between the ops the
-   two share) and the ops that are ours only.
-3. A borrow becomes a direction only when it aims at a failure class that ideation step 1 named.
-   Write it as ideation's one line: the mechanism, the class it attacks, its kill test, and
-   `recipe:<id>`.
-4. A borrow that is one runnable trick is the mutation sweep's work: read the sweep's result for
-   it before building anything. This route adds what the sweep cannot try. That is a **sub-chain**
+   Shared rare ops count for more than shared common ones. Under each recipe come its idea (`borrow`),
+   its failure modes, and its **borrows**: a run of steps it has and ours lacks, placed between the
+   ops the two share. The ranking only points; read the full entries of the recipes it names, and
+   of any recipe of our class whose `borrow` line answers a failure class, ranked or not.
+3. Name the failure classes from the **current** scorer before using the ledger's: break the base's
+   score down by error kind (where the false and missed lengths sit, and what kind of edge or item
+   carries them). A ledger written under an older scorer names old classes. A borrow becomes a
+   direction only when it aims at one of these classes. Write it as ideation's one line: the
+   mechanism, the class it attacks, its kill test, and `recipe:<id>`.
+4. A borrow that is one runnable trick is the mutation sweep's work: where the study has a sweep
+   result, read it for that trick before building anything; where it has none, the trick is a
+   one-op version like any other. This route adds what the sweep cannot try. That is a **sub-chain**
    (two or more ops together, such as background subtraction before the threshold), a
    **reordering**, or a **different unit of decision** (a recipe that thresholds per object where
    ours thresholds per image). Build these as versions.
