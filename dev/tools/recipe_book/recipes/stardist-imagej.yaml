@@ -1,0 +1,55 @@
+- id: stardist-imagej-stardist-2d
+  name: 'StarDist 2D in Fiji: percentile normalise, predict, threshold probability, polygon NMS'
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - histology-rgb
+    - 2d
+    - time-lapse
+  assumptions:
+    - roundish (star-convex) nuclei similar in size to the model training data
+  source: https://github.com/stardist/stardist-imagej/blob/aff59dbd3cdf88dfa567d4dd562eab943bf4f99b/src/main/java/de/csbdresden/stardist/Opt.java
+  paper: https://doi.org/10.1007/978-3-030-00934-2_30
+  license: BSD-3-Clause
+  language: java-plugin
+  verified: code
+  steps:
+    - op: percentile-normalisation
+      params:
+        low: 1.0
+        high: 99.8
+      as_written: defaults 1 and 99.8, on by default
+    - op: tile-with-overlap
+      params:
+        tiles: 1
+      as_written: tiles for large images
+    - op: learned-model
+      params:
+        model: StarDist 2D (versatile fluorescent nuclei by default)
+      as_written: predicts per pixel an object probability and distances to the boundary along fixed rays
+    - op: threshold-fixed
+      params:
+        value: 0.5
+      as_written: 'probability threshold default 0.5: pixels above it propose a polygon each'
+    - op: non-maximum-suppression-overlap
+      params:
+        overlap: 0.4
+      as_written: 'default 0.4: of overlapping polygons the most probable is kept'
+    - op: remove-border-objects
+      params:
+        margin: unscaled
+      as_written: candidates within 2 px of the image boundary excluded by default
+  unit: unknown
+  outputs:
+    - labels
+    - outlines
+    - count
+  failure_modes:
+    - non-convex or very elongated nuclei are cut
+    - nuclei much larger or smaller than in training need the image rescaled first
+  borrow: 'Two post-processing knobs only: lower the probability threshold for more objects, raise the overlap threshold to keep touching
+    ones - both tunable after one prediction'
+  hooks:
+    - pre
+    - post

@@ -1,0 +1,39 @@
+- id: rajlabimagetools-regional-max-plateau-threshold
+  name: 'smFISH counting: band-pass, regional maxima, threshold at the plateau of log-count'
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 3d
+  assumptions:
+    - true spots form a brightness population separated from noise maxima
+  source: https://github.com/arjunrajlaboratory/rajlabimagetools/blob/89e9d9feaf1b2da50410745419d25f4c232a5fd0/imregmaxThresh.m
+  paper: https://doi.org/10.1038/nmeth.1253
+  license: unstated
+  language: matlab-open
+  verified: code
+  steps:
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unstated
+      note: a LoG or a-trous wavelet band-pass precedes; parameters are set by the caller
+    - op: h-maxima
+      params:
+        h: 0
+      as_written: all regional maxima of the filtered stack, with their values
+    - op: elbow-threshold-on-count-curve
+      as_written: phase 1 finds where maxima stop being overwhelmingly background; phase 2 looks in log(number of maxima) against threshold
+        for the first flat stretch, or the first local maximum of its first derivative
+      note: a bright-spot mode demands a truly flat line; returns nothing when no plateau exists
+    - op: detection-table-filter
+      as_written: maxima above the threshold are the spots; a person can adjust the threshold in a GUI
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+  failure_modes:
+    - 'no plateau when signal and noise overlap: returns empty rather than guessing'
+  borrow: Pick the threshold where log(count of regional maxima) is flat against threshold, and return no threshold at all when there
+    is no plateau
+  hooks:
+    - candidates
+    - verify

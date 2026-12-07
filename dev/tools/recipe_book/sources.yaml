@@ -1,0 +1,1046 @@
+# One row per source collection a scout read or tried. `id` is the recipe file stem under recipes/;
+# a row with no recipes (status no-recipes or blocked) stays, so the source is not tried again.
+# `commit` is the git sha read; for a source that is not a git repository it is the date read, and `gaps` says so.
+- id: mri-macros
+  url: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts
+  license: MIT
+  commit: 7c671864fd059f3e2c4ab56902d0ea8cec30f9c5
+  batch: A
+  status: read
+  recipes: 78
+  gaps: About 80 of 266 macros read at call level; jython-backed tools (kinetochores, spine analyzer, measure-without-spots, tree rings)
+    and pure converters skipped; bundled DiameterJ copy is third-party
+- id: imagej-net-macros
+  url: https://imagej.net/ij/macros/
+  license: unstated
+  commit: read 2026-12-07
+  batch: A
+  status: partial
+  recipes: 14
+  gaps: Not a git source - `commit` is the date read, no git commit. Web listing fetched 2026-12-07, no commit; 33 of ~430 files read
+    (analysis macros only); demos, UI and toolsets other than Angiogenesis Analyzer skipped; wsr.imagej.net mirror not read
+- id: neubias-training-resources
+  url: https://github.com/NEUBIAS/training-resources
+  license: CC-BY-4.0
+  commit: 2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc
+  batch: A
+  status: read
+  recipes: 11
+  gaps: Workflow and filter activities read; python/skimage twins of the same activities and single-command teaching snippets skipped
+- id: neubias-analyst-school-2020
+  url: https://github.com/miura/NEUBIAS_AnalystSchool2020
+  license: unstated
+  commit: 4773130f62b0e3ec21993e9368c89bcb8242624c
+  batch: A
+  status: partial
+  recipes: 1
+  gaps: Mostly slides and pandas notebooks; SurfCut CLIJ variant duplicates the book recipe
+- id: neubias-springer-book-2021
+  url: https://github.com/neubias/neubias-springer-book-2021
+  license: unstated
+  commit: 7df8138b5ae3624cb0fcf1307444defc775c87ad
+  batch: A
+  status: read
+  recipes: 5
+  gaps: Ch03 python plotting and Ch08 MATLAB (README only in repo) gave no recipe
+- id: cmci-ij-textbook2
+  url: https://github.com/cmci/ij_textbook2
+  license: unstated
+  commit: c7991897c6b8e34fa68bab0a4edc5f141d5b2dbf
+  batch: A
+  status: no-recipes
+  recipes: 0
+  gaps: Macro-language teaching snippets; no end-to-end pipeline
+- id: ahklemm-macro-intro
+  url: https://github.com/ahklemm/ImageJMacro_Introduction
+  license: unstated
+  commit: c334bb4d6d70497c2b31633a33d70fae46c71d2f
+  batch: A
+  status: read
+  recipes: 1
+  gaps: One workflow repeated across lesson steps
+- id: biovoxxel-toolbox
+  url: https://github.com/biovoxxel/BioVoxxel-Toolbox
+  license: unstated
+  commit: 11fe216d4cbc9f8314ac924ef19f699485dc3e0a
+  batch: A
+  status: partial
+  recipes: 6
+  gaps: LICENSE.md is a directory, licence not resolved; Java read at call/comment level; Extended Particle Analyzer, SSIDC, filters
+    not written up
+- id: biovoxxel-toolbox-v1
+  url: https://github.com/biovoxxel/BioVoxxel_Toolbox
+  license: unstated
+  commit: a59edfbb6636cb21b6f82adb42e1981fc7014d13
+  batch: A
+  status: no-recipes
+  recipes: 0
+  gaps: Older copy of the same plugins as biovoxxel-toolbox
+- id: bv3dbox
+  url: https://github.com/biovoxxel/bv3dbox
+  license: BSD-3-Clause
+  commit: 707b52005c1ad214b73575aa740c502371ae1349
+  batch: A
+  status: partial
+  recipes: 3
+  gaps: Three of ~12 plugins written up; neighbour analysis, object inspector, flat-field not read
+- id: biop-jacop
+  url: https://github.com/BIOP/ijp-jacop-b
+  license: GPL-3.0
+  commit: 47a5f27956a7e542dcb590dea75fd73e9466e7d2
+  batch: A
+  status: read
+  recipes: 1
+  gaps: ImageColocalizer internals (Costes regression) not read line by line
+- id: biop-larome
+  url: https://github.com/BIOP/ijp-LaRoMe
+  license: BSD-3-Clause
+  commit: f6dff3c98116d9ade3f7c05a7f89482249b8cf89
+  batch: A
+  status: no-recipes
+  recipes: 0
+  gaps: ROI/label converters only
+- id: biop-wrappers
+  url: https://github.com/BIOP/ijl-utilities-wrappers
+  license: unstated
+  commit: 812f5826d5ac7fc611445d8237a0dc9bd90a60c1
+  batch: A
+  status: no-recipes
+  recipes: 0
+  gaps: 'Not read: wrappers around Cellpose/StarDist/ilastik executables, no pipeline'
+- id: biop-max-inscribed-circles
+  url: https://github.com/BIOP/ijp-max-inscribed-circles
+  license: GPL-3.0
+  commit: 679ba948fbd0b960b5e3105eadbfb1487da2a998
+  batch: A
+  status: read
+  recipes: 1
+  gaps: Spine construction read at comment level
+- id: tferr-scripts
+  url: https://github.com/tferr/Scripts
+  license: GPL-3.0
+  commit: dc0801d6288fb63d5ddabc7c552b86b5d74459d0
+  batch: A
+  status: partial
+  recipes: 2
+  gaps: Mostly utilities and tutorials; Find_Peaks, NN_Distances, time-series scripts not written up
+- id: quantixed-macros
+  url: https://github.com/quantixed/imagej-macros
+  license: MIT
+  commit: 875525e36f83c3fa467b9e0ac084650a1170f92f
+  batch: A
+  status: no-recipes
+  recipes: 0
+  gaps: Figure-making and display utilities only
+- id: dwaithe-macros
+  url: https://github.com/dwaithe/generalMacros
+  license: MIT
+  commit: 950de3f650d974cca402662d6d120fac20f9856f
+  batch: A
+  status: read
+  recipes: 1
+  gaps: Single macro
+- id: jboulanger-macros
+  url: https://github.com/jboulanger/imagej-macro
+  license: MIT
+  commit: d0c0a36c0a39b6935ecd83d93044634ad793ed23
+  batch: A
+  status: partial
+  recipes: 18
+  gaps: 18 of ~45 analysis macros; bleaching steps, GUV, FRAP, FRC, organoid morphology, Colocalization_By_Cell not written up
+- id: macro-frenzy
+  url: https://github.com/ndefrancesco/macro-frenzy
+  license: unstated
+  commit: 8e6cb34bdc1a338fa1d7ba72c385540341630c8d
+  batch: A
+  status: no-recipes
+  recipes: 0
+  gaps: LUT, colour and geometry helpers only
+- id: ij-scripts-macros
+  url: https://github.com/ImageJ-scripts/ij-macros
+  license: MIT
+  commit: eda2170578038a123fb2bf7efd80086178567c04
+  batch: A
+  status: no-recipes
+  recipes: 0
+  gaps: Batch mergers/projectors/profile plotters, single-command wrappers
+- id: mutterer-weird
+  url: https://github.com/mutterer/weird
+  license: unstated
+  commit: 573538c0693a806227a9e7e61eae2bef61e9466f
+  batch: A
+  status: partial
+  recipes: 1
+  gaps: One analysis macro among demos
+- id: landini-morphology
+  url: https://github.com/landinig/IJ-Morphology
+  license: GPL-3.0
+  commit: 953503d11701d126b9113d51394dcfcfcddbb7fd
+  batch: A
+  status: blocked
+  recipes: 0
+  gaps: Repository holds compiled plugins, no readable source found
+- id: landini-colour-deconvolution
+  url: https://github.com/landinig/IJ-Colour_Deconvolution2
+  license: GPL-3.0
+  commit: fbceab9e630f644283a450452672f23cc5801357
+  batch: A
+  status: no-recipes
+  recipes: 0
+  gaps: 'Not read: single operation (stain-colour-deconvolution already a trick); belongs to the dictionary'
+- id: jay-plugins
+  url: https://github.com/jayunruh/Jay_Plugins
+  license: GPL-2.0
+  commit: 7f1cfebf63541d9e4b919c385f8a2f5dbd0e950e
+  batch: A
+  status: no-recipes
+  recipes: 0
+  gaps: 'Not read beyond the file list: hundreds of single-purpose plugins, time budget'
+- id: gdsc
+  url: https://github.com/aherbert/gdsc
+  license: GPL-3.0
+  commit: 7057439e2187e4898f9bf01a2288792d9740d384
+  batch: A
+  status: partial
+  recipes: 1
+  gaps: Only FindFoci read (class comments); colocalisation, threshold and skeleton plugins not read
+- id: fiji
+  url: https://github.com/fiji/fiji
+  license: GPL-3.0
+  commit: b4ba7b18a2e17dade59e5c7a1812ca1ae0047aee
+  batch: A
+  status: no-recipes
+  recipes: 0
+  gaps: plugins/Examples and macros hold demos and UI helpers only; plugins/Scripts absent at this commit
+- id: imagej-scripting
+  url: https://github.com/imagej/imagej-scripting
+  license: BSD-2-Clause
+  commit: 4b796aedd5dfabbae47b81a7d609d691328b9992
+  batch: A
+  status: no-recipes
+  recipes: 0
+  gaps: 'Script templates: API tutorials; two with threshold+analyze not distinct from the classic chain'
+- id: cellprofiler-examples
+  url: https://github.com/CellProfiler/examples
+  license: BSD-3-Clause
+  commit: 4972b59e670a4ae96c3d453803c92eeff378d054
+  batch: B
+  status: read
+  recipes: 18
+  gaps: CellProfiler3Pipelines/ duplicates and ExampleIlluminationCorrection 1-2 not written separately; worm shape model is one learned-model
+    step
+- id: cellprofiler-tutorials
+  url: https://github.com/CellProfiler/tutorials
+  license: BSD-3-Clause
+  commit: a118212701c519c405fdc94d8dba084ad2912199
+  batch: B
+  status: read
+  recipes: 10
+  gaps: start/intermediate pipelines, InputModules tutorials, QC pipeline (measurement only) and deprecated Cellpose/StarDist plugin
+    pipelines skipped; UnmixColors tutorial has no cppipe
+- id: cellprofiler
+  url: https://github.com/CellProfiler/CellProfiler
+  license: BSD-3-Clause
+  commit: 2bd785db66c65ad1834f2da35ab31d22fe3aa2cf
+  batch: B
+  status: no-recipes
+  recipes: 0
+  gaps: read for module semantics only (IdentifyPrimaryObjects settings/help); library _identifyprimaryobjects.py body not read line
+    by line
+- id: imaging-platform-pipelines
+  url: https://github.com/broadinstitute/imaging-platform-pipelines
+  license: unstated
+  commit: 7b107db5b54cbe3f0cce4e6488dc24e374d235a0
+  batch: B
+  status: partial
+  recipes: 6
+  gaps: about 15 per-cell-line Cell Painting folders are parameter variants of the same chain and were not written; no LICENSE file
+- id: cimini-cellpainting-protocol
+  url: https://github.com/carpenter-singh-lab/2023_Cimini_NatureProtocols
+  license: BSD-3-Clause
+  commit: c0f4bccafd4640f31ada7a4a282d12faeebdab2b
+  batch: B
+  status: read
+  recipes: 2
+  gaps: 2022_Cimini_NatureProtocols resolves to the same repository and commit; illum.cppipe and segment.cppipe not written (same chain
+    as JUMP illum / analysis); notebooks are profile statistics
+- id: cellprofiler-plugins
+  url: https://github.com/CellProfiler/CellProfiler-plugins
+  license: unstated
+  commit: cbdac66e12d2f83e4ab40f10f064bbef8c593c48
+  batch: B
+  status: no-recipes
+  recipes: 0
+  gaps: single modules, not pipelines; not read beyond the file list (declumpobjects, runcellpose, runstardist, callbarcodes would feed
+    ops, not recipes)
+- id: bioimage-analysis-notebooks
+  url: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks
+  license: BSD-3-Clause
+  commit: 68845a1afaf53bf601958a3fa7d86f3cf8a43219
+  batch: B
+  status: partial
+  recipes: 19
+  gaps: 29 of ~100 analysis notebooks read (segmentation, post-processing, blobs, neighbours, colocalisation, tracking); deconvolution,
+    surface, pixel-classification and deep-learning chapters not read
+- id: biapol-python
+  url: https://github.com/BIAPoL/Bio-image_Analysis_with_Python
+  license: CC-BY-4.0
+  commit: 51aabbeb269c9ad1a88fdef1ff9ff9cb69bf93e0
+  batch: B
+  status: no-recipes
+  recipes: 0
+  gaps: 'not read: course material from the same lab as bioimage-analysis-notebooks, expected to duplicate it'
+- id: scikit-image-examples
+  url: https://github.com/scikit-image/scikit-image
+  license: BSD-3-Clause
+  commit: 9d3d93d2c739288b0fa16c6505c79c5d954ec676
+  batch: B
+  status: partial
+  recipes: 10
+  gaps: doc/examples/applications and a few segmentation examples read; single-function gallery pages are ops, not recipes
+- id: skimage-tutorials
+  url: https://github.com/scikit-image/skimage-tutorials
+  license: CC0-1.0
+  commit: 26e2d4d27113a86b9dd99dc7e559ab25aa782436
+  batch: B
+  status: no-recipes
+  recipes: 0
+  gaps: not read (time)
+- id: clij2-docs
+  url: https://github.com/clij/clij2-docs
+  license: BSD-3-Clause
+  commit: 7ac797bf22431e0ecb49b3a1416a07606c1c9c16
+  batch: B
+  status: partial
+  recipes: 8
+  gaps: 10 workflow macros read of ~40 tutorials; the CLIJ reference pages (one per function) not mined for the dictionary
+- id: pyclesperanto-demos
+  url: https://github.com/clEsperanto/pyclesperanto_prototype
+  license: BSD-3-Clause
+  commit: 7c62c1c5a78f5e228d50d3679a4c0f2dea10b201
+  batch: B
+  status: partial
+  recipes: 4
+  gaps: 5 demos read; most others duplicate bioimage-analysis-notebooks
+- id: napari-segment-blobs
+  url: https://github.com/haesleinhuepf/napari-segment-blobs-and-things-with-membranes
+  license: BSD-3-Clause
+  commit: f0a392a079f45ea002d57ca25ee930848092046a
+  batch: B
+  status: read
+  recipes: 4
+  gaps: Voronoi-Otsu and split-touching are written under bioimage-analysis-notebooks
+- id: biaflows-nuclei-imagej
+  url: https://github.com/Neubias-WG5/W_NucleiSegmentation-ImageJ
+  license: unstated
+  commit: cf051b354b77a8aebbf634f624b6fea0352eb54a
+  batch: B
+  status: read
+  recipes: 1
+  gaps: no licence file
+- id: biaflows-nuclei-cellprofiler
+  url: https://github.com/Neubias-WG5/W_NucleiSegmentation-CellProfiler
+  license: unstated
+  commit: 6c844a8e32027c9e853b82ec9d611956125df65a
+  batch: B
+  status: read
+  recipes: 1
+  gaps: no licence file
+- id: biaflows-nuclei3d-imagej
+  url: https://github.com/Neubias-WG5/W_NucleiSegmentation3D-ImageJ
+  license: unstated
+  commit: 1ec2fc5a43ab235083efe62f287bd301ef8df7b4
+  batch: B
+  status: read
+  recipes: 1
+  gaps: no licence file
+- id: biaflows-spot-ij
+  url: https://github.com/Neubias-WG5/W_SpotDetection-IJ
+  license: unstated
+  commit: 62a2939264724e393babf3618f30709658af3258
+  batch: B
+  status: read
+  recipes: 1
+  gaps: no licence file; other W_* workflow repos not located (biaflows.neubias.org listing not attempted)
+- id: qupath
+  url: https://github.com/qupath/qupath
+  license: GPL-3.0
+  commit: ea472e91884ab5b321f888fe4a32d1cdfd35d622
+  batch: B
+  status: partial
+  recipes: 5
+  gaps: five detection classes read (cell, positive cell, tissue, subcellular, fast counts); pixel classifier, SLIC/DoG superpixels,
+    Delaunay clustering, TMA dearrayer not read
+- id: qupath-docs
+  url: https://github.com/qupath/qupath-docs
+  license: unstated
+  commit: 1e5537b6f493878ac3c9365c1c0985935cd02915
+  batch: B
+  status: no-recipes
+  recipes: 0
+  gaps: not read; cloned without checkout
+- id: qupath-extension-biop
+  url: https://github.com/BIOP/qupath-extension-biop
+  license: Apache-2.0
+  commit: a07d4c1ba6cb9d153ac0111c38eb8c92a857ea0e
+  batch: B
+  status: no-recipes
+  recipes: 0
+  gaps: not read; cloned without checkout
+- id: bioimagebook
+  url: https://github.com/bioimagebook/bioimagebook.github.io
+  license: CC-BY-4.0
+  commit: 4d057dc061262689ba8b46734600fb39a1fbe6ea
+  batch: B
+  status: partial
+  recipes: 1
+  gaps: the book explains single operations; only the DoG macro appendix is an end-to-end chain. Its thresholding/filter/morphology
+    chapters are dictionary-gotcha material, not mined
+- id: aics-segmentation
+  url: https://github.com/AllenCell/aics-segmentation
+  license: LicenseRef-Allen-Institute-Software-License
+  commit: d5bf6a820869e8430e37ab814e664497bcf32c08
+  batch: B
+  status: partial
+  recipes: 25
+  gaps: all 25 structure_wrapper_config JSON workflows written; ~18 older structure_wrapper/*.py without a config (cardio_*, PCNA, polr2a,
+    terf2, ubtf, npm1_SR, labelfree) not written; pixel size not stated in configs so sizes are unscaled
+- id: python-for-microscopists
+  url: https://github.com/bnsreenu/python_for_microscopists
+  license: MIT
+  commit: b9445869bbc5f0b4940dc325a861266648b2d988
+  batch: B
+  status: partial
+  recipes: 9
+  gaps: 11 of ~430 scripts read (the classic image-analysis ones, 021-122); deep-learning training tutorials skipped by brief
+- id: simpleitk-notebooks
+  url: https://github.com/SimpleITK/SimpleITK-Notebooks
+  license: unstated
+  commit: b2aedb0c33693ef898c204bded692be8811946b4
+  batch: B
+  status: blocked
+  recipes: 0
+  gaps: 'depth-1 clone of the default branch holds only README.md: notebooks live elsewhere (other branch or generated site), not located'
+- id: diplib
+  url: https://github.com/DIPlib/diplib
+  license: Apache-2.0
+  commit: e2ff00b0c2ef4bd246c2cff7c619dff88aebb5fe
+  batch: B
+  status: partial
+  recipes: 3
+  gaps: examples/python read (3 of 10); examples/cpp not read
+- id: mahotas
+  url: https://github.com/luispedro/mahotas
+  license: MIT
+  commit: be88f6bd66028fad804a10bf55594b8b181c9def
+  batch: B
+  status: partial
+  recipes: 3
+  gaps: two nuclear demos and the EDF doc page; wally/surf demos skipped
+- id: icy-kernel
+  url: https://github.com/Icy-imaging/icy-kernel
+  license: unstated
+  commit: none
+  batch: B
+  status: no-recipes
+  recipes: 0
+  gaps: 'not cloned: kernel code only, Icy protocols are not on GitHub'
+- id: mcmicro
+  url: https://github.com/labsyspharm/mcmicro
+  license: MIT
+  commit: 932fcaae63598e317d74b6a6231d52c002e2b70b
+  batch: B
+  status: partial
+  recipes: 1
+  gaps: 'docs only (verified: docs); S3segmenter and MCQuant code live in other labsyspharm repos, not read'
+- id: imc-segmentation-pipeline
+  url: https://github.com/BodenmillerGroup/ImcSegmentationPipeline
+  license: MIT
+  commit: 313637fcb2690d91f75ffd6653721fa8525ab1f0
+  batch: B
+  status: read
+  recipes: 1
+  gaps: three cppipe stages folded into one recipe; custom CellProfiler modules (SummarizeStack, ExportVarCsv) not read
+- id: reaver
+  url: https://github.com/uva-peirce-cottler-lab/public_REAVER
+  license: BSD-3-Clause
+  commit: 3abffe8a42e78d4823836268ab23be202ad34bda
+  batch: C
+  status: read
+  recipes: 3
+  gaps: GUI editing callbacks and statistics/plot scripts skipped
+- id: vesselexpress
+  url: https://github.com/RUB-Bioinf/VesselExpress
+  license: GPL-3.0
+  commit: 9da4fa0d706ddbcdf8218d3bd41ccb8ce5c7a5bf
+  batch: C
+  status: read
+  recipes: 4
+  gaps: FrangiNet internals and Blender rendering not read
+- id: vesselvio
+  url: https://github.com/JacobBumgarner/VesselVio
+  license: GPL-3.0
+  commit: db256edb97876ff9993cb58869cfe875ed1e1d59
+  batch: C
+  status: read
+  recipes: 1
+  gaps: atlas annotation and visualisation modules skipped
+- id: vessap
+  url: https://github.com/vessap/vessap
+  license: MIT
+  commit: 02cf71167c740a17645c635bb6e171b655457425
+  batch: C
+  status: read
+  recipes: 1
+  gaps: network library (lib/dvn) and MATLAB statistics not read
+- id: clearmap
+  url: https://github.com/ClearAnatomics/ClearMap
+  license: GPL-3.0
+  commit: aa6ab4c857f631a83942ef2200e431dd0e57f501
+  batch: C
+  status: partial
+  recipes: 4
+  gaps: ChristophKirst/ClearMap2 resolves to this repo; CellMap, alignment, stitching and the vessel-filling network internals not read
+- id: analyzeskeleton
+  url: https://github.com/fiji/AnalyzeSkeleton
+  license: GPL-3.0
+  commit: f8cbc5aea9e86777bb2e9e7edbd5422e85084f11
+  batch: C
+  status: read
+  recipes: 1
+  gaps: Floyd-Warshall path reconstruction skimmed only
+- id: skeletonize3d
+  url: https://github.com/fiji/Skeletonize3D
+  license: GPL-3.0
+  commit: 7c9889bb3b0270f52d3751f4714c2a84e3346c8f
+  batch: C
+  status: read
+  recipes: 1
+  gaps: single-operation plugin; one chain recipe
+- id: localthickness
+  url: https://github.com/fiji/LocalThickness
+  license: GPL-3.0
+  commit: 9131c8c5a8df26a89c8b56142a562be4ec291da7
+  batch: C
+  status: read
+  recipes: 1
+  gaps: distance-ridge template tables not read line by line
+- id: skan
+  url: https://github.com/jni/skan
+  license: BSD-3-Clause
+  commit: cd86739b037ff9385cff3764e61fc0d8f13e8289
+  batch: C
+  status: read
+  recipes: 2
+  gaps: napari plugin and drawing helpers skipped
+- id: ij-ridgedetection
+  url: https://github.com/thorstenwagner/ij-ridgedetection
+  license: GPL-2.0
+  commit: 7f73cc5db0e74915c095eb9336a9aa01dd0f27fa
+  batch: C
+  status: read
+  recipes: 1
+  gaps: bias-correction tables and overlap resolver internals skimmed
+- id: curvetrace
+  url: https://github.com/ekatrukha/CurveTrace
+  license: GPL-3.0
+  commit: ae14f0975937f0f28368c653a82fdf9246569b1e
+  batch: C
+  status: partial
+  recipes: 2
+  gaps: dialog parameters read; filter and linking bodies not read line by line (recipes marked docs); LICENSE file says MIT, pom says
+    GPL-3.0+
+- id: orientationj
+  url: https://github.com/Biomedical-Imaging-Group/OrientationJ
+  license: GPL-3.0
+  commit: 406107df7cd37d0beda996d4e2327c7d974a1072
+  batch: C
+  status: read
+  recipes: 2
+  gaps: MonogenicJ, clustering, Harris and vector-field plugins skipped
+- id: directionality
+  url: https://github.com/fiji/Directionality
+  license: GPL-3.0
+  commit: 738176dae4e592ee6f6d54585dc4cd00fdd4eef8
+  batch: C
+  status: read
+  recipes: 2
+  gaps: none
+- id: twombli
+  url: https://github.com/wershofe/TWOMBLI
+  license: unstated
+  commit: 39e2ca3c6bb67a2a11d39d6d3adf2cfa16c6518d
+  batch: C
+  status: read
+  recipes: 3
+  gaps: no licence file; AnaMorf internals (separate plugin) not read
+- id: curvelets
+  url: https://github.com/uw-loci/curvelets
+  license: BSD-2-Clause
+  commit: b82e58bff14173a42d6af5748a0700fd0ad15adc
+  batch: C
+  status: partial
+  recipes: 2
+  gaps: sparse checkout of ctFIRE and FIRE only; CurveLab transform is external and closed; cell-analysis and ROI GUIs skipped
+- id: mina
+  url: https://github.com/StuartLab/MiNA
+  license: GPL-3.0
+  commit: 2001690bb5ce16720f23db6720c1b09fb720d010
+  batch: C
+  status: read
+  recipes: 2
+  gaps: ScienceToolkit/MiNA resolves to the same repo and commit
+- id: snt
+  url: https://github.com/morphonets/SNT
+  license: GPL-3.0
+  commit: 9005ca4018ba271793e37ee7398de1a4d14c64cb
+  batch: C
+  status: partial
+  recipes: 9
+  gaps: sparse checkout of src; tracer bodies read for defaults and class docs only; viewers, big-data and most of 84 script templates
+    skipped
+- id: asa
+  url: https://github.com/tferr/ASA
+  license: GPL-3.0
+  commit: 57633007f57b62ba7f0cea5a6d9cd8f941fda332
+  batch: C
+  status: read
+  recipes: 1
+  gaps: legacy plugin; GUI classes skipped
+- id: rivuletpy
+  url: https://github.com/RivuletStudio/rivuletpy
+  license: BSD-3-Clause
+  commit: 7207eabafd50315b8c497f7e76dbe1fc93835b43
+  batch: C
+  status: read
+  recipes: 1
+  gaps: ''
+- id: vaa3d-tools
+  url: https://github.com/Vaa3D/vaa3d_tools
+  license: MIT
+  commit: 475e4ca92d4e51de10f1c05d80cef6615432c087
+  batch: C
+  status: partial
+  recipes: 1
+  gaps: sparse checkout of the APP2 tracer only; other tracers not read
+- id: itktubetk
+  url: https://github.com/InsightSoftwareConsortium/ITKTubeTK
+  license: Apache-2.0
+  commit: e3b07adead09d1cf823a1770239452eb38d05c5c
+  batch: C
+  status: partial
+  recipes: 3
+  gaps: examples and filter headers only
+- id: ciliaq
+  url: https://github.com/hansenjn/CiliaQ
+  license: GPL-3.0
+  commit: d7ac5168f8592c2f87645c67cba3260d4d4c8a0d
+  batch: C
+  status: read
+  recipes: 1
+  gaps: ''
+- id: polarityjam
+  url: https://github.com/PolarityJaM/polarityjam
+  license: MIT
+  commit: 4cc7502470426fa07b6c39d7ee39c103cb985ad2
+  batch: C
+  status: read
+  recipes: 2
+  gaps: ''
+- id: morpholibj
+  url: https://github.com/ijpb/MorphoLibJ
+  license: LGPL-3.0
+  commit: b9da0657362e299b04c37506d3f388c99ede1e6c
+  batch: C
+  status: partial
+  recipes: 4
+  gaps: four plugins read of many
+- id: bonej2
+  url: https://github.com/bonej-org/BoneJ2
+  license: BSD-2-Clause
+  commit: 88ff460b6936684420dfcc448ec94bb15664475a
+  batch: C
+  status: partial
+  recipes: 2
+  gaps: two wrappers read; anisotropy, connectivity and fractal wrappers not read
+- id: angiotool
+  url: https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0027385
+  license: unstated
+  commit: read 2026-12-07
+  batch: C
+  status: partial
+  recipes: 1
+  gaps: Not a git source - `commit` is the date read, no git commit. no cloneable source; written from the article page, parameters
+    unstated
+- id: vessel-analysis-fiji
+  url: https://imagej.net/plugins/vessel-analysis
+  license: unstated
+  commit: read 2026-12-07
+  batch: C
+  status: partial
+  recipes: 2
+  gaps: Not a git source - `commit` is the date read, no git commit. plugin ships as a zip; written from its docs page; the linked detailed
+    manual was not read
+- id: brainlit
+  url: https://github.com/neurodata/brainlit
+  license: PolyForm-Noncommercial-1.0.0
+  commit: 2b17ea06a33437d5da2f536f71d1963f35aec096
+  batch: C
+  status: partial
+  recipes: 2
+  gaps: non-commercial licence; fragment linking and soma detection read
+- id: feature-detection
+  url: https://github.com/fiji/Feature_Detection
+  license: GPL-3.0
+  commit: a2c8512c0ba1fb3c28b27ab7223a34485aa7c168
+  batch: C
+  status: read
+  recipes: 1
+  gaps: ''
+- id: skeleton3d-matlab
+  url: https://github.com/phi-max/skeleton3d-matlab
+  license: BSD-2-Clause
+  commit: de4d1fb01b839cd4645b6583f535dd818fd23dd9
+  batch: C
+  status: read
+  recipes: 1
+  gaps: ''
+- id: sgext
+  url: https://github.com/phcerdan/SGEXT
+  license: GPL-3.0
+  commit: 745a99e416dea9792782a70b667a7f570d98d915
+  batch: C
+  status: partial
+  recipes: 2
+  gaps: command-line scripts only; library internals not read
+- id: neurom
+  url: https://github.com/BlueBrain/NeuroM
+  license: BSD-3-Clause
+  commit: 770d7ec9b98aae16eccc2765b6eb331d63ae3125
+  batch: C
+  status: no-recipes
+  recipes: 0
+  gaps: morphometry library over traced trees, no image pipeline; its measures are covered by the snt recipes
+- id: simple-neurite-tracer
+  url: https://github.com/fiji/Simple_Neurite_Tracer
+  license: GPL-3.0
+  commit: 6c774d2d2b4bc1d7e4700cc9dc69494249745542
+  batch: C
+  status: no-recipes
+  recipes: 0
+  gaps: legacy predecessor of SNT; see snt
+- id: sntmanuscript
+  url: https://github.com/morphonets/SNTmanuscript
+  license: unstated
+  commit: 9b4b933a742244505f0544c29211e596c85a5da7
+  batch: C
+  status: no-recipes
+  recipes: 0
+  gaps: figure scripts over existing traces; nothing beyond the snt recipes
+- id: angiogenesis-analyzer
+  url: https://imagej.net/ij/macros/toolsets/Angiogenesis%20Analyzer.txt
+  license: unstated
+  commit: read 2026-12-07
+  batch: C
+  status: no-recipes
+  recipes: 0
+  gaps: Not a git source - `commit` is the date read, no git commit. macro fetched and read; already written by another batch in imagej-net-macros.yaml
+- id: tubeanalyst
+  url: unstated
+  license: unstated
+  commit: none
+  batch: C
+  status: blocked
+  recipes: 0
+  gaps: no docs page or repository answered under the names tried
+- id: trackmate
+  url: https://github.com/trackmate-sc/TrackMate
+  license: GPL-3.0
+  commit: bce6e7cff26b306e2d9c00b06e01d1e15e3e66b1
+  batch: D
+  status: read
+  recipes: 7
+  gaps: Kalman and nearest-neighbour trackers, semi-automatic tracker and the external detector modules (StarDist, Cellpose, Weka, ilastik
+    bridges) not read
+- id: comdet
+  url: https://github.com/ekatrukha/ComDet
+  license: GPL-3.0
+  commit: cda3eb76a6da33583bd35d42402474e464c9c110
+  batch: D
+  status: read
+  recipes: 2
+  gaps: histogram-fit loop read in part; colocalisation bookkeeping for more than two channels skimmed
+- id: dom-utrecht
+  url: https://github.com/UU-cellbiology/DoM_Utrecht
+  license: GPL-3.0
+  commit: 343b5ae37524a141c171513bd1e6f580c1cd6cd0
+  batch: D
+  status: partial
+  recipes: 1
+  gaps: linking, drift correction, chromatic correction and astigmatism z-calibration classes not read
+- id: rs-fish
+  url: https://github.com/PreibischLab/RS-FISH
+  license: GPL-2.0
+  commit: c2e890715a9e38a97c68e290fc7807873199e360
+  batch: D
+  status: read
+  recipes: 1
+  gaps: PreibischLab/RadialSymmetryLocalization resolves to this same repository and commit; anisotropy-calibration and mask-filtering
+    plugins not written up
+- id: big-fish
+  url: https://github.com/fish-quant/big-fish
+  license: BSD-3-Clause
+  commit: 035aedc459912051664b8227d8dc70a6f2d4e9d6
+  batch: D
+  status: read
+  recipes: 7
+  gaps: the two learned U-Net segmenters and the per-cell localisation feature set (classification/features.py) not written up
+- id: starfish
+  url: https://github.com/spacetx/starfish
+  license: MIT
+  commit: 966408f5fe9ec9f6d352a75eba44538237c85c5f
+  batch: D
+  status: read
+  recipes: 7
+  gaps: read from examples/pipelines only; SeqFISH notebook and the trace-building strategies not written up; DARTFISH thresholds are
+    read by eye in the source
+- id: trackpy
+  url: https://github.com/soft-matter/trackpy
+  license: BSD-3-Clause
+  commit: 8aa5c9b3c50ab1cf312b21cc6ba896a3cba64d8b
+  batch: D
+  status: read
+  recipes: 2
+  gaps: licence file is a BSD-3-style project statement; 3D refinement variants and predictors not read
+- id: thunderstorm
+  url: https://github.com/zitmen/thunderstorm
+  license: GPL-3.0
+  commit: e85c565477096cf3a4638237aa16903a8223b493
+  batch: D
+  status: partial
+  recipes: 4
+  gaps: defaults read from the UI classes; detector and estimator bodies not read line by line; astigmatism and biplane 3D estimators
+    skipped
+- id: spotiflow
+  url: https://github.com/weigertlab/spotiflow
+  license: BSD-3-Clause
+  commit: b4f464552afc3424944a9c0fa60ac024e4013f1f
+  batch: D
+  status: read
+  recipes: 1
+  gaps: pre and post chain only, model not unrolled
+- id: deepblink
+  url: https://github.com/BBQuercus/deepBlink
+  license: MIT
+  commit: 5de381a763395765a75d77c3205dd0970599a3a4
+  batch: D
+  status: read
+  recipes: 1
+  gaps: pre and post chain only
+- id: rajlabimagetools
+  url: https://github.com/arjunrajlaboratory/rajlabimagetools
+  license: unstated
+  commit: 89e9d9feaf1b2da50410745419d25f4c232a5fd0
+  batch: D
+  status: partial
+  recipes: 1
+  gaps: no licence file; only the threshold-selection routine read, the improc2 GUI pipeline and dentist tile scanner skipped
+- id: microglia-morphology
+  url: https://github.com/ciernialab/MicrogliaMorphology
+  license: MIT
+  commit: 6efb58d1ec8c3f65b2935a767f404234061f29a4
+  batch: D
+  status: read
+  recipes: 4
+  gaps: 'FracLac step is run by hand in the plugin: docs only; colour-by-cluster macro skipped (figure maker)'
+- id: microglia-morphology-r
+  url: https://github.com/ciernialab/MicrogliaMorphologyR
+  license: MIT
+  commit: c4cbc5b3ee4ae6493c526a66d4ef32563c36aeae
+  batch: D
+  status: partial
+  recipes: 1
+  gaps: README only, R functions not read; component and cluster numbers are from the README example
+- id: motiq
+  url: https://github.com/hansenjn/MotiQ
+  license: GPL-3.0
+  commit: a1c7ea90a80dc201f96978a446765687e6505ff7
+  batch: D
+  status: partial
+  recipes: 2
+  gaps: key option lines read, not the full 1700-line classes; 2D analyzer and cropper not written up; index formulas (ramification,
+    polarity) are as the paper defines them
+- id: microglia-protocols
+  url: https://doi.org/10.3791/57648
+  license: unstated
+  commit: read 2026-12-07
+  batch: D
+  status: partial
+  recipes: 2
+  gaps: 'Not a git source - `commit` is the date read, no git commit. docs only: Young and Morrison 2018 protocol and FracLac (Karperien
+    2013) written from the published methods, not fetched here; FracLac source is not on GitHub'
+- id: syn-bot
+  url: https://github.com/Eroglu-Lab/Syn_Bot
+  license: MIT
+  commit: 8bbac34d48390fdb685a3408eafbd30303b60aa6
+  batch: D
+  status: read
+  recipes: 5
+  gaps: 'the Java helper plugins that do the pairing (Syn_Bot_Helper, Syn_Bot_Triple) are not in the macro: pairing rule described from
+    the paper; Puncta Analyzer not found'
+- id: synquant
+  url: https://github.com/yu-lab-vt/SynQuant
+  license: GPL-3.0
+  commit: ead065cfd7d1a0e761b1188cdbdb48d08d5f353f
+  batch: D
+  status: partial
+  recipes: 1
+  gaps: dialog defaults read; component-tree and order-statistic scoring classes not read line by line
+- id: coloc2
+  url: https://github.com/fiji/Colocalisation_Analysis
+  license: GPL-3.0
+  commit: 8e59f3ac9712c4313e8ac277ef551d2e64a748a1
+  batch: D
+  status: partial
+  recipes: 2
+  gaps: algorithm classes listed and the regression and significance classes skimmed
+- id: jacop
+  url: https://github.com/fabricecordelieres/IJ-Plugin_JACoP
+  license: GPL-3.0
+  commit: 291f24ce97afc7547e9cdb3aadc7c64ab9d62aac
+  batch: D
+  status: partial
+  recipes: 5
+  gaps: method signatures read; licence stated in README only (GPL v3 or later)
+- id: objects-counter-3d
+  url: https://github.com/fiji/3D_Objects_Counter
+  license: GPL-3.0
+  commit: 89efb42cd53dd9acabb1b3c2875b62c9bae3a832
+  batch: D
+  status: read
+  recipes: 1
+  gaps: licence from pom.xml
+- id: mcib3d-plugins
+  url: https://github.com/mcib3d/mcib3d-plugins
+  license: GPL-3.0
+  commit: 9124e081db71502fb877492b469173b655c799b0
+  batch: D
+  status: partial
+  recipes: 5
+  gaps: dialogs and the nuclei class read; algorithm bodies live in mcib3d/mcib3d-core (a51b169c7fe3f0ffd5537561636c55ba8749daed, GPL-3.0),
+    not read; no licence file in the plugins repo; distance, EVF, interaction and multi-colocalisation plugins not written up
+- id: h-watershed
+  url: https://github.com/mpicbg-scicomp/Interactive-H-Watershed
+  license: BSD-3-Clause
+  commit: 03dd86585ecb1bd44a8bd3c96be3f924c15c4e76
+  batch: D
+  status: partial
+  recipes: 1
+  gaps: parameters read from the command class; tree construction not read
+- id: trainable-weka
+  url: https://github.com/fiji/Trainable_Segmentation
+  license: GPL-3.0
+  commit: 9be7d6be1a5fce7b2584f3a5a5c2eafa3958c0a8
+  batch: D
+  status: partial
+  recipes: 1
+  gaps: default feature flags and classifier settings read; 3D features and the scripting examples not read
+- id: stardist-imagej
+  url: https://github.com/stardist/stardist-imagej
+  license: BSD-3-Clause
+  commit: aff59dbd3cdf88dfa567d4dd562eab943bf4f99b
+  batch: D
+  status: read
+  recipes: 1
+  gaps: 'mpicbg-csbd/stardist (e80c6de700693bc228ed3c9ba1dc19c3785667ee) cloned, not written up separately: same pre and post chain'
+- id: qupath-stardist
+  url: https://github.com/qupath/qupath-extension-stardist
+  license: Apache-2.0
+  commit: 11b50db1d66cbd1bcb3ae61af538f5e16be84324
+  batch: D
+  status: read
+  recipes: 1
+  gaps: builder defaults read; licence taken from the LICENSE heading
+- id: cellpose
+  url: https://github.com/MouseLand/cellpose
+  license: BSD-3-Clause
+  commit: a54cb48849b7e225a81e8e43dcb042d42427f543
+  batch: D
+  status: partial
+  recipes: 1
+  gaps: eval signature and defaults read; dynamics code not read
+- id: cellfinder
+  url: https://github.com/brainglobe/cellfinder
+  license: BSD-3-Clause
+  commit: 1ef6813c0bd860ca193774530e8f82f7aa432e19
+  batch: D
+  status: read
+  recipes: 1
+  gaps: ball filter and splitting bodies read through their parameters and docstrings
+- id: axondeepseg
+  url: https://github.com/axondeepseg/axondeepseg
+  license: MIT
+  commit: 91030919b916511ba5108ce22a0a7335dea1d155
+  batch: D
+  status: read
+  recipes: 2
+  gaps: MyelinJ, AxonJ and the g-ratio plugin were not located
+- id: cell-acdc
+  url: https://github.com/SchmollerLab/Cell_ACDC
+  license: BSD-3-Clause
+  commit: 030e8e3e9c1545fed05c7f2fe9560d74e31cf294
+  batch: D
+  status: partial
+  recipes: 2
+  gaps: only the thresholding segmenter and the built-in overlap tracker read; the many wrapped learned models and trackers are single
+    learned steps
+- id: mtm-fiji
+  url: https://github.com/multi-template-matching/MultiTemplateMatching-Fiji
+  license: GPL-3.0
+  commit: 4d061765891c0abcc229315142230c9e510fc3e1
+  batch: D
+  status: partial
+  recipes: 1
+  gaps: script parameters read; matching and suppression live in a separate library not read
+- id: nor-literature
+  url: https://doi.org/10.7554/eLife.23329
+  license: unstated
+  commit: read 2026-12-07
+  batch: D
+  status: partial
+  recipes: 5
+  gaps: Not a git source - `commit` is the date read, no git commit. docs only, written from the study notes in studies/nor/docs/literature;
+    no public node-of-Ranvier or paranode quantification code was found; the Appeltshauser FIJI script is said to be on Zenodo but its
+    DOI is not in the notes
+- id: gdsc-smlm
+  url: https://github.com/aherbert/gdsc-smlm
+  license: GPL-3.0
+  commit: 34198d570457ef98506bcca19909b6794b7e0ced
+  batch: D
+  status: no-recipes
+  recipes: 0
+  gaps: 'cloned, not read for lack of time: PeakFit chain not attempted'
+- id: cell-counter
+  url: https://github.com/fiji/Cell_Counter
+  license: unstated
+  commit: 4189345c4a24c02a6f235c62ef3e270337189842
+  batch: D
+  status: no-recipes
+  recipes: 0
+  gaps: 'manual click counter: a UI helper, no pipeline'
+- id: srm
+  url: https://github.com/fiji/Statistical_Region_Merging
+  license: unstated
+  commit: a96c66a60dd1b8b7f1389ac5a8be902a2545ae4f
+  batch: D
+  status: no-recipes
+  recipes: 0
+  gaps: a single operation, not a chain; candidate for the trick pool instead
+- id: morphometry-tischi
+  url: https://github.com/tischi/fiji-plugin-morphometry
+  license: unstated
+  commit: b6bb01e0387fe365e068f8307569dd13bcdf02dd
+  batch: D
+  status: no-recipes
+  recipes: 0
+  gaps: cloned, not read

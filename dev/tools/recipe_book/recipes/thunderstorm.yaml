@@ -1,0 +1,176 @@
+- id: thunderstorm-wavelet-localmax-psf-fit
+  name: 'Default SMLM chain: B-spline wavelet filter, local maxima at 1 SD of the first wavelet level, PSF fit'
+  problem_class: spot-detection
+  modality: &id001
+    - super-resolution
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - sparse blinking emitters, PSF sigma about 1.6 px
+    - camera offset and gain known for photon conversion
+  source: https://github.com/zitmen/thunderstorm/blob/e85c565477096cf3a4638237aa16903a8223b493/src/main/java/cz/cuni/lf1/lge/ThunderSTORM/filters/CompoundWaveletFilter.java
+  paper: https://doi.org/10.1093/bioinformatics/btu202
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: a-trous-starlet
+      out: filtered
+      params:
+        order: 3
+        scale: 2.0
+      as_written: B-spline wavelet of order 3 and scale 2; the filtered image is the second wavelet plane (difference of two successive
+        smoothings), the first plane F1 is kept for noise estimation
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: 1
+      as_written: default threshold formula is the standard deviation of the first wavelet plane, recomputed per frame
+      note: the threshold is a formula over named filter outputs, not a number
+    - op: peak-local-max
+      params:
+        connectivity: 8
+      as_written: local maximum in the 8-neighbourhood above the threshold
+    - op: gaussian-fit-subpixel
+      params:
+        fit_radius: unscaled
+        sigma: unscaled
+        method: MLE
+      as_written: integrated symmetric Gaussian, fit radius 3 px, initial sigma 1.6 px; maximum likelihood or weighted least squares
+    - op: detection-table-filter
+      note: rows carry sigma, intensity, background, uncertainty for later cuts
+  unit: unknown
+  outputs:
+    - centroids
+    - intensities
+    - count
+  failure_modes:
+    - overlapping emitters unless multi-emitter fitting is on
+    - threshold of 1 SD over-detects by design; the fit and filters must clean up
+  borrow: Estimate noise from the finest wavelet plane of the same frame and express the detection threshold as a formula in it, so
+    it adapts frame by frame
+  hooks:
+    - map
+    - candidates
+- id: thunderstorm-lowered-gaussian-nms
+  name: Lowered-Gaussian or DoG filter with non-maximum suppression
+  problem_class: spot-detection
+  modality: *id001
+  assumptions:
+    - as the default chain; preferred when a single Gaussian scale matches the PSF
+  source: https://github.com/zitmen/thunderstorm/blob/e85c565477096cf3a4638237aa16903a8223b493/src/main/java/cz/cuni/lf1/lge/ThunderSTORM/filters/LoweredGaussianFilter.java
+  paper: https://doi.org/10.1093/bioinformatics/btu202
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: psf-matched-filter
+      params:
+        sigma: unscaled
+      as_written: 'Gaussian of sigma 1.6 px with its mean subtracted (zero-sum); alternatives: difference of box filters 3 and 5 px,
+        DoG sigma 1 and 1.6 px, median 3 px'
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: unstated
+      as_written: formula over filter outputs
+    - op: peak-local-max
+      params:
+        radius: unscaled
+      as_written: non-maximum suppression by grey dilation of radius 1 px
+    - op: gaussian-fit-subpixel
+      params:
+        fit_radius: unscaled
+      as_written: alternatively a centroid or radial-symmetry estimator without fitting
+  unit: unknown
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - same as default chain
+  borrow: A Gaussian kernel made zero-sum by subtracting its mean is the cheapest matched filter that also removes local background
+  hooks:
+    - map
+    - candidates
+- id: thunderstorm-centroid-of-components
+  name: Centroid of connected components with watershed for crowded emitters
+  problem_class: spot-detection
+  modality: *id001
+  assumptions:
+    - moderately crowded frames where blobs of two emitters touch
+  source: https://github.com/zitmen/thunderstorm/blob/e85c565477096cf3a4638237aa16903a8223b493/src/main/java/cz/cuni/lf1/lge/ThunderSTORM/detectors/CentroidOfConnectedComponentsDetector.java
+  paper: https://doi.org/10.1093/bioinformatics/btu202
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: a-trous-starlet
+      params:
+        order: 3
+        scale: 2.0
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: unstated
+      as_written: thresholded on an upsampled copy of the filtered image
+    - op: marker-watershed-distance
+      as_written: optional watershed to split touching blobs
+    - op: connected-components-label
+    - op: measure-regions
+      as_written: centroid of each component is the candidate position
+    - op: gaussian-mixture-decomposition
+      params:
+        max_emitters: 5
+        p_value: 1.0e-06
+      as_written: 'optional multi-emitter fitting: emitters are added one at a time up to 5 while an F-test at p 1e-6 says the fit improved'
+  unit: unknown
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - watershed over-splits noisy blobs
+  borrow: Add emitters to a fit one at a time and keep the larger model only if a statistical test says it explains the patch better
+  hooks:
+    - candidates
+    - verify
+- id: thunderstorm-post-processing
+  name: 'Localisation table post-processing: filter, de-duplicate, density filter, merge, drift'
+  problem_class: denoise-restore
+  also:
+    - spot-detection
+  modality: *id001
+  assumptions:
+    - a localisation table with per-row uncertainty
+  source: https://github.com/zitmen/thunderstorm/blob/e85c565477096cf3a4638237aa16903a8223b493/src/main/java/cz/cuni/lf1/lge/ThunderSTORM/results/ResultsFilter.java
+  paper: https://doi.org/10.1093/bioinformatics/btu202
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: detection-table-filter
+      as_written: free-form formula over table columns (sigma, intensity, uncertainty, ...)
+    - op: dbscan-spatial-merge
+      as_written: 'duplicates removed: of localisations in one frame closer than a distance formula (default their own uncertainty)
+        one is kept'
+    - op: local-density-filter
+      params:
+        radius: unscaled
+        min_neighbours: 5
+      as_written: default radius 50 nm, at least 5 neighbours
+    - op: merge-repeat-localizations
+      params:
+        distance: unscaled
+        off_frames: 1
+      as_written: default 20 nm, 1 dark frame allowed
+    - op: drift-correction
+      params:
+        bins: 5
+        magnification: 5
+      as_written: cross-correlation of images rendered from 5 time bins at 5x magnification, trajectory smoothed; or fiducial markers
+  unit: unknown
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - density filter erases genuinely sparse structures
+  borrow: Use each localisation's own estimated uncertainty as the duplicate-merge distance instead of a global pixel constant
+  hooks:
+    - post

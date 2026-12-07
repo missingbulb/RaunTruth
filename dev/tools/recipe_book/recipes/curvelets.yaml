@@ -1,0 +1,138 @@
+# CurveAlign / CT-FIRE (LOCI; Bredfeldt et al. 2014, Stein et al. 2008 FIRE), read at b82e58b.
+- id: curvelets-ctfire-fibre-extraction
+  name: CT-FIRE - curvelet denoising, then FIRE fibre tracing along distance-transform ridges
+  problem_class: filament-network
+  also:
+    - fibre-orientation
+  modality:
+    - two-photon
+    - confocal
+    - 2d
+  assumptions:
+    - individual collagen fibres resolvable (second-harmonic images), bright on dark
+    - fibres are locally straight over a few pixels and wider than about 3 px
+  source: https://github.com/uw-loci/curvelets/blob/b82e58bff14173a42d6af5748a0700fd0ad15adc/src/CurveAlign_CT-FIRE/ctFIRE/fire_2D_ang1.m
+  paper: https://doi.org/10.1117/1.JBO.19.1.016007
+  license: BSD-2-Clause
+  language: matlab-open
+  verified: code
+  steps:
+    - op: curvelet-denoise
+      out: rec
+      params:
+        keep_fraction: unstated
+      as_written: forward curvelet transform, keep the largest coefficients (a percentile) at chosen scales, inverse transform
+      note: edge-preserving denoise that favours elongated structure
+    - op: gaussian-denoise
+      'on': rec
+      params:
+        sigma: unscaled
+      as_written: FIRE example default 0 (off)
+    - op: threshold-fixed
+      out: bw
+      params:
+        threshold: unscaled
+      as_written: a fraction of the image maximum, or an absolute level
+    - op: distance-transform
+      'on': bw
+      out: dist
+      as_written: city-block metric, then smoothed with sigma 0.3
+    - op: peak-local-max
+      'on': dist
+      out: nuclei
+      params:
+        box_radius: unscaled
+        min_distance_value: unscaled
+      as_written: nucleation points = local maxima of the distance map in a box of radius 5 px with value above 1.5 px
+    - op: distance-ridge-fibre-tracing
+      'on': dist
+      out: fibres
+      params:
+        max_turn_degrees: 70
+        min_step: unscaled
+        max_step: unscaled
+        direction_decay: 0.5
+      as_written: from each nucleation point, step 2-6 px to local maxima of the distance map on a surrounding box (value above 0.2),
+        accepting a step only if it turns less than 70 degrees from the running direction
+    - op: skeleton-spur-pruning
+      params:
+        dangler_length: unscaled
+        short_length: unscaled
+      as_written: dangling ends under 15 px and short fibres under 15 px removed
+    - op: mst-gap-bridging
+      params:
+        link_distance: unscaled
+        link_angle_degrees: 130
+      as_written: fibre ends within 20 px whose end directions (from the last 4 nodes) form an angle wider than 130 degrees are joined
+        into one fibre
+    - op: graph-component-length-filter
+      params:
+        min_length: unscaled
+        min_vertices: 3
+      as_written: free fibres under 15 px or 3 vertices dropped
+    - op: segment-length-tortuosity
+      as_written: 'per fibre: length, straightness (end-to-end / length), angle'
+    - op: medial-axis-caliber
+      as_written: fibre width from the distance value at its vertices
+  unit: unknown
+  outputs:
+    - graph
+    - lengths
+    - widths
+    - orientation
+    - count
+  failure_modes:
+    - dense mats threshold to one blob whose distance ridges are not fibres
+    - all lengths and angles are pixel constants for one magnification
+  borrow: Trace centrelines by walking the ridge of the smoothed distance transform from its local maxima under a turn-angle limit,
+    then join pieces whose end directions are collinear within a distance.
+  hooks:
+    - pre
+    - candidates
+    - post
+- id: curvelets-curvealign-orientation
+  name: CurveAlign - curvelet coefficients as oriented tokens, alignment and angle to a boundary
+  problem_class: fibre-orientation
+  modality:
+    - two-photon
+    - brightfield
+    - 2d
+  assumptions:
+    - fibres too dense to trace one by one; bulk orientation is the question
+    - optionally a tumour or tissue boundary drawn or segmented
+  source: https://github.com/uw-loci/curvelets/blob/b82e58bff14173a42d6af5748a0700fd0ad15adc/src/CurveAlign_CT-FIRE/newCurv.m
+  paper: https://doi.org/10.1117/1.JBO.19.1.016007
+  license: BSD-2-Clause
+  language: matlab-open
+  verified: code
+  steps:
+    - op: curvelet-orientation-tokens
+      out: tokens
+      params:
+        keep: 0.001
+      as_written: fast discrete curvelet transform; at one chosen scale (second finest by default) the strongest coefficients (default
+        top 0.1 percent by cumulative histogram) are kept; each gives a centre and the mean angle of its wedge
+    - op: dbscan-spatial-merge
+      'on': tokens
+      params:
+        radius: unscaled
+      note: adjacent curvelets within a grouping radius are merged to one token
+    - op: manual-step
+      note: boundary drawn by the user, or taken from a mask
+    - op: relative-angle-to-boundary
+      as_written: 'for each token within a set distance of the boundary: angle between the token and the local boundary tangent, 0-90
+        degrees'
+    - op: orientation-histogram
+      as_written: 'histogram of angles plus circular statistics: mean direction and alignment coefficient (resultant length)'
+  unit: unknown
+  outputs:
+    - orientation
+    - profiles
+  failure_modes:
+    - one curvelet scale fixes the fibre width band analysed
+    - the top-fraction rule always returns tokens, even from an empty image
+  borrow: 'Skip segmentation: keep the top 0.1 percent of oriented-wavelet coefficients at one scale as position+angle tokens and do
+    the statistics on tokens.'
+  hooks:
+    - map
+    - stats

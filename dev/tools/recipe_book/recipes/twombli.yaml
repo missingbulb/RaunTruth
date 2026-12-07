@@ -1,0 +1,126 @@
+# TWOMBLI (Wershof et al. 2021) - matrix fibre patterns, read at 39e2ca3.
+- id: twombli-multiscale-ridge-mask-metrics
+  name: TWOMBLI fibre mask by multi-width ridge detection, then network and alignment metrics
+  problem_class: fibre-orientation
+  also:
+    - filament-network
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - histology-rgb
+    - brightfield
+    - 2d
+  assumptions:
+    - extracellular-matrix fibres (collagen, fibronectin), dark or bright; the user tunes widths on a test set
+  source: https://github.com/wershofe/TWOMBLI/blob/39e2ca3c6bb67a2a11d39d6d3adf2cfa16c6518d/TWOMBLI_v1/programs/Twombli_v1.ijm
+  paper: https://doi.org/10.26508/lsa.202000880
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: percentile-normalisation
+      params:
+        saturated: 0.35
+      as_written: contrast stretch saturating 0.35 percent, then 8-bit; value chosen by eye on the test set
+    - op: curvilinear-line-extraction
+      out: ridges
+      params:
+        line_width: unscaled
+      as_written: Ridge Detection once per integer line width from min to max (default 5 and 5 px), contrast high 120, low 0, extend
+        line on, binary output; sigma and both thresholds recomputed from each width
+      note: one detector per width
+    - op: mask-logic
+      note: OR of the binary ridge images of all widths
+    - op: skeleton-spur-pruning
+      params:
+        min_branch_length: unscaled
+      as_written: minimum branch length chosen by eye (default 10 px) and passed to the morphology step
+    - op: network-summary-metrics
+      as_written: 'AnaMorf on the mask: total length, end points, branch points, box-counting fractal dimension, lacunarity'
+    - op: centreline-curvature
+      params:
+        window: unscaled
+      as_written: mean change of direction along the fibres over a window of 40 px (a range of windows can be given)
+    - op: box-count-fractal-dimension
+    - op: structure-tensor-coherence
+      as_written: OrientationJ dominant direction coherency of each mask, reported as alignment
+  unit: unknown
+  outputs:
+    - mask
+    - lengths
+    - branch-counts
+    - orientation
+    - density
+  failure_modes:
+    - low contrast 0 lets ridge detection trace noise in empty regions
+    - metrics are computed on the ridge mask, so they inherit its width choice
+  borrow: Run a single-scale ridge detector once per expected width and OR the binary line masks, tuning width and minimum branch length
+    on a small test set by eye first.
+  hooks:
+    - candidates
+    - stats
+- id: twombli-high-density-matrix
+  name: TWOMBLI high-density matrix fraction
+  problem_class: intensity-quantification
+  modality:
+    - 2d
+  assumptions:
+    - dense matrix is the brightest part of the image after inversion handling
+  source: https://github.com/wershofe/TWOMBLI/blob/39e2ca3c6bb67a2a11d39d6d3adf2cfa16c6518d/TWOMBLI_v1/programs/Twombli_v1.ijm
+  paper: https://doi.org/10.26508/lsa.202000880
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: clip-intensity
+      params:
+        max: unscaled
+      as_written: 8-bit; display range set to 0..maximumDisplayHDM (default 200, picked by eye) and applied, then inverted
+    - op: percentile-normalisation
+      params:
+        saturated: 0.35
+    - op: network-summary-metrics
+      as_written: fraction of pixels that are not black = high-density matrix
+  unit: unknown
+  outputs:
+    - density
+  failure_modes:
+    - one hand-picked grey level decides the result; staining batches are not comparable
+  borrow: Area fraction above a user-anchored grey level as a crude density readout alongside the fibre metrics.
+  hooks:
+    - stats
+- id: twombli-gap-analysis
+  name: TWOMBLI gap analysis by maximal inscribed circles
+  problem_class: texture-granulometry
+  also:
+    - vessel-network
+  modality:
+    - 2d
+  assumptions:
+    - a binary fibre mask; gaps are the background between fibres
+  source: https://github.com/wershofe/TWOMBLI/blob/39e2ca3c6bb67a2a11d39d6d3adf2cfa16c6518d/TWOMBLI_v1/programs/Twombli_v1.ijm
+  paper: https://doi.org/10.26508/lsa.202000880
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: crop-region
+      note: mask cropped and re-padded with a zero frame
+    - op: max-inscribed-circles
+      params:
+        min_diameter: unscaled
+        min_similarity: 0.5
+        closeness: 5
+      as_written: BIOP Max Inscribed Circles on the background, minimum disk diameter picked by eye
+    - op: network-summary-metrics
+      as_written: mean, SD and percentiles of the circle areas
+  unit: unknown
+  outputs:
+    - areas
+    - distances
+  failure_modes:
+    - run time grows quickly as the minimum diameter shrinks
+  borrow: Describe the empty space of a network by greedily packing maximal inscribed circles into the background and reporting their
+    size distribution.
+  hooks:
+    - stats

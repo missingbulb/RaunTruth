@@ -1,0 +1,96 @@
+- id: mahotas-nuclei-blur-threshold-filter
+  name: 'Count nuclei: blur, threshold at mean, drop big and border regions'
+  problem_class: object-counting
+  also:
+    - nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - bright nuclei
+  source: https://github.com/luispedro/mahotas/blob/be88f6bd66028fad804a10bf55594b8b181c9def/mahotas/demos/nuclear.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 4 px
+    - op: threshold-auto
+      params:
+        method: mean
+    - op: connected-components-label
+    - op: filter-objects-by-size
+      as_written: remove regions > 10000 px
+    - op: remove-border-objects
+  unit: unknown
+  outputs:
+    - count
+    - labels
+  failure_modes:
+    - touching nuclei counted once
+  borrow: A heavy blur (sigma 4) makes a mean threshold workable
+  hooks:
+    - candidates
+- id: mahotas-nuclei-distance-regmax-watershed
+  name: Nuclei split by distance-map regional maxima
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - touching bright nuclei
+  source: https://github.com/luispedro/mahotas/blob/be88f6bd66028fad804a10bf55594b8b181c9def/mahotas/demos/nuclear_distance_watershed.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 1
+    - op: threshold-auto
+      params:
+        method: mean
+    - op: distance-transform
+      note: stretched to 8-bit
+    - op: peak-local-max
+      as_written: regional maxima with a 9x9 structuring element
+    - op: connected-components-label
+      out: seeds
+    - op: seeded-watershed
+      note: on the inverted distance map
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - window size of the regional maxima sets the smallest separable nucleus
+  borrow: Regional maxima over a wide window instead of smoothing the distance map
+  hooks:
+    - post
+- id: mahotas-edf-sobel-focus
+  name: Extended depth of field by per-pixel focus argmax
+  problem_class: focus-projection
+  modality:
+    - brightfield
+    - 3d
+  assumptions:
+    - focal stack of a thick specimen
+  source: https://github.com/luispedro/mahotas/blob/be88f6bd66028fad804a10bf55594b8b181c9def/docs/source/edf.rst
+  license: MIT
+  language: python
+  verified: docs
+  steps:
+    - op: sobel-edges
+      note: per slice, as the in-focus measure
+    - op: extended-depth-of-field
+      note: per pixel take the slice with the largest focus measure
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - noisy focus map gives a patchy result unless smoothed
+  borrow: Sobel magnitude is a sufficient focus measure for a first EDF
+  hooks:
+    - pre

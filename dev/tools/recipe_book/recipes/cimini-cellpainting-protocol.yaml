@@ -1,0 +1,161 @@
+- id: cimini-cellpainting-protocol-analysis
+  name: 'Cell Painting v3 analysis: nuclei, cells, cytoplasm, feature bank'
+  problem_class: cell-segmentation
+  also:
+    - nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - five fluorescence channels (DNA, ER, RNA, AGP, Mito), 20x, per-plate illumination functions already saved
+    - nuclei 15-90 px
+  source: https://github.com/carpenter-singh-lab/2023_Cimini_NatureProtocols/blob/c0f4bccafd4640f31ada7a4a282d12faeebdab2b/pipelines/analysis.cppipe
+  paper: https://doi.org/10.1038/s41596-023-00840-9
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: flat-field-division
+      note: every channel by its plate illumination estimate
+    - op: illumination-function-estimate
+      'on': DNA
+      as_written: background method, block 30 px, Gaussian 50 px, per image
+    - op: image-arithmetic
+      out: DNA bg-subtracted
+      params:
+        operation: subtract
+    - op: gaussian-denoise
+      'on': DNA bg-subtracted
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+      note: three-class; middle class assigned to None
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter 10 px, min distance between maxima 8 px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      out: nuclei
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 15-90 px
+    - op: multi-otsu
+      out: cell-foreground
+      params:
+        correction: 0.7
+      note: three-class; middle class assigned to None
+    - op: seeded-watershed
+      'on': nuclei
+      out: cells
+      note: nuclei as markers on the (inverted or gradient) cell image, inside the foreground
+    - op: binary-fill-holes
+    - op: regionprops-descriptor-gate
+      note: drop nuclei and cells touching the edge after the fact, so cells are grown with all neighbours present
+    - op: label-subtract
+      out: cytoplasm
+      note: cell minus (slightly shrunken) nucleus
+    - op: measure-object-shape
+    - op: measure-object-intensity
+    - op: granulometry-spectrum
+      as_written: radius 10, 16 spectrum steps
+    - op: haralick-glcm
+    - op: radial-intensity-profile
+    - op: channel-colocalization-coefficients
+    - op: measure-object-neighbours
+      as_written: within 5 px, within 1 px, adjacent
+  unit: unknown
+  outputs:
+    - labels
+    - intensities
+    - shape-descriptors
+  failure_modes:
+    - 'dense wells: shape seeds merge flat nuclei'
+    - RNA threshold x0.7 swallows debris
+  borrow: Segment with edge objects kept, grow cells, and only then discard edge objects; seeds from shape but dividing lines from intensity
+  hooks:
+    - pre
+    - candidates
+    - post
+    - stats
+- id: cimini-cellpainting-protocol-qc
+  name: Cell Painting per-image QC
+  problem_class: calibration-qc
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - same plates as the analysis
+  source: https://github.com/carpenter-singh-lab/2023_Cimini_NatureProtocols/blob/c0f4bccafd4640f31ada7a4a282d12faeebdab2b/pipelines/qc.cppipe
+  paper: https://doi.org/10.1038/s41596-023-00840-9
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: illumination-function-estimate
+      'on': DNA
+      as_written: background, block 30 px, Gaussian 50 px
+    - op: image-arithmetic
+      params:
+        operation: subtract
+    - op: gaussian-denoise
+      'on': DNA
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+      params:
+        correction: 1.5
+      note: three-class; middle class assigned to None
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter 10 px, min distance between maxima 8 px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 15-90 px
+    - op: remove-border-objects
+      out: nuclei
+    - op: multi-otsu
+      out: cell-foreground
+      params:
+        correction: 0.7
+      note: three-class; middle class assigned to None
+    - op: seeded-watershed
+      'on': nuclei
+      out: cells
+      note: nuclei as markers on the (inverted or gradient) cell image, inside the foreground
+    - op: binary-fill-holes
+    - op: measure-object-shape
+      note: 'plus whole-image quality: focus score, power-log-log slope, percent saturated, per channel'
+  unit: unknown
+  outputs:
+    - count
+    - intensities
+  failure_modes:
+    - QC thresholds are plate-specific
+  borrow: A cheap strict segmentation (threshold x1.5) run only to count cells and flag blurred or saturated fields before the long
+    analysis
+  hooks:
+    - stats

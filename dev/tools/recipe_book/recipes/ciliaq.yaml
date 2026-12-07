@@ -1,0 +1,73 @@
+# CiliaQ (Hansen et al. 2021) - 3-D cilia from segmented stacks, read at d7ac516.
+- id: ciliaq-object-skeleton-length-profile
+  name: CiliaQ - per-object upscaled skeleton, longest path as length, intensity profile from the base
+  problem_class: shape-measurement
+  also:
+    - filament-network
+    - intensity-quantification
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+    - time-lapse
+  assumptions:
+    - short unbranched filament-like objects (cilia) already segmented in one channel (by CiliaQ Preparator or labels)
+    - optional basal-body stain marks which end is the base
+  source: https://github.com/hansenjn/CiliaQ/blob/d7ac5168f8592c2f87645c67cba3260d4d4c8a0d/src/main/java/ciliaQ_jnh/Cilium.java
+  paper: https://doi.org/10.1140/epje/s10189-021-00031-y
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: connected-components-label
+      out: objects
+      params:
+        min_size: unscaled
+      as_written: flood fill of the segmented channel; objects under a minimum voxel count dropped; optional wider connectivity; optional
+        exclusion of objects touching the borders
+    - op: mst-gap-bridging
+      params:
+        join_gap: unscaled
+      note: 'optional: pieces closer than a calibrated distance are joined into one object'
+      as_written: join distance 0 = off
+    - op: resize-image
+      'on': objects
+      params:
+        factor: 3
+      as_written: each object is redrawn alone in a padded box and scaled x3 in every axis
+    - op: binary-smooth-rethreshold
+      params:
+        sigma: unscaled
+      as_written: Gaussian blur of the upscaled object mask, sigma = 3 x the user XY / Z values, before thinning
+    - op: skeletonize-3d
+    - op: graph-longest-shortest-path
+      as_written: Analyze Skeleton with largest-shortest-path on, no pruning; the path is the cilium centreline and side branches are
+        ignored for length
+    - op: segment-length-tortuosity
+      as_written: arc length along the path; bending index = arc length / end-to-end distance; orientation vector end minus start
+    - op: centreline-curvature
+      params:
+        reference_distance: unscaled
+      as_written: tangents and curvature taken over a calibrated reference distance
+    - op: cross-type-nn-colocalization
+      params:
+        max_distance: unscaled
+      note: basal body objects assigned to the nearest skeleton end within a maximum distance; that end becomes the origin
+    - op: centreline-intensity-sampling
+      as_written: intensity of channels A and B along the centreline, as a profile from base to tip, plus volume, surface and total
+        intensities of the object
+  unit: unknown
+  outputs:
+    - lengths
+    - profiles
+    - intensities
+    - volumes
+    - orientation
+  failure_modes:
+    - a branched or merged object reports only its longest path
+    - the result is only as good as the input segmentation
+  borrow: 'Upscale each object x3 and Gaussian-smooth its mask before thinning: sub-voxel centrelines and far fewer spurs; then take
+    the longest shortest path as the object axis.'
+  hooks:
+    - post
+    - stats

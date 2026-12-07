@@ -1,0 +1,35 @@
+- id: biaflows-nuclei-imagej-nuclei-log-threshold
+  name: 'BIAFLOWS nuclei workflow, ImageJ: negative Laplacian threshold'
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - bright blob-like nuclei; radius parameter near nucleus scale
+  source: https://github.com/Neubias-WG5/W_NucleiSegmentation-ImageJ/blob/cf051b354b77a8aebbf634f624b6fea0352eb54a/macro.ijm
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unscaled
+      as_written: FeatureJ Laplacian, smoothing scale 5 px (default)
+    - op: threshold-fixed
+      as_written: keep Laplacian from its minimum up to -0.5
+      note: negative Laplacian = inside bright blobs; the zero crossing is the edge
+    - op: marker-watershed-distance
+      note: 'ImageJ binary Watershed: distance map, ultimate points, split'
+    - op: connected-components-label
+      note: Analyze Particles as count masks, holes included
+  unit: unknown
+  outputs:
+    - labels
+    - count
+  failure_modes:
+    - textured nuclei fragment when the scale is too small
+  borrow: 'Threshold the Laplacian-of-Gaussian just below zero instead of the intensity: the mask boundary sits on the inflection of
+    each blob regardless of its brightness'
+  hooks:
+    - map
+    - candidates

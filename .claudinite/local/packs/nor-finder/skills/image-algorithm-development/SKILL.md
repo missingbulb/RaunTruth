@@ -90,6 +90,10 @@ one loader.
 
 No owner question here: choose defaults and state them.
 
+Once the loader holds, take the first versions from the problem's published pipelines before
+inventing one: [borrowing-published-pipelines](../borrowing-published-pipelines/SKILL.md) §1 picks
+them from the recipe book, and the render below is built showing them.
+
 ## State 2 - no approved render
 
 Done when the owner says, of one sample, that they can judge the result from it, and the render
@@ -294,7 +298,7 @@ on real images (research-project §3).
 
 **Stuck** - no error class you can name, or every fix trades one error for another: research the
 *object*, not the code - how it is made, printed or stained, its dimensions and arrangement, what
-published methods and the engine's docs say - and turn that into legitimate assumptions before
+published methods (the recipe book holds them as pseudocode) and the engine's docs say - and turn that into legitimate assumptions before
 trying another parameter. That research is
 [algorithm-ideation](../algorithm-ideation/SKILL.md)'s step 1 and its lenses: name the wall there.
 
@@ -311,7 +315,8 @@ a performance attempt, a library gotcha or an owner-pitched idea is tried or set
 what lets a later session, or a changed problem, reuse an idea instead of rediscovering it, so
 each entry is specific enough to act on without the code:
 
-- **The idea**, in one line, and its **source** (your diagnosis, the literature, or the owner).
+- **The idea**, in one line, and its **source** (your diagnosis, the literature, a recipe as
+  `recipe:<id>`, or the owner).
 - **The mechanism**: what it computes, with its parameters, in scale-free terms.
 - **The result**: the tier deltas per sample, and what it fixed.
 - **Where it failed**: the error class or image condition that beat it, with object numbers or a
@@ -334,9 +339,10 @@ The loops above run inside a family of skills, each with its own moment:
 
 | Moment | Skill |
 |---|---|
+| A new study needs its first version, or an ImageJ macro or script is handed in | [borrowing-published-pipelines](../borrowing-published-pipelines/SKILL.md) |
 | A version first runs, a threshold is in doubt, or presets are wanted | [tuning-parameters](../tuning-parameters/SKILL.md) |
 | New ground truth arrives | [refitting-on-new-ground-truth](../refitting-on-new-ground-truth/SKILL.md) |
-| The stop rule above fires, or the owner asks for a new version | [algorithm-ideation](../algorithm-ideation/SKILL.md), which picks among [mutating-an-algorithm](../mutating-an-algorithm/SKILL.md), [explaining-to-a-child](../explaining-to-a-child/SKILL.md), [solving-a-transformed-view](../solving-a-transformed-view/SKILL.md) and its own lenses |
+| The stop rule above fires, or the owner asks for a new version | [algorithm-ideation](../algorithm-ideation/SKILL.md), which picks among [mutating-an-algorithm](../mutating-an-algorithm/SKILL.md), [borrowing-published-pipelines](../borrowing-published-pipelines/SKILL.md), [explaining-to-a-child](../explaining-to-a-child/SKILL.md), [solving-a-transformed-view](../solving-a-transformed-view/SKILL.md) and its own lenses |
 | The study's mutation sweep runs, by hand or on its schedule | [mutating-an-algorithm](../mutating-an-algorithm/SKILL.md) |
 | Two versions tie by different mechanisms, or disagree on many items | [fusing-algorithms](../fusing-algorithms/SKILL.md) |
 | A long stretch of quality work ends, or a grader run creeps past a feedback round | [speeding-up-an-algorithm](../speeding-up-an-algorithm/SKILL.md) |

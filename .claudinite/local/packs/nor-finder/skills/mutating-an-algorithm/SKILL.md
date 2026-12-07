@@ -131,6 +131,9 @@ the flagged ones not grown with a one-line reading each.
 
 ## Growing the pool
 
+- **An op the recipe book needs that transforms an image** ([borrowing-published-pipelines](../borrowing-published-pipelines/SKILL.md)):
+  add it here as a trick, and link it from `dev/tools/recipe_book/ops.yaml`.
+
 - **Adding a trick**: add its catalog entry with the fields `test_pool.py` asserts, with `docs`
   checked against the real page. Where it is cheap to run, add the function in `tricks.py` and put
   its id in the entry's `runnable`. The test fails when a `runnable` id has no function, or a

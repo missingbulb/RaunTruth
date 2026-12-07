@@ -1,0 +1,93 @@
+- id: diplib-watershed-variants
+  name: Watershed four ways on one image
+  problem_class: tissue-region-segmentation
+  modality:
+    - 2d
+  assumptions:
+    - grains or cells separated by edges
+  source: https://github.com/DIPlib/diplib/blob/e2ff00b0c2ef4bd246c2cff7c619dff88aebb5fe/examples/python/watershed.py
+  license: Apache-2.0
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-gradient-magnitude
+      params:
+        sigma: unscaled
+      as_written: sigma 5
+      note: the flooding landscape
+    - op: sitk-morphological-watershed-level
+      branch: unseeded
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 5
+      branch: seeded
+    - op: peak-local-max
+      branch: seeded
+      note: minima of the smoothed image as seeds
+    - op: seeded-watershed
+      branch: seeded
+    - op: seeded-watershed
+      branch: uphill-only
+      note: 'grow each seed over the smoothed image itself, uphill only, inside a mask: regions stop at the first descent'
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - random (Poisson) seeds shown only as a contrast
+  borrow: An uphill-only seeded growth gives each minimum its own catchment without needing a gradient image
+  hooks:
+    - candidates
+- id: diplib-superpixels-rag-mst
+  name: Superpixels merged to a fixed region count by a minimum spanning forest
+  problem_class: tissue-region-segmentation
+  modality:
+    - 2d
+  assumptions:
+    - natural or textured image
+  source: https://github.com/DIPlib/diplib/blob/e2ff00b0c2ef4bd246c2cff7c619dff88aebb5fe/examples/python/oversegmentation.py
+  license: Apache-2.0
+  language: python
+  verified: code
+  steps:
+    - op: compact-watershed
+      as_written: compact-watershed superpixels, density 0.01, compactness 1
+    - op: measure-object-intensity
+    - op: rag-merge-hierarchical
+      note: RAG weighted by mean-intensity difference; minimum spanning forest; cut the 49 largest edges to leave 50 regions
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - region count must be given
+  borrow: Cut the k-1 heaviest edges of the RAG spanning tree to get exactly k regions
+  hooks:
+    - post
+- id: diplib-label-measure-select
+  name: Threshold, label, measure, select
+  problem_class: shape-measurement
+  modality:
+    - 2d
+  assumptions:
+    - dark objects on bright
+  source: https://github.com/DIPlib/diplib/blob/e2ff00b0c2ef4bd246c2cff7c619dff88aebb5fe/examples/python/measurement.py
+  license: Apache-2.0
+  language: python
+  verified: code
+  steps:
+    - op: threshold-fixed
+      as_written: < 120 grey levels
+    - op: connected-components-label
+    - op: measure-object-shape
+      note: size, Feret diameters, mean intensity
+    - op: regionprops-descriptor-gate
+      note: select objects by a measurement and relabel
+  unit: unknown
+  outputs:
+    - shape-descriptors
+    - labels
+  failure_modes:
+    - fixed threshold
+  borrow: Measurement table and label image stay linked so selection is a table filter
+  hooks:
+    - stats

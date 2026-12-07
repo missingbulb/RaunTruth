@@ -1,0 +1,95 @@
+- id: motiq-thresholder
+  name: 'Microglia stack thresholding: threshold computed on a derived image, applied to the original'
+  problem_class: cell-morphology
+  modality:
+    - two-photon
+    - confocal
+    - 3d
+    - time-lapse
+  assumptions:
+    - fluorescent microglia in 3D stacks or time-lapse
+    - signal attenuates with depth or bleaches over time
+  source: https://github.com/hansenjn/MotiQ/blob/a1c7ea90a80dc201f96978a446765687e6505ff7/Thresholder/src/main/java/motiQ_thr/Thresholder.java
+  paper: https://doi.org/10.1091/mbc.E21-11-0585
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: convert-bit-depth
+      as_written: working copy converted to 8-bit greyscale
+    - op: resize-to-object-scale
+      params:
+        scale: unstated
+      as_written: optional down-scaling of the copy used for threshold calculation
+      note: smooths noise out of the histogram without blurring the image that is segmented
+    - op: manual-step
+      note: 'optional ROI: the histogram is restricted to the positions inside it'
+    - op: threshold-auto
+      params:
+        method: unstated
+      as_written: any of the built-in auto-threshold methods, computed per slice or per stack / time group; a local variant thresholds
+        within a radius
+    - op: threshold-fixed
+      as_written: the threshold found on the derived image is applied to the full-resolution original
+    - op: binary-fill-holes
+      as_written: optional, per slice
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - a global method on a stack with strong depth attenuation loses deep processes unless computed per slice
+  borrow: 'Calculate the threshold on a down-scaled or projected copy but apply it to the original: stable thresholds without losing
+    fine processes to smoothing'
+  hooks:
+    - pre
+    - candidates
+- id: motiq-analyzer-3d
+  name: '3D microglia morphometry: particle filter, skeleton, convex hull, ramification and polarity'
+  problem_class: cell-morphology
+  modality:
+    - two-photon
+    - confocal
+    - 3d
+    - time-lapse
+  assumptions:
+    - a thresholded (binary or intensity-preserving) stack, cropped to one cell or a field
+  source: https://github.com/hansenjn/MotiQ/blob/a1c7ea90a80dc201f96978a446765687e6505ff7/3D Analyzer/src/main/java/motiQ3D/MotiQ_3D.java
+  paper: https://doi.org/10.1091/mbc.E21-11-0585
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: connected-components-label
+      as_written: 3D flood fill of foreground voxels
+    - op: regionprops-descriptor-gate
+      params:
+        volume_min: unscaled
+      as_written: particles under a minimum voxel count removed (default 50); optionally all remaining particles merged into one cell
+    - op: gaussian-denoise
+      params:
+        sigma_xy: unstated
+        sigma_z: unstated
+      as_written: the particle is blurred with separate xy and z sigmas before skeletonisation
+      note: suppresses surface roughness that would become spurs
+    - op: skeletonize
+      as_written: 3D thinning
+    - op: skeleton-graph-skan
+      as_written: tree length, branches, junctions, tips
+    - op: convex-hull-measures
+      as_written: 3D convex hull volume and surface; ramification index = cell surface-to-volume ratio over that of a sphere of equal
+        volume; polarity index = distance between the hull centre and the cell centre of mass, normalised; spanned volume
+    - op: roi-manager-loop
+      as_written: 'for time-lapse: per-frame values plus motility as gained and lost voxels between frames'
+  unit: unknown
+  outputs:
+    - skeleton
+    - branch-counts
+    - lengths
+    - volumes
+    - shape-descriptors
+  failure_modes:
+    - merging all particles into one hides fragmentation caused by a harsh threshold
+  borrow: 'Ramification as surface-to-volume against the equal-volume sphere, and polarity as the offset of the mass centre from the
+    hull centre: two scalar shape indices that need no skeleton'
+  hooks:
+    - stats

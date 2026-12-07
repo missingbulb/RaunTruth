@@ -1,0 +1,307 @@
+- id: trackmate-log-detector
+  name: LoG spot detector (FFT LoG kernel, maxima above quality threshold)
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+    - time-lapse
+  assumptions:
+    - bright roughly round spots of one known radius on darker background
+    - pixel calibration is correct (kernel is built in physical units)
+  source: https://github.com/trackmate-sc/TrackMate/blob/bce6e7cff26b306e2d9c00b06e01d1e15e3e66b1/src/main/java/fiji/plugin/trackmate/detection/LogDetector.java
+  paper: https://doi.org/10.1038/s41592-022-01507-1
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: optional 3x3 median (radius 1 px), off by default
+      note: only when salt-and-pepper noise is present
+    - op: laplacian-of-gaussian
+      out: quality
+      params:
+        sigma: 0.71u
+      as_written: sigma = radius / sqrt(ndims), per-axis in calibrated units; kernel applied by FFT convolution
+    - op: peak-local-max
+      params:
+        neighbourhood: unscaled
+        threshold: unstated
+      as_written: strict maxima in a 3^n neighbourhood with value above the user quality threshold (default 0)
+    - op: quadratic-subpixel-refine
+      as_written: on by default, up to 10 moves
+      note: spot keeps the LoG value at the integer peak as its quality
+  unit: spot radius
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - spots much larger or smaller than the set radius are split or missed
+    - 'default threshold 0 keeps every local maximum: quality must be cut afterwards'
+    - close pairs nearer than about one radius merge
+  borrow: Tie LoG sigma to the expected radius as r/sqrt(ndim) and keep the filter response at the peak as a per-spot quality score
+    to threshold later, not at detection time
+  hooks:
+    - map
+    - candidates
+- id: trackmate-dog-detector
+  name: DoG spot detector (0.9x/1.1x sigma pair)
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+    - time-lapse
+  assumptions:
+    - bright round spots of one known radius
+    - large images where a direct-space filter is preferred over FFT
+  source: https://github.com/trackmate-sc/TrackMate/blob/bce6e7cff26b306e2d9c00b06e01d1e15e3e66b1/src/main/java/fiji/plugin/trackmate/detection/DogDetector.java
+  paper: https://doi.org/10.1038/s41592-022-01507-1
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: optional 3x3 median, off by default
+    - op: dog-bandpass
+      out: quality
+      params:
+        sigma1: 0.64u
+        sigma2: 0.78u
+      as_written: sigma1 = 0.9 r/sqrt(nd), sigma2 = 1.1 r/sqrt(nd), corrected for an assumed 0.5 px image blur
+    - op: peak-local-max
+      params:
+        neighbourhood: unscaled
+        threshold: unstated
+      as_written: 3^n neighbourhood maxima above the quality threshold
+    - op: quadratic-subpixel-refine
+  unit: spot radius
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - 'narrow sigma ratio (1.22) makes the response small in absolute terms: thresholds do not transfer from the LoG detector'
+    - same single-scale limits as LoG
+  borrow: A narrow DoG (sigma ratio about 1.2 centred on r/sqrt(ndim)) approximates the LoG in direct space with mirror borders - cheap
+    on big images
+  hooks:
+    - map
+    - candidates
+- id: trackmate-hessian-detector
+  name: Hessian-determinant spot detector with separate XY and Z radius
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - fluorescence-widefield
+    - 3d
+    - 2d
+    - time-lapse
+  assumptions:
+    - blob-like spots; elongated or edge-like bright structures are to be rejected
+    - 'anisotropic z: object size differs in z from xy'
+  source: https://github.com/trackmate-sc/TrackMate/blob/bce6e7cff26b306e2d9c00b06e01d1e15e3e66b1/src/main/java/fiji/plugin/trackmate/detection/HessianDetector.java
+  paper: https://doi.org/10.1038/s41592-022-01507-1
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: doh-blob-detector
+      out: det
+      params:
+        sigma_xy: 0.71u
+        sigma_z: unscaled
+      as_written: Gaussian derivatives at sigma = radius / calibration / sqrt(n) per axis; determinant of the scale-normalised Hessian;
+        sign flipped in 3D so bright blobs are positive
+    - op: percentile-normalisation
+      params:
+        low: 0
+        high: 100
+      as_written: optional rescale of the determinant to 0-1 per frame, so one threshold serves all frames
+      note: off by default
+    - op: peak-local-max
+      params:
+        neighbourhood: unscaled
+        threshold: unstated
+    - op: quadratic-subpixel-refine
+    - op: roi-manager-loop
+      note: when ROIs exist each is processed as its own crop and spots outside it dropped
+  unit: spot radius (xy)
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - 'determinant is tiny on real data: threshold must be re-tuned unless normalised'
+    - normalising per frame hides frames with no true spot
+  borrow: Determinant of Hessian instead of LoG suppresses edges and ridges (one large eigenvalue) that LoG fires on; separate xy and
+    z radii handle anisotropic stacks
+  hooks:
+    - map
+    - candidates
+- id: trackmate-threshold-detector
+  name: 'Threshold detector: mask to spots with contours'
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+    - time-lapse
+  assumptions:
+    - objects are separable by one global intensity threshold
+    - objects do not touch
+  source: https://github.com/trackmate-sc/TrackMate/blob/bce6e7cff26b306e2d9c00b06e01d1e15e3e66b1/src/main/java/fiji/plugin/trackmate/detection/MaskUtils.java
+  paper: https://doi.org/10.1038/s41592-022-01507-1
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: threshold-fixed
+      params:
+        value: unstated
+      as_written: user value, or the auto button computes Otsu on a 256-bin histogram of the frame
+      note: ThresholdDetector delegates here
+    - op: connected-components-label
+      as_written: labelled with the default structuring element
+    - op: measure-regions
+      as_written: centroid = mean pixel position; radius = radius of the circle or sphere of equal area or volume; quality = maximum
+        of a chosen quality image inside the object, else the area
+      note: 2D objects also get a simplified polygon contour (smoothing then Douglas-Peucker)
+  unit: unknown
+  outputs:
+    - centroids
+    - outlines
+    - count
+    - areas
+  failure_modes:
+    - touching objects become one spot
+    - holes are ignored by the contour
+  borrow: 'Turn any mask into tracker-ready spots: equal-area radius plus a quality taken as the peak of a separate quality image inside
+    each object'
+  hooks:
+    - candidates
+    - post
+- id: trackmate-label-image-detector
+  name: 'Label-image detector: external segmentation to spots'
+  problem_class: cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+    - time-lapse
+  assumptions:
+    - an instance segmentation already exists as an integer label image per frame
+  source: https://github.com/trackmate-sc/TrackMate/blob/bce6e7cff26b306e2d9c00b06e01d1e15e3e66b1/src/main/java/fiji/plugin/trackmate/detection/LabelImageDetector.java
+  paper: https://doi.org/10.1038/s41592-022-01507-1
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: learned-model
+      params:
+        model: any (StarDist, Cellpose, ilastik, Weka upstream)
+      note: the labels come from outside; this recipe starts at the label image
+    - op: measure-regions
+      as_written: 'one spot per label: centroid, equal-area radius, polygon contour simplified'
+    - op: track-linking-overlap
+      params:
+        min_iou: unstated
+      note: typical next step for labelled cells
+  unit: unknown
+  outputs:
+    - centroids
+    - outlines
+    - tracks
+  failure_modes:
+    - labels re-used across frames are not assumed to be the same object
+  borrow: 'Decouple segmentation from tracking: any label image becomes spots with contours, so the tracker is reusable across segmenters'
+  hooks:
+    - post
+- id: trackmate-lap-tracking
+  name: Spot detection, quality filtering and LAP tracking with gap closing
+  problem_class: tracking
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - particles move less than the linking distance between frames
+    - no strong directed motion (Brownian-like)
+  source: https://github.com/trackmate-sc/TrackMate/blob/bce6e7cff26b306e2d9c00b06e01d1e15e3e66b1/src/main/java/fiji/plugin/trackmate/tracking/jaqaman/SparseLAPTracker.java
+  paper: https://doi.org/10.1038/nmeth.1237
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: laplacian-of-gaussian
+      params:
+        sigma: 0.71u
+    - op: peak-local-max
+      params:
+        threshold: unstated
+    - op: detection-table-filter
+      params:
+        quality: unstated
+      as_written: initial quality cut, then per-spot feature filters chosen on histograms
+      note: the threshold is picked by eye on the quality histogram
+    - op: track-linking-lap
+      params:
+        max_distance: unscaled
+        gap_max_distance: unscaled
+        gap_max_frames: 2
+        alternative_cost_factor: 1.05
+      as_written: 'defaults: linking 15, gap-closing 15 over at most 2 frames, calibrated units; cost = squared distance, optionally
+        scaled by feature penalties; splitting and merging off'
+      note: frame-to-frame assignment first, then a second assignment over track segments for gaps, splits and merges
+    - op: detection-table-filter
+      params:
+        track_length: unstated
+      note: track-level filters (number of spots, displacement) after linking
+  unit: spot radius
+  outputs:
+    - tracks
+    - centroids
+  failure_modes:
+    - dense fields with displacement comparable to spacing swap identities
+    - gap closing joins different particles when blinking is frequent
+  borrow: 'Two-stage assignment: link frame to frame first, then bridge gaps between track segments with a second LAP whose no-link
+    cost is 1.05x the largest accepted cost'
+  hooks:
+    - post
+    - stats
+- id: trackmate-overlap-tracker
+  name: Overlap (IoU) tracker for segmented objects
+  problem_class: tracking
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - objects are large relative to their frame-to-frame motion, so consecutive shapes overlap
+  source: https://github.com/trackmate-sc/TrackMate/blob/bce6e7cff26b306e2d9c00b06e01d1e15e3e66b1/src/main/java/fiji/plugin/trackmate/tracking/overlap/OverlapTracker.java
+  paper: https://doi.org/10.1038/s41592-022-01507-1
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: learned-model
+      params:
+        model: any instance segmenter
+      note: objects with contours come from a mask, threshold or label detector
+    - op: track-linking-overlap
+      params:
+        min_iou: unstated
+        scale_factor: unstated
+      as_written: each target takes the source with the highest IoU above the minimum; shapes can be enlarged by a scale factor first;
+        IoU from bounding boxes (fast) or polygons (precise); edge weight = 1 - IoU
+  unit: unknown
+  outputs:
+    - tracks
+  failure_modes:
+    - fast small objects never overlap and are not linked
+    - a dividing cell links to one daughter only
+  borrow: Enlarge shapes by a scale factor before computing IoU so small fast objects still overlap their previous position
+  hooks:
+    - post

@@ -1,0 +1,37 @@
+# Fiji Skeletonize3D (Lee, Kashyap and Chu 1994 thinning; port by Arganda-Carreras), read at 7c9889b.
+# The plugin is one operation; the recipe is the canonical Fiji chain it is the middle of.
+- id: skeletonize3d-mask-to-skeleton-table
+  name: Fiji mask to 3-D skeleton to branch table (Skeletonize 2D/3D then Analyze Skeleton)
+  problem_class: vessel-network
+  also:
+    - filament-network
+  modality:
+    - 2d
+    - 3d
+  assumptions:
+    - an 8-bit binary stack, foreground 255; voxels treated as isotropic by the thinning
+  source: https://github.com/fiji/Skeletonize3D/blob/7c9889bb3b0270f52d3751f4714c2a84e3346c8f/src/main/java/sc/fiji/skeletonize3D/Skeletonize3D_.java
+  paper: https://doi.org/10.1006/cgip.1994.1042
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: skeletonize-3d
+      as_written: border voxels removed in six directional sub-iterations per pass; a voxel goes only if it is no end point, Euler-invariant
+        and simple (26-connectivity kept), re-checked sequentially
+      note: a 2-D image is handled as a one-slice stack
+    - op: skeleton-graph-skan
+      note: Analyze Skeleton (2D/3D) on the result
+    - op: network-summary-metrics
+  unit: unknown
+  outputs:
+    - skeleton
+    - graph
+    - branch-counts
+    - lengths
+  failure_modes:
+    - any hole or cavity in the mask becomes a closed loop or shell in the skeleton
+    - surface roughness yields one spur per bump; thinning has no pruning of its own
+  borrow: Thinning keeps end points by rule, so smooth and fill the mask before it - every artefact of the mask is preserved as topology.
+  hooks:
+    - post

@@ -1,0 +1,65 @@
+# Rivulet2 (Liu et al. 2018) - neuron tracing by iterative back-tracking, read at 7207eab.
+- id: rivuletpy-rivulet2-backtracking
+  name: Rivulet2 - fast-marching time map from the soma, then iterative gradient back-tracking with erasure
+  problem_class: neurite-tracing
+  also:
+    - vessel-network
+  modality:
+    - confocal
+    - two-photon
+    - fluorescence-widefield
+    - 3d
+  assumptions:
+    - one neuron, bright on dark; a user-chosen threshold gives a roughly complete foreground
+    - the soma is the thickest foreground object
+  source: https://github.com/RivuletStudio/rivuletpy/blob/7207eabafd50315b8c497f7e76dbe1fc93835b43/rivuletpy/trace.py
+  paper: https://doi.org/10.1109/TMI.2018.2833420
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: threshold-fixed
+      out: fg
+      params:
+        threshold: unscaled
+      note: user threshold
+    - op: distance-transform
+      'on': fg
+      out: dt
+      note: boundary distance by fast marching; soma centre = its maximum, soma radius = that value (a level-set refinement of the soma
+        is optional)
+    - op: fast-marching
+      'on': dt
+      out: time
+      params:
+        speed_power: 4
+      as_written: speed = distance transform to the 4th power (or the normalised intensity in speed mode), source at the soma; multi-stencil
+        solver in quality mode
+    - op: gradient-backtracking
+      'on': time
+      out: branches
+      params:
+        gap_radius_factor: 8
+        erase_ratio: 1.5
+        target_coverage: 0.98
+      as_written: 'repeat until 98 percent of the foreground is covered: start at the remaining voxel with the largest arrival time,
+        follow the time-map gradient (4th-order Runge-Kutta) towards the soma; stop on leaving the volume, on a run through background
+        longer than 8 x the mean branch radius, on low running confidence, on standing still, or on meeting an already traced region
+        (merge there); then erase the time map within 1.5 x the radius along the branch'
+    - op: radius-by-outward-search
+      as_written: node radius = half-side of the largest cube around the node whose foreground fill stays at or above 60 percent
+    - op: graph-component-length-filter
+      as_written: a branch that reaches the soma is kept only if longer than 3 soma radii; low-confidence branches are dropped
+  unit: unknown
+  outputs:
+    - graph
+    - lengths
+    - widths
+  failure_modes:
+    - everything depends on the one global threshold; under-thresholding fragments, over-thresholding fuses
+    - speed = DT^4 starves thin dim branches next to thick ones
+  borrow: 'Trace from the far ends inward: repeatedly back-track from the geodesically farthest uncovered voxel and erase what each
+    branch explains, tolerating background gaps up to 8 x the branch radius.'
+  hooks:
+    - candidates
+    - post

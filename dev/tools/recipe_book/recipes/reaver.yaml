@@ -1,0 +1,231 @@
+# REAVER (Corliss et al. 2020) - 2-D vessel network segmentation and metrics, read at 3abffe8.
+- id: reaver-segment-network
+  name: REAVER automatic vessel mask and centreline (local-mean threshold + automaton smoothing)
+  problem_class: vessel-network
+  modality:
+    - confocal
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - bright labelled vessels on dark, one 2-D field (written for 1024x1024 retina/muscle fields)
+    - vessels wider than about 6 px; thinner centrelines are deleted on purpose
+  source: https://github.com/uva-peirce-cottler-lab/public_REAVER/blob/3abffe8a42e78d4823836268ab23be202ad34bda/REAVER%20GUI/standalone_segmentImage.m
+  paper: https://doi.org/10.1111/micc.12618
+  license: BSD-3-Clause
+  language: matlab-open
+  verified: code
+  steps:
+    - op: split-channels
+      note: user picks which RGB channels form the grey image
+    - op: mean-filter
+      out: nbr
+      params:
+        size: unscaled
+      as_written: mean of the 8 neighbours (centre excluded), scaled to 0-1
+    - op: threshold-local-gaussian
+      'on': nbr
+      out: bw1
+      params:
+        window: unscaled
+        mean_weight: 0.4
+        offset: 0.045
+      as_written: box mean 128 px on a 1024 px field; foreground where nbr - 0.4*localmean > 0.045
+      note: mean variant; the local mean is down-weighted so wide vessels are not hollowed
+    - op: neighbour-count-rule
+      params:
+        min_neighbours: 4
+      as_written: pixel set when more than 3 of 8 neighbours are set
+      note: majority vote replaces the mask
+    - op: area-opening
+      params:
+        min_area: unscaled
+      as_written: components under 1600 px dropped
+    - op: binary-smooth-rethreshold
+      params:
+        size: unscaled
+      as_written: 11x11 box on the inverted, edge-padded mask, re-thresholded at 0.5
+    - op: binary-fill-holes
+      params:
+        max_area: unscaled
+      as_written: background islands up to 800 px filled
+    - op: binary-thin
+      params:
+        iterations: 2
+      note: undoes the widening of the smoothing passes
+    - op: area-opening
+      out: mask
+      params:
+        min_area: unscaled
+      as_written: 1600 px again
+    - op: neighbour-count-rule
+      'on': mask
+      out: wire
+      params:
+        iterations: 8
+        min_neighbours: 4
+      as_written: born and survive both at 4-8 neighbours
+      note: 'works on a copy: rounds the mask before thinning so the skeleton grows no hairs'
+    - op: binary-bridge-fill
+      'on': wire
+      params:
+        iterations: 4
+      note: then one majority pass
+    - op: binary-fill-holes
+      'on': wire
+      params:
+        max_area: unscaled
+      as_written: holes under 80 px
+    - op: skeletonize
+      'on': wire
+      out: wire
+      note: on a padded copy so the frame does not bend the centreline
+    - op: skeleton-node-classify
+      'on': wire
+      out: branchpoints
+    - op: distance-transform
+      'on': mask
+      out: radius
+    - op: segment-caliber-filter
+      'on': wire
+      params:
+        min_radius: unscaled
+      as_written: a segment goes when most of its pixels have radius under 3 px
+    - op: skeleton-spur-pruning
+      params:
+        iterations: 1
+      as_written: one spur pass, isolated pixels cleaned, re-thinned
+    - op: skeleton-node-classify
+      out: nodes
+      as_written: nodes within 5 px of the frame are discarded
+  unit: unknown
+  outputs:
+    - mask
+    - skeleton
+    - branch-counts
+  failure_modes:
+    - every size is a pixel constant tuned to one field size and magnification
+    - capillaries under the radius floor vanish from the centreline while staying in the mask
+    - a fixed offset on a 0-1 scale fails on dim or low-contrast acquisitions
+  borrow: Skeletonise a separately smoothed copy of the mask (automaton rounding, bridge, small-hole fill), then delete centreline segments
+    by mean radius - keep the measured mask untouched.
+  hooks:
+    - candidates
+    - post
+- id: reaver-quantify-network
+  name: REAVER network metrics from mask and centreline
+  problem_class: vessel-network
+  modality:
+    - confocal
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - a curated binary vessel mask and its one-pixel centreline with node lists
+  source: https://github.com/uva-peirce-cottler-lab/public_REAVER/blob/3abffe8a42e78d4823836268ab23be202ad34bda/Network%20Quantification/reaver_quantify_network.m
+  paper: https://doi.org/10.1111/micc.12618
+  license: BSD-3-Clause
+  language: matlab-open
+  verified: code
+  steps:
+    - op: set-scale
+      note: um per pixel stored with the image
+    - op: network-summary-metrics
+      as_written: area fraction = mask pixels / field; length = centreline pixel count x um/px; length density per mm2; branch-point
+        count
+    - op: skeleton-graph-skan
+      out: segments
+      note: centreline split at branch points into ordered pixel runs
+    - op: segment-length-tortuosity
+      'on': segments
+      as_written: mean segment length = pixel count x um/px; mean tortuosity; valency = branch points / segments
+    - op: distance-transform
+      'on': mask
+      out: radius
+    - op: medial-axis-caliber
+      'on': segments
+      as_written: segment diameter = 2 x mean radius along it + 1 px, averaged over segments
+    - op: background-gap-distance
+      as_written: mean over background holes of each hole's largest distance to a vessel
+  unit: unknown
+  outputs:
+    - lengths
+    - widths
+    - branch-counts
+    - density
+    - distances
+  failure_modes:
+    - length by pixel count ignores diagonal steps (undercounts oblique vessels by up to 41 percent)
+    - mean diameter is per segment, so many short segments outweigh long ones
+  borrow: Diameter per segment as 2 x mean EDT along its centreline + 1 px, and tissue gap as the per-hole maximum of the background
+    EDT.
+  hooks:
+    - stats
+- id: reaver-fiji-manual-baseline
+  name: Fiji semi-manual baseline used as REAVER ground truth (Phansalkar + curation + AnalyzeSkeleton)
+  problem_class: vessel-network
+  modality:
+    - confocal
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - bright vessels on dark; a person corrects the mask between the automatic passes
+  source: https://github.com/uva-peirce-cottler-lab/public_REAVER/blob/3abffe8a42e78d4823836268ab23be202ad34bda/Manual%20Analysis/Automan_thresh_script.ijm
+  paper: https://doi.org/10.1111/micc.12618
+  license: BSD-3-Clause
+  language: ijm
+  verified: code
+  steps:
+    - op: hot-pixel-outlier-removal
+      params:
+        radius: unscaled
+        threshold: unscaled
+      as_written: bright outliers, radius 4 px, threshold 40
+    - op: phansalkar-threshold
+      params:
+        radius: unscaled
+      as_written: radius 100 px, default parameters
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: Despeckle (3x3)
+    - op: area-opening
+      params:
+        min_area: unscaled
+      as_written: particles of 0-100 px subtracted from the mask
+    - op: binary-open
+      params:
+        iterations: 1
+    - op: binary-smooth-rethreshold
+      params:
+        radius: unscaled
+      as_written: median radius 4 px on the mask
+    - op: manual-step
+      note: a person paints missing vessels in and false ones out over the grey image
+    - op: binary-smooth-rethreshold
+      params:
+        radius: unscaled
+      as_written: median radius 9 px on a copy, before thinning only
+    - op: skeletonize
+    - op: skeleton-loop-pruning
+      as_written: Analyze Skeleton with prune cycle = shortest branch; junction counts summed over skeletons
+    - op: network-summary-metrics
+      as_written: length = skeleton pixel count; area = mask pixel count
+    - op: distance-transform
+      'on': mask
+    - op: medial-axis-caliber
+      as_written: mean diameter = sum of 2 x distance on skeleton pixels / skeleton pixel count
+  unit: unknown
+  outputs:
+    - mask
+    - skeleton
+    - lengths
+    - widths
+    - branch-counts
+  failure_modes:
+    - the shortest-branch loop cut removes real capillary loops from the count
+    - the heavy median before thinning merges close parallel vessels
+  borrow: Median-smooth a copy of the mask hard (radius ~ vessel width) only for skeletonising; measure width as mean 2 x EDT over skeleton
+    pixels.
+  hooks:
+    - candidates
+    - post
+    - stats

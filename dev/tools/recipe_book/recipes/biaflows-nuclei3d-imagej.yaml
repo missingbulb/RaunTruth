@@ -1,0 +1,36 @@
+- id: biaflows-nuclei3d-imagej-nuclei3d-blur-threshold-dtw
+  name: BIAFLOWS 3D nuclei workflow, ImageJ
+  problem_class: nuclei-segmentation
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - 8-bit stack, nuclei brighter than a fixed level
+  source: https://github.com/Neubias-WG5/W_NucleiSegmentation3D-ImageJ/blob/1ec2fc5a43ab235083efe62f287bd301ef8df7b4/IJNuclei3DSegmentation.ijm
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: 3D Gaussian, sigma 4 px in x, y and z (default)
+    - op: threshold-fixed
+      as_written: '>= 15 of 255 (default)'
+    - op: binary-fill-holes
+      note: 3D
+    - op: marker-watershed-distance
+      as_written: 'MorphoLibJ distance transform watershed 3D: Borgefors (3,4,5) chamfer, normalised, dynamic 2, connectivity 6'
+      note: dynamic = h for merging shallow distance maxima
+    - op: connected-components-label
+      as_written: connectivity 6
+  unit: unknown
+  outputs:
+    - labels
+    - volumes
+  failure_modes:
+    - isotropic sigma in voxels ignores z anisotropy
+    - fixed threshold
+  borrow: Distance-transform watershed with a dynamic (h-maxima on the distance map) to stop over-splitting, in 3D with 6-connectivity
+  hooks:
+    - post

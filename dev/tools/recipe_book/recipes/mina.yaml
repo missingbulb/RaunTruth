@@ -1,0 +1,98 @@
+# MiNA - Mitochondrial Network Analysis (Valente et al. 2017), read at 2001690.
+# ScienceToolkit/MiNA resolves to the same repository and commit.
+- id: mina-threshold-skeleton-networks
+  name: MiNA - preprocess, global threshold, skeletonise, per-network branch statistics
+  problem_class: filament-network
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - 2d
+    - 3d
+  assumptions:
+    - one cell (or ROI) per image, mitochondria labelled bright, resolved as tubules
+  source: https://github.com/StuartLab/MiNA/blob/2001690bb5ce16720f23db6720c1b09fb720d010/src/scripts/MiNA_Analyze_Morphology.py
+  paper: https://doi.org/10.1016/j.acthis.2017.03.001
+  license: GPL-3.0
+  language: jython
+  verified: code
+  steps:
+    - op: median-filter
+      params:
+        radius: unstated
+      note: optional; the three preprocessing filters run in a user-set order
+    - op: unsharp-mask
+      params:
+        radius: unstated
+        weight: unstated
+      note: optional
+    - op: clahe
+      params:
+        block: unstated
+        bins: unstated
+        slope: unstated
+      note: optional
+    - op: threshold-auto
+      out: binary
+      as_written: any ImageJ Ops global threshold method chosen by the user (Otsu in the paper)
+    - op: network-summary-metrics
+      'on': binary
+      as_written: mitochondrial footprint = area x area fraction of the mask (summed over slices x voxel depth for stacks)
+    - op: skeletonize-3d
+      'on': binary
+      as_written: Skeletonize (2D/3D)
+    - op: skeleton-graph-skan
+      as_written: Analyze Skeleton, no pruning; every connected skeleton is one network
+    - op: segment-length-tortuosity
+      as_written: branch length mean, median and SD; per-network summed branch length and branch count mean, median and SD; counts of
+        individuals (no junction) and networks (at least one junction)
+  unit: unknown
+  outputs:
+    - mask
+    - skeleton
+    - lengths
+    - branch-counts
+    - areas
+  failure_modes:
+    - a global threshold merges perinuclear clusters into blobs whose skeleton is meaningless
+    - 'no spur pruning: mask roughness adds short branches and inflates branch counts'
+  borrow: Split skeleton components into individuals (no junction) and networks (>= 1 junction) and report branches per network - a
+    fragmentation readout that needs no width.
+  hooks:
+    - pre
+    - stats
+- id: mina-ridge-detection-route
+  name: MiNA - ridge detection instead of thresholding before the skeleton
+  problem_class: filament-network
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - 2d
+  assumptions:
+    - tubules of similar width on uneven cytoplasmic background where a global threshold fails
+  source: https://github.com/StuartLab/MiNA/blob/2001690bb5ce16720f23db6720c1b09fb720d010/src/scripts/MiNA_Analyze_Morphology.py
+  paper: https://doi.org/10.1016/j.acthis.2017.03.001
+  license: GPL-3.0
+  language: jython
+  verified: code
+  steps:
+    - op: curvilinear-line-extraction
+      params:
+        line_width: unstated
+        high_contrast: unstated
+        low_contrast: unstated
+        min_length: unstated
+      as_written: image to 8-bit, Ridge Detection with user width, contrasts and minimum line length, binary output, no overlap resolution
+    - op: skeletonize
+      note: the binary ridge image is thinned again to guarantee one-pixel lines
+    - op: skeleton-graph-skan
+    - op: segment-length-tortuosity
+  unit: unknown
+  outputs:
+    - skeleton
+    - lengths
+    - branch-counts
+  failure_modes:
+    - footprint (area) is no longer measurable from a line image
+  borrow: Feed a ridge detector binary line image straight to the skeleton analysis when intensity thresholds fail on uneven background.
+  hooks:
+    - candidates

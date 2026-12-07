@@ -1,0 +1,32 @@
+- id: biaflows-spot-ij-spots-log-maxima
+  name: BIAFLOWS spot detection workflow, ImageJ
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - spots about 2 px sigma
+  source: https://github.com/Neubias-WG5/W_SpotDetection-IJ/blob/62a2939264724e393babf3618f30709658af3258/IJSpotDetection.ijm
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unscaled
+      as_written: FeatureJ Laplacian, smoothing scale 2 px (default)
+    - op: h-maxima
+      as_written: Find Maxima on the light-background (negative) response, noise tolerance 2.5
+      note: prominence in Laplacian units, minima of the raw Laplacian
+    - op: objects-to-centroids
+      note: coordinate list written out as point annotations
+  unit: unknown
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - 'prominence is in filter-response units: changes with the scale chosen'
+  borrow: 'LoG at the spot scale then prominence-based extrema: two parameters, radius and noise tolerance'
+  hooks:
+    - map
+    - candidates

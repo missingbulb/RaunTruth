@@ -1,0 +1,169 @@
+# ITKTubeTK (Aylward and Bullitt ridge traversal) - example notebooks, read at e3b07ad.
+- id: itktubetk-bootstrap-probability-ridge-tracking
+  name: TubeTK bootstrapped vessel extraction (few sure tubes train an enhancer, its output seeds thousands)
+  problem_class: vessel-network
+  modality:
+    - 3d
+  assumptions:
+    - bright tubular vessels close to the resolution limit of an isotropically resampled volume (MRA; the same chain is shown on CTA)
+    - no annotation; the brightest ridges are safely vessels
+  source: https://github.com/InsightSoftwareConsortium/ITKTubeTK/blob/e3b07adead09d1cf823a1770239452eb38d05c5c/examples/MRA-Head/Demo-SegmentVesselsFromBrainMRA.ipynb
+  paper: https://doi.org/10.1109/42.993126
+  license: Apache-2.0
+  language: python
+  verified: code
+  steps:
+    - op: anisotropic-z-resample
+      note: to isotropic at the finest spacing
+    - op: dog-bandpass
+      out: dog
+      params:
+        low_sigma: 0.34u
+        high_sigma: 2.35u
+      as_written: blur at 0.34 x and 2.35 x the voxel spacing and subtract, after windowing intensities to 0-1000
+    - op: peak-local-max
+      'on': dog
+      out: seeds1
+      params:
+        count: 25
+        exclusion: unscaled
+      as_written: the 25 strongest voxels, each blanking a 20-voxel box around itself
+    - op: ridge-traversal-tube-extraction
+      'on': dog
+      out: tubes1
+      params:
+        min_ridgeness: 0.8
+        min_roundness: 0.1
+        min_curvature: 0.001
+        radius: 0.5u
+        min_length: unscaled
+      as_written: one tube per seed; starting radius 0.5 object units, minimum length 300 points
+    - op: self-training-pseudolabels
+      'on': tubes1
+      out: labels
+      as_written: 'training mask from the tube mask: vessel label 1 voxel wide, a gap of 3 voxels, then a 1-voxel shell labelled not-vessel'
+    - op: fisher-lda-projection
+      out: prob
+      as_written: discriminant analysis on intensity features at 0.5, 1 and 2.5 x spacing; output = vessel probability minus background
+        probability, normalised and masked to the eroded organ mask
+    - op: median-filter
+      'on': prob
+      params:
+        radius: 1
+    - op: threshold-fixed
+      params:
+        threshold: 0
+      note: any positive probability difference
+    - op: area-opening
+      out: seedmask
+      params:
+        min_volume: unscaled
+      as_written: connected components under 10 voxels removed
+    - op: distance-transform
+      'on': seedmask
+      out: seedradius
+      as_written: distance map of the seed mask, blurred at 0.4 x spacing, used as the starting radius of each seed
+    - op: ridge-traversal-tube-extraction
+      out: tubes
+      params:
+        seeds: 5000
+        min_ridgeness: 0.75
+        min_roundness: 0.1
+        min_curvature: source-default
+        min_length: unscaled
+      as_written: minimum curvature 0.00001; run on the image blurred at 1 x spacing; up to 5000 seeds drawn from the probability inside
+        the mask; start thresholds looser than run thresholds (ridgeness 0.5 to start, 0.75 to continue); radius optimised; minimum
+        length 300
+    - op: spline-smooth-centreline
+      params:
+        sigma_points: 4
+        sigma_radius: 2
+      as_written: 'Gaussian smoothing over point index: positions with 4, radii with 2'
+  unit: voxel spacing
+  outputs:
+    - graph
+    - widths
+    - mask
+  failure_modes:
+    - minimum curvature (ridge strength) depends on the intensity range and must be retuned per modality
+    - if the first 25 tubes include a non-vessel ridge, the enhancer learns it
+  borrow: 'Bootstrap without labels: extract a handful of certain tubes, turn them into vessel / gap / not-vessel training shells, fit
+    a discriminant on multi-scale features, and use its probability map as seed and radius prior for the full extraction.'
+  hooks:
+    - map
+    - candidates
+    - verify
+- id: itktubetk-binary-mask-to-tubes
+  name: TubeTK centrelines and radii from a binary vessel mask via ridge traversal of its distance map
+  problem_class: vessel-network
+  modality:
+    - 3d
+  assumptions:
+    - a binary vessel mask already exists (here from DSA)
+  source: https://github.com/InsightSoftwareConsortium/ITKTubeTK/blob/e3b07adead09d1cf823a1770239452eb38d05c5c/examples/BinaryImage/Demo-SegmentVesselsFromBinaryImage.ipynb
+  license: Apache-2.0
+  language: python
+  verified: code
+  steps:
+    - op: anisotropic-z-resample
+    - op: distance-transform
+      out: dist
+      note: Danielsson map inside the mask, using image spacing
+    - op: ridge-traversal-tube-extraction
+      'on': dist
+      params:
+        min_ridgeness: 0.9
+        min_roundness: 0
+        min_curvature: 0
+        radius: unscaled
+        min_seed_probability: 0.4
+      as_written: the distance map is the image, the seed probability and the seed radius at once; radius optimisation off, starting
+        radius 0.4
+  unit: unknown
+  outputs:
+    - graph
+    - widths
+  failure_modes:
+    - junctions are where two tubes end near each other, not explicit nodes; topology needs a later tube-to-tree step
+  borrow: 'Skip thinning: treat the distance map of the mask as a ridge image and trace its ridges - sub-voxel centrelines with a radius
+    at every point, and no skeleton spurs.'
+  hooks:
+    - post
+- id: itktubetk-seeded-ridge-tracking-direct
+  name: TubeTK direct ridge tracking from clicked points or brightest voxels
+  problem_class: vessel-network
+  modality:
+    - 3d
+  assumptions:
+    - high, uniform vessel contrast; an expected radius range
+  source: https://github.com/InsightSoftwareConsortium/ITKTubeTK/blob/e3b07adead09d1cf823a1770239452eb38d05c5c/examples/MRA-Head/Demo-SegmentBrightVesselsFromBrainMRA.ipynb
+  license: Apache-2.0
+  language: python
+  verified: code
+  steps:
+    - op: anisotropic-z-resample
+    - op: gaussian-denoise
+      out: blur
+      params:
+        sigma: unscaled
+      as_written: sigma 1, used only to rank seeds
+    - op: peak-local-max
+      'on': blur
+      params:
+        count: 40
+      note: or physical points a user supplies (select-vessels variant)
+    - op: ridge-traversal-tube-extraction
+      params:
+        min_roundness: 0.01
+        radius_min: unscaled
+        radius_max: unscaled
+      as_written: radius start 1, limits 1 to 8; intensities outside 50-256 ignored
+  unit: unknown
+  outputs:
+    - graph
+    - widths
+  failure_modes:
+    - the notebook itself warns the direct route gives modest results unless contrast is excellent
+  borrow: Seeded tracking with explicit radius limits and an intensity validity window as the cheap baseline before any enhancement.
+  hooks:
+    - candidates

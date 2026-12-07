@@ -1,0 +1,655 @@
+- id: cellprofiler-tutorials-fish-spots-3d-celegans
+  name: 3D FISH spots in C. elegans, pure CellProfiler
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - one FISH channel; the worm body shows as diffuse autofluorescence around sharp spots
+  source: https://github.com/CellProfiler/tutorials/blob/a118212701c519c405fdc94d8dba084ad2912199/3DFISHinCelegans/NewFishPureCP.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      'on': fish
+      out: blurred
+      params:
+        sigma: unscaled
+      as_written: sigma 3 px
+    - op: li-cross-entropy-threshold
+      out: worm
+    - op: binary-dilate
+      params:
+        r: unscaled
+      as_written: ball 3
+    - op: apply-mask
+      'on': fish
+      note: restrict to the worm
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: 'masked raw minus its blur: removes body autofluorescence, keeps spots'
+    - op: rescale-intensity
+    - op: threshold-robust-background
+      params:
+        correction: 1.2
+    - op: marker-watershed-distance
+      out: spots
+      as_written: footprint 2, no downsampling
+    - op: measure-object-intensity
+  unit: unknown
+  outputs:
+    - count
+    - labels
+    - intensities
+  failure_modes:
+    - 'dense spots merge: footprint 2 only splits clearly necked pairs'
+  borrow: 'The blurred image does double duty: thresholded it is the tissue mask, subtracted it is the background model for spots'
+  hooks:
+    - pre
+    - candidates
+- id: cellprofiler-tutorials-nuclei-3d-noisy
+  name: 3D nuclei in noisy stacks
+  problem_class: nuclei-segmentation
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - roughly spherical nuclei, heavy shot noise
+  source: https://github.com/CellProfiler/tutorials/blob/a118212701c519c405fdc94d8dba084ad2912199/3DNoiseNuclei/3DNucleiPipelineComputeConsumingFinal.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 1
+    - op: nl-means
+      as_written: size 5 (ReduceNoise module)
+    - op: multi-otsu
+      note: three-class Otsu
+    - op: marker-watershed-distance
+      as_written: footprint 10, seeds found on a 3x downsampled copy
+    - op: binary-dilate
+      params:
+        r: unscaled
+      as_written: octahedron 1
+      note: objects grown back by one voxel
+  unit: unknown
+  outputs:
+    - labels
+    - volumes
+    - count
+  failure_modes:
+    - non-local means is slow in 3D; footprint must be about one nucleus radius
+  borrow: Gaussian then non-local means before a three-class Otsu; distance watershed seeded at reduced resolution for speed
+  hooks:
+    - pre
+    - post
+- id: cellprofiler-tutorials-monolayer-3d-nuclei-cells
+  name: '3D monolayer: nuclei then membrane-bounded cells'
+  problem_class: cell-segmentation
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - DNA and membrane channels of a flat monolayer
+  source: https://github.com/CellProfiler/tutorials/blob/a118212701c519c405fdc94d8dba084ad2912199/3d_monolayer/3d_monolayer_final.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: rescale-intensity
+      'on': DNA
+    - op: resize-image
+      as_written: downsized
+    - op: median-filter
+      params:
+        r: unscaled
+      as_written: window 5
+    - op: threshold-otsu
+    - op: binary-fill-holes
+    - op: marker-watershed-distance
+      out: nuclei
+      as_written: footprint 10, downsample 2
+    - op: binary-erode
+      out: seeds
+      params:
+        r: unscaled
+      as_written: ball 5
+      note: shrunken nuclei become cell seeds
+    - op: multi-otsu
+      'on': membrane
+      out: membrane mask
+    - op: invert-intensity
+      note: cell interiors become foreground
+    - op: binary-fill-holes
+    - op: image-arithmetic
+      'on': DNA + membrane
+      out: monolayer
+      params:
+        operation: add
+    - op: closing-gap-bridge
+      params:
+        r: unscaled
+      as_written: disk 17 on a downsized copy
+    - op: li-cross-entropy-threshold
+      out: tissue
+    - op: mask-logic
+      note: inverted membrane AND tissue
+    - op: binary-erode
+      params:
+        r: unscaled
+      as_written: ball 1
+    - op: seeded-watershed
+      out: cells
+      as_written: markers = eroded nuclei, footprint 8
+    - op: measure-object-shape
+    - op: measure-object-intensity
+  unit: unknown
+  outputs:
+    - labels
+    - volumes
+    - intensities
+  failure_modes:
+    - weak apical/basal membrane lets cells leak in z
+  borrow: Tissue mask from a heavy grey closing of all channels summed; cell interiors = NOT membrane inside that mask; eroded nuclei
+    seed the watershed
+  hooks:
+    - pre
+    - candidates
+    - post
+- id: cellprofiler-tutorials-cellpainting-organelles
+  name: Cell Painting segmentation with nucleoli and mitochondria as child objects
+  problem_class: cell-segmentation
+  also:
+    - spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - Hoechst, Syto/RNA, Mito and membrane channels, illumination functions precomputed
+  source: https://github.com/CellProfiler/tutorials/blob/a118212701c519c405fdc94d8dba084ad2912199/AdvancedSegmentation/BBBC022_Analysis_Final.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: flat-field-division
+      note: all channels
+    - op: gaussian-denoise
+      'on': Hoechst
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      params:
+        correction: 0.9
+      note: three-class; middle class assigned to None
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter 20 px, min distance between maxima 20 px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 10-150 px
+    - op: remove-border-objects
+      out: nuclei
+    - op: multi-otsu
+      out: cell-foreground
+      params:
+        correction: 0.7
+      note: three-class; middle class assigned to None
+    - op: propagate-from-seeds
+      'on': nuclei
+      out: cells
+      params:
+        regularization: 0.005
+      note: nuclei as seeds; boundary between neighbours set by intensity and distance
+    - op: binary-fill-holes
+    - op: label-subtract
+      out: cytoplasm
+      note: cell minus (slightly shrunken) nucleus
+    - op: white-tophat
+      'on': Syto
+      params:
+        r: unscaled
+      as_written: speckle feature size 10 px
+    - op: apply-mask
+      note: inside nuclei only
+    - op: gaussian-denoise
+      'on': masked Syto
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      note: three-class; middle class assigned to None
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      out: nucleoli
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 3-15 px
+    - op: apply-mask
+      'on': Mito
+      note: inside cells
+    - op: gaussian-denoise
+      'on': masked Mito
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: threshold-otsu
+    - op: gaussian-denoise
+      'on': masked Mito
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      out: mitochondria
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 2-30 px
+    - op: measure-object-shape
+    - op: measure-object-intensity
+    - op: measure-object-neighbours
+      note: expand until adjacent
+    - op: relate-parent-child
+      note: nucleoli per nucleus, mitochondria per cell
+  unit: unknown
+  outputs:
+    - labels
+    - count
+    - intensities
+    - shape-descriptors
+  failure_modes:
+    - 'mitochondria as blobs: networks are cut into arbitrary pieces'
+  borrow: Sub-cellular objects are found on the channel masked by their parent compartment, so the threshold is computed only from pixels
+    that can contain them
+  hooks:
+    - pre
+    - candidates
+    - stats
+- id: cellprofiler-tutorials-nucleoli-ilastik-probability
+  name: Nucleoli from a pixel-classifier probability map
+  problem_class: spot-detection
+  also:
+    - object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - an ilastik project trained on the RNA channel
+  source: https://github.com/CellProfiler/tutorials/blob/a118212701c519c405fdc94d8dba084ad2912199/BeginnerSegmentation/bonus_materials/bonus_2_ilastik.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: learned-model
+      'on': RNA
+      out: probabilities
+      params:
+        model: ilastik pixel classification project
+    - op: split-channels
+      note: take the nucleolus class probability
+    - op: gaussian-denoise
+      'on': probability
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+      note: three-class; middle class assigned to None
+    - op: binary-fill-holes
+    - op: gaussian-denoise
+      'on': probability
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      out: nucleoli
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 2-15 px
+  unit: unknown
+  outputs:
+    - labels
+    - count
+  failure_modes:
+    - classifier trained on one plate drifts on another
+  borrow: Treat the probability map as an image and run the ordinary threshold-declump-size chain on it
+  hooks:
+    - map
+    - candidates
+- id: cellprofiler-tutorials-nuclei-cellpose-vs-classic
+  name: Nuclei by Cellpose next to the classic chain
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - DNA channel
+  source: https://github.com/CellProfiler/tutorials/blob/a118212701c519c405fdc94d8dba084ad2912199/BeginnerSegmentation/bonus_materials/bonus_3_cellpose.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: learned-model
+      'on': DNA
+      out: cellpose nuclei
+      params:
+        model: Cellpose nuclei, expected diameter 30 px, min size 15
+    - op: gaussian-denoise
+      'on': DNA
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      params:
+        correction: 0.9
+      note: three-class; middle class assigned to None
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter 20 px, min distance between maxima 20 px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 10-150 px
+    - op: remove-border-objects
+      out: nuclei
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - expected diameter far from true size degrades Cellpose
+  borrow: Run the learned and the classic segmenter side by side on the same image to see where each fails
+  hooks:
+    - candidates
+- id: cellprofiler-tutorials-phase-cells-pixel-classifier
+  name: Phase-contrast CHO cells from pixel classification
+  problem_class: cell-segmentation
+  modality:
+    - phase-contrast
+    - 2d
+  assumptions:
+    - a probability image from a trained pixel classifier is loaded alongside
+  source: https://github.com/CellProfiler/tutorials/blob/a118212701c519c405fdc94d8dba084ad2912199/PixelBasedClassification/pixel_based_classification_cho.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: li-cross-entropy-threshold
+      'on': phase
+      note: direct threshold shown as the failing baseline
+    - op: learned-model
+      params:
+        model: ilastik pixel classifier (run outside, probabilities loaded)
+    - op: split-channels
+      note: cell-class probability
+    - op: gaussian-denoise
+      'on': probability
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: threshold-otsu
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter 5 px, min distance between maxima 10 px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 40-100 px
+    - op: remove-border-objects
+      out: cells
+    - op: measure-object-shape
+    - op: measure-object-intensity
+  unit: unknown
+  outputs:
+    - labels
+    - shape-descriptors
+  failure_modes:
+    - halo pixels classed as cell inflate area
+  borrow: 'Phase contrast: classify pixels first, then segment the probability map with shape declumping'
+  hooks:
+    - map
+    - candidates
+- id: cellprofiler-tutorials-translocation-nuc-cyto
+  name: Nuclear translocation ratio
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - DNA plus a GFP reporter that moves between cytoplasm and nucleus
+  source: https://github.com/CellProfiler/tutorials/blob/a118212701c519c405fdc94d8dba084ad2912199/Translocation/Translocation_final.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      'on': DNA
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      note: three-class; middle class assigned to None
+    - op: binary-fill-holes
+    - op: gaussian-denoise
+      'on': DNA
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter 6.7 px, min distance between maxima 6.7 px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 10-40 px
+    - op: remove-border-objects
+      out: nuclei
+    - op: expand-labels-voronoi
+      'on': nuclei
+      out: cells
+      params:
+        distance: unscaled
+      as_written: expand nuclei by 10 px, no image used
+    - op: label-subtract
+      out: cytoplasm
+      note: cell minus (slightly shrunken) nucleus
+    - op: measure-object-intensity
+      'on': GFP
+    - op: image-arithmetic
+      params:
+        operation: divide
+      note: nuclear mean over cytoplasm-ring mean, on the measurements
+  unit: unknown
+  outputs:
+    - intensities
+    - labels
+  failure_modes:
+    - ring overlaps neighbours in dense fields
+  borrow: When the reporter may vanish from the cytoplasm, define the cell as a fixed-width ring around the nucleus and ignore the image
+  hooks:
+    - post
+    - stats
+- id: cellprofiler-tutorials-bbbc018-nuclei-actin-cells
+  name: Nuclei and actin-bounded cells (BBBC018)
+  problem_class: cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - DNA and actin channels
+  source: https://github.com/CellProfiler/tutorials/blob/a118212701c519c405fdc94d8dba084ad2912199/Deprecated_Tutorials/Workstation/bbbc018.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      'on': DNA
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: threshold-otsu
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 10-40 px
+    - op: remove-border-objects
+      out: nuclei
+    - op: median-filter
+      'on': actin
+      params:
+        r: unscaled
+      as_written: artifact diameter 5 px
+      note: fibres smoothed into a cell body
+    - op: multi-otsu
+      out: cell-foreground
+      params:
+        correction: 0.95
+      note: three-class; middle class assigned to None
+    - op: propagate-from-seeds
+      'on': nuclei
+      out: cells
+      params:
+        regularization: 0.05
+      note: nuclei as seeds; boundary between neighbours set by intensity and distance
+    - op: binary-fill-holes
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - stress fibres pull the boundary
+  borrow: Median-filter a fibrous stain before using it to bound cells
+  hooks:
+    - pre
+    - post
+- id: cellprofiler-tutorials-hand-outlines-to-objects
+  name: Hand-drawn outlines turned into ground-truth objects
+  problem_class: calibration-qc
+  modality:
+    - 2d
+  assumptions:
+    - 'annotation image: object boundaries painted in one colour, background flooded with another'
+  source: https://github.com/CellProfiler/tutorials/blob/a118212701c519c405fdc94d8dba084ad2912199/Deprecated_Tutorials/Annotation/objects_from_gimp_outlines.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: split-channels
+      note: boundary colour and background colour
+    - op: invert-intensity
+      note: everything that is not boundary
+    - op: connected-components-label
+      out: regions
+    - op: regionprops-descriptor-gate
+      note: drop regions containing background-colour pixels
+    - op: measure-object-neighbours
+      as_written: within 2 px
+    - op: regionprops-descriptor-gate
+      note: keep regions whose border is almost entirely touched, i.e. enclosed by an outline
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - an open outline merges the object with background
+  borrow: Turn painted outlines into labels by labelling the complement of the lines and keeping enclosed regions
+  hooks:
+    - post

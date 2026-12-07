@@ -1,0 +1,53 @@
+- id: biaflows-nuclei-cellprofiler-nuclei-cellprofiler
+  name: BIAFLOWS nuclei workflow, CellProfiler
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - nuclei 15-40 px (parameters exposed)
+  source: https://github.com/Neubias-WG5/W_NucleiSegmentation-CellProfiler/blob/6c844a8e32027c9e853b82ec9d611956125df65a/CP_detect_nuclei.cppipe
+  license: unstated
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: illumination-function-estimate
+      as_written: background method, block 20 px, Gaussian 30 px, per image
+    - op: image-arithmetic
+      params:
+        operation: subtract
+    - op: gaussian-denoise
+      'on': corrected
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      note: three-class; middle class assigned to None
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter 3 px, min distance between maxima 7 px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      out: nuclei
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 15-40 px
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - fixed diameter range must be reset per dataset
+  borrow: 'Block-minimum background subtraction before a three-class Otsu and shape declumping: the benchmark baseline'
+  hooks:
+    - pre
+    - candidates

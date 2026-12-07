@@ -1,0 +1,135 @@
+# MorphoLibJ (Legland et al. 2016), sparse checkout of src, read at b9da065.
+- id: morpholibj-directional-filter-enhancement
+  name: MorphoLibJ Directional Filtering - best-orientation line opening to enhance thin curvilinear structures
+  problem_class: filament-network
+  also:
+    - vessel-network
+    - membrane-junction-network
+  modality:
+    - 2d
+  assumptions:
+    - thin bright (or dark) lines locally straight over the line length, in noise or among blobs
+  source: https://github.com/ijpb/MorphoLibJ/blob/b9da0657362e299b04c37506d3f388c99ede1e6c/src/main/java/inra/ijpb/plugins/DirectionalFilteringPlugin.java
+  paper: https://doi.org/10.1093/bioinformatics/btw413
+  license: LGPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: directional-morphological-filter
+      params:
+        line_length: unscaled
+        directions: unstated
+      as_written: for each of N orientations apply an opening (or erosion, dilation, closing, mean, median) with a line element of the
+        given length in pixels; keep the per-pixel maximum over orientations for bright lines, the minimum for dark ones
+    - op: threshold-fixed
+      note: the user thresholds the enhanced image; blobs shorter than the line in every direction are gone
+  unit: unknown
+  outputs:
+    - image
+    - mask
+  failure_modes:
+    - a line element longer than the local radius of curvature erases bends and junction corners
+  borrow: 'Max over ~N orientations of a grey opening by a line of length L: keeps anything that contains a straight run of L pixels,
+    removes round debris of any brightness.'
+  hooks:
+    - pre
+    - map
+- id: morpholibj-average-thickness-per-label
+  name: MorphoLibJ Average Thickness - distance map sampled on the skeleton, per region
+  problem_class: shape-measurement
+  also:
+    - vessel-network
+  modality:
+    - 2d
+  assumptions:
+    - a binary or label image of elongated regions
+  source: https://github.com/ijpb/MorphoLibJ/blob/b9da0657362e299b04c37506d3f388c99ede1e6c/src/main/java/inra/ijpb/measure/region2d/AverageThickness.java
+  license: LGPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: skeletonize
+      out: skel
+      note: per label
+    - op: distance-transform
+      out: dist
+      note: of the foreground of each region
+    - op: medial-axis-caliber
+      as_written: the distance map is read at every skeleton pixel and averaged per region
+  unit: unknown
+  outputs:
+    - widths
+  failure_modes:
+    - skeleton spurs run into the boundary where the distance is small and pull the average down
+  borrow: Mean width of a region = mean of its distance map over its own skeleton pixels - three lines, no graph.
+  hooks:
+    - stats
+- id: morpholibj-geodesic-diameter-length
+  name: MorphoLibJ Geodesic Diameter - length of a tortuous object as its longest inner path
+  problem_class: shape-measurement
+  also:
+    - filament-network
+  modality:
+    - 2d
+    - 3d
+  assumptions:
+    - labelled elongated, possibly curved objects (fibres, worms, vessel fragments) without loops
+  source: https://github.com/ijpb/MorphoLibJ/blob/b9da0657362e299b04c37506d3f388c99ede1e6c/src/main/java/inra/ijpb/measure/region2d/GeodesicDiameter.java
+  license: LGPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: connected-components-label
+      out: labels
+    - op: mcp-geodesic-distance
+      'on': labels
+      as_written: chamfer distances (weights selectable, chess-knight by default in the example) propagated inside each region, for
+        all regions at once; the farthest point from a first extreme, then the farthest from that one
+    - op: graph-longest-shortest-path
+      as_written: geodesic diameter, its two extreme points and optionally the path between them, per label; the skeleton variant thins
+        each label first (optionally dilating the skeleton) and measures the diameter of the skeleton
+  unit: unknown
+  outputs:
+    - lengths
+    - outlines
+  failure_modes:
+    - on a branched object only the longest path is reported
+  borrow: 'Object length without a skeleton: two farthest-point sweeps of a geodesic (chamfer) distance inside the mask give the longest
+    inner path.'
+  hooks:
+    - stats
+- id: morpholibj-morphological-segmentation
+  name: MorphoLibJ Morphological Segmentation - gradient, extended minima, watershed
+  problem_class: cell-segmentation
+  also:
+    - membrane-junction-network
+  modality:
+    - 2d
+    - 3d
+  assumptions:
+    - either a boundary image (membranes bright) or an object image (cells bright, gradient taken first)
+  source: https://github.com/ijpb/MorphoLibJ/blob/b9da0657362e299b04c37506d3f388c99ede1e6c/src/main/java/inra/ijpb/plugins/MorphologicalSegmentation.java
+  paper: https://doi.org/10.1093/bioinformatics/btw413
+  license: LGPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: morphological-gradient
+      params:
+        radius: unscaled
+      as_written: 'object-image mode only: morphological, internal or external gradient, radius 1 by default'
+    - op: intensity-watershed-hmaxima
+      params:
+        tolerance: unstated
+      as_written: extended minima of the boundary image at a user tolerance (dynamic) are imposed as markers; watershed with chosen
+        connectivity, with or without dam lines
+  unit: unknown
+  outputs:
+    - labels
+    - outlines
+  failure_modes:
+    - the tolerance is in grey levels and scales with bit depth
+  borrow: 'One knob segmentation of a membrane stain: minima deeper than a tolerance become the seeds, the watershed dams are the junction
+    network.'
+  hooks:
+    - candidates

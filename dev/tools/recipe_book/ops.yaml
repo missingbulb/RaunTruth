@@ -1,0 +1,1944 @@
+# The op vocabulary every recipe step and dictionary entry names. An op the trick pool holds
+# reuses its id and links it with `trick`; any other op carries kind, does, python and docs.
+- id: white-tophat
+  trick: white-tophat
+- id: black-tophat
+  trick: black-tophat
+- id: rolling-ball
+  trick: rolling-ball
+- id: percentile-background
+  trick: percentile-background
+- id: flat-field-division
+  trick: flat-field-division
+- id: basic-flatfield
+  trick: basic-flatfield
+- id: n4-bias-field
+  trick: n4-bias-field
+- id: homomorphic-filter
+  trick: homomorphic-filter
+- id: multiscale-retinex
+  trick: multiscale-retinex
+- id: local-contrast-normalisation
+  trick: local-contrast-normalisation
+- id: clahe
+  trick: clahe
+- id: gamma-log-transform
+  trick: gamma-log-transform
+- id: anscombe-vst
+  trick: anscombe-vst
+- id: percentile-normalisation
+  trick: percentile-normalisation
+- id: histogram-matching
+  trick: histogram-matching
+- id: gaussian-denoise
+  trick: gaussian-denoise
+- id: median-filter
+  trick: median-filter
+- id: nl-means
+  trick: nl-means
+- id: bm3d
+  trick: bm3d
+- id: tv-chambolle
+  trick: tv-chambolle
+- id: bilateral-filter
+  trick: bilateral-filter
+- id: guided-filter-cross-channel
+  trick: guided-filter-cross-channel
+- id: joint-bilateral
+  trick: joint-bilateral
+- id: rolling-guidance
+  trick: rolling-guidance
+- id: l0-smoothing
+  trick: l0-smoothing
+- id: fast-global-smoother
+  trick: fast-global-smoother
+- id: domain-transform
+  trick: domain-transform
+- id: weighted-median
+  trick: weighted-median
+- id: perona-malik
+  trick: perona-malik
+- id: curvature-anisotropic-diffusion
+  trick: curvature-anisotropic-diffusion
+- id: coherence-enhancing-diffusion
+  trick: coherence-enhancing-diffusion
+- id: kuwahara
+  trick: kuwahara
+- id: curvature-flow
+  trick: curvature-flow
+- id: wavelet-denoise
+  trick: wavelet-denoise
+- id: a-trous-starlet
+  trick: a-trous-starlet
+- id: dog-bandpass
+  trick: dog-bandpass
+- id: butterworth-filter
+  trick: butterworth-filter
+- id: fft-notch-destripe
+  trick: fft-notch-destripe
+- id: unsharp-mask
+  trick: unsharp-mask
+- id: richardson-lucy
+  trick: richardson-lucy
+- id: wiener-deconvolution
+  trick: wiener-deconvolution
+- id: ictm-fista-deconvolution
+  trick: ictm-fista-deconvolution
+- id: h-dome
+  trick: h-dome
+- id: hconvex-itk
+  trick: hconvex-itk
+- id: area-opening
+  trick: area-opening
+- id: diameter-opening
+  trick: diameter-opening
+- id: path-opening
+  trick: path-opening
+- id: alternating-sequential-filter
+  trick: alternating-sequential-filter
+- id: grayscale-fillhole
+  trick: grayscale-fillhole
+- id: closing-gap-bridge
+  trick: closing-gap-bridge
+- id: inpaint-saturated
+  trick: inpaint-saturated
+- id: noise2self-jinvariant
+  trick: noise2self-jinvariant
+- id: noise2void
+  trick: noise2void
+- id: channel-bleedthrough-unmixing
+  trick: channel-bleedthrough-unmixing
+- id: stain-colour-deconvolution
+  trick: stain-colour-deconvolution
+- id: channel-ratio-map
+  trick: channel-ratio-map
+- id: channel-product-colocalisation
+  trick: channel-product-colocalisation
+- id: pca-channel-decorrelation
+  trick: pca-channel-decorrelation
+- id: phase-correlation-channel-shift
+  trick: phase-correlation-channel-shift
+- id: ecc-alignment
+  trick: ecc-alignment
+- id: stackreg-alignment
+  trick: stackreg-alignment
+- id: optical-flow-registration
+  trick: optical-flow-registration
+- id: max-intensity-projection
+  trick: max-intensity-projection
+- id: robust-projections
+  trick: robust-projections
+- id: sliding-window-projection
+  trick: sliding-window-projection
+- id: depth-coded-projection
+  trick: depth-coded-projection
+- id: extended-depth-of-field
+  trick: extended-depth-of-field
+- id: depth-attenuation-correction
+  trick: depth-attenuation-correction
+- id: anisotropic-z-resample
+  trick: anisotropic-z-resample
+- id: structure-tensor-coherence
+  trick: structure-tensor-coherence
+- id: gaussian-laplacian-pyramid
+  trick: gaussian-laplacian-pyramid
+- id: nl-means-multiframe
+  trick: nl-means-multiframe
+- id: hot-pixel-outlier-removal
+  trick: hot-pixel-outlier-removal
+- id: dct-denoise
+  trick: dct-denoise
+- id: morphological-contrast
+  trick: morphological-contrast
+- id: mean-shift-filtering
+  trick: mean-shift-filtering
+- id: deriche-gradient
+  trick: deriche-gradient
+- id: bimef-exposure-fusion
+  trick: bimef-exposure-fusion
+- id: local-max-normalisation
+  trick: local-max-normalisation
+- id: log-blob-detector
+  trick: log-blob-detector
+- id: dog-blob-detector
+  trick: dog-blob-detector
+- id: doh-blob-detector
+  trick: doh-blob-detector
+- id: hessian-eigen-blobness
+  trick: hessian-eigen-blobness
+- id: shape-index
+  trick: shape-index
+- id: frangi-vesselness
+  trick: frangi-vesselness
+- id: sato-tubeness
+  trick: sato-tubeness
+- id: meijering-neuriteness
+  trick: meijering-neuriteness
+- id: jerman-vesselness
+  trick: jerman-vesselness
+- id: optimally-oriented-flux
+  trick: optimally-oriented-flux
+- id: sitk-objectness
+  trick: sitk-objectness
+- id: rorpo-path-opening
+  trick: rorpo-path-opening
+- id: danielsson-line
+  trick: danielsson-line
+- id: matched-filter-vessel
+  trick: matched-filter-vessel
+- id: ricci-line-detector
+  trick: ricci-line-detector
+- id: gabor-bank
+  trick: gabor-bank
+- id: log-gabor-bank
+  trick: log-gabor-bank
+- id: steerable-gaussian-derivatives
+  trick: steerable-gaussian-derivatives
+- id: steerable-pyramid
+  trick: steerable-pyramid
+- id: phase-congruency
+  trick: phase-congruency
+- id: phase-symmetry
+  trick: phase-symmetry
+- id: monogenic-signal
+  trick: monogenic-signal
+- id: fast-radial-symmetry
+  trick: fast-radial-symmetry
+- id: radial-center-localization
+  trick: radial-center-localization
+- id: harris-corner
+  trick: harris-corner
+- id: shi-tomasi-corner
+  trick: shi-tomasi-corner
+- id: foerstner-corner
+  trick: foerstner-corner
+- id: kitchen-rosenfeld-corner
+  trick: kitchen-rosenfeld-corner
+- id: fast-keypoints
+  trick: fast-keypoints
+- id: censure-star
+  trick: censure-star
+- id: sift-keypoints
+  trick: sift-keypoints
+- id: kaze-akaze
+  trick: kaze-akaze
+- id: harris-laplace
+  trick: harris-laplace
+- id: msd-detector
+  trick: msd-detector
+- id: mser
+  trick: mser
+- id: tbmr
+  trick: tbmr
+- id: simple-blob-detector
+  trick: simple-blob-detector
+- id: h-maxima
+  trick: h-maxima
+- id: peak-local-max
+  trick: peak-local-max
+- id: template-matching-ncc
+  trick: template-matching-ncc
+- id: multichannel-oriented-template
+  trick: multichannel-oriented-template
+- id: sitk-fft-ncc
+  trick: sitk-fft-ncc
+- id: hough-circle
+  trick: hough-circle
+- id: hough-ellipse
+  trick: hough-ellipse
+- id: generalized-hough
+  trick: generalized-hough
+- id: probabilistic-hough-lines
+  trick: probabilistic-hough-lines
+- id: line-segment-detector
+  trick: line-segment-detector
+- id: edge-drawing-circles
+  trick: edge-drawing-circles
+- id: radon-transform
+  trick: radon-transform
+- id: ridge-detection-filter
+  trick: ridge-detection-filter
+- id: zero-crossing-edges
+  trick: zero-crossing-edges
+- id: iuwt-multiscale-product
+  trick: iuwt-multiscale-product
+- id: stationary-wavelet-swt
+  trick: stationary-wavelet-swt
+- id: dual-tree-complex-wavelet
+  trick: dual-tree-complex-wavelet
+- id: butterworth-bandpass
+  trick: butterworth-bandpass
+- id: spectral-residual-saliency
+  trick: spectral-residual-saliency
+- id: fine-grained-saliency
+  trick: fine-grained-saliency
+- id: centre-surround-contrast
+  trick: centre-surround-contrast
+- id: cfar-detector
+  trick: cfar-detector
+- id: entropy-rank-filter
+  trick: entropy-rank-filter
+- id: local-binary-patterns
+  trick: local-binary-patterns
+- id: multiblock-lbp
+  trick: multiblock-lbp
+- id: haralick-glcm
+  trick: haralick-glcm
+- id: hog-descriptor
+  trick: hog-descriptor
+- id: zernike-moments
+  trick: zernike-moments
+- id: daisy-descriptor
+  trick: daisy-descriptor
+- id: multiscale-basic-features-rf
+  trick: multiscale-basic-features-rf
+- id: haar-like-features
+  trick: haar-like-features
+- id: surf-mahotas
+  trick: surf-mahotas
+- id: trackpy-locate
+  trick: trackpy-locate
+- id: bigfish-detect-spots
+  trick: bigfish-detect-spots
+- id: spotiflow
+  trick: spotiflow
+- id: kornia-blob-hessian
+  trick: kornia-blob-hessian
+- id: pyclesperanto-dog
+  trick: pyclesperanto-dog
+- id: anisotropic-3d-log
+  trick: anisotropic-3d-log
+- id: cross-channel-log-product
+  trick: cross-channel-log-product
+- id: phase-correlation-shift
+  trick: phase-correlation-shift
+- id: cross-correlation-spacing
+  trick: cross-correlation-spacing
+- id: bing-objectness
+  trick: bing-objectness
+- id: fast-hough-transform
+  trick: fast-hough-transform
+- id: threshold-local-gaussian
+  trick: threshold-local-gaussian
+- id: hysteresis-threshold
+  trick: hysteresis-threshold
+- id: multi-otsu
+  trick: multi-otsu
+- id: otsu-valley-emphasis
+  trick: otsu-valley-emphasis
+- id: triangle-threshold
+  trick: triangle-threshold
+- id: kittler-illingworth
+  trick: kittler-illingworth
+- id: li-cross-entropy-threshold
+  trick: li-cross-entropy-threshold
+- id: sauvola-threshold
+  trick: sauvola-threshold
+- id: bernsen-local-contrast
+  trick: bernsen-local-contrast
+- id: rank-otsu-local
+  trick: rank-otsu-local
+- id: threshold-minimum-valley
+  trick: threshold-minimum-valley
+- id: confidence-connected
+  trick: confidence-connected
+- id: flood-tolerance
+  trick: flood-tolerance
+- id: isolated-connected
+  trick: isolated-connected
+- id: marker-watershed-distance
+  trick: marker-watershed-distance
+- id: intensity-watershed-hmaxima
+  trick: intensity-watershed-hmaxima
+- id: compact-watershed
+  trick: compact-watershed
+- id: stochastic-watershed
+  trick: stochastic-watershed
+- id: sitk-morphological-watershed-level
+  trick: sitk-morphological-watershed-level
+- id: snow-partitioning
+  trick: snow-partitioning
+- id: random-walker
+  trick: random-walker
+- id: graph-cut-maxflow
+  trick: graph-cut-maxflow
+- id: grabcut
+  trick: grabcut
+- id: dense-crf
+  trick: dense-crf
+- id: rag-merge-hierarchical
+  trick: rag-merge-hierarchical
+- id: normalized-cut
+  trick: normalized-cut
+- id: chan-vese
+  trick: chan-vese
+- id: morph-geodesic-active-contour
+  trick: morph-geodesic-active-contour
+- id: snake-active-contour
+  trick: snake-active-contour
+- id: threshold-level-set-itk
+  trick: threshold-level-set-itk
+- id: slic-superpixels
+  trick: slic-superpixels
+- id: felzenszwalb-graph
+  trick: felzenszwalb-graph
+- id: quickshift
+  trick: quickshift
+- id: selective-search
+  trick: selective-search
+- id: minimal-path-route
+  trick: minimal-path-route
+- id: mcp-geodesic-distance
+  trick: mcp-geodesic-distance
+- id: fast-marching
+  trick: fast-marching
+- id: colliding-fronts
+  trick: colliding-fronts
+- id: skeleton-graph-skan
+  trick: skeleton-graph-skan
+- id: skeleton-spur-pruning
+  trick: skeleton-spur-pruning
+- id: medial-axis-caliber
+  trick: medial-axis-caliber
+- id: junction-cluster-merge
+  trick: junction-cluster-merge
+- id: mst-gap-bridging
+  trick: mst-gap-bridging
+- id: tensor-voting
+  trick: tensor-voting
+- id: neuron-tracing-app2
+  trick: neuron-tracing-app2
+- id: max-tree-attribute
+  trick: max-tree-attribute
+- id: cubical-persistence
+  trick: cubical-persistence
+- id: ripser-point-persistence
+  trick: ripser-point-persistence
+- id: ripley-k-l
+  trick: ripley-k-l
+- id: nearest-neighbour-g-clark-evans
+  trick: nearest-neighbour-g-clark-evans
+- id: cross-type-nn-colocalization
+  trick: cross-type-nn-colocalization
+- id: triplet-collinearity-grouping
+  trick: triplet-collinearity-grouping
+- id: paranode-pairing-matching
+  trick: paranode-pairing-matching
+- id: hungarian-matching
+  trick: hungarian-matching
+- id: optimal-transport-emd
+  trick: optimal-transport-emd
+- id: dbscan-hdbscan-merge
+  trick: dbscan-hdbscan-merge
+- id: mean-shift-clustering
+  trick: mean-shift-clustering
+- id: z-linking-trackpy
+  trick: z-linking-trackpy
+- id: voronoi-otsu-labeling
+  trick: voronoi-otsu-labeling
+- id: join-segmentations-consensus
+  trick: join-segmentations-consensus
+- id: expand-labels-voronoi
+  trick: expand-labels-voronoi
+- id: minimum-variance-partitioning
+  trick: minimum-variance-partitioning
+- id: regionprops-descriptor-gate
+  trick: regionprops-descriptor-gate
+- id: hu-moments
+  trick: hu-moments
+- id: opencv-matchshapes
+  trick: opencv-matchshapes
+- id: glcm-haralick-texture
+  trick: glcm-haralick-texture
+- id: mahotas-haralick
+  trick: mahotas-haralick
+- id: threshold-adjacency-statistics
+  trick: threshold-adjacency-statistics
+- id: hog-crop-descriptor
+  trick: hog-crop-descriptor
+- id: lbp-texture-histogram
+  trick: lbp-texture-histogram
+- id: shape-index-histogram
+  trick: shape-index-histogram
+- id: radial-intensity-profile
+  trick: radial-intensity-profile
+- id: oriented-axial-profile
+  trick: oriented-axial-profile
+- id: channel-colocalization-coefficients
+  trick: channel-colocalization-coefficients
+- id: ellipse-fit-residual
+  trick: ellipse-fit-residual
+- id: pyradiomics-feature-bank
+  trick: pyradiomics-feature-bank
+- id: haar-cascade-detector
+  trick: haar-cascade-detector
+- id: ilastik-style-random-forest
+  trick: ilastik-style-random-forest
+- id: ilastik-headless
+  trick: ilastik-headless
+- id: gradient-boosted-pixel-classifier
+  trick: gradient-boosted-pixel-classifier
+- id: superpixel-classifier
+  trick: superpixel-classifier
+- id: candidate-random-forest
+  trick: candidate-random-forest
+- id: extra-trees-candidate-classifier
+  trick: extra-trees-candidate-classifier
+- id: hard-negative-mining
+  trick: hard-negative-mining
+- id: isolation-forest-candidates
+  trick: isolation-forest-candidates
+- id: local-outlier-factor
+  trick: local-outlier-factor
+- id: one-class-svm-crops
+  trick: one-class-svm-crops
+- id: robust-mahalanobis-gate
+  trick: robust-mahalanobis-gate
+- id: kernel-density-novelty
+  trick: kernel-density-novelty
+- id: pyod-ecod
+  trick: pyod-ecod
+- id: patchcore-anomaly
+  trick: patchcore-anomaly
+- id: gmm-score-split
+  trick: gmm-score-split
+- id: bayesian-gmm-categories
+  trick: bayesian-gmm-categories
+- id: hdbscan-candidate-clusters
+  trick: hdbscan-candidate-clusters
+- id: dbscan-spatial-merge
+  trick: dbscan-spatial-merge
+- id: mean-shift-mode-seeking
+  trick: mean-shift-mode-seeking
+- id: kmeans-color-quantization
+  trick: kmeans-color-quantization
+- id: pca-eigen-template
+  trick: pca-eigen-template
+- id: sparse-dictionary-residual
+  trick: sparse-dictionary-residual
+- id: nmf-channel-unmixing
+  trick: nmf-channel-unmixing
+- id: fisher-lda-projection
+  trick: fisher-lda-projection
+- id: knn-prototype-fewshot
+  trick: knn-prototype-fewshot
+- id: learned-mean-template-ncc
+  trick: learned-mean-template-ncc
+- id: platt-scaling
+  trick: platt-scaling
+- id: isotonic-calibration
+  trick: isotonic-calibration
+- id: stacking-detectors
+  trick: stacking-detectors
+- id: spatial-consensus-voting
+  trick: spatial-consensus-voting
+- id: test-time-augmentation
+  trick: test-time-augmentation
+- id: soft-voting-ensemble
+  trick: soft-voting-ensemble
+- id: self-training-pseudolabels
+  trick: self-training-pseudolabels
+- id: label-spreading-graph
+  trick: label-spreading-graph
+- id: active-learning-uncertainty
+  trick: active-learning-uncertainty
+- id: noise2self-j-invariant
+  trick: noise2self-j-invariant
+- id: noise2void-careamics
+  trick: noise2void-careamics
+- id: care-content-aware-restoration
+  trick: care-content-aware-restoration
+- id: cellpose-sam
+  trick: cellpose-sam
+- id: omnipose-elongated
+  trick: omnipose-elongated
+- id: stardist-star-convex
+  trick: stardist-star-convex
+- id: spotiflow-spots
+  trick: spotiflow-spots
+- id: deepblink-spots
+  trick: deepblink-spots
+- id: instanseg-fluorescence
+  trick: instanseg-fluorescence
+- id: sam-automatic-masks
+  trick: sam-automatic-masks
+- id: sam-point-prompt-refine
+  trick: sam-point-prompt-refine
+- id: sam2-zstack-propagation
+  trick: sam2-zstack-propagation
+- id: micro-sam-auto-instance
+  trick: micro-sam-auto-instance
+- id: dinov2-patch-features
+  trick: dinov2-patch-features
+- id: clip-zero-shot-crops
+  trick: clip-zero-shot-crops
+- id: vesselfm-zero-shot
+  trick: vesselfm-zero-shot
+- id: nnunet-train
+  trick: nnunet-train
+- id: leave-one-image-out-cv
+  trick: leave-one-image-out-cv
+- id: permutation-feature-importance
+  trick: permutation-feature-importance
+- id: pr-curve-operating-point
+  trick: pr-curve-operating-point
+- id: umap-candidate-map
+  trick: umap-candidate-map
+- id: pls-count-regression
+  trick: pls-count-regression
+- id: guided-filter
+  trick: guided-filter
+- id: peak-prominence
+  trick: peak-prominence
+- id: distance-to-background
+  trick: distance-to-background
+# Ops the trick pool does not hold, by kind then id.
+- id: add-noise
+  kind: filter
+  does: Add synthetic Gaussian noise (test data, dithering).
+  python: img + rng.normal(0, sd, img.shape)
+  docs: https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.normal.html
+- id: average-at-detections
+  kind: filter
+  does: Average image patches centred on detections (to refine a template or build a mean object).
+  python: np.mean([img[y-r:y+r+1, x-r:x+r+1] for y, x in pts], axis=0)
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.mean.html
+- id: bright-halo-subtraction
+  kind: filter
+  does: 'Blur only the voxels already accepted as bright foreground and subtract that blur from the remaining voxels: removes the glow
+    big bright structures cast on their surroundings.'
+  python: halo = ndi.gaussian_filter(np.where(mask, img, 0), sigma); out = np.where(mask, img, img - np.minimum(img, halo))
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.gaussian_filter.html
+- id: canny-edges
+  kind: filter
+  does: 'Gaussian smoothing, gradient, non-maximum suppression and hysteresis: thin connected edge map.'
+  python: skimage.feature.canny(img, sigma=s)
+  docs: https://scikit-image.org/docs/stable/api/skimage.feature.html#skimage.feature.canny
+- id: convolve-kernel
+  kind: filter
+  does: Correlation with a kernel the author typed in.
+  python: scipy.ndimage.correlate(img, kernel)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.correlate.html
+- id: curvelet-denoise
+  kind: filter
+  does: 'Forward curvelet transform, keep only the largest coefficients at selected scales, inverse transform: denoising that preserves
+    elongated structure.'
+  python: 'curvelops.FDCT2D(dims) (CurveLab wrapper): c = F @ img; zero small; rec = F.H @ c'
+  docs: https://pylops.github.io/curvelops/
+- id: curvelet-orientation-tokens
+  kind: filter
+  does: 'Oriented multiscale transform (curvelet) read as tokens: the strongest coefficients at one scale each give a position and an
+    orientation.'
+  python: 'curvelops.FDCT2D; per wedge at scale s: positions of top coefficients, angle = wedge centre'
+  docs: https://pylops.github.io/curvelops/
+- id: directional-morphological-filter
+  kind: filter
+  does: Apply a morphological or rank operator (opening, closing, erosion, dilation, median, mean) with a line element at N orientations
+    and combine per pixel by max (bright lines) or min (dark lines).
+  python: np.max([skimage.morphology.opening(img, line_footprint(L, t)) for t in thetas], axis=0)
+  docs: https://imagej.net/plugins/morpholibj#directional-filtering
+- id: fft-autocorrelation
+  kind: filter
+  does: Autocorrelation via FFT (inverse FFT of the power spectrum).
+  python: np.fft.ifft2(np.abs(np.fft.fft2(img))**2).real
+  docs: https://numpy.org/doc/stable/reference/routines.fft.html
+- id: fft-bandpass
+  kind: filter
+  does: Fourier band-pass keeping structures between a small and a large size (ImageJ Bandpass Filter).
+  python: skimage.filters.difference_of_gaussians(img, small/2.5, large/2.5) as an approximation
+  docs: https://scikit-image.org/docs/stable/api/skimage.filters.html#skimage.filters.difference_of_gaussians
+- id: fft-power-spectrum
+  kind: filter
+  does: Forward 2-D FFT and its power spectrum (log-scaled for display), for periodicity or orientation.
+  python: np.abs(np.fft.fftshift(np.fft.fft2(img)))**2
+  docs: https://numpy.org/doc/stable/reference/routines.fft.html
+- id: fourier-inverse-laplacian
+  kind: filter
+  does: 'Regularised inverse Laplacian in the Fourier domain: integrates DIC / gradient-contrast images.'
+  python: F / (4 + eps - 2*cos(2*pi*u) - 2*cos(2*pi*v)) on the FFT, then inverse
+  docs: https://numpy.org/doc/stable/reference/routines.fft.html
+- id: gaussian-background-subtract
+  kind: filter
+  does: 'Subtract a heavily smoothed copy (Gaussian or boxcar, kernel larger than the objects) from the image: a high-pass that removes
+    slow background.'
+  python: 'img - scipy.ndimage.gaussian_filter(img, sigma_bg)  # or uniform_filter'
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.gaussian_filter.html
+- id: gaussian-fit-particle-detector
+  kind: filter
+  does: 'Particle detector of the ComDet type: convolve with a Gaussian of the expected size, threshold in SDs of noise, fit a 2D Gaussian
+    per candidate.'
+  python: trackpy.locate(img, diameter, minmass) is the closest equivalent
+  docs: http://soft-matter.github.io/trackpy/
+- id: gaussian-gradient-magnitude
+  kind: filter
+  does: 'Gradient magnitude from Gaussian derivative filters at scale sigma: a smooth edge-strength map used as a watershed landscape.'
+  python: scipy.ndimage.gaussian_gradient_magnitude(img, sigma)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: hessian-eigenvalues
+  kind: filter
+  does: Per-pixel eigenvalue images of the Gaussian-smoothed Hessian, the raw material of ridge, blob and plate measures.
+  python: skimage.feature.hessian_matrix_eigvals(skimage.feature.hessian_matrix(img, sigma))
+  docs: https://scikit-image.org/docs/stable/api/skimage.feature.html#skimage.feature.hessian_matrix_eigvals
+- id: histogram-equalise
+  kind: filter
+  does: Global histogram equalisation (monotone remap that flattens the histogram).
+  python: skimage.exposure.equalize_hist(img)
+  docs: https://scikit-image.org/docs/stable/api/skimage.exposure.html#skimage.exposure.equalize_hist
+- id: illumination-function-estimate
+  kind: filter
+  does: 'Estimate a smooth illumination or background function from one image or the average of many: heavy smoothing (Gaussian, median,
+    polynomial or convex-hull fit) of the image itself, or of block-wise minima for a background function; optionally rescaled so its
+    minimum is 1.'
+  python: 'bg = skimage.transform.resize(block_reduce(img,(b,b),np.min), img.shape); f = gaussian(bg, s)  # or median of many fields
+    then filters.median'
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.block_reduce
+- id: inverse-fft
+  kind: filter
+  does: Inverse FFT after editing the spectrum.
+  python: np.fft.ifft2(np.fft.ifftshift(F)).real
+  docs: https://numpy.org/doc/stable/reference/routines.fft.html
+- id: isophote-curvature
+  kind: filter
+  does: Curvature of image level lines from first and second derivatives.
+  python: (Ixx*Iy**2 - 2*Ixy*Ix*Iy + Iyy*Ix**2) / (Ix**2 + Iy**2)**1.5 with scipy.ndimage.gaussian_filter(order=...)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: iterative-background-offset
+  kind: filter
+  does: Estimate a constant background as the mean of the darkest pixels after a small minimum filter, subtract, repeat until stable.
+  python: 'loop: b = minimum_filter(img, r)[dark].mean(); img -= b'
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: laplacian-of-gaussian
+  kind: filter
+  does: 'Gaussian smoothing followed by the Laplacian at one scale: blob/edge response map (sign marks bright vs dark blobs).'
+  python: -scipy.ndimage.gaussian_laplace(img, sigma)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: local-percentile-equalise
+  kind: filter
+  does: Divide the image by a local low percentile (background level), limiting the gain where the local high percentile would exceed
+    a cap; output is in units of local background.
+  python: lo = ndi.percentile_filter(img, 40, size); hi = ndi.percentile_filter(img, 97.5, size); g = 1/np.maximum(lo,1); g = np.where(hi*g
+    > cap, cap/hi, g); img*g
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.percentile_filter.html
+- id: mean-filter
+  kind: filter
+  does: Mean (box/disc) filter.
+  python: scipy.ndimage.uniform_filter(img, size) or skimage.filters.rank.mean
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: opening-by-reconstruction-background
+  kind: filter
+  does: 'Background estimate that keeps object shape: grey erosion (min filter) at a radius larger than the objects, then morphological
+    reconstruction by dilation under the image; subtract it.'
+  python: seed=erosion(img, disk(r)); bg=skimage.morphology.reconstruction(seed, img); img - bg
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html#skimage.morphology.reconstruction
+- id: oriented-line-filter
+  kind: filter
+  does: 'Line filter transform: at each pixel the mean intensity along a straight segment of fixed half-length, maximised over a set
+    of orientations; returns the response and the winning orientation.'
+  python: max over theta of cv2.filter2D(img, -1, line_kernel(r, theta)); argmax gives orientation
+  docs: https://docs.opencv.org/4.x/d4/d86/group__imgproc__filter.html
+- id: polynomial-background-fit
+  kind: filter
+  does: Fit a low-order 2D polynomial to background pixels and subtract or divide it.
+  python: np.linalg.lstsq on [1, x, y, x*y, x**2, y**2] over background pixels
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.linalg.lstsq.html
+- id: psf-matched-filter
+  kind: filter
+  does: 'Convolve with a zero-sum kernel: the expected spot profile (pixel-integrated Gaussian) in the centre minus its mean over the
+    surrounding ring, so flat background gives zero.'
+  python: scipy.ndimage.convolve(img, k - k_ring_mean)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.convolve.html
+- id: remove-nan
+  kind: filter
+  does: Replace NaN pixels by a local statistic of their valid neighbours.
+  python: np.where(np.isnan(img), scipy.ndimage.generic_filter(img, np.nanmedian, size=s), img)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.generic_filter.html
+- id: scale-argmax-map
+  kind: filter
+  does: For a multi-scale filter bank keep the per-pixel maximum response and the index of the scale that produced it.
+  python: stack = np.stack(responses); best = stack.max(0); scale = np.asarray(sigmas)[stack.argmax(0)]
+  docs: https://scikit-image.org/docs/stable/api/skimage.filters.html#skimage.filters.frangi
+- id: scale-normalised-log-stack
+  kind: filter
+  does: Stack of sigma^2-normalised LoG responses over a sigma series (scale space).
+  python: np.stack([s**2 * scipy.ndimage.gaussian_laplace(img, s) for s in sigmas])
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: sharpen-3x3
+  kind: filter
+  does: Fixed 3x3 sharpening kernel (centre-weighted minus neighbours).
+  python: scipy.ndimage.correlate(img, kernel)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.correlate.html
+- id: sobel-edges
+  kind: filter
+  does: Gradient magnitude by Sobel (or Prewitt/Scharr) kernels.
+  python: skimage.filters.sobel(img)
+  docs: https://scikit-image.org/docs/stable/api/skimage.filters.html#skimage.filters.sobel
+- id: structure-tensor-eigenvalues
+  kind: filter
+  does: Per-pixel eigenvalue images of the structure tensor (gradient outer product averaged over a window).
+  python: skimage.feature.structure_tensor_eigenvalues(skimage.feature.structure_tensor(img, sigma))
+  docs: https://scikit-image.org/docs/stable/api/skimage.feature.html#skimage.feature.structure_tensor
+- id: thickness-surface-cleanup
+  kind: filter
+  does: Replace thickness-map values on the object surface by the mean of interior neighbours.
+  python: surface = bw & ~ndi.binary_erosion(bw); t[surface] = mean of interior neighbours via two uniform_filter sums
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.binary_erosion.html
+- id: variance-filter
+  kind: filter
+  does: Local variance in a window.
+  python: uniform_filter(img**2, s) - uniform_filter(img, s)**2
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: colour-space-threshold
+  kind: threshold
+  does: Convert RGB to HSB or Lab and keep pixels inside a pass (or outside a stop) band per channel, ANDed.
+  python: skimage.color.rgb2hsv / rgb2lab, then band masks combined with &
+  docs: https://scikit-image.org/docs/stable/api/skimage.color.html
+- id: costes-auto-threshold
+  kind: threshold
+  does: Regress channel 2 on channel 1, then lower a threshold pair along the regression line until the Pearson correlation of the pixels
+    below both thresholds is zero or negative.
+  python: iterate t1; t2 = a*t1 + b; stop when scipy.stats.pearsonr(c1[below], c2[below])[0] <= 0
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.pearsonr.html
+- id: elbow-threshold-on-count-curve
+  kind: threshold
+  does: Sweep a threshold over candidate local maxima, plot count against threshold, and take the breaking point or plateau where the
+    count stops falling fast.
+  python: counts = [(vals > t).sum() for t in ts]; t* = first t after the steep part where gradient >= mean slope
+  docs: https://big-fish.readthedocs.io/en/stable/detection/spots.html
+- id: multi-threshold-best-object
+  kind: threshold
+  does: 'Threshold at every level, track each object through the levels, and keep for each lineage the level where a criterion (compactness,
+    elongation, volume, stability, edge strength) is best: a per-object threshold.'
+  python: 'for t in levels: skimage.measure.label(img > t); link by overlap; keep argmax criterion per lineage'
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: per-object-otsu
+  kind: threshold
+  does: 'Second-level threshold: inside each connected component of a permissive first mask, compute an Otsu threshold from that component
+    only (optionally scaled, optionally rejected when far below the global Otsu).'
+  python: 'for r in regionprops(label(low)): t=threshold_otsu(img[r.slice][r.image]); out[r.slice] |= r.image & (img[r.slice] > t*adj)'
+  docs: https://scikit-image.org/docs/stable/api/skimage.filters.html#skimage.filters.threshold_otsu
+- id: phansalkar-threshold
+  kind: threshold
+  does: 'Local threshold T = mean*(1 + p*exp(-q*mean) + k*(std/r - 1)) in a disc window: Sauvola with a term for low-contrast dark regions.'
+  python: compute local mean/std with uniform_filter on the 0-1 image, then the Phansalkar formula (k=0.25, r=0.5, p=2, q=10 defaults)
+  docs: https://imagej.net/plugins/auto-local-threshold
+- id: threshold-auto
+  kind: threshold
+  does: Global automatic threshold by a named histogram method (IJ Default/IsoData, Huang, Intermodes, MaxEntropy, Mean, MinError, Moments,
+    Percentile, RenyiEntropy, Yen ...); method in params. Li, Triangle and Minimum are trick ids; Otsu is threshold-otsu.
+  python: skimage.filters.threshold_isodata / threshold_yen / threshold_mean ...; img > t
+  docs: https://scikit-image.org/docs/stable/api/skimage.filters.html
+- id: threshold-fixed
+  kind: threshold
+  does: Threshold at fixed lower/upper bounds, a constant in the script or a value a person picked (also selecting one class or label
+    value).
+  python: (img >= lo) & (img <= hi)
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.logical_and.html
+- id: threshold-fraction-of-local-max
+  kind: threshold
+  does: 'Per-object threshold: each seed (local maximum) owns its Voronoi region, and pixels there are kept if above a fraction (e.g.
+    half) of the peak value of that seed - a full-width-at-half-maximum outline per object.'
+  python: vor=expand_labels(seed_labels, 1e9); peak=ndi.maximum(img, vor, index=np.arange(vor.max()+1)); img > f*peak[vor]
+  docs: https://scikit-image.org/docs/stable/api/skimage.segmentation.html#skimage.segmentation.expand_labels
+- id: threshold-laplace-tail
+  kind: threshold
+  does: 'Threshold from a Laplace (double-exponential) noise model: median +/- scale * log(2 * pfa).'
+  python: t = np.median(x) - b * np.log(2 * pfa), b = mean absolute deviation
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.laplace.html
+- id: threshold-local-auto
+  kind: threshold
+  does: Local threshold in a sliding window by a named method or window statistic (mean, median, mid-grey, Niblack, contrast ...) when
+    no dedicated id (Sauvola, Bernsen, Phansalkar, local Otsu, local Gaussian) fits; method in params.
+  python: 'skimage.filters.threshold_local / threshold_niblack; Phansalkar: t = m * (1 + p*exp(-q*m) + k*(s/R - 1))'
+  docs: https://scikit-image.org/docs/stable/api/skimage.filters.html
+- id: threshold-mean-plus-k-sd
+  kind: threshold
+  does: Threshold at a level (mean, median or background estimate) plus k standard deviations of the image, a ROI, the noise or a filtered
+    image; k may be derived from a false-alarm probability.
+  python: img > img.mean() + k * img.std()
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.std.html
+- id: threshold-otsu
+  kind: threshold
+  does: Global Otsu threshold.
+  python: img > skimage.filters.threshold_otsu(img)
+  docs: https://scikit-image.org/docs/stable/api/skimage.filters.html#skimage.filters.threshold_otsu
+- id: threshold-robust-background
+  kind: threshold
+  does: Trim the brightest and dimmest fractions of pixels, then threshold at mean (or median) + k standard deviations (or MAD) of the
+    rest; assumes background dominates.
+  python: lo,hi=np.percentile(img,[5,95]); b=img[(img>=lo)&(img<=hi)]; img > b.mean()+2*b.std()
+  docs: https://cellprofiler-manual.s3.amazonaws.com/CellProfiler-4.2.6/modules/advanced.html#threshold
+- id: ball-overlap-filter-3d
+  kind: morphology
+  does: 'Keep a voxel only where a ball (ellipsoid in anisotropic stacks) centred on it is covered by thresholded voxels beyond a fraction:
+    removes thin and flat structures, keeps soma-sized blobs.'
+  python: scipy.ndimage.uniform/convolve(mask, ball) / ball.sum() >= overlap_fraction
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.convolve.html
+- id: binary-bridge-fill
+  kind: morphology
+  does: 'Set a background pixel that has two unconnected foreground neighbours (bridge) or is an isolated one-pixel hole (fill): closes
+    one-pixel gaps without thickening elsewhere.'
+  python: 'lookup-table pass over 3x3 neighbourhoods: ndi.generic_filter or a 512-entry LUT (as MATLAB bwmorph bridge/fill)'
+  docs: https://www.mathworks.com/help/images/ref/bwmorph.html
+- id: binary-close
+  kind: morphology
+  does: Binary closing (dilate then erode).
+  python: skimage.morphology.binary_closing(mask, footprint)
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html
+- id: binary-configuration-smoothing
+  kind: morphology
+  does: 'Topology-aware binary smoothing: a lookup table over the full 3x3x3 (or 3x3) neighbourhood configuration says add, delete or
+    keep the centre voxel; iterated.'
+  python: encode the 26-neighbourhood as an integer with ndi.correlate and powers of two; apply a precomputed LUT
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.correlate.html
+- id: binary-dilate
+  kind: morphology
+  does: Binary dilation, iterations or radius in params.
+  python: scipy.ndimage.binary_dilation(mask, iterations=n)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: binary-erode
+  kind: morphology
+  does: Binary erosion, iterations or radius in params.
+  python: scipy.ndimage.binary_erosion(mask, iterations=n)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: binary-fill-holes
+  kind: morphology
+  does: Fill background regions of a binary mask (or of each label) not connected to the image border, optionally only holes below a
+    size.
+  python: scipy.ndimage.binary_fill_holes(mask)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: binary-open
+  kind: morphology
+  does: Binary opening (erode then dilate).
+  python: skimage.morphology.binary_opening(mask, footprint)
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html
+- id: binary-outline
+  kind: morphology
+  does: One-pixel inner boundary of a binary mask.
+  python: mask & ~scipy.ndimage.binary_erosion(mask, np.ones((3, 3)))
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.binary_erosion.html
+- id: binary-smooth-rethreshold
+  kind: morphology
+  does: Smooth each object outline - blur the binary mask with a box/Gaussian/median kernel and re-threshold at one half; rounds the
+    outline, drops hairs and closes pinholes.
+  python: ndi.uniform_filter(bw.astype(float), k) > 0.5
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.uniform_filter.html
+- id: binary-thin
+  kind: morphology
+  does: 'A fixed small number of thinning iterations: peels the mask boundary without breaking connectivity or reaching a skeleton.'
+  python: skimage.morphology.thin(bw, max_num_iter=n)
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html#skimage.morphology.thin
+- id: distance-transform
+  kind: morphology
+  does: Distance of each foreground pixel to the nearest background pixel (Euclidean or chamfer weights).
+  python: scipy.ndimage.distance_transform_edt(mask) or distance_transform_cdt
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: grey-dilation
+  kind: morphology
+  does: Grey-level maximum filter over a footprint; img == dilation marks local maxima.
+  python: scipy.ndimage.maximum_filter(img, footprint=fp)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: grey-erosion
+  kind: morphology
+  does: Grey-level minimum filter over a footprint.
+  python: scipy.ndimage.minimum_filter(img, footprint=fp)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: grey-opening
+  kind: morphology
+  does: 'Grey-level erosion then dilation: removes bright detail smaller than the footprint (the background estimate inside a top-hat).'
+  python: skimage.morphology.opening(img, disk(r))
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html#skimage.morphology.opening
+- id: morphological-gradient
+  kind: morphology
+  does: 'Dilation minus erosion: outline band of a mask or edge strength of a grey image.'
+  python: skimage.morphology.dilation(img, fp) - skimage.morphology.erosion(img, fp)
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html
+- id: morphological-reconstruction
+  kind: morphology
+  does: 'Greyscale reconstruction by dilation of a marker image under a mask image: keeps only what is connected to the marker.'
+  python: skimage.morphology.reconstruction(marker, mask, method="dilation")
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html
+- id: neighbour-count-rule
+  kind: morphology
+  does: 'Binary cellular-automaton step: a pixel is set or kept when its count of set neighbours falls in a given list (majority vote,
+    life-like born/survive rules), optionally iterated.'
+  python: n = ndi.convolve(bw.astype(int), np.ones((3,3)), mode="nearest") - bw; bw = np.isin(n, born) & ~bw | np.isin(n, survive) &
+    bw
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.convolve.html
+- id: skeletonize
+  kind: morphology
+  does: Thin a binary mask to a one-pixel-wide centre line.
+  python: skimage.morphology.skeletonize(mask)
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html#skimage.morphology.skeletonize
+- id: skeletonize-3d
+  kind: morphology
+  does: Thin a 3-D binary volume to a one-voxel-wide medial curve skeleton (Lee 1994 or Palagyi-Kuba 12-subiteration thinning).
+  python: skimage.morphology.skeletonize(vol, method="lee")
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html#skimage.morphology.skeletonize
+- id: topology-preserving-thinning
+  kind: morphology
+  does: Thin a mask by a given amount but never below a minimum half-width around its medial axis, so thin connections survive.
+  python: keep = distance_transform_edt(~medial_axis(bw)) < min_thickness; out = bw & ~(bw ^ erosion(bw, ball(thin)) & ~keep)
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html#skimage.morphology.medial_axis
+- id: ultimate-eroded-points
+  kind: morphology
+  does: Ultimate eroded points - regional maxima of the distance transform of a binary mask, one seed per convex part, carrying its
+    inscribed radius.
+  python: skimage.morphology.h_maxima(scipy.ndimage.distance_transform_edt(mask), 0.5)
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html#skimage.morphology.h_maxima
+- id: classic-watershed-flooding
+  kind: label
+  does: Unseeded flooding watershed of a grey landscape (every regional minimum is a basin), optionally inside a mask.
+  python: skimage.segmentation.watershed(img, mask=mask, watershed_line=True)
+  docs: https://scikit-image.org/docs/stable/api/skimage.segmentation.html#skimage.segmentation.watershed
+- id: classify-objects-by-bins
+  kind: label
+  does: Assign each object a class by binning one or two measurements at fixed or data-derived cutoffs.
+  python: np.digitize(table[feature], bins)
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.digitize.html
+- id: connected-components-label
+  kind: label
+  does: Connected-component labelling of a binary image in 2D or 3D with a stated connectivity.
+  python: scipy.ndimage.label(mask, structure) or skimage.measure.label(mask, connectivity=k)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: filter-objects-by-size
+  kind: label
+  does: Keep connected components or labelled objects whose area, volume or equivalent diameter lies inside a min-max range (one-sided
+    removes specks only).
+  python: skimage.morphology.remove_small_objects(lab, n)
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.regionprops_table
+- id: gmm-pixel-clustering
+  kind: label
+  does: Fit a Gaussian mixture to pixel intensities (or colours), choose the number of components by BIC, and assign each pixel to its
+    most likely component.
+  python: sklearn.mixture.GaussianMixture(n, covariance_type="tied").fit(px).predict(px)
+  docs: https://scikit-learn.org/stable/modules/generated/sklearn.mixture.GaussianMixture.html
+- id: gradient-flow-tracking
+  kind: label
+  does: Follow a predicted flow or gradient field from every foreground pixel to its sink; pixels sharing a sink form one instance.
+  python: iterate p += flow[p]; group pixels by converged position (cellpose.dynamics)
+  docs: https://cellpose.readthedocs.io/en/latest/api.html
+- id: iterative-cluster-splitting
+  kind: label
+  does: Re-run the blob filter on an oversized component with a progressively stricter setting until it breaks into soma-sized pieces
+    or an iteration cap is hit.
+  python: 'while big: mask = stricter_filter(mask); skimage.measure.label(mask)'
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: keep-largest-label
+  kind: label
+  does: Keep only the largest connected component.
+  python: labels == np.argmax(np.bincount(labels.ravel())[1:]) + 1
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.bincount.html
+- id: label-boundaries
+  kind: label
+  does: Boundary pixels between and around labels.
+  python: skimage.segmentation.find_boundaries(labels)
+  docs: https://scikit-image.org/docs/stable/api/skimage.segmentation.html#skimage.segmentation.find_boundaries
+- id: label-subtract
+  kind: label
+  does: 'Per-object set difference: the larger object minus its (optionally shrunken) inner object, e.g. cytoplasm = cell minus nucleus,
+    or a ring by dilating and subtracting.'
+  python: cyto = np.where(nuc>0, 0, cells)
+  docs: https://scikit-image.org/docs/stable/api/skimage.segmentation.html
+- id: merge-touching-labels
+  kind: label
+  does: Relabel so that labels sharing a border (optionally only when the intensity along that border is in a range, or after dilating
+    by half a gap distance) become one object.
+  python: 'skimage.measure.label(lab > 0)  # border-intensity rule: skimage.graph.rag_boundary + merge'
+  docs: https://scikit-image.org/docs/stable/api/skimage.graph.html
+- id: non-maximum-suppression-overlap
+  kind: label
+  does: Among overlapping candidate objects (polygons, boxes, template hits, detections) keep the larger or stronger and drop those
+    it covers above an overlap fraction.
+  python: 'greedy: sort by score; drop candidates with IoU > t  (torchvision.ops.nms for boxes)'
+  docs: https://pytorch.org/vision/stable/generated/torchvision.ops.nms.html
+- id: overlap-fraction-gate
+  kind: label
+  does: Keep or classify objects by the fraction of their own area/volume covered by another mask.
+  python: regionprops_table(labels, other_mask, properties=["mean_intensity"]) then gate
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: propagate-from-seeds
+  kind: label
+  does: Grow seed labels over a thresholded second image, assigning each foreground pixel to the seed with the smallest combined cost
+    of spatial distance and intensity difference along the path (regularisation trades the two).
+  python: 'centrosome.propagate.propagate(img, seeds, mask, weight)  # no skimage equivalent; random_walker or watershed with compactness
+    approximates'
+  docs: https://cellprofiler-manual.s3.amazonaws.com/CellProfiler-4.2.6/modules/objectprocessing.html#identifysecondaryobjects
+- id: remove-border-objects
+  kind: label
+  does: Discard objects or detections touching the image border or lying within a margin of it (they are truncated).
+  python: skimage.segmentation.clear_border(lab)
+  docs: https://scikit-image.org/docs/stable/api/skimage.segmentation.html#skimage.segmentation.clear_border
+- id: saddle-merge
+  kind: label
+  does: Merge a peak region into its neighbour when its height (or size) above the highest saddle between them is below a minimum.
+  python: 'equivalent to keeping h-maxima of dynamic >= h: skimage.morphology.h_maxima then watershed'
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html#skimage.morphology.h_maxima
+- id: seeded-local-threshold-growing
+  kind: label
+  does: Grow each seed into an object using a threshold computed locally for that seed (a fixed offset, the local mean in shells around
+    it, or a fraction of a Gaussian fitted to its radial profile).
+  python: 'per seed: t = f(local radial profile); skimage.segmentation.flood(img >= t, seed)'
+  docs: https://scikit-image.org/docs/stable/api/skimage.segmentation.html
+- id: seeded-watershed
+  kind: label
+  does: Flood a landscape (inverted intensity, gradient or membrane image) from given seed labels, optionally inside a mask; basins
+    meet at ridges.
+  python: skimage.segmentation.watershed(landscape, markers=seeds, mask=mask)
+  docs: https://scikit-image.org/docs/stable/api/skimage.segmentation.html#skimage.segmentation.watershed
+- id: seeds-from-enclosed-regions
+  kind: label
+  does: 'Make one seed per region enclosed by a detected shell or ring: fill holes of the shell mask in a reference slice, keep fills
+    in an area range, take centroids; optionally add a background seed.'
+  python: fill=binary_fill_holes(shell); lab=label(remove_small_objects(fill)); seeds at regionprops centroids
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.regionprops
+- id: steepest-ascent-assign
+  kind: label
+  does: Assign every pixel to the local maximum reached by following its highest neighbour (hill climbing).
+  python: skimage.segmentation.watershed(-img, markers=label(local_maxima), mask=img > bg)
+  docs: https://scikit-image.org/docs/stable/api/skimage.segmentation.html#skimage.segmentation.watershed
+- id: analyze-particles
+  kind: measure
+  does: Label connected components of a mask, filter by area and circularity (optionally drop edge-touching, include holes), emit per-object
+    table or ROIs.
+  python: skimage.measure.label + regionprops_table, then filter rows
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: background-gap-distance
+  kind: measure
+  does: 'Distance transform of the background (non-vessel) space, summarised per hole or per field: intercapillary / maximal diffusion
+    distance, lacunarity-like gap size.'
+  python: d = ndi.distance_transform_edt(~bw); ndi.maximum(d, ndi.label(d>0)[0], idx)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.distance_transform_edt.html
+- id: boundary-corrected-radius
+  kind: measure
+  does: Radius at a centreline point as the distance to the nearest background voxel faces (voxel-centre EDT corrected by half a voxel
+    on axis-aligned hits), averaged over the few nearest background voxels.
+  python: 'r = ndi.distance_transform_edt(bw, sampling=sp)[tuple(pts.T)] - 0.5 * min(sp)  # first-order form of the lookup-table correction'
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.distance_transform_edt.html
+- id: box-count-fractal-dimension
+  kind: measure
+  does: Box-counting fractal dimension of a binary outline or mask (slope of log count against log box size); lacunarity has its own
+    id.
+  python: counts over box sizes via skimage.util.view_as_blocks(bw, (s, s)).any((2, 3)).sum(); slope of log N vs log 1/s
+  docs: https://scikit-image.org/docs/stable/api/skimage.util.html#skimage.util.view_as_blocks
+- id: branch-angle
+  kind: measure
+  does: Angle between two graph segments at their shared node, from direction vectors taken a set distance or fraction along each.
+  python: np.degrees(np.arccos(np.clip(np.dot(u, v) / (norm(u) * norm(v)), -1, 1)))
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.arccos.html
+- id: center-of-mass-refine
+  kind: measure
+  does: Refine a position to the intensity centroid of a mask around it, iterating until the shift is below half a pixel.
+  python: scipy.ndimage.center_of_mass(window * disk)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.center_of_mass.html
+- id: centre-particle-coincidence
+  kind: measure
+  does: 'Object-based colocalisation: count objects of channel A whose centre falls inside an object of channel B.'
+  python: labels_b[tuple(centres_a.T)] > 0
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: centreline-curvature
+  kind: measure
+  does: Curvature or mean change of direction along a centreline, taken over a stated window (arc length) or from a fitted spline.
+  python: tangents from points[i+w] - points[i]; mean |dtheta| / w; or spline second derivative
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.splev.html
+- id: centreline-intensity-sampling
+  kind: measure
+  does: Read an image (same or another channel) at or around centreline points - point value, max or mean within the local radius, or
+    along the segment - and attach it to the node, segment or trace.
+  python: ndi.map_coordinates(img, pts.T, order=1); or max over a ball of the local radius
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.map_coordinates.html
+- id: centroid-vector-angle
+  kind: measure
+  does: Angle of the vector between two per-object reference points (e.g. nucleus centroid to organelle or intensity-weighted centroid),
+    against the image axis or a cue direction.
+  python: np.arctan2(dy, dx) from regionprops centroid / weighted_centroid pairs
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.regionprops
+- id: codebook-decoding
+  kind: measure
+  does: Turn per-round, per-channel intensities of a spot or pixel into a target identity by matching its normalised intensity vector
+    to a codebook (per-round max channel, or nearest codeword within a distance).
+  python: argmin over codewords of cdist(unit(trace), unit(code)); reject > d_max
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.distance.cdist.html
+- id: concentric-ring-sampling
+  kind: measure
+  does: Sample area, border pixels or profile maxima on concentric circles of growing radius around an origin.
+  python: radius map r = np.hypot(y-cy, x-cx); per-ring statistics with np.bincount
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.bincount.html
+- id: contour-curvature
+  kind: measure
+  does: Curvature along a contour or centre path from its spline derivatives.
+  python: k = (x1*y2 - y1*x2) / (x1**2 + y1**2)**1.5 on splev derivatives
+  docs: https://docs.scipy.org/doc/scipy/reference/interpolate.html
+- id: convex-hull-measures
+  kind: measure
+  does: Convex hull of an object and ratios against it (solidity, spanned area or volume, ramification index, polarity of the mass relative
+    to the hull centre).
+  python: scipy.spatial.ConvexHull(coords).volume, .area; regionprops solidity
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.ConvexHull.html
+- id: costes-randomisation-test
+  kind: measure
+  does: 'Significance of a correlation: recompute it many times after shuffling one channel in PSF-sized blocks, and report the fraction
+    of shuffles below the observed value.'
+  python: shuffle skimage.util.view_as_blocks(c2, psf); compare pearsonr distribution
+  docs: https://scikit-image.org/docs/stable/api/skimage.util.html
+- id: cross-section-circle-fit
+  kind: measure
+  does: 'At each centreline node resample the image on the plane normal to the path and fit a circle (or radial profile): gives the
+    radius and a recentred node.'
+  python: build the normal plane with two orthogonal vectors; ndi.map_coordinates to sample; fit radius by least squares on the radial
+    profile
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.map_coordinates.html
+- id: curve-fit-1d
+  kind: measure
+  does: Fit a named model (Gaussian, exponential, polynomial, error function, Rodbard, line) to a 1D series.
+  python: scipy.optimize.curve_fit(model, x, y, p0)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.curve_fit.html
+- id: derived-measure
+  kind: measure
+  does: 'Bookkeeping: compute a derived number from earlier measurements (ratio, successive distances, period from a peak, binning along
+    an axis); the note says which.'
+  python: numpy arithmetic on the measurement table
+  docs: https://numpy.org/doc/stable/reference/
+- id: detection-table-filter
+  kind: measure
+  does: Keep rows of a detection table by cuts on measured properties (fit width, SNR, uncertainty, mass, size, eccentricity, quality).
+  python: df.query("snr > 3 and 0.5 < sigma < 2")
+  docs: https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.query.html
+- id: feature-table-pca-kmeans
+  kind: measure
+  does: Reduce a per-object feature table by PCA and cluster the leading components with k-means into morphology classes.
+  python: sklearn.decomposition.PCA(n).fit_transform(X); sklearn.cluster.KMeans(k)
+  docs: https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html
+- id: focus-measure-per-slice
+  kind: measure
+  does: Sharpness score per slice (variance, Laplacian energy, edge variance) to pick in-focus slices.
+  python: '[scipy.ndimage.laplace(s.astype(float)).var() for s in stack]'
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: gaussian-fit-subpixel
+  kind: measure
+  does: Fit a 2D/3D Gaussian (plus offset) to a window around each candidate by least squares or maximum likelihood; returns sub-pixel
+    position, amplitude, width and fit quality.
+  python: 'scipy.optimize.least_squares(residual, p0)  # window ~3 sigma'
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html
+- id: gaussian-mixture-decomposition
+  kind: measure
+  does: 'Explain a bright or crowded region as N copies of a reference spot or PSF: estimate N from intensity or by adding emitters
+    until the fit stops improving, then fit their positions.'
+  python: n = region_sum / ref_spot_sum; or scipy.optimize.least_squares on a sum of Gaussians with an F-test
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html
+- id: geodesic-diameter
+  kind: measure
+  does: Longest geodesic path inside each object (chamfer-weighted); the length of a bent object.
+  python: 'two-pass geodesic distance: skimage.graph.MCP_Geometric from an arbitrary point, then from the farthest point'
+  docs: https://scikit-image.org/docs/stable/api/skimage.graph.html
+- id: granulometry-spectrum
+  kind: measure
+  does: 'Size distribution without segmentation: subtract a subsampled background, then record the intensity lost after each successively
+    larger grey opening (via reconstruction).'
+  python: '[img.sum() - reconstruction(erosion(img, disk(r)), img).sum() for r in radii]'
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html#skimage.morphology.reconstruction
+- id: histogram
+  kind: measure
+  does: Grey-level histogram of an image or region.
+  python: np.histogram(img[mask], bins=n, range=(lo, hi))
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.histogram.html
+- id: histogram-peak-fit
+  kind: measure
+  does: Fit a peak model (Gaussian or von Mises on a base) to a 1-D histogram or profile and report centre, spread, mass under the peak
+    and goodness of fit.
+  python: 'scipy.optimize.curve_fit(lambda x, b, a, mu, s: b + a*np.exp(-(x-mu)**2/(2*s*s)), bins, hist)'
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.curve_fit.html
+- id: lacunarity
+  kind: measure
+  does: 'Gliding-box lacunarity of a binary mask: variance over squared mean of the foreground mass in boxes of several sizes, averaged;
+    high when the pattern has gaps of many sizes.'
+  python: 'for r in sizes: m = scipy.ndimage.uniform_filter(mask.astype(float), r) * r * r; lac[r] = m.var() / m.mean() ** 2 + 1'
+  docs: https://en.wikipedia.org/wiki/Lacunarity
+- id: li-icq
+  kind: measure
+  does: 'Li intensity correlation quotient: fraction of pixels where both channels deviate from their means in the same direction, minus
+    0.5.'
+  python: np.mean((c1 - c1.mean()) * (c2 - c2.mean()) > 0) - 0.5
+  docs: https://imagej.net/imaging/colocalization-analysis
+- id: line-profile
+  kind: measure
+  does: Intensity along a (possibly wide, averaged) line or set of lines.
+  python: skimage.measure.profile_line(img, src, dst, linewidth=w)
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.profile_line
+- id: local-density-count
+  kind: measure
+  does: Number of points within a radius of each location, compared with the global density.
+  python: scipy.spatial.cKDTree(points).query_ball_point(points, r, return_length=True)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.html
+- id: local-density-filter
+  kind: measure
+  does: Drop detections with fewer than n neighbours within radius r (isolated noise), or score local density.
+  python: scipy.spatial.cKDTree(xy).query_ball_point(xy, r, return_length=True) >= n
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.html
+- id: local-ratio-outlier
+  kind: measure
+  does: Flag elements of a 1-D sequence (radius or intensity along a path) that exceed the mean of their neighbours in a sliding window
+    by a factor.
+  python: m = ndi.uniform_filter1d(r, w); (r * w - r) ... flag r >= k * neighbour_mean
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.uniform_filter1d.html
+- id: local-ring-background-intensity
+  kind: measure
+  does: Integrated intensity of an object minus background estimated from the pixels on its bounding box perimeter or a surrounding
+    ring.
+  python: img[obj].sum() - np.median(img[ring]) * obj.sum()
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: local-thickness
+  kind: measure
+  does: Per-pixel diameter of the largest inscribed disc/sphere containing that foreground pixel (local thickness map).
+  python: porespy.filters.local_thickness(mask)
+  docs: https://porespy.org/
+- id: manders-coefficients
+  kind: measure
+  does: 'Manders M1/M2 (and thresholded tM1/tM2): fraction of each channel''s intensity lying where the other channel is above its threshold.'
+  python: c1[c2 > t2].sum() / c1.sum(); c2[c1 > t1].sum() / c2.sum()
+  docs: https://imagej.net/imaging/colocalization-analysis
+- id: measure-area-fraction
+  kind: measure
+  does: Area (or volume) of a mask, absolute or as a fraction of the image or a parent region.
+  python: mask.sum() / mask.size
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.sum.html
+- id: measure-object-intensity
+  kind: measure
+  does: Per-object intensity statistics (mean, integrated, min, max, std) of a channel inside each label.
+  python: regionprops_table(lab, img, properties=("label","mean_intensity","max_intensity","area"))
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.regionprops_table
+- id: measure-object-neighbours
+  kind: measure
+  does: Per-object neighbour count, nearest-neighbour distance and fraction of boundary touching neighbours, within a distance or after
+    expanding until adjacent.
+  python: expand_labels(lab, d) then count distinct labels on each object boundary; or scipy.spatial.cKDTree on centroids
+  docs: https://scikit-image.org/docs/stable/api/skimage.segmentation.html#skimage.segmentation.expand_labels
+- id: measure-object-shape
+  kind: measure
+  does: Per-object size and shape descriptors (area, perimeter, eccentricity, solidity, axes, Feret).
+  python: regionprops_table(lab, properties=("label","area","perimeter","eccentricity","solidity","major_axis_length","minor_axis_length"))
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.regionprops_table
+- id: measure-regions
+  kind: measure
+  does: Measure intensity and/or shape statistics inside given regions (a mask, ROIs, labels or the whole image) on a chosen image,
+    as a per-region table.
+  python: skimage.measure.regionprops_table(labels, intensity_image, properties=[...])
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: merge-repeat-localizations
+  kind: measure
+  does: Merge detections of the same emitter seen in consecutive frames within a distance, tolerating a few dark frames.
+  python: link by cKDTree within d across frames with off-frame allowance; average positions
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.html
+- id: msd-analysis
+  kind: measure
+  does: Mean squared displacement against lag time, per track or ensemble, with a power-law fit for diffusion coefficient and exponent.
+  python: trackpy.emsd(tracks, mpp, fps); np.polyfit on log-log
+  docs: https://soft-matter.github.io/trackpy/stable/generated/trackpy.motion.emsd.html
+- id: myelin-gratio-measure
+  kind: measure
+  does: 'Per-fibre g-ratio and myelin thickness from an axon object and its axon+myelin object: diameters by equal-area circle or ellipse
+    minor axis; g = axon diameter / fibre diameter.'
+  python: d_ax = r_ax.equivalent_diameter; d_f = r_fibre.equivalent_diameter; g = d_ax / d_f
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: network-summary-metrics
+  kind: measure
+  does: 'Whole-field network numbers from mask + skeleton + graph: area/volume fraction, length density, branch-point and end-point
+    counts or densities, segment count, mean segment length.'
+  python: bw.mean(); sk.sum()*px/area; counts from the skan branch table and node degrees
+  docs: https://skeleton-analysis.org/stable/api/skan.csr.html
+- id: object-overlap-pairing
+  kind: measure
+  does: Pair objects across channels by overlap (shared pixels, or overlap of their area-equivalent circles); emit the paired objects
+    and their count.
+  python: np.unique(labels_a[labels_b > 0]); or centre distance < r_a + r_b
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: orientation-histogram
+  kind: measure
+  does: Histogram of local orientations (from the structure tensor, local gradient or Fourier components) over 0-180 degrees, optionally
+    weighted or gated by coherency/energy, with its peak direction and dispersion.
+  python: np.histogram(theta[gate], bins=n, range=(-90, 90), weights=w[gate])
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.histogram.html
+- id: pearson-correlation
+  kind: measure
+  does: Pearson correlation coefficient between two channels over a pixel set (whole image, mask, or above thresholds).
+  python: scipy.stats.pearsonr(c1[m], c2[m])
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.pearsonr.html
+- id: perpendicular-width-sampling
+  kind: measure
+  does: Sample lines perpendicular to a centre line or axis and read the object width (mask extent or profile flanks) at each.
+  python: scipy.ndimage.map_coordinates along normals of the centre line
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: profile-edge-width
+  kind: measure
+  does: 'Width at a centreline point from the intensity profile along the normal: the two gradient extrema (edges), optionally bias-corrected
+    for the smoothing scale.'
+  python: p = skimage.measure.profile_line(grad_mag, c - L*n, c + L*n); left/right argmax on each side
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.profile_line
+- id: profile-extrema-1d
+  kind: measure
+  does: Maxima or minima of a 1D profile above a prominence tolerance (optionally min distance, width window).
+  python: scipy.signal.find_peaks(y, prominence=tol, distance=d, width=(w0, w1))
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.find_peaks.html
+- id: profile-gaussian-fit
+  kind: measure
+  does: 'Fit a 1-D Gaussian (plus background) to the intensity profile across a line or through a spot: centre refines the position,
+    sigma or FWHM gives the width, amplitude the brightness.'
+  python: scipy.optimize.curve_fit(gauss, x, skimage.measure.profile_line(img, a, b, linewidth=w))
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.curve_fit.html
+- id: profile-half-max-crossings
+  kind: measure
+  does: On a 1D intensity profile, find for each peak the positions where it crosses half of its own maximum; distances between crossings
+    give widths and gaps.
+  python: scipy.signal.peak_widths(profile, peaks, rel_height=0.5)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.peak_widths.html
+- id: quadratic-subpixel-refine
+  kind: measure
+  does: Refine a local-extremum position by fitting a quadratic to its 3^n neighbourhood and moving to the vertex.
+  python: offset = -inv(H) @ g from finite differences at the peak
+  docs: https://scikit-image.org/docs/stable/api/skimage.feature.html
+- id: radius-by-outward-search
+  kind: measure
+  does: Radius at a point as the distance to the nearest voxel meeting a stop rule (background in a mask, or intensity below a fraction
+    of the centre value), searched in a growing sphere or along rays, up to a cap.
+  python: 'for r in sorted sphere offsets: if img[p + off] <= stop: return |off|'
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.html
+- id: random-position-null
+  kind: measure
+  does: Null expectation for a spatial or colocalisation statistic from shuffled positions/blocks or the theoretical random value at
+    that density.
+  python: np.random.default_rng().permutation over blocks or positions; compare the statistic
+  docs: https://numpy.org/doc/stable/reference/random/generator.html
+- id: rank-correlation
+  kind: measure
+  does: Rank-based correlation (Spearman rho, Kendall tau) between two channels over a pixel set.
+  python: scipy.stats.spearmanr(c1[m], c2[m]); scipy.stats.kendalltau
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.spearmanr.html
+- id: relate-parent-child
+  kind: measure
+  does: Assign each child object (spot, fragment, detection) to the parent object or region containing or overlapping it; count children
+    per parent and aggregate child measurements per parent.
+  python: parent_of = regionprops_table(children, intensity_image=parents, properties=("label","max_intensity")); np.bincount(parent_of["max_intensity"].astype(int))
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.regionprops_table
+- id: relative-angle-to-boundary
+  kind: measure
+  does: Angle between a local orientation (fibre, token, cell axis) and the tangent of the nearest boundary point, folded to 0-90 degrees,
+    optionally limited to a distance band.
+  python: nearest boundary point by cKDTree; tangent from neighbouring contour points; angle folded with np.abs(((a - b + 90) % 180)
+    - 90)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.html
+- id: segment-length-tortuosity
+  kind: measure
+  does: 'Per graph segment: path length along the centreline, straight end-to-end distance, and their ratio (tortuosity) or its inverse
+    (contraction/straightness).'
+  python: skan.summarize(...)[["branch-distance","euclidean-distance"]]; ratio
+  docs: https://skeleton-analysis.org/stable/api/skan.csr.html
+- id: sholl-analysis
+  kind: measure
+  does: Count intersections of a skeleton, arbor or mask with concentric circles or shells around a centre, as a profile over radius.
+  python: 'per radius: number of connected runs of skeleton pixels on the ring'
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: sholl-profile-metrics
+  kind: measure
+  does: 'Summaries of a Sholl profile: polynomial fit and its maximum (critical radius/value), mean value, enclosing radius, ramification
+    index, and the Sholl decay from a semi-log or log-log regression.'
+  python: np.polynomial.Polynomial.fit(r, n, deg); roots of derivative; np.polyfit(r, np.log(n / area), 1)
+  docs: https://imagej.net/plugins/snt/sholl
+- id: spatial-autocorrelation-moran
+  kind: measure
+  does: 'Moran I of a per-object feature over a neighbourhood graph: do neighbours carry similar values.'
+  python: 'pysal: esda.Moran(values, libpysal.weights.W.from_networkx(rag))'
+  docs: https://pysal.org/esda/generated/esda.Moran.html
+- id: tip-detection-local-asymmetry
+  kind: measure
+  does: 'Detect free ends of tubular structure from a score map: in a ball around a candidate, the above-threshold voxels form an elongated
+    cloud whose centroid is displaced from the candidate along its main axis.'
+  python: pts = np.argwhere(ball & (S > t)); c = pts.mean(0) - p; w, v = np.linalg.eigh(np.cov(pts.T)); tip if |c| large, w[-1] >> w[-2],
+    |c.v[:, -1]| ~ |c|
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.linalg.eigh.html
+- id: z-axis-profile
+  kind: measure
+  does: One statistic per slice or frame (mean, max) along z or t.
+  python: stack.mean(axis=(1, 2))
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.mean.html
+- id: bridge-validation
+  kind: graph
+  does: 'Accept or reject a proposed link between two pieces by tests on the link itself: straightness, arrival angle against the existing
+    branch, mean intensity along it, and length.'
+  python: contraction = euclid/path_len; angle via dot of tangents; mean of map_coordinates along the path; all must pass
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.map_coordinates.html
+- id: curvilinear-line-extraction
+  kind: graph
+  does: 'Steger-style line extraction: from Gaussian-derivative images, find per pixel the sub-pixel ridge position along the principal
+    Hessian normal, then link points into ordered lines with hysteresis on the second-derivative strength and a turn-angle limit.'
+  python: 'skimage.feature.hessian_matrix + hessian_matrix_eigvals; t = -(rx*nx + ry*ny)/(rxx*nx^2 + 2rxy*nx*ny + ryy*ny^2); keep |t*n|
+    <= 0.5; link greedily (ridge-detection ports: pip "ridge-detection")'
+  docs: https://imagej.net/plugins/ridge-detection
+- id: distance-ridge-fibre-tracing
+  kind: graph
+  does: Trace fibre centrelines by stepping from nucleation points (distance-transform maxima) to successive local maxima of the distance
+    map under a turn-angle limit (FIRE).
+  python: d = ndi.gaussian_filter(ndi.distance_transform_cdt(bw), s); seeds = peak_local_max(d); greedy walk to the best ridge neighbour
+    with cos(turn) > c
+  docs: https://doi.org/10.1111/j.1365-2818.2008.02141.x
+- id: fragment-endpoint-states
+  kind: graph
+  does: Cut each mask component into short unbranched fragments at points spaced along it and record, per fragment, its two end points
+    and the outward unit direction at each.
+  python: points along the skeleton every s; watershed or nearest-point split; ends = farthest pair; orientation from a local PCA or
+    end minus neighbour
+  docs: https://brainlit.netlify.app/
+- id: fragment-path-linking
+  kind: graph
+  does: Directed graph over fragment end states with an edge cost from gap distance (squared), turning between end orientations and
+    optionally image evidence along the gap, infinite beyond a maximum gap; chains are read off as shortest paths.
+  python: networkx.DiGraph with weights; networkx.shortest_path(G, a, b, weight="cost")
+  docs: https://doi.org/10.1186/s12859-022-04702-x
+- id: gradient-backtracking
+  kind: graph
+  does: Extract a centreline by descending the gradient of an arrival-time (or distance) map from a far point back to the source, with
+    stopping rules (gap length, confidence, reaching traced area); iterated with erasure it yields a whole tree.
+  python: g = np.gradient(T); integrate p -= h * g(p) / |g(p)| with scipy.interpolate.RegularGridInterpolator (RK4) until T(p) ~ 0
+  docs: https://scikit-fmm.readthedocs.io/en/latest/
+- id: graph-component-length-filter
+  kind: graph
+  does: Delete connected components of the centreline graph (or isolated segments) whose total length or node count is below a floor.
+  python: 'for c in networkx.connected_components(G): drop c if sum of edge lengths < L'
+  docs: https://networkx.org/documentation/stable/reference/algorithms/component.html
+- id: graph-label-propagation
+  kind: graph
+  does: Grow a label from seed edges or nodes to graph neighbours while a per-element condition holds, for a bounded number of steps
+    (hysteresis over graph adjacency).
+  python: 'frontier BFS on the line graph: add neighbour e if cond(e); stop after n rounds'
+  docs: https://networkx.org/documentation/stable/reference/generated/networkx.generators.line.line_graph.html
+- id: graph-longest-shortest-path
+  kind: graph
+  does: Longest of the shortest paths between end points of a skeleton tree (its geodesic diameter / main trunk).
+  python: networkx.all_pairs_dijkstra_path_length on the skan graph; take the max; or two BFS sweeps on a tree
+  docs: https://networkx.org/documentation/stable/reference/algorithms/shortest_paths.html
+- id: graph-reduce-chains
+  kind: graph
+  does: Collapse every chain of degree-2 vertices into one edge between branch/end nodes, reducing per-vertex properties to the edge
+    with stated reducers (sum length, max or mean radius, vote).
+  python: skan.Skeleton(...).paths_list(); or contract degree-2 nodes in networkx keeping aggregated attributes
+  docs: https://skeleton-analysis.org/stable/api/skan.csr.html
+- id: hierarchical-branch-pruning
+  kind: graph
+  does: 'Prune an over-complete traced tree: order segments long-first and keep one only if enough of its nodes are not already covered
+    by the radius spheres of kept segments; drop branches below an intensity-weighted length.'
+  python: sort segments by length desc; coverage mask of spheres (radius per node); keep if uncovered fraction > t
+  docs: https://doi.org/10.1093/bioinformatics/btt170
+- id: line-extension-to-junction
+  kind: graph
+  does: Extend each open line or skeleton end along its tangent for a bounded reach; if it meets another line, connect and mark a junction.
+  python: 'for each endpoint: step along tangent up to L; if skeleton hit, draw skimage.draw.line to it'
+  docs: https://scikit-image.org/docs/stable/api/skimage.draw.html#skimage.draw.line
+- id: neighbour-graph-statistic
+  kind: graph
+  does: Build the touch (or n-nearest / within-distance) adjacency between labels and replace each label value by the mean, min, max
+    or count over its neighbours.
+  python: 'rag=skimage.graph.RAG(lab); {n: np.mean([val[m] for m in rag[n]]) for n in rag}'
+  docs: https://scikit-image.org/docs/stable/api/skimage.graph.html#skimage.graph.RAG
+- id: overlap-resolution-by-slope
+  kind: graph
+  does: At a crossing, pair incoming and outgoing line pieces by smallest change of direction so that each crossing filament becomes
+    one continuous object.
+  python: 'at each junction: cost = angle between tangents; scipy.optimize.linear_sum_assignment over arm pairs'
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linear_sum_assignment.html
+- id: pixel-graph-centrality
+  kind: graph
+  does: Turn a skeleton into a pixel graph and compute path-based measures on it (central pixel, shortest paths, branch statistics).
+  python: g, nodes = skimage.graph.pixel_graph(skel, connectivity=2); skimage.graph.central_pixel(g, nodes=nodes, shape=skel.shape)
+  docs: https://scikit-image.org/docs/stable/api/skimage.graph.html#skimage.graph.pixel_graph
+- id: region-adjacency-graph
+  kind: graph
+  does: Graph whose nodes are labels and edges join touching labels; neighbour counts and graph distances.
+  python: skimage.graph.RAG(labels) (networkx graph)
+  docs: https://scikit-image.org/docs/stable/api/skimage.graph.html
+- id: ridge-traversal-tube-extraction
+  kind: graph
+  does: 'From a seed, follow the intensity ridge in scale space (Aylward-Bullitt): step along the tangent, recentre on the ridge in
+    the normal plane, re-estimate radius, and stop when ridgeness, roundness, curvature or levelness fall below limits; returns centreline
+    points with radii.'
+  python: itk.TubeTK.SegmentTubes.New(Input=img); SetMinRidgeness/SetMinRoundness/SetMinCurvature; ExtractTubeInObjectSpace(seed, id)
+    or ProcessSeeds()
+  docs: https://github.com/InsightSoftwareConsortium/ITKTubeTK/blob/main/docs/index.md
+- id: segment-caliber-filter
+  kind: graph
+  does: 'Split the skeleton at its junctions and delete whole segments whose mean (or median) distance-transform radius is below a floor:
+    removes centrelines of structures too thin to be the object.'
+  python: label skeleton minus dilated junctions; per label mean of edt; zero labels below r_min; re-thin
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.mean.html
+- id: segment-score-filter
+  kind: graph
+  does: Sample a score map (tubeness, probability, ridge quality) along each graph segment and delete segments whose score is below
+    a floor.
+  python: score = ndi.map_coordinates(S, path.T).mean(); drop if score < t (skan mean-pixel-value column on a score image)
+  docs: https://skeleton-analysis.org/stable/api/skan.csr.html
+- id: short-edge-fusion
+  kind: graph
+  does: Contract every graph edge shorter than a length into a single node at the centroid of its ends (connected short edges as one
+    cluster), then drop the self-loops and parallel edges this creates; optionally iterate.
+  python: 'G_short = edge subgraph with length < L; for each component: networkx.contracted_nodes; position = centroid; remove self
+    loops and duplicate edges'
+  docs: https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.minors.contracted_nodes.html
+- id: skeleton-loop-pruning
+  kind: graph
+  does: 'Break every cycle of a skeleton graph by cutting one branch of it: the shortest, or at the lowest-intensity pixel of the original
+    image.'
+  python: networkx.cycle_basis on the skan graph; remove the chosen edge (or its darkest voxel) per cycle
+  docs: https://imagej.net/plugins/analyze-skeleton/
+- id: skeleton-node-classify
+  kind: graph
+  does: Tag each skeleton pixel by neighbour count as end point (1), slab (2) or junction (3+); emit end points and junction points.
+  python: n = ndi.convolve(sk.astype(int), np.ones((3,)*sk.ndim), mode="constant") - sk
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.convolve.html
+- id: strahler-order
+  kind: graph
+  does: Horton-Strahler order of every branch of a rooted tree, with per-order counts and lengths.
+  python: 'post-order traversal: leaf = 1; node = max(children) + (1 if the max occurs twice else 0)'
+  docs: https://en.wikipedia.org/wiki/Strahler_number
+- id: track-linking-lap
+  kind: graph
+  does: Link detections between consecutive frames by a global assignment minimising total (squared) displacement under a maximum distance,
+    then optionally bridge gaps, splits and merges between track segments by a second assignment.
+  python: scipy.optimize.linear_sum_assignment(cost) per frame pair; or trackpy.link(f, search_range, memory)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linear_sum_assignment.html
+- id: track-linking-overlap
+  kind: graph
+  does: Link segmented objects (carry label ids) between consecutive frames by greatest overlap (IoU or intersection over own area)
+    above a minimum; unmatched objects start new tracks.
+  python: IoU matrix from np.histogram2d(prev.ravel(), cur.ravel()); assign above threshold
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.histogram2d.html
+- id: track-objects-motion-model
+  kind: graph
+  does: Link detections over time with a probabilistic motion model (Kalman prediction plus Bayesian belief update), then resolve tracklets,
+    divisions and gaps by global optimisation.
+  python: 'btrack.BayesianTracker()  # or trackpy.link with a predictor'
+  docs: https://btrack.readthedocs.io/
+- id: two-graph-merge
+  kind: graph
+  does: Extend a conservative spatial graph with the nodes and edges of a permissive one that lie within a radius of it, optionally
+    adding loosely attached components.
+  python: scipy.spatial.cKDTree on low-graph points; accept high-graph edges whose end lies within r of the low graph, grow iteratively
+  docs: https://github.com/phcerdan/SGEXT
+- id: contour-smooth
+  kind: geometry
+  does: Smooth an outline by resampling at a coarse interval and spline-interpolating.
+  python: scipy.interpolate.splprep/splev on the contour from skimage.measure.find_contours
+  docs: https://docs.scipy.org/doc/scipy/reference/interpolate.html
+- id: convex-hull
+  kind: geometry
+  does: Convex hull of an object or of all foreground.
+  python: skimage.morphology.convex_hull_image(mask) / convex_hull_object
+  docs: https://scikit-image.org/docs/stable/api/skimage.morphology.html
+- id: curve-mean-shift
+  kind: geometry
+  does: Move each curve point to the weighted mean of nearby curve points (or image mass) whose orientation agrees within a cone; iterated,
+    it collapses jittered duplicates onto one curve.
+  python: scipy.spatial.cKDTree.query_ball_point; weights = exp(-d^2/2r^2) * exp(-dtheta^2/2a^2)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.cKDTree.html
+- id: distance-ridge
+  kind: geometry
+  does: 'From a distance map keep the points whose inscribed sphere is not contained in the sphere of any neighbour: a non-redundant
+    medial set carrying radii.'
+  python: local test over the 26-neighbourhood on edt**2 (Dougherty template tables); skimage.morphology.medial_axis(return_distance=True)
+    is the 2-D analogue
+  docs: https://imagej.net/imagej-wiki-static/Local_Thickness
+- id: drift-correction
+  kind: geometry
+  does: Estimate the common motion of all detections or frames over time (ensemble displacement, fiducials, or cross-correlation of
+    rendered sub-stacks) and subtract it.
+  python: trackpy.subtract_drift(t, trackpy.compute_drift(t)); or skimage.registration.phase_cross_correlation
+  docs: https://soft-matter.github.io/trackpy/stable/generated/trackpy.motion.compute_drift.html
+- id: fit-ellipse
+  kind: geometry
+  does: 'Best-fit ellipse of each object: major, minor axis and angle.'
+  python: 'regionprops: major_axis_length, minor_axis_length, orientation'
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: gray-weighted-distance-transform
+  kind: geometry
+  does: 'Distance of each foreground voxel to background where step length is weighted by intensity: bright thick centres get the largest
+    values without binarising.'
+  python: skimage.graph.MCP_Geometric(np.where(img > bkg, img, np.inf)).find_costs(background_border_seeds)
+  docs: https://scikit-image.org/docs/stable/api/skimage.graph.html#skimage.graph.MCP_Geometric
+- id: grid-fit-objects
+  kind: geometry
+  does: Fit a regular rows-by-columns grid to detected objects (or given corners) and make one object per grid cell, natural-shaped
+    or forced circle/rectangle.
+  python: fit row/col pitch from centroids (np.polyfit on sorted coordinates), then label cells
+  docs: https://cellprofiler-manual.s3.amazonaws.com/CellProfiler-4.2.6/modules/objectprocessing.html#definegrid
+- id: max-inscribed-circles
+  kind: geometry
+  does: 'Greedy largest inscribed circles: take the distance-map maximum, erase its disc, repeat down to a minimum diameter.'
+  python: 'loop: edt = distance_transform_edt(mask); c = argmax(edt); record; mask[disk(c, edt[c])] = 0'
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: objects-to-centroids
+  kind: geometry
+  does: Reduce each object to a single point (centroid or ultimate eroded point).
+  python: scipy.ndimage.center_of_mass(mask, lab, ids)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: point-set-affine-fit
+  kind: geometry
+  does: Least-squares similarity/affine transform between matched point sets, with residual error.
+  python: skimage.transform.estimate_transform("affine", src, dst)
+  docs: https://scikit-image.org/docs/stable/api/skimage.transform.html#skimage.transform.estimate_transform
+- id: polygon-corner-simplification
+  kind: geometry
+  does: Reduce a contour to its corner vertices with the Douglas-Peucker tolerance.
+  python: skimage.measure.approximate_polygon(contour, tolerance=eps)
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.approximate_polygon
+- id: register-mutual-information
+  kind: geometry
+  does: Shift one channel onto another by maximising mutual information (or normalised cross-correlation) over translations.
+  python: 'skimage.registration.phase_cross_correlation(a, b)  # MI: SimpleITK ImageRegistrationMethod with Mattes metric'
+  docs: https://scikit-image.org/docs/stable/api/skimage.registration.html
+- id: resize-image
+  kind: geometry
+  does: Resample an image, mask or label image to another pixel grid by a factor or to a size, with a stated interpolation (labels -
+    nearest neighbour).
+  python: skimage.transform.rescale(img, f, order=1)
+  docs: https://scikit-image.org/docs/stable/api/skimage.transform.html#skimage.transform.rescale
+- id: resize-to-object-scale
+  kind: geometry
+  does: Resample the image so objects reach a canonical pixel size (a model's training diameter, or a coarser working scale).
+  python: skimage.transform.rescale(img, target_diameter / object_diameter)
+  docs: https://scikit-image.org/docs/stable/api/skimage.transform.html
+- id: roi-band
+  kind: geometry
+  does: Band-shaped region along an object outline (inside, outside or straddling), by shrinking/growing the outline or dilating a label
+    boundary.
+  python: binary_dilation(mask, r1) & ~binary_erosion(mask, r2)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: roi-shrink-grow
+  kind: geometry
+  does: Grow or shrink a region by a fixed distance (or a box around a point).
+  python: distance_transform_edt(~mask) <= d (grow); distance_transform_edt(mask) > d (shrink)
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: rotate-image
+  kind: geometry
+  does: Rotate the image by an angle with interpolation.
+  python: skimage.transform.rotate(img, angle, order=1, preserve_range=True)
+  docs: https://scikit-image.org/docs/stable/api/skimage.transform.html#skimage.transform.rotate
+- id: rotate-to-axis
+  kind: geometry
+  does: Rotate the image so the object principal axis is horizontal or vertical.
+  python: skimage.transform.rotate(img, np.degrees(regionprops.orientation))
+  docs: https://scikit-image.org/docs/stable/api/skimage.transform.html#skimage.transform.rotate
+- id: sphere-at-seeds
+  kind: geometry
+  does: Draw a disc/sphere at each seed with a radius read from a map (e.g. the distance map).
+  python: skimage.draw.disk / ellipsoid per seed into a label image
+  docs: https://scikit-image.org/docs/stable/api/skimage.draw.html
+- id: spline-smooth-centreline
+  kind: geometry
+  does: Replace a jagged voxel centreline by a smoothing spline or a moving average of its points before measuring length, direction
+    or curvature.
+  python: scipy.interpolate.splprep(points.T, s=s); splev(u, tck)
+  docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.splprep.html
+- id: straighten-along-line
+  kind: geometry
+  does: Resample a curved band along a drawn or computed centre line (or an object's own centreline) into a straight image.
+  python: scipy.ndimage.map_coordinates on points offset along the normals of a spline
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: tile-registration-stitching
+  kind: geometry
+  does: Register overlapping tiles by phase correlation on a reference channel, solve tile positions globally, and align later imaging
+    cycles to the first.
+  python: ashlar / skimage.registration.phase_cross_correlation per overlap + least-squares positions
+  docs: https://labsyspharm.github.io/ashlar/
+- id: voronoi-partition
+  kind: geometry
+  does: Partition the plane into zones of nearest object, or emit the ridge lines of equal distance between the particles of a binary
+    mask.
+  python: d, idx = scipy.ndimage.distance_transform_edt(labels == 0, return_indices=True); zones = labels[tuple(idx)]
+  docs: https://docs.scipy.org/doc/scipy/reference/ndimage.html
+- id: z-shift-mask
+  kind: geometry
+  does: Shift a mask stack along z by a number of slices (to cut a layer at fixed depth under a surface).
+  python: np.roll(mask, k, axis=0) with the wrapped slices cleared
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.roll.html
+- id: apply-mask
+  kind: arithmetic
+  does: Zero (or ignore) pixels outside a mask or outside a set of objects before later steps see the image.
+  python: np.where(mask, img, 0)
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.where.html
+- id: clip-intensity
+  kind: arithmetic
+  does: Clip intensities to fixed bounds or a percentile range, optionally zeroing values below the floor and rescaling.
+  python: np.clip(img, np.percentile(img, p_lo), np.percentile(img, p_hi))
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.clip.html
+- id: convert-bit-depth
+  kind: arithmetic
+  does: Change pixel type (8/16/32-bit, RGB to grey), usually rescaling linearly from the display range.
+  python: skimage.exposure.rescale_intensity(img, out_range=np.uint8)
+  docs: https://scikit-image.org/docs/stable/api/skimage.exposure.html#skimage.exposure.rescale_intensity
+- id: image-arithmetic
+  kind: arithmetic
+  does: Pixel-wise arithmetic between images, or of an image with a constant or expression (add, subtract, multiply, divide, average,
+    abs, abs-difference, min, max, weighted channel sum, argmax over channels); operation in params.
+  python: numpy operators on float arrays
+  docs: https://numpy.org/doc/stable/reference/routines.math.html
+- id: invert-intensity
+  kind: arithmetic
+  does: Flip intensities so dark objects on bright ground become bright on dark.
+  python: skimage.util.invert(img)
+  docs: https://scikit-image.org/docs/stable/api/skimage.util.html#skimage.util.invert
+- id: mask-logic
+  kind: arithmetic
+  does: Pixel-wise logic between masks or a mask and labels (and, or, xor, and-not); the note says which.
+  python: a & b, a | b, a ^ b
+  docs: https://numpy.org/doc/stable/reference/routines.logic.html
+- id: normalise-mean-std-clip
+  kind: arithmetic
+  does: Clip intensities to [mean - a*std, mean + b*std] of the stack (optionally computed under an upper bound to ignore outliers)
+    and rescale to 0-1, so later absolute cutoffs transfer between images.
+  python: lo,hi=img.mean()-a*img.std(), img.mean()+b*img.std(); np.clip((img-lo)/(hi-lo),0,1)
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.clip.html
+- id: pad-with-mean
+  kind: arithmetic
+  does: Replace everything outside a region by the region mean (before FFT-based analysis).
+  python: img2 = np.where(mask, img, img[mask].mean())
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.where.html
+- id: per-slice-gain
+  kind: arithmetic
+  does: Multiply (or offset) each slice/frame by a factor taken from a fitted curve or per-slice statistic.
+  python: stack * gain[:, None, None]
+  docs: https://numpy.org/doc/stable/reference/user/basics.broadcasting.html
+- id: rescale-intensity
+  kind: arithmetic
+  does: Linear stretch of intensities to a target range (full min-max, or given limits).
+  python: skimage.exposure.rescale_intensity(img, out_range=(0,1))
+  docs: https://scikit-image.org/docs/stable/api/skimage.exposure.html#skimage.exposure.rescale_intensity
+- id: rgb-to-gray
+  kind: arithmetic
+  does: Combine colour channels into one grey image by (weighted) average, or take hue / saturation / value.
+  python: 'skimage.color.rgb2gray(rgb)  # or rgb2hsv(rgb)[...,i]'
+  docs: https://scikit-image.org/docs/stable/api/skimage.color.html#skimage.color.rgb2gray
+- id: stain-vector-estimation-macenko
+  kind: arithmetic
+  does: 'Estimate the two stain vectors of an H&E image from its own pixels: optical density, drop near-transparent pixels, project
+    on the top-two eigenvectors plane, take robust angular extremes; then unmix and rescale concentrations to a reference.'
+  python: OD=-np.log((rgb+1)/Io); V=eigh(cov(OD[OD.min(1)>beta]))[1][:,1:3]; phi=arctan2 of projections; vectors at percentiles(alpha,100-alpha)
+  docs: https://doi.org/10.1109/ISBI.2009.5193250
+- id: cumulative-z-projection
+  kind: projection
+  does: 'Running maximum along z: slice k holds the max of slices 1..k.'
+  python: np.maximum.accumulate(stack, axis=0)
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.ufunc.accumulate.html
+- id: cylinder-unwrap-projection
+  kind: projection
+  does: Reslice a roughly cylindrical or spherical sample radially around its axis and project along the radius, giving a flat map of
+    its surface layer.
+  python: skimage.transform.warp_polar per slice, then max over radius
+  docs: https://scikit-image.org/docs/stable/api/skimage.transform.html#skimage.transform.warp_polar
+- id: index-weighted-compose
+  kind: projection
+  does: 'Multiply each mask in a series by its index (slice, radius, class) and max-combine: a height, size or class map.'
+  python: np.max(masks * idx[:, None, None], axis=0)
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.amax.html
+- id: kymograph
+  kind: projection
+  does: 'Space-time image: intensity along a line for every frame.'
+  python: np.stack([profile_line(f, a, b, linewidth=w) for f in stack])
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html#skimage.measure.profile_line
+- id: trim-z-range
+  kind: projection
+  does: Keep only the contiguous z-range around the slice with most foreground, cutting where per-slice foreground falls under a count.
+  python: counts=bw.sum((1,2)); walk out from counts.argmax() until counts<n; zero the rest
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.argmax.html
+- id: crop-region
+  kind: io
+  does: Restrict the image to a rectangle, a tile or the (optionally padded, optionally masked) bounding box of a mask or object.
+  python: img[y0:y1, x0:x1]
+  docs: https://numpy.org/doc/stable/user/basics.indexing.html
+- id: set-scale
+  kind: io
+  does: Set or remove the spatial calibration (pixel size).
+  python: keep a pixel-size variable alongside the array
+  docs: https://numpy.org/doc/stable/reference/
+- id: split-channels
+  kind: io
+  does: Select one channel of a multichannel image or RGB.
+  python: img[..., c]
+  docs: https://numpy.org/doc/stable/reference/user/basics.indexing.html
+- id: binary-options
+  kind: control
+  does: 'Set the global conventions binary steps read: which value is foreground, iterations, neighbour count, edge padding.'
+  python: 'mask = img == fg_value   # make the convention explicit once'
+  docs: https://imagej.net/ij/docs/guide/146-29.html
+- id: control-noop
+  kind: control
+  does: 'Bookkeeping with no effect on the data: selecting a window, batch mode, pushing to the GPU, calling a command through the API.'
+  python: pass
+  docs: https://imagej.net/ij/developer/macro/functions.html
+- id: display-range-only
+  kind: control
+  does: Change how the image is shown (display range, lookup table) without changing pixel values; matters only to later conversions.
+  python: 'lo, hi = np.percentile(img, (p, 100 - p))   # kept aside, data unchanged'
+  docs: https://imagej.net/ij/docs/guide/146-28.html
+- id: duplicate
+  kind: control
+  does: Copy the image, a channel, a slice range or the region bounding box to work on.
+  python: img[sl].copy()
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.copy.html
+- id: grid-of-rois
+  kind: control
+  does: Lay out a regular grid of ROIs (wells, tiles) from rows, columns, offset and size.
+  python: list of slices or skimage.draw.disk masks from a grid
+  docs: https://scikit-image.org/docs/stable/api/skimage.draw.html
+- id: mask-to-roi
+  kind: control
+  does: Turn the thresholded or mask pixels into the active region for later steps.
+  python: roi = mask
+  docs: https://imagej.net/ij/docs/guide/146-28.html
+- id: merge-channels
+  kind: control
+  does: Stack single-channel images into one multichannel image.
+  python: np.stack([a, b], axis=0)
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.stack.html
+- id: pixel-access
+  kind: control
+  does: Read or write single pixel values in a loop.
+  python: img[y, x]
+  docs: https://numpy.org/doc/stable/user/basics.indexing.html
+- id: results-table-access
+  kind: control
+  does: Read, clear or write rows of the measurement table.
+  python: pandas.DataFrame(rows)
+  docs: https://pandas.pydata.org/docs/reference/frame.html
+- id: roi-manager-loop
+  kind: control
+  does: Loop the following steps over ROIs, objects, radii or slices.
+  python: 'for region in regionprops(labels): ...'
+  docs: https://scikit-image.org/docs/stable/api/skimage.measure.html
+- id: roi-to-mask
+  kind: control
+  does: Rasterise a drawn or traced region into a binary mask.
+  python: skimage.draw.polygon2mask(shape, vertices)
+  docs: https://scikit-image.org/docs/stable/api/skimage.draw.html#skimage.draw.polygon2mask
+- id: rotated-channel-chance-control
+  kind: control
+  does: Repeat a two-channel analysis with one channel rotated 90 degrees or shifted, to estimate the pairing or overlap expected by
+    chance.
+  python: np.rot90(ch2) then rerun the pairing
+  docs: https://numpy.org/doc/stable/reference/generated/numpy.rot90.html
+- id: set-measurements
+  kind: control
+  does: Choose which measurement columns later steps emit, whether they are limited to the threshold and which image intensities are
+    read from.
+  python: 'properties = (...)   # passed to regionprops_table'
+  docs: https://imagej.net/ij/docs/guide/146-30.html
+- id: tile-with-overlap
+  kind: control
+  does: Cut a large image into overlapping tiles, process each, and stitch results, dropping duplicates in the overlap.
+  python: skimage.util.view_as_windows or dask.array.map_overlap
+  docs: https://scikit-image.org/docs/stable/api/skimage.util.html
+- id: manual-step
+  kind: manual
+  does: 'An interactive step: the human draws a ROI or line, clicks points or picks a value; the note says what.'
+  python: 'no code: record the human input as data'
+  docs: https://numpy.org/doc/stable/reference/
+- id: learned-model
+  kind: learned
+  does: One call to a trained model (ilastik, Labkit, Weka, StarDist, Cellpose, U-Net); the model is named in params and not unrolled.
+  python: model-specific predict call
+  docs: https://scikit-image.org/docs/stable/api/

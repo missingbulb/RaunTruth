@@ -1,0 +1,419 @@
+# SNT (Arshadi et al. 2021) - neurite tracing, auto-tracing and Sholl, read at 9005ca4.
+- id: snt-gwdt-multi-soma-autotrace
+  name: SNT multi-soma auto-tracing (soma seeds, grey-weighted distance, fast marching, hierarchical pruning)
+  problem_class: cell-morphology
+  also:
+    - neurite-tracing
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - 2d
+    - 3d
+  assumptions:
+    - several branched cells (microglia) bright on dark, each with a compact soma thicker than its processes
+    - processes of neighbouring cells may touch; each voxel belongs to one cell
+  source: https://github.com/morphonets/SNT/blob/9005ca4018ba271793e37ee7398de1a4d14c64cb/src/main/resources/script_templates/Neuroanatomy/Tracing/AutoTracing_Demo_(Microglia_Cells).groovy
+  paper: https://doi.org/10.1038/s41592-021-01105-7
+  license: GPL-3.0
+  language: groovy
+  verified: code
+  steps:
+    - op: threshold-otsu
+      out: fg
+      note: soma detection threshold (auto); the mean is the alternative
+    - op: regionprops-descriptor-gate
+      'on': fg
+      out: somas
+      params:
+        min_radius: unscaled
+        min_distance: unscaled
+      as_written: somas of radius under 14 px discarded; non-maximum suppression drops detections closer than 400 px; in 3-D, found
+        on a maximum projection and z resolved per soma from the brightest plane
+    - op: gray-weighted-distance-transform
+      out: gwdt
+      params:
+        background: source-default
+      as_written: background threshold auto-estimated; no binarisation of the image
+    - op: fast-marching
+      'on': gwdt
+      out: tree
+      params:
+        max_gap_voxels: 3
+      as_written: 18-connectivity; the front may jump up to 3 consecutive dark voxels, charged as if just above threshold
+      note: one geodesic tree per soma; gap bridging happens inside the propagation
+    - op: hierarchical-branch-pruning
+      'on': tree
+      params:
+        min_intensity_length: 4
+        sphere_overlap: 0.1
+        leaf_overlap: 0.9
+      as_written: a branch needs summed normalised intensity of at least 4 (default 5); long segments are kept first and a node counts
+        as covered when over 10 percent of its sphere overlaps kept ones; leaves 90 percent inside their parent go
+    - op: mask-logic
+      params:
+        buffer: unscaled
+      as_written: voxels traced for one soma, dilated by 5 voxels, are excluded from the propagation of the next soma
+      note: exclusion mask between passes prevents two cells claiming one process
+    - op: segment-score-filter
+      params:
+        min_score: 0
+      as_written: Tubeness computed at scales taken from the radius distribution of the reconstruction; branches with no tube score
+        are pruned
+    - op: spline-smooth-centreline
+      params:
+        window: 5
+        resample_step: unscaled
+      as_written: zigzag reversals collapsed, moving-average window 5, nodes resampled every 2 voxels
+    - op: cross-section-circle-fit
+      note: optional post-hoc fit of node positions and radii
+  unit: unknown
+  outputs:
+    - graph
+    - lengths
+    - branch-counts
+    - count
+  failure_modes:
+    - soma size and spacing are pixel constants for one magnification
+    - cells whose soma is out of plane get no seed and their processes are absorbed by neighbours
+  borrow: 'Trace on the grey image, not a mask: grey-weighted distance + fast marching with a bounded dark-voxel jump, then prune by
+    intensity-weighted length and coverage; between seeds, dilate what is traced and exclude it.'
+  hooks:
+    - candidates
+    - post
+- id: snt-frangi-skeleton-to-tree
+  name: SNT unsupervised tracing - Frangi, threshold, skeleton, tree with gap bridging
+  problem_class: neurite-tracing
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - one neuron; neurite radii known or estimated (their quartiles become the filter scales)
+  source: https://github.com/morphonets/SNT/blob/9005ca4018ba271793e37ee7398de1a4d14c64cb/src/main/resources/script_templates/Neuroanatomy/Tracing/Fully_Automated_Tracing_Demo_(Interactive).py
+  paper: https://doi.org/10.1038/s41592-021-01105-7
+  license: GPL-3.0
+  language: jython
+  verified: code
+  steps:
+    - op: frangi-vesselness
+      out: vess
+      params:
+        scale_q1: 0.76u
+        scale_median: 1u
+        scale_q3: 1.32u
+      as_written: scales 0.56, 0.74, 0.98 um = quartiles of the known neurite radii of the demo cell
+    - op: threshold-fixed
+      'on': vess
+      params:
+        lower: unscaled
+      as_written: lower bound 0.45 on the filtered image (script comment mentions 0.005)
+    - op: skeletonize-3d
+      note: isolated voxels eroded afterwards
+    - op: mst-gap-bridging
+      params:
+        max_distance: unscaled
+      as_written: disconnected skeleton components joined when the gap is under 10 um
+    - op: graph-component-length-filter
+      params:
+        min_length: unscaled
+      as_written: optional pruning of components under 1 um, off in the demo
+    - op: manual-step
+      note: a ROI marks the root (soma end); the junction or end point inside it roots the tree
+    - op: skeleton-graph-skan
+      as_written: skeleton converted to rooted trees; loops are broken, so several trees may result
+  unit: median neurite radius
+  outputs:
+    - graph
+    - skeleton
+    - lengths
+  failure_modes:
+    - a global cut on vesselness loses thin dim branches and keeps thick noise
+  borrow: Take the vesselness scales from the measured radius distribution (Q1, median, Q3) instead of a guessed range.
+  hooks:
+    - map
+    - candidates
+    - post
+- id: snt-component-reconnection
+  name: SNT orphan-component reconnection by validated A* bridges
+  problem_class: neurite-tracing
+  also:
+    - vessel-network
+  modality:
+    - 2d
+    - 3d
+  assumptions:
+    - an auto-traced tree plus disconnected fragments; the grey image is available
+  source: https://github.com/morphonets/SNT/blob/9005ca4018ba271793e37ee7398de1a4d14c64cb/src/main/java/sc/fiji/snt/tracing/auto/ComponentReconnector.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: skeleton-node-classify
+      note: end points of every orphan component and of the main tree
+    - op: minimal-path-route
+      params:
+        max_bridge: unscaled
+      as_written: A* between nearby end points over the image, only for gaps up to 20 voxels, 5 s limit per search
+    - op: bridge-validation
+      params:
+        min_contraction: 0.6
+        max_angle_degrees: 60
+      as_written: a bridge is kept when its end-to-end / path length is at least 0.6, it meets the existing branch within 60 degrees,
+        and its mean intensity is high enough
+  unit: unknown
+  outputs:
+    - graph
+  failure_modes:
+    - bright background between two unrelated ends still validates
+  borrow: Bridge a gap by an intensity-guided shortest path and accept it only if it is straight (contraction >= 0.6), arrives at a
+    compatible angle (<= 60 degrees), bright along its length and short.
+  hooks:
+    - post
+    - verify
+- id: snt-astar-semiautomatic-tracing
+  name: SNT semi-automatic tracing - clicked end points joined by A* over an intensity or tubeness cost
+  problem_class: neurite-tracing
+  also:
+    - vessel-network
+  modality:
+    - confocal
+    - two-photon
+    - fluorescence-widefield
+    - 2d
+    - 3d
+    - multichannel
+  assumptions:
+    - a person can see each neurite and click along it
+  source: https://github.com/morphonets/SNT/blob/9005ca4018ba271793e37ee7398de1a4d14c64cb/src/main/java/sc/fiji/snt/tracing/cost/Reciprocal.java
+  paper: https://doi.org/10.1093/bioinformatics/btr390
+  license: GPL-3.0
+  language: java-plugin
+  verified: docs
+  steps:
+    - op: sato-tubeness
+      out: secondary
+      params:
+        sigma: 1u
+      note: optional secondary layer (Tubeness or Frangi) at the neurite radius; tracing may run on it instead of the raw image
+    - op: manual-step
+      note: user clicks a start and an end point
+    - op: minimal-path-route
+      as_written: bidirectional A*; step cost = reciprocal of the intensity rescaled to 0-255, or 1 - erf(z) with z the voxel intensity
+        standardised by image statistics
+    - op: cross-section-circle-fit
+      note: 'optional: per node a circle is fitted in the plane normal to the path, giving radius and a recentred node'
+    - op: segment-length-tortuosity
+      as_written: path length, branch order, contraction and the full morphometry table
+  unit: neurite radius
+  outputs:
+    - graph
+    - lengths
+    - widths
+    - branch-counts
+  failure_modes:
+    - the path cuts corners through bright neighbours when the cost is raw intensity
+  borrow: 'Path cost 1 - erf(z-score of intensity): bright voxels are nearly free, anything near background costs a full step - no tuning
+    of an exponent.'
+  hooks:
+    - candidates
+- id: snt-classify-particles-by-skeleton
+  name: SNT - tag particles by the skeleton feature they sit on (tip, junction, slab)
+  problem_class: object-classification
+  also:
+    - spot-detection
+    - filament-network
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - 2d
+    - multichannel
+  assumptions:
+    - a particle channel and a binary mask of the filamentous structure the particles decorate
+  source: https://github.com/morphonets/SNT/blob/9005ca4018ba271793e37ee7398de1a4d14c64cb/src/main/resources/script_templates/Neuroanatomy/Skeletons_and_ROIs/Classify_Particles_Using_Skeleton.py
+  license: GPL-3.0
+  language: jython
+  verified: code
+  steps:
+    - op: skeletonize-3d
+      'on': mask
+      out: skel
+      note: isolated pixels removed afterwards
+    - op: skeleton-graph-skan
+      'on': skel
+      as_written: 'Analyze Skeleton: lists of end points, junctions and junction voxels, total length'
+    - op: threshold-auto
+      'on': particles
+      out: tol
+      note: a named auto-threshold of the particle image supplies the noise tolerance for maxima
+    - op: peak-prominence
+      'on': particles
+      out: maxima
+      as_written: ImageJ maxima finder with that tolerance, restricted to the mask
+    - op: cross-type-nn-colocalization
+      params:
+        cutoff: unscaled
+      as_written: a maximum is assigned to a tip or a junction when within the snap distance (default 3 calibrated units), else to the
+        slab
+    - op: network-summary-metrics
+      as_written: counts per class and per unit skeleton length
+  unit: unknown
+  outputs:
+    - classes
+    - count
+    - density
+  failure_modes:
+    - a rough mask adds spurious tips that capture particles
+  borrow: 'Classify spots by distance to skeleton features: snap each maximum to the nearest end point or junction within a cutoff,
+    the rest are mid-segment.'
+  hooks:
+    - verify
+    - stats
+- id: snt-peripath-maxima-detection
+  name: SNT peri-path detection - maxima in an annulus of each cross-section along a traced path
+  problem_class: spot-detection
+  also:
+    - synapse-puncta-pairing
+    - neurite-tracing
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - traced paths with radii; puncta (spines, varicosities, synapses) sit beside the shaft
+  source: https://github.com/morphonets/SNT/blob/9005ca4018ba271793e37ee7398de1a4d14c64cb/src/main/java/sc/fiji/snt/analysis/detection/PeripathDetector.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: docs
+  steps:
+    - op: oriented-axial-profile
+      note: at each path node the image is resampled on the plane normal to the path
+    - op: crop-region
+      params:
+        inner: 0.5u
+        outer: 2u
+      as_written: annulus from 0.5 x to 2 x the node radius in the documented example
+    - op: peak-prominence
+      params:
+        prominence: unscaled
+      as_written: example prominence 50 grey levels
+    - op: dbscan-spatial-merge
+      params:
+        merge_distance: unscaled
+      as_written: greedy non-maximum suppression across neighbouring sections, 1.5 calibrated units in the example
+  unit: local path radius
+  outputs:
+    - centroids
+    - count
+    - density
+  failure_modes:
+    - a crossing neurite inside the annulus is reported as puncta
+  borrow: Search for puncta only in an annulus (0.5-2 x local radius) of cross-sections perpendicular to the centreline - the search
+    region scales with the caliber.
+  hooks:
+    - candidates
+    - verify
+- id: snt-along-path-swelling-detection
+  name: SNT along-path detection - swellings where the radius exceeds its neighbours
+  problem_class: spot-detection
+  also:
+    - neurite-tracing
+  modality:
+    - 2d
+    - 3d
+  assumptions:
+    - a traced path with fitted radii at every node
+  source: https://github.com/morphonets/SNT/blob/9005ca4018ba271793e37ee7398de1a4d14c64cb/src/main/java/sc/fiji/snt/analysis/detection/AlongPathDetector.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: docs
+  steps:
+    - op: cross-section-circle-fit
+      out: radii
+    - op: local-ratio-outlier
+      'on': radii
+      params:
+        factor: 1.5
+        window: 5
+      as_written: a node is a candidate when its radius is at least 1.5 x the mean radius of its neighbours in a sliding window of 5
+        nodes
+    - op: centreline-intensity-sampling
+      note: optional intensity floor on the on-path intensity
+    - op: dbscan-spatial-merge
+      note: adjacent candidates merged by greedy non-maximum suppression
+  unit: unknown
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - branch points are wider than their neighbours and fire unless excluded
+  borrow: 'Detect beads on a string from the 1-D radius profile: node radius >= 1.5 x the windowed neighbour mean.'
+  hooks:
+    - candidates
+- id: snt-tip-finder-ridge-map
+  name: SNT tip detection directly from a ridge score map
+  problem_class: neurite-tracing
+  also:
+    - vessel-network
+  modality:
+    - 3d
+    - 2d
+  assumptions:
+    - a Tubeness or Frangi score map exists; structure may be far too large to skeletonise
+  source: https://github.com/morphonets/SNT/blob/9005ca4018ba271793e37ee7398de1a4d14c64cb/src/main/java/sc/fiji/snt/tracing/auto/TipFinder.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: docs
+  steps:
+    - op: sato-tubeness
+      out: score
+      params:
+        sigma: unstated
+    - op: tip-detection-local-asymmetry
+      'on': score
+      params:
+        min_score: unstated
+        radius: unstated
+      as_written: on a coarse grid, the above-threshold voxels within an analysis radius are summarised by centroid and covariance;
+        a tip has its centroid displaced from the voxel, an elongated cloud, and the displacement along the main axis
+    - op: dbscan-spatial-merge
+      note: one best candidate per radius, then pushed outward to the end of the structure
+  unit: unknown
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - a vessel leaving the volume at an oblique face looks like a tip
+  borrow: 'Find free ends without a skeleton: in a ball around a ridge voxel, a tip is where the mass centroid is offset along the principal
+    axis of an elongated cloud.'
+  hooks:
+    - candidates
+    - verify
+- id: snt-strahler-and-branch-angles
+  name: SNT tree morphometry - Strahler order, branch angles against distance to soma
+  problem_class: neurite-tracing
+  also:
+    - cell-morphology
+  modality:
+    - 3d
+    - 2d
+  assumptions:
+    - a rooted reconstruction (SWC or traces)
+  source: https://github.com/morphonets/SNT/blob/9005ca4018ba271793e37ee7398de1a4d14c64cb/src/main/java/sc/fiji/snt/analysis/StrahlerAnalyzer.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: docs
+  steps:
+    - op: strahler-order
+      as_written: 'Horton-Strahler numbers per branch; per order: branch count, total and mean length, bifurcation ratio'
+    - op: branch-angle
+    - op: segment-length-tortuosity
+  unit: unknown
+  outputs:
+    - branch-counts
+    - lengths
+    - orientation
+    - classes
+  failure_modes:
+    - one spurious terminal twig raises the order of the whole path to the root
+  borrow: Report length and count per Strahler order - separates trunk from terminal twigs without a caliber threshold.
+  hooks:
+    - stats

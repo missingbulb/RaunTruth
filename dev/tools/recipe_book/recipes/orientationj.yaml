@@ -1,0 +1,79 @@
+# OrientationJ (Rezakhaniha et al. 2012; Puspoki et al. 2016), read at 406107d.
+- id: orientationj-distribution-gated-histogram
+  name: OrientationJ Distribution - structure-tensor orientation histogram gated by coherency and energy
+  problem_class: fibre-orientation
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - brightfield
+    - 2d
+  assumptions:
+    - oriented texture (collagen, actin, elastin) whose local scale the tensor window covers
+  source: https://github.com/Biomedical-Imaging-Group/OrientationJ/blob/406107df7cd37d0beda996d4e2327c7d974a1072/src/main/java/orientation/StructureTensor.java
+  paper: https://doi.org/10.1007/s10237-011-0325-z
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: log-blob-detector
+      params:
+        sigma: unscaled
+      note: optional Laplacian-of-Gaussian prefilter; off (sigma 0) by default
+      as_written: used as a band-pass, not as a detector
+    - op: steerable-gaussian-derivatives
+      out: grad
+      as_written: gradient by cubic spline (default); finite difference, Riesz, Gaussian or Hessian variants selectable
+    - op: structure-tensor-coherence
+      'on': grad
+      params:
+        sigma: unscaled
+      as_written: tensor window sigma default 1-2 px; orientation = 0.5 atan2(2 Jxy, Jyy - Jxx); coherency = sqrt((Jyy - Jxx)^2 + 4
+        Jxy^2) / (Jxx + Jyy + eps); energy = Jxx + Jyy
+    - op: orientation-histogram
+      params:
+        min_coherency: unscaled
+        min_energy: unscaled
+      as_written: only pixels above a minimum coherency and a minimum energy (both percent, default 0) enter the histogram, each weighted
+        by its coherency
+  unit: unknown
+  outputs:
+    - orientation
+    - profiles
+  failure_modes:
+    - the tensor sigma fixes one scale; crossing fibres inside the window give low coherency and vanish from a gated histogram
+    - unweighted, ungated histograms are dominated by flat background noise
+  borrow: Gate and weight the orientation histogram by coherency and energy so only pixels that actually have a direction vote.
+  hooks:
+    - map
+    - stats
+- id: orientationj-dominant-direction-roi
+  name: OrientationJ Dominant Direction / Measure - one orientation and coherency per region
+  problem_class: fibre-orientation
+  modality:
+    - 2d
+  assumptions:
+    - a region (whole image, ROI or tile) with at most one dominant direction
+  source: https://github.com/Biomedical-Imaging-Group/OrientationJ/blob/406107df7cd37d0beda996d4e2327c7d974a1072/src/main/java/OrientationJ_Dominant_Direction.java
+  paper: https://doi.org/10.1007/s10237-011-0325-z
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: manual-step
+      note: user draws the regions (Measure) or takes the whole slice (Dominant Direction)
+    - op: steerable-gaussian-derivatives
+      out: grad
+    - op: structure-tensor-coherence
+      'on': grad
+      as_written: tensor components are averaged over the whole region, then orientation = 0.5 atan2(2 vxy, vyy - vxx) and coherency
+        = sqrt((vyy - vxx)^2 + 4 vxy^2) / (vxx + vyy)
+      note: one tensor per region instead of a per-pixel map
+  unit: unknown
+  outputs:
+    - orientation
+  failure_modes:
+    - two fibre families at right angles cancel to coherency near zero
+  borrow: 'Average the gradient tensor over a region first and decompose once: a robust single direction plus a 0-1 alignment score
+    per tile or ROI.'
+  hooks:
+    - stats

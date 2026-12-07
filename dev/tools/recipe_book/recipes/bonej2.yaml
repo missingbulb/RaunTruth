@@ -1,0 +1,81 @@
+# BoneJ2 (Domander et al. 2021), sparse checkout of Modern and Legacy, read at 88ff460.
+- id: bonej2-intertrabecular-angles-graph-cleaning
+  name: BoneJ Inter-trabecular Angles - skeleton graph with short edges fused into nodes, then node angles
+  problem_class: filament-network
+  also:
+    - vessel-network
+  modality:
+    - 3d
+  assumptions:
+    - a binary 3-D strut network (trabecular bone); isotropic voxels expected (a warning is raised otherwise)
+  source: https://github.com/bonej-org/BoneJ2/blob/88ff460b6936684420dfcc448ec94bb15664475a/Modern/wrapperPlugins/src/main/java/org/bonej/wrapperPlugins/IntertrabecularAngleWrapper.java
+  paper: https://doi.org/10.12688/wellcomeopenres.16619.2
+  license: BSD-2-Clause
+  language: java-plugin
+  verified: code
+  steps:
+    - op: skeletonize-3d
+    - op: skeleton-graph-skan
+      as_written: Analyze Skeleton; only the largest graph is processed
+    - op: short-edge-fusion
+      params:
+        min_length: unscaled
+      as_written: 'edges shorter than a minimum calibrated length are fused: their end nodes merge into one node at the centroid; connected
+        short edges are treated together as a cluster (default) and pruning can iterate until none remain; loop edges, repeated (parallel)
+        edges and dead ends are removed and their percentages reported'
+    - op: crop-region
+      params:
+        margin: unscaled
+      note: nodes closer than a margin to the image boundary are excluded
+    - op: branch-angle
+      params:
+        min_valence: 3
+        max_valence: 3
+      as_written: angles between all pairs of edges at nodes whose valence is in the chosen range, in radians
+  unit: unknown
+  outputs:
+    - graph
+    - orientation
+    - branch-counts
+  failure_modes:
+    - without cluster mode the result depends on the order short edges are visited
+    - removing dead ends treats every free end as an artefact
+  borrow: Clean a skeleton graph by fusing every edge shorter than a physical length into a single node at the centroid (clusters of
+    short edges together), and report what fraction of edges were loops, parallel duplicates and dead ends.
+  hooks:
+    - post
+    - stats
+- id: bonej2-thickness-and-separation
+  name: BoneJ Thickness - local thickness of the structure and of the space between
+  problem_class: shape-measurement
+  also:
+    - vessel-network
+  modality:
+    - 3d
+    - 2d
+  assumptions:
+    - a binary image; isotropic voxels
+  source: https://github.com/bonej-org/BoneJ2/blob/88ff460b6936684420dfcc448ec94bb15664475a/Modern/wrapperPlugins/src/main/java/org/bonej/wrapperPlugins/ThicknessWrapper.java
+  paper: https://doi.org/10.12688/wellcomeopenres.16619.2
+  license: BSD-2-Clause
+  language: java-plugin
+  verified: code
+  steps:
+    - op: local-thickness
+      out: thickness
+      note: foreground; masked with the original to remove edge artefacts
+    - op: local-thickness
+      out: separation
+      note: 'same on the inverted image: thickness of the background'
+    - op: network-summary-metrics
+      as_written: mean, SD and maximum of each map
+  unit: unknown
+  outputs:
+    - widths
+    - distances
+  failure_modes:
+    - separation near the image border is truncated by the frame
+  borrow: 'Run the same largest-inscribed-sphere map on the inverted mask: one number for caliber and one for inter-vessel spacing from
+    the same operator.'
+  hooks:
+    - stats

@@ -1,0 +1,45 @@
+- id: objects-counter-3d-count-3d
+  name: '3D object counting: threshold, 3D labelling, size window, edge exclusion'
+  problem_class: object-counting
+  modality:
+    - confocal
+    - fluorescence-widefield
+    - 3d
+  assumptions:
+    - objects separable by one global threshold, not touching in 3D
+  source: https://github.com/fiji/3D_Objects_Counter/blob/89efb42cd53dd9acabb1b3c2875b62c9bae3a832/src/main/java/_3D_objects_counter.java
+  paper: https://doi.org/10.1111/j.1365-2818.2006.01706.x
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: threshold-fixed
+      params:
+        value: unstated
+      as_written: slider starts at the automatic (IsoData-type) threshold of the current slice
+    - op: connected-components-label
+      as_written: 3D connected voxels
+    - op: regionprops-descriptor-gate
+      params:
+        size_min: unscaled
+        size_max: unscaled
+      as_written: default minimum 10 voxels, maximum the whole stack
+    - op: remove-border-objects
+      as_written: on by default
+    - op: measure-regions
+      as_written: volume, surface, integrated density, centroid and centre of mass, bounding box; optional redirect of intensity measures
+        to another image
+  unit: unknown
+  outputs:
+    - count
+    - volumes
+    - centroids
+    - intensities
+    - labels
+  failure_modes:
+    - touching objects are one object
+    - threshold from a single slice may not fit the stack
+  borrow: 'Redirect measurements: segment on one channel and read intensities from another through the same 3D labels'
+  hooks:
+    - candidates
+    - stats

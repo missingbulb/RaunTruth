@@ -48,3 +48,9 @@
 - **Actor:** @missingbulb (owner), asking that the skills carry this run's lessons for the next
   "make it better".
 - **Model:** claude-opus-5-5
+
+## 2026-12-07 · reworded · hands off to borrowing-published-pipelines
+- **Reason:** the recipe book of published pipelines joined the family; this skill now points to it
+  where a first version is born, a route is chosen or the pool grows.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

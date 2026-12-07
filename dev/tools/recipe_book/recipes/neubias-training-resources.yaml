@@ -1,0 +1,466 @@
+# Recipes read from https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/
+- id: neubias-training-resources-golgi-per-cell
+  name: Golgi fragments per cell
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/_includes/workflow_golgi_per_cell/activities/workflow_golgi_per_cell_imagejmacro.ijm
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: median-filter
+      'on': nuclei
+      params:
+        radius: unscaled
+      as_written: radius 5
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: binary-fill-holes
+    - op: connected-components-label
+      params:
+        connectivity: 4
+    - op: expand-labels-voronoi
+      params:
+        distance: unstated
+      note: dilated nuclei labels stand in for cells
+    - op: gaussian-denoise
+      'on': golgi
+      params:
+        sigma: unscaled
+      as_written: sigma 0.5
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: connected-components-label
+      params:
+        connectivity: 4
+    - op: measure-regions
+      'on': cell labels
+      params:
+        labels: golgi labels
+      note: max/mode of the cell label under each golgi object = its parent
+    - op: measure-regions
+      note: shape of golgi objects
+  unit: unknown
+  outputs:
+    - count
+    - shape-descriptors
+  failure_modes:
+    - none stated by the source
+  borrow: Parent lookup by measuring the parent label image inside each child label (mode = parent id)
+  hooks:
+    - post
+    - stats
+- id: neubias-training-resources-cells-seeded-by-nuclei
+  name: Cells by marker-controlled watershed from nuclei
+  problem_class: cell-segmentation
+  also:
+    - nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/_includes/workflow_nuclei_and_cells_segmentation/activities/workflow_nuclei_and_cells_segmentation_imagejmacro.ijm
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: median-filter
+      'on': nuclei
+      params:
+        radius: unscaled
+      as_written: radius 5
+    - op: threshold-fixed
+      params:
+        min: unscaled
+    - op: connected-components-label
+      out: seeds
+      params:
+        connectivity: 4
+    - op: mean-filter
+      'on': cells
+      params:
+        radius: unscaled
+      as_written: radius 3
+    - op: threshold-fixed
+      out: cell mask
+      params:
+        min: unscaled
+    - op: invert-intensity
+      'on': smoothed cells
+    - op: intensity-watershed-hmaxima
+      params:
+        markers: seeds
+        mask: cell mask
+      as_written: marker-controlled watershed, compactness 0
+    - op: remove-border-objects
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - none stated by the source
+  borrow: 'Canonical nuclei-to-cells chain: nuclei as markers, inverted smoothed cytoplasm as landscape, thresholded cytoplasm as mask'
+  hooks:
+    - candidates
+- id: neubias-training-resources-noisy-nuclei-filter-objects
+  name: 'Noisy nuclei: mean filter, threshold, size opening'
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/_includes/workflow_segment_2d_noisy_nuclei_filter_objects_measure_shape/segment_2d_noisy_nuclei_and_filter_objects_imagejmacro.ijm
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: mean-filter
+      params:
+        radius: unscaled
+      as_written: radius 3
+    - op: threshold-fixed
+      params:
+        min: unscaled
+      as_written: 25 of 255
+    - op: connected-components-label
+      params:
+        connectivity: 4
+    - op: filter-objects-by-size
+      params:
+        min: unscaled
+      as_written: min 100 px
+    - op: remove-border-objects
+    - op: measure-regions
+  unit: unknown
+  outputs:
+    - labels
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: 'Minimal baseline to beat: smooth, threshold, label, size-filter, drop border objects'
+  hooks:
+    - candidates
+    - post
+- id: neubias-training-resources-shape-watershed-smoothed-distance
+  name: Shape watershed on a smoothed distance map
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/_includes/watershed/activities/watershed_shape_morpholibj.ijm
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-fixed
+      params:
+        min: unscaled
+    - op: distance-transform
+      params:
+        weights: chessknight 5-7-11
+    - op: invert-intensity
+    - op: mean-filter
+      params:
+        radius: unscaled
+      note: smoothing the distance map merges spurious minima
+    - op: classic-watershed-flooding
+      params:
+        mask: binary
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - over-smoothing stops splitting small pairs
+  borrow: 'Smooth the distance map before flooding instead of choosing an h: the filter radius sets the smallest splittable object'
+  hooks:
+    - candidates
+- id: neubias-training-resources-distance-band-region
+  name: Region at a set distance from objects
+  problem_class: shape-measurement
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/_includes/distance_transform/activities/distance_transform_region_selection_imagejmacro.ijm
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: invert-intensity
+      note: distance measured in the background
+    - op: distance-transform
+      params:
+        weights: chessknight 5-7-11
+    - op: threshold-fixed
+      params:
+        min: unscaled
+        max: unscaled
+      as_written: distance 100-120
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - none stated by the source
+  borrow: A band at fixed distance from any mask = window of its background distance map
+  hooks:
+    - post
+- id: neubias-training-resources-local-background-median
+  name: Local background subtraction by large median
+  problem_class: background-illumination-correction
+  also:
+    - spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/_includes/local_background_correction/local_background_correction_act1_imagejmacro.ijm
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: median-filter
+      out: background
+      params:
+        radius: unstated
+      note: radius larger than the objects
+    - op: image-arithmetic
+      params:
+        operation: subtract
+        bit_depth: 32
+      note: float result keeps negatives
+    - op: line-profile
+      note: before/after profile check
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - none stated by the source
+  borrow: Median radius above object size models the background; subtract in 32-bit so nothing clips at zero
+  hooks:
+    - pre
+- id: neubias-training-resources-granulometry-openings
+  name: 'Granulometry: size map by openings of increasing radius'
+  problem_class: texture-granulometry
+  also:
+    - shape-measurement
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/_includes/filter_morphological/granulometry_2d_imagejmacro.ijm
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      params:
+        method: unstated
+    - op: roi-manager-loop
+      note: for each radius in a list
+    - op: binary-open
+      params:
+        radius: unstated
+      as_written: disk
+    - op: measure-regions
+      params:
+        feature: pixel count
+      note: area surviving each opening
+    - op: index-weighted-compose
+      note: each surviving mask times its radius, max-combined into a local-size map
+  unit: unknown
+  outputs:
+    - areas
+    - image
+  failure_modes:
+    - none stated by the source
+  borrow: 'Size distribution without labelling: area lost between successive openings; the max-composite gives a per-pixel size map'
+  hooks:
+    - map
+    - stats
+- id: neubias-training-resources-flatfield-dark-and-gain
+  name: Flat-field correction with dark frame
+  problem_class: background-illumination-correction
+  also:
+    - calibration-qc
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/_includes/flatfield_correction/act02_imagejmacro.ijm
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: image-arithmetic
+      params:
+        operation: subtract
+        bit_depth: 32
+      note: sample minus camera dark frame
+    - op: flat-field-division
+      note: divide by the dark-subtracted, mean-normalised flat field
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - none stated by the source
+  borrow: Always subtract the camera offset from both sample and flat before dividing
+  hooks:
+    - pre
+- id: neubias-training-resources-cells-then-spots-maxima
+  name: Cells by blurred maxima tessellation, spots by median-subtracted maxima
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/scripts/drafts/CellAndSpotDetection_Improved.ijm
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 10
+    - op: intensity-watershed-hmaxima
+      params:
+        h: unscaled
+      as_written: Find Maxima segmented particles, noise 50
+      note: territory per cell
+    - op: threshold-fixed
+      out: foreground
+      params:
+        min: unscaled
+        max: unscaled
+    - op: mask-logic
+      params:
+        operation: and
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+      as_written: min 100
+    - op: median-filter
+      'on': raw
+      out: bg
+      params:
+        radius: unscaled
+      as_written: radius 5
+    - op: image-arithmetic
+      params:
+        operation: subtract
+    - op: h-maxima
+      params:
+        h: unscaled
+      as_written: noise 70, single points
+    - op: relate-parent-child
+      note: integrated density of the point image inside each cell ROI = spot count
+  unit: unknown
+  outputs:
+    - count
+  failure_modes:
+    - none stated by the source
+  borrow: Count points per region by measuring the sum of a single-pixel point image inside each ROI
+  hooks:
+    - candidates
+    - stats
+- id: neubias-training-resources-nuclear-rim-labels-gradient
+  name: Nuclear rim labels by morphological gradient
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/image_data/scripts/xyc_8bit_nuclei_nup_create_rimlabels_and_bgsub.ijm
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: radius 10
+    - op: threshold-auto
+      params:
+        method: Default
+    - op: binary-fill-holes
+    - op: binary-erode
+      params:
+        iterations: 1
+    - op: morphological-gradient
+      params:
+        radius: unscaled
+      as_written: disk radius 3
+    - op: connected-components-label
+      params:
+        connectivity: 4
+    - op: remove-border-objects
+    - op: median-filter
+      'on': signal
+      out: bg
+      params:
+        radius: unscaled
+      as_written: radius 20
+    - op: image-arithmetic
+      params:
+        operation: subtract
+        bit_depth: 32
+    - op: measure-regions
+      note: rim intensity with and without background subtraction
+  unit: unknown
+  outputs:
+    - intensities
+    - labels
+  failure_modes:
+    - none stated by the source
+  borrow: Rim labels = morphological gradient of the nucleus mask, labelled; one call instead of dilate, erode, subtract
+  hooks:
+    - post
+    - stats
+- id: neubias-training-resources-skeleton-branch-stats
+  name: Skeleton branch statistics of a binary network
+  problem_class: filament-network
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - input is already a binary mask
+  source: https://github.com/NEUBIAS/training-resources/blob/2c025c5e02ec665e7d81a62eaaabeb880f4fe2bc/_includes/skeletonization/activities/skeletonization_imagejmacro.ijm
+  license: CC-BY-4.0
+  language: ijm
+  verified: code
+  steps:
+    - op: skeletonize
+    - op: skeleton-graph-skan
+      params:
+        prune: none
+      note: branches, junctions, end points, longest shortest path
+  unit: unknown
+  outputs:
+    - skeleton
+    - branch-counts
+    - lengths
+  failure_modes:
+    - none stated by the source
+  borrow: 'Baseline network read-out: skeletonise, then branch table'
+  hooks:
+    - post
+    - stats

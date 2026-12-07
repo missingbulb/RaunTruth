@@ -1,0 +1,50 @@
+# Recipes read from https://github.com/aherbert/gdsc/blob/7057439e2187e4898f9bf01a2288792d9740d384/
+- id: gdsc-findfoci-peak-regions
+  name: 'FindFoci: maxima grown down steepest ascent, merged by saddle height'
+  problem_class: spot-detection
+  also:
+    - object-counting
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/aherbert/gdsc/blob/7057439e2187e4898f9bf01a2288792d9740d384/src/main/java/uk/ac/sussex/gdsc/ij/foci/FindFociBaseProcessor.java
+  paper: https://doi.org/10.1371/journal.pone.0114749
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: user
+      note: search image; statistics still read from the original
+    - op: threshold-auto
+      params:
+        method: user choice, or mean + k SD
+      note: background level
+    - op: h-maxima
+      params:
+        h: 0
+      note: all local maxima above background, 26-connected in 3D
+    - op: steepest-ascent-assign
+      note: every other pixel points to its highest neighbour; regions grow from maxima in intensity order
+    - op: saddle-merge
+      params:
+        min_height: user
+        min_size: user
+      note: highest saddle per peak; peaks whose height above saddle or size above saddle is too small merge into the neighbour
+    - op: measure-regions
+      note: size, total and mean intensity minus background, centre per peak
+  unit: unknown
+  outputs:
+    - count
+    - labels
+    - intensities
+    - centroids
+  failure_modes:
+    - none stated by the source
+  borrow: 'Peak merging by saddle: a maximum is its own object only if it rises enough above the highest saddle to a neighbour'
+  hooks:
+    - candidates
+    - verify

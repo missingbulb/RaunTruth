@@ -1,0 +1,75 @@
+# Ridge Detection for ImageJ (Wagner and Hiner; Steger 1998 unbiased curvilinear detector), read at 7f73cc5.
+- id: ij-ridgedetection-steger-lines-widths
+  name: Steger sub-pixel line extraction with hysteresis linking, junctions and edge-based width
+  problem_class: filament-network
+  also:
+    - vessel-network
+    - neurite-tracing
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - electron-microscopy
+    - 2d
+  assumptions:
+    - lines of one roughly known width w with a bar-shaped or parabolic profile, bright or dark, 8-bit
+    - the user knows the grey contrast of the faintest and the clearest line
+  source: https://github.com/thorstenwagner/ij-ridgedetection/blob/7f73cc5db0e74915c095eb9336a9aa01dd0f27fa/src/main/java/de/biomedical_imaging/ij/steger/Lines_.java
+  paper: https://doi.org/10.1109/34.659930
+  license: GPL-2.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: steerable-gaussian-derivatives
+      out: hessian
+      params:
+        sigma: 0.79u
+      as_written: sigma = w / (2 sqrt 3) + 0.5 px; default w 3.5 px gives 1.51
+      note: first and second Gaussian partial derivatives; the sigma rule makes the second derivative peak for a bar of width w
+    - op: curvilinear-line-extraction
+      'on': hessian
+      out: lines
+      params:
+        upper: unscaled
+        lower: unscaled
+        max_turn_degrees: 30
+      as_written: upper/lower second-derivative thresholds are computed from the high/low line contrast (defaults 230 and 87 give 7.99
+        and 3.06); a pixel is a line point when the Taylor-expanded zero of the first derivative along the principal normal falls within
+        half a pixel of its centre
+      note: points above the upper threshold start lines; linking follows the tangent to neighbours above the lower threshold with a
+        turn under 30 degrees
+    - op: line-extension-to-junction
+      'on': lines
+      params:
+        reach: unscaled
+      as_written: each line end is extended up to 2.5 sigma along its direction to meet another line; hits become junctions
+      note: on by default; repairs the gap Hessian detectors leave at T and X crossings
+    - op: profile-edge-width
+      'on': lines
+      params:
+        search: unscaled
+      as_written: 'optional: along the normal on both sides, up to 2.5 sigma, the gradient maximum marks each edge; left and right widths
+        are corrected for the smoothing bias, and the line position for asymmetry'
+    - op: graph-component-length-filter
+      params:
+        min_length: unscaled
+        max_length: unscaled
+      as_written: lines outside a length range are dropped (0 = no bound)
+    - op: overlap-resolution-by-slope
+      note: 'optional: at crossings, pair incoming and outgoing lines by straightest continuation so overlapping filaments are separate
+        objects'
+  unit: line width w
+  outputs:
+    - outlines
+    - lengths
+    - widths
+    - branch-counts
+  failure_modes:
+    - one sigma means one width class; lines much wider than w are detected as two edges or missed
+    - width search is capped at 2.5 sigma per side, so widths saturate
+    - contrast thresholds are absolute grey levels (8-bit)
+  borrow: Derive the filter scale from the expected width (sigma = w/(2*sqrt3) + 0.5) and the hysteresis thresholds from expected contrast,
+    then extend line ends 2.5 sigma forward to close junction gaps.
+  hooks:
+    - map
+    - candidates
+    - post

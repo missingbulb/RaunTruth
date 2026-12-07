@@ -1,0 +1,366 @@
+- id: scikit-image-examples-coins-edges-vs-regions
+  name: 'Coins: edge-based versus region-based segmentation'
+  problem_class: object-counting
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - objects on an unevenly lit background, histogram not bimodal
+  source: https://github.com/scikit-image/scikit-image/blob/9d3d93d2c739288b0fa16c6505c79c5d954ec676/doc/examples/applications/plot_coins_segmentation.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: canny-edges
+      branch: edge-based
+    - op: binary-fill-holes
+      branch: edge-based
+      note: fails for any open contour
+    - op: filter-objects-by-size
+      branch: edge-based
+    - op: sobel-edges
+      out: elevation
+      branch: region-based
+    - op: threshold-fixed
+      branch: region-based
+      note: 'two very safe levels: sure-background and sure-object pixels become markers 1 and 2'
+    - op: seeded-watershed
+      branch: region-based
+      note: flood the gradient from the two marker classes
+    - op: binary-fill-holes
+    - op: connected-components-label
+  unit: unknown
+  outputs:
+    - labels
+    - count
+  failure_modes:
+    - marker levels are hand-picked from the histogram
+  borrow: 'Two-class marker watershed on the gradient: only the confident extremes are thresholded, the watershed decides the uncertain
+    band'
+  hooks:
+    - map
+    - candidates
+- id: scikit-image-examples-mitosis-multiotsu-watershed
+  name: Count dividing and non-dividing nuclei
+  problem_class: nuclei-segmentation
+  also:
+    - object-classification
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - dividing nuclei are much brighter than interphase ones
+  source: https://github.com/scikit-image/scikit-image/blob/9d3d93d2c739288b0fa16c6505c79c5d954ec676/doc/examples/applications/plot_human_mitosis.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: multi-otsu
+      note: '3 classes: background / nuclei / dividing nuclei'
+    - op: threshold-fixed
+      as_written: 'dividing: > 125 grey levels chosen above the upper Otsu level'
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: rank mean, disk 4, then > 20
+      note: smooth the binary to merge fragments of one dividing nucleus
+    - op: connected-components-label
+      out: dividing
+    - op: distance-transform
+      'on': all-nuclei mask
+    - op: peak-local-max
+      as_written: min distance 7 px
+    - op: marker-watershed-distance
+      out: nuclei
+  unit: unknown
+  outputs:
+    - count
+    - labels
+    - classes
+  failure_modes:
+    - over-estimates dividing cells when bright debris present
+  borrow: One multi-Otsu gives both the nucleus mask and a brighter sub-class; count the sub-class separately from the watershed count
+  hooks:
+    - candidates
+    - post
+- id: scikit-image-examples-nuclear-envelope-ring
+  name: Fluorescence at the nuclear envelope over time
+  problem_class: intensity-quantification
+  modality:
+    - confocal
+    - 2d
+    - time-lapse
+    - multichannel
+  assumptions:
+    - one nucleus in view; envelope protein in a second channel
+  source: https://github.com/scikit-image/scikit-image/blob/9d3d93d2c739288b0fa16c6505c79c5d954ec676/doc/examples/applications/plot_fluorescence_nuclear_envelope.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      'on': nucleus channel
+      params:
+        sigma: unscaled
+      as_written: sigma 1.5 px, per frame
+    - op: threshold-otsu
+      note: per frame
+    - op: binary-fill-holes
+    - op: remove-border-objects
+    - op: binary-dilate
+      out: outer
+    - op: binary-erode
+      'on': cleared mask
+      out: inner
+    - op: mask-logic
+      note: 'ring = dilated XOR eroded: a 2-3 px band on the rim'
+    - op: measure-object-intensity
+      'on': envelope channel
+      note: mean per frame
+  unit: unknown
+  outputs:
+    - intensities
+    - profiles
+  failure_modes:
+    - ring width fixed at one dilation and one erosion
+  borrow: Rim band as dilation XOR erosion of the object mask
+  hooks:
+    - stats
+- id: scikit-image-examples-retina-vessel-skeleton-graph
+  name: Vessel skeleton pixel graph and its central pixel
+  problem_class: vessel-network
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - fundus photo, dark vessels on a brighter disc
+  source: https://github.com/scikit-image/scikit-image/blob/9d3d93d2c739288b0fa16c6505c79c5d954ec676/doc/examples/applications/plot_pixel_graphs.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: rgb-to-gray
+    - op: multi-otsu
+      out: fundus mask
+      note: lowest class is the dark surround
+    - op: sato-tubeness
+      params:
+        sigma: unscaled
+      as_written: sigmas 1..9 px, dark ridges
+    - op: apply-mask
+    - op: hysteresis-threshold
+      as_written: low 0.01, high 0.03 on the tubeness
+    - op: connected-components-label
+      note: keep the largest component
+    - op: skeletonize
+    - op: pixel-graph-centrality
+      note: central pixel by shortest-path closeness
+  unit: unknown
+  outputs:
+    - skeleton
+    - graph
+  failure_modes:
+    - largest-component rule drops disconnected vessels
+  borrow: Hysteresis on multiscale tubeness keeps faint vessel ends connected to strong trunks
+  hooks:
+    - map
+    - candidates
+    - stats
+- id: scikit-image-examples-defect-spots-inpaint
+  name: Detect fixed dark spots over a sequence and inpaint them
+  problem_class: denoise-restore
+  modality:
+    - 2d
+    - time-lapse
+  assumptions:
+    - dust or defects at fixed positions over a moving scene
+  source: https://github.com/scikit-image/scikit-image/blob/9d3d93d2c739288b0fa16c6505c79c5d954ec676/doc/examples/applications/plot_cornea_spot_inpainting.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: robust-projections
+      note: 'median over time: moving content averages out, fixed defects remain'
+    - op: threshold-local-auto
+      params:
+        method: mean
+      as_written: block 43 px, offset 15
+      note: spots are darker than their neighbourhood
+    - op: binary-open
+      params:
+        r: unscaled
+      as_written: diamond 3
+    - op: binary-dilate
+      params:
+        r: unscaled
+      as_written: diamond 3
+    - op: inpaint-saturated
+      note: each frame, under the mask
+  unit: unknown
+  outputs:
+    - mask
+    - image
+  failure_modes:
+    - slow-moving scene content is taken for a defect
+  borrow: Temporal median isolates what never moves; local threshold on it gives the defect mask
+  hooks:
+    - pre
+- id: scikit-image-examples-marker-watershed-gradient
+  name: Markers from low-gradient regions
+  problem_class: tissue-region-segmentation
+  modality:
+    - 2d
+  assumptions:
+    - regions of homogeneous grey level
+  source: https://github.com/scikit-image/scikit-image/blob/9d3d93d2c739288b0fa16c6505c79c5d954ec676/doc/examples/segmentation/plot_marked_watershed.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: median-filter
+      params:
+        r: unscaled
+      as_written: disk 2
+    - op: sobel-edges
+      out: coarse gradient
+      as_written: rank gradient, disk 5
+    - op: threshold-fixed
+      as_written: gradient < 10
+      note: flat areas become markers
+    - op: connected-components-label
+      out: markers
+    - op: sobel-edges
+      'on': denoised
+      out: fine gradient
+      as_written: rank gradient, disk 2
+    - op: seeded-watershed
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - fixed gradient cutoff
+  borrow: Markers = connected flat regions of a coarse gradient; flooding runs on a fine gradient
+  hooks:
+    - candidates
+- id: scikit-image-examples-pixel-classifier-rf
+  name: Trainable pixel segmentation with multiscale features
+  problem_class: tissue-region-segmentation
+  modality:
+    - 2d
+  assumptions:
+    - a few scribbles per class
+  source: https://github.com/scikit-image/scikit-image/blob/9d3d93d2c739288b0fa16c6505c79c5d954ec676/doc/examples/segmentation/plot_trainable_segmentation.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: manual-step
+      note: scribble labels for each class
+    - op: multiscale-basic-features-rf
+      note: intensity, edges, texture at sigmas 1-16; random forest
+    - op: connected-components-label
+  unit: unknown
+  outputs:
+    - mask
+    - classes
+  failure_modes:
+    - features are not rotation/scale normalised across datasets
+  borrow: Weka-style pixel classification in a dozen lines
+  hooks:
+    - map
+- id: scikit-image-examples-colocalisation-in-nucleus
+  name: Colocalisation coefficients against a segmented compartment
+  problem_class: colocalisation
+  modality:
+    - confocal
+    - 2d
+    - multichannel
+  assumptions:
+    - a compartment channel and a protein channel
+  source: https://github.com/scikit-image/scikit-image/blob/9d3d93d2c739288b0fa16c6505c79c5d954ec676/doc/examples/applications/plot_colocalization_metrics.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 1.5
+    - op: threshold-otsu
+    - op: binary-fill-holes
+    - op: remove-border-objects
+      out: nucleus mask
+    - op: channel-colocalization-coefficients
+      note: intersection coefficient mask-vs-mask, Manders intensity-vs-mask, Pearson intensity-vs-intensity with p-value
+  unit: unknown
+  outputs:
+    - colocalisation-coefficients
+  failure_modes:
+    - Pearson misleading when one channel is mostly background
+  borrow: 'Pick the coefficient by what each channel is: two masks, intensity vs mask, or two intensities'
+  hooks:
+    - stats
+- id: scikit-image-examples-superpixel-rag-merge
+  name: Superpixels merged over a region adjacency graph
+  problem_class: tissue-region-segmentation
+  modality:
+    - 2d
+    - histology-rgb
+  assumptions:
+    - colour image with homogeneous regions
+  source: https://github.com/scikit-image/scikit-image/blob/9d3d93d2c739288b0fa16c6505c79c5d954ec676/doc/examples/segmentation/plot_boundary_merge.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: slic-superpixels
+      as_written: 400 segments, compactness 30
+    - op: sobel-edges
+      'on': gray
+    - op: rag-merge-hierarchical
+      note: edge weight = mean gradient along the shared boundary; merge below a threshold
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - threshold is image dependent
+  borrow: Merge superpixels by boundary strength rather than by mean colour difference
+  hooks:
+    - post
+- id: scikit-image-examples-solidification-front-tracking
+  name: Track a moving front in a time series
+  problem_class: tracking
+  modality:
+    - 2d
+    - time-lapse
+  assumptions:
+    - a bright/dark interface advancing through the frame
+  source: https://github.com/scikit-image/scikit-image/blob/9d3d93d2c739288b0fa16c6505c79c5d954ec676/doc/examples/applications/plot_solidification_tracking.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: source-default
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: difference of consecutive frames (the source builds deltas), then inverted
+    - op: tv-chambolle
+      as_written: weight 0.15
+    - op: threshold-minimum-valley
+    - op: connected-components-label
+      note: largest region per frame
+    - op: measure-object-shape
+      note: bounding-box position over time = front velocity
+  unit: unknown
+  outputs:
+    - profiles
+    - distances
+  failure_modes:
+    - minimum threshold fails when the histogram is not bimodal
+  borrow: Frame differencing + TV denoise makes a moving boundary the only object in the image
+  hooks:
+    - pre
+    - stats
