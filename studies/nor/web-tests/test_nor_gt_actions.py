@@ -1,4 +1,4 @@
-"""req/nor/candidates/remembered: the study's GT actions (web/gt-controls/gt_actions.js) on a small hand-built run, and the colour of Edit History's ring against the image's channels and what the page draws, run under Node."""
+"""req/nor/candidates/remembered: the study's GT actions (web/ground-truth-tasks/gt_actions.js) on a small hand-built run, and the colour of Edit History's ring against the image's channels and what the page draws, run under Node."""
 import os
 
 import pytest

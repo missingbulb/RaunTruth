@@ -94,7 +94,7 @@ export async function outsideServer({ left = () => {}, cutAs = () => {} } = {}) 
       },
       async fetch() {
         const got = await fromSite(href, q.method, q.headers, body);
-        return { ...got, ok: got.status >= 200 && got.status < 300, json: async () => JSON.parse(got.body.toString("utf8")) };
+        return { ...got, ok: got.status >= 200 && got.status < 300, text: async () => got.body.toString("utf8"), json: async () => JSON.parse(got.body.toString("utf8")) };
       },
       async fallback() {
         while (at < routes.length) { const { match, handler } = routes[at++]; if (match(url)) return handler(route); }

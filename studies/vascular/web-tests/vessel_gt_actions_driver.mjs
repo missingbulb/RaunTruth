@@ -14,7 +14,7 @@ import { SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { serve, atStage, drawnStack, STACK_PX } from "./stand_in.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { viewDrawn } from "../../../web-tests/page_frames.mjs";
-import { oldKey } from "../web/gt-controls/old_edits.js";
+import { oldKey } from "../web/ground-truth-tasks/old_edits.js";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";

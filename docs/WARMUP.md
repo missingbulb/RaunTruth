@@ -29,16 +29,19 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 - Every study under `studies/` is listed: the header's study switcher may offer it, to those who can read its Drive
   root, and to everyone once its stage is released (`web/members.js`). The landing page lists no study.
 - `web/` — its page part: the study's page module at the top (its lifecycle, and what its parts share) and a folder per
-  UI part it adds to the shell, each part's module, panels and style named in `study.json` under `web.parts`, mounted
-  and added by the shell into its slot (`req/shell/study/parts`): `image/` (how its images are read or previewed),
-  `model-layer/` (what it draws over the image), `edit-layer/`, `gt-controls/` (its GT actions, the left bar's tasks
-  and what they show), `context-menu/`, `toolbar/` (a control of its own in the toolbar) and `summary/`; beside them
+  UI part it adds to the shell, each part's module listed by the page module (`export const parts`) and naming the panels
+  and style beside it, mounted and added by the shell into its slot (`req/shell/study/parts`): `channel-display/` (how its images are read or previewed),
+  `model-view-layer/` (what it draws over the image), `model-edit-layer/`, `ground-truth-tasks/` (its GT actions, the left bar's tasks
+  and what they show), `context-menu/`, `toolbar-controls/` (a control of its own in the toolbar) and `summary-box/`; beside them
   `services/` (what its algorithm asks the page for) and `model/` (page-free logic the parts share).
 - `algorithm-tests/` and `web-tests/` — its tests, split by what they check: `algorithm-tests/` the Python algorithm's
   answers (its bridge tests too, which check them in the page's Python), `web-tests/` the page and the study's `web/` code.
 - `article` — optional, a link to the study's article, which the header shows beside its name (`req/shell/study/article`).
+- Fixed places, which `study.json` never names (`req/shell/study/layout`, `web/study_layout.json`): the id is the folder's
+  name, the page module `web/<id>.js`, the icon `web/icon.svg`, the poster `web/poster.jpg`, the Python `algorithm/`, the
+  algorithms `web/algorithms.json` and `web/algorithm_metrics.json`, the GT actions `web/ground-truth-tasks/gt_actions.js`.
 - `icon`, `poster` and `description` — its tab icon (an SVG), its shared link's preview (a 1200 × 630 JPEG), both
-  under its `web/`, and one line of at most 160 characters for that preview. Required of every study under
+  at those places, and in `study.json` one line of at most 160 characters for that preview. Required of every study under
   `studies/` (`req/shell/site/icons`); a poster is a screenshot of the study's page at work under a banner with
   its icon, title and a tagline, as NoR's.
 - `viewer` — the viewer it is shown in (`image2d`, or `image3d` for z-stacks: the stack in 3D
@@ -92,7 +95,7 @@ change only it, never each other; a study reaches it as `shell.page`.
 The shell reads and shows every image itself (`web/image_open.js`, `req/shell/image/open`): TIFFs and what the
 browser decodes, each channel under the file's name and colour, a stack flattened and slice by slice; a study's
 module may return `order(im)`, the file's channel for each of its own channels, where display colours do not say
-which is which (Vascular's `web/image/channel_order.js`, NoR's role rule). Python starts only at the first `call`
+which is which (Vascular's `web/channel-display/channel_order.js`, NoR's role rule). Python starts only at the first `call`
 (`req/shell/python/on-run`), its files kept on the device in the background meanwhile, and is handed the image's file
 as stored (`req/shell/python/file-bytes`). Its entry module offers `ready()` (JSON, what Python tells the page once
 loaded; what the page needs before any Python ships beside the page part instead), `Session(path)`, which reads
@@ -108,7 +111,7 @@ serves it at `/studies/fixture/` and `/app/fixture`, beside the real studies; th
 shell shows there is what every study gets.
 
 The shell publishes a study's `study.json`, its `web/` folder (Python there stays home) and the
-modules directly in its `python.paths` folders, and nothing else of it (req/shell/site/published-files): keep the
+modules directly in its `algorithm/` folder, and nothing else of it (req/shell/site/published-files): keep the
 page's files in those places, and everything else in the study is research that never ships.
 
 ## Run

@@ -1,15 +1,24 @@
 // The Bookshelf Reader's page: the books found on a photo of shelves, each a four-cornered box with its view (spine or
 // cover) and the title read from it, and, while ground truth is made, one task that takes each book in turn, in the
 // order they stand, its corners, its turn and its text set right, and adds the books the finder missed. Its UI parts
-// (req/shell/study/parts) draw the books on the photo (model-layer/), take the pointer (edit-layer/), walk the books
-// (gt-controls/), make the right-click menu (context-menu/) and list the titles (summary/); this module runs the
+// (req/shell/study/parts) draw the books on the photo (model-view-layer/), take the pointer (model-edit-layer/), walk the books
+// (ground-truth-tasks/), make the right-click menu (context-menu/) and list the titles (summary-box/); this module runs the
 // algorithm and the readers, and holds what the parts share: the books and the page's state over them, and the steps
 // of the walk more than one part takes.
 import { engineSet, reader, services, READERS, MODELS, WORDS } from "./services/reading.js";
-import { clockwise, inPlace, nextAdded, blank, run as change } from "./gt-controls/gt_actions.js";
-import { oldDraft } from "./gt-controls/old_draft.js";
-import { straighten as cut } from "./gt-controls/straighten.js";
-import { label as fieldsOf } from "./gt-controls/fields.js";
+import { clockwise, inPlace, nextAdded, blank, run as change } from "./ground-truth-tasks/gt_actions.js";
+import { oldDraft } from "./ground-truth-tasks/old_draft.js";
+import { straighten as cut } from "./ground-truth-tasks/straighten.js";
+import { label as fieldsOf } from "./ground-truth-tasks/fields.js";
+import * as modelViewLayer from "./model-view-layer/layer.js";
+import * as modelEditLayer from "./model-edit-layer/edit.js";
+import * as groundTruthTasks from "./ground-truth-tasks/tasks.js";
+import * as contextMenu from "./context-menu/menu.js";
+import * as summaryBox from "./summary-box/summary.js";
+
+// the study's UI parts, which the shell mounts each in its own slot (req/shell/study/parts)
+export const parts = { "model-view-layer": modelViewLayer, "model-edit-layer": modelEditLayer, "ground-truth-tasks": groundTruthTasks, "context-menu": contextMenu, "summary-box": summaryBox };
+
 
 const CDN = "https://cdn.jsdelivr.net/npm/";
 const TESSERACT = CDN + "tesseract.js@7.0.0/dist/", CORE = CDN + "tesseract.js-core@7.0.0", ORT = CDN + "onnxruntime-web@1.31.1/dist/";

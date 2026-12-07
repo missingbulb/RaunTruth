@@ -22,8 +22,8 @@ algorithm/               the study's algorithm, the only Python the page loads; 
 web/algorithms.json      the page's list of versions, one marked `default`, the one the page runs: each one's title, icon and steps
 web/algorithm_metrics.json  each version's precision and recall, written by `python3 lab/run.py shelves --write`
 web/shelves.js           the page: Find books (one run), Read titles, the titles in Summary, the ground-truth task and its pictures
-web/gt-controls/gt_actions.js        the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: each book has an id (b1, b2, … the finder's, u1, u2, … the tagger's), never shown
-web/gt-controls/old_draft.js         the draft kept before Edit History, offered once through shell.gt.legacy
+web/ground-truth-tasks/gt_actions.js        the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: each book has an id (b1, b2, … the finder's, u1, u2, … the tagger's), never shown
+web/ground-truth-tasks/old_draft.js         the draft kept before Edit History, offered once through shell.gt.legacy
 web/services/reading.js           the page's engines: the services the run asks for, and the tagger's three readers
 web/words/names.txt      Hebrew Wikipedia titles' words the readings are spelled by after the subtitle list (CC BY-SA 4.0, names.py)
 web/tessdata/            Tesseract's Hebrew and English (4.0.0_best_int, from @tesseract.js-data/*@1.0.0, MIT): served by the site, pinned
@@ -81,7 +81,7 @@ docs/literature/         what spine detection, dense-shelf detection and library
 
 The page loads the engines and PaddleOCR's models from jsDelivr at those pinned versions when first needed: the text
 finder (onnxruntime-web and the PP-OCRv4 finding model) on Find books, the rest when a reader first needs them. The
-text finder's four files are in `study.json`'s `web.offline`, so Make Available Offline keeps them with the Python
+text finder's four files are in `study.json`'s `offline`, so Make Available Offline keeps them with the Python
 (`req/shell/offline/per-study`). The two languages are the one exception: `web/tessdata/` holds them, and the site
 serves them, so that the readings stay pinned:
 

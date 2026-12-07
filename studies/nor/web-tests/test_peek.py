@@ -1,4 +1,4 @@
-"""The study's web/image/peek.js paints the lab's TIFFs while they download, in grey until every byte is in and then
+"""The study's web/channel-display/peek.js paints the lab's TIFFs while they download, in grey until every byte is in and then
 each channel in the colour of the role Python gives it, never a colour the image does not end in."""
 import glob, json, os, shutil, tempfile
 import numpy as np

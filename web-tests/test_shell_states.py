@@ -205,7 +205,7 @@ def test_every_element_the_tree_names_is_on_the_page():
     made |= {n['name'] for st in studies.values() for g in st.get('grafts', []) for n, _, _ in shell_states.nodes(g['tree']) if n.get('made')}
     checked = 0
     for i, els in trees.items():
-        panels = [f'{STUDY_DIR[i]}/{f}' for f in web_files(studies[i]['study'], 'panels')]
+        panels = [f'{STUDY_DIR[i]}/{f}' for f in web_files(os.path.join(ROOT, STUDY_DIR[i]), 'panels')]
         p = page_ids('web/index.html', 'web/setup.html', *panels)
         ids = set(p.state) | set(p.opened) | p.tags
         up = dict((e['name'], parent) for e, parent in els)
@@ -233,7 +233,7 @@ def test_every_element_of_a_studys_panels_is_in_its_tree():
     trees, studies = study_trees()
     left, seen = {}, 0
     for i, els in trees.items():
-        panels = [f'{STUDY_DIR[i]}/{f}' for f in web_files(studies[i]['study'], 'panels')]
+        panels = [f'{STUDY_DIR[i]}/{f}' for f in web_files(os.path.join(ROOT, STUDY_DIR[i]), 'panels')]
         if not panels:
             continue
         p = page_ids(*panels)
@@ -264,7 +264,7 @@ def test_the_tree_says_which_elements_are_boxes_and_controls_as_the_page_does():
     wrong, checked = [], 0
     for i, els in trees.items():
         p = Tags()
-        for f in ['web/index.html', 'web/setup.html'] + [f'{STUDY_DIR[i]}/{f}' for f in web_files(studies[i]['study'], 'panels')]:
+        for f in ['web/index.html', 'web/setup.html'] + [f'{STUDY_DIR[i]}/{f}' for f in web_files(os.path.join(ROOT, STUDY_DIR[i]), 'panels')]:
             with open(os.path.join(ROOT, f), encoding='utf-8') as h:
                 p.feed(h.read())
         for e, _ in els:

@@ -20,7 +20,7 @@ assert.ok(study.groundTruth.ring, 'the study names its ring: the shell\'s own ye
 const ring = rgb(study.groundTruth.ring);
 const carried = (study.channels ?? []).filter((c) => c.colour).map((c) => [`channel ${c.name}`, rgb(c.colour)]);
 const drawn = [];
-for (const file of ['model-layer/layer.css', 'edit-layer/edit.css', 'gt-controls/tasks.css', 'summary/summary.css', 'shelves.js', 'model-layer/book_text.js', 'edit-layer/edit.js', 'gt-controls/tasks.js']) {
+for (const file of ['model-view-layer/layer.css', 'model-edit-layer/edit.css', 'ground-truth-tasks/tasks.css', 'summary-box/summary.css', 'shelves.js', 'model-view-layer/book_text.js', 'model-edit-layer/edit.js', 'ground-truth-tasks/tasks.js']) {
   const text = fs.readFileSync(new URL(`../web/${file}`, here), 'utf8');
   for (const hex of new Set(text.match(/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi) ?? [])) {
     const c = rgb(hex);

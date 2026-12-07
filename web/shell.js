@@ -22,6 +22,7 @@ import { svgEl } from "./svg.js";
 import { viewer as viewer2d, closesOnLeave } from "./viewer2d.js";
 import { every, within, after, settle as debounce } from "./pacing.js";
 import { work } from "./pending.js";
+import { complete } from "./study_layout.js";
 import { popup, menusIn } from "./placement.js";
 import { screenLayers } from "./screen_layers.js";
 import { imageMenus } from "./image_menus.js";
@@ -1053,7 +1054,7 @@ const OWN_SETTINGS = {
 const KINDS = ["site", "python", "code", "image", "thumb", "selections", "other"];
 const SHARED_ABOUT = "The site itself, so it opens offline; Python itself; and the packages two studies or more use.";
 // which offline mark a study carries: "site" for one that needs nothing beyond the site's own copy
-const markOf = (s) => (s && !s.manifest.python && !s.manifest.web.offline?.length ? "site" : "study");
+const markOf = (s) => (s && !s.manifest.python && !s.manifest.offline?.length ? "site" : "study");
 // a package's name from its wheel's file name
 const packageOf = (url) => decodeURIComponent(url.split("/").pop()).split("-")[0].replace(/_/g, "-");
 // [{id, title, about, mark, entries}], what the settings take apart from them, and the rest
@@ -1789,7 +1790,7 @@ async function mountNow(id, read) {
   base = `../studies/${id}/`;
   const r = read ?? await calls.during("site", "the study", () => fetch(base + "study.json"));
   if (!r.ok) throw new Error(`no study "${id}"`);
-  manifest = await r.json();
+  manifest = complete(await r.json(), id);
   // what the study's file sets in the shell's own controls, drawn before the store is asked anything (req/shell/load/from)
   $("#file").accept = manifest.files.accept; placeLoad();
   const no = await refusal(manifest);
@@ -1808,13 +1809,16 @@ async function mountNow(id, read) {
   $("#article-link").hidden = !manifest.article; if (manifest.article) $("#article-link").href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);
   $("#favicon").href = manifest.icon ? base + manifest.icon : new URL("icon.svg", import.meta.url).href;
-  // the page module's own panels and style, then each part's, in the parts' order (req/shell/study/parts)
-  const webOf = [manifest.web, ...Object.keys(PARTS).map((p) => manifest.web.parts?.[p]).filter(Boolean)];
+  // the study's page module and its parts (req/shell/study/parts), each module naming the panels and stylesheet it adds,
+  // files beside it: the page module's first, then each part's, in the parts' order
+  const pageModule = await import(base + manifest.page), parts = pageModule.parts || {};
+  for (const part of Object.keys(parts)) if (!PARTS[part]) console.warn(`the study names a part the shell has no slot for: ${part}`);
+  const webOf = [{ dir: "web/", ...pageModule }, ...Object.keys(PARTS).filter((p) => parts[p]).map((p) => ({ dir: `web/${p}/`, ...parts[p] }))];
   css = webOf.filter((w) => w.style).map((w) => {
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + w.style; document.head.append(l); return l;
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + w.dir + w.style; document.head.append(l); return l;
   });
   const panelsOf = await Promise.all(webOf.filter((w) => w.panels).map(async (w) =>
-    new DOMParser().parseFromString(await (await calls.during("site", "the study's panels", () => fetch(base + w.panels))).text(), "text/html")));
+    new DOMParser().parseFromString(await (await calls.during("site", "the study's panels", () => fetch(base + w.dir + w.panels))).text(), "text/html")));
   for (const panels of panelsOf) {
     for (const t of panels.querySelectorAll("template[data-slot]")) {
       const nodes = [...document.importNode(t.content, true).childNodes];
@@ -1827,7 +1831,7 @@ async function mountNow(id, read) {
   }
   if (panelsOf.length) menusIn(document);
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
-  menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
+  menus.draw({ viewer: manifest.viewer, model: manifest.modelMenu, annotating: makesTruth() });
   // the markings on or off (req/shell/image/markings-key): the menu's Markings and key 2 draw from the page's state
   if ($("#show-markings")) {
     $("#show-markings").checked = page.get("modelShown");
@@ -1850,9 +1854,8 @@ async function mountNow(id, read) {
   tasks.mount(manifest.groundTruth?.areas);
   // the colour of Edit History's ring, where the study's image or marks carry the shell's
   if (manifest.groundTruth?.ring) $("#view").style.setProperty("--gt-ring", manifest.groundTruth.ring);
-  const mod = await import(base + manifest.web.module);
-  study = (await mod.mount(shell)) || {};
-  await mountParts(base, manifest.web.parts || {});
+  study = (await pageModule.mount(shell)) || {};
+  await mountParts(parts);
   toolbarMenus();
   view.use(selecting(study));
   showStage();
@@ -1862,28 +1865,25 @@ async function mountNow(id, read) {
   showRecent();
   showAccess();
 }
-// The study's UI parts (req/shell/study/parts): each a module, and the panels and style it adds to the page, under its
-// own folder of the study's web/, which study.json names by its part; the shell mounts each into that part's slot, in
-// this order, after the study's page module, handing each what the page module shares (its hooks' shared), to which a
-// part may add what the others call once all are mounted. A slot's hooks are taken from its part alone, never from the
-// page module.
+// The study's UI parts (req/shell/study/parts): each a module in its own folder of the study's web/, named by its part,
+// which the study's page module lists; the shell mounts each into that part's slot, in this order, after the page module,
+// handing each what the page module shares (its hooks' shared), to which a part may add what the others call once all
+// are mounted. A slot's hooks are taken from its part alone, never from the page module.
 const PARTS = {
-  image: ["painter", "order"],
-  "model-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
-  "edit-layer": ["capturesPointer"],
-  "gt-controls": ["blank", "step"],
+  "channel-display": ["painter", "order"],
+  "model-view-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
+  "model-edit-layer": ["capturesPointer"],
+  "ground-truth-tasks": ["blank", "step"],
   "context-menu": ["menuAt"],
-  toolbar: [],
-  summary: [],
+  "toolbar-controls": [],
+  "summary-box": [],
 };
-async function mountParts(base, named) {
+async function mountParts(named) {
   for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];
-  for (const part of Object.keys(named)) if (!PARTS[part]) console.warn(`the study names a part the shell has no slot for: ${part}`);
   const shared = study.shared || {};
   for (const [part, hooks] of Object.entries(PARTS)) {
     if (!named[part]) continue;
-    if (!named[part].module) continue;
-    const own = (await (await import(base + named[part].module)).mount(shell, shared)) || {};
+    const own = (await named[part].mount(shell, shared)) || {};
     for (const h of hooks) if (h in own) study[h] = own[h];
   }
 }

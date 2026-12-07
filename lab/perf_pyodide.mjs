@@ -11,13 +11,14 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
+import { complete } from "../web/study_layout.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..");
 const [sid, image, version, dir = path.join(repo, "studies", sid)] = process.argv.slice(2);
 if (!version) { console.error("usage: node lab/perf_pyodide.mjs STUDY IMAGE VERSION [STUDY_DIR]"); process.exit(2); }
 const require = createRequire(path.join(repo, "web-tests", "driver.mjs"));
 const { loadPyodide } = await import(pathToFileURL(require.resolve("pyodide/pyodide.mjs")).href);
-const manifest = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8"));
+const manifest = complete(JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8")), path.basename(dir));
 const py = await loadPyodide();
 await py.loadPackage(manifest.python.packages, { messageCallback: () => {} });
 if (manifest.python.wheels?.length) {

@@ -1,11 +1,9 @@
 {
-  "id": "fixture",
   "title": "Fixture",
   "stage": "Develop",
   "summary": {
     "mask": false
   },
-  "icon": "web/icon.svg",
   "phases": [
     {
       "key": "count",
@@ -14,48 +12,13 @@
     }
   ],
   "viewer": "image2d",
-  "model": [
+  "modelMenu": [
     {"kind": "toggle", "key": "fx-show-marks", "label": "Marks", "on": true}
   ],
   "python": {
-    "paths": [
-      "algorithm/"
-    ],
     "entry": "fixture",
     "packages": [],
     "wheels": []
-  },
-  "algorithms": {
-    "list": "web/algorithms.json",
-    "metrics": "web/algorithm_metrics.json"
-  },
-  "web": {
-    "module": "web/fixture.js",
-    "panels": "web/fixture.html",
-    "parts": {
-      "model-layer": {
-        "module": "web/model-layer/layer.js"
-      },
-      "edit-layer": {
-        "module": "web/edit-layer/edit.js",
-        "panels": "web/edit-layer/edit.html"
-      },
-      "gt-controls": {
-        "module": "web/gt-controls/tasks.js",
-        "panels": "web/gt-controls/tasks.html"
-      },
-      "context-menu": {
-        "module": "web/context-menu/menu.js"
-      },
-      "toolbar": {
-        "module": "web/toolbar/pins.js",
-        "panels": "web/toolbar/toolbar.html"
-      },
-      "summary": {
-        "module": "web/summary/summary.js",
-        "panels": "web/summary/summary.html"
-      }
-    }
   },
   "root": "https://drive.google.com/drive/folders/fixturefolder00000001",
   "files": {
@@ -83,9 +46,6 @@
         "path": "labels.0.count"
       }
     ]
-  },
-  "groundTruth": {
-    "actions": "web/gt-controls/gt_actions.js"
   },
   "view": {
     "stretch": false

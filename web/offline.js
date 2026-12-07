@@ -9,6 +9,7 @@
 // keptIn(), the ids of the studies an image is kept in; keep(id, name, bytes, {path, study}), keeping one; throttled() and throttle(), the store's wait (req/shell/drive/throttle); stored(),
 // once something is kept.
 import { CORE, packagesOf } from "./python_files.js";
+import { complete } from "./study_layout.js";
 import { PREVIEWS } from "./previews.js";
 import { every, within } from "./pacing.js";
 import { studyPlace } from "./study_root.js";
@@ -153,15 +154,15 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     .then((r) => +r.headers.get("content-length") || null, () => null).then((n) => (sizes.set(url, n), n));
   const here = async (url) => !!(await caches.match(url).catch(() => null));
   // every listed study, [{id, title, manifest, python}], python the urls of Python, its packages and the files its page
-  // names to keep offline (web.offline), Python none for a study with no step to run; read once, and again after a failure
+  // names to keep offline (offline), Python none for a study with no step to run; read once, and again after a failure
   let listing = null;
   const studyFiles = () => (listing ||= (async () => {
     const [listed, lock, vendored] = await Promise.all([new URL("studies.json", import.meta.url), CORE.at(-1), new URL("vendor/wheels.json", import.meta.url)]
       .map(async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); }));
     return Promise.all(listed.map(async (s) => {
-      const m = await (await fetch(new URL(`../studies/${s.id}/study.json`, import.meta.url))).json();
+      const m = complete(await (await fetch(new URL(`../studies/${s.id}/study.json`, import.meta.url))).json(), s.id);
       const own = m.python ? [...CORE, ...packagesOf(m.python, lock, vendored, new URL("vendor/", import.meta.url).href).map((w) => w.url)] : [];
-      return { ...s, manifest: m, python: [...own, ...(m.web.offline || [])] };
+      return { ...s, manifest: m, python: [...own, ...(m.offline || [])] };
     }));
   })().catch((e) => { listing = null; throw e; }));
   // the ids of the studies available offline: their Python all on this device and, with a remote folder of their
@@ -218,7 +219,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     if (!s) return;
     for (const el of ["#offline-python", "#offline-warn"]) $(el).textContent = "";
     $("#offline-dlg .file-row.python").hidden = !s.python.length;
-    $("#offline-dlg .file-row.python .name").textContent = s.manifest.web.offline?.length ? "Python and models" : "Python";
+    $("#offline-dlg .file-row.python .name").textContent = s.manifest.offline?.length ? "Python and models" : "Python";
     $("#offline-files").textContent = `Reading its ${remote.label} folder…`; msg(""); $("#offline-go").disabled = true; $("#offline-go").hidden = false;
     $("#offline-go").textContent = "Download Now";
     $("#offline-close").onclick = () => dlg.close();

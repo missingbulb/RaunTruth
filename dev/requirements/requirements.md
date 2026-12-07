@@ -1279,7 +1279,7 @@ nobody has decided: what the page does there is not a requirement yet.
   place in an action has another name. One gesture is one action, done whole by the study (a drag is one action, at its
   drop; a drag Escaped is none, `req/shell/drag/escape`). The shell keeps them in order in the action log, after its
   own: `open` (the image and the study), `run` (the algorithm, its settings and what it emitted) and `base` (stored
-  ground truth that has no log). A study names a module of pure functions in its `study.json` (`groundTruth.actions`):
+  ground truth that has no log). A study keeps a module of pure functions where its layout says (`req/shell/study/layout`):
   `start(output)`, the run's output as a model; `run(model,
   action)`, the next model, or `{skip}` when its target is not there, never changing the one it was given;
   `describe(action, count, model)`; `where(action, model)`; `document(model)`, the study's file; and `load(document)`,
@@ -1928,7 +1928,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `req/shell/ground-truth/area-map`); in the 3D viewer Model (the model alone; Model alone for those hours) and Side by
   side, and 3D or 2D, No markings having become the shell's Markings. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
-  controls a study declares in its `study.json` (`model`: toggles, a row of choices, a slider, a colour, each with its
+  controls a study declares in its `study.json` (`modelMenu`: toggles, a row of choices, a slider, a colour, each with its
   key, label and tooltip, and groups of them), drawn by the shell in one look and heard by the study's code; a study
   declaring none has no Model menu, so a study that brings only an algorithm adds no control there. A study fills no
   toolbar slot with a menu of its own. Set by the owner the same day: NoR's candidate card keeps its own Options menu.
@@ -2239,7 +2239,7 @@ nobody has decided: what the page does there is not a requirement yet.
   has **Make Available Offline**, which opens the **Prepare for Offline** popup, a list of what that takes: first its
   Python, a row ticked and greyed, since the study cannot run without it, with the size still missing (Python itself
   counted when it is) or saying it is already on this device; set by the owner on 2026-11-10, the files its page fetches
-  beyond Python that its `study.json` names to keep offline (`web.offline`, pinned addresses, such as the Bookshelf
+  beyond Python that its `study.json` names to keep offline (`offline`, pinned addresses, such as the Bookshelf
   Reader's text finder) go with it, the row then named **Python and models**; then every image reachable from its Google Drive folder,
   its subfolders included, each with its folder and size, ticked, to untick one by one or all at once. Below the list
   the popup carries no text of its own (set by the owner on 2026-11-07); its button at the right says what the choice
@@ -2314,7 +2314,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-13: what NoR Finder and Vascular Measurements each drew for themselves is the shell's,
   so every study with more than one algorithm shows it the same way. Changed by the owner on 2026-11-14: the algorithms
-  are data the study contributes, and the shell does the deciding. A study's `study.json` names in `algorithms` its
+  are data the study contributes, and the shell does the deciding. A study keeps, where its layout says (`req/shell/study/layout`), its
   `list`, a JSON file of `[{key, title, icon, about}]`, the first its default, and its `metrics`, a JSON file of
   `{measured, versions: {key: {precision, recall, note}}}` that its lab writes; no study code builds either for the
   shell, and an entry may carry fields of the study's own. The shell joins the two and draws a list at the top of
@@ -2545,10 +2545,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-02. The site's pages carry the site's favicon (`favicon.svg`, and
   `favicon.ico` for whatever asks for it unnamed) and its poster; the app carries a different icon
   and its own poster. Every study a person can open (every one under `studies/`; the tests' own fixture, which
-  the site never publishes, is exempt) names its own in `study.json`, set by the owner on 2026-11-10: `icon` (an SVG) and `poster`
-  (a 1200 × 630 JPEG), files under its `web/`, and `description`, one line of at most 160 characters.
-  Its address then carries them, and while it is on show the tab's icon is its own; a study
-  naming none shows the app's. A poster is named by its full address (`og:image`), with the page's
+  the site never publishes, is exempt) has its own, set by the owner on 2026-11-10: an icon (an SVG) and a poster
+  (a 1200 × 630 JPEG), at the places its layout fixes (`req/shell/study/layout`), and in `study.json` its `description`,
+  one line of at most 160 characters. Its address then carries them, and while it is on show the tab's icon is its own. A poster is named by its full address (`og:image`), with the page's
   title and description, for a shared link's preview; posters are JPEG, which every link preview
   shows. Test: `web-tests/test_published_site.py`, `web-tests/test_study_contract.py`,
   `web-tests/test_study_runs.py`.
@@ -2604,7 +2603,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   The published site is the shell's page and, from each study, only what its standard layout says
   the page loads: `study.json`, the study's page part under `web/` (never its Python), and the
-  modules directly in the folders its Python is imported from (`python.paths`), which is all the
+  modules directly in the folder its Python is imported from (`req/shell/study/layout`), which is all the
   page's importer can reach; the build runs none of a study's code (owner, 2026-11-14: a study contributes data).
   A study's docs, data, tests and lab notes stay in the repo, and nothing
   in a study says how, where or whether it is published; of its docs the site carries one thing the build writes, the list of each study's
@@ -2850,6 +2849,17 @@ nobody has decided: what the page does there is not a requirement yet.
   and the shell's page tests run on the fixture study, which shares none of them.
   </details>
 
+- `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
+  <details>
+
+  Set by the owner on 2026-12-07, to keep `study.json` to what the study decides. A study's id is its folder's name; its
+  icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`; a study that runs Python keeps
+  it in `algorithm/`, its list of algorithms in `web/algorithms.json` and their numbers in `web/algorithm_metrics.json`,
+  and its ground truth's pure actions in `web/ground-truth-tasks/gt_actions.js`. The places are one file's,
+  `web/study_layout.json`, which the page, the build and the lab read alike. The toolbar's Model menu is
+  `modelMenu` in `study.json`. Test: `web-tests/test_study_contract.py`.
+  </details>
+
 - `req/shell/study/members` Signed in, the switcher lists the studies whose root the user can read; signed out, the released ones.
   <details>
 
@@ -2880,19 +2890,22 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/parts` A study's page is split by the parts of the shell's page it adds, each mounted by the shell into its own slot.
   <details>
 
-  Set by the owner on 2026-12-02. A study's `web/` keeps its page module at the top and a folder per UI part it adds:
-  GT controls, the model layer, the edit layer, the context menu, the toolbar, the summary. `study.json` names, under
-  `web.parts`, by its part, each part's module and the panels (slot templates) and style it adds to the page, every
-  file from that part's own folder (`"context-menu": {"module": "web/context-menu/menu.js"}`); the page module may name
-  panels and style of its own, for what its processing shows. The shell adds the page module's panels and style, then
-  each part's in the parts' order, before any module mounts;
-  the shell mounts the page module first, then each part into its slot, in a fixed order (image, model layer, edit
-  layer, GT controls, context menu, toolbar, summary), handing each what the page module shares (its hooks' `shared`), to
+  Set by the owner on 2026-12-02. A study's `web/` keeps its page module at the top and a folder per UI part it adds,
+  each folder named by its part (named by the owner on 2026-12-07): `channel-display` (how the file's channels are
+  ordered and its picture painted while it downloads), `model-view-layer` (the model drawn over the image, and what is
+  under the pointer), `model-edit-layer` (the study's own tools that change the model on the image),
+  `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu`, `toolbar-controls` and `summary-box`.
+  The page module lists its parts (`export const parts = {"context-menu": menu, …}`, each the module of that part's
+  folder), and each module names, beside it, the panels (slot templates) and stylesheet it adds to the page
+  (`export const panels = "tasks.html", style = "tasks.css"`); `study.json` names none of them (owner, 2026-12-07). The
+  shell adds the page module's panels and style, then each part's in the parts' order, before any module mounts;
+  the shell mounts the page module first, then each part into its slot, in a fixed order (channel display, model view
+  layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box), handing each what the page module shares (its hooks' `shared`), to
   which a part may add what the page module and the other parts call once all are mounted. The shell takes a slot's
   hooks from its part alone, never from the page module: how the image is read and previewed (`order`, `painter`)
-  are the image part's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
-  `showTruth`, `dropTruth`) the model layer's; the study's own tool taking the pointer (`capturesPointer`) the edit
-  layer's; the empty model and the walk's next item (`blank`, `step`) the GT controls'; the right-click menu's items
+  are the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
+  `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
+  model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks'; the right-click menu's items
   (`menuAt`, `req/shell/image/menu`) the context menu's. The 3D view calls the same hooks as the 2D viewer, on the stack
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:

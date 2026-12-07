@@ -1,13 +1,10 @@
 {
-  "id": "nor",
   "title": "NoR Finder",
   "description": "Nodes of Ranvier, found, counted and measured in fluorescence images, then reviewed one by one.",
   "stage": "Develop",
   "article": "https://docs.google.com/document/d/1bv3iQPHhjCzYWPgaxIca8qeHcz1cdgII0L1uc7PhdbU/edit?tab=t.0",
   "summary": {"mask": true},
   "results": {"measures": [{"title": "Candidates", "count": ["candidates"]}, {"title": "Added NoRs", "count": ["added"]}]},
-  "icon": "web/icon.svg",
-  "poster": "web/poster.jpg",
   "phases": [
     {
       "key": "find",
@@ -20,7 +17,7 @@
     }
   ],
   "viewer": "image2d",
-  "model": [
+  "modelMenu": [
     {
       "kind": "group",
       "shows": "viewing",
@@ -103,9 +100,6 @@
     }
   ],
   "python": {
-    "paths": [
-      "algorithm/"
-    ],
     "entry": "nor_finder",
     "packages": [
       "numpy",
@@ -118,38 +112,6 @@
     "wheels": [
       "tifffile==2026.3.3"
     ]
-  },
-  "algorithms": {
-    "list": "web/algorithms.json",
-    "metrics": "web/algorithm_metrics.json"
-  },
-  "web": {
-    "module": "web/nor.js",
-    "parts": {
-      "image": {
-        "module": "web/image/channels.js"
-      },
-      "model-layer": {
-        "module": "web/model-layer/layer.js",
-        "style": "web/model-layer/layer.css"
-      },
-      "edit-layer": {
-        "module": "web/edit-layer/lines.js"
-      },
-      "gt-controls": {
-        "module": "web/gt-controls/tasks.js",
-        "panels": "web/gt-controls/tasks.html",
-        "style": "web/gt-controls/tasks.css"
-      },
-      "context-menu": {
-        "module": "web/context-menu/menu.js"
-      },
-      "summary": {
-        "module": "web/summary/summary.js",
-        "panels": "web/summary/summary.html",
-        "style": "web/summary/summary.css"
-      }
-    }
   },
   "root": "https://drive.google.com/drive/folders/1DQ-FPkXqVj24D2ieszpuCtBGN8r4dJHy",
   "files": {
@@ -184,7 +146,6 @@
   },
   "groundTruth": {
     "areas": 10,
-    "actions": "web/gt-controls/gt_actions.js",
     "ring": "#00ff96"
   },
   "actions": [

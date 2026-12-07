@@ -1,8 +1,8 @@
-// The page's straightening (web/gt-controls/straighten.js) on a photo and boxes read from a JSON file, its crops written to
+// The page's straightening (web/ground-truth-tasks/straighten.js) on a photo and boxes read from a JSON file, its crops written to
 // another, for test_straighten.py to hold against books.straighten.
 //   node studies/shelves/web-tests/straighten_driver.mjs IN OUT
 import fs from "node:fs";
-import { straighten } from "../web/gt-controls/straighten.js";
+import { straighten } from "../web/ground-truth-tasks/straighten.js";
 
 const [inFile, outFile] = process.argv.slice(2);
 const { W, H, planes, boxes } = JSON.parse(fs.readFileSync(inFile, "utf8"));

@@ -74,7 +74,7 @@ crops.
   the frozen set scores as `run.py` scores it.
 - **Running and scoring** (`run.py`): each version on each image with ground truth, scored by the study's `score`,
   summed over images into precision `tp / (tp + fp)` and recall `tp / (tp + fn)`; with `--write`, the study's
-  metrics file (`study.json` `algorithms.metrics`) with the numbers, what they were measured on (each image's and
+  metrics file (`web/algorithm_metrics.json`) with the numbers, what they were measured on (each image's and
   ground-truth file's SHA-256) and the study's `SCORING`.
 - **Speed** (`perf.py`): time and peak memory of a version, and a signature of every answer, so an optimisation
   is kept only when the answers stay bit-identical.

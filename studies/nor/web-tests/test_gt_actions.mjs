@@ -1,7 +1,7 @@
-// The NoR Finder's GT actions (web/gt-controls/gt_actions.js), on a small hand-built run, under Node.
+// The NoR Finder's GT actions (web/ground-truth-tasks/gt_actions.js), on a small hand-built run, under Node.
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
-import * as N from '../web/gt-controls/gt_actions.js';
+import * as N from '../web/ground-truth-tasks/gt_actions.js';
 import { actionLog, check, canonical } from '../../../web/truth_actions.js';
 
 const DAY = '2026-11-17T10:00:00.000Z';

@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
-import { studyDir } from "./repo_file.mjs";
+import { studyDir, studyManifest } from "./repo_file.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.join(here, "..");
 const require = createRequire(import.meta.url);
@@ -19,7 +19,7 @@ try { entry = require.resolve("pyodide/pyodide.mjs", { paths: [here] }); } catch
 }
 const { loadPyodide } = await import(pathToFileURL(entry).href);
 const { bridge } = await import(pathToFileURL(path.join(repo, "web", "bridge.js")).href);
-const study = JSON.parse(fs.readFileSync(path.join(studyDir(repo, "fixture"), "study.json"), "utf8"));
+const study = studyManifest(studyDir(repo, "fixture"));
 
 const py = await loadPyodide();
 await py.loadPackage(study.python.packages);

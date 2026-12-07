@@ -1,5 +1,5 @@
 """The page reads a vascular z-stack for the shell's 3D viewer as the study asks (web/image_open.js with the study's
-view and its channel order, web/image/channel_order.js, under Node): each channel flattened (the brightest value over
+view and its channel order, web/channel-display/channel_order.js, under Node): each channel flattened (the brightest value over
 every slice), then every slice, CD31 first, each channel scaled by one window over the whole stack
 (req/vascular/stack-view, req/shell/viewer-3d, req/shell/image/open)."""
 import json
@@ -27,7 +27,7 @@ def stack_file(path, a, axes, **extra):
 
 def opened(path):
     """The meta, the flat planes and the slices, each channel under the name the study gives the one at its place."""
-    meta, flat, vol = open_image(pathlib.Path(path).parent, path, view=MANIFEST['view'], order=os.path.join(STUDY, 'web', 'image', 'channel_order.js'))
+    meta, flat, vol = open_image(pathlib.Path(path).parent, path, view=MANIFEST['view'], order=os.path.join(STUDY, 'web', 'channel-display', 'channel_order.js'))
     meta['channels'] = [{**c, 'name': s['name']} for c, s in zip(meta['channels'], MANIFEST['channels'])]
     return meta, flat, vol
 

@@ -67,11 +67,11 @@ await check(s.current?.task === "check" && s.current?.item == null && s.rings.le
 await page.close();
 
 // a study whose tasks name no items on the image: an error as annotating starts
-const source = fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), "fixture"), "web", "gt-controls", "tasks.js"), "utf8");
+const source = fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), "fixture"), "web", "ground-truth-tasks", "tasks.js"), "utf8");
 const bare = source.replace(/itemsOf:/g, "itemsOfNot:");
 await check(bare !== source, "the fixture names its items on the image as its tasks' itemsOf");
 await expecting(/req\/shell\/ground-truth\/selection/, async () => {
-  const other = await open(true, { prepare: (ctx) => ctx.route("**/studies/fixture/web/gt-controls/tasks.js", (r) => r.fulfill({ contentType: "text/javascript", body: bare })) });
+  const other = await open(true, { prepare: (ctx) => ctx.route("**/studies/fixture/web/ground-truth-tasks/tasks.js", (r) => r.fulfill({ contentType: "text/javascript", body: bare })) });
   await tagger(other);
   await counted(other);
   await other.close();

@@ -6,6 +6,8 @@ import json
 import os
 import sys
 
+import study_layout
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 STUDIES = os.path.join(ROOT, 'studies')
 
@@ -14,8 +16,7 @@ class Study:
     def __init__(self, sid):
         self.id = sid
         self.dir = os.path.join(STUDIES, sid)
-        with open(os.path.join(self.dir, 'study.json')) as f:
-            self.manifest = json.load(f)
+        self.manifest = study_layout.read(self.dir)
         py = self.manifest.get('python')
         if not py:
             raise ValueError(f'study {sid} has no Python')
@@ -54,8 +55,7 @@ class Study:
         return self.module.SCORING
 
     def metrics_path(self):
-        rel = (self.manifest.get('algorithms') or {}).get('metrics')
-        return rel and os.path.join(self.dir, rel)
+        return os.path.join(self.dir, self.manifest['algorithms']['metrics'])
 
 
 def takes(fn, name):

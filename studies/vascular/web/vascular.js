@@ -1,11 +1,23 @@
 // The vascular study's page: the stack in the shell's 3D viewer; Processing runs an extraction algorithm in the page's
 // Python and opens the vessel model it draws over the stack or beside it, to correct. Its UI parts (req/shell/study/parts)
-// draw the model (model-layer/), its tasks while it makes ground truth (gt-controls/) and what the model adds up to
-// (summary/); this module runs the algorithm and keeps the study's steps, which the parts share.
-import * as MV from "./model-layer/model_view.js";
-import * as tasks from "./gt-controls/tasks.js";
-import * as summary from "./summary/summary_view.js";
-import { oldEdits } from "./gt-controls/old_edits.js";
+// draw the model (model-view-layer/), its tasks while it makes ground truth (ground-truth-tasks/) and what the model adds up to
+// (summary-box/); this module runs the algorithm and keeps the study's steps, which the parts share.
+import * as MV from "./model-view-layer/model_view.js";
+import * as tasks from "./ground-truth-tasks/tasks.js";
+import * as summary from "./summary-box/summary_view.js";
+import { oldEdits } from "./ground-truth-tasks/old_edits.js";
+import * as channelDisplay from "./channel-display/channel_order.js";
+import * as modelViewLayer from "./model-view-layer/layer.js";
+import * as modelEditLayer from "./model-edit-layer/edit.js";
+import * as groundTruthTasks from "./ground-truth-tasks/controls.js";
+import * as contextMenu from "./context-menu/menu.js";
+import * as summaryBox from "./summary-box/box.js";
+
+// the study's UI parts, which the shell mounts each in its own slot (req/shell/study/parts)
+export const parts = { "channel-display": channelDisplay, "model-view-layer": modelViewLayer, "model-edit-layer": modelEditLayer, "ground-truth-tasks": groundTruthTasks, "context-menu": contextMenu, "summary-box": summaryBox };
+// the panels and stylesheet of the page itself, files beside it
+export const style = "vascular.css";
+
 
 export function mount(shell) {
   // whether the study makes ground truth now (edit mode); the mode changes in place, which the tasks' tagging tells

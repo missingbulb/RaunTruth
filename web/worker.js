@@ -6,6 +6,7 @@
 import { bridge } from "./bridge.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf, studyModules, codeHash } from "./python_files.js";
 import { tiffCodecs } from "./tiff_codecs.js";
+import { complete } from "./study_layout.js";
 
 const say = (text) => post({ type: "progress", text });
 let py, manifest, current;
@@ -29,7 +30,7 @@ async function loading(id) {
   const t0 = performance.now();
   if (!/^[\w-]+$/.test(id || "")) throw new Error(`no study "${id}"`);
   const studyBase = new URL(`../studies/${id}/`, self.location.href).href;
-  const m = await (await fetch(studyBase + "study.json")).json();
+  const m = complete(await (await fetch(studyBase + "study.json")).json(), id);
   current = id; manifest = m; answer = null;
   say(py ? "Downloading packages…" : (await kept(CORE)) ? "Starting Python…" : "Downloading Python…");
   // Only the packages the study imports are unpacked, and each native module loads the first time

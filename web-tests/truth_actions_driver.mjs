@@ -4,11 +4,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { studyDir, studyDirs } from "./repo_file.mjs";
+import { studyDir, studyDirs, studyManifest } from "./repo_file.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ta = await import(path.join(repo, "web", "truth_actions.js"));
-const fx = await import(path.join(studyDir(repo, "fixture"), "web", "gt-controls", "gt_actions.js"));
+const fx = await import(path.join(studyDir(repo, "fixture"), "web", "ground-truth-tasks", "gt_actions.js"));
 
 const out = {};
 const same = (a, b) => ta.canonical(a) === ta.canonical(b);
@@ -234,7 +234,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 {
   const names = ["start", "run", "describe", "where", "document", "load", "final"], found = {};
   for (const { id, dir } of studyDirs(repo)) {
-    const rel = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8")).groundTruth?.actions;
+    const rel = studyManifest(dir).groundTruth?.actions;
     if (!rel) continue;
     const mod = await import(pathToFileURL(path.join(dir, rel)).href);
     found[id] = Object.fromEntries(names.map((n) => [n, typeof mod[n]]));

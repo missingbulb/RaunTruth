@@ -112,8 +112,9 @@ def test_the_finder_runs_on_only_the_packages_the_page_installs():
     import re
     norm = lambda n: re.sub(r'[-_.]+', '-', n).lower()
     here = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(here, '..', 'study.json')) as f:
-        py = json.load(f)['python']
+    sys.path.insert(0, os.path.join(here, '..', '..', '..', 'lab'))
+    import study_layout  # the lab's, which knows where a study keeps its Python
+    py = study_layout.read(os.path.join(here, '..'))['python']
     allowed = {norm(p) for p in py['packages']}
     owners = importlib.metadata.packages_distributions()
     own = {f[:-3] for d in py['paths'] for f in os.listdir(os.path.join(here, '..', d)) if f.endswith('.py')}

@@ -1,12 +1,9 @@
 {
-  "id": "vascular",
   "title": "Vascular Measurements",
   "description": "Cerebral vessels in CD31 confocal z-stacks, traced, counted by branch and measured by length.",
   "stage": "Develop",
   "summary": {"mask": true},
   "results": {"measures": [{"title": "Branch segments", "count": ["edges"]}]},
-  "icon": "web/icon.svg",
-  "poster": "web/poster.jpg",
   "phases": [
     {
       "key": "find",
@@ -19,7 +16,7 @@
     }
   ],
   "viewer": "image3d",
-  "model": [
+  "modelMenu": [
     {
       "kind": "toggle",
       "key": "m-widths",
@@ -76,9 +73,6 @@
     }
   ],
   "python": {
-    "paths": [
-      "algorithm/"
-    ],
     "entry": "vascular",
     "packages": [
       "numpy",
@@ -90,40 +84,6 @@
     "wheels": [
       "tifffile==2026.3.3"
     ]
-  },
-  "algorithms": {
-    "list": "web/algorithms.json",
-    "metrics": "web/algorithm_metrics.json"
-  },
-  "web": {
-    "module": "web/vascular.js",
-    "style": "web/vascular.css",
-    "parts": {
-      "image": {
-        "module": "web/image/channel_order.js"
-      },
-      "model-layer": {
-        "module": "web/model-layer/layer.js",
-        "style": "web/model-layer/layer.css"
-      },
-      "edit-layer": {
-        "module": "web/edit-layer/edit.js",
-        "style": "web/edit-layer/edit.css"
-      },
-      "gt-controls": {
-        "module": "web/gt-controls/controls.js",
-        "panels": "web/gt-controls/tasks.html",
-        "style": "web/gt-controls/tasks.css"
-      },
-      "context-menu": {
-        "module": "web/context-menu/menu.js"
-      },
-      "summary": {
-        "module": "web/summary/box.js",
-        "panels": "web/summary/summary.html",
-        "style": "web/summary/summary.css"
-      }
-    }
   },
   "root": "https://drive.google.com/drive/folders/1vxDqz4_PjQEZirXMtSsPAc-pyCuEsc2J",
   "files": {
@@ -160,7 +120,6 @@
   },
   "groundTruth": {
     "areas": 4,
-    "actions": "web/gt-controls/gt_actions.js",
     "ring": "#00ff00"
   },
   "actions": [

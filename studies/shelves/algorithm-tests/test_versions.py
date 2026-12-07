@@ -1,5 +1,5 @@
 """req/shelves/books/versions: the page's list of versions (web/algorithms.json) offers exactly the versions the
-study's algorithm runs, in its order, and each one's numbers (the metrics file study.json names, written by
+study's algorithm runs, in its order, and each one's numbers (the study's metrics file, written by
 `python3 lab/run.py shelves --write`) were measured with the scorer the study holds, on every version."""
 import json
 import os
@@ -9,7 +9,10 @@ STUDY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.join(STUDY, 'algorithm'))
 import shelves
 
-MANIFEST = json.load(open(os.path.join(STUDY, 'study.json')))
+sys.path.insert(0, os.path.join(STUDY, '..', '..', 'lab'))
+import study_layout  # noqa: E402  (the lab's, which knows where a study keeps its files)
+
+MANIFEST = study_layout.read(STUDY)
 
 
 def own(rel):
