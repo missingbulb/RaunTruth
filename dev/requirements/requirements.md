@@ -2240,7 +2240,13 @@ nobody has decided: what the page does there is not a requirement yet.
   saying so. Download asks the browser
   to keep the site's storage until the user deletes it, downloads with its progress shown and can be
   stopped, and ends saying what is now on this device and whether the browser agreed to keep it.
-  When Google throttles the downloads (`req/shell/drive/throttle`) it stops and says so. Test: `web-tests/test_offline_page.py`.
+  Set by the owner on 2026-12-07, the progress shows as it comes, byte by byte: the row downloading is filled as far as it has come
+  and says "45% of 164.8 MB", the rows still to come are dimmed, and each row in is marked kept (`req/shell/offline/mark`); the line
+  below the list says which file of how many is downloading, how much of the whole is in, the speed over the last few seconds and the
+  time left, "Downloading 2 of 6 · 98.9 MB of 869.3 MB · 12.4 MB/s · 1 min left"; the Download button is gone while it runs, and the
+  status bar shows the call (`req/shell/status-bar/calls`).
+  When Google throttles the downloads (`req/shell/drive/throttle`) it stops and says so. Test: `web-tests/test_offline_page.py`,
+  and `web-tests/test_offline_progress_page.py` for the progress.
   </details>
 
 - `req/shell/page-state` The shell's controls are drawn from one page state, and change only it.
@@ -2638,8 +2644,12 @@ nobody has decided: what the page does there is not a requirement yet.
   names the oldest of them, and goes when the last ends. A call that fails says so there, "Google Drive did not answer: <what>", until
   the next call to that server or six seconds on. The helper also gives a call a place on the page (`req/setup/loading`). It adds no
   call and changes none's time: it only watches. The account's settings kept in Drive, the list of studies, the version history and
-  the supported browsers go through it too. Not yet through it, and so not shown: the offline download, thumbnails, a study's list of
-  algorithms and what the Python worker fetches itself. Test: `web-tests/test_setup_page.py` with
+  the supported browsers go through it too. Set by the owner on 2026-12-07: every file downloaded from Google Drive, wherever on the
+  page it is asked for (an image opened, one kept, the offline download), is shown by the Drive client itself, by the file's name and
+  how much of it is in, "Loading from Google Drive: <name> · 45%", from its request until its last byte is in, not only until Drive
+  begins to answer; the offline download's Python shows the same way on jsDelivr's logo. Not yet through it, and so not shown:
+  thumbnails, a study's list of algorithms and what the Python worker fetches itself. Test: `web-tests/test_offline_progress_page.py`
+  with `web-tests/offline_progress_driver.mjs`, for the downloads. Test: `web-tests/test_setup_page.py` with
   `web-tests/setup_layout_driver.mjs`.
   </details>
 
