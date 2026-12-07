@@ -133,7 +133,7 @@ const signIn = account({
 });
 // signed in, the remote store is read as the user (req/shell/drive/credentials)
 remote.use(signIn);
-remote.watched((sending) => calls.begin("store", "", { sending }));
+remote.watched((sending, what = "") => calls.begin("store", what, { sending }));
 // Python and its packages coming in, from when its thread starts until it says it is ready or fails
 let pythonComing = null;
 function pythonLoads(on, failed) {
@@ -1999,7 +1999,7 @@ const shell = {
   actions: { ...keys.api, add: keys.add, refresh: keys.refresh },
   get viewer() { return view; }, get study() { return manifest; }, get signal() { return lifetime.signal; }, get makesTruth() { return makesTruth(); },
 };
-const offlineCopy = offline({ $, esc, sizeText, remote, throttled, throttle, stored: () => diskBar(),
+const offlineCopy = offline({ $, esc, sizeText, remote, throttled, throttle, calls, stored: () => diskBar(),
   kept: async (id) => !!(await caches.open(IMAGES).then((c) => c.match(imageUrl(id)), () => null)), keep: saveImage,
   // the studies at least one kept image was kept in
   keptIn: async () => {

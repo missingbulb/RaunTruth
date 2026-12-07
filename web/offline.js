@@ -46,7 +46,7 @@ const MAX_FOLDERS = 200, MAX_FILES = 2000;
 const HOLD = new Set(["data-help", "aria-disabled", "data-online-title"]);
 export const holdOwns = (el, name) => el.dataset.onlineTitle !== undefined && HOLD.has(name);
 
-export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttled, throttle, stored }) {
+export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttled, throttle, stored, calls }) {
   // ---------- offline by default ----------
   const NEEDS = "[data-needs-network]", WHY = "Needs the internet: you are offline.", AGAIN_MS = 30000, AGAIN_OFF_MS = 5000;
   const NET_OFF = "Offline: no internet. The page runs what is on this device. Click for more.";
@@ -262,45 +262,103 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     $("#offline-warn").hidden = !tooMuch;
     $("#offline-warn").textContent = tooMuch ? `That is more than this browser lets the site keep (${sizeText(free)}). Untick some images.` : "";
     $("#offline-go").disabled = !bytes || tooMuch || isOffline() || !!ctl;
-    plan = { s, python: python.urls, images: chosen, bytes };
+    plan = { s, python: python.urls, pythonBytes: python.bytes, images: chosen, bytes };
+  }
+
+  // a row's part in a download, as its data-state: waiting, downloading (with how much of it is in) or done (marked kept);
+  // none once a download ends before it
+  function rowState(row, state, got, total) {
+    const size = row.querySelector(".size");
+    if (state === "waiting" || size.dataset.size === undefined) size.dataset.size = size.textContent;
+    if (state) row.dataset.state = state; else delete row.dataset.state;
+    const share = state === "downloading" && total ? Math.min(1, got / total) : null;
+    row.style.setProperty("--done", share == null ? "0" : String(share));
+    const text = share == null ? size.dataset.size : `${Math.floor(100 * share)}% of ${size.dataset.size}`;
+    if (size.firstChild?.nodeType === Node.TEXT_NODE) size.firstChild.textContent = text; else size.prepend(text);
+    if (state === "done") markOffline(size, row.classList.contains("python") ? "study" : "image", true);
+  }
+  // how fast the bytes come, over the last few seconds, and so how long the rest takes
+  function pace() {
+    const WINDOW = 4000, seen = [];
+    return {
+      at(done) { const t = performance.now(); seen.push({ t, done }); while (seen.length > 2 && t - seen[1].t > WINDOW) seen.shift(); },
+      // "12.4 MB/s · 1 min left", or nothing until a second has been timed
+      says(left) {
+        const a = seen[0], b = seen.at(-1);
+        if (!a || b.t - a.t < 1000) return "";
+        const rate = ((b.done - a.done) * 1000) / (b.t - a.t);
+        if (!rate) return "";
+        const s = Math.max(1, Math.ceil(left / rate));
+        const when = s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`;
+        return ` · ${sizeText(rate)}/s · ${when} left`;
+      },
+    };
   }
 
   // Download: the browser asked to keep the site's storage, the site's copy brought up to date, then each download
-  // in turn, the Python first
+  // in turn, the Python first: each row says whether it waits, is downloading and how far, or is in, the line below the list
+  // what is downloading, how much of the whole is in, the speed and the time left, and the status bar what is read from where
   $("#offline-go").onclick = async () => {
     if (!plan) return;
-    const { s, python, images: chosen, bytes } = plan;
+    const { s, python, pythonBytes, images: chosen, bytes } = plan;
     ctl = new AbortController(); const signal = ctl.signal;
-    $("#offline-go").disabled = true; $("#offline-stop").hidden = false;
+    $("#offline-go").disabled = true; $("#offline-go").hidden = true; $("#offline-stop").hidden = false;
     const bar = $("#offline-progress"), msg = (t) => { $("#offline-msg").textContent = t; };
     bar.hidden = false; bar.max = bytes || 1; bar.value = 0;
-    let done = 0, images = 0, error = null;
+    const pyRow = $("#offline-dlg .file-row.python");
+    const rowOf = new Map([...$("#offline-files").querySelectorAll(".file-row")].map((r) => [r.querySelector("input").dataset.id, r]));
+    const rows = [...(python.length ? [pyRow] : []), ...chosen.map((f) => rowOf.get(f.id))];
+    for (const r of rows) rowState(r, "waiting");
+    let done = 0, images = 0, error = null, doing = "", shown = 0;
+    const speed = pace();
+    // the line below the list, at most a few times a second unless `now`
+    const say = (now) => {
+      const t = performance.now();
+      speed.at(done); bar.value = done;
+      if (!now && t - shown < 250) return;
+      shown = t; msg(`Downloading ${doing} · ${sizeText(done)} of ${sizeText(bytes)}${speed.says(bytes - done)}`);
+    };
+    const begin = (row) => { rowState(row, "downloading", 0, 0); row.scrollIntoView?.({ block: "nearest" }); };
     const persisted = await navigator.storage?.persist?.().catch(() => false);
     try {
       msg("Keeping the site itself…"); await keepSite();
-      for (const url of python) {
-        if (signal.aborted) break;
-        msg(`Downloading Python · ${sizeText(done)} of ${sizeText(bytes)}`);
-        const r = await fetch(url, { signal });
-        if (!r.ok) throw new Error(`${url.split("/").pop()}: HTTP ${r.status}`);
-        for (const reader = r.body.getReader(); ; ) {
-          const { done: end, value } = await reader.read();
-          if (end) break;
-          done += value.length; bar.value = done;
-        }
+      if (python.length) {
+        doing = "Python"; begin(pyRow); say(true);
+        const end = calls?.begin("python", "Python and its packages");
+        let got = 0;
+        try {
+          for (const url of python) {
+            if (signal.aborted) break;
+            const r = await fetch(url, { signal });
+            if (!r.ok) throw new Error(`${url.split("/").pop()}: HTTP ${r.status}`);
+            for (const reader = r.body.getReader(); ; ) {
+              const { done: over, value } = await reader.read();
+              if (over) break;
+              done += value.length; got += value.length;
+              rowState(pyRow, "downloading", got, pythonBytes);
+              end?.says?.(`Python and its packages · ${Math.min(100, Math.floor((100 * got) / (pythonBytes || 1)))}%`);
+              say();
+            }
+          }
+          end?.(); if (!signal.aborted) rowState(pyRow, "done");
+        } catch (e) { end?.(e.name === "AbortError" ? undefined : e); throw e; }
       }
-      for (const f of chosen) {
+      for (const [i, f] of chosen.entries()) {
         if (signal.aborted) break;
         if (throttled()) throw Object.assign(new Error(remote.words.throttling), { throttled: true });
-        msg(`Downloading ${f.name} · ${sizeText(done)} of ${sizeText(bytes)}`);
-        const got = await remote.file(f.id, f.name);
+        const row = rowOf.get(f.id), before = done;
+        doing = `${i + 1} of ${chosen.length}`; begin(row); say(true);
+        const got = await remote.file(f.id, f.name, null, (buf, n, total) => {
+          done = before + n; rowState(row, "downloading", n, total || f.size); say();
+        });
         await keep(f.id, got.name, got.bytes, { path: f.path, study: f.study });
-        done += got.bytes.byteLength; bar.value = done; images++;
+        done = before + got.bytes.byteLength; images++; rowState(row, "done"); say(true);
       }
     } catch (e) {
       if (e.throttled) throttle();
       if (e.name !== "AbortError") error = e;
     }
+    for (const r of rows) if (r.dataset.state !== "done") rowState(r, null);
     ctl = null; bar.hidden = true; $("#offline-stop").hidden = true; $("#offline-go").hidden = true;
     stored();
     const soFar = images ? ` ${images === 1 ? "1 image" : images + " images"} kept so far.` : "";

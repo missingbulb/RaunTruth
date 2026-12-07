@@ -45,16 +45,19 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
     fading.set(key, after(failedFor, () => { fading.delete(key); draw(key); }));
   }
 
-  // A call to `key`'s server begins; the function returned ends it, with the error it failed with if it did
+  // A call to `key`'s server begins; the function returned ends it, with the error it failed with if it did, and its says(what)
+  // renames what the call reads while it is in flight, as a download names how far it has come
   function begin(key, what = "", { sending = false } = {}) {
     const call = { what, sending }, calls = flying.get(key) || [];
     flying.set(key, calls); calls.push(call); draw(key);
     let over = false;
-    return (err) => {
+    const end = (err) => {
       if (over) return;
       over = true; calls.splice(calls.indexOf(call), 1);
-      if (err) failed(key, what); else draw(key);
+      if (err) failed(key, call.what); else draw(key);
     };
+    end.says = (now) => { if (over || now === call.what) return; call.what = now; draw(key); };
+    return end;
   }
   // run()'s promise, shown as a call for as long as it takes
   function during(key, what, run, opts) {

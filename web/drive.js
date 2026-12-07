@@ -49,8 +49,15 @@ export const remote = (() => {
   let received = 0;
   // the sign-in (account.js), once the page hands it over: {signedIn(), forRead(), refused()}
   let signIn = null;
-  // told as each request to Drive begins, with whether it writes; what it returns is called as the request ends, with its error
+  // told as each request to Drive begins, with whether it writes and what it reads; what it returns is called as the request ends,
+  // with its error, and its says(what), where given, renames what it reads while in flight
   let watch = () => () => {};
+  // run(end) told as one call reading `what`, from its first request to Drive until its last byte is in: a request alone is over
+  // once its answer begins, long before a large file's bytes are; a stop is no failure
+  const loading = async (what, run) => {
+    const end = watch(false, what);
+    try { const v = await run(end); end(); return v; } catch (e) { end(e.name === "AbortError" ? undefined : e); throw e; }
+  };
   const sent = async (url, init = {}) => {
     const end = watch(!!init.method && init.method !== "GET");
     try { const r = await fetch(url, init); end(); return r; } catch (e) { end(e); throw e; }
@@ -104,10 +111,11 @@ export const remote = (() => {
   }
 
   // onStart(name) runs once the download begins and onChunk(buffer, got, total) as each piece arrives,
-  // the bytes so far at the start of buffer; total is null when Drive does not say
+  // the bytes so far at the start of buffer; total is null when Drive does not say. The page is told of the download, by the
+  // file's name and how far it has come, until its last byte is in (req/shell/status-bar/calls)
   async function file(id, name, onStart, onChunk) {
     need();
-    if (pairs.has(id)) return pair(id, name || pairs.get(id).name, onStart);
+    if (pairs.has(id)) { const n = name || pairs.get(id).name; return loading(n, () => pair(id, n, onStart)); }
     const at = `${API}/${encodeURIComponent(id)}`;
     if (!name) {
       const r = await get(`${at}?fields=name,mimeType`);
@@ -116,22 +124,25 @@ export const remote = (() => {
       if (f.mimeType === "application/vnd.google-apps.folder") return { folder: true, id, name: f.name };
       name = f.name;
     }
-    const r = await download(id);
-    if (onStart) onStart(name);
-    const total = +r.headers.get("content-length") || null;
-    if (!onChunk || !r.body) return { name, bytes: await r.arrayBuffer() };
-    let buf = new ArrayBuffer(total || 1 << 20), got = 0;
-    for (const reader = r.body.getReader(); ; ) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (got + value.length > buf.byteLength) {
-        const more = new ArrayBuffer(Math.max(2 * buf.byteLength, got + value.length));
-        new Uint8Array(more).set(new Uint8Array(buf, 0, got)); buf = more;
+    return loading(name, async (end) => {
+      const r = await download(id);
+      if (onStart) onStart(name);
+      const total = +r.headers.get("content-length") || null;
+      if (!r.body) return { name, bytes: await r.arrayBuffer() };
+      let buf = new ArrayBuffer(total || 1 << 20), got = 0;
+      for (const reader = r.body.getReader(); ; ) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (got + value.length > buf.byteLength) {
+          const more = new ArrayBuffer(Math.max(2 * buf.byteLength, got + value.length));
+          new Uint8Array(more).set(new Uint8Array(buf, 0, got)); buf = more;
+        }
+        new Uint8Array(buf, got).set(value); got += value.length;
+        if (total) end.says?.(`${name} · ${Math.min(100, Math.floor((100 * got) / total))}%`);
+        onChunk?.(buf, got, total);
       }
-      new Uint8Array(buf, got).set(value); got += value.length;
-      onChunk(buf, got, total);
-    }
-    return { name, bytes: got === buf.byteLength ? buf : buf.slice(0, got) };
+      return { name, bytes: got === buf.byteLength ? buf : buf.slice(0, got) };
+    });
   }
 
   // the first n bytes of a file, as an ArrayBuffer
