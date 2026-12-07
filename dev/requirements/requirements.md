@@ -1428,8 +1428,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/nor/truth/menu`). A study says, for a thing it lets be picked, the task items it is, goes to one when asked and
   says which is the open one; the shell decides which a pick opens, and a study that lists tasks but names no items on
   the image is an error as annotating starts, as is a pick that leaves another item open. The fixture's marks are its
-  Marks task's items. Test: `web-tests/test_task_selection_page.py`, `studies/nor/tests/test_truth_tasks_page.py`,
-  `studies/vascular/tests/test_vessel_steps_page.py`, `studies/shelves/tests/test_shelves_page.py`.
+  Marks task's items. Test: `web-tests/test_task_selection_page.py`, `studies/nor/web-tests/test_truth_tasks_page.py`,
+  `studies/vascular/web-tests/test_vessel_steps_page.py`, `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
 - `req/shell/ground-truth/setup` Set up Analysis Files, on Study Setup, makes the study's Analysis folder and names it in the root's study file.
