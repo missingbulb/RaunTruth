@@ -121,8 +121,9 @@ export function mount(shell, n) {
   Object.assign(n, { buildOverlay, drawLines, drawAdded, markResults, placeRing, candAt, applyShow, markMode });
   return {
     pickAt: candAt,
-    pick: (c) => (truth() ? c && tagging() && n.takeUp(c) : n.select(c && st.sel !== c.i ? c.i : null)),
-    open: (c) => (truth() ? tagging() && n.takeUp(c) : n.select(c.i)),
+    // annotating, the shell opens the candidate's step of the walk (req/shell/ground-truth/selection)
+    pick: (c) => { if (!truth()) n.select(c && st.sel !== c.i ? c.i : null); },
+    open: (c) => { if (!truth()) n.select(c.i); },
     zoomed: placeRing,
     // a curated ground truth's final results (req/shell/ground-truth/view): each NoR it marks, ringed, numbered as in its
     // file, and none of the tasks' marks (no areas, no rejected candidates, nothing blacked out). A /3 file's NoRs are its approved

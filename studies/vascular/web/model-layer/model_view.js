@@ -1,6 +1,6 @@
 // The vessel model over the stack, beside it or on its own, in the stack's own camera, what the pointer is over and what
 // a click on it does: click a faded low-confidence vessel to approve or decline it on the view's menu (the context menu's,
-// context-menu/), choose a vessel, pick a junction of the task. The owner's corrections to it are the edit layer's
+// context-menu/), pick a vessel or a junction of the task. The owner's corrections to it are the edit layer's
 // (edit-layer/edit.js), which reads the view's state exported here. Every edit is one GT action in the shell's log
 // (shell.gt): the model here is whatever the shell last handed over, and the corrected model goes to the shell's Submit
 // Ground Truth from it.
@@ -52,8 +52,8 @@ export let mode = 'image', hover = null, showWidths = true;
 let review = 'all', reach = .5, maskKey = null, maskTimer = null;
 // makingTruth(): whether the study makes ground truth now; tagOn: the owner tags it now; task: the task's item, {segments} or
 // {node}; area: the task's area, a box in µm
-export let task = null, chosen = null;
-let makingTruth_ = () => false, tagOn = false, area = null, picked = null, answers = null, choose = null;
+export let task = null;
+let makingTruth_ = () => false, tagOn = false, area = null, picked = null, answers = null;
 export const makingTruth = () => makingTruth_();
 // focused: the main view shows one area of the ground-truth tasks alone, {box}: opening from straight above with every
 // point a handle, turning freely; null for the whole stack. outside: the whole stack's view as kept, back once the area
@@ -361,12 +361,24 @@ export function preview(m) { model = m; }
 export function setHover(h) { hover = h; }
 // A press on the view (the model layer's pickAt and pick): the press itself, where it lands on the model's canvas or on the
 // widths' beside it, which a click there acts on.
-export const pressAt = (e) => (e.target === cv || e.target === wcv ? e : null);
-export function clickAt(e) {
-  if (!e) return;
-  if (e.target === wcv) return look.click(e);
-  clicked(e);
+// a click the view acts on itself, on its own click listener: the widths view's, and one while a missed vessel is drawn
+const ownClick = (e) => e.target === wcv || (look?.on && mode !== 'wside') || edit().drawing();
+function ownClicked(e) {
+  if (e.target === wcv || (look?.on && mode !== 'wside')) return look.click(e);
+  if (!model || (mode === 'image' && !focused) || widthStep || look.on) return;
+  edit().click(e);
 }
+// what a press on the view hands the shell to pick (req/shell/ground-truth/selection): while the study makes ground
+// truth, the vessel or junction under it, which the tasks take; else the press itself, for clicked; nothing for a press
+// the view takes as its own click
+export const pressAt = (e) => {
+  if ((e.target !== cv && e.target !== wcv) || ownClick(e)) return null;
+  return makingTruth() && tagOn ? taskPick(e) : e;
+};
+// the vessel or junction a click picks for the tasks while the study makes ground truth, where the view lets one be
+// picked; null elsewhere
+export const taskPick = (e) => (makingTruth() && tagOn && model && !(mode === 'image' && !focused) && !widthStep && !look?.on && pick(e)) || null;
+export function clickAt(e) { if (e) clicked(e); }
 // A GT action of the shell's log; the model that comes back through gt.on is the one drawn. The model returned, or null when
 // the action changed nothing, as the log refused it.
 export function act(action) { closeMenu(); return gt.act(action); }
@@ -402,15 +414,9 @@ function handed(m, why) {
 
 // A left click on a faded vessel asks for its verdict.
 export function clicked(e) {
-  if (look?.on && mode !== 'wside') return look.click(e);
   if (!model || (mode === 'image' && !focused) || widthStep || look.on) return;
-  if (edit().click(e)) return;
-  // while the study makes ground truth a junction picked on the view is the current task's
-  const at = makingTruth() && picked && focused && pick(e);
-  if (at?.node != null && picked(at, e)) return;
   const h = pick(e, true);
   if (isCandidate(h) && editing()) { menuOn = h; V.menu(e); menuOn = null; return; }
-  if (editing()) choose?.(h?.segment != null ? h : null);
 }
 
 // ---------- the menu (the context menu's, context-menu/menu.js, opened by the shell) ----------
@@ -456,13 +462,10 @@ export function lookAt(id) {
 // The current task's item, marked on the view: {segments: [i], width?} or {node: id}, or null; and the area being
 // checked, a box in µm, or null. fn(h) hears an item picked on the view ({segment} or {node}) and says whether it
 // took it.
-// chose: the vessel chosen on the image in edit mode, {segments, width}, or null. A width is its points' widths,
-// {points: [{id, um}], chosen: id or null, set(id, um), drop(id, um), choose(id)}, a dot on its rims at each point
-// dragged to set that point's width or clicked to choose it (req/vascular/truth/widths)
-export function mark(item, box, chose = null) { task = item; area = box; chosen = chose; V?.redraw(); }
+// A width is its points' widths, {points: [{id, um}], chosen: id or null, set(id, um), drop(id, um), choose(id)}, a dot on
+// its rims at each point dragged to set that point's width or clicked to choose it (req/vascular/truth/widths)
+export function mark(item, box) { task = item; area = box; V?.redraw(); }
 export function onPick(fn) { picked = fn; }
-// fn(h) hears a vessel clicked in edit mode ({segment}, or null for none) and says whether it took it as the one chosen
-export function onChoose(fn) { choose = fn; }
 // fn(h) -> the tasks' own answers on what was right-clicked, as the menu's items, which it lists after its own while the
 // owner tags (req/vascular/truth/menu)
 export function onMenu(fn) { answers = fn; }
@@ -645,7 +648,7 @@ export { msg };
 // at: each point in µm; kinds: each point's state and whether it is a curve point inside one vessel or an end
 // handles: the points are handles to drag now; drawing: while a missed vessel is drawn, where the line ends on screen and
 // what a click there joins it to
-export const inspect = () => ({ model: model && Mo.toJSON(model), points: view && Object.fromEntries(view.pts), edits: edits(), widths: look?.inspect() ?? null, view: mode, rim: chosen?.width?.points ?? null, dots: [], drawing: null, ...edit().inspect(), selected: look?.selected()?.n ?? null,
+export const inspect = () => ({ model: model && Mo.toJSON(model), points: view && Object.fromEntries(view.pts), edits: edits(), widths: look?.inspect() ?? null, view: mode, rim: task?.width?.points ?? null, dots: [], drawing: null, ...edit().inspect(), selected: look?.selected()?.n ?? null,
   handles: !!V && handles(),
   at: model && Object.fromEntries([...model.nodes].map(([id, n]) => [id, { x: n.x, y: n.y, z: n.z }])),
   kinds: model && Object.fromEntries([...model.nodes.keys()].map((id) => {
@@ -666,7 +669,7 @@ function tellKeys() {
 export function init(view, signal, makesTruth, actions, gts, status, shown, shellViews, shared) {
   say = status; markings = shown; views = shellViews; parts = shared;
   V = view; keys = actions; gt = gts; makingTruth_ = makesTruth; tagOn = false; lit = false; menuOn = null;
-  model = null; mode = 'image'; task = null; area = null; picked = null; answers = null; chosen = null; choose = null;
+  model = null; mode = 'image'; task = null; area = null; picked = null; answers = null;
   focused = null; outside = { ...BASE3D };
   cv = document.createElement('canvas'); cv.id = 'mcv';
   wcv = document.createElement('canvas'); wcv.id = 'wcv';
@@ -692,6 +695,7 @@ export function init(view, signal, makesTruth, actions, gts, status, shown, shel
     if ((!same || edit().drawing()) && !V.menuOpen) { hover = h; V.redraw(); }
   });
   cv.addEventListener('pointerleave', () => { if (look.on) look.leave(); });
+  for (const c of [cv, wcv]) c.addEventListener('click', (e) => { if (ownClick(e)) ownClicked(e); }, { signal });
   cv.addEventListener('pointerleave', () => { if (hover && !V.menuOpen) { hover = null; V.redraw(); } });
   $('review-mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setReview(b.dataset.v); });
   const reachOut = () => { $('reach-o').value = `${Math.round(reach * 100)}% of its width`; };

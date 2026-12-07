@@ -1152,6 +1152,11 @@ html.offline #sb-online .off { display: block; }
 #offline-total { font-size: 13px; }
 #offline-warn { color: var(--err); font-size: 13px; }
 #offline-progress { width: 100%; margin-top: 8px; }
+/* a row's part in a download: the one downloading filled as far as it has come, those still to come dimmed */
+#offline-dlg .file-row { border-radius: 4px; padding: 1px 4px; margin: 0 -4px; }
+#offline-dlg .file-row[data-state=downloading] { background: linear-gradient(to right, color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--done, 0) * 100%), color-mix(in srgb, var(--accent) 7%, transparent) 0); }
+#offline-dlg .file-row[data-state=downloading] .size { color: var(--text); font-variant-numeric: tabular-nums; }
+#offline-dlg .file-row[data-state=waiting] .name { color: var(--dim); }
 #usage-dlg .install-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #usage-dlg .install-row .hint { margin: 0; }
 @media (max-width: 520px) { #offline-dlg .where { display: none; } }

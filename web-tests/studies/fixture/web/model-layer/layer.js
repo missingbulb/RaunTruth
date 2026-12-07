@@ -35,6 +35,7 @@ export function mount(shell, fx) {
   };
   return {
     pickAt: (e) => fx.markAt(e)?.id ?? null,
+    // out of annotating, what a click picks; annotating, the tasks pick it (req/shell/ground-truth/selection)
     pick: (id) => fx.select(id),
     // the curated ground truth's final result: the count, and no task
     showTruth(doc) {

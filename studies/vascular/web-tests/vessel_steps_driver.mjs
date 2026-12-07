@@ -2,8 +2,8 @@
 // stack drawn here with vessels of known widths: req/vascular/truth/tasks, req/vascular/truth/widths and
 // req/vascular/truth/keys. The first area's four tasks, each listed and open at any time, in any order: a faint vessel
 // rejected (J); Missed opened before the junctions and Nothing else missing (Space) given at once, one answer; a junction
-// nobody can tell (Q), and in that step a vessel's width set at its points on the image, a dot on its rim dragged, its
-// points stepped together (+) and a point chosen and stepped alone (−); then each vessel's width: agreed at half height
+// nobody can tell (Q), and in that step a vessel clicked on the image opening its width, a dot on its rim dragged, its
+// points stepped together (+) and a point chosen and stepped alone (+), agreed (F); then each vessel's width: agreed at half height
 // (F), stepped and agreed (+, F), can't tell (Q), a vessel not a vessel (J); Area done (Space) moves on, and the export
 // carries every answer.
 // Exits 1 on a failed check, 2 when it cannot run.
@@ -83,6 +83,8 @@ async function dragDot(id, um, k) {
   await page.mouse.move(...dot.at.map(Math.round)); await page.mouse.down(); await page.mouse.move(...end, { steps: 4 }); await page.mouse.up(); await frames();
   return 2 * Math.hypot(end[0] - c[0], end[1] - c[1]) / k;
 }
+const widthCard = () => page.evaluate(() => ({ key: window.vascular.tasks().key, measured: JSON.parse($("#w-measured")?.dataset.um ?? "[]"),
+  now: JSON.parse($("#w-um")?.dataset.um ?? "{}"), profile: !!$("#task-card svg"), strip: !!$("#task-card canvas") }));
 const shot = async (name) => { if (shots) { await frames(); await page.screenshot({ path: path.join(shots, name) }); } };
 const press = async (k) => { await page.keyboard.press(k); await frames(); };
 
@@ -112,6 +114,15 @@ try {
   await page.click('#gt-tasks .gt-steps button[data-step="vessels"]');
   t = await tasks();
   check(t.step === "vessels" && !!t.key && await page.evaluate(() => !!$("#w-um")), `Vessels picked before the doubts asks a vessel's width: ${JSON.stringify(t)}`);
+  // the faint vessel clicked on the image, the Vessels step on, opens the Doubts step at it (req/shell/ground-truth/selection)
+  {
+    const d = await doc(), P = (await view()).points, a = P[pointAt(d, [40, 115])], b = P[pointAt(d, [100, 115])];
+    await page.mouse.click(Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)); await frames();
+    const t = await tasks();
+    check(t.step === "doubts" && t.key === `v${edgeOf(d, [40, 115], [100, 115]).segment_ids[0]}` && await page.evaluate(() => $("#point-menu").hidden),
+      `a doubt clicked on the image is the Doubts step's item, no menu over it: ${JSON.stringify(t)}`);
+  }
+  await page.click('#gt-tasks .gt-steps button[data-step="vessels"]');
   await page.click('#gt-tasks .gt-steps button[data-step="doubts"]');
   await page.mouse.click(vx, vy);
   check((await tasks()).step === "doubts", "and Doubts picked again shows the doubt");
@@ -143,36 +154,41 @@ try {
     can: /Can.t tell/.test($("#task-card .verdict").textContent) }));
   check(card.pictures === 2 && card.arms === 3 && card.can, `the junction is pictured twice, grey and by depth, its three arms' depths written, Can't tell offered: ${JSON.stringify(card)}`);
   await shot("step-junctions.png");
-  // in the junctions step, the drawn vessel chosen by a click on the image, its two rims shown through its two points'
-  // widths, a dot at each: a dot dragged sets that point's width at the drop, + widens both a step, and a dot clicked
-  // chooses its point, which − then narrows alone; each a width set as the card sets one
+  // in the junctions step, the drawn vessel clicked on the image opens its task at it (req/shell/ground-truth/selection):
+  // the Vessels step on its card, its two rims through its two points' widths, a dot at each; a dot dragged steps that
+  // point's width on the card, + every point a step, and a dot clicked chooses its point, which + then widens alone; F
+  // records them, each point a width set. The junction clicked on the image is then the one asked again
   {
     let d = await doc();
-    const A = pointAt(d, [20, 140]), B = pointAt(d, [110, 140]);
+    const A = pointAt(d, [20, 140]), B = pointAt(d, [110, 140]), key = `v${edgeOf(d, [20, 140], [110, 140]).segment_ids[0]}`;
     const ends = (await view()).points, k = Math.hypot(ends[B][0] - ends[A][0], ends[B][1] - ends[A][1]) / 90;
     const mid = [(ends[A][0] + ends[B][0]) / 2, (ends[A][1] + ends[B][1]) / 2];
     const none = (await view()).rim;
     await page.mouse.click(...mid.map(Math.round)); await frames();
-    let v = await view();
-    check(none === null && v.rim?.length === 2 && v.rim.every((p) => Number.isFinite(p.um)) && v.dots.filter((x) => [A, B].includes(x.id)).length === 4 && (await tasks()).step === "junctions",
-      `a click on a vessel chooses it, its rims through its points' widths, a dot on each rim at each point, the junctions step kept: ${JSON.stringify(v.rim)}`);
-    const meant = await dragDot(A, 2, k);
-    d = await doc();
-    const w = widthAt(d, [20, 140]);
-    check(w?.how === "nudge" && Math.abs(w.um - meant) <= 0.25 && !widthAt(d, [110, 140]) && (await tasks()).step === "junctions",
-      `in the junctions step a dot dragged sets its point's width alone, the step kept: ${JSON.stringify({ w, meant, other: widthAt(d, [110, 140]) })}`);
-    const before = (await view()).rim.find((p) => p.id === B).um;
+    let v = await view(), t = await tasks();
+    check(none === null && t.area === 0 && t.step === "vessels" && t.key === key && v.rim?.length === 2 && v.rim.every((p) => Number.isFinite(p.um)) && v.dots.filter((x) => [A, B].includes(x.id)).length === 4,
+      `a click on a vessel in the junctions step opens the Vessels step at it, its rims through its points' widths, a dot on each rim at each point: ${JSON.stringify({ t, rim: v.rim })}`);
+    const card = async () => (await widthCard()).now;
+    const from = await card(), meant = await dragDot(A, 2, k);
+    let now = await card();
+    check(Math.abs(now[A] - meant) <= 0.25 && now[B] === from[B] && !widthAt(await doc(), [20, 140]), `a dot dragged steps its point's width on the card alone, nothing recorded yet: ${JSON.stringify({ from, now, meant })}`);
     await press("Equal");
-    d = await doc();
-    check(Math.abs(widthAt(d, [20, 140])?.um - w.um - 0.25) < 1e-6 && Math.abs(widthAt(d, [110, 140])?.um - before - 0.25) < 1e-6 && (await tasks()).key === `j${JUNCTION}`,
-      `+ with no point chosen widens every point of the chosen vessel a step, the junction still asked: ${JSON.stringify({ a: widthAt(d, [20, 140]), b: widthAt(d, [110, 140]) })}`);
+    const wider = await card();
+    check(Math.abs(wider[A] - now[A] - 0.25) < 1e-6 && Math.abs(wider[B] - now[B] - 0.25) < 1e-6, `+ with no point chosen widens every point of the vessel a step: ${JSON.stringify(wider)}`);
     const dot = (await view()).dots.find((x) => x.id === B);
     await page.mouse.click(...dot.at.map(Math.round)); await frames();
     check((await tasks()).point === B && (await view()).dots.filter((x) => x.chosen).every((x) => x.id === B), "a dot clicked chooses its point");
-    const was = [widthAt(d, [20, 140]).um, widthAt(d, [110, 140]).um];
-    await press("Minus");
+    await press("Equal");
+    now = await card();
+    check(now[A] === wider[A] && Math.abs(now[B] - wider[B] - 0.25) < 1e-6, `+ widens the chosen point alone: ${JSON.stringify({ wider, now })}`);
+    await press("f");
     d = await doc();
-    check(widthAt(d, [20, 140]).um === was[0] && Math.abs(widthAt(d, [110, 140]).um - was[1] + 0.25) < 1e-6, `− narrows the chosen point alone: ${JSON.stringify({ was, now: [widthAt(d, [20, 140]).um, widthAt(d, [110, 140]).um] })}`);
+    check([widthAt(d, [20, 140]), widthAt(d, [110, 140])].every((w) => w?.how === "nudge") && Math.abs(widthAt(d, [110, 140]).um - now[B]) < 1e-6,
+      `F records each point's width as stepped: ${JSON.stringify([widthAt(d, [20, 140]), widthAt(d, [110, 140])])}`);
+    const J = (await view()).points[JUNCTION];
+    await page.mouse.click(...J.map(Math.round)); await frames();
+    t = await tasks();
+    check(t.step === "junctions" && t.key === `j${JUNCTION}`, `the junction clicked on the image, in the vessels step, is the one asked: ${JSON.stringify(t)}`);
   }
   await page.mouse.click(vx, vy);
   await press("q");
@@ -183,8 +199,6 @@ try {
   t = await tasks();
   check(t.step === "vessels" && t.items === 5, `then the vessels, the five left: ${JSON.stringify(t)}`);
   const seen = new Set();
-  const widthCard = () => page.evaluate(() => ({ key: window.vascular.tasks().key, measured: JSON.parse($("#w-measured")?.dataset.um ?? "[]"),
-    now: JSON.parse($("#w-um")?.dataset.um ?? "{}"), profile: !!$("#task-card svg"), strip: !!$("#task-card canvas") }));
   let wc = await widthCard();
   check(!wc.profile && !wc.strip && wc.measured.length === 1 && Number.isFinite(wc.measured[0]),
     `the vessel's card: its one point's width at half height, the vessel neither straightened nor its brightness drawn: ${JSON.stringify(wc)}`);

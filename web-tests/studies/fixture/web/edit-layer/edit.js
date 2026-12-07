@@ -18,7 +18,7 @@ export function mount(shell, fx) {
     const m = e.button === 0 && shell.tasks.tagging() ? fx.markAt(e) : null;
     if (!m) return;
     e.preventDefault();
-    fx.select(m.id);
+    shell.tasks.picked(m.id);
     shell.drag($("#scroller"), e, {
       move: (ev) => {
         const [x, y] = shell.viewer.toImage(ev);

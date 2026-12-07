@@ -23,9 +23,8 @@ const MIN_PX = 160;
 // which its key 4 frames alone or leaves for the whole stack (req/shell/analysis/area-key)
 let V = null, framing = null, areaMap = () => {}, keys = null, T = null, n = null, st = null, items = null, heard = () => {}, tools = null, work = null;
 // step and key: the step picked and the item asked, null for the walk's, the first not answered; adjust: µm the person
-// stepped each point's width on the card, by point; sel: the vessel chosen on the image; point: the point chosen, on it
-// or on the card's vessel
-const fresh = () => ({ area: null, submit: false, dir: 0, step: null, key: null, adjust: new Map(), sel: null, point: null });
+// stepped each point's width on the card, by point; point: the point chosen on the card's vessel
+const fresh = () => ({ area: null, submit: false, dir: 0, step: null, key: null, adjust: new Map(), point: null });
 const STEPS = ['doubts', 'junctions', 'missed', 'vessels'];
 const STEP_NAMES = { doubts: 'Doubts', junctions: 'Junctions', missed: 'Missed', vessels: 'Vessels' };
 const STEP_UM = .25;
@@ -277,18 +276,6 @@ function agreed(m, v) {
 const cannotTell = (m, v) => answer(v.key, widthAction(m, v, v.points.map((id) => ({ point: id, width: { how: 'unclear' } }))));
 // the set-width of points; at MID, of the vessel, whose answer adds the point
 const widthAction = (m, v, points) => (points[0]?.point === MID ? { type: 'set-width', segments: ids(m, v), width: points[0].width } : { type: 'set-width', points });
-// The vessel chosen on the image in edit mode, whatever task is on (req/vascular/truth/widths): its points' widths set
-// from the image, by the dots on its rims dragged, by − and + and ⌫, or by the menu, each one set-width. The width
-// card's own vessel stays the card's.
-const chosenVessel = (m) => (st.sel && items ? items.vessels.find((v) => v.key === st.sel && v.state !== 'rejected' && !onCard(m, v)) ?? null : null);
-// the points given a width each, [id, µm], or put at half height with um null, one set-width
-function setPoints(m, v, pairs) {
-  const points = pairs.flatMap(([id, um]) => {
-    if (um == null) { const h = pointNow(m, v, id).measured; return h != null ? [{ point: id, width: { um: +h.toFixed(3), how: 'measured' } }] : []; }
-    return [{ point: id, width: { um: +Math.max(STEP_UM, um).toFixed(3), how: 'nudge' } }];
-  });
-  if (points.length) answer(v.key, widthAction(m, v, points));
-}
 // a vessel marked for the view with its points' widths, each previewed while its dot is dragged; set(id, um) gives the
 // width a dot was dragged to, drop(id, um) where it was let go, choose(id) a dot clicked
 function widthMark(m, v, set, drop) {
@@ -299,26 +286,37 @@ function widthMark(m, v, set, drop) {
     drop, choose: (id) => { st.point = id; show(false); } };
   return { segments: v.segments, width };
 }
-const chosenMark = (m) => { const v = chosenVessel(m); return v ? widthMark(m, v, null, (id, um) => setPoints(m, v, [[id, um]])) : null; };
 // the card's own vessel: a dot dragged steps that point's width in the card's steps from where it started
 const cardMark = (m, v) => widthMark(m, v, null, (id, um) => { const b = pointNow(m, v, id).base; if (b != null) { st.adjust.set(id, Math.round((um - b) / STEP_UM) * STEP_UM); show(false); } });
-// a vessel clicked on the image chosen, or with none clicked none
-function chose(h) {
+// What is picked on the view, {node} or {segment}, as the areas' task items (req/shell/ground-truth/selection): a junction
+// is its Junctions step's; a vessel, or a point that is one vessel's alone, its Doubts step's and its Vessels step's, as
+// each lists it, in the steps' order
+function itemsAt(h) {
   const m = MV.current();
-  if (!m || !items || !T.tagging()) return false;
-  const v = h && items.vessels.find((x) => x.segments.includes(h.segment) && x.state !== 'rejected');
-  const to = v && !onCard(m, v) ? v.key : null;
-  if (to === st.sel) return !!v;
-  st.sel = to; st.point = null; show(false);
-  return !!v;
+  if (!m || !items || !h) return [];
+  const live = (i) => Mo.live(m.segments[i]);
+  const j = h.node != null ? items.junctions.find((x) => x.id === h.node) : null;
+  const vs = j ? [] : items.vessels.filter((v) => (h.segment != null ? v.segments.includes(h.segment) : v.segments.some((i) => live(i) && (m.segments[i].a === h.node || m.segments[i].b === h.node))));
+  const thing = j ?? (vs.length === 1 ? vs[0] : null);
+  if (!thing) return [];
+  const a = areaOf(m, j ?? thing.at);
+  return STEPS.flatMap((k) => stepItems(m, a, k).filter((x) => x.key === thing.key).map((x) => ({ task: keyOf(a), step: k, item: x.key, done: x.answered })));
 }
-// − and + step the chosen vessel's chosen point, or every point of it, ⌫ puts it back at half height
-const nudgeChosen = (by) => { const m = MV.current(), v = m && chosenVessel(m); if (v) setPoints(m, v, stepped(v).map((id) => [id, by == null ? null : pointNow(m, v, id).um + by])); };
-const CHOSEN_KEYS = {
-  'chosen-narrower': () => nudgeChosen(-STEP_UM),
-  'chosen-wider': () => nudgeChosen(STEP_UM),
-  'chosen-reset': () => nudgeChosen(null),
-};
+// one of them made the open item: its area, its step and itself
+function goItem({ task, step, item }) {
+  const m = MV.current(), a = +String(task).slice(1);
+  if (!m) return;
+  const moved = a !== st.area || st.submit;
+  st.area = a; st.submit = false; st.step = step; st.key = item; st.adjust = new Map(); st.point = null; st.dir = 0;
+  if (moved) offerArea(true);
+  show(moved);
+}
+// the open item, {task, step, item}; null on Submit or with no model
+function openItem() {
+  const m = MV.current();
+  if (!m || !items || st.area == null || st.submit) return null;
+  return { task: keyOf(st.area), step: stepNow(m, st.area), item: current(m)?.key ?? null };
+}
 
 // how far an area has got: its items answered in every step, its look for what was missed, and itself once done
 function progress(m, a) {
@@ -450,17 +448,16 @@ function show(moved) {
   if (was && card_ && was.dataset.key !== card_.dataset.key && st.dir) slideIn(was, card_, st.dir);
   st.dir = 0;
   const box = open ? areaBox(m, st.area) : null;
-  if (!on) { st.sel = null; MV.mark(null, null); if (MV.focusedArea()) MV.focusArea(null); keys?.report({ tagging: on, area: open, chosen: false }); heard(); return; }
-  // a vessel's width is drawn as its two rims through its points' widths, a dot at each point, which a drag sets; the
-  // vessel chosen on the image too
-  const rims = step === 'vessels' && item && V.pixels() ? cardMark(m, item) : null, chosen = chosenMark(m);
-  MV.mark(item ? (step === 'junctions' ? { node: item.id } : rims ?? { segments: item.segments }) : null, box, chosen);
+  if (!on) { MV.mark(null, null); if (MV.focusedArea()) MV.focusArea(null); keys?.report({ tagging: on, area: open }); heard(); return; }
+  // a vessel's width is drawn as its two rims through its points' widths, a dot at each point, which a drag sets
+  const rims = step === 'vessels' && item && V.pixels() ? cardMark(m, item) : null;
+  MV.mark(item ? (step === 'junctions' ? { node: item.id } : rims ?? { segments: item.segments }) : null, box);
   // the area alone in the main view, or the whole stack once it is left or key 4 shows it
   const focus = !!framing?.framed && box, f = MV.focusedArea();
   if (focus && (moved || !f || JSON.stringify(f.box) !== JSON.stringify(box))) MV.focusArea(box);
   else if (!focus && f) MV.focusArea(null);
   MV.widthsStep(false);
-  keys?.report({ tagging: on, area: open, chosen: !!chosen });
+  keys?.report({ tagging: on, area: open });
   heard();
 }
 // the next junction's card slides in over the last one's, which slides out the other way
@@ -487,7 +484,7 @@ export function open() {
 export function init(view, tasks, changed, submit, actions, areas, area) {
   areaMap = areas;
   framing = area; V = view; keys = actions; T = tasks; n = T.areas.count(); tools = $('task-tools'); work = $('task-now');
-  T.list([], { pick, submit, tagging: tagged });
+  T.list([], { pick, submit, tagging: tagged, itemsOf: itemsAt, go: goItem, current: openItem });
   T.list(null); st = fresh(); items = null; heard = changed || (() => {});
   T.areas.on(setGrid);
   // annotating from scratch starts before there is a model, or on the study's empty one: the walk opens at its first area
@@ -500,18 +497,9 @@ export function init(view, tasks, changed, submit, actions, areas, area) {
     if (first && T.tagging()) return tagged(true);
     show(false);
   });
-  // a junction of the area clicked on the view, in the Junctions step, becomes the one to judge
-  MV.onPick((h) => {
-    const m = MV.current();
-    if (!items || !MV.focusedArea() || st.area == null || h.node == null || stepNow(m, st.area) !== 'junctions') return false;
-    const j = junctionsIn(m, st.area).find((x) => x.id === h.node);
-    if (!j) return false;
-    st.key = j.key; show(false);
-    return true;
-  });
+  // a thing clicked on the view while tagging, the open task's item (req/shell/ground-truth/selection)
+  MV.onPick((h) => T.picked(h));
   MV.onMenu(menuItems);
-  MV.onChoose(chose);
-  keys?.handle(CHOSEN_KEYS);
   HINT = work.querySelector('.hint').textContent;
   $('area-ok').onclick = stepButton;
 }

@@ -83,6 +83,8 @@ export function mount(shell, bs) {
     const xs = b.corners.map((p) => r.left + p[0] * st.zoom), ys = b.corners.map((p) => r.top + p[1] * st.zoom);
     return Math.max(...xs) > v.left && Math.min(...xs) < v.right && Math.max(...ys) > v.top && Math.min(...ys) < v.bottom;
   }
+  bs.inView = inView;
+
   // the book under a point: of several, the last drawn
   bs.bookAt = (p) => S.books.findLast((b) => inside(p, b.corners)) || null;
 
@@ -98,9 +100,9 @@ export function mount(shell, bs) {
     // what showTruth drew let go, as the model shown read-only is taken into edit mode
     dropTruth() { S.books = []; S.curId = null; bs.draw(); },
     pickAt(e) { return bs.bookAt(at(e)); },
-    // a book clicked on the photo opens in the task, whatever its verdict, the view left where it is
-    pick(b) { if (!b || S.drawing) return; if (truth() && !tagging()) return; if (truth()) bs.show(b.id, inView(b)); else { S.curId = b.id; bs.draw(); } },
-    // a book double-clicked in edit mode opens its text in place
+    // in view mode a book clicked on the photo is the one shown; annotating, the shell opens it in the task
+    pick(b) { if (!b || S.drawing || truth()) return; S.curId = b.id; bs.draw(); },
+    // a book double-clicked in edit mode, opened in the task as a click opens it, opens its text in place
     open(b) { if (b && tagging() && !S.drawing) bs.editText(b.id); },
     zoomed: () => { bs.closeText(true); bs.drawBoxes(); },
   };

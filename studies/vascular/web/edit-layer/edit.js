@@ -1,12 +1,12 @@
 // The vascular study's edit layer in the shell's 3D viewer: the owner's corrections to the vessel model drawn by the
 // model layer (model_view.js), and the marks they work with. Drag a point to move it, and a tip onto another vessel to
-// attach it there; right-drag from one piece to another to connect them; drag a dot on the rim of the current or chosen
+// attach it there; right-drag from one piece to another to connect them; drag a dot on the rim of the current
 // vessel to set that point's width; draw a missed vessel a click at a time. It draws the points to drag, the line being
 // drawn and the current task's item in the view's edit layer (req/shell/image/layers).
 import * as Mo from '../model/model.js';
 import {
-  V, cv, model, view, mode, hover, focused, task, chosen, widthStep, look, showWidths, pen,
-  preview, setHover, alone, overlay, handles, editing, makingTruth, inSlab, visible, pick, screenOf, toWorld, fromWorld, ref,
+  V, cv, model, view, mode, hover, focused, task, widthStep, look, showWidths, pen,
+  preview, setHover, alone, overlay, handles, editing, makingTruth, inSlab, visible, pick, taskPick, screenOf, toWorld, fromWorld, ref,
   act, changed, clicked, closeMenu, keep, BASE3D, marker, MARK, RIM, SURE, UNSURE_ALPHA, PICK_POINT_PX,
 } from '../model-layer/model_view.js';
 
@@ -78,15 +78,6 @@ function taskMarks(c) {
   }
   for (const l of taskRims() ?? []) stroke(() => { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); }, 1.5);
   widthDots(c, task);
-  // the vessel chosen on the image, its line and its rims
-  if (!widthStep && chosen) {
-    for (const i of chosen.segments) {
-      const line = view.curves.get(i); if (!line) continue;
-      stroke(() => { c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); }, 2);
-    }
-    for (const l of taskRims(chosen) ?? []) stroke(() => { c.beginPath(); l.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); }, 1.5);
-    widthDots(c, chosen);
-  }
   if (!widthStep && task?.node != null) {
     const p = view.pts.get(task.node), n = model.nodes.get(task.node);
     if (p) {
@@ -143,7 +134,7 @@ function taskDots(t = task) {
   }
   return out;
 }
-// a press on a dot of the current or the chosen vessel drags it, the other rim mirroring it about the vessel's line: the
+// a press on a dot of the current vessel drags it, the other rim mirroring it about the vessel's line: the
 // point's width is twice the pointer's distance from the point, set as its width now, and dropped there; a press let go
 // where it was chooses the point
 function rimGrab(e) {
@@ -151,7 +142,7 @@ function rimGrab(e) {
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   let hit = null, bd = PICK_POINT_PX;
   // a dot nearer its point than the pointer is leaves the press to the point's own handle
-  for (const t of [chosen, task]) for (const d of taskDots(t)) { const dd = Math.hypot(d.at[0] - x, d.at[1] - y); if (dd < bd && dd < Math.hypot(d.centre[0] - x, d.centre[1] - y)) { bd = dd; hit = { t, d }; } }
+  for (const d of taskDots(task)) { const dd = Math.hypot(d.at[0] - x, d.at[1] - y); if (dd < bd && dd < Math.hypot(d.centre[0] - x, d.centre[1] - y)) { bd = dd; hit = { t: task, d }; } }
   if (!hit) return null;
   const { t, d } = hit, was = t.width.points.find((p) => p.id === d.id).um;
   let to = was, moved = false;
@@ -170,7 +161,7 @@ function rimGrab(e) {
 // The drag a press on the model's canvas starts, or null where it leaves the press to the view
 function grab(e) {
   const rim = model && rimGrab(e);
-  if (rim) return rim;
+  if (rim) return { ...rim, rim: true };
   if (look?.on) return null;
   // the widths step in another view: a drag only turns and pans it
   if (widthStep) return null;
@@ -306,7 +297,7 @@ const lent = {
   splitAt,
   offerDrawing,
   // for scripts driving the page: the dots on the rims, and where the line being drawn ends and what it would join
-  inspect: () => ({ dots: [chosen, task].flatMap((t) => taskDots(t).map((d) => ({ id: d.id, at: d.at, chosen: d.id === t.width.chosen }))),
+  inspect: () => ({ dots: taskDots(task).map((d) => ({ id: d.id, at: d.at, chosen: d.id === task.width.chosen })),
     drawing: drawing && { end: drawEnd(), onto: hover } }),
 };
 
@@ -323,7 +314,14 @@ export function mount(shell, v) {
     if (!g) return;
     e.preventDefault();
     live = true;
-    shell.drag(cv, e, { move: g.move, drop: (ev) => { live = false; g.up(ev); }, cancel: () => { live = false; g.cancel?.(); } });
+    // a point, not a rim's dot, pressed with the left button and let go where it was is picked as a click picks it,
+    // once its drag is done
+    // (req/shell/ground-truth/selection)
+    const at = e.button === 0 && !g.rim ? taskPick(e) : null, clicked = (ev) => Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4;
+    shell.drag(cv, e, { move: g.move, drop: (ev) => {
+      live = false; g.up(ev);
+      if (at && clicked(ev)) shell.tasks.picked(at);
+    }, cancel: () => { live = false; g.cancel?.(); } });
   }, { capture: true, signal });
   cv.addEventListener('pointermove', (e) => {
     if (!drawing || e.buttons) return;

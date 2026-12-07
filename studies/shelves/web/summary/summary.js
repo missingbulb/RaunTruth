@@ -18,7 +18,7 @@ export function mount(shell, bs) {
       const li = document.createElement("li"); li.className = b.id === S.curId ? "current" : ""; li.value = S.books.indexOf(b) + 1;
       li.innerHTML = `<span class="bs-text" dir="auto"></span>`; li.querySelector(".bs-text").textContent = b.text || "";
       li.dataset.help = `${b.view}${b.confidence != null ? `, ${Math.round(b.confidence * 100)}% sure` : ""}`;
-      li.onclick = () => { S.curId = b.id; bs.focus(b); draw(); };
+      li.onclick = () => { if (bs.tagging()) return bs.show(b.id); S.curId = b.id; bs.focus(b); draw(); };
       return li;
     }));
   };

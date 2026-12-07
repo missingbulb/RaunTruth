@@ -103,8 +103,6 @@ export function mount(shell, n) {
     if (x && x.c && st.area === was) bringIntoView(x.c);
   }
   const goStep = (x, o) => goTo(x ? x.key : null, o);
-  // a candidate picked on the image becomes the current one, in its task
-  const takeUp = (c) => goTo("c:" + c.i);
   // after a verdict, or Skip: the walk's next step not done
   const moveOn = () => goStep(nextOpen(st.cur));
   // clicking an area: its first step not done, else its check
@@ -234,12 +232,17 @@ export function mount(shell, n) {
     out.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 60}%)`, opacity: 0 }], t).finished.then(() => out.remove(), () => out.remove());
     fresh.animate([{ transform: `translateX(${dir * 60}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], t);
   }
-  Object.assign(n, { gtState, gtButton, walk, taskItems, goTo, takeUp, moveOn, tellKeys, renderTasks, step });
+  Object.assign(n, { gtState, gtButton, walk, taskItems, goTo, moveOn, tellKeys, renderTasks, step });
   // another count of areas: the walk starts again from its first step not done
   AREAS.on(() => { st.cur = undefined; st.back = []; renderTasks(); gtButton(); });
   $("#card-menu").open = false; $("#task-back").before($("#card-menu"));
   shell.tasks.list(areaRows(),
-  { submit, pick: (k) => { if (st.meta && k.startsWith("a")) goArea(+k.slice(1)); }, tagging: (on) => {
+  { submit, pick: (k) => { if (st.meta && k.startsWith("a")) goArea(+k.slice(1)); },
+    // a candidate on the image is its step of the walk (req/shell/ground-truth/selection)
+    itemsOf: (c) => walk().filter((x) => x.c && x.c.i === c.i).map((x) => ({ task: areaKey(x.a), step: x.t, item: x.key, done: x.done })),
+    go: (x) => goTo(x.item),
+    current: () => (st.cur ? { task: areaKey(st.area), step: st.task, item: st.cur } : null),
+    tagging: (on) => {
     $("#show-gt-frame").disabled = !on;
     // view mode: the walk let go, for edit mode to open again at its first step not done
     if (!truth()) { st.cur = undefined; st.task = null; st.area = null; st.sel = null; st.back = []; }
