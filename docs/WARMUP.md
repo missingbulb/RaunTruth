@@ -47,8 +47,8 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 - `viewer` — the viewer it is shown in (`image2d`, or `image3d` for z-stacks: the stack in 3D
   only, no switch to a flat view), and optionally `view`, how an image opens: `upper` (the quantile each
   channel's contrast tops out at, 0.998 when it says none), `stretch` (`false` to show an 8-bit image as stored, a
-  photo), and for the 3D view `render` (`brightest` or `surface`), `spacing` (µm between slices when the file does
-  not say) and `spacingSource` (who stated it).
+  photo), and for the 3D view `render` (`brightest` or `surface`); the µm between slices when the file does not say is
+  the study file's z-step, set in Study Setup (`req/setup/z-step`).
 - `python` — `paths` (folders, relative to the study, its modules are imported from), `entry` (the
   module the page imports), `packages` (from Pyodide's own set) and `wheels` (from PyPI, vendored
   by `dev/tools/build/build.py`).

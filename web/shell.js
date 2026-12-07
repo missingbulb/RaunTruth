@@ -367,6 +367,8 @@ async function readStage({ fresh = false } = {}) {
     try {
       file = await place.settings({ fresh });
       if (file && STAGES.includes(file.stage) && signIn.signedIn()) signIn.learn(name, file.stage);
+      // the z-step the study states (req/setup/z-step), for a stack whose file does not record it
+      if (file) manifest.spacing = file.spacing;
     } catch (e) { if (!e?.noAccess) console.warn("the study's stage was not read:", e); }
   }
   const last = signIn.learned(name);

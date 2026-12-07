@@ -848,7 +848,7 @@ nobody has decided: what the page does there is not a requirement yet.
   holds (`req/shell/drive/stacks`; a PNG or JPEG shows no 2D or channel tags) with no read of its own: a flat image's colour picture, a stack's mini-volume drawn
   turned a little, its channels in their own colours, and turning while the pointer is over its row. A stack's
   mini-volume is as deep, for its width, as the stack is: its slices' spacing over its pixels' width, the file's
-  spacing first and the study's (`view.spacing`) when the file gives none, the slices as far apart as the pixels
+  spacing first and the study's (its study file's z-step, `req/setup/z-step`) when the file gives none, the slices as far apart as the pixels
   are wide while either is unknown (set by the owner on 2026-11-27: the vascular stacks' previews did not look
   1 µm apart). So the index records each stack's width in pixels and its pixels' width in µm, and an entry from an
   older file that lacks them is stale, Update previews making it again.
@@ -3136,7 +3136,7 @@ nobody has decided: what the page does there is not a requirement yet.
   of each point, not in one colour by its brightness alone. Two channels coloured by depth each take a different
   palette, so they read apart; a study's `channels` may tick it from the start (`depth`: true, or a palette's name).
   A study drawing over the stack reads the depth colours of the first shown channel coloured by depth. The slice
-  spacing comes from the file, else from the study (`view.spacing`, saying who stated it), else
+  spacing comes from the file, else from the study file's z-step (`req/setup/z-step`, saying who set it), else
   1 µm, called a guess, which the spacing's tooltip says; no text over the 3D view says it (owner, 2026-11-07). Every shown channel is drawn in its colour between the black and white
   points of its row, which redraw the 3D view as they move. The study's `view` sets the render and the
   spacing it opens with. A study draws over the 3D view, over the stack or beside it
@@ -3437,6 +3437,15 @@ nobody has decided: what the page does there is not a requirement yet.
   second is refused the first stands, and the study file's own correction shows. Set by the owner's second walk, 2026-11-26: Check again says on the status line that the check ran and how many things it found to change, and leaves a Show how the person opened open. Test: `web-tests/test_setup_sharing_page.py` (the fake
   Drive's permissions seeded per case, each rule, Fix, Cancel, Drive refusing), `web-tests/test_setup_sharing_rules.py`
   (the rules per stage).
+  </details>
+
+- `req/setup/z-step` Study Setup's Study images sets the µm between a stack's slices, kept in the study file with who set it, for a stack whose file does not record it.
+  <details>
+
+  Set by the owner on 2026-12-07, moving the z-step out of `study.json` (Vascular's was 1 µm, given by the owner on
+  2026-10-29): the z-step describes the study's images, so it is the study file's, `spacing: {um, by}`. A value not above
+  0 is refused, saying why; an empty field takes it out. The 3D view, a stack's thumbnail and its preview read it where
+  the file records none. Test: `web-tests/test_study_index_page.py`.
   </details>
 
 ## `req/checks` The repo's checks

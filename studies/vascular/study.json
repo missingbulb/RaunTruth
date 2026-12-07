@@ -114,9 +114,7 @@
   "view": {
     "render": "brightest",
     "upper": 0.999,
-    "blackPoint": "flattened",
-    "spacing": 1.0,
-    "spacingSource": "the owner (2026-10-29)"
+    "blackPoint": "flattened"
   },
   "groundTruth": {
     "areas": 4,

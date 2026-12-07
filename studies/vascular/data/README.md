@@ -71,8 +71,8 @@ DAPI here is excited at 405 nm — not the 340–360 nm the lab quoted, which is
   matching the 20× in the names. Read it from each file, per the WORKING-GUIDE's calibration rule,
   rather than from this note.
 - **No z-step is stored**, and no channel names or wavelengths. The owner gave the z-step on
-  2026-10-29: **1 µm** between slices, recorded in `study.json` (`view.spacing`) and read from there
-  when a file carries none.
+  2026-10-29: **1 µm** between slices, recorded in the study file's z-step (set in Study Setup,
+  `req/setup/z-step`) and read from there when a file carries none.
 
 ## Handling these stacks
 
@@ -89,6 +89,6 @@ DAPI here is excited at 405 nm — not the 340–360 nm the lab quoted, which is
   vessel segmenter must not count.
 - **Viewing one in 3D:** the study's page, which opens either kind (see [`studies/vascular/docs/3D-STACKS.md`](../docs/3D-STACKS.md)).
 - **A z-stack changes "length".** Centerline length on a max projection under-counts vessels
-  running through z; 3D length uses the 1 µm z-step the owner gave (`study.json` `view.spacing`).
+  running through z; 3D length uses the 1 µm z-step the owner gave (the study file's z-step).
 - **The raw `.sld` holds more than these exports** (z-step, channel names, wavelengths). Reading
   `.sld`/`.sldy` needs Bio-Formats (Java) or 3i's tools — use only if a missing piece blocks work.

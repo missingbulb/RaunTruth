@@ -7,8 +7,8 @@
 // The 2D view's Ruler measures here too, on the plane of the top slice shown. ring(box) rings a box of the image over the
 // stack at its middle depth, and never pans. A study painting a canvas over the stack registers a pass per layer kind (three.paint,
 // req/shell/image/layers), which the shell draws only while it shows that kind.
-// The study's `view` in study.json sets what the 3D view opens with: render ("brightest" | "surface") and the
-// spacing between slices when the file does not say, with who stated it (spacingSource).
+// The study's `view` in study.json sets what the 3D view opens with, render ("brightest" | "surface"); the spacing between
+// slices when the file does not say is the study file's, with who stated it (req/setup/z-step).
 //
 // The stack reaches it as the page's image: its flattened planes (C of W × H), then, for a stack (Z > 1), every
 // slice of every channel, channel by channel.
@@ -661,7 +661,7 @@ export function viewer3d(shell, flat) {
       rot: facing(0, 0), dist: FIT_DIST, pivot: [0, 0, 0], clip: null, spot: null, held: false });
     ui("v3-z0").max = ui("v3-z1").max = im.Z - 1;
     if (im.spacing) { S.zs = im.spacing; spacingNote("file"); }
-    else if (v.spacing) { S.zs = v.spacing; spacingNote(v.spacingSource || "the study"); }
+    else if (shell.study?.spacing) { S.zs = shell.study.spacing.um; spacingNote(shell.study.spacing.by || "the study"); }
     else { S.zs = 1; spacingNote(null); }
     if (drawn) upload();
     sync(); show3d(drawn);

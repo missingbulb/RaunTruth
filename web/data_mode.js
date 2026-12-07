@@ -55,7 +55,7 @@ export function dataMode(ctx) {
   // unlisted: the root's folders no listed folder is, [{id, name}]
   let unlisted = [];
   // the tags file (req/shell/data/tags) and the study file's grouping and hiding (req/shell/data/hidden), as last read
-  let tagsDoc = { images: {}, folders: {} }, look = { group: null, hide: [] };
+  let tagsDoc = { images: {}, folders: {} }, look = { group: null, hide: [], spacing: null };
   let nodes = new Map(), roots = [], manifest = null, who = null, epoch = 0, loaded = null, chosen = null, layout = "grid";
   // the folder whose images the grid shows, by id, and their states as last drawn
   let gridOf = null, shown = [];
@@ -90,7 +90,7 @@ export function dataMode(ctx) {
       if (of !== epoch) return;
       const top = place.root();
       roots = top ? (s?.folders || [s?.data || top]) : [];
-      look = { group: s?.group || null, hide: s?.hide || [] };
+      look = { group: s?.group || null, hide: s?.hide || [], spacing: s?.spacing || null };
       if (top) try { tagsDoc = await readTags(reader, top); } catch (e) { console.warn("the tags file was not read:", e); tagsDoc = { images: {}, folders: {}, unread: true }; }
       if (of !== epoch) return;
       gt = { extractions: tf.folderOf(s), named: s?.extractionsName ?? null }; marks = s?.marks || {}; previewsId = s?.previews || null;
@@ -320,19 +320,29 @@ export function dataMode(ctx) {
       return b;
     }));
     const hidden = (ix?.images || []).filter((i) => isHidden(i.tags || [], look.hide)).length;
+    $("#study-zstep").value = look.spacing ? String(look.spacing.um) : "";
     $("#study-hide-count").textContent = look.hide.length ? `${hidden === 1 ? "1 image" : hidden + " images"} hidden from viewers and taggers.` : "";
   }
   const setLook = work.counting("the study set saved", async (change) => {
     const top = place.root();
     if (!top || offline() || !editable()) return;
     try {
-      const s = await calls.saving("store", "group" in change ? "Saved the grouping to the study." : "Saved the hide rule to the study.", () => setStudy({ reader, writer, root: top, changes: change }));
-      look = { group: s.group, hide: s.hide };
+      const said = "group" in change ? "Saved the grouping to the study." : "spacing" in change ? "Saved the z-step to the study." : "Saved the hide rule to the study.";
+      const s = await calls.saving("store", said, () => setStudy({ reader, writer, root: top, changes: change }));
+      look = { group: s.group, hide: s.hide, spacing: s.spacing };
     }
     catch (e) { return msg($("#study-msg"), e.message || String(e), true); }
     msg($("#study-msg"), "");
     await index(epoch);
   });
+  // the z-step (req/setup/z-step), for a stack whose file does not record it; emptied, the study states none
+  $("#study-zstep").onchange = () => {
+    const text = $("#study-zstep").value.trim(), um = Number(text.replace(",", "."));
+    if (!text) return look.spacing && setLook({ spacing: null });
+    if (!Number.isFinite(um) || um <= 0) return msg($("#study-msg"), "A z-step is a number of µm above 0.", true);
+    if (um !== look.spacing?.um) setLook({ spacing: { um, by: account.email() } });
+  };
+  $("#study-zstep").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("#study-zstep").onchange(); } };
   $("#study-group").onchange = () => setLook({ group: $("#study-group").value === FOLDER ? null : $("#study-group").value });
   const hideAdd = () => {
     const got = parseTag($("#study-hide-add").value);
@@ -628,7 +638,7 @@ export function dataMode(ctx) {
     if (!top || offline() || !editable() || !images.length) return;
     if (!look.hide.includes(HIDDEN)) {
       const s = await setStudy({ reader, writer, root: top, changes: { hide: [...look.hide, HIDDEN] } });
-      look = { group: s.group, hide: s.hide };
+      look = { group: s.group, hide: s.hide, spacing: s.spacing };
     }
     let next = tagsDoc;
     for (const i of images) next = withImage(next, i.id, { tags: addTag(next.images[i.id]?.tags || [], HIDDEN) });
@@ -744,7 +754,7 @@ export function dataMode(ctx) {
       ctx.setup?.leave();
       if (on()) enter(false);
       asStarted();
-      roots = []; unlisted = []; tagsDoc = { images: {}, folders: {} }; look = { group: null, hide: [] }; gt = { extractions: null }; gtNodes = []; marks = {};
+      roots = []; unlisted = []; tagsDoc = { images: {}, folders: {} }; look = { group: null, hide: [], spacing: null }; gt = { extractions: null }; gtNodes = []; marks = {};
       $("#gt-setup").hidden = true; $("#gt-box").hidden = true;
       $("#data-tree").replaceChildren(); msg($("#data-msg"), ""); msg($("#data-index"), ""); $("#data-unlisted").hidden = true; $("#study-set").hidden = true;
     },
