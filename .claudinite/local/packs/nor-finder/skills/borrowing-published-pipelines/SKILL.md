@@ -1,6 +1,6 @@
 ---
 name: borrowing-published-pipelines
-description: Building or improving a study's algorithm from the repo's recipe book - hundreds of published ImageJ/Fiji, CellProfiler and Python pipelines written as pseudocode over one op vocabulary, with an ImageJ-to-Python dictionary. Use when a study needs its first algorithm version, when algorithm-ideation picks the published-pipelines route, when reading or porting an ImageJ macro or script, or when adding a source to the recipe book.
+description: A study's algorithm from published bioimage pipelines (the recipe book, its ImageJ-to-Python dictionary). Use for a first version, ideation's published-pipelines route, porting an ImageJ macro, or growing the book.
 metadata:
   body: workflow
   usage:
