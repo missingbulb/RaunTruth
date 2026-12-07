@@ -1,7 +1,8 @@
 # How a vessel model is scored against ground truth
 
 The report behind `score` and `SCORING` in [`../algorithm/vascular.py`](../algorithm/vascular.py), written by
-following the `designing-a-scoring-method` skill on 2026-11-18 and switched to on the owner's word the same day.
+following the `designing-a-scoring-method` skill on 2026-11-18 and switched to on the owner's word the same day;
+its tiers made symmetric on 2026-12-07 (§8).
 The next change to the scorer starts here. Tests: [`../algorithm-tests/test_scoring.py`](../algorithm-tests/test_scoring.py).
 
 ## 1. The owner's directions, verbatim
@@ -167,3 +168,80 @@ share: the answer's µm reaching one truth vessel (a run of edges between juncti
   the page it changes here.
 - COUNT and junctions are not rewarded (fragments are not judged); a missed junction costs only its branch's length.
 - The pairing was checked against an optimal one-to-one assignment only for the first proposal (0.3 % apart).
+
+## 8. Symmetric tiers (2026-12-07)
+
+**What was wrong.** The tiers widened only the truth's tube. An answer step was judged by its disc inside the truth's
+tube widened 1, 2, 4 times, but a truth step was judged by the answer's disc inside the truth's *own* widened disc,
+which gave a tube drawn too thin no leeway at all. At exact centres, a tube ×1.2 too wide lost 0.15 of each µm while
+one ÷1.2 too thin lost 0.31. On the owner's first corrected stack with widths a person set (frontal r1), every radius
+of v5 ×1.2 raised F 0.767 → 0.792 while its widths agreed worse with the truth's (median |log ratio| 0.108 → 0.198),
+so no width estimator could be told from plain widening.
+
+**The change** (the owner chose it over a width-only symmetry and over leaving it): a step of either model is judged
+by its own disc inside the *other* model's tube widened by the same tiers. A tube too thin by a factor now misses what
+one too wide by that factor invents. tp is still counted on the truth's side, so the two give the same error, not the
+same F.
+
+**Validation.**
+- Tests: too thin ×0.5 leaves 0.375 of the truth unfound, as too wide ×2 leaves 0.375 of the answer wrong; on one
+  vessel, thin's fn equals wide's fp at ×1.1, 1.3, 2 and 4; swapping truth and answer swaps fp and fn at every
+  distance of a near miss; credit stays continuous as a tracing nears (sampling twice as finely halves the largest jump).
+  The two new assertions failed on the old scorer.
+- Widening no longer pays (frontal r1, F): v5 .799; ×0.8 .755, ×0.9 .782, ×1.1 .804, ×1.2 .804, ×1.3 .801,
+  ×1.5 .792; v5's centerlines with the truth's radii .833 (before: v5 .767, ×1.2 .792, truth's radii .827).
+- Chance level (another stack's v5 against this truth): F .067-.091, before .051-.068: the leeway now reaches both ways.
+- Every version re-measured (`python3 lab/run.py vascular --truth drive --write`), one stack:
+
+  | | before P / R / F | after P / R / F |
+  |---|---|---|
+  | v5 | .805 / .731 / .767 | .816 / .783 / .799 |
+  | v4 | .796 / .746 / .770 | .806 / .798 / .802 |
+  | v3 | .793 / .746 / .769 | .804 / .798 / .801 |
+  | v2 | .801 / .740 / .769 | .811 / .792 / .801 |
+
+  The versions still tie. The truth was corrected from v5's model, so it favours v5's centerlines (§6, Bias).
+
+## 9. Placement within resolution, width apart (2026-12-07)
+
+**What was wrong.** On the owner's ground truth, 1,300 µm of v5's 2,145 µm lost was on truth it partly covers, a
+median 0.57 µm off; 196 of the 240 truth edges are accepted proposals whose points came from an extraction. Moving
+the truth itself onto the image's ridge costs it 3 % (across) and 5 % (in depth) of its own F, so placement finer than
+about a pixel is not something this truth can settle. Width was folded into F through the tubes' overlap, where it
+still paid v5 for being slightly wide (median ratio 1.045).
+
+**The owner's direction** (verbatim): "An empty model should score 0, an exact model should score 100%, but a model
+that is just missing the real locations by half a micron should score very high. … score more leniently, but in a
+way that would still show imperfections, so that improvements would still be possible."
+
+**The change** (the owner chose it): a step is found or right by its distance to the other model's nearest
+centerline: in full within one pixel across (read from the file) and one slice in depth, the instrument's own
+resolution; past that, evenly less to none two of the truth's radii further across or three slices further in depth.
+Both sides use the truth's radius, so a tracing's width no longer moves tp, fp or fn. Widths are scored apart, on the
+truth's steps found at least half: caliber agreement (the share of that length in the truth's diameter class, under 5,
+5 to 10, over 10 µm) and the mean |log(answer's radius / truth's)| over it.
+
+**Validation** (frontal r1; before = §8's scorer):
+
+| case | before F | after F |
+|---|---|---|
+| truth / empty | 1 / 0 | 1 / 0 |
+| truth moved 0.5 µm | .939 | 1.000 |
+| truth moved 1 / 2 / 3 µm | .882 / .770 / .662 | .949 / .794 / .637 |
+| truth one / two slices deeper | .813 / .631 | 1.000 / .694 |
+| v5 moved 40 µm (chance) | .117 | .057 |
+
+Tests: within a pixel and within a slice score in full; past them every offset costs more the further; a tracing
+beside a vessel loses credit evenly to none at two truth radii past the pixel, with fn equal to fp; width changes
+leave tp, fp and fn as they are and move the width error, the same too thin as too wide by one factor. Re-measured
+(`python3 lab/run.py vascular --truth drive --write`), one stack:
+
+| | before P / R / F | after P / R / F | caliber | mean \|log ratio\| |
+|---|---|---|---|---|
+| v5 | .816 / .783 / .799 | .871 / .818 / .844 | .889 | .184 |
+| v4 | .806 / .798 / .802 | .860 / .833 / .846 | .890 | .184 |
+| v3 | .804 / .798 / .801 | .858 / .833 / .845 | .886 | .185 |
+| v2 | .811 / .792 / .801 | .865 / .825 / .845 | .884 | .186 |
+
+The versions still tie within noise on one stack. The truth's geometry largely comes from an extraction, so it still
+favours the centerlines that extraction drew.

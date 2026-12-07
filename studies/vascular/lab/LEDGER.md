@@ -94,3 +94,58 @@ Considered and left alone:
   algorithm change, to be graded as a version, not a performance pass.
 - `skeleton_graph`'s pixel walk and `theilslopes` (about 1 s each): small, and the walk's tie-breaking
   order would have to be reproduced exactly.
+
+## Improvement run on the owner's ground truth (2026-12-07)
+
+The first ground truth by a person: one corrected model of frontal r1 (`python3 lab/run.py vascular --truth drive`),
+widths on its points (577 the page's half-height reading, agreed; 224 nudged). On it v2-v5 tie (F1 0.767-0.770; v5 P
+0.805 R 0.731): the gains v3-v5 showed on the model-judged tiles do not show on one stack. Its centerlines were
+corrected from v5's, so most of them lie on v5's (median offset 0.01 µm).
+
+Where v5 loses, by kind (µm of centerline): **width** first (v5's centerlines with the truth's radii: 2D F1 0.796 →
+0.865), then 11 wholly missed vessels (448), 6 false ones (303), depth (~220). On well-placed steps, 261 of the 265
+µm lost to width is where v5 is narrower: the scorer's half and quarter credit for near misses makes a tube drawn
+too wide nearly free. **Every radius × 1.2 raises F1 0.767 → 0.792 while agreeing worse with the truth's widths**
+(median |log(r / truth r)| 0.108 → 0.198), so a width change is graded on that agreement beside F1.
+
+| id | idea (source) | mechanism | result on the GT stack | verdict / revisit if |
+|---|---|---|---|---|
+| L10 | Pooled widths (`recipe:reaver-quantify-network`, `recipe:vesselvio-graph-features`) | each edge one robust median half-height radius, shrunk to its run's; tapers kept where known | F1 0.723-0.724, width agreement 0.148-0.182 | dropped: `fit_widths` already pools along the edge; a constant radius loses real tapers |
+| L11 | Width at the vessel's depth (`recipe:snt-astar-semiautomatic-tracing`, `recipe:nor-literature-caspr-profile-half-max`) | cross profiles from the raw slices at the edge's depth ±1, averaged along a width, one half-height read; outer flanks of a wall-stained double peak | F1 0.778-0.781 but agreement 0.135-0.157 (reads 12-15% wide: the raw slices keep the halo the flattened picture removes) | dropped: its gain is the widening trap. Double peaks are 0.8% of profiles, so wall staining is not why v5 reads narrow |
+| L12 | Promote candidate edges (`recipe:sgext-merge-low-high-info-graphs`) | faint `candidate` edges become vessels when attached and line-tested | killed before building: candidates lie on 3 µm of the missed truth; 15% of their length is on a vessel | dropped: the missed vessels are not in the model at all |
+| L13 | Oriented multiscale ridge map as a second candidate source (`recipe:twombli-multiscale-ridge-mask-metrics`, `recipe:curvetrace-oriented-line-filter-link`, `recipe:snt-frangi-skeleton-to-tree`) | per-slice Sato at the graph's radius quartiles in noise units, averaged along 16 orientations over 10 µm, hysteresis between background and confirmed-edge percentiles; new pieces off v5's tubes added | missed runs score 7.6 on the map against 0-2 turned 90°; added vessels half true at every threshold: best F1 0.773 (+0.0065, noise) | dropped; revisit with a second gate (continuity across slices) on what it adds |
+
+Also seen: re-running `evidence.card` on v5's own model changes its widths (F1 0.767 → 0.763), so the width fit is
+not idempotent.
+
+Untried from this run, ranked: a Gaussian refit of each averaged profile as a gate on width samples and a re-centre
+(`recipe:curvetrace-steger-gaussian-refit`); Steger's edge-based width with its bias table as a second estimator
+(`recipe:ij-ridgedetection-steger-lines-widths`); over-tracing on the grey image and pruning by coverage
+(`recipe:vaa3d-tools-app2-all-path-pruning`, `recipe:rivuletpy-rivulet2-backtracking`). One stack cannot tell a
+width estimator from a widening one until the scorer stops rewarding width beyond the truth's.
+
+**Scorer made symmetric the same day** (the owner's call; `docs/scoring.md` §8): the numbers above are under the old
+tiers. Re-measured: v5 P .816 R .783 F .799, v4 .802, v3 .801, v2 .801; widening ×1.2 now gains +0.005, not +0.025.
+
+## Masking the model, both ways (owner, 2026-12-07)
+
+The owner's idea, from the page's two masks: after v5 runs, hide its tubes (+ a margin) and search what is left, or
+look only inside its tubes and refine. Scored on frontal r1 under the symmetric scorer (v5 P .816 R .783 F .799,
+width agreement 0.103).
+
+| id | flow | mechanism | result | verdict / revisit if |
+|---|---|---|---|---|
+| L14 | model hidden, by algorithm | v5's tubes (×1.5, ×2; ±2 slices) masked; background, median and noise per slice from unmasked voxels only; hysteresis or Sato with thresholds from the residue's own percentiles; pieces kept on length ≥ 4 widths, v4's quarter-turn lead, a random-translation null and a halo guard | missed runs stand out in the residue (8.7 noise units against 1.3 turned 90°), but only 10-15 pieces survive: F .800-.804, added length 44-57% true (the unmasked ridge map, L13: 49%); the faint 142 µm run is lost | one weak attempt, superseded by L19-L21 |
+| L15 | model hidden, by eye | a vision agent traced every vessel on 8 tiles (5 over v5's largest misses, 3 controls), masked view against the raw view as control, without labels or model | masked: 184 µm of v5's missed truth found, 227 µm of marks on no vessel; raw: 194 found, 312 on no vessel | not a flow (an information test the owner did not ask for); 8 tiles cannot separate 184 from 194 µm |
+| L16 | model only: validity | straightened band per vessel, normalised by its margin ring: core contrast, ridge share, depth consistency | best AUC 0.68 on the 8 bad edges (4 owner-rejected vessels, 5 on no truth); dropping on contrast gives F +.003-.007 | untestable here, not refuted: 8 bad edges cannot establish an AUC; the F +.003-.007 is within noise |
+| L17 | model only: junction or crossing | each arm's depth inside its tube 2-10 radii out; the stem's depth apart from the through pair | of v5's 75 junctions, 52 the owner checked and 9 they split as crossings; calls 18-25% precise (base rate 13%), and would split 16-33 true junctions | untestable here, not refuted: 9 crossings; the test used depth only, not the masked view |
+| L18 | model only: width | half-height width on the depth slab, the tube's margin ring (2.5-4 radii) as background | width agreement 0.103 → 0.080 and median ratio 1.045 → 0.997, but F .799 → .788 | dropped, re-judged on caliber (L22): it narrows 5-10 µm vessels below 5 µm, so caliber agreement falls 0.939 → 0.923; judging it by F was the wrong yardstick, but it fails the right one too |
+| L19 | does hiding change what a filter sees? | eight residue filters (background-subtracted, top-hat, local contrast, 3-slice mean, Sato, Frangi, Meijering, Sato on top-hat), each with v5 hidden (×1.5, ×2) and with nothing hidden, scored per pixel: core of truth v5 misses (5,483 px) against pixels 2 µm clear of any truth | masked and unmasked agree within ±0.02 AUC on every filter (best: Sato on the 3-slice mean, 0.852 vs 0.853; 38% of missed truth above the 1% false-alarm level either way) | the owner's hypothesis does not hold on this stack: the filters are local, so the model's bright tubes never skewed them; a global stretch is monotone and changes no ranking |
+| L20 | join across the mask, looped | pieces from the best map (L19), up to 3 rounds of find, add, re-mask; accepted if they continue a v5 loose end (within 3 widths past the mask, aligned) or pass L14's guards | attached: 3 pieces, 170 µm, 42% true, F .7970; guards: 22 pieces, 592 µm, 41% true, F .7973 (v5 .7988) | dropped. The ceiling explains it: only 820 µm of the 2,145 µm v5 loses is truth it misses outright, and 370 µm of that is 8 isolated faint runs, 208 µm short continuations (median 8 µm), 161 µm gaps (median 5.5 µm) |
+| L21 | model only: re-centre | each curve point moved, inside its own tube (1-2.5 widths), onto the across-ridge and the brightest slice | xy only: F .7920; z only: .7760; both: .7703 (v5 .7988) | dropped, and it shows the checks' limit: 1,300 µm of v5's loss is on truth it partly covers (median offset 0.57 µm), but 196 of the 240 GT edges are accepted proposals whose geometry came from an extraction, and re-centring the GT itself costs it 3% (xy) and 5% (z) of its own F. Placement below ~1 µm is not scorable until the owner says whether accepted edges were moved |
+| L22 | caliber agreement (new yardstick) | Stefanitsch bins (<5 / 5-10 / >10 µm), length-weighted on well-placed truth steps; 87% of GT length is <5 µm | v5 0.939; L18 0.923-0.935 across its margin rings; re-centring 0.938-0.942 | the measure for any width change from now on, beside F; quadrants of the stack spread 0.89-0.96, so differences under ~0.02 are noise |
+
+Single stack, no held-out data: deltas under about ±.005 F (L14, L16, L20) are within noise.
+
+The scorer then changed (the owner, 2026-12-07; `docs/scoring.md` §9): placement in full within a pixel and a slice,
+width scored apart. L14-L22's F values are under §8's scorer; on §9's, v5 is .844 (caliber .889).
