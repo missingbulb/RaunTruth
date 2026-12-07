@@ -213,7 +213,9 @@ export function dataMode(ctx) {
   function drawTags() {
     drawTileTags();
     const box = $("#tags-box"), c = chosen;
-    box.hidden = !c || !on();
+    box.hidden = !on();
+    $("#tags-for").classList.toggle("none-chosen", !c); $("#tags-add").disabled = $("#tags-add-go").disabled = !c;
+    if (!c) { $("#tags-for").textContent = "No folder or image chosen"; $("#tags-list").replaceChildren(); $("#tags-desc-row").hidden = true; drawAreas(); return; }
     if (box.hidden) return;
     const image = c.kind === "image", own = (image ? tagsDoc.images[c.id]?.tags : folderTags(c.id)) || [];
     const n = nodes.get(image ? c.folder : c.id), name = image ? (n?.files.find((f) => f.id === c.id)?.name || "This image") : n?.name || "This folder";
@@ -511,8 +513,9 @@ export function dataMode(ctx) {
     ctx.setup?.folderGone();
     if (!keep) ctx.setup?.chose(null);
     chosen = keep || { kind: "folder", id: n.id }; root.dataset.sel = keep ? "image" : "folder"; ctx.relabel();
-    drawTree(); ctx.showFolder(true); drawImagePanel();
+    drawTree(); ctx.showFolder(); drawImagePanel();
     $("#folder-name").textContent = n.name; $("#folder-title").textContent = n.name;
+    for (const s of ["#folder-name", "#folder-title"]) $(s).classList.remove("none-chosen");
     msg($("#folder-msg"), "");
     gridOf = n.id;
     const of = epoch, slot = calls.fill($("#folder-items"), "store", `${n.name}'s images`, { also: [$("#folder-summary")] });
@@ -666,8 +669,8 @@ export function dataMode(ctx) {
   // the image chosen, beside the grid: its name, its cell outlined, and Open image… once it is read (req/setup/image)
   function drawImagePanel(name) {
     const image = chosen?.kind === "image";
-    $("#image-panel").hidden = !image;
-    if (name != null) $("#image-panel-name").textContent = name;
+    $("#image-panel-name").classList.toggle("none-chosen", !image);
+    if (!image) $("#image-panel-name").textContent = "No image chosen"; else if (name != null) $("#image-panel-name").textContent = name;
     $("#image-open").disabled = !image || ctx.imageOpen()?.id !== chosen.id;
     $("#image-open").dataset.help = !image ? "Choose one image to open it" : $("#image-open").disabled ? "The image is still being read" : "";
     for (const c of $("#folder-items").querySelectorAll(".cell")) c.classList.toggle("chosen", image && c.dataset.id === chosen.id);
@@ -681,7 +684,7 @@ export function dataMode(ctx) {
     }
     ctx.setup?.chose("image", { id: f.id, name: f.name, sha: f.sha, folder: n.id });
     chosen = { kind: "image", id: f.id, folder: n.id }; root.dataset.sel = "image"; ctx.relabel();
-    drawTree(); ctx.showFolder(true); drawImagePanel(f.name);
+    drawTree(); ctx.showFolder(); drawImagePanel(f.name);
     const pv = await previewsOf(n), e = pv?.entry(f.name, f.sha), source = remote.source(f.id, { name: f.name, folder: n.id });
     if (!e) { ctx.status(isTiff(f.name) ? `${f.name} has no preview yet: opening the image itself.` : `Opening ${f.name} itself.`); return ctx.loadOriginal(source); }
     let pages;
@@ -693,11 +696,19 @@ export function dataMode(ctx) {
   }
 
 
+  // no folder chosen: the folder's place and its box stand empty
+  function noFolder() {
+    for (const s of ["#folder-name", "#folder-title"]) { $(s).textContent = "No folder chosen"; $(s).classList.add("none-chosen"); }
+    $("#folder-summary").replaceChildren(); $("#folder-items").replaceChildren(); msg($("#folder-msg"), "");
+    $("#update-previews").disabled = true; delete $("#update-previews").dataset.help;
+    drawTags();
+  }
+
   // ---------- entering and leaving ----------
   function enter(open) {
     if (open === on()) return;
     const go = () => {
-      if (open) root.dataset.mode = "data"; else { delete root.dataset.mode; delete root.dataset.sel; chosen = null; gridOf = null; ctx.showFolder(false); drawImagePanel(); }
+      if (open) root.dataset.mode = "data"; else { delete root.dataset.mode; delete root.dataset.sel; chosen = null; gridOf = null; ctx.showFolder(); noFolder(); drawImagePanel(); }
       ctx.modeChanged(open);
     };
     poof(open);
@@ -727,7 +738,7 @@ export function dataMode(ctx) {
     // a study comes in (or the user signs in or out): who may do what in it
     mount(m) {
       // the same study again, for the same person (Unload): the mode and the tree stay as they were
-      if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; ctx.showFolder(!!chosen); return; }
+      if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; ctx.showFolder(); return; }
       epoch++; manifest = m; who = account.email(); nodes = new Map(); loaded = null; chosen = null; gridOf = null;
       showFrozen();
       ctx.setup?.leave();
@@ -735,7 +746,7 @@ export function dataMode(ctx) {
       asStarted();
       roots = []; unlisted = []; tagsDoc = { images: {}, folders: {} }; look = { group: null, hide: [] }; gt = { extractions: null }; gtNodes = []; marks = {};
       $("#gt-setup").hidden = true; $("#gt-box").hidden = true;
-      $("#data-tree").replaceChildren(); msg($("#data-msg"), ""); msg($("#data-index"), ""); $("#data-unlisted").hidden = true; $("#tags-box").hidden = true; $("#study-set").hidden = true;
+      $("#data-tree").replaceChildren(); msg($("#data-msg"), ""); msg($("#data-index"), ""); $("#data-unlisted").hidden = true; $("#study-set").hidden = true;
     },
     // the selection's own writes (req/setup/batch)
     hideImages, requestTruth,

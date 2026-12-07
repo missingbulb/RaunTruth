@@ -49,8 +49,9 @@ export function setupMarks({ $, reader, writer, place, data, allows, calls }) {
   async function paint() {
     const mine = ++epoch, img = image;
     list.replaceChildren();
-    if (!img) { box.hidden = true; return; }
     box.hidden = false;
+    $("#marks-for").classList.toggle("none-chosen", !img);
+    if (!img) { $("#marks-for").textContent = "No image chosen"; return say(""); }
     $("#marks-for").textContent = img.name;
     if (!img.sha) return say("The store does not say this image's SHA-256, which a mark is kept under.", true);
     say("");

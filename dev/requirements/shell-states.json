@@ -674,17 +674,14 @@
                     }
                   ]
                 },
-                {"name": "Folder view", "select": "#folder-view", "req": "req/shell/data/folder",
-                  "rule": [
-                    {"when": {"selected": ["nothing"]}, "is": "hidden"},
-                    {"when": {"selected": ["image"]}, "is": "shown", "approval": "tentative", "req": "req/setup/aspects", "about": "an image chosen keeps its folder's images on show"}
-                  ],
+                {"name": "Folder view", "select": "#folder-view", "req": "req/setup/aspects",
                   "children": [
                     {"name": "Folder's title", "select": "#folder-title", "req": "req/shell/data/folder"},
                     {"name": "Select all", "select": "#batch-select", "req": "req/setup/batch",
                       "children": [
                         {"name": "Select all's checkbox", "select": "#batch-all", "control": true, "req": "req/setup/batch",
                           "rule": [
+                            {"when": {"selected": ["nothing"]}, "is": "disabled", "req": "req/setup/aspects"},
                             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
                           ]
                         },
@@ -717,8 +714,6 @@
                   "children": [
                     {"name": "Selected Folder", "select": "#folder-box", "box": true, "req": "req/shell/data/folder",
                       "rule": [
-                        {"when": {"selected": ["nothing"]}, "is": "hidden"},
-                        {"when": {"selected": ["image"], "online": [true]}, "is": "shown", "approval": "tentative", "req": "req/setup/aspects", "about": "an image chosen keeps its folder's sums on show"},
                         {"when": {"online": [false]}, "is": "held", "req": "req/shell/data/mode"}
                       ],
                       "children": [
@@ -727,24 +722,25 @@
                         {"name": "Update previews", "select": "#update-previews", "control": true, "req": "req/shell/data/update-previews",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
+                            {"when": {"selected": ["nothing"]}, "is": "disabled", "req": "req/setup/aspects"},
                             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
                           ]
                         },
                         {"name": "Folder's message", "select": "#folder-msg", "req": "req/shell/data/folder"}
                       ]
                     },
-                    {"name": "Selected Image", "select": "#image-panel", "box": true, "req": "req/setup/image",
-                      "rule": [
-                        {"when": {"selected": ["nothing", "folder"]}, "is": "hidden", "approval": "tentative", "about": "the box is of the image chosen"}
-                      ],
+                    {"name": "Selected Image", "select": "#image-panel", "box": true, "req": "req/setup/aspects",
                       "children": [
                         {"name": "Chosen image's name", "select": "#image-panel-name", "req": "req/setup/image"},
-                        {"name": "Open image", "select": "#image-open", "control": true, "req": "req/setup/image"}
+                        {"name": "Open image", "select": "#image-open", "control": true, "req": "req/setup/image",
+                          "rule": [
+                            {"when": {"selected": ["nothing", "folder"]}, "is": "disabled", "req": "req/setup/aspects"}
+                          ]
+                        }
                       ]
                     },
                     {"name": "Tags", "select": "#tags-box", "box": true, "req": "req/shell/data/tags",
                       "rule": [
-                        {"when": {"selected": ["nothing"]}, "is": "hidden", "approval": "tentative", "about": "the box edits the folder or image chosen"},
                         {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
                       ],
                       "children": [
@@ -753,18 +749,20 @@
                         {"name": "Tag to add", "select": "#tags-add", "control": true, "req": "req/shell/data/tags",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
+                            {"when": {"selected": ["nothing"]}, "is": "disabled", "req": "req/setup/aspects"},
                             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
                           ]
                         },
                         {"name": "Add tag", "select": "#tags-add-go", "control": true, "req": "req/shell/data/tags",
                           "rule": [
                             {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
+                            {"when": {"selected": ["nothing"]}, "is": "disabled", "req": "req/setup/aspects"},
                             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
                           ]
                         },
                         {"name": "Description", "select": "#tags-desc-row", "req": "req/shell/data/tags",
                           "rule": [
-                            {"when": {"selected": ["folder"]}, "is": "hidden", "approval": "tentative", "about": "a folder has tags, an image a description too"}
+                            {"when": {"selected": ["nothing", "folder"]}, "is": "hidden", "approval": "tentative", "about": "a folder has tags, an image a description too"}
                           ],
                           "children": [
                             {"name": "Description's text", "select": "#tags-desc", "control": true, "req": "req/shell/data/tags",
@@ -779,7 +777,6 @@
                     },
                     {"name": "Extractions", "select": "#marks-box", "box": true, "req": "req/setup/marks",
                       "rule": [
-                        {"when": {"selected": ["nothing", "folder"]}, "is": "hidden", "approval": "tentative", "about": "the box lists the extractions of the image chosen"},
                         {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
                       ],
                       "children": [
@@ -787,8 +784,7 @@
                         {"name": "Extractions' list", "select": "#marks-list", "req": "req/setup/marks"},
                         {"name": "Extractions' message", "select": "#marks-msg", "req": "req/setup/marks"}
                       ]
-                    },
-                    {"name": "Nothing chosen", "select": "#side-hint", "req": "req/setup/aspects", "rule": [{"when": {"selected": ["folder", "image"]}, "is": "hidden", "approval": "tentative", "about": "it asks for a choice"}]}
+                    }
                   ]
                 },
                 {"name": "Ground Truth aspect", "select": "#truth-panel", "unwalked": "its aspect of Study Setup is one no path chooses", "req": "req/setup/aspects",

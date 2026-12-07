@@ -64,6 +64,16 @@ await check(acts.filter(Boolean).length === (at > 0 ? 1 : 0) + (at < 4 ? 1 : 0) 
   "promoting is the next stage's action and moving back the one before's", acts);
 for (const sel of ["#view", "#left", "#image-box", ".toolbar"]) await check(!(await seen(page, sel)), `nothing of the viewer or the left bar is on show: ${sel}`);
 await check((await seen(page, "#data-tree")) && !(await seen(page, "#sharing-box")) && !(await seen(page, "#batch-bar")) && !(await seen(page, "#results-box")), "Images shows the folders and none of the other aspects");
+// nothing chosen: Images' boxes stand empty, each saying what it waits for, their controls disabled
+const empty = await page.evaluate(() => ({
+  view: !!$("#folder-view").checkVisibility({ visibilityProperty: true }), title: $("#folder-title").textContent,
+  boxes: ["#folder-box", "#image-panel", "#tags-box", "#marks-box"].map((s) => document.querySelector(s).checkVisibility({ visibilityProperty: true })),
+  says: ["#folder-name", "#image-panel-name", "#tags-for", "#marks-for"].map((s) => document.querySelector(s).textContent),
+  off: ["#update-previews", "#image-open", "#tags-add", "#tags-add-go", "#batch-all"].map((s) => document.querySelector(s).disabled),
+  hint: !!document.querySelector("#side-hint"),
+}));
+await check(empty.view && empty.title === "No folder chosen" && empty.boxes.every(Boolean) && empty.says.join() === "No folder chosen,No image chosen,No folder or image chosen,No image chosen"
+  && empty.off.every(Boolean) && !empty.hint, "with nothing chosen, the folder view and every box beside it show, empty, their controls disabled", empty);
 await shot(page, "1-opens");
 if (shots && at < 4) {
   await page.hover("#stage-up"); await shot(page, "1-promote-hovered"); await page.mouse.move(0, 0);
@@ -180,6 +190,6 @@ await aspect("results", ["#results-box"], ["#data-tree", "#folder-view", "#shari
 await page.reload(); // visits again on purpose (a reload is the subject): the layout a second visit opens on is the requirement
 await folders(page);
 await idle(page);
-const again = await page.evaluate(() => [document.querySelector('#setup-rail button[aria-pressed="true"]')?.dataset.aspect, document.documentElement.dataset.sel || null, $("#folder-view").hidden]);
+const again = await page.evaluate(() => [document.querySelector('#setup-rail button[aria-pressed="true"]')?.dataset.aspect, document.documentElement.dataset.sel || null, $("#folder-title").textContent === "No folder chosen"]);
 await check(again[0] === "images" && again[1] === null && again[2], "opened again, the page is back on Images with nothing chosen", again);
 await done(0);
