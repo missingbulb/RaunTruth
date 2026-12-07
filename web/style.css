@@ -708,9 +708,9 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #notice p { margin: 0; }
 #notice button { align-self: flex-end; }
 :root { --gt-part: #e8890c; }
-#gt-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg { width: min(460px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
+#gt-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg { width: min(460px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px #0006; }
-#gt-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop { background: #0007; }
+#gt-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop, #batch-run-dlg::backdrop { background: #0007; }
 /* the popup's checklist: every issue the ground truth can have, crossed out with a green check once resolved */
 .checklist { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .checklist li { display: flex; gap: 8px; align-items: flex-start; }
@@ -721,6 +721,16 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 .checklist li.warn svg { color: var(--gt-part); }
 .checklist li.error svg { color: var(--no); }
 #gt-msg:empty { display: none; }
+/* the batch run's images, in the groups Load study images shows, each with what the run came to */
+#batch-run-dlg h2 { margin: 0 0 10px; }
+#batch-run-list { max-height: min(360px, 60vh); overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+#batch-run-list .batch-group { margin: 0; padding: 4px 8px 6px; border: 1px solid var(--line); border-radius: 6px; }
+#batch-run-list .batch-group legend { padding: 0 4px; font-weight: 600; }
+#batch-run-list .batch-image { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+#batch-run-list .batch-image .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#batch-run-list .batch-image .came { flex: none; font-size: 12px; }
+#batch-run-msg:empty { display: none; }
+#batch-run-msg.err { color: var(--err); }
 #gt-dlg .grow, #stage-freeze-dlg .grow, #stage-change-dlg .grow, #report-dlg .grow { flex: 1; }
 
 
@@ -1530,6 +1540,11 @@ html:not(.offline) #welcome-offline { display: none; }
 #annotate-say { margin: 8px 0 0; }
 #gt-waiting { margin: 6px 0 0; }
 #gt-submit[hidden] { display: none; }
+/* the owner's lock beside Update Common Model: open while unlocked, closed and accented while locked */
+#gt-lock { flex: none; width: 30px; height: 30px; font-size: 16px; color: var(--dim); }
+#gt-lock[aria-pressed=true] { color: var(--accent); }
+#gt-lock[hidden], #gt-lock-help[hidden] { display: none; }
+#gt-lock-help { align-self: center; }
 /* the study's papers (req/setup/literature): the name takes the room left, what is known of it at the row's end */
 #literature-box ul { list-style: none; margin: 8px 0; padding: 0; }
 #literature-box li { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }
