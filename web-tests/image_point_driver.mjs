@@ -1,7 +1,8 @@
 // Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from ANSWERS
 // (tests/test_study_runs.py), and checks what the shell does at a point of the image for every study: the right-click
 // menu of the study's items there, opened at the pointer with its first item focused, closed by an item, Escape, a
-// press off it and the user's wheel, and left open by a move of the view of the page's own (req/shell/image/menu); and a box
+// press off it and the user's wheel, and left open by a move of the view of the page's own, an item that does not apply
+// there greyed saying why and a note a plain line (req/shell/image/menu); and a box
 // framed, the zoom changed only when more than half again too far in or out, at most 800%, the box's middle moved at once to
 // the view's middle (req/shell/image/frame). Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/image_point_driver.mjs ANSWERS IMAGE.png STUDIES
@@ -58,8 +59,14 @@ await rest();
 let [sx, sy] = await screen(20, 15);
 await page.mouse.click(sx, sy, { button: "right" });
 let m = await menu();
-check(m?.shown && m.role === "menu" && m.items.join() === "Note this point", "a right click on the image opens the shell's menu of the study's items there", m);
+check(m?.shown && m.role === "menu" && m.items.join() === "Note this point,Forget this point", "a right click on the image opens the shell's menu of the study's items there", m);
 check(m?.focused && Math.abs(m.left - sx) <= 2 && Math.abs(m.top - sy) <= 2, "at the pointer, its first item focused", [m, sx, sy]);
+// an item that does not apply there is greyed, saying why as its help, and a note is a line of its own, never an item
+const rows = await page.evaluate(() => [...document.querySelector("#point-menu").children].map((c) => ({ tag: c.tagName, role: c.getAttribute("role"), text: c.textContent, off: !!c.disabled, why: c.dataset.help ?? null })));
+check(rows.length === 3 && !rows[0].off && rows[1].off && rows[1].why === "Nothing is noted here yet" && rows[2].tag !== "BUTTON" && !rows[2].role && rows[2].text === "20, 15",
+  "a greyed item says why as its help, and a note is a plain line", rows);
+await page.click('#point-menu [role="menuitem"]:disabled', { force: true });
+check((await menu()).shown && !/Noted|Forgot/.test(await noted()), "a greyed item does nothing, the menu left open", await noted());
 await page.keyboard.press("Escape");
 check(!(await menu()).shown, "Escape closes it");
 
@@ -151,4 +158,15 @@ for (const [z, moves, what] of [
   v = await view();
   check(moves ? Math.abs(v.zoom - fit) < 1e-9 : v.zoom === was, what, { fit, was, now: v.zoom });
 }
+
+// ---------- the menu is the study's context-menu part's (req/shell/study/parts) ----------
+// the same study naming no context-menu part offers no menu at a point its part offers one
+w.studies.edit("fixture", (m) => ({ ...m, web: { ...m.web, parts: Object.fromEntries(Object.entries(m.web.parts || {}).filter(([k]) => k !== "context-menu")) } }));
+const bare = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("fixture");
+await bare.setInputFiles("#file", image);
+check(await bare.textContent("#status") === "Image loaded.", "the image opens in the study with no menu part", await bare.textContent("#status"));
+const [bx, by] = await bare.evaluate(() => { const b = $("#base").getBoundingClientRect(); return [b.left + 20 * st.zoom, b.top + 15 * st.zoom]; });
+await bare.mouse.click(bx, by, { button: "right" });
+check(await bare.evaluate(() => { const m = document.querySelector("#point-menu"); return !m || m.hidden; }),
+  "a study naming no context-menu part offers no menu, whatever its page module returns");
 await done(0);

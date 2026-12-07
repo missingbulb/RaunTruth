@@ -14,8 +14,8 @@ def test_a_driver_sending_a_page_to_an_address_itself_is_found(tmp_path):
         'web-tests/a_driver.mjs': ('await page.goto(origin + "/web/fixture");\n'
                                    'await b.page.goto(at);\n'
                                    'const open = async () => { await h2.goto(`${origin}/web/`); };\n'),
-        'studies/x/tests/b_driver.mjs': "await first.goto( 'http://127.0.0.1/app/');\n",
-    }) == ['studies/x/tests/b_driver.mjs:1'] + [f'web-tests/a_driver.mjs:{n}' for n in range(1, 4)]
+        'studies/x/web-tests/b_driver.mjs': "await first.goto( 'http://127.0.0.1/app/');\n",
+    }) == ['studies/x/web-tests/b_driver.mjs:1'] + [f'web-tests/a_driver.mjs:{n}' for n in range(1, 4)]
 
 
 def test_the_device_the_truth_log_the_world_the_explorer_and_a_comment_are_not(tmp_path):

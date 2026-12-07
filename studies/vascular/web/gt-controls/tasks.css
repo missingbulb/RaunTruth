@@ -1,0 +1,32 @@
+/* the open area's tools on its row, and its work under it */
+#vm-tasks[hidden], #task-now[hidden], #task-menu[hidden], #task-tools[hidden] { display: none; }
+#vm-tasks { display: flex; flex-direction: column; gap: 8px; }
+#task-now { display: flex; flex-direction: column; gap: 8px; }
+#task-now .hint, #task-now .note { margin: 0; }
+#task-now .note:empty { display: none; }
+#area-ok { width: 100%; }
+#area-ok:disabled { opacity: .5; }
+#task-tools { display: inline-flex; align-items: center; gap: 6px; }
+#task-tools .link { font-size: 12px; padding: 2px 0; white-space: nowrap; }
+#task-tools .link:disabled { opacity: .4; }
+#task-menu summary { padding: 2px 4px; border: 0; background: none; color: var(--dim); display: inline-flex; }
+#task-menu summary::after { content: none; }
+#task-menu summary:hover, #task-menu[open] summary { color: var(--accent); }
+#task-stage { position: relative; overflow: hidden; }
+#task-stage .leaving { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
+.task-card { display: flex; flex-direction: column; gap: 8px; }
+.task-card canvas { display: block; max-width: 100%; background: #000; border-radius: var(--r-chip); image-rendering: pixelated; }
+.task-card .verdict { display: flex; gap: 6px; }
+.task-card .verdict button { flex: 1; min-height: 44px; font-size: 14px; }
+.task-card .verdict button.yes { border-color: var(--yes); color: var(--yes); }
+.task-card .verdict button.no { border-color: var(--no); color: var(--no); }
+.task-card .verdict button.no.neutral { border-color: var(--line); color: var(--text); }
+.task-card .verdict.steps button { height: 32px; flex: 0 0 auto; min-width: 44px; }
+.task-card .pics { display: flex; gap: 6px; }
+.task-card .pic { position: relative; }
+.task-card .arm-z { position: absolute; transform: translate(-50%, -50%); font: 11px/1.3 "IBM Plex Mono", monospace; color: #fff; background: rgba(0, 0, 0, .7); padding: 0 3px; border-radius: 3px; pointer-events: none; white-space: nowrap; }
+.task-card .facts { margin: 0; font-size: 12px; line-height: 1.4; }
+.task-card .facts span { white-space: nowrap; }
+.task-card .facts strong { color: var(--warn); font-weight: 600; }
+.task-card .w-now { margin: 0; font-weight: 600; }
+@media (prefers-color-scheme: light) { :root:not([data-theme]) #vm-summary { --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-0: #a3a9b2; --viz-seq: #1b64be; } }

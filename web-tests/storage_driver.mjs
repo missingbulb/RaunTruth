@@ -52,7 +52,7 @@ const SHARED = ["numpy"].map((n) => PYODIDE + LOCK.packages[n].file_name), OWN =
 const PILLOW = PYODIDE + LOCK.packages.pillow.file_name;
 // the studies the build lists, as it lists them but the Bookshelf Reader, whose Python packages the stand-in lock below does not hold
 const LISTED = JSON.stringify(fs.readdirSync(path.join(repo, "studies")).filter((d) => fs.existsSync(path.join(repo, "studies", d, "study.json")))
-  .map((d) => JSON.parse(fs.readFileSync(path.join(repo, "studies", d, "study.json")))).filter((m) => m.visibility === "listed" && m.id !== "shelves")
+  .map((d) => JSON.parse(fs.readFileSync(path.join(repo, "studies", d, "study.json")))).filter((m) => m.id !== "shelves")
   .map((m) => ({ id: m.id, title: m.title })).sort((a, b) => a.title.localeCompare(b.title)));
 
 const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
@@ -109,8 +109,9 @@ try {
   }));
   const green = await page.evaluate(() => { const s = document.createElement("span"); s.style.color = "var(--yes)"; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; });
   const viewerMark = marks.find((m) => m.id === "viewer") || {};
-  check(/without the internet/.test(viewerMark.mark) && !marks.find((m) => m.id === "nor")?.mark,
-    `the switcher marks the study whose Python is all here, and only it: ${JSON.stringify(marks)}`);
+  // the Image Viewer names no Python: the site's own copy is all it needs, and its mark says so
+  check(viewerMark.mark === "Available offline: this study needs nothing beyond the site, which is kept on this device." && !marks.find((m) => m.id === "nor")?.mark,
+    `the switcher marks the study that needs nothing more here, and only it: ${JSON.stringify(marks)}`);
   check(viewerMark.colour === green && viewerMark.title === "Available for offline" && viewerMark.cursor !== "help",
     `the mark is green, with a tiny tooltip and no question-mark pointer: ${JSON.stringify({ ...viewerMark, green })}`);
   check(marks.every((m) => m.room >= 8 - 0.01), // to within the sub-pixel Firefox lays out in

@@ -26,6 +26,7 @@ import { look } from "./page_look.mjs";
 import { possible, choose, perform, seeded, sig, family, leavesTheApp } from "./actions.mjs";
 import { bookkeeping, change, ORACLES } from "./oracles.mjs";
 import { write } from "./report.mjs";
+import { studyDir } from "../repo_file.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(HERE, "..", "..");
 const EFFECTS = JSON.parse(fs.readFileSync(path.join(HERE, "effects.json"), "utf8"));
@@ -201,7 +202,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     // the shell-states rules, for the vars the page shows, where it settled
     let shell = null;
     // a study the address names, which the page shows only once its file has come in (offline it cannot)
-    const comesIn = (id) => after.title.endsWith(JSON.parse(fs.readFileSync(path.join(REPO, "studies", id, "study.json"), "utf8")).title);
+    const comesIn = (id) => after.title.endsWith(JSON.parse(fs.readFileSync(path.join(studyDir(REPO, id), "study.json"), "utf8")).title);
     if (settled === true && after.app && after.study !== null && elementsOf[after.study || "viewer"] && comesIn(after.study || "viewer")) {
       const study = after.study || "viewer";
       const expect = await oracle.ask({ study, vars: after.vars });

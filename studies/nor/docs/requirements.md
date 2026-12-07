@@ -246,7 +246,7 @@ recorded once: its precision and recall with the dataset SHA they were measured 
 version before. The spot-by-spot record of the versions before the shared lab is
 [`studies/nor/lab/quality_baseline.json`](../lab/quality_baseline.json). No
 test re-scores a finder on a real image; the tests run every finder on a drawn image
-(`tests/synthetic_nor.py`) for what the code does, not how well. Until submissions
+(`algorithm-tests/synthetic_nor.py`) for what the code does, not how well. Until submissions
 cover it, the reference slide is scored on Claude's labels, not the owner's (`lab/STATE.md`).
 
 ## R10 — Ground truth is read from the GT marks of the study's study file, never kept in git
@@ -263,7 +263,7 @@ Set by the owner on 2026-10-03; its source moved from GitHub to Drive on 2026-11
   The scorer reads the model alone, so a candidate the tagger rejected, known before only from the file's `history`,
   is no longer known to it (an open call of the owner's, `lab/requirements.md` `req/lab/dataset-sha`).
 - **No study data in tests.** Set by the owner on 2026-11-07: no test downloads an image or ground truth, in CI
-  or anywhere; a test needing a NoR image draws one (`tests/synthetic_nor.py`).
+  or anywhere; a test needing a NoR image draws one (`algorithm-tests/synthetic_nor.py`).
 - **Images stay on Drive.** A ground-truth file names its image by SHA-256 and the study file gives the hash its Drive id; scoring downloads
   each image into `data/raw/` the first time it needs it, and checks it (R6). No image, and no Drive id, enters git.
 - **A set changed is a baseline to re-record.** A changed GT set changes the dataset SHA (R11), so
@@ -287,7 +287,7 @@ but "not stick-like" (the page's requirement `req/nor/find/nors-only`), and that
 presets and `unfiltered` (no filter at all) are the lab's settings beside it. The counts are soft and one-to-one ([`scoring.md`](scoring.md), switched on 2026-11-18; no number
 before that day compares with one after): a NoR found off its place or mismeasured is partly right, and an answer
 on ground the truth does not judge counts for nothing. A preset moves every filter the same share of the way towards a fixed strict or loose end
-(`algorithm/controls.py`), the same for every finder. `python3 lab/run.py nor --write` rewrites the file, and `tests/test_metrics.py` fails when it
+(`algorithm/controls.py`), the same for every finder. `python3 lab/run.py nor --write` rewrites the file, and `algorithm-tests/test_metrics.py` fails when it
 lacks a finder or a preset. The numbers are only as right as the labels
 behind them (R9).
 

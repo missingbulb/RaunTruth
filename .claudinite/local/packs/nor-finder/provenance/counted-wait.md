@@ -10,3 +10,9 @@
   waits on the page's own count of its work (web/pending.js).
 - **Rejected:** widening `frame-wait-in-one-file` (it guards where frames are waited, not what for).
 - **Retire when:** never while tests drive a page.
+
+## 2026-12-02 · scope-changed · a study's tests/ split into algorithm-tests/ and web-tests/ (#1279)
+- **Reason:** the owner split each study's tests by what they check; the paths and scans follow the folders.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
+- **Landed:** #1279

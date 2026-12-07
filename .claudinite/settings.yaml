@@ -7,7 +7,14 @@ packs:
   declared:
     - id: "nor-finder"
       source: "local"
-    - "basics"
+    - id: "basics"
+      config:
+        sharedConstants:
+          - what: "where the tests' own studies live: the build's Python (TEST_STUDIES in dev/tools/build/build.py, which the Python tests and the states tree read) and the page tests' Node (TEST_STUDIES in web-tests/repo_file.mjs, which their servers and fakes read); two languages, so no shared import"
+            value: "web-tests/studies"
+            counts:
+              dev/tools/build/build.py: 1
+              web-tests/repo_file.mjs: 1
     - "claudinite-lifecycle"
     - "git-github"
     - id: "claude-code-web-users-support"

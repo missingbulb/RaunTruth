@@ -4,7 +4,7 @@ Status: **the score of record since 2026-11-18**, approved by the owner with thr
 box-only grader (`lab/grade.py`, retired). Every version was measured again under it (§8); no number of the old
 score is carried. The scorer is `algorithm/score.py` (`score(answer, truth)`, `SCORING`, the outline the page shows
 beside the precision and recall), run by the shared lab (`python3 lab/run.py shelves --write`); its tests are
-`tests/test_score.py`, on drawn shelves alone. The validation's own scripts and renders were throwaway and are not
+`algorithm-tests/test_score.py`, on drawn shelves alone. The validation's own scripts and renders were throwaway and are not
 kept; their numbers are below.
 
 ## 1. The owner's directions
@@ -202,7 +202,7 @@ No pixel count anywhere.
 
 ### Perturbation tests
 
-`python3 -m pytest studies/shelves/tests/test_score.py`: 29 tests, each spoiling a drawn shelf in one way at rising
+`python3 -m pytest studies/shelves/algorithm-tests/test_score.py`: 29 tests, each spoiling a drawn shelf in one way at rising
 severity. Spoiling the scorer made them fail (in the validation of the first draft: a 0.5 cut on credit, titles
 ignored, a 0.5 minimum overlap, pairing in file order).
 
@@ -299,4 +299,4 @@ What it means for a number. **While the ground truth holds titles alone**, an au
 parts out of the title earns `SLIP` of its letters, not all of them: a reader splitting right scores a little lower
 on that truth than one that does not split. Only ground truth tagged field by field measures the split; until then
 the field half compares a reader's letters, not its labels. Tests: the `test_*field*` and slip cases in
-`tests/test_score.py`.
+`algorithm-tests/test_score.py`.

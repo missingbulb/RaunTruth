@@ -6,11 +6,16 @@ import importlib.util
 import json
 import os
 import re
+import sys
 from html.parser import HTMLParser
 
 import pytest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
+from build import study_dirs, web_files
+# a study's folder from the repo's top, the real studies' and the tests' own
+STUDY_DIR = {os.path.basename(d): os.path.relpath(d, ROOT) for d in study_dirs()}
 spec = importlib.util.spec_from_file_location('shell_states', os.path.join(ROOT, 'dev', 'tools', 'build', 'shell_states.py'))
 shell_states = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(shell_states)
@@ -200,8 +205,8 @@ def test_every_element_the_tree_names_is_on_the_page():
     made |= {n['name'] for st in studies.values() for g in st.get('grafts', []) for n, _, _ in shell_states.nodes(g['tree']) if n.get('made')}
     checked = 0
     for i, els in trees.items():
-        panels = studies[i]['study']['web'].get('panels')
-        p = page_ids('web/index.html', 'web/setup.html', *([f'studies/{i}/{panels}'] if panels else []))
+        panels = [f'{STUDY_DIR[i]}/{f}' for f in web_files(studies[i]['study'], 'panels')]
+        p = page_ids('web/index.html', 'web/setup.html', *panels)
         ids = set(p.state) | set(p.opened) | p.tags
         up = dict((e['name'], parent) for e, parent in els)
         for e, parent in els:
@@ -228,10 +233,10 @@ def test_every_element_of_a_studys_panels_is_in_its_tree():
     trees, studies = study_trees()
     left, seen = {}, 0
     for i, els in trees.items():
-        panels = studies[i]['study']['web'].get('panels')
+        panels = [f'{STUDY_DIR[i]}/{f}' for f in web_files(studies[i]['study'], 'panels')]
         if not panels:
             continue
-        p = page_ids(f'studies/{i}/{panels}')
+        p = page_ids(*panels)
         held = {lead(e['select']) for e, _ in els}
         seen += len(p.state)
         if [x for x in p.state if x not in held]:
@@ -259,8 +264,7 @@ def test_the_tree_says_which_elements_are_boxes_and_controls_as_the_page_does():
     wrong, checked = [], 0
     for i, els in trees.items():
         p = Tags()
-        panels = studies[i]['study']['web'].get('panels')
-        for f in ['web/index.html', 'web/setup.html'] + ([f'studies/{i}/{panels}'] if panels else []):
+        for f in ['web/index.html', 'web/setup.html'] + [f'{STUDY_DIR[i]}/{f}' for f in web_files(studies[i]['study'], 'panels')]:
             with open(os.path.join(ROOT, f), encoding='utf-8') as h:
                 p.feed(h.read())
         for e, _ in els:

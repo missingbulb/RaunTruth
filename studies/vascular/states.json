@@ -48,7 +48,7 @@
         "unwalked": "shows only in the widths look", "rule": [{"is": "hidden", "approval": "tentative"}]}
     ]}
   ],
-  "samples": "tests/state_samples.py",
+  "samples": "web-tests/state_samples.py",
   "differ": {
     "Tasks' counters": {
       "steady": "its tasks, the areas, say no count on every path",

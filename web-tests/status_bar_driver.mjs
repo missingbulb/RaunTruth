@@ -21,6 +21,7 @@ import { orMissed, idle } from "./page_until.mjs";
 import { world } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
 import { atRest, hasten } from "./page_motions.mjs";
+import { studyDir } from "./repo_file.mjs";
 
 
 const [answers, image, studies, shots] = process.argv.slice(2);
@@ -60,7 +61,7 @@ w.studies.fromThisComputer("fixture");
 // the fixture at the stage the test sets, and listed, as the build lists no fixture, so its row in the switcher carries it
 w.studies.edit("fixture", (m) => (stage ? { ...m, stage } : m));
 w.studies.editList(() => {
-  const fixture = JSON.parse(fs.readFileSync(path.join(repo, "studies/fixture/study.json")));
+  const fixture = JSON.parse(fs.readFileSync(path.join(studyDir(repo, "fixture"), "study.json")));
   return [...JSON.parse(fs.readFileSync(studies)), { id: fixture.id, title: fixture.title, stage: stage || fixture.stage }];
 });
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };

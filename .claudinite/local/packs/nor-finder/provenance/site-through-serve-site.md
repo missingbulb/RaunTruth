@@ -7,3 +7,9 @@
 - **Model:** claude-opus-5-5
 - **Mechanism:** a declared line check on http.createServer, with the fakes' outside server and the
   explorer left out, since neither serves the site.
+
+## 2026-12-02 · scope-changed · a study's tests/ split into algorithm-tests/ and web-tests/ (#1279)
+- **Reason:** the owner split each study's tests by what they check; the paths and scans follow the folders.
+- **Actor:** @missingbulb (owner).
+- **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
+- **Landed:** #1279

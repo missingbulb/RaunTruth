@@ -33,7 +33,7 @@ import { networkCalls } from "./network_calls.js";
 import { members, offers, released } from "./members.js";
 import { STAGES, LIGHT, WHAT, NEXT, stageAllows as allows, stageOf, gates, lines as stageLines } from "./stages.js";
 import { settingsDialog } from "./settings_dialog.js";
-import { offline, APP_ASKED, markOffline, CONNECTION, holdOwns } from "./offline.js";
+import { offline, APP_ASKED, markOffline, CONNECTION, holdOwns, SAYS } from "./offline.js";
 import { welcome, WELCOME } from "./welcome.js";
 import { guide } from "./guide.js";
 import { actionLog, ACTIONS } from "./action_log.js";
@@ -1052,6 +1052,8 @@ const OWN_SETTINGS = {
 // absent for what cannot go alone. Kinds in a section's order:
 const KINDS = ["site", "python", "code", "image", "thumb", "selections", "other"];
 const SHARED_ABOUT = "The site itself, so it opens offline; Python itself; and the packages two studies or more use.";
+// which offline mark a study carries: "site" for one that needs nothing beyond the site's own copy
+const markOf = (s) => (s && !s.manifest.python && !s.manifest.web.offline?.length ? "site" : "study");
 // a package's name from its wheel's file name
 const packageOf = (url) => decodeURIComponent(url.split("/").pop()).split("-")[0].replace(/_/g, "-");
 // [{id, title, about, mark, entries}], what the settings take apart from them, and the rest
@@ -1059,7 +1061,7 @@ async function inventory() {
   const drop = (...keys) => keys.forEach((k) => { try { localStorage.removeItem(k); } catch { /* nothing kept */ } });
   const studies = await offlineCopy.studyFiles().catch((e) => { console.warn("the studies could not be read:", e); return []; });
   const live = await offlineCopy.available().catch(() => new Set());
-  const sections = studies.map((s) => ({ id: "study:" + s.id, study: s.id, title: s.title, mark: live.has(s.id), folders: !!s.manifest.root, entries: [] }));
+  const sections = studies.map((s) => ({ id: "study:" + s.id, study: s.id, title: s.title, mark: live.has(s.id), folders: !!s.manifest.root, kind: markOf(s), entries: [] }));
   const shared = { id: "shared", title: "Shared", about: SHARED_ABOUT, entries: [] };
   // a study's own, else the study on show's: kept before images were told apart by study
   const sectionOf = (id) => sections.find((x) => x.study === id) || sections.find((x) => x.study === manifest?.id) || shared;
@@ -1189,7 +1191,7 @@ async function listStorage(fresh) {
     total += size;
     const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id);
     box.innerHTML = `<summary><span class="title">${esc(x.title)}</span><span class="count">${items.length ? `${items.length} · ${sizeText(size)}` : x.study ? "Nothing of its own" : "Nothing kept"}</span></summary>`;
-    if (x.mark) markOffline(box.querySelector(".title"), "study", true);
+    if (x.mark) markOffline(box.querySelector(".title"), x.kind || "study", true);
     // a study not available offline offers to make it so; one with a remote folder, to keep more of its images
     if (x.study && (!x.mark || x.folders)) {
       const make = Object.assign(document.createElement("button"), { type: "button", className: "link make-offline", textContent: "Make Available Offline" });
@@ -1204,8 +1206,8 @@ async function listStorage(fresh) {
       box.firstChild.append(clear);
     }
     const needs = x.folders ? "its Python and at least one of its images" : "its Python";
-    const about = x.about || (x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
-    box.append(Object.assign(document.createElement("p"), { className: "hint", textContent: about }));
+    const about = x.about || (x.kind === "site" ? (x.mark ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
+    if (about) box.append(Object.assign(document.createElement("p"), { className: "hint", textContent: about }));
     for (const e of items) {
       const row = document.createElement("div"); row.className = "entry"; row.dataset.name = e.name; row.dataset.kind = e.kind;
       row.innerHTML = `<span class="label"><span class="name"></span>${e.what ? '<span class="what"></span>' : ""}</span><span class="size">${sizeText(e.size)}</span>` +
@@ -1705,8 +1707,11 @@ function filterStudies() {
   mark(rows().find((a) => a.hasAttribute("aria-current")) || rows()[0]);
 }
 $("#study-menu").addEventListener("toggle", () => {
-  if (!$("#study-menu").open) { mark(null); if (stagePop.matches(":popover-open")) stagePop.hidePopover(); return; }
-  offlineCopy.available().then((ids) => { for (const a of $("#study-list").children) markOffline(a, "study", ids.has(a.dataset.id)); }, () => {});
+  // the marks say what is available offline as the menu opens, so a closed menu holds none
+  if (!$("#study-menu").open) { mark(null); for (const m of $("#study-list").querySelectorAll(".offline-mark")) m.remove(); if (stagePop.matches(":popover-open")) stagePop.hidePopover(); return; }
+  Promise.all([offlineCopy.available(), offlineCopy.studyFiles()]).then(([ids, files]) => {
+    for (const a of $("#study-list").children) markOffline(a, markOf(files.find((s) => s.id === a.dataset.id)), ids.has(a.dataset.id));
+  }, () => {});
   $("#study-search").value = ""; filterStudies(); $("#study-search").focus();
 });
 $("#study-request").href = `https://github.com/${REPO}/issues/new?template=${STUDY_REQUEST}`;
@@ -1803,9 +1808,14 @@ async function mountNow(id, read) {
   $("#article-link").hidden = !manifest.article; if (manifest.article) $("#article-link").href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);
   $("#favicon").href = manifest.icon ? base + manifest.icon : new URL("icon.svg", import.meta.url).href;
-  if (manifest.web.style) { css = document.createElement("link"); css.rel = "stylesheet"; css.href = base + manifest.web.style; document.head.append(css); }
-  if (manifest.web.panels) {
-    const panels = new DOMParser().parseFromString(await (await calls.during("site", "the study's panels", () => fetch(base + manifest.web.panels))).text(), "text/html");
+  // the page module's own panels and style, then each part's, in the parts' order (req/shell/study/parts)
+  const webOf = [manifest.web, ...Object.keys(PARTS).map((p) => manifest.web.parts?.[p]).filter(Boolean)];
+  css = webOf.filter((w) => w.style).map((w) => {
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + w.style; document.head.append(l); return l;
+  });
+  const panelsOf = await Promise.all(webOf.filter((w) => w.panels).map(async (w) =>
+    new DOMParser().parseFromString(await (await calls.during("site", "the study's panels", () => fetch(base + w.panels))).text(), "text/html")));
+  for (const panels of panelsOf) {
     for (const t of panels.querySelectorAll("template[data-slot]")) {
       const nodes = [...document.importNode(t.content, true).childNodes];
       for (const n of nodes) if (n.nodeType === 1) n.dataset.studyPanel = "";
@@ -1814,8 +1824,8 @@ async function mountNow(id, read) {
       else $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes);
       mounted.push(...nodes);
     }
-    menusIn(document);
   }
+  if (panelsOf.length) menusIn(document);
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
   menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
   // the markings on or off (req/shell/image/markings-key): the menu's Markings and key 2 draw from the page's state
@@ -1842,6 +1852,7 @@ async function mountNow(id, read) {
   if (manifest.groundTruth?.ring) $("#view").style.setProperty("--gt-ring", manifest.groundTruth.ring);
   const mod = await import(base + manifest.web.module);
   study = (await mod.mount(shell)) || {};
+  await mountParts(base, manifest.web.parts || {});
   toolbarMenus();
   view.use(selecting(study));
   showStage();
@@ -1850,6 +1861,31 @@ async function mountNow(id, read) {
   foldable();
   showRecent();
   showAccess();
+}
+// The study's UI parts (req/shell/study/parts): each a module, and the panels and style it adds to the page, under its
+// own folder of the study's web/, which study.json names by its part; the shell mounts each into that part's slot, in
+// this order, after the study's page module, handing each what the page module shares (its hooks' shared), to which a
+// part may add what the others call once all are mounted. A slot's hooks are taken from its part alone, never from the
+// page module.
+const PARTS = {
+  image: ["painter", "order"],
+  "model-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
+  "edit-layer": ["capturesPointer"],
+  "gt-controls": ["blank", "step"],
+  "context-menu": ["menuAt"],
+  toolbar: [],
+  summary: [],
+};
+async function mountParts(base, named) {
+  for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];
+  for (const part of Object.keys(named)) if (!PARTS[part]) console.warn(`the study names a part the shell has no slot for: ${part}`);
+  const shared = study.shared || {};
+  for (const [part, hooks] of Object.entries(PARTS)) {
+    if (!named[part]) continue;
+    if (!named[part].module) continue;
+    const own = (await (await import(base + named[part].module)).mount(shell, shared)) || {};
+    for (const h of hooks) if (h in own) study[h] = own[h];
+  }
 }
 // the study's hooks to the viewer, a pick on the image while the user annotates opening the thing's task at it, and a pick on
 // nothing changing nothing; a double-click picks before the study acts on it (req/shell/ground-truth/selection)
@@ -1955,7 +1991,7 @@ function leaveStudy() {
   screen.hint(null);
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;
   studyTables = []; drawDownloads();
-  css?.remove(); css = null;
+  for (const l of css || []) l.remove(); css = null;
   $("#view").style.removeProperty("--gt-ring"); if (!$("#view").getAttribute("style")) $("#view").removeAttribute("style");
   study = {}; manifest = null; view?.use({}); view?.leave();
   for (const k of Object.keys(st)) if (!SHELL_STATE.has(k)) delete st[k];

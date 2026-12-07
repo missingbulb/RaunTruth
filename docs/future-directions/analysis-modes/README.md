@@ -232,7 +232,7 @@ script (`writeHistory` against version 1's `pack`) on 2026-11-29. The script was
 
 | Log | Version 1 | Version 2 | Ratio |
 |---|---|---|---|
-| Vascular: the CD31 fixture (`studies/vascular/tests/fixtures/cd31_frontal_x20_r_1_slices1-12.vessels.json`, 246 points, 212 segments) as the run, then 50 vessels decided and 20 junctions checked | 25,917 | 20,488 | 0.79 |
+| Vascular: the CD31 fixture (`studies/vascular/web-tests/fixtures/cd31_frontal_x20_r_1_slices1-12.vessels.json`, 246 points, 212 segments) as the run, then 50 vessels decided and 20 junctions checked | 25,917 | 20,488 | 0.79 |
 | NoR: a synthetic run of 300 candidates with lines, then 50 approvals and 25 areas checked | 36,928 | 32,048 | 0.87 |
 | NoR: the 50 approvals alone, with no run | 3,258 | 588 | 0.18 |
 

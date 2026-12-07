@@ -17,7 +17,7 @@ import { unsettled } from "./page_acts.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { personFile } from "../web/truth_folders.js";
 import * as ta from "../web/truth_actions.js";
-import * as fx from "../studies/fixture/web/gt_actions.js";
+import * as fx from "./studies/fixture/web/gt-controls/gt_actions.js";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, drive, GT, studyFile, writes, keptForever, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });

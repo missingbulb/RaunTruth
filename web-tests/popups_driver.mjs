@@ -28,10 +28,10 @@ const ANCHORED = {
   "#task-opts": "#task-menu",
 };
 // each popup placed where the user points, or at what they hover at that moment: the sweep points at each corner
-const AT_POINT = ["#point-menu", "#ctx", "#tip", "#stage-pop", ".v3-palettes"];
+const AT_POINT = ["#point-menu", "#tip", "#stage-pop", ".v3-palettes"];
 const NAMES = [...Object.keys(ANCHORED), ...AT_POINT];
 // the popups the pages hold, the sweep's whole count
-const EVERY = 16;
+const EVERY = 15;
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);

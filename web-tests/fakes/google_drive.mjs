@@ -45,6 +45,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CORS, holderIn, parts, signInIn } from "./google_sign_in.mjs";
+import { studyDirs } from "../repo_file.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const API = /^https:\/\/www\.googleapis\.com\/((upload\/)?drive\/v3\/files|batch\/drive\/v3)/;
@@ -59,10 +60,10 @@ const json = (status, body) => ({ status, headers: CORS, contentType: "applicati
 const notFound = () => json(404, { error: { code: 404, message: "File not found" } });
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 
-// the studies' own folders, as their study.json files name them
-const ROOTS = fs.readdirSync(path.join(REPO, "studies")).flatMap((id) => {
+// the studies' own folders, the real studies' and the tests' own, as their study.json files name them
+const ROOTS = studyDirs(REPO).flatMap(({ id, dir }) => {
   try {
-    const s = JSON.parse(fs.readFileSync(path.join(REPO, "studies", id, "study.json"), "utf8"));
+    const s = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8"));
     const root = (s.root || "").match(/\/folders\/([\w-]+)/)?.[1];
     return root ? [{ id: root, name: s.title || id, study: id }] : [];
   } catch { return []; }

@@ -15,13 +15,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { unsettled } from "./page_acts.mjs";
+import { studyDir } from "./repo_file.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // The study's own list served with another of its algorithms marked default: the page offers no choice of algorithm, so a
 // test of a study's other algorithm on the page has the study say it is the default. list: the list to start from, where
 // the test serves one of its own
-export async function defaultIs(context, study, key, list = JSON.parse(fs.readFileSync(path.join(REPO, "studies", study, "web", "algorithms.json"), "utf8"))) {
+export async function defaultIs(context, study, key, list = JSON.parse(fs.readFileSync(path.join(studyDir(REPO, study), "web", "algorithms.json"), "utf8"))) {
   if (!list.some((a) => a.key === key)) throw new Error(`${study} lists no algorithm "${key}"`);
   const body = JSON.stringify(list.map(({ default: _, ...a }) => (a.key === key ? { ...a, default: true } : a)));
   await context.route(`**/studies/${study}/web/algorithms.json`, (route) => route.fulfill({ contentType: "application/json", body }));

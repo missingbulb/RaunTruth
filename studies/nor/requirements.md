@@ -8,7 +8,7 @@ follows too: tags, their order, **Tentative** and **Undecided**. Its research re
 
 Set by the owner on 2026-09-28: the shell running the NoR study with no backend. Its engine is
 [`studies/nor/algorithm/nor_finder.py`](algorithm/nor_finder.py), tested by
-[`studies/nor/tests/test_algorithm.py`](tests/test_algorithm.py).
+[`studies/nor/algorithm-tests/test_algorithm.py`](algorithm-tests/test_algorithm.py).
 
 - `req/nor/candidates/add-missed` In edit mode, right-clicking the image adds a NoR the finder missed.
   <details>
@@ -16,7 +16,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Changed by the owner on 2026-11-29 (`req/shell/image/edits`): adding a NoR is an edit, so Add a NoR Here and Remove
   Added NoR are offered in edit mode alone. In view mode, and in a stage with no edit mode (Review, Public), a
   right-click on the image offers nothing of the study's and leaves the browser's own menu. Test:
-  `studies/nor/tests/test_gt_actions_page.py`, `studies/nor/tests/test_ground_truth_page.py`.
+  `studies/nor/web-tests/test_gt_actions_page.py`, `studies/nor/web-tests/test_ground_truth_page.py`.
 
   Right-clicking the image offers "Add a NoR Here" (the shell's menu, `req/shell/image/menu`): a NoR the finder proposed nothing for. It is not
   drawn as a mask; it gets measuring lines (level, centred where clicked, as long and wide as the
@@ -44,7 +44,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   the image selects it, as a click does. Changed by the owner on 2026-11-03: while the study makes ground truth no card hovers over the image; the
   selected candidate is the current task's, its card in the Analysis Tasks box
   (`req/nor/truth/tasks`), and clicking or double clicking a candidate on the image makes it the
-  current one there. Test: `studies/nor/tests/test_ground_truth_page.py`.
+  current one there. Test: `studies/nor/web-tests/test_ground_truth_page.py`.
   </details>
 
 - `req/nor/candidates/numbering` Each candidate keeps one number for as long as a detection lasts.
@@ -53,7 +53,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Numbered top to bottom. Added
   NoRs are numbered after the finder's candidates, in the order added (set by the owner on
   2026-10-07). The image, the cards, the Candidates CSV and the ground-truth file all name a
-  candidate by that number (`studies/nor/tests/test_ground_truth_page.py`).
+  candidate by that number (`studies/nor/web-tests/test_ground_truth_page.py`).
   </details>
 
 - `req/nor/candidates/remembered` Decisions, lengths, added NoRs and checked areas are GT actions; a tagger saves them with Save Draft.
@@ -80,7 +80,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   blue included); mint being still a green beside the image's own, the ring has a dark casing under it. Tentative: outside annotation mode nothing is kept across visits.
   A run's candidates take the ids c1, c2, … in the finder's order. A `/2` file read again gives a candidate marked wrong back as a rejected
   one, and its lines as the tagger's; a `/3` file keeps `next`, the ids it will give next, so one given up is not given again.
-  Test: `studies/nor/tests/test_gt_actions.mjs`, `studies/nor/tests/test_nor_gt_actions.py`, `studies/nor/tests/test_gt_actions_page.py`, `studies/nor/tests/test_ground_truth_page.py`.
+  Test: `studies/nor/web-tests/test_gt_actions.mjs`, `studies/nor/web-tests/test_nor_gt_actions.py`, `studies/nor/web-tests/test_gt_actions_page.py`, `studies/nor/web-tests/test_ground_truth_page.py`.
   </details>
 
 - `req/nor/cards/adjusters` A card's adjusters correct its lengths and width by dragging.
@@ -137,7 +137,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   curated, which list `labels` (every candidate voted up or down, and every added NoR approved). The scorer reads
   each element's state alone (a NoR, not a NoR, undecided), never where it came from, and scores an answer's place
   and, where the element carries lengths, its lengths ([`docs/scoring.md`](docs/scoring.md),
-  `studies/nor/tests/test_truth.py`). A candidate nobody voted on is undecided: in `candidates` without
+  `studies/nor/algorithm-tests/test_truth.py`). A candidate nobody voted on is undecided: in `candidates` without
   `approved`, and neither a miss nor an invention.
   </details>
 
@@ -151,7 +151,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   does, so no candidate is made of their pixels. A NoR that crosses the line keeps only its outside part, and is
   found only if that part is still a red between two greens. The blue mask stays a filter (`req/nor/find/blue-mask`):
   a damaged area is never reported as "in nucleus". The scorer leaves out the ground truth's elements and the answer's
-  candidates whose centre lies in a damaged area. Test: `studies/nor/tests/test_nor_damaged.py`.
+  candidates whose centre lies in a damaged area. Test: `studies/nor/algorithm-tests/test_nor_damaged.py`.
   </details>
 
 - `req/nor/find/finders` All finders are offered; Traffic light is the default.
@@ -167,7 +167,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   much of the precision back for almost no recall (changed by the owner on 2026-11-20, every filter off having cost
   too much precision; [lab/ledger.md](lab/ledger.md) §7). The
   filters stay in the algorithm, the lab's to tune ([docs/requirements.md](docs/requirements.md) R11). Test:
-  `studies/nor/tests/test_processing_box.py`, `studies/nor/tests/test_algorithm.py`.
+  `studies/nor/web-tests/test_processing_box.py`, `studies/nor/algorithm-tests/test_algorithm.py`.
   </details>
 
 - `req/nor/find/one-slow-step` One image, one slow step: the finder runs only on the shell's Run algorithm.
@@ -202,7 +202,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   now chosen, titled "<finder> executed"; and Summary, which opens once the candidates are
   found, keeping its name whatever is done. Changed by the owner on 2026-11-20: Processing holds no settings and no filters
   (`req/nor/find/nors-only`). Test:
-  `studies/nor/tests/test_processing_box.py`. The main area has a toolbar over two views: the image and the
+  `studies/nor/web-tests/test_processing_box.py`. The main area has a toolbar over two views: the image and the
   items, a card for each candidate, with the shell's switch between them at its left (`req/shell/views/second`).
   Changed by the owner on 2026-11-03: while the study makes ground truth, Analysis Tasks
   (`req/nor/truth/tasks`) takes Summary's place, and the main area is the image alone, with no
@@ -232,7 +232,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   its own line width and colour, the candidate numbers and the measuring lines. While the
   study makes ground truth, the tasks' own markings (`req/nor/truth/marks`): Finalists
   (each waiting one's outline and cross), Added NoRs and Frame the area, all on
-  at first. Test: `studies/nor/tests/test_truth_tasks_page.py`.
+  at first. Test: `studies/nor/web-tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/nor/submit/progress` The submit button's icon says how finished the work is; its popup lists what is left.
@@ -249,7 +249,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   images from Google Drive can be exported), each done one crossed out with a
   green check; the added-NoRs line shows only when the user added some. The issue names the image (name,
   SHA-256, Drive link, finder, what was marked). With nothing marked the popup says how to mark and
-  exports nothing (`studies/nor/tests/test_ground_truth_page.py`). What happens to a submission is
+  exports nothing (`studies/nor/web-tests/test_ground_truth_page.py`). What happens to a submission is
   the study's R10.
   </details>
 
@@ -260,7 +260,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 
   Set by the owner on 2026-10-06. The summary and the Summary CSV give the finalists' density over
   the area counted (the mask, else the whole image) in NoRs per mm², from the scale in the file, or
-  per million square pixels when the file has none (`studies/nor/tests/test_ground_truth_page.py`).
+  per million square pixels when the file has none (`studies/nor/web-tests/test_ground_truth_page.py`).
   </details>
 
 - `req/nor/summary/histograms` The summary shows one histogram per measurement of the finalists.
@@ -275,10 +275,10 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 
   Set by the owner on 2026-10-06; the mask itself is the shell's since 2026-11-16 (`req/shell/summary/mask`). The
   summary counts only the candidates whose centre is inside the mask, and the Candidates and Summary CSVs hold only
-  those; the ground truth ignores the mask (`studies/nor/tests/test_ground_truth_page.py`). Set by the owner on
+  those; the ground truth ignores the mask (`studies/nor/web-tests/test_ground_truth_page.py`). Set by the owner on
   2026-11-04: the mask shows only while the summary does, so before a model it is neither drawn nor listed in the submit
   popup, and comes back with the summary; changed on 2026-11-21: the summary shows beside the tasks while the user
-  annotates (`req/shell/left-bar/shells`), so the mask is drawn then too (`studies/nor/tests/test_truth_tasks_page.py`).
+  annotates (`req/shell/left-bar/shells`), so the mask is drawn then too (`studies/nor/web-tests/test_truth_tasks_page.py`).
   </details>
 
 - `req/nor/truth/keys` While tagging, a key gives the open item's verdict, so the hands stay on the keyboard.
@@ -301,7 +301,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   over the image, the NoRs among it; changed by the owner the same day, that is the shell's No markings on 2
   (`req/shell/image/markings-key`), and NoR, with no view of the model alone, has no 1. The study declares no key of its
   own for it, and the Model menu's Finalists and Added NoRs still show or hide each apart. Test:
-  `studies/nor/tests/test_truth_tasks_page.py`.
+  `studies/nor/web-tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/nor/truth/marks` While the study makes ground truth, the tasks' own markings replace those of what was found.
@@ -318,7 +318,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   (`req/nor/show-menu`). The ring and the frame show only while tagging (`req/shell/ground-truth/tagging`; owner,
   2026-11-07). Changed by the owner on 2026-11-29: nothing decided or done is cut out of the image any more (the cut
   out of 2026-11-04, each decided candidate and each area done blacked out, is gone), so the page fetches no picture
-  for it. Test: `studies/nor/tests/test_truth_tasks_page.py`.
+  for it. Test: `studies/nor/web-tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/nor/truth/menu` In edit mode, right-clicking a candidate offers its verdicts, and right-clicking in an area its check, each the GT action its card or the task makes.
@@ -333,7 +333,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   verdict or a check on the walk's own step moves the walk on, as the card and the button do; on another, the walk
   stays where it is. In view mode the page offers no menu at all, Add a NoR Here included
   (`req/nor/candidates/add-missed`). Each is one GT action, one row of Edit History. Test:
-  `studies/nor/tests/test_gt_actions_page.py`.
+  `studies/nor/web-tests/test_gt_actions_page.py`.
   </details>
 
 - `req/nor/truth/order` The candidates come area by area, so the review fills the image one area after another.
@@ -349,7 +349,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   the area's check for missed NoRs; then the next area. The grid is not drawn on the image; the area being worked
   on is framed (`req/nor/truth/marks`). Set by the owner on 2026-11-24: while the user annotates, the minimap shows the
   areas (`req/shell/ground-truth/area-map`): an area is done once each of its steps is, its check included, and begun
-  once any is; clicking one goes to its first step not done, else to its check. Test: `studies/nor/tests/test_truth_tasks_page.py`.
+  once any is; clicking one goes to its first step not done, else to its check. Test: `studies/nor/web-tests/test_truth_tasks_page.py`.
   </details>
 
 - `req/nor/truth/tasks` Analysis Tasks shows the open area, its steps at its head; the open step shows one item at a time.
@@ -382,5 +382,5 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   the finder missed a NoR there; an added NoR's card waits for its verdict, and "No missed NoRs
   here" marks the area checked. The Areas task is done once every area is checked and every added
   NoR decided. The added NoRs
-  and the checked areas are kept per file name. Test: `studies/nor/tests/test_truth_tasks_page.py`.
+  and the checked areas are kept per file name. Test: `studies/nor/web-tests/test_truth_tasks_page.py`.
   </details>

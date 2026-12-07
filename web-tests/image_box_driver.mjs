@@ -8,6 +8,7 @@
 import { fromScratch } from "./annotating.mjs";
 import { EARLY } from "./early_messages.mjs";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs";
 import path from "node:path";
 import { helpTip } from "./help_tip.mjs";
 
@@ -15,6 +16,7 @@ import { record } from "./page_motions.mjs";
 import { pw, launch, mustHold } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
+import { studyDir } from "./repo_file.mjs";
 import { orMissed, idle } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { stepsOf } from "./page_steps.mjs";
@@ -126,7 +128,7 @@ const rows = () => page.$$eval("#channels .channel", (rs) => rs.map((r) => ({ na
   help: r.querySelector(".help")?.dataset.help || "", file: r.querySelector(".from-file")?.textContent || "", levels: r.querySelectorAll("input[type=range]").length })));
 let ch = await rows();
 await mustHold(ch.length === 1 && ch[0].name === "Grey" && ch[0].colour === "#ffffff" && ch[0].levels === 2, "one row per channel, with a slider of two points", ch);
-await mustHold(ch[0].help === (await page.evaluate(async () => (await (await fetch("../studies/fixture/study.json")).json()).channels[0].about)), "its (?) shows the study's description", ch[0].help);
+await mustHold(ch[0].help === JSON.parse(fs.readFileSync(path.join(studyDir(repo, "fixture"), "study.json"), "utf8")).channels[0].about, "its (?) shows the study's description", ch[0].help);
 const help = await helpTip(page, "#channels .channel .help");
 await mustHold(help.text === ch[0].help && help.side === "right" && help.inside, "hovering the (?) shows the description beside it, inside the window", help);
 await page.mouse.move(5, 5);

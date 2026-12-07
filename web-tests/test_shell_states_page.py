@@ -68,7 +68,10 @@ def own_answers(answers, png, tif, stack, out):
             d = json.load(f)
         files = {'image': png if '.png' in d['files']['accept'] else tif, **({'stack': stack} if i in stacked else {}), **samples(i, d, out.parent)}
         a['files'][i] = files
-        py = d['python']
+        py = d.get('python')
+        if not py:
+            a['ready'][i] = {}
+            continue
         sys.path[:0] = [os.path.join(base, d) for d in py['paths']]
         try:
             study = importlib.import_module(py['entry'])

@@ -1,0 +1,92 @@
+.card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 10px; font-size: 12px; }
+.card .crop { position: relative; width: max-content; max-width: 100%; margin: 0 auto 8px; line-height: 0; }
+/* a crop narrower than its box shrinks as a whole: its height follows its width */
+.card .crop canvas { display: block; image-rendering: pixelated; border-radius: var(--r-chip); max-width: 100%; height: auto; }
+.card .marks { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.card .marks line { stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.card .marks line.r { stroke-width: 2.5; }
+.card .marks text { fill: #fff; text-anchor: middle; paint-order: stroke; stroke: #000; font-family: system-ui, sans-serif; }
+.card .marks text.r { fill: #ffb3b3; }
+.card .marks .handle { fill: #fff; stroke: #000; cursor: move; touch-action: none; }
+.card .marks .handle.r { fill: #ff6b6b; }
+.card .head { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+/* the user's verdict: a thumbs up and a thumbs down side by side, quiet until pointed at or chosen */
+.card .verdict { margin-left: auto; display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--panel); }
+.card .verdict button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 26px; padding: 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--dim); transition: background .12s, color .12s; }
+.card .verdict button + button { border-left: 1px solid var(--line); }
+/* the thumb icon on the cards */
+.card .verdict svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card .verdict .down svg { transform: rotate(180deg) scaleX(-1); }
+.card .verdict .up:hover { color: var(--yes); background: color-mix(in srgb, var(--yes) 14%, transparent); }
+.card .verdict .down:hover { color: var(--no); background: color-mix(in srgb, var(--no) 14%, transparent); }
+.card .verdict .up.on { color: #fff; background: var(--yes); }
+.card .verdict .down.on { color: #fff; background: var(--no); }
+.card .verdict button.on svg { fill: #ffffff40; }
+/* the go-to button sits on the crop, faint until the pointer is over it */
+.card .crop-wrap { position: relative; width: max-content; max-width: 100%; margin: 0 auto 8px; }
+.card .crop-wrap .crop { margin: 0; }
+.card .goto { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: 1px solid #ffffff60; background: #000000a0; color: #fff; opacity: .3; transition: opacity .15s; }
+.card .crop-wrap:hover .goto, .card .goto:focus-visible { opacity: 1; }
+.card .goto:hover { background: var(--accent); border-color: var(--accent); }
+.card .goto svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.card .goto svg .dot { fill: currentColor; stroke: none; }
+.card .num { font-weight: 700; }
+.card.pass .num { color: var(--pink); }
+ .card.fail .num { color: var(--blue); }
+.card .state { color: var(--dim); min-width: 0; }
+.card.approved { border-color: var(--yes); }
+.card.byyou { border-color: var(--no); }
+.card button { padding: 2px 8px; font-size: 11px; border-radius: var(--r-chip); }
+.card table { width: 100%; border-collapse: collapse; }
+.card td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.card td { color: var(--dim); }
+ .card td:last-child { color: var(--text); }
+/* the selected candidate: its card alone, over the image's top right corner, with previous and next hovering
+   over the bottom of its crop */
+#selected-box { position: relative; max-width: 100%; box-shadow: 0 4px 14px #0008; border-radius: var(--r-ctl); }
+#selected-box[hidden] { display: none; }
+#selected .card { background: var(--panel); margin: 0; }
+.stepper { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--panel); }
+.stepper button { border: 0; border-radius: 0; background: transparent; width: 32px; padding: 2px 0; font-size: 16px; line-height: 1.2; }
+.stepper button + button { border-left: 1px solid var(--line); }
+.stepper button:not(:disabled):hover { background: var(--bg); }
+#selected .crop-wrap .stepper { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); opacity: .85; box-shadow: 0 2px 8px #0008; }
+#selected .crop-wrap .stepper:hover { opacity: 1; }
+#selected-box > .stepper { display: none; }
+.card.added { border-color: #ffd40080; }
+.card .num.added { display: inline-flex; align-items: center; gap: 2px; color: #d4a800; }
+.card .num.added svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card .verdict .remove { font-size: 18px; line-height: 1; color: var(--dim); }
+.card .verdict .remove:hover { color: var(--no); background: color-mix(in srgb, var(--no) 14%, transparent); }
+#card-menu[hidden] { display: none; }
+/* the open ground-truth task's tools on its row, and its item's card under it */
+#task-now[hidden], #card-menu[hidden], #task-tools[hidden], #area-check[hidden] { display: none; }
+#area-ok { width: 100%; margin-top: 6px; }
+#task-tools { display: inline-flex; align-items: center; gap: 6px; }
+#task-tools .link { font-size: 12px; padding: 2px 0; white-space: nowrap; }
+/* each task button's key, the shell's, a small chip beside its label (req/nor/truth/keys) */
+#tasks-box kbd.key-on { font: 10px/1 ui-monospace, monospace; padding: 2px 4px;
+  margin-left: 6px; border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 4px; opacity: .6; vertical-align: middle; }
+#task-tools kbd.key-on { margin-left: 3px; padding: 1px 3px; font-size: 9px; }
+#task-tools .link:disabled { opacity: .4; }
+#task-tools #card-menu summary { padding: 2px 4px; border: 0; background: none; color: var(--dim); display: inline-flex; }
+#task-tools #card-menu summary::after { content: none; }
+#task-tools #card-menu summary:hover, #task-tools #card-menu[open] summary { color: var(--accent); }
+/* the card: the crop taking most of it, big thumbs beside it; the next card slides in over the last */
+#task-stage { position: relative; overflow: hidden; }
+#task-stage .leaving { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
+.card.task { background: none; border: 0; cursor: default; margin: 0; padding: 0; }
+.card.task .task-row { display: flex; flex-direction: column; gap: 8px; }
+.card.task .crop-wrap, .card.task .crop { width: 100%; margin: 0; }
+.card.task .crop canvas { width: 100% !important; }
+.card.task .side .verdict { display: flex; width: 100%; margin: 0; border-radius: var(--r-ctl); }
+.card.task .side .verdict button { flex: 1; height: 44px; }
+.card.task .side .verdict svg { width: 24px; height: 24px; }
+.card.task .side .verdict .remove { height: 32px; font-size: 16px; }
+.card.task .reset-lines { display: block; margin: 6px auto 0; font-size: 12px; }
+/* the Show menu's rows for the tasks' markings */
+#overlay.gt.no-gt-pass g.pass.todo, #overlay.gt.no-gt-added .added-marks,
+#overlay.gt.no-gt-frame .area-frame { display: none; }
+#overlay .area-frame { fill: none; stroke: #ffd400; stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }

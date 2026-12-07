@@ -3,13 +3,16 @@ cancels it on Escape, so a drag written later cancels too. A drag holds its poin
 import glob
 import os
 import re
+import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 WRAPPER = os.path.join(ROOT, 'web', 'drag.js')
+sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
+import build
 
 
 def served():
-    found = glob.glob(os.path.join(ROOT, 'web', '*.js')) + glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '**', '*.js'), recursive=True)
+    found = glob.glob(os.path.join(ROOT, 'web', '*.js')) + [p for d in build.study_dirs() for p in glob.glob(os.path.join(d, 'web', '**', '*.js'), recursive=True)]
     return sorted(p for p in found if '/vendor/' not in p)
 
 
