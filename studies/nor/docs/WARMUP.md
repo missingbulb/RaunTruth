@@ -128,7 +128,7 @@ web/ground-truth-tasks/gt_actions.js  the GT actions the shell's log replays (st
 web/ground-truth-tasks/old_marks.js   what the page kept in five browser keys before the log, offered once through shell.gt.legacy as the GT actions it implies
 algorithm/   the finders and the page's entry, nor_finder.py: the only Python the page loads, and the code the lab runs
 lab/         the research records: STATE.md, ledger.md, the lab's labels (truth/), browser measurements
-data/        sources.json: the Drive images by checksum (the images stay out of git)
+data/        README.md: where the Drive images are and how the lab fetches them (the images stay out of git)
 algorithm-tests/  the algorithm's requirements, on drawn images (synthetic_nor.py), never the study's own
 web-tests/   the page's requirements for this study: its drivers and page tests
 docs/

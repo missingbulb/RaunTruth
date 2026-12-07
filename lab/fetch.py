@@ -1,8 +1,7 @@
 """A study's images and its ground truth, read through the study file on Google Drive into studies/STUDY/data/raw/,
-which git never holds; the study's data/sources.json is the repository's whole record of the images (names and hashes).
+which git never holds; the repository keeps no list of the images: the study file is it.
 
-    python3 lab/fetch.py STUDY            # fetch what is missing, verify every image against its SHA-256
-    python3 lab/fetch.py STUDY --pin      # record the study file's images in data/sources.json: what is new, not what is gone
+    python3 lab/fetch.py STUDY            # the ground truth, and its images: fetch what is missing, verify each SHA-256
 
 The study file (rauntruth-study.json, format rauntruth-study/2) is the lab's one interface to a study's Drive store
 (lab/study-file): its id is read from the environment variable RAUNTRUTH_STUDY_<STUDY> and never kept in the repo or
@@ -30,10 +29,6 @@ NOT_MODEL_IN_IMAGE = ('drive_id',)
 
 
 class ChecksumMismatch(Exception):
-    pass
-
-
-class NotInStudyFile(Exception):
     pass
 
 
@@ -160,47 +155,28 @@ def image_path(raw, entry):
     return os.path.join(raw, 'images', entry['sha256'][:16] + '__' + os.path.basename(entry['path']))
 
 
-def images(sid, transport=None, pin=False, only=None, sf=None):
-    """Every image the study's data/sources.json names, fetched by the id the study file gives its hash and verified;
-    with pin, the manifest rewritten first from the study file's index (what is new, its SHA-256 recorded once known,
-    without what is gone); with only (a set of SHA-256), just those images."""
-    sdir = os.path.join(STUDIES, sid)
-    raw, manifest_path = os.path.join(sdir, 'data', 'raw'), os.path.join(sdir, 'data', 'sources.json')
+def images(sid, transport=None, only=None, sf=None):
+    """Every image the study file's index names with its SHA-256, fetched by its id and verified; with only (a set of
+    SHA-256), just those images. The repository records no list of them: the study file is the list."""
+    raw = os.path.join(STUDIES, sid, 'data', 'raw')
     sf = sf or study_file(sid, transport)
-    manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {'images': []}
-    entries = manifest['images']
-    if pin:
-        skip = re.compile(manifest.get('skip', r'^$'))
-        known = {e['path']: e for e in entries}
-        entries = []
-        for i in sorted(sf.index_images(), key=lambda i: (i.get('path') or [], i['name'])):
-            path = '/'.join(list(i.get('path') or [])[1:] + [i['name']])
-            if skip.search(path):
-                continue
-            sha = i.get('sha') or (known.get(path) or {}).get('sha256')
-            if sha is None:
-                tmp = os.path.join(raw, 'images', 'pinning__' + os.path.basename(path))
-                sf.transport.download(i['id'], tmp)
-                sha = sha256_of(tmp)
-            entries.append(dict(path=path, sha256=sha))
-    ids = sf.image_ids()
-    for e in entries:
-        if only is not None and e['sha256'] not in only:
+    entries, seen = [], set()
+    for i in sorted(sf.index_images(), key=lambda i: (i.get('path') or [], i['name'])):
+        sha = i.get('sha')
+        if not sha or sha in seen or (only is not None and sha not in only):
             continue
-        out = image_path(raw, e)
-        if not os.path.exists(out):
-            if e['sha256'] not in ids:
-                raise NotInStudyFile(f'{e["path"]}: the study file names no image with its SHA-256')
-            sf.transport.download(ids[e['sha256']], out)
-        sha = sha256_of(out)
-        if sha != e['sha256']:
-            raise ChecksumMismatch(f'{out}: sha256 {sha}, data/sources.json says {e["sha256"]}')
-    if pin:
-        manifest['images'] = entries
-        with open(manifest_path, 'w') as f:
-            json.dump(manifest, f, indent=1, ensure_ascii=False)
-            f.write('\n')
-    return [dict(e, local=image_path(raw, e)) for e in entries if only is None or e['sha256'] in only]
+        seen.add(sha)
+        entries.append(dict(path='/'.join(list(i.get('path') or [])[1:] + [i['name']]), sha256=sha, id=i['id']))
+    out = []
+    for e in entries:
+        local = image_path(raw, e)
+        if not os.path.exists(local):
+            sf.transport.download(e['id'], local)
+        got = sha256_of(local)
+        if got != e['sha256']:
+            raise ChecksumMismatch(f'{local}: sha256 {got}, the study file says {e["sha256"]}')
+        out.append(dict(path=e['path'], sha256=e['sha256'], local=local))
+    return out
 
 
 def truth(sid, transport=None, sf=None):
@@ -247,13 +223,12 @@ def corpus(sid, transport=None, sf=None):
 def main(argv=None, transport=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('study')
-    ap.add_argument('--pin', action='store_true')
     a = ap.parse_args(argv)
     sf = study_file(a.study, transport)
     print(sf.stage_line())
-    for e in images(a.study, pin=a.pin, sf=sf):
-        print('ok  ', e['path'])
     kept, refused = truth(a.study, sf=sf)
+    for e in images(a.study, sf=sf, only={t['doc']['image']['sha256'] for t in kept}):
+        print('ok  ', e['path'])
     for t in kept:
         print('gt  ', t['subfolder'])
     for label, why in refused.items():

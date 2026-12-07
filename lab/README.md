@@ -60,9 +60,10 @@ crops.
   without it every command that reads it exits 2 naming the variable. The file is link-shared and read with no
   sign-in; it names the images (id and SHA-256), the marks, the damaged areas and the stage, and the lab downloads
   by those ids and lists no folder.
-- **Fetching** (`fetch.py`): the images a study's `data/sources.json` names (names and hashes, no Drive id), checked by
-  SHA-256 and downloaded by the id the study file gives each hash, and the extraction file each GT mark names
-  (`req/lab/gt-marks`), read afresh each run so a mark follows its file's latest content, into `studies/STUDY/data/raw/`,
+- **Fetching** (`fetch.py`): the extraction file each GT mark names, and the images those marks are on, downloaded by
+  the id the study file's index gives each and checked against the SHA-256 it records; the repo keeps no list of a
+  study's images. Each extraction file is read afresh each run (`req/lab/gt-marks`), so a mark follows its file's
+  latest content, and all of it lands in `studies/STUDY/data/raw/`,
   which git never holds. Only GT marks are scored, never official ones. A file is kept in its model-only form
   (`model_only`: no history, tagger, creation time or email), and the dataset SHA covers that form
   (`req/lab/dataset-sha`).
