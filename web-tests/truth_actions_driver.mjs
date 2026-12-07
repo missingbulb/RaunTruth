@@ -152,9 +152,11 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   const none = await ta.check(fx, [], wrong);
   const rb = ta.replay(fx, b.actions);
   const lg = ta.actionLog(fx); lg.load(b.actions);
+  // a file in a format before the study's schema, which its load reads as the same model
+  const older = await ta.check(fx, log.actions, { ...stored, marks: stored.marks.map((m) => ({ ...m, size: 3 })), legacy: true });
   const broken = await ta.check({ ...fx, run() { throw new Error("no such mark"); } }, await ta.pack(log.actions), stored, { now: () => "then" });
   out.check = { broken: { replay: broken.replay, types: broken.actions.map((x) => x.type), error: broken.error, at: broken.actions.at(-1).at, plain: Array.isArray(broken.actions[1].output.spots) },
-    okError: "error" in a, ok: a.replay, okSame: same(a.actions, log.actions),
+    older: older.replay, okError: "error" in a, ok: a.replay, okSame: same(a.actions, log.actions),
     bad: b.replay, badTypes: b.actions.map((x) => x.type), badModelWins: same(fx.document(rb.model).marks, wrong.marks), badDead: rb.dead, badDeadLog: lg.dead,
     badFloor: lg.floor, badCanUndo: lg.canUndo,
     none: none.replay, noneTypes: none.actions.map((x) => x.type), noneFrom: none.actions[0]?.from, noneModel: none.actions[0]?.model };
