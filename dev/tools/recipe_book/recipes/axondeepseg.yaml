@@ -1,0 +1,81 @@
+- id: axondeepseg-axon-morphometrics
+  name: Per-fibre axon and myelin morphometrics from a 3-class segmentation
+  problem_class: myelin-axon-morphometry
+  modality:
+    - electron-microscopy
+    - brightfield
+    - 2d
+  assumptions:
+    - 'transverse sections: axons appear as closed profiles surrounded by a myelin ring'
+    - pixel size known
+  source: https://github.com/axondeepseg/axondeepseg/blob/91030919b916511ba5108ce22a0a7335dea1d155/AxonDeepSeg/morphometrics/compute_morphometrics.py
+  paper: https://doi.org/10.1038/s41598-018-22181-4
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: learned-model
+      params:
+        model: 3-class U-Net (axon, myelin, background)
+      note: gives a binary axon mask and a binary myelin mask
+    - op: connected-components-label
+      out: axons
+      as_written: 'on the axon mask: one object per axon'
+    - op: distance-transform
+      as_written: of the axon mask
+    - op: marker-watershed-distance
+      out: fibres
+      as_written: 'watershed on the negated distance, seeds = axon centroids, restricted to axon + myelin mask: splits touching myelin
+        sheaths so each fibre owns its myelin'
+    - op: measure-regions
+      as_written: 'per axon: area, perimeter, solidity, eccentricity, orientation; diameter as equal-area circle or as ellipse minor
+        axis (user choice)'
+    - op: myelin-gratio-measure
+      as_written: myelin thickness = half the difference between fibre and axon diameters; g-ratio = axon radius / (axon radius + myelin
+        thickness); myelin area = fibre area minus axon area; fibres touching the image border flagged
+  unit: unknown
+  outputs:
+    - areas
+    - widths
+    - shape-descriptors
+    - count
+    - labels
+  failure_modes:
+    - oblique fibres inflate the equal-area diameter - the ellipse minor axis option exists for that
+    - watershed assigns shared myelin by distance, wrong where sheaths differ in thickness
+  borrow: Split fused myelin between neighbours by a watershed seeded at the axon centroids over the axon distance map, so each axon
+    gets its own sheath before any thickness is measured
+  hooks:
+    - post
+    - stats
+- id: axondeepseg-aggregate-gratio
+  name: Aggregate g-ratio from axon and myelin volume fractions
+  problem_class: myelin-axon-morphometry
+  modality:
+    - electron-microscopy
+    - brightfield
+    - 2d
+  assumptions:
+    - segmentation covers the field; fibres need not be individually separated
+  source: https://github.com/axondeepseg/axondeepseg/blob/91030919b916511ba5108ce22a0a7335dea1d155/AxonDeepSeg/morphometrics/compute_morphometrics.py
+  paper: https://doi.org/10.1038/s41598-018-22181-4
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: learned-model
+      params:
+        model: 3-class U-Net (axon, myelin, background)
+    - op: measure-regions
+      as_written: axon volume fraction = axon pixels / all pixels; myelin volume fraction likewise
+    - op: myelin-gratio-measure
+      as_written: aggregate g-ratio = sqrt(1 / (1 + MVF / AVF)); mean myelin diameter = mean axon diameter / g-ratio
+  unit: unknown
+  outputs:
+    - density
+    - areas
+  failure_modes:
+    - dominated by large fibres; not comparable with the mean of per-fibre g-ratios
+  borrow: An area-fraction g-ratio needs no instance separation at all - a robust field-level summary when sheaths touch
+  hooks:
+    - stats

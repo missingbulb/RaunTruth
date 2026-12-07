@@ -1,0 +1,113 @@
+- id: trackpy-locate
+  name: 'Crocker-Grier feature finding: band-pass, grey-dilation maxima, centroid refinement, mass filter'
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+    - time-lapse
+    - brightfield
+  assumptions:
+    - round features of roughly known diameter, brighter than background (or inverted)
+    - features separated by more than their diameter
+  source: https://github.com/soft-matter/trackpy/blob/8aa5c9b3c50ab1cf312b21cc6ba896a3cba64d8b/trackpy/feature.py
+  paper: https://doi.org/10.1006/jcis.1996.0217
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: Gaussian low-pass at the noise length, default 1 px
+    - op: gaussian-background-subtract
+      params:
+        size: 1u
+      as_written: boxcar average over the feature diameter subtracted; result under a small floor (1 for integers, 1/255 for floats)
+        set to 0
+      note: together these are the band-pass
+    - op: peak-local-max
+      params:
+        separation: 1u
+        percentile: 64
+      as_written: pixel equals the grey dilation with a footprint of 2 x separation / sqrt(ndim) and exceeds the 64th percentile of
+        the non-zero pixels; separation defaults to diameter + 1
+    - op: remove-border-objects
+      params:
+        margin: 0.5u
+      as_written: maxima within half a separation of the edge dropped; of two maxima closer than the separation the dimmer is dropped
+    - op: center-of-mass-refine
+      params:
+        radius: 0.5u
+        max_iterations: 10
+      as_written: centroid in a circular mask of the feature diameter, re-centred while the shift exceeds 0.6 px
+    - op: measure-regions
+      as_written: mass (integrated band-passed brightness), radius of gyration, eccentricity, peak signal, on both the filtered and
+        raw image
+    - op: detection-table-filter
+      params:
+        minmass: unstated
+        maxsize: unstated
+      note: 'the essential cut: mass separates features from noise maxima'
+  unit: feature diameter
+  outputs:
+    - centroids
+    - intensities
+    - count
+    - shape-descriptors
+  failure_modes:
+    - diameter set too small splits a feature into several and biases positions toward pixel centres
+    - mass threshold must be re-picked per dataset
+  borrow: Over-detect cheaply (every local maximum above a percentile), then measure integrated mass and size around each and cut on
+    those - the decision is made on aggregate features, not peak height
+  hooks:
+    - map
+    - candidates
+    - verify
+- id: trackpy-link-drift-msd
+  name: Linking, stub filtering, drift subtraction and MSD
+  problem_class: tracking
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - displacement per frame well under the inter-particle spacing
+    - enough particles to estimate ensemble drift
+  source: https://github.com/soft-matter/trackpy/blob/8aa5c9b3c50ab1cf312b21cc6ba896a3cba64d8b/trackpy/linking/linking.py
+  paper: https://doi.org/10.5281/zenodo.4682814
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: trackpy-locate
+    - op: track-linking-lap
+      params:
+        search_range: unstated
+        memory: 0
+      as_written: links chosen to minimise total displacement within each sub-network of particles in reach; memory lets a particle
+        vanish for some frames; an adaptive search range can shrink where the sub-network is too large
+    - op: detection-table-filter
+      params:
+        min_track_length: unscaled
+      as_written: tracks shorter than a threshold number of frames removed (default 100)
+    - op: drift-correction
+      params:
+        smoothing: 0
+      as_written: ensemble mean displacement per frame, cumulated and subtracted
+    - op: msd-analysis
+      params:
+        max_lagtime: 100
+      as_written: ensemble MSD against lag, power-law fit
+  unit: unknown
+  outputs:
+    - tracks
+    - distances
+  failure_modes:
+    - search range too large makes linking combinatorially slow and swaps identities
+    - drift estimate is biased when few particles or real collective flow
+  borrow: Remove short stub tracks before any statistics and subtract ensemble drift from the tracks themselves rather than registering
+    images
+  hooks:
+    - post
+    - stats

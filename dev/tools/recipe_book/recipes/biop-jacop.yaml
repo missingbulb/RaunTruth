@@ -1,0 +1,35 @@
+# Recipes read from https://github.com/BIOP/ijp-jacop-b/blob/47a5f27956a7e542dcb590dea75fd73e9466e7d2/
+- id: biop-jacop-jacop-b-batch-coloc
+  name: 'JACoP-B: thresholded pixel colocalisation with randomisation'
+  problem_class: colocalisation
+  modality:
+    - confocal
+    - multichannel
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/BIOP/ijp-jacop-b/blob/47a5f27956a7e542dcb590dea75fd73e9466e7d2/src/main/java/ch/epfl/biop/coloc/JACoP_B.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: split-channels
+    - op: threshold-auto
+      params:
+        method: any auto method, fixed value, or Costes auto-threshold
+      note: per channel, optionally per z slice
+    - op: channel-colocalization-coefficients
+      note: Pearson, Spearman rank, overlap, Manders M1/M2, Li ICA, fluorogram; inside a ROI when given
+    - op: random-position-null
+      params:
+        block: user block size
+        shuffles: user
+      note: Costes randomisation in 2D, optionally restricted to the mask
+  unit: unknown
+  outputs:
+    - colocalisation-coefficients
+  failure_modes:
+    - none stated by the source
+  borrow: Always pair coefficients with a block-shuffle randomisation p-value, and state which threshold made the Manders masks
+  hooks:
+    - stats

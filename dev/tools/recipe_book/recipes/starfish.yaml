@@ -1,0 +1,382 @@
+- id: starfish-smfish-3d
+  name: '3D smFISH: band-pass, clip, trackpy peak finder, per-round decode'
+  problem_class: spot-detection
+  modality: &id001
+    - fluorescence-widefield
+    - confocal
+    - multichannel
+    - 3d
+  assumptions:
+    - diffraction-limited spots about 5 px across
+    - one target per channel and round
+  source: https://github.com/spacetx/starfish/blob/966408f5fe9ec9f6d352a75eba44538237c85c5f/examples/pipelines/3d_smFISH.py
+  paper: https://doi.org/10.21105/joss.02440
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-background-subtract
+      params:
+        short: unscaled
+        long: unscaled
+      as_written: band-pass with short cutoff 0.5 px and long cutoff 7 px, negative values set to 0
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: Gaussian low-pass, mostly along z
+      note: spots are sampled over few z planes
+    - op: clip-intensity
+      params:
+        p_min: 50
+        p_max: 100
+      as_written: 'per plane: values under the median set to the median'
+    - op: clip-intensity
+      params:
+        p_min: 99
+        p_max: 100
+      as_written: 'per volume: everything under the 99th percentile clipped away'
+    - op: trackpy-locate
+      params:
+        diameter: unscaled
+        min_mass: 0.02
+        max_size: unscaled
+        separation: unscaled
+      as_written: spot diameter 5 px (odd), min mass 0.02, max radius 2, separation 7 px, run per volume
+    - op: codebook-decoding
+      params:
+        mode: per-round-max-channel
+  unit: unknown
+  outputs:
+    - centroids
+    - count
+    - classes
+  failure_modes:
+    - the 99th-percentile clip assumes spots occupy under 1 percent of voxels
+  borrow: 'Two-stage clipping before detection: floor each plane at its median, then keep only the top percentile of the volume, so
+    the detector threshold becomes almost irrelevant'
+  hooks:
+    - pre
+    - candidates
+- id: starfish-iss
+  name: 'In situ sequencing: register rounds, top-hat, blob detection on a reference, decode, assign to cells'
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - multichannel
+    - 3d
+    - 2d
+  assumptions:
+    - a dots image marking every spot in all rounds exists
+    - rounds differ by translation only
+  source: https://github.com/spacetx/starfish/blob/966408f5fe9ec9f6d352a75eba44538237c85c5f/examples/pipelines/iss_pipeline.py
+  paper: https://doi.org/10.1038/nmeth.2563
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: max-intensity-projection
+      as_written: max over channels and z per round
+    - op: phase-correlation-channel-shift
+      params:
+        upsampling: 100
+      as_written: translation of each round against the dots image, sub-pixel by 100x upsampled phase correlation; applied by warping
+    - op: white-tophat
+      params:
+        radius: unscaled
+      as_written: white top-hat with a masking radius of 15 px on primary, dots and nuclei images
+    - op: log-blob-detector
+      params:
+        min_sigma: unscaled
+        max_sigma: unscaled
+        num_sigma: 30
+        threshold: 0.01
+      as_written: sigma 1 to 10 in 30 steps, threshold 0.01, run once on the max-projected dots image; intensities then read at those
+        positions in every round and channel
+      note: detect once on a reference image, measure everywhere
+    - op: codebook-decoding
+      params:
+        mode: per-round-max-channel
+    - op: intensity-watershed-hmaxima
+      params:
+        nuclei_threshold: 0.16
+        input_threshold: 0.22
+        min_distance: unscaled
+      as_written: 'cells by watershed: nuclei thresholded at 0.16 as markers (min distance 57 px), stain thresholded at 0.22 as mask'
+    - op: relate-parent-child
+  unit: unknown
+  outputs:
+    - centroids
+    - classes
+    - labels
+    - count
+  failure_modes:
+    - a spot missing from the dots image is never measured
+    - fixed normalised thresholds assume the example exposure
+  borrow: Find spots once on an anchor image that contains all of them, then only read intensities at those positions in the other rounds
+    - registration replaces re-detection
+  hooks:
+    - pre
+    - candidates
+    - post
+- id: starfish-merfish-pixel-decoding
+  name: 'MERFISH: high-pass, deconvolve, low-pass, scale, per-pixel codebook decoding'
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - multichannel
+    - 3d
+    - 2d
+  assumptions:
+    - 'combinatorial barcodes: each target is on in several rounds'
+    - rounds are pre-registered
+  source: https://github.com/spacetx/starfish/blob/966408f5fe9ec9f6d352a75eba44538237c85c5f/examples/pipelines/merfish_pipeline.py
+  paper: https://doi.org/10.1126/science.aaa6090
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-background-subtract
+      params:
+        sigma: unscaled
+      as_written: Gaussian high-pass, sigma 3 px
+    - op: richardson-lucy
+      params:
+        iterations: 15
+        sigma: unscaled
+      as_written: 15 iterations with a Gaussian PSF of sigma 2 px
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: low-pass sigma 1 px
+      note: so neighbouring pixels of one spot decode alike
+    - op: percentile-normalisation
+      as_written: each round and channel multiplied by a scale factor stored with the experiment, equalising channel intensities
+    - op: codebook-decoding
+      params:
+        mode: pixel-vector
+        distance_threshold: 0.5176
+        magnitude_threshold: 1.77e-05
+        norm: L2
+      as_written: every pixel is a vector over rounds and channels, unit-normalised and matched to the nearest codeword; pixels under
+        the magnitude threshold or beyond the distance threshold are dropped
+    - op: connected-components-label
+      as_written: adjacent pixels with the same target merge into one spot
+    - op: regionprops-descriptor-gate
+      params:
+        area_min: unscaled
+        area_max: unscaled
+      as_written: area 2 to 20000 px
+  unit: unknown
+  outputs:
+    - centroids
+    - classes
+    - count
+    - areas
+  failure_modes:
+    - sub-pixel registration errors between rounds break the pixel vectors
+    - the distance threshold is tied to the codebook Hamming weight
+  borrow: 'Decode before detecting: classify each pixel by its normalised cross-round intensity vector, then call connected same-class
+    pixels a spot - no per-round spot finding at all'
+  hooks:
+    - map
+    - candidates
+    - verify
+- id: starfish-osmfish
+  name: 'osmFISH: 3D high-pass, Laplace, max-project, local-max peak finder with stable threshold'
+  problem_class: spot-detection
+  modality: *id001
+  assumptions:
+    - one target per round and channel
+    - spots sharper than background along z
+  source: https://github.com/spacetx/starfish/blob/966408f5fe9ec9f6d352a75eba44538237c85c5f/examples/pipelines/osmfish_pipeline.py
+  paper: https://doi.org/10.1038/s41592-018-0175-z
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-background-subtract
+      params:
+        sigma_z: unscaled
+        sigma_xy: unscaled
+      as_written: 3D Gaussian high-pass, sigma 1 (z), 8, 8 (xy) px
+    - op: laplacian-of-gaussian
+      params:
+        sigma_z: unscaled
+        sigma_xy: unscaled
+      as_written: 3D Laplace filter with sigma 0.2 (z), 0.5, 0.5 px
+    - op: max-intensity-projection
+    - op: peak-local-max
+      params:
+        min_distance: unscaled
+      as_written: min distance 6 px
+    - op: elbow-threshold-on-count-curve
+      params:
+        stringency: 0
+      as_written: the threshold is chosen automatically where the number of peaks stops changing fast with threshold; stringency shifts
+        the pick
+    - op: regionprops-descriptor-gate
+      params:
+        area_min: unscaled
+        area_max: unscaled
+      as_written: spot object area 6 to 600 px
+    - op: codebook-decoding
+      params:
+        mode: per-round-max-channel
+  unit: unknown
+  outputs:
+    - centroids
+    - count
+    - classes
+  failure_modes:
+    - max projection merges spots stacked in z
+  borrow: 'Filter in 3D, detect in 2D: high-pass and Laplace use the z neighbourhood to sharpen spots, then a max projection makes peak
+    finding cheap'
+  hooks:
+    - pre
+    - candidates
+- id: starfish-baristaseq
+  name: 'BaristaSeq: project, unmix channels, top-hat, scale, pixel decoding'
+  problem_class: spot-detection
+  modality: *id001
+  assumptions:
+    - four sequencing channels with known spectral crosstalk
+    - thick spots (rolonies) several pixels wide
+  source: https://github.com/spacetx/starfish/blob/966408f5fe9ec9f6d352a75eba44538237c85c5f/examples/pipelines/baristaseq_pipeline.py
+  paper: https://doi.org/10.1093/nar/gkx1206
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: max-intensity-projection
+    - op: phase-correlation-channel-shift
+      note: rounds registered by translation first
+    - op: channel-bleedthrough-unmixing
+      as_written: linear unmixing with a fixed 4x4 crosstalk matrix
+    - op: white-tophat
+      params:
+        radius: unscaled
+      as_written: masking radius 5 px
+    - op: clip-intensity
+      params:
+        p_max: 99.8
+      as_written: each channel and round scaled by its own 99.8th percentile and clipped
+      note: equalises channels before vector decoding
+    - op: codebook-decoding
+      params:
+        mode: pixel-vector
+        distance_threshold: 0.5
+        magnitude_threshold: 0.1
+      as_written: euclidean metric
+    - op: regionprops-descriptor-gate
+      params:
+        area_min: unscaled
+        area_max: unscaled
+      as_written: area 7 to 50 px
+  unit: unknown
+  outputs:
+    - centroids
+    - classes
+    - count
+  failure_modes:
+    - crosstalk matrix is instrument-specific
+  borrow: Unmix spectral crosstalk with a fixed linear matrix and equalise channels at a high percentile before any cross-channel comparison
+  hooks:
+    - pre
+    - candidates
+- id: starfish-starmap
+  name: 'STARmap: register on projection, histogram-match rounds, 3D blob detection, decode'
+  problem_class: spot-detection
+  modality: *id001
+  assumptions:
+    - 3D hydrogel-cleared tissue
+    - rounds vary in overall intensity distribution
+  source: https://github.com/spacetx/starfish/blob/966408f5fe9ec9f6d352a75eba44538237c85c5f/examples/pipelines/starmap_pipeline.py
+  paper: https://doi.org/10.1126/science.aat5691
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: max-intensity-projection
+      as_written: over channels and z, for registration only
+    - op: phase-correlation-channel-shift
+      params:
+        upsampling: 1000
+      as_written: translation per round against round 1
+    - op: histogram-matching
+      as_written: intensity distributions matched across all channels and rounds to their mean distribution
+    - op: log-blob-detector
+      params:
+        min_sigma: unscaled
+        max_sigma: unscaled
+        num_sigma: 10
+        exclude_border: unscaled
+      as_written: sigma 1 to 8 in 10 steps, 3D, 2 px border excluded
+      note: run per round and channel
+    - op: codebook-decoding
+      params:
+        mode: per-round-max-channel
+        search_radius: unscaled
+        anchor_round: 0
+      as_written: spots of later rounds are matched to anchor-round spots within 10 px before decoding
+  unit: unknown
+  outputs:
+    - centroids
+    - classes
+    - count
+  failure_modes:
+    - nearest-neighbour trace building mismatches in dense regions
+  borrow: Histogram-match every round and channel to a common distribution so one detector threshold is valid across the whole experiment
+  hooks:
+    - pre
+    - candidates
+- id: starfish-dartfish
+  name: 'DARTFISH: scale, zero weak pixels, pixel decoding, area and distance gates'
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - multichannel
+    - 3d
+    - 2d
+  assumptions:
+    - barcoded rounds, registered
+    - 'low signal: most pixel vectors are noise'
+  source: https://github.com/spacetx/starfish/blob/966408f5fe9ec9f6d352a75eba44538237c85c5f/examples/pipelines/dartfish_pipeline.py
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: clip-intensity
+      params:
+        p_max: 100
+      as_written: each round and channel scaled to its maximum
+    - op: threshold-fixed
+      params:
+        value: 0.05
+      as_written: pixels whose cross-round vector magnitude is under 0.05 are set to zero in all rounds and channels
+      note: removes noise vectors before normalisation amplifies them
+    - op: codebook-decoding
+      params:
+        mode: pixel-vector
+        distance_threshold: unstated
+        magnitude_threshold: unstated
+      as_written: thresholds picked from histograms of vector magnitude and distance
+    - op: regionprops-descriptor-gate
+      params:
+        area_min: unscaled
+        area_max: unscaled
+      as_written: area window picked from the spot-area histogram
+  unit: unknown
+  outputs:
+    - centroids
+    - classes
+    - count
+  failure_modes:
+    - thresholds are read off histograms by eye
+  borrow: 'Zero out pixels with a small cross-round magnitude before unit-normalising: normalisation otherwise turns noise into confident
+    codewords'
+  hooks:
+    - pre
+    - verify

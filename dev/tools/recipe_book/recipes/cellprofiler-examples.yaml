@@ -1,0 +1,1298 @@
+- id: cellprofiler-examples-human-nuclei-cells-ph3
+  name: Nuclei, cells and mitotic marker (ExampleHuman)
+  problem_class: cell-segmentation
+  also:
+    - nuclei-segmentation
+    - object-classification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - separate DNA, cell-body and marker channels
+    - nuclei bright on dark, every cell has one nucleus
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleHuman/ExampleHuman.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      'on': DNA
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+    - op: gaussian-denoise
+      'on': DNA
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 8-80 px
+    - op: remove-border-objects
+      out: nuclei
+    - op: gaussian-denoise
+      'on': PH3
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      note: three-class; middle class assigned to foreground
+    - op: gaussian-denoise
+      'on': PH3
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 7-80 px
+    - op: remove-border-objects
+      out: ph3
+    - op: relate-parent-child
+      note: PH3 objects counted per nucleus
+    - op: li-cross-entropy-threshold
+      out: cell-foreground
+      params:
+        correction: 0.8
+      note: three-class; middle class assigned to foreground
+    - op: propagate-from-seeds
+      'on': nuclei
+      out: cells
+      params:
+        regularization: 0.05
+      note: nuclei as seeds; boundary between neighbours set by intensity and distance
+    - op: binary-fill-holes
+    - op: label-subtract
+      out: cytoplasm
+      note: cell minus (slightly shrunken) nucleus
+    - op: measure-object-shape
+    - op: measure-object-intensity
+  unit: unknown
+  outputs:
+    - labels
+    - count
+    - intensities
+    - shape-descriptors
+  failure_modes:
+    - cells without a detected nucleus are never segmented
+    - propagation leaks into a bright neighbour when the cell stain is uneven
+  borrow: Nucleus-seeded propagation over a low-corrected (x0.8) cell threshold; a marker channel segmented on its own and related to
+    nuclei as children
+  hooks:
+    - candidates
+    - post
+    - stats
+- id: cellprofiler-examples-fly-nuclei-cells-neighbours
+  name: Fly Kc167 nuclei, cells, texture and neighbours (ExampleFly)
+  problem_class: cell-segmentation
+  also:
+    - object-classification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - DAPI plus two cytoplasmic stains
+    - well-separated round nuclei so shape declumping works
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleFly/ExampleFly.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: crop-region
+      as_written: fixed 200x200 px rectangle reused for all channels
+    - op: gaussian-denoise
+      'on': DAPI
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+      note: three-class; middle class assigned to background
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 10-40 px
+    - op: remove-border-objects
+      out: nuclei
+    - op: li-cross-entropy-threshold
+      out: cell-foreground
+    - op: propagate-from-seeds
+      'on': nuclei
+      out: cells
+      params:
+        regularization: 0.05
+      note: nuclei as seeds; boundary between neighbours set by intensity and distance
+    - op: binary-fill-holes
+    - op: label-subtract
+      out: cytoplasm
+      note: cell minus (slightly shrunken) nucleus
+    - op: measure-object-shape
+    - op: measure-object-intensity
+    - op: haralick-glcm
+      note: texture per object and per image
+    - op: measure-object-neighbours
+      params:
+        distance: unscaled
+      as_written: neighbours within 4 px
+    - op: channel-colocalization-coefficients
+      note: Pearson, Manders with Costes threshold, rank-weighted; per nucleus and whole image
+    - op: classify-objects-by-bins
+      note: 'nuclei area in 3 even bins: small / medium / large'
+  unit: unknown
+  outputs:
+    - labels
+    - shape-descriptors
+    - intensities
+    - colocalisation-coefficients
+    - classes
+  failure_modes:
+    - three-class threshold with middle class to background drops dim nuclei
+  borrow: Three-class threshold when a dim haze sits between background and nuclei; neighbour counts and area bins as phenotype read-outs
+  hooks:
+    - candidates
+    - stats
+- id: cellprofiler-examples-speckles-foci-per-nucleus
+  name: Count foci per nucleus (ExampleSpeckles)
+  problem_class: spot-detection
+  also:
+    - object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - large nuclei (120-300 px) with small bright foci (4-35 px) inside
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleSpeckles/ExampleSpeckles.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      'on': DNA
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: threshold-otsu
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 120-300 px
+    - op: remove-border-objects
+      out: nuclei
+    - op: white-tophat
+      'on': foci
+      params:
+        r: unscaled
+      as_written: speckle feature size 10 px (>= largest focus)
+      note: suppresses the nuclear haze
+    - op: apply-mask
+      note: keep the enhanced image only inside nuclei
+    - op: gaussian-denoise
+      'on': masked foci
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: threshold-robust-background
+    - op: binary-fill-holes
+    - op: gaussian-denoise
+      'on': masked foci
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter 4 px, min distance between maxima 4 px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 4-35 px
+    - op: remove-border-objects
+      out: foci
+    - op: measure-object-intensity
+    - op: relate-parent-child
+      note: foci per nucleus, mean focus measurements per nucleus
+  unit: unknown
+  outputs:
+    - count
+    - labels
+    - intensities
+  failure_modes:
+    - feature size below the largest focus hollows big foci
+    - robust-background threshold fails when foci fill most of the nucleus
+  borrow: Top-hat at the largest spot size, mask to the parent object, then a background-statistics threshold (mean + k sd of the trimmed
+    histogram) rather than Otsu
+  hooks:
+    - pre
+    - candidates
+    - stats
+- id: cellprofiler-examples-colocalisation-objects-and-pixels
+  name: Colocalisation by pixel correlation and by object overlap (ExampleColocalization)
+  problem_class: colocalisation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - two stains of punctate objects 3-15 px
+    - channels may be offset by a few pixels
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleColocalization/ExampleColocalization.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: illumination-function-estimate
+      'on': stain
+      as_written: per image; block 60 px
+      note: Regular method, polynomial fit smoothing
+    - op: flat-field-division
+      'on': stain
+      out: corrected
+    - op: register-mutual-information
+      note: 'optional: align the two stains first'
+    - op: channel-colocalization-coefficients
+      note: whole-image correlation
+    - op: gaussian-denoise
+      'on': stain1
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: threshold-otsu
+    - op: binary-fill-holes
+    - op: gaussian-denoise
+      'on': stain1
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 3-15 px
+    - op: remove-border-objects
+      out: objects1
+    - op: connected-components-label
+      'on': stain2
+      out: objects2
+      note: same detection on the second stain
+    - op: relate-parent-child
+      note: 'overlap rule: objects2 as children of objects1'
+    - op: objects-to-centroids
+      note: 'alternative rule: shrink both sets to points'
+    - op: expand-labels-voronoi
+      params:
+        distance: unscaled
+      as_written: grow points by 2 px so centroids within ~4 px overlap
+    - op: relate-parent-child
+    - op: regionprops-descriptor-gate
+      out: colocalised
+      note: keep objects1 with at least one child
+  unit: unknown
+  outputs:
+    - colocalisation-coefficients
+    - count
+    - labels
+  failure_modes:
+    - overlap rule calls big touching objects colocalised; centroid rule misses elongated ones
+  borrow: Object colocalisation as a parent-child relation, with a centroid-distance variant made by shrinking to points then dilating
+    by half the tolerance
+  hooks:
+    - verify
+    - stats
+- id: cellprofiler-examples-comet-assay
+  name: Comet head and tail (ExampleCometAssay)
+  problem_class: intensity-quantification
+  also:
+    - shape-measurement
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - isolated comets 40-200 px, bright compact head, dimmer tail
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleCometAssay/ExampleCometAssay.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: illumination-function-estimate
+      note: background estimate
+    - op: image-arithmetic
+      out: corrected
+      params:
+        operation: subtract
+    - op: gaussian-denoise
+      'on': corrected
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: threshold-robust-background
+    - op: binary-fill-holes
+    - op: gaussian-denoise
+      'on': corrected
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter 60 px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 40-200 px
+    - op: remove-border-objects
+      out: comet
+    - op: apply-mask
+      note: image restricted to comets
+    - op: gaussian-denoise
+      'on': masked
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: threshold-otsu
+    - op: connected-components-label
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 30-100 px
+    - op: remove-border-objects
+      out: head
+    - op: label-subtract
+      out: tail
+      note: comet minus head
+    - op: measure-object-intensity
+    - op: measure-object-shape
+  unit: unknown
+  outputs:
+    - labels
+    - intensities
+    - shape-descriptors
+  failure_modes:
+    - overlapping comets merge
+    - Otsu inside the comet puts a bright tail into the head
+  borrow: 'Two-level segmentation: permissive threshold for the whole object, then Otsu restricted to that object for its bright core;
+    tail = difference'
+  hooks:
+    - candidates
+    - stats
+- id: cellprofiler-examples-neighbours-brightfield-colour
+  name: Cells in a colour image and their neighbours (ExampleNeighbors)
+  problem_class: cell-segmentation
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - dark cells on a light background in an RGB image
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleNeighbors/ExampleNeighbors.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: crop-region
+      note: cut text labels off
+    - op: split-channels
+      note: keep red
+    - op: invert-intensity
+    - op: gaussian-denoise
+      'on': inverted red
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      params:
+        correction: 0.7
+      note: three-class; middle class assigned to foreground
+    - op: binary-fill-holes
+    - op: gaussian-denoise
+      'on': inverted red
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter 4 px, min distance between maxima 4 px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 5-9999 px
+    - op: remove-border-objects
+      out: cells
+    - op: measure-object-neighbours
+      note: neighbour count and percent of boundary touching
+  unit: unknown
+  outputs:
+    - labels
+    - count
+    - density
+  failure_modes:
+    - uneven staining splits cells at intensity valleys
+  borrow: Invert so objects are bright, then a three-class threshold lowered by x0.7 to keep pale cells
+  hooks:
+    - pre
+    - candidates
+    - stats
+- id: cellprofiler-examples-percent-positive
+  name: Percent of nuclei positive for a marker (ExamplePercentPositive)
+  problem_class: object-classification
+  also:
+    - object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - DNA stain plus a nuclear marker channel
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExamplePercentPositive/ExamplePercentPositive.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      'on': DNA
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: threshold-otsu
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 10-40 px
+    - op: remove-border-objects
+      out: nuclei
+    - op: gaussian-denoise
+      'on': PH3
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      note: three-class; middle class assigned to foreground
+    - op: gaussian-denoise
+      'on': PH3
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 5-20 px
+    - op: remove-border-objects
+      out: ph3
+    - op: relate-parent-child
+    - op: regionprops-descriptor-gate
+      out: positive nuclei
+      note: child count >= 1
+    - op: measure-object-intensity
+      'on': PH3
+      note: 'alternative: mean marker intensity per nucleus'
+    - op: classify-objects-by-bins
+      note: 'alternative rule: fixed cutoff on mean intensity (0.2 in the example)'
+  unit: unknown
+  outputs:
+    - count
+    - classes
+  failure_modes:
+    - 'segmenting the marker fails on fields with no positive cell: the threshold lands in noise'
+  borrow: 'Two ways to call a positive: marker object overlaps the nucleus, or nucleus mean marker intensity above a fixed cutoff read
+    from a plot'
+  hooks:
+    - verify
+    - stats
+- id: cellprofiler-examples-tumor-area
+  name: Tumour regions in a colour fluorescence image (ExampleTumor)
+  problem_class: tissue-region-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - tumours are the bright green areas
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleTumor/ExampleTumor.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: split-channels
+      note: green
+    - op: gaussian-denoise
+      'on': green
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+      params:
+        correction: 1.2
+      note: three-class; middle class assigned to foreground
+    - op: binary-fill-holes
+    - op: gaussian-denoise
+      'on': green
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter 15 px, min distance between maxima 15 px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 4-99999 px
+    - op: remove-border-objects
+      out: tumour
+    - op: measure-object-shape
+    - op: measure-object-intensity
+  unit: unknown
+  outputs:
+    - labels
+    - areas
+    - intensities
+  failure_modes:
+    - declumping a region stain cuts tumours arbitrarily
+  borrow: Region segmentation with the object detector by opening the size range upward and raising the threshold by x1.2
+  hooks:
+    - candidates
+- id: cellprofiler-examples-wound-healing-area
+  name: Wound-healing covered area (ExampleWoundHealing)
+  problem_class: tissue-region-segmentation
+  modality:
+    - brightfield
+    - 2d
+    - time-lapse
+  assumptions:
+    - cell sheet textured, wound smooth
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleWoundHealing/ExampleWoundHealing.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: rgb-to-gray
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: artifact diameter 20 px
+      note: blur texture into a tone
+    - op: gaussian-denoise
+      'on': smoothed
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      params:
+        correction: 0.95
+      note: three-class; middle class assigned to foreground
+    - op: connected-components-label
+      note: no declumping, no size filter, holes not filled
+    - op: measure-area-fraction
+  unit: unknown
+  outputs:
+    - mask
+    - areas
+  failure_modes:
+    - relies on the sheet being brighter after blur; phase halos invert it
+  borrow: Heavy blur turns texture into brightness so a plain three-class threshold separates sheet from gap
+  hooks:
+    - pre
+    - map
+- id: cellprofiler-examples-yeast-colonies-classify
+  name: Yeast colonies on a plate, counted and classified (ExampleYeastColonies)
+  problem_class: object-counting
+  also:
+    - object-classification
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - RGB photo of a round plate; colonies bright in red; a binary plate template image exists
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleYeastColonies/ExampleYeastColonies.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: split-channels
+    - op: illumination-function-estimate
+      as_written: background method, block 22 px, Gaussian smoothing, per image and per channel
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: per channel
+    - op: image-arithmetic
+      out: combined
+      params:
+        operation: add
+      note: blue+green averaged
+    - op: register-mutual-information
+      note: plate template aligned to the photo
+    - op: apply-mask
+      note: keep the plate interior
+    - op: image-arithmetic
+      out: redness
+      params:
+        operation: subtract
+      note: red minus the blue/green contribution
+    - op: gaussian-denoise
+      'on': red
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter 0 px, min distance between maxima 2 px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 1-40 px
+    - op: remove-border-objects
+      out: colonies
+    - op: measure-object-shape
+    - op: measure-object-intensity
+    - op: classify-objects-by-bins
+      note: by area (tiny/small/large) and by redness
+  unit: unknown
+  outputs:
+    - count
+    - classes
+    - shape-descriptors
+  failure_modes:
+    - confluent colonies undercounted
+  borrow: A registered binary template masks the dish; colour index made by subtracting the other channels before measuring
+  hooks:
+    - pre
+    - candidates
+    - stats
+- id: cellprofiler-examples-yeast-patches-grid
+  name: Arrayed yeast patches on a grid (ExampleYeastPatches)
+  problem_class: intensity-quantification
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - 8x12 arrayed patches, roughly regular pitch
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleYeastPatches/ExampleYeastPatches.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: crop-region
+    - op: rgb-to-gray
+    - op: illumination-function-estimate
+      as_written: background, block 40 px, convex-hull smoothing
+    - op: image-arithmetic
+      params:
+        operation: subtract
+    - op: closing-gap-bridge
+      params:
+        r: unscaled
+      as_written: disk 5 px
+      note: fills dark texture inside patches
+    - op: gaussian-denoise
+      'on': closed
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      note: three-class; middle class assigned to foreground
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 20-80 px
+    - op: remove-border-objects
+      out: prespots
+    - op: regionprops-descriptor-gate
+      note: shape limits drop debris
+    - op: grid-fit-objects
+      as_written: 8 rows x 12 columns fitted automatically to the kept objects
+    - op: measure-object-intensity
+      note: per grid cell, natural shape or forced circle
+  unit: unknown
+  outputs:
+    - intensities
+    - labels
+  failure_modes:
+    - grid fit fails when many edge patches are missing
+  borrow: Detect what you can, fit the known grid to it, then measure every grid cell including empty ones
+  hooks:
+    - post
+    - stats
+- id: cellprofiler-examples-track-objects-overlap
+  name: Track embryos across frames (ExampleTrackObjects)
+  problem_class: tracking
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - large bright objects moving less than their size per frame
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleTrackObjects/ExampleTrackObjects.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: rgb-to-gray
+    - op: gaussian-denoise
+      'on': gray
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: threshold-otsu
+    - op: binary-fill-holes
+    - op: gaussian-denoise
+      'on': gray
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 25-9999 px
+    - op: remove-border-objects
+      out: embryos
+    - op: measure-object-shape
+    - op: measure-object-intensity
+    - op: track-linking-overlap
+      as_written: max distance 50 px
+  unit: unknown
+  outputs:
+    - tracks
+    - labels
+  failure_modes:
+    - overlap linking fails for fast or small objects
+  borrow: Overlap linking is enough when displacement < object size
+  hooks:
+    - post
+- id: cellprofiler-examples-untangle-worms
+  name: Untangle clustered C. elegans (ExampleUntangleWorms)
+  problem_class: cell-segmentation
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - dark worms in a well, clusters and overlaps; a worm shape model trained beforehand
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleUntangleWorms/ExampleUntangleWorms.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: illumination-function-estimate
+      'on': brightfield
+      as_written: per image, block 60 px
+      note: Regular method, convex hull smoothing
+    - op: flat-field-division
+      'on': brightfield
+      out: flat
+    - op: invert-intensity
+      out: worms
+    - op: threshold-otsu
+      'on': illumination estimate
+      out: well
+      note: the estimate itself shows the well
+    - op: binary-erode
+      params:
+        r: unscaled
+      as_written: disk 5 px
+      note: pull the mask off the well rim
+    - op: crop-region
+      note: worms image limited to the eroded well
+    - op: gaussian-denoise
+      'on': worms
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+      note: three-class; middle class assigned to background
+    - op: binary-fill-holes
+    - op: connected-components-label
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      out: worm clusters
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 15-60000 px
+    - op: learned-model
+      params:
+        model: worm shape model (skeleton angles + width profile) trained on isolated worms
+      note: resolves each cluster into overlapping and non-overlapping worms
+    - op: measure-object-shape
+    - op: measure-object-intensity
+  unit: unknown
+  outputs:
+    - labels
+    - count
+    - shape-descriptors
+  failure_modes:
+    - needs a training set of isolated worms at the same magnification
+  borrow: Threshold the estimated illumination estimate to find the well, erode it, and use it as the crop; clusters resolved by a low-dimensional
+    shape model, not watershed
+  hooks:
+    - pre
+    - post
+- id: cellprofiler-examples-worms-fat-stain
+  name: Per-worm stain area in colour brightfield (ExampleUntangleWormsBrightField)
+  problem_class: intensity-quantification
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - oil-red-O stained worms, RGB
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleUntangleWormsBrightField/ExampleUntangleWormsBrightField.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: rgb-to-gray
+    - op: illumination-function-estimate
+      'on': gray
+      as_written: block 60 px
+      note: Regular method, convex hull smoothing
+    - op: flat-field-division
+      'on': gray
+      out: flat
+    - op: invert-intensity
+    - op: threshold-otsu
+      'on': illumination estimate
+      out: well
+    - op: binary-erode
+      params:
+        r: unscaled
+      as_written: disk 5 px
+    - op: li-cross-entropy-threshold
+      out: worm mask
+    - op: learned-model
+      out: worms
+      params:
+        model: worm shape model
+    - op: split-channels
+      note: blue channel carries the red stain as darkness
+    - op: invert-intensity
+    - op: threshold-fixed
+      out: fat regions
+    - op: relate-parent-child
+      note: stained regions per worm
+  unit: unknown
+  outputs:
+    - areas
+    - count
+    - intensities
+  failure_modes:
+    - manual stain threshold does not transfer between batches
+  borrow: Read a coloured stain from the complementary channel inverted, and attribute stained regions to parent objects
+  hooks:
+    - map
+    - stats
+- id: cellprofiler-examples-straighten-worms
+  name: Straighten worms and profile along the axis (ExampleStraightenWorms)
+  problem_class: periodic-structure
+  also:
+    - intensity-quantification
+  modality:
+    - brightfield
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - curved elongated objects with a marker for the head end
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleStraightenWorms/ExampleUntangleAndStraightenWorms.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: illumination-function-estimate
+      'on': brightfield
+      as_written: block 60 px
+      note: Regular method, convex hull smoothing
+    - op: flat-field-division
+      'on': brightfield
+      out: flat
+    - op: invert-intensity
+    - op: threshold-otsu
+    - op: learned-model
+      out: worms
+      params:
+        model: worm shape model
+    - op: straighten-along-line
+      params:
+        width: unscaled
+      as_written: worm width 20 px
+      note: each worm resampled to a straight strip; intensity binned in transverse/longitudinal segments
+    - op: threshold-fixed
+      'on': head marker
+    - op: relate-parent-child
+      note: head marker fixes which end is the head
+  unit: unknown
+  outputs:
+    - profiles
+    - intensities
+    - image
+  failure_modes:
+    - bad skeleton ends shorten the strip
+  borrow: Straighten a curved object along its centreline so position along the axis becomes a 1D coordinate for profiles
+  hooks:
+    - post
+    - stats
+- id: cellprofiler-examples-illumination-well-masked
+  name: Illumination correction inside a masked well (ExampleIlluminationCorrection 3)
+  problem_class: background-illumination-correction
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - a circular well fills most of the frame; outside is dark
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleIlluminationCorrection/ExampleIlluminationCorrection_Example3.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      'on': brightfield
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: multi-otsu
+      note: three-class; middle class assigned to foreground
+    - op: connected-components-label
+      out: well
+    - op: binary-erode
+      params:
+        r: unscaled
+      as_written: shrink 5 px
+    - op: invert-intensity
+    - op: apply-mask
+      note: only well pixels feed the fit
+    - op: illumination-function-estimate
+      as_written: background method, block 2 px, polynomial fit
+      note: variant A
+    - op: image-arithmetic
+      params:
+        operation: subtract
+    - op: illumination-function-estimate
+      as_written: regular method, block 60 px, convex hull, rescaled
+      note: variant B on the non-inverted image
+    - op: flat-field-division
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - polynomial fit bends at the well edge if the mask is not eroded
+  borrow: Mask to the valid region (eroded) before fitting any background estimate; subtract for additive, divide for multiplicative
+    shading
+  hooks:
+    - pre
+- id: cellprofiler-examples-flow-cytometry-brightfield-tiles
+  name: Brightfield cells in tiled imaging-flow-cytometry montages
+  problem_class: cell-segmentation
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - montage of 30x30 tiles, at most one cell per tile
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleImagingFlowCytometryObjectsInGrid/ExampleImagingFlowCytometryObjectsInGrid.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: grid-fit-objects
+      as_written: 30x30 grid from fixed coordinates; rectangles forced
+    - op: regionprops-descriptor-gate
+      note: drop empty tiles by intensity
+    - op: apply-mask
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: artifact diameter 3 px
+    - op: sobel-edges
+    - op: closing-gap-bridge
+      params:
+        r: unscaled
+      as_written: disk 5 px
+      note: edge ring becomes a filled blob
+    - op: gaussian-denoise
+      'on': closed edges
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+      params:
+        correction: 1.05
+    - op: binary-fill-holes
+    - op: distance-transform
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima auto px (auto = derived from the minimum diameter)
+      note: one seed per distance-map peak (roundness cue)
+    - op: marker-watershed-distance
+      note: dividing lines follow the necks of the distance map
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 10-45 px
+    - op: remove-border-objects
+      out: cells
+    - op: regionprops-descriptor-gate
+      note: shape limits, then keep the largest object per tile
+    - op: expand-labels-voronoi
+      params:
+        distance: unscaled
+      as_written: expand 8 px for a side-scatter region
+    - op: granulometry-spectrum
+    - op: haralick-glcm
+    - op: measure-object-intensity
+    - op: radial-intensity-profile
+  unit: unknown
+  outputs:
+    - labels
+    - intensities
+    - shape-descriptors
+  failure_modes:
+    - low-contrast cells give open edge rings that closing cannot seal
+  borrow: 'Brightfield cell without a stain: edge magnitude then grey closing to turn the contour into a solid object before thresholding'
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: cellprofiler-examples-vitra-nucleus-cytoplasm-ratio
+  name: Nuclear vs cytoplasmic protein (ExampleVitra)
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - DNA and protein channels with saved illumination estimates
+  source: https://github.com/CellProfiler/examples/blob/4972b59e670a4ae96c3d453803c92eeff378d054/ExampleVitraImages/ExampleVitra.cppipe
+  license: BSD-3-Clause
+  language: cellprofiler
+  verified: code
+  steps:
+    - op: flat-field-division
+      note: precomputed illumination estimates, both channels
+    - op: gaussian-denoise
+      'on': DNA
+      params:
+        sigma: unscaled
+      as_written: threshold smoothing scale 1.3488 px (sigma 1 px)
+      note: smooths only the copy that is thresholded
+    - op: li-cross-entropy-threshold
+    - op: binary-fill-holes
+    - op: gaussian-denoise
+      'on': DNA
+      params:
+        sigma: unscaled
+      as_written: declump smoothing filter auto px, min distance between maxima 5 px (auto = derived from the minimum diameter)
+      note: blur so each object keeps one intensity peak
+    - op: peak-local-max
+      out: seeds
+      params:
+        min_distance: unscaled
+      note: one seed per intensity maximum inside the mask
+    - op: seeded-watershed
+      note: dividing lines follow dim valleys of the smoothed intensity, inside the mask
+    - op: binary-fill-holes
+      note: per object, after declumping
+    - op: filter-objects-by-size
+      params:
+        min_diameter: unscaled
+        max_diameter: unscaled
+      as_written: diameter 5-30 px
+    - op: remove-border-objects
+      out: nuclei
+    - op: li-cross-entropy-threshold
+      out: cell-foreground
+    - op: expand-labels-voronoi
+      'on': nuclei
+      out: cells
+      params:
+        distance: unscaled
+      as_written: expand by up to 8 px, clipped to the thresholded foreground
+    - op: binary-fill-holes
+    - op: label-subtract
+      out: cytoplasm
+      note: cell minus (slightly shrunken) nucleus
+    - op: measure-object-intensity
+    - op: image-arithmetic
+      params:
+        operation: divide
+      note: per-cell ratio of nuclear to cytoplasmic mean computed on the measurements
+  unit: unknown
+  outputs:
+    - intensities
+    - labels
+  failure_modes:
+    - fixed 8 px ring misses large cells
+  borrow: 'Cytoplasm as a bounded ring: expand the nucleus a fixed distance but stop at the protein threshold'
+  hooks:
+    - post
+    - stats

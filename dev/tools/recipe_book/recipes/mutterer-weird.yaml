@@ -1,0 +1,34 @@
+# Recipes read from https://github.com/mutterer/weird/blob/573538c0693a806227a9e7e61eae2bef61e9466f/
+- id: mutterer-weird-plantlets-excess-green
+  name: Plantlet area by excess-green index
+  problem_class: tissue-region-segmentation
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/mutterer/weird/blob/573538c0693a806227a9e7e61eae2bef61e9466f/plantlets/macro.ijm
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: set-scale
+      note: from a ruler line
+    - op: image-arithmetic
+      params:
+        operation: weighted-sum
+        weights: -R +2G -B
+      note: RGB stack times (-1, 2, -1), summed
+    - op: threshold-otsu
+    - op: analyze-particles
+    - op: measure-regions
+  unit: unknown
+  outputs:
+    - areas
+    - count
+  failure_modes:
+    - none stated by the source
+  borrow: Excess-green (2G - R - B) as one arithmetic projection of the RGB stack, then Otsu
+  hooks:
+    - pre
+    - map

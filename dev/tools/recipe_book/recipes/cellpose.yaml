@@ -1,0 +1,70 @@
+- id: cellpose-eval-pre-post
+  name: 'Cellpose: percentile normalise, predict flows, follow flows to instances, flow-error and size filters'
+  problem_class: cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - brightfield
+    - phase-contrast
+    - 2d
+    - 3d
+  assumptions:
+    - cells or nuclei of roughly uniform size within an image
+  source: https://github.com/MouseLand/cellpose/blob/a54cb48849b7e225a81e8e43dcb042d42427f543/cellpose/models.py
+  paper: https://doi.org/10.1038/s41592-020-01018-x
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: percentile-normalisation
+      params:
+        low: 1
+        high: 99
+      as_written: 'default: 1st percentile to 0 and 99th to 1 per channel; options for explicit low-high values, other percentiles,
+        tile-wise normalisation and a high-pass sharpen at a fraction of the cell diameter'
+    - op: resize-to-object-scale
+      params:
+        diameter: unstated
+      as_written: image rescaled by the ratio of the model diameter to a user diameter when given
+    - op: tile-with-overlap
+      params:
+        overlap: 0.1
+      as_written: tiles with 10 percent overlap, optional test-time augmentation by flips
+    - op: learned-model
+      params:
+        model: Cellpose (flows + cell probability)
+    - op: threshold-fixed
+      params:
+        value: 0.0
+      as_written: cell-probability threshold default 0.0 on the logit
+    - op: gradient-flow-tracking
+      params:
+        iterations: source-default
+      as_written: pixels above the threshold are moved along the predicted flow; pixels converging to the same point form a mask
+    - op: detection-table-filter
+      params:
+        flow_threshold: 0.4
+      as_written: masks whose own recomputed flow disagrees with the predicted flow by more than 0.4 are discarded
+      note: a self-consistency check on each mask
+    - op: regionprops-descriptor-gate
+      params:
+        area_min: unscaled
+        max_size_fraction: 0.4
+      as_written: masks under 15 px or over 40 percent of the image removed; holes filled
+    - op: track-linking-overlap
+      params:
+        min_iou: unstated
+      as_written: 'optional for stacks: 2D masks stitched across z by IoU instead of full 3D flows'
+  unit: unknown
+  outputs:
+    - labels
+    - count
+  failure_modes:
+    - 'mixed object sizes in one image: one diameter fits only one population'
+    - the flow check removes real but irregular cells
+  borrow: Verify each predicted mask by recomputing what its flow field should look like and rejecting those that disagree with the
+    network output - a per-object self-consistency score
+  hooks:
+    - pre
+    - verify
+    - post

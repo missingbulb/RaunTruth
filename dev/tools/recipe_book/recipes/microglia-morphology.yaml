@@ -1,0 +1,189 @@
+- id: microglia-morphology-threshold-global
+  name: 'Microglia mask for skeleton analysis: sharpen, despeckle, global auto threshold, close, remove outliers'
+  problem_class: cell-morphology
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - brightfield
+    - 2d
+  assumptions:
+    - Iba1 / P2RY12 / Cx3cr1 staining, single channel, 20-40x
+    - processes are thin and dimmer than somata
+    - even background across the field
+  source: https://github.com/ciernialab/MicrogliaMorphology/blob/6efb58d1ec8c3f65b2935a767f404234061f29a4/macros-scripts/MicrogliaMorphology_Program.ijm
+  paper: https://doi.org/10.1523/ENEURO.0014-24.2024
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - &id001
+      op: convert-bit-depth
+    - &id002
+      op: percentile-normalisation
+      params:
+        saturated_percent: 0.35
+      as_written: contrast stretch with 0.35 percent saturated pixels
+      note: display stretch in the macro; pixel values change only at the later conversion
+    - &id003
+      op: unsharp-mask
+      params:
+        radius: unscaled
+        weight: 0.6
+      as_written: radius 3 px, mask weight 0.60
+      note: sharpens thin processes before thresholding
+    - &id004
+      op: median-filter
+      params:
+        radius: unscaled
+      as_written: despeckle = 3x3 median, removes the salt-and-pepper noise the unsharp mask creates
+    - op: threshold-auto
+      params:
+        method: unstated
+      as_written: global method chosen by the user on a test image with a threshold-comparison tool; black pixels ignored
+      note: a hand-drawn ROI can restrict the analysis to a brain region
+    - &id005
+      op: median-filter
+      params:
+        radius: unscaled
+      as_written: despeckle the binary
+    - &id006
+      op: binary-close
+      params:
+        iterations: 1
+      as_written: 'close: joins process fragments separated by up to 2 px'
+    - &id007
+      op: hot-pixel-outlier-removal
+      params:
+        radius: unscaled
+        threshold: 50
+      as_written: remove bright outliers, radius 2 px, threshold 50
+      note: erases isolated specks that would become skeleton fragments
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - 'uneven illumination: one global threshold fragments processes on the dim side'
+    - the close step fuses neighbouring cells in dense or activated tissue
+  borrow: 'Unsharp mask then despeckle before thresholding, and close then remove-outliers after: the published order that keeps thin
+    processes connected without growing noise into branches'
+  hooks:
+    - pre
+    - post
+- id: microglia-morphology-threshold-local
+  name: Microglia mask by auto local threshold
+  problem_class: cell-morphology
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - 2d
+  assumptions:
+    - as the global variant, but background varies across the field
+  source: https://github.com/ciernialab/MicrogliaMorphology/blob/6efb58d1ec8c3f65b2935a767f404234061f29a4/macros-scripts/MicrogliaMorphology_Program.ijm
+  paper: https://doi.org/10.1523/ENEURO.0014-24.2024
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - *id001
+    - *id002
+    - *id003
+    - *id004
+    - op: threshold-local-auto
+      params:
+        method: unstated
+        radius: unstated
+      as_written: local method and radius chosen by the user on a test image; both extra parameters left at 0
+    - *id005
+    - *id006
+    - *id007
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - local methods hollow out large somata when the radius is smaller than the soma
+  borrow: Same pre and post chain with a local threshold swapped in - the threshold is the only step the protocol asks the user to tune
+    per dataset
+  hooks:
+    - pre
+    - post
+- id: microglia-morphology-single-cell-skeleton
+  name: Single-cell isolation by area window, then skeleton branch analysis per cell
+  problem_class: cell-morphology
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - 2d
+  assumptions:
+    - a cleaned binary mask of microglia
+    - single cells fall inside an area window; smaller objects are fragments and larger ones are merged cells
+  source: https://github.com/ciernialab/MicrogliaMorphology/blob/6efb58d1ec8c3f65b2935a767f404234061f29a4/macros-scripts/MicrogliaMorphology_Program.ijm
+  paper: https://doi.org/10.1523/ENEURO.0014-24.2024
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: analyze-particles
+      out: single-cell ROIs
+      params:
+        area_min: unstated
+        area_max: unstated
+      as_written: all particles measured in pixels; those with area strictly inside a user min-max window are kept; the window is found
+        by the user outlining a few typical, smallest and largest cells on test images
+    - op: roi-manager-loop
+    - op: crop-region
+      as_written: bounding box duplicated and everything outside the particle cleared, saved as its own image
+    - op: skeletonize
+    - op: skeleton-graph-skan
+      out: skeleton table
+      params:
+        prune: none
+      as_written: branches, junctions, end points, triple and quadruple points, average and maximum branch length per skeleton, no pruning
+  unit: unknown
+  outputs:
+    - skeleton
+    - branch-counts
+    - lengths
+    - areas
+    - count
+  failure_modes:
+    - the area window discards touching cells - biased against clustered, activated microglia
+    - unpruned skeletons count boundary spurs as branches
+  borrow: Use an area window on the thresholded mask as the single-cell gate (drop fragments and merged cells) so every later measure
+    is per cell without any soma detection
+  hooks:
+    - candidates
+    - stats
+- id: microglia-morphology-fraclac-per-cell
+  name: Per-cell fractal and hull measures on isolated cell images
+  problem_class: cell-morphology
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - 2d
+  assumptions:
+    - one binary image per isolated cell (from the single-cell step)
+  source: https://github.com/ciernialab/MicrogliaMorphology/blob/6efb58d1ec8c3f65b2935a767f404234061f29a4/macros-scripts/../README.md
+  paper: https://doi.org/10.1523/ENEURO.0014-24.2024
+  license: MIT
+  language: ijm
+  verified: docs
+  steps:
+    - op: crop-region
+      note: input is the folder of single-cell images
+    - op: box-count-fractal-dimension
+      params:
+        grid_positions: unstated
+      as_written: batch box counting over the cell images; also outputs hull and circle measures
+      note: run in the FracLac plugin, not in the macro
+    - op: convex-hull-measures
+      as_written: density, span ratio, hull area and perimeter, circularity, bounding-circle diameters
+  unit: unknown
+  outputs:
+    - shape-descriptors
+    - areas
+  failure_modes:
+    - box-counting results depend on image size and orientation unless several grid positions are averaged
+  borrow: 'Pair skeleton features with outline-based fractal and convex-hull features of the same isolated cell: the two families separate
+    ramified, hypertrophic, rod and ameboid shapes that either alone confuses'
+  hooks:
+    - stats

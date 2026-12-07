@@ -1,0 +1,58 @@
+- id: rs-fish-radial-symmetry-ransac
+  name: smFISH spot localisation by DoG candidates and RANSAC radial symmetry
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+    - light-sheet
+  assumptions:
+    - diffraction-limited spots with radially symmetric (or known anisotropic) profile
+    - intensities normalised to 0-1 before the DoG threshold is meaningful
+  source: https://github.com/PreibischLab/RS-FISH/blob/c2e890715a9e38a97c68e290fc7807873199e360/src/main/java/compute/RadialSymmetry.java
+  paper: https://doi.org/10.1038/s41592-022-01669-y
+  license: GPL-2.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: percentile-normalisation
+      params:
+        low: 0
+        high: 100
+      as_written: image min-max mapped to 0-1 (automatic or user values) so the DoG threshold is comparable across images
+    - op: dog-blob-detector
+      out: candidates
+      params:
+        sigma: unscaled
+        threshold: unscaled
+      as_written: defaults sigma 1.5 px, threshold 0.007 on the normalised image; second sigma derived from the first for a fixed number
+        of steps per octave; z sigma scaled by the anisotropy coefficient
+    - op: radial-center-localization
+      params:
+        support_radius: unscaled
+        max_error: unscaled
+        inlier_ratio: 0.1
+      as_written: 'defaults support radius 3 px, max error 1.5 px, min inlier ratio 10 percent: image gradients around each candidate
+        vote for a common centre; RANSAC keeps the gradients agreeing within the error and refits'
+      note: optional local background plane on the gradients (mean, median or RANSAC) is removed first; multi-consensus RANSAC can return
+        several spots from one candidate patch
+    - op: detection-table-filter
+      params:
+        min_inliers: unscaled
+      as_written: spots with too few inlier gradients are rejected (default 20 for multi-consensus)
+    - op: gaussian-fit-subpixel
+      as_written: intensity read by linear interpolation at the sub-pixel position, or optionally a Gaussian fit or integration
+      note: optional intensity threshold last
+  unit: unknown
+  outputs:
+    - centroids
+    - intensities
+    - count
+  failure_modes:
+    - spots closer than the support radius corrupt each other unless multi-consensus is on
+    - strongly anisotropic PSF needs the anisotropy coefficient calibrated first
+  borrow: 'Verify each DoG candidate by how many local gradient vectors point at one centre (RANSAC inlier count): a shape test that
+    needs no intensity threshold and also splits close pairs'
+  hooks:
+    - candidates
+    - verify

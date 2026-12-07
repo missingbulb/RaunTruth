@@ -1,0 +1,68 @@
+- id: cellfinder-detect-candidates
+  name: 'Whole-brain cell candidates: 2D peak enhancement, tissue-aware threshold, 3D ball filter, cluster splitting, classifier'
+  problem_class: object-counting
+  also:
+    - spot-detection
+  modality:
+    - light-sheet
+    - two-photon
+    - 3d
+  assumptions:
+    - labelled somata of known diameter in cleared or serial-section whole-brain stacks
+    - anisotropic voxels with z coarser than xy
+    - a second, background (autofluorescence) channel exists for classification
+  source: https://github.com/brainglobe/cellfinder/blob/1ef6813c0bd860ca193774530e8f82f7aa432e19/cellfinder/core/detect/detect.py
+  paper: https://doi.org/10.1371/journal.pcbi.1009074
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: per plane, 3x3 median
+    - op: laplacian-of-gaussian
+      out: enhanced
+      params:
+        sigma: 0.2u
+      as_written: 'per plane: Gaussian with sigma = 0.2 x soma diameter, then a Laplacian; result inverted and normalised, clipped at
+        a ceiling'
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: 10
+      as_written: 'per plane: mean + 10 SD of the enhanced plane; an optional second test against the mean and SD of the surrounding
+        tile with 50 percent tile overlap'
+      note: tiles as bright as the corner tile are treated as outside the brain and skipped
+    - op: ball-overlap-filter-3d
+      params:
+        ball_xy: unscaled
+        ball_z: unscaled
+        overlap_fraction: 0.6
+      as_written: ball of 6 um in xy and 15 um in z slid through the thresholded planes; a voxel survives when at least 60 percent of
+        the ball is thresholded
+    - op: connected-components-label
+      as_written: 3D structures from the surviving voxels; centre of each is a candidate
+    - op: iterative-cluster-splitting
+      params:
+        max_iterations: 10
+        overlap_fraction: 0.8
+      as_written: structures larger than the expected soma volume x a spread factor (1.4) but under a maximum cluster size (100000 um3)
+        are re-filtered with a stricter ball (overlap 0.8) for up to 10 rounds to break them into cells; larger ones are kept as artefacts
+    - op: learned-model
+      params:
+        model: ResNet on 3D cubes of signal + background channel
+      note: every candidate is classified cell versus non-cell
+  unit: soma diameter
+  outputs:
+    - centroids
+    - count
+    - classes
+  failure_modes:
+    - densely packed nuclei exceed the cluster limit and are dropped as artefacts
+    - threshold of 10 SD assumes sparse bright cells
+  borrow: Generate candidates permissively with a shape test - does a soma-sized ball fit mostly inside the thresholded voxels - and
+    leave the hard decision to a classifier that also sees the autofluorescence channel
+  hooks:
+    - map
+    - candidates
+    - verify

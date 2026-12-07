@@ -1,0 +1,191 @@
+- id: nor-literature-caspr-profile-half-max
+  name: 'Node length from a Caspr line profile: gap between the half-maxima of the two paranodes'
+  problem_class: periodic-structure
+  also:
+    - myelin-axon-morphometry
+  modality: &id001
+    - confocal
+    - multichannel
+    - 2d
+    - 3d
+  assumptions:
+    - Caspr-labelled paranodes flank a Nav-positive node
+    - the node lies nearly parallel to the optical plane (both paranodes in one 0.8 um slice)
+    - sampling about 19 px per um
+  source: https://doi.org/10.7554/eLife.23329
+  paper: https://doi.org/10.7554/eLife.23329
+  license: unstated
+  language: ijm
+  verified: docs
+  steps:
+    - op: rolling-ball
+      params:
+        radius: unstated
+      as_written: background subtracted
+    - op: manual-step
+      note: 'a node is chosen: a Nav cluster with both flanking Caspr paranodes in focus in a single optical slice'
+    - op: max-intensity-projection
+      as_written: over only the slices containing that node's Caspr, at most five slices
+    - op: oriented-axial-profile
+      params:
+        line_width: unstated
+      as_written: line profile along the axon spanning both paranodes, on the Caspr channel only, averaged over a width slightly less
+        than the Caspr labelling width
+      note: Nav identifies the node but is never measured
+    - op: profile-half-max-crossings
+      as_written: node length = distance between the inner half-maximum points of the two paranode peaks, each at 50 percent of its
+        own peak
+  unit: unknown
+  outputs:
+    - lengths
+    - profiles
+  failure_modes:
+    - tilted axons shorten the apparent node
+    - line width, placement and any PSF correction are unstated; hand-placed lines
+  borrow: Measure the gap on the flanking-marker channel at each flank's own half-maximum, not at one global threshold - robust to the
+    two paranodes differing in brightness
+  hooks:
+    - verify
+    - stats
+- id: nor-literature-pan-neurofascin-threshold-count
+  name: 'Node counting on teased fibres: smooth, hand threshold, volume filter'
+  problem_class: myelin-axon-morphometry
+  also:
+    - object-counting
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - 'teased peripheral nerve fibres: sparse nodes on near-empty background'
+    - a marker that labels the node region directly (pan-neurofascin)
+  source: https://doi.org/10.1101/2022.08.05.22278366
+  paper: https://doi.org/10.1101/2022.08.05.22278366
+  license: unstated
+  language: ijm
+  verified: docs
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: surface smoothing of 2 pixel sizes (0.15 um at 0.075 um per px)
+    - op: threshold-fixed
+      params:
+        value: unscaled
+      as_written: intensity threshold set by hand per image (500 to 1400)
+    - op: connected-components-label
+      as_written: 3D surfaces in commercial software
+    - op: regionprops-descriptor-gate
+      params:
+        volume_min: unstated
+      as_written: volume filter
+    - op: manual-step
+      note: falsely detected objects removed by hand; count compared with a manual count
+  unit: unknown
+  outputs:
+    - count
+    - volumes
+  failure_modes:
+    - '97 percent of the manual count on healthy mouse nerve but a 15-185 percent spread on pathological human samples: the authors
+      fell back to manual counting'
+    - automated length measurement was tried and abandoned
+  borrow: A one-channel threshold-and-size count is enough only when the marker is the object and the preparation is sparse; report
+    precision and recall, since a count ratio hides matched misses and false hits
+  hooks:
+    - candidates
+- id: nor-literature-manual-paranode-measures
+  name: Manual nodo-paranodal measures with linear ROIs on Caspr
+  problem_class: myelin-axon-morphometry
+  also:
+    - periodic-structure
+  modality: *id001
+  assumptions:
+    - 'intact-looking nodes only: two Caspr blocks, homogeneous staining, rectangular form'
+  source: https://doi.org/10.1101/2022.08.05.22278366
+  paper: https://doi.org/10.1101/2022.08.05.22278366
+  license: unstated
+  language: ijm
+  verified: docs
+  steps:
+    - op: manual-step
+      note: a blinded person selects intact nodes by the criteria
+    - op: manual-step
+      note: linear ROIs drawn by hand on the Caspr channel
+    - op: measure-regions
+      as_written: nodal length = smallest gap between the two Caspr blocks; nodo-paranodal length = full extent of both blocks plus
+        gap; paranodal diameter = maximal width of the Caspr staining
+  unit: unknown
+  outputs:
+    - lengths
+    - widths
+  failure_modes:
+    - selection of intact nodes biases against the pathology of interest
+    - inter-rater agreement on similar manual node scoring is ICC 0.73
+  borrow: Three lengths per node - gap, full nodo-paranodal extent, paranode width - defined on the flanking marker alone; the definitions
+    an automated measure must reproduce
+  hooks:
+    - stats
+- id: nor-literature-manual-node-gap-categories
+  name: 'Manual node scoring in dense white matter: gap length, void nodes, heminodes'
+  problem_class: myelin-axon-morphometry
+  also:
+    - object-classification
+  modality: *id001
+  assumptions:
+    - corpus callosum sections stained for Caspr and Nav1.6, maximum projections of thin stacks
+  source: https://doi.org/10.1007/s00401-022-02498-1
+  paper: https://doi.org/10.1007/s00401-022-02498-1
+  license: unstated
+  language: ijm
+  verified: docs
+  steps:
+    - op: max-intensity-projection
+      as_written: 10 slices at 0.22 um
+    - op: manual-step
+      note: two blinded investigators find Caspr pairs and measure the gap between them by hand
+    - op: manual-step
+      note: 'each node categorised: normal (Nav between two paranodes), void (paired paranodes without Nav), heminode (one paranode)'
+    - op: measure-regions
+      as_written: mean gap length and percentage of void nodes and heminodes per animal
+  unit: unknown
+  outputs:
+    - lengths
+    - classes
+    - count
+  failure_modes:
+    - no threshold, edge criterion or profile is defined for the gap; how absence of Nav is judged is unstated
+  borrow: Classify every flanking-marker pair by what sits between it (present, absent, one-sided) - the categories carry the pathology
+    more than the mean length does
+  hooks:
+    - stats
+- id: nor-literature-unet-node-segmentation
+  name: Node segmentation by a small U-Net trained on 10-25 annotated objects
+  problem_class: myelin-axon-morphometry
+  modality:
+    - confocal
+    - super-resolution
+    - 2d
+  assumptions:
+    - teased fibres, single channel, node pixels about 1.3 percent of the image
+  source: https://www.sciencedirect.com/science/article/pii/S2667074725000060
+  license: unstated
+  language: python
+  verified: docs
+  steps:
+    - op: manual-step
+      note: 10 to 25 objects annotated
+    - op: learned-model
+      params:
+        model: U-Net with heavy augmentation
+      note: trained on the few annotations; reported Dice 87.79 percent and every object detected
+    - op: connected-components-label
+      note: objects from the predicted mask drive automated acquisition of each node
+  unit: unknown
+  outputs:
+    - mask
+    - count
+  failure_modes:
+    - no false-positive rate reported; sparse teased fibres only
+  borrow: A per-channel blob segmenter can be trained from 10-25 annotated objects with augmentation - cheap enough to feed an explicit
+    geometric pairing rule
+  hooks:
+    - candidates

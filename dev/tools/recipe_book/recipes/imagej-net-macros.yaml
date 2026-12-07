@@ -1,0 +1,560 @@
+# Recipes read from https://imagej.net/ij/macros/
+- id: imagej-net-macros-angiogenesis-analyzer-phase
+  name: 'Angiogenesis Analyzer: tube network from phase contrast'
+  problem_class: vessel-network
+  also:
+    - filament-network
+    - membrane-junction-network
+  modality:
+    - phase-contrast
+    - 2d
+  assumptions:
+    - endothelial tube formation assay, tubes as edge pairs in phase contrast
+  source: https://imagej.net/ij/macros/toolsets/Angiogenesis%20Analyzer.txt
+  paper: https://doi.org/10.1038/s41598-020-67289-8
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: split-channels
+      params:
+        channel: green of RGB
+    - op: fft-bandpass
+      params:
+        large: unscaled
+        small: 0
+      as_written: large structures filtered down to 10 px, autoscale
+    - op: percentile-normalisation
+      params:
+        saturated: 0
+    - op: sobel-edges
+      note: edge image averaged with the normalised band-passed image
+    - op: threshold-auto
+      params:
+        method: MinError
+      note: small bright speckles found the same way with Mean and subtracted
+    - op: binary-erode
+      params:
+        iterations: 2
+        count: 3
+    - op: skeletonize
+    - op: binary-dilate
+      params:
+        iterations: 2
+        count: 2
+    - op: skeletonize
+    - op: skeleton-node-classify
+      params:
+        kind: end-points
+      note: extremities
+    - op: skeleton-node-classify
+      params:
+        kind: junctions
+      note: nodes; nearby nodes fused into junctions
+    - op: skeleton-spur-pruning
+      params:
+        max_length: unscaled
+        iterations: 3
+      as_written: twigs shorter than 25 px removed over 3 passes
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: isolated elements under 25 px and artefactual loops under 850 px dropped
+    - op: skeleton-graph-skan
+      note: segments (junction to junction), branches (junction to extremity), master segments, meshes (enclosed areas)
+  unit: unknown
+  outputs:
+    - skeleton
+    - graph
+    - lengths
+    - branch-counts
+    - areas
+  failure_modes:
+    - fixed pixel sizes for twigs and loops assume one magnification
+  borrow: 'Thin, re-thicken, thin again: erode+skeletonise then dilate+skeletonise fuses double edges of a tube into one centre line'
+  hooks:
+    - pre
+    - candidates
+    - post
+    - stats
+- id: imagej-net-macros-angiogenesis-analyzer-fluo
+  name: 'Angiogenesis Analyzer: tube network from fluorescence'
+  problem_class: vessel-network
+  also:
+    - filament-network
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/toolsets/Angiogenesis%20Analyzer.txt
+  paper: https://doi.org/10.1038/s41598-020-67289-8
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      params:
+        method: Percentile
+    - op: binary-dilate
+      params:
+        iterations: 1
+    - op: skeletonize
+    - op: skeleton-spur-pruning
+      params:
+        max_length: unscaled
+        iterations: 3
+      as_written: twig size 25 px
+    - op: skeleton-graph-skan
+      note: junctions, segments, branches, isolated elements, meshes; total and per-class lengths
+    - op: measure-regions
+      note: mesh areas from the holes of the pruned skeleton
+  unit: unknown
+  outputs:
+    - skeleton
+    - graph
+    - lengths
+    - branch-counts
+    - areas
+  failure_modes:
+    - Percentile threshold assumes about half the field is tube
+  borrow: 'Network vocabulary to report: master segments (between junctions that survive pruning), branches, twigs, isolated pieces,
+    meshes'
+  hooks:
+    - post
+    - stats
+- id: imagej-net-macros-vessel-distribution-homogeneity
+  name: Vessel distribution homogeneity by iterative dilation
+  problem_class: vessel-network
+  also:
+    - texture-granulometry
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/Vessel_Distribution.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: manual-step
+      note: input is a binary vessel image
+    - op: measure-regions
+      params:
+        feature: pixel count
+      note: initial endothelial area fraction
+    - op: binary-dilate
+      params:
+        iterations: until 99.5 percent filled
+      as_written: alternating 3x3 box and cross kernels
+      note: octagonal growth
+    - op: measure-regions
+      params:
+        feature: pixel count
+      note: filled fraction after each step
+    - op: derived-measure
+      params:
+        what: cumulative-curve-index
+      note: 'H index: how fast dilation fills the field, raw and normalised by initial area'
+  unit: unknown
+  outputs:
+    - density
+    - distances
+  failure_modes:
+    - none stated by the source
+  borrow: Homogeneity of a vessel pattern = how many dilation steps fill the tissue; evenly spread vessels fill fastest
+  hooks:
+    - stats
+- id: imagej-net-macros-auto-threshold-and-segment
+  name: Auto threshold then split with blurred-maxima dams
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/AutoThresholdAndSegment.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      params:
+        method: Default
+      note: refined from the histogram
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: 2
+    - op: intensity-watershed-hmaxima
+      params:
+        h: unscaled
+      as_written: Find Maxima segmented particles, noise 4
+    - op: mask-logic
+      params:
+        operation: and
+      note: mask times dam image
+    - op: marker-watershed-distance
+  unit: unknown
+  outputs:
+    - mask
+    - count
+  failure_modes:
+    - none stated by the source
+  borrow: 'Two splitters in series: intensity-maxima dams first, binary distance watershed on what is left'
+  hooks:
+    - candidates
+- id: imagej-net-macros-cell-segmentation-classic
+  name: Classic cell segmentation one-liner chain
+  problem_class: cell-segmentation
+  also:
+    - nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/CellSegmentation.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: 1.5
+    - op: rolling-ball
+      params:
+        radius: 25
+    - op: threshold-auto
+      params:
+        method: Default
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: 100
+  unit: unknown
+  outputs:
+    - count
+    - areas
+    - outlines
+  failure_modes:
+    - none stated by the source
+  borrow: 'The reference five-step chain every ImageJ pipeline starts from: blur, rolling ball, auto threshold, watershed, particles'
+  hooks:
+    - pre
+    - candidates
+- id: imagej-net-macros-count-and-mark-maxima
+  name: Count and mark cells by maxima
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/CountAndMarkCells.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: manual-step
+      note: noise tolerance and light/dark background chosen
+    - op: h-maxima
+      params:
+        h: unstated
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+  failure_modes:
+    - none stated by the source
+  borrow: 'Counting without segmentation: prominence maxima alone'
+  hooks:
+    - candidates
+- id: imagej-net-macros-boundary-fractal-edm
+  name: Boundary fractal dimension by Minkowski sausage from two EDMs
+  problem_class: shape-measurement
+  also:
+    - cell-morphology
+    - texture-granulometry
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/FractalEDM.txt
+  paper: https://doi.org/10.1016/S0098-3004(99)00067-9
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: distance-transform
+      'on': object
+      out: edm1
+    - op: invert-intensity
+    - op: distance-transform
+      out: edm2
+    - op: image-arithmetic
+      params:
+        operation: add
+      note: distance to the boundary from both sides
+    - op: threshold-fixed
+      params:
+        max: 1.1^i
+      as_written: geometric series of widths, 50 steps
+    - op: measure-regions
+      params:
+        feature: pixel count
+      note: sausage area per width
+    - op: curve-fit-1d
+      params:
+        model: line in log-log
+      note: fractal dimension = 2 - slope of log area vs log width
+  unit: unknown
+  outputs:
+    - shape-descriptors
+  failure_modes:
+    - none stated by the source
+  borrow: 'Minkowski-sausage dimension from one pass: sum the inside and outside distance maps, then threshold at a geometric series
+    of widths'
+  hooks:
+    - stats
+- id: imagej-net-macros-telomere-spots-in-nuclei
+  name: Telomere FISH intensity inside nuclei
+  problem_class: spot-detection
+  also:
+    - intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/FullTelomerecounter.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: rolling-ball
+      params:
+        radius: unstated
+    - op: manual-step
+      note: user paints out autofluorescent lipofuscin and lumens
+    - op: threshold-otsu
+      'on': DAPI
+      as_written: 16-bit Otsu plugin
+    - op: mask-logic
+      params:
+        operation: and
+      note: telomere channel restricted to nuclei
+    - op: threshold-otsu
+    - op: analyze-particles
+      note: spot count, area, intensity; nuclei likewise for normalisation
+  unit: unknown
+  outputs:
+    - count
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: Normalise summed spot intensity by the DAPI signal of the same nuclei to cancel section thickness
+  hooks:
+    - verify
+    - stats
+- id: imagej-net-macros-particle-cluster-neighbours
+  name: Fraction of particles with a neighbour within a cut-off
+  problem_class: object-counting
+  modality:
+    - electron-microscopy
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/ParticleClusterAnalysis.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      params:
+        method: Default
+    - op: analyze-particles
+      params:
+        min_area: 50
+        max_area: 9999
+    - op: nearest-neighbour-g-clark-evans
+      params:
+        cutoff: unscaled
+      as_written: 13 nm centre to centre at 3.997 px/nm
+      note: percent of particles with a neighbour inside the cut-off
+  unit: unknown
+  outputs:
+    - count
+    - distances
+    - density
+  failure_modes:
+    - none stated by the source
+  borrow: Clustering reported as the percentage of objects whose nearest neighbour is closer than a physical cut-off
+  hooks:
+    - stats
+- id: imagej-net-macros-radial-autocorrelation
+  name: Radially averaged autocorrelation with edge correction
+  problem_class: texture-granulometry
+  also:
+    - periodic-structure
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/RadiallyAveragedAutocorrelation.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: pad-with-mean
+      note: outside the selection set to the mean
+    - op: fft-autocorrelation
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: n * mean squared
+    - op: fft-autocorrelation
+      'on': selection mask
+      note: reference autocorrelation of the mask
+    - op: image-arithmetic
+      params:
+        operation: divide
+      note: normalise by the mask overlap
+    - op: radial-intensity-profile
+      note: correlation vs distance
+  unit: unknown
+  outputs:
+    - profiles
+    - periodicity
+  failure_modes:
+    - none stated by the source
+  borrow: Divide the autocorrelation by the autocorrelation of the ROI mask so finite-area roll-off does not look like structure
+  hooks:
+    - stats
+- id: imagej-net-macros-hsb-colour-fraction
+  name: Percent of an image inside an HSB colour window
+  problem_class: histology-stain-separation
+  modality:
+    - histology-rgb
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/Percent_Green.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: colour-space-threshold
+      params:
+        space: HSB
+      note: pass or stop band per channel, ANDed
+    - op: analyze-particles
+    - op: measure-regions
+      params:
+        feature: pixel count
+      note: area fraction
+  unit: unknown
+  outputs:
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: 'Colour-window in HSB with per-channel pass/stop bands: the recorded Color Threshold recipe'
+  hooks:
+    - candidates
+- id: imagej-net-macros-fft-streak-removal
+  name: Streak removal with a directional FFT filter
+  problem_class: denoise-restore
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/FFTRemoveStreaks.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: fft-power-spectrum
+    - op: fft-notch-destripe
+      params:
+        filter: wedge mask
+      note: transmission filter built from a smoothed line kernel perpendicular to the streaks
+    - op: inverse-fft
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - none stated by the source
+  borrow: 'Streaks along one direction live on one line through the FFT origin: suppress that line except near DC'
+  hooks:
+    - pre
+- id: imagej-net-macros-gel-lanes-profile
+  name: Gel lane profiles and band areas
+  problem_class: periodic-structure
+  also:
+    - intensity-quantification
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/SinglePanelGelAnalyzer.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: manual-step
+      note: one line ROI per lane
+    - op: line-profile
+      params:
+        line_width: unstated
+    - op: derived-measure
+      params:
+        what: profile-baseline-subtract
+    - op: derived-measure
+      params:
+        what: profile-peak-area
+  unit: unknown
+  outputs:
+    - profiles
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: Bands are peaks of a wide averaged line profile; quantify by area under the peak above a baseline
+  hooks:
+    - stats
+- id: imagej-net-macros-foreground-mean-and-fraction
+  name: Volume fraction and mean of foreground only
+  problem_class: intensity-quantification
+  modality:
+    - electron-microscopy
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://imagej.net/ij/macros/VolumeFractionOfBone.txt
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: manual-step
+      note: threshold set by the user
+    - op: threshold-fixed
+    - op: measure-regions
+      params:
+        feature: pixel count
+      note: foreground fraction of the ROI
+    - op: measure-regions
+      note: mean grey of thresholded pixels only, and of the whole ROI
+  unit: unknown
+  outputs:
+    - intensities
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: 'Report both the mean of foreground pixels and the mean over the whole ROI: density of the material vs apparent density'
+  hooks:
+    - stats

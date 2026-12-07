@@ -1,0 +1,55 @@
+# VesSAP (Todorov, Paetzold et al. 2020) - whole-brain vessel CNN and feature extraction, read at 02cf711.
+- id: vessap-segment-and-features
+  name: VesSAP two-dye CNN segmentation, then centrelines, bifurcations and radius maps
+  problem_class: vessel-network
+  modality:
+    - light-sheet
+    - 3d
+    - multichannel
+  assumptions:
+    - two vessel dyes imaged as two channels of a cleared brain; both are fed to one network
+    - isotropic voxels (radius is an unscaled voxel EDT)
+  source: https://github.com/vessap/vessap/blob/02cf71167c740a17645c635bb6e171b655457425/feats.py
+  paper: https://doi.org/10.1038/s41592-020-0792-1
+  license: MIT
+  language: python
+  verified: code
+  steps:
+    - op: percentile-normalisation
+      note: optional histogram cut-off at the 0.99 quantile before the network
+      as_written: default cut-off 0.99, off unless requested
+    - op: learned-model
+      params:
+        model: VesSAP-FCN-2channel
+      as_written: cube-wise prediction, probability cut at 0.5
+    - op: binary-close
+      params:
+        iterations: 1
+    - op: binary-fill-holes
+    - op: skeletonize-3d
+      out: centrelines
+    - op: skeleton-node-classify
+      'on': centrelines
+      out: bifurcations
+      as_written: a centreline voxel is a bifurcation when its 27-neighbourhood sum (itself included) exceeds 3
+    - op: distance-transform
+      'on': mask
+    - op: medial-axis-caliber
+      as_written: radius volume = distance transform multiplied by the centreline
+    - op: network-summary-metrics
+      as_written: 'per atlas region: centreline length, bifurcation count and mean radius, each divided by region volume'
+  unit: unknown
+  outputs:
+    - mask
+    - skeleton
+    - widths
+    - branch-counts
+    - density
+  failure_modes:
+    - adjacent bifurcation voxels are each counted, so one junction can count several times
+    - one closing iteration does not fill wide hollow vessels
+  borrow: 'Three voxel maps instead of a graph - centreline, bifurcation voxels, EDT-on-centreline - summed per atlas region: a graph-free
+    way to report length, branch and caliber densities.'
+  hooks:
+    - post
+    - stats

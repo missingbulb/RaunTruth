@@ -1,0 +1,65 @@
+# AngioTool (Zudaire et al. 2011). No cloneable source found; written from the PLoS ONE article page.
+- id: angiotool-vessel-network-morphometry
+  name: AngioTool - multiscale Hessian vesselness, cleaned mask, skeleton, network metrics
+  problem_class: vessel-network
+  modality:
+    - 2d
+    - fluorescence-widefield
+    - confocal
+  assumptions:
+    - labelled vasculature bright on a dark background, square pixels, 8/16-bit grey or RGB
+    - the user tunes scales and intensity range until the outline matches the vessels by eye
+  source: https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0027385
+  paper: https://doi.org/10.1371/journal.pone.0027385
+  license: unstated
+  language: java-plugin
+  verified: docs
+  steps:
+    - op: frangi-vesselness
+      out: vesselness
+      params:
+        sigmas: unstated
+      as_written: recursive Gaussian smoothing, then tubeness from the eigenvalues of the 2-D Hessian, at a user-chosen set of scales
+        presented in the interface as vessel diameters
+    - op: threshold-fixed
+      'on': vesselness
+      out: mask
+      params:
+        low: unstated
+        high: unstated
+      note: an intensity range chosen interactively against a live outline overlay
+    - op: area-opening
+      'on': mask
+      params:
+        min_area: unstated
+      note: remove small particles
+    - op: binary-fill-holes
+      params:
+        max_area: unstated
+      note: holes up to a chosen size are filled; too large a value closes real avascular loops
+    - op: skeletonize
+      out: skel
+    - op: skeleton-graph-skan
+      'on': skel
+      note: junctions, end points, vessel lengths
+    - op: lacunarity
+      'on': mask
+    - op: network-summary-metrics
+      as_written: vessel area, percentage area, total and average vessel length, junction count and density (the branching index), end
+        points, mean lacunarity; densities are normalised to the area of the convex hull of the vessel region, not the frame
+  unit: unknown
+  outputs:
+    - mask
+    - graph
+    - lengths
+    - branch-counts
+    - density
+  failure_modes:
+    - stated in the article: mixed thin and distended vessels need several scales plus weak-intensity settings, which admits false structures
+        that the particle and hole filters must then remove
+    - no pruning step is described, so skeleton spurs count as end points
+  borrow: Normalise network metrics to the convex hull of the vessel region rather than the image frame, so explants of different size
+    compare; and add lacunarity as a one-number measure of how unevenly the network fills space.
+  hooks:
+    - map
+    - stats

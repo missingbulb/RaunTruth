@@ -1,0 +1,94 @@
+# skan (Nunez-Iglesias et al. 2018) - skeleton analysis in Python, read at cd86739.
+- id: skan-pipeline-sauvola-skeleton-branches
+  name: skan batch pipeline - smooth, local threshold, skeleton weighted by shape index, branch table
+  problem_class: filament-network
+  also:
+    - vessel-network
+  modality:
+    - electron-microscopy
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - bright thin structures of roughly known width on a varying background (written for SEM of parasite-infected red-cell skeletons)
+    - pixel size available from metadata or given
+  source: https://github.com/jni/skan/blob/cd86739b037ff9385cff3764e61fc0d8f13e8289/src/skan/pipe.py
+  paper: https://doi.org/10.7717/peerj.4312
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: crop-region
+      note: optional margin crop
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma = smooth radius (a fraction 0-1) x threshold radius in px; TV-Bregman as an alternative
+    - op: sauvola-threshold
+      params:
+        window: unscaled
+        k: unstated
+      as_written: window = 2 x threshold radius + 1 px, the brightness offset passed as k; radius 0 falls back to Otsu + offset; Niblack
+        or local-median variants selectable
+    - op: skeletonize
+      out: skel
+    - op: shape-index
+      out: quality
+      params:
+        sigma: unscaled
+      as_written: computed on the raw image at the smoothing sigma
+      note: multiplied into the skeleton so each skeleton pixel carries a ridge-quality value
+    - op: skeleton-graph-skan
+      as_written: branch table with branch distance, Euclidean distance, branch type and mean shape index along the branch, in calibrated
+        units
+    - op: segment-length-tortuosity
+      as_written: squiggle = log2(branch distance / Euclidean distance)
+  unit: unknown
+  outputs:
+    - skeleton
+    - graph
+    - lengths
+    - branch-counts
+  failure_modes:
+    - no pruning step: Sauvola speckle becomes short tip-tip branches (filter the table by branch type)
+    - threshold radius must exceed the widest structure or thick parts are hollowed
+  borrow: Carry a ridge-quality value (shape index of the raw image) on every skeleton pixel and average it per branch - a per-branch
+    confidence for filtering spurs by evidence instead of by length.
+  hooks:
+    - candidates
+    - verify
+    - stats
+- id: skan-sholl-from-skeleton-graph
+  name: skan Sholl analysis on the skeleton graph
+  problem_class: cell-morphology
+  also:
+    - neurite-tracing
+  modality:
+    - 2d
+    - 3d
+  assumptions:
+    - one skeletonised cell; the centre is given or taken as the geodesic centre of the graph
+  source: https://github.com/jni/skan/blob/cd86739b037ff9385cff3764e61fc0d8f13e8289/src/skan/csr.py
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: skeleton-graph-skan
+      out: graph
+    - op: manual-step
+      note: soma centre picked by a person, else the graph centre
+    - op: sholl-analysis
+      'on': graph
+      params:
+        shell_step: unscaled
+      as_written: each pixel-graph edge whose two ends fall in different distance bins counts one crossing of the inner shell; example
+        shells every 4 px from 4 to 44
+  unit: unknown
+  outputs:
+    - profiles
+    - count
+  failure_modes:
+    - a thick or unpruned skeleton inflates crossings near the soma
+  borrow: Count shell crossings on graph edges (ends in different radial bins) instead of sampling circles in the image - exact, calibrated,
+    and identical in 2-D and 3-D.
+  hooks:
+    - stats

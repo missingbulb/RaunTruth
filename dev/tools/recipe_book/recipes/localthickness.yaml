@@ -1,0 +1,50 @@
+# Fiji Local Thickness (Dougherty; Hildebrand and Ruegsegger definition), read at 9131c8c.
+- id: localthickness-largest-inscribed-sphere-map
+  name: Local Thickness - diameter of the largest inscribed sphere at every foreground voxel
+  problem_class: shape-measurement
+  also:
+    - vessel-network
+  modality:
+    - 2d
+    - 3d
+  assumptions:
+    - a binary structure (threshold 128 by default; inverse option measures the spacing instead)
+    - isotropic voxels: the transform ignores calibration
+  source: https://github.com/fiji/LocalThickness/blob/9131c8c5a8df26a89c8b56142a562be4ec291da7/src/main/java/sc/fiji/localThickness/LocalThicknessWrapper.java
+  paper: https://doi.org/10.1017/S1431927607074430
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: threshold-fixed
+      params:
+        threshold: unscaled
+      as_written: grey level 128; inverse flag swaps foreground
+    - op: distance-transform
+      out: edt
+      note: exact Euclidean, separable in three 1-D passes
+    - op: distance-ridge
+      'on': edt
+      out: ridge
+      note: keep only the centres of spheres not contained in a neighbouring larger sphere (a non-redundant medial set)
+    - op: local-thickness
+      'on': ridge
+      out: thickness
+      as_written: each ridge point paints its sphere; every voxel keeps the largest radius covering it, doubled to a diameter
+    - op: thickness-surface-cleanup
+      'on': thickness
+      note: surface voxels are replaced by the mean of their interior neighbours to undo the stair-step underestimate at the boundary
+    - op: mask-logic
+      note: AND with the original mask so the map does not spill into background
+  unit: unknown
+  outputs:
+    - widths
+    - image
+  failure_modes:
+    - a flattened (elliptic) vessel reports its short axis
+    - anisotropic stacks must be resampled first; the plugin works in voxels
+    - mask holes (unfilled lumina) halve the reported diameter
+  borrow: Caliber as a volume-weighted map - every mask voxel carries the diameter of the largest sphere that fits there - so a diameter
+    histogram needs no skeleton and no segment table.
+  hooks:
+    - stats

@@ -1,0 +1,665 @@
+- id: bioimage-analysis-notebooks-voronoi-otsu-unrolled
+  name: Voronoi-Otsu labeling, step by step
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - 3d
+  assumptions:
+    - bright roundish objects, similar size, may touch
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/20_image_segmentation/11_voronoi_otsu_labeling.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      out: spot-blurred
+      params:
+        sigma: unscaled
+      note: 'spot sigma: how far apart seeds may be'
+    - op: peak-local-max
+      out: maxima
+      note: box neighbourhood
+    - op: gaussian-denoise
+      'on': raw
+      out: outline-blurred
+      params:
+        sigma: unscaled
+      note: 'outline sigma: how smooth the border is'
+    - op: threshold-otsu
+      out: binary
+    - op: mask-logic
+      note: 'maxima AND binary: seeds in background are dropped'
+    - op: expand-labels-voronoi
+      note: 'masked Voronoi: seeds grow until they meet or reach the mask edge'
+  unit: unknown
+  outputs:
+    - labels
+    - count
+  failure_modes:
+    - elongated objects get several seeds
+    - 'no intensity cue for the dividing line: it is the Voronoi bisector'
+  borrow: 'Two independent blurs of the same image: a wide one decides how many objects, a narrow one decides where the outline is'
+  hooks:
+    - candidates
+    - post
+- id: bioimage-analysis-notebooks-split-touching-imagej-like
+  name: Split touching objects like the ImageJ binary watershed
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - binary mask of roundish objects
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/20h_segmentation_post_processing/mimicking_imagej_watershed.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: threshold-otsu
+    - op: distance-transform
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 3.5 px default
+      note: 'blur the distance map: merges spurious twin peaks'
+    - op: peak-local-max
+      out: seeds
+      note: 3x3 footprint, inside the mask
+    - op: seeded-watershed
+      note: on the negated blurred distance map, inside the mask
+    - op: sobel-edges
+      note: edges of the label image minus edges of the mask = the cut lines
+    - op: mask-logic
+      note: remove cut lines from the mask, then a small opening
+  unit: unknown
+  outputs:
+    - mask
+    - count
+  failure_modes:
+    - sigma too small over-splits irregular objects
+  borrow: Blur the distance map before peak finding; derive the cut lines as label-edges minus mask-edges to return a binary result
+  hooks:
+    - post
+- id: bioimage-analysis-notebooks-gauss-otsu-count
+  name: 'Count bright objects: blur, Otsu, label'
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - separated bright objects
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/22_feature_extraction/count_blobs.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 1 px
+    - op: threshold-otsu
+    - op: connected-components-label
+      note: box (8-) connectivity
+    - op: measure-area-fraction
+      note: count = maximum label
+  unit: unknown
+  outputs:
+    - count
+    - labels
+  failure_modes:
+    - touching objects counted once
+  borrow: The three-step baseline every other recipe should beat
+  hooks:
+    - candidates
+- id: bioimage-analysis-notebooks-eroded-otsu-labeling
+  name: Eroded-Otsu labeling for dense nuclei
+  problem_class: nuclei-segmentation
+  modality:
+    - confocal
+    - 2d
+  assumptions:
+    - nuclei touching along short contacts
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/20_image_segmentation/11a_eroded_otsu_labeling.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: outline sigma 4 px
+    - op: threshold-otsu
+      out: binary
+    - op: binary-erode
+      params:
+        r: unscaled
+      as_written: 11 erosion iterations (examples sweep 5-20)
+      note: erode until touching nuclei separate
+    - op: connected-components-label
+      out: seeds
+    - op: expand-labels-voronoi
+      note: grow seeds back inside the original binary
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - small nuclei vanish before big ones separate
+  borrow: 'Seeds by iterated erosion of the mask, then regrow within it: a watershed without a distance map'
+  hooks:
+    - post
+- id: bioimage-analysis-notebooks-nuclei-3d-isotropic-tophat
+  name: '3D nuclei: isotropic resample, z-intensity equalise, top-hat, Voronoi-Otsu'
+  problem_class: nuclei-segmentation
+  modality:
+    - light-sheet
+    - 3d
+  assumptions:
+    - anisotropic stack, intensity decays with depth
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/20_image_segmentation/Segmentation_3D.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: anisotropic-z-resample
+      note: scale by voxel size to isotropic
+    - op: depth-attenuation-correction
+      note: each slice multiplied so its mean equals the stack mean
+    - op: white-tophat
+      params:
+        r: unscaled
+      as_written: box radius 5 px in x, y, z
+    - op: voronoi-otsu-labeling
+      out: nuclei
+      params:
+        spot_sigma: unscaled
+        outline_sigma: unscaled
+      as_written: spot sigma 3, outline sigma 1 (px, isotropic)
+  unit: unknown
+  outputs:
+    - labels
+    - volumes
+  failure_modes:
+    - slice-mean equalisation amplifies noise in empty deep slices
+  borrow: Fix geometry and depth decay before segmenting so one spot sigma and one Otsu threshold serve the whole stack
+  hooks:
+    - pre
+    - candidates
+- id: bioimage-analysis-notebooks-membrane-cells-seeded-watershed
+  name: Cells from a membrane stain, seeded by nuclei
+  problem_class: cell-segmentation
+  modality:
+    - confocal
+    - 2d
+    - multichannel
+  assumptions:
+    - membrane channel bright at borders; nuclei channel available
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/20_image_segmentation/segmentation_2d_membranes.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: voronoi-otsu-labeling
+      'on': nuclei
+      out: nuclei
+      params:
+        spot_sigma: unscaled
+        outline_sigma: unscaled
+      as_written: spot sigma 10, outline sigma 2 px
+    - op: gaussian-denoise
+      'on': membrane
+      params:
+        sigma: unscaled
+      as_written: sigma 3 px
+    - op: seeded-watershed
+      out: cells
+      note: flood the membrane image from nucleus labels; no mask, so labels tile the image
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - a missed nucleus merges two cells
+  borrow: Membrane image itself is the watershed landscape; blur it first so noise ridges do not trap basins
+  hooks:
+    - candidates
+    - post
+- id: bioimage-analysis-notebooks-membrane-cells-minima-watershed-refined
+  name: Cells from membranes without nuclei, with background removal
+  problem_class: cell-segmentation
+  modality:
+    - confocal
+    - 2d
+    - time-lapse
+  assumptions:
+    - membrane-only stain; background regions darker on average
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/20h_segmentation_post_processing/refine_cell_segmentation.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: spot sigma 7 px
+    - op: peak-local-max
+      out: seeds
+      note: local minima of the blurred membrane image = cell centres
+    - op: seeded-watershed
+      out: pre-labels
+    - op: measure-object-intensity
+      note: mean membrane intensity per label
+    - op: regionprops-descriptor-gate
+      as_written: drop labels with mean intensity below 700 grey levels
+      note: basins lying in background are not cells
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - large cells get two minima at small sigma
+  borrow: Seed at intensity minima of the blurred membrane channel, then reject background basins by their mean intensity
+  hooks:
+    - candidates
+    - verify
+- id: bioimage-analysis-notebooks-prevent-leaking-labels
+  name: Stop watershed leaking through membrane gaps
+  problem_class: cell-segmentation
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - membrane stain with small gaps
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/20_image_segmentation/prevent_leaking_labels.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: closing-gap-bridge
+      params:
+        r: unscaled
+      as_written: maximum filter, radius 2 px in x and y only (0 in z)
+      note: 'only the dilation half: thickens membranes to close gaps'
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: spot sigma 9
+    - op: peak-local-max
+      note: local minima as seeds
+    - op: seeded-watershed
+    - op: remove-border-objects
+      note: also in z
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - thickening removes very small cells
+  borrow: Grey dilation of the membrane image in-plane closes gaps before flooding
+  hooks:
+    - pre
+- id: bioimage-analysis-notebooks-merge-oversegmented-by-border-intensity
+  name: Merge over-segmented cells by border intensity
+  problem_class: cell-segmentation
+  modality:
+    - confocal
+    - 2d
+  assumptions:
+    - membrane stain; watershed gave too many labels
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/20h_segmentation_post_processing/merge_labels.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: spot sigma 5
+    - op: peak-local-max
+      note: minima as seeds
+    - op: seeded-watershed
+      out: labels
+    - op: merge-touching-labels
+      as_written: merge neighbours whose shared border has mean intensity below 5000 grey levels
+      note: a border without membrane signal is not a real border
+  unit: unknown
+  outputs:
+    - labels
+  failure_modes:
+    - absolute intensity cutoff
+  borrow: Over-segment on purpose, then merge pairs whose common border carries no membrane signal
+  hooks:
+    - post
+    - verify
+- id: bioimage-analysis-notebooks-merge-by-edge-distance
+  name: Group objects closer than a gap distance
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - clusters of small objects that belong together
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/20h_segmentation_post_processing/merging_labels_based_on_edge_to_edge_distance.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: voronoi-otsu-labeling
+      out: labels
+      params:
+        spot_sigma: unscaled
+        outline_sigma: unscaled
+      as_written: spot sigma 4, outline sigma 3
+    - op: expand-labels-voronoi
+      params:
+        distance: unscaled
+      note: dilate labels by half the maximum gap
+    - op: merge-touching-labels
+    - op: mask-logic
+      note: merged ids copied back onto the original label pixels
+  unit: unknown
+  outputs:
+    - labels
+    - count
+  failure_modes:
+    - chains link distant objects
+  borrow: Edge-to-edge distance grouping as dilate-by-half, merge touching, mask back
+  hooks:
+    - post
+- id: bioimage-analysis-notebooks-nuclear-envelope-intensity
+  name: Intensity on the nuclear border
+  problem_class: intensity-quantification
+  modality:
+    - confocal
+    - 2d
+    - multichannel
+  assumptions:
+    - nuclei segmented from one channel, envelope marker in another
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/22_feature_extraction/measure_intensity_on_label_edges.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: voronoi-otsu-labeling
+      'on': nuclei
+      out: nuclei
+      params:
+        spot_sigma: unscaled
+        outline_sigma: unscaled
+    - op: label-boundaries
+    - op: expand-labels-voronoi
+      params:
+        distance: unscaled
+      as_written: dilate outlines by 2 px
+    - op: measure-object-intensity
+      'on': envelope channel
+  unit: unknown
+  outputs:
+    - intensities
+  failure_modes:
+    - outline offset if the nucleus mask is biased
+  borrow: 'Measure on a band: label edges dilated by a couple of px'
+  hooks:
+    - stats
+- id: bioimage-analysis-notebooks-spots-local-maxima-masked
+  name: Spot detection by local maxima gated by Otsu
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - spots brighter than background
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/23_blob_detection/local_maxima_detection.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 2 px
+    - op: peak-local-max
+    - op: remove-border-objects
+    - op: threshold-otsu
+      'on': blurred
+    - op: regionprops-descriptor-gate
+      note: keep maxima lying inside the Otsu mask
+  unit: unknown
+  outputs:
+    - centroids
+    - count
+  failure_modes:
+    - flat plateaus give multiple maxima
+  borrow: Local maxima everywhere, then discard those outside a threshold mask
+  hooks:
+    - candidates
+    - verify
+- id: bioimage-analysis-notebooks-double-positive-by-proximity
+  name: Double-positive nuclei by label proximity across channels
+  problem_class: colocalisation
+  also:
+    - object-classification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - the same nuclei appear in two marker channels
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/28_colocalization/counting_nuclei_multichannel.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: voronoi-otsu-labeling
+      'on': channel 0
+      out: nuclei A
+      params:
+        spot_sigma: unscaled
+        outline_sigma: unscaled
+      as_written: spot sigma 20 px
+    - op: voronoi-otsu-labeling
+      'on': channel 1
+      out: nuclei B
+      params:
+        spot_sigma: unscaled
+        outline_sigma: unscaled
+      as_written: spot sigma 20 px
+    - op: cross-type-nn-colocalization
+      note: count B centroids within a distance of each A label
+    - op: regionprops-descriptor-gate
+      note: keep A labels with at least one proximal B label
+  unit: unknown
+  outputs:
+    - count
+    - labels
+  failure_modes:
+    - fixed distance fails across magnifications
+  borrow: Segment each channel independently and call co-expression by centroid proximity, not pixel overlap
+  hooks:
+    - verify
+    - stats
+- id: bioimage-analysis-notebooks-positive-by-mean-intensity
+  name: Marker-positive nuclei by mean intensity of a second channel
+  problem_class: object-classification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - nuclei in one channel, marker in another
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/28_colocalization/differentiate_nuclei_intensity.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: voronoi-otsu-labeling
+      'on': reference channel
+      out: nuclei
+      params:
+        spot_sigma: unscaled
+        outline_sigma: unscaled
+      as_written: spot sigma 20 px
+    - op: measure-object-intensity
+      'on': marker channel
+    - op: classify-objects-by-bins
+      as_written: mean intensity above 50 grey levels = positive
+  unit: unknown
+  outputs:
+    - classes
+    - count
+  failure_modes:
+    - absolute cutoff
+  borrow: Classify objects by a measurement map thresholded per label
+  hooks:
+    - verify
+- id: bioimage-analysis-notebooks-neighbour-count-map
+  name: Touching-neighbour count per cell
+  problem_class: cell-morphology
+  also:
+    - shape-measurement
+  modality:
+    - 2d
+  assumptions:
+    - a label image tiling a tissue
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/25_neighborhood_relationships_between_cells/05_count_touching_neighbors.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: remove-border-objects
+      note: edge cells have truncated neighbourhoods
+    - op: neighbour-graph-statistic
+      note: touch matrix; count per label, drawn back as a parametric map
+    - op: measure-object-intensity
+      note: read the map per label into a table
+  unit: unknown
+  outputs:
+    - density
+    - graph
+  failure_modes:
+    - one-pixel diagonal contacts count as touching
+  borrow: Per-cell neighbour statistics from the label adjacency graph, excluding edge cells from the statistics but not from the graph
+  hooks:
+    - stats
+- id: bioimage-analysis-notebooks-object-classifier-rf
+  name: Classify segmented objects with a random forest on shape and intensity
+  problem_class: object-classification
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - objects segmented; a few annotated examples per class
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/27_cell_classification/apoc_object_classifier.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: threshold-otsu
+    - op: connected-components-label
+    - op: measure-object-shape
+    - op: candidate-random-forest
+      note: trained from a sparse annotation label image
+    - op: classify-objects-by-bins
+      note: predicted class map
+  unit: unknown
+  outputs:
+    - classes
+  failure_modes:
+    - features not rotation invariant if raw positions are included
+  borrow: A handful of painted objects trains a per-object forest on regionprops features
+  hooks:
+    - verify
+- id: bioimage-analysis-notebooks-distance-to-centreline
+  name: Distance of points to a skeleton centreline
+  problem_class: shape-measurement
+  modality:
+    - 2d
+  assumptions:
+    - binary mask of an elongated structure and a list of points
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/22_feature_extraction/distance_from_center.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: binary-fill-holes
+    - op: skeletonize
+    - op: distance-transform
+      note: signed distance map of the skeleton
+    - op: measure-object-intensity
+      note: read the distance map at the point coordinates
+  unit: unknown
+  outputs:
+    - distances
+  failure_modes:
+    - skeleton spurs shorten distances
+  borrow: Distance-to-centreline for any point = distance map of the skeleton sampled at the point
+  hooks:
+    - stats
+- id: bioimage-analysis-notebooks-background-removal-variants
+  name: 'Background removal: subtract or divide by Gaussian, DoG, top-hat'
+  problem_class: background-illumination-correction
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - objects much smaller than the background variation
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/18_image_filtering/03_background_removal.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      out: background
+      params:
+        sigma: unscaled
+      as_written: sigma 20 px (subtract) or 50 px (divide)
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      branch: additive
+    - op: flat-field-division
+      branch: multiplicative
+    - op: dog-bandpass
+      as_written: sigmas 0 and 15 px
+      branch: band-pass
+    - op: white-tophat
+      params:
+        r: unscaled
+      as_written: disk 15 px
+      branch: morphological
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - Gaussian estimate is biased up by the objects themselves
+  borrow: Four interchangeable background models to sweep before any threshold
+  hooks:
+    - pre
+- id: bioimage-analysis-notebooks-tracking-bayesian
+  name: Track segmented cells with a Bayesian tracker
+  problem_class: tracking
+  modality:
+    - 2d
+    - time-lapse
+  assumptions:
+    - a label image per frame already exists
+  source: https://github.com/haesleinhuepf/BioImageAnalysisNotebooks/blob/68845a1afaf53bf601958a3fa7d86f3cf8a43219/docs/34_timelapse_analysis/tracking.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: voronoi-otsu-labeling
+      out: labels
+      params:
+        spot_sigma: unscaled
+        outline_sigma: unscaled
+      as_written: labels produced beforehand
+    - op: measure-object-shape
+      note: centroid and features per object per frame
+    - op: track-objects-motion-model
+      note: btrack with a cell motion model config
+  unit: unknown
+  outputs:
+    - tracks
+  failure_modes:
+    - needs a motion-model configuration
+  borrow: Segmentation first, tracking as a separate step on object tables
+  hooks:
+    - post

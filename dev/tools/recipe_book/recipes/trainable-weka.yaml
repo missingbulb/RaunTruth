@@ -1,0 +1,54 @@
+- id: trainable-weka-pixel-classification
+  name: 'Trainable pixel classification: multi-scale filter bank and random forest from scribbles'
+  problem_class: tissue-region-segmentation
+  also:
+    - cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - confocal
+    - brightfield
+    - electron-microscopy
+    - histology-rgb
+    - 2d
+  assumptions:
+    - classes differ in local texture or edge context, not only in intensity
+    - a person can scribble a few examples of each class
+  source: https://github.com/fiji/Trainable_Segmentation/blob/9be7d6be1a5fce7b2584f3a5a5c2eafa3958c0a8/src/main/java/trainableSegmentation/FeatureStack.java
+  paper: https://doi.org/10.1093/bioinformatics/btx180
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: manual-step
+      note: the user draws traces for each class on the image
+    - op: learned-model
+      params:
+        model: random forest on a filter bank
+        trees: 200
+        features_per_split: 2
+        sigma_min: unscaled
+        sigma_max: unscaled
+      as_written: 'features computed at sigmas doubling from 1 to 16 px: Gaussian blur, Sobel, Hessian (eigenvalues, trace, determinant,
+        orientation), difference of Gaussians, membrane projections (a line kernel in a 19 px patch rotated in equal steps over 180
+        degrees, the rotations reduced by sum, mean, SD, median, max and min); more are selectable (variance, mean, min, max, median,
+        anisotropic diffusion, bilateral, Lipschitz, Kuwahara, Gabor, derivatives, Laplacian, structure, entropy, neighbours); forest
+        of 200 trees with 2 random features per node'
+      note: the Gaussian feature is applied at 0.4 x the nominal sigma
+    - op: threshold-fixed
+      params:
+        value: 0.5
+      note: result is a class map or per-class probability maps; a probability cut is the usual next step
+    - op: analyze-particles
+      note: objects from the class map by ordinary particle analysis
+  unit: unknown
+  outputs:
+    - mask
+    - classes
+    - image
+  failure_modes:
+    - 'sigmas are in pixels: a classifier does not transfer across magnifications'
+    - few scribbles overfit to the annotated region
+  borrow: A fixed bank of Gaussian, edge, Hessian, DoG and oriented-line features at octave-spaced sigmas plus a small forest is a strong
+    generic "map" step trained from a handful of scribbles
+  hooks:
+    - map

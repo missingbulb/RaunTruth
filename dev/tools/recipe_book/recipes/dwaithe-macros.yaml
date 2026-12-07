@@ -1,0 +1,39 @@
+# Recipes read from https://github.com/dwaithe/generalMacros/blob/950de3f650d974cca402662d6d120fac20f9856f/
+- id: dwaithe-macros-fwhm-along-line
+  name: FWHM at many points along a drawn line
+  problem_class: shape-measurement
+  also:
+    - calibration-qc
+    - filament-network
+  modality:
+    - super-resolution
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/dwaithe/generalMacros/blob/950de3f650d974cca402662d6d120fac20f9856f/gist/WHM_along_line_v1.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: manual-step
+      note: segmented line along a membrane or filament
+    - op: perpendicular-width-sampling
+      params:
+        points_per_segment: 50
+      note: short normal profiles at interpolated points
+    - op: curve-fit-1d
+      params:
+        model: Gaussian
+    - op: derived-measure
+      params:
+        what: fwhm-from-sigma
+      note: 2.355 sigma per profile, listed for both channels
+  unit: unknown
+  outputs:
+    - widths
+    - profiles
+  failure_modes:
+    - none stated by the source
+  borrow: Width of a thin structure = Gaussian FWHM of many perpendicular profiles along it; compare modalities point by point
+  hooks:
+    - stats

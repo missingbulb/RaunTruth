@@ -1,0 +1,126 @@
+- id: pyclesperanto-demos-bead-fwhm-segmentation
+  name: Bead segmentation with a per-bead half-maximum threshold
+  problem_class: spot-detection
+  also:
+    - calibration-qc
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - isolated beads or spots of very different brightness
+  source: https://github.com/clEsperanto/pyclesperanto_prototype/blob/7c62c1c5a78f5e228d50d3679a4c0f2dea10b201/demo/segmentation/bead_segmentation.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+    - op: peak-local-max
+      out: maxima
+    - op: connected-components-label
+      note: one label per maximum
+    - op: measure-object-intensity
+      note: peak value per maximum
+    - op: threshold-fraction-of-local-max
+      as_written: 0.5 x the peak, over the Voronoi region of each maximum
+    - op: connected-components-label
+    - op: measure-object-shape
+      note: bounding boxes = FWHM extents
+  unit: bead radius
+  outputs:
+    - labels
+    - widths
+    - shape-descriptors
+  failure_modes:
+    - touching beads share a Voronoi border, not an intensity valley
+  borrow: 'A threshold image instead of a threshold: each seed sets half of its own peak over its Voronoi cell'
+  hooks:
+    - candidates
+    - stats
+- id: pyclesperanto-demos-tissue-neighbour-maps
+  name: Tissue neighbourhood maps smoothed over the cell graph
+  problem_class: cell-morphology
+  modality:
+    - 2d
+  assumptions:
+    - label image tiling a tissue
+  source: https://github.com/clEsperanto/pyclesperanto_prototype/blob/7c62c1c5a78f5e228d50d3679a4c0f2dea10b201/demo/tissues/tissue_neighborhood_quantification.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: label-boundaries
+      note: membranes from labels
+    - op: neighbour-graph-statistic
+      note: touching-neighbour count per cell
+    - op: neighbour-graph-statistic
+      note: then mean / median / min / max / sd / mode of that count over touching neighbours
+  unit: unknown
+  outputs:
+    - graph
+    - density
+  failure_modes:
+    - graph statistics at the tissue edge are biased
+  borrow: Denoise a per-cell measurement with a median over graph neighbours
+  hooks:
+    - stats
+- id: pyclesperanto-demos-parametric-maps
+  name: Parametric maps of label measurements
+  problem_class: shape-measurement
+  modality:
+    - 2d
+  assumptions:
+    - a label image
+  source: https://github.com/clEsperanto/pyclesperanto_prototype/blob/7c62c1c5a78f5e228d50d3679a4c0f2dea10b201/demo/tissues/parametric_maps.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: threshold-otsu
+    - op: connected-components-label
+    - op: measure-object-shape
+      note: pixel count, extension ratio
+    - op: measure-object-intensity
+    - op: expand-labels-voronoi
+    - op: measure-object-neighbours
+      as_written: touching count; proximal count within 50 px; mean distance of the 3 nearest neighbours
+  unit: unknown
+  outputs:
+    - shape-descriptors
+    - density
+    - distances
+    - image
+  failure_modes:
+    - maps hide the number of objects behind each colour
+  borrow: Draw every measurement back into label space to see spatial patterns before doing statistics
+  hooks:
+    - stats
+- id: pyclesperanto-demos-optimise-workflow-against-annotation
+  name: Optimise blur and threshold against a sparse annotation
+  problem_class: calibration-qc
+  modality:
+    - 2d
+  assumptions:
+    - a sparse foreground/background annotation exists
+  source: https://github.com/clEsperanto/pyclesperanto_prototype/blob/7c62c1c5a78f5e228d50d3679a4c0f2dea10b201/demo/optimization/optimize_blobs_segmentation.ipynb
+  license: BSD-3-Clause
+  language: python
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+    - op: threshold-fixed
+    - op: mask-logic
+      note: confusion counts against annotated pixels only
+    - op: pr-curve-operating-point
+      note: sigma and threshold searched to maximise a score built from the confusion counts
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - overfits a sparse annotation
+  borrow: Score only on annotated pixels so a few scribbles are enough to tune parameters
+  hooks:
+    - verify

@@ -1,0 +1,808 @@
+# Recipes read from https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/
+- id: jboulanger-macros-spots-3d-dog-pfa
+  name: '3D spots: DoG, local maxima AND false-alarm threshold'
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - background dominates the DoG histogram
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Detect_Spots/Detect_3D_Spots.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: dog-bandpass
+      params:
+        sigma_low: 1u
+        sigma_high: unstated
+      as_written: 3D Gaussians at spot size and a larger sigma, 32-bit
+    - op: grey-dilation
+      out: localmax
+      params:
+        radius: unscaled
+      as_written: 3D maximum filter; pixels equal to their dilation are local maxima
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: from false-alarm probability
+      as_written: threshold = mean + lambda*SD of the DoG, lambda = -2*norminv(10^-pfa)
+    - op: binary-open
+      params:
+        radius: 1
+      as_written: 3D min then max
+    - op: mask-logic
+      params:
+        operation: and
+      note: local maxima times thresholded DoG
+    - op: relate-parent-child
+      note: spots per user ROI
+  unit: spot sigma
+  outputs:
+    - count
+    - centroids
+  failure_modes:
+    - very dense spots inflate the SD and raise the threshold
+  borrow: Express the spot threshold as a false-alarm probability on the DoG image statistics instead of grey levels
+  hooks:
+    - map
+    - candidates
+- id: jboulanger-macros-spots-3d-coloc-subpixel
+  name: 3D spot colocalisation with sqrt stabilisation and Gaussian sub-pixel fit
+  problem_class: colocalisation
+  also:
+    - spot-detection
+    - synapse-puncta-pairing
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Colocalization_Analysis/Spot_3D_Colocalization.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: anscombe-vst
+      params:
+        mode: square root
+      note: variance stabilisation before filtering
+    - op: dog-bandpass
+      params:
+        sigma_low: 1u
+        sigma_high: unstated
+      as_written: calibrated sigmas, z sigma 2.5 times xy
+    - op: grey-dilation
+      params:
+        radius: 1
+      note: local maxima where image equals its 3x3x3 dilation
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: from false-alarm probability
+    - op: mask-logic
+      params:
+        operation: and
+    - op: curve-fit-1d
+      params:
+        model: Gaussian
+      note: 1D Gaussian fit along x, y and z around each maximum gives sub-pixel position
+    - op: cross-type-nn-colocalization
+      params:
+        max_dist: unstated
+      note: pairs within a distance cut-off; counts per ROI
+  unit: spot sigma
+  outputs:
+    - count
+    - centroids
+    - distances
+    - colocalisation-coefficients
+  failure_modes:
+    - none stated by the source
+  borrow: Square-root transform first, so one mean + k SD threshold holds across bright and dim regions
+  hooks:
+    - pre
+    - candidates
+    - stats
+- id: jboulanger-macros-double-positive-cells
+  name: Double-positive cells by mean + k SD gates
+  problem_class: object-classification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Colocalization_Analysis/Double_Positive_Cells.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: radius 2
+    - op: rolling-ball
+      params:
+        radius: unscaled
+      as_written: radius 50
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: sensitivity
+    - op: marker-watershed-distance
+    - op: grey-erosion
+      params:
+        radius: 5
+    - op: grey-dilation
+      params:
+        radius: 5
+    - op: analyze-particles
+      params:
+        min_area: pi*d*d/4
+      note: min area from a minimum diameter
+    - op: rolling-ball
+      'on': second channel
+      params:
+        radius: unscaled
+      as_written: radius 50
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: sensitivity
+      note: a cell is positive if its mean in channel 2 exceeds the image mean + k SD
+  unit: unknown
+  outputs:
+    - count
+    - classes
+  failure_modes:
+    - none stated by the source
+  borrow: Positivity gate per cell = cell mean versus image mean + k SD of the background-subtracted second channel
+  hooks:
+    - verify
+    - stats
+- id: jboulanger-macros-mito-er-contact-sites
+  name: Mitochondria-ER contact sites by mutual distance maps
+  problem_class: colocalisation
+  also:
+    - filament-network
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/MitoER/Mito_ER_contact_site.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: white-tophat
+      params:
+        radius: unstated
+      as_written: 3D Gaussian, then minimum, then maximum; subtracted
+    - op: anscombe-vst
+      params:
+        mode: square root
+    - op: median-filter
+      params:
+        radius: 1
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: 4
+      note: or a Labkit classifier per channel
+    - op: distance-transform
+      'on': each mask
+      params:
+        dims: 3
+    - op: mask-logic
+      params:
+        operation: and
+      note: overlap mask
+    - op: image-arithmetic
+      params:
+        operation: multiply
+      note: 'distance-to-ER read inside mito mask, and the reverse: voxels closer than a cut-off are contacts'
+    - op: max-intensity-projection
+  unit: unknown
+  outputs:
+    - volumes
+    - distances
+  failure_modes:
+    - none stated by the source
+  borrow: Contact = voxels of structure A whose distance-to-B map is under a cut-off; compute both directions
+  hooks:
+    - map
+    - stats
+- id: jboulanger-macros-contour-wiggle-curvature
+  name: Membrane wiggliness from isophote curvature
+  problem_class: shape-measurement
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Wiggles/Wiggles.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: steerable-gaussian-derivatives
+      params:
+        order: 2
+      note: Ix, Iy, Ixx, Ixy, Iyy by small convolution kernels
+    - op: isophote-curvature
+      note: (Ixx*Iy^2 - 2*Ixy*Ix*Iy + Iyy*Ix^2) / gradient magnitude cubed
+    - op: roi-band
+      params:
+        width: 1
+      note: 1 px band on the contour
+    - op: measure-regions
+      note: curvature statistics along the contour
+  unit: unknown
+  outputs:
+    - shape-descriptors
+  failure_modes:
+    - none stated by the source
+  borrow: Curvature of a boundary read from image derivatives (isophote curvature) in a 1 px band, no contour parametrisation
+  hooks:
+    - map
+    - stats
+- id: jboulanger-macros-labels-shape-and-neighbours
+  name: Label shape plus neighbour count from a region adjacency graph
+  problem_class: shape-measurement
+  also:
+    - membrane-junction-network
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Shape_RAG_Rank/ShapeAndRank.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: learned-model
+      params:
+        model: external label image
+    - op: measure-regions
+      params:
+        method: MorphoLibJ regions 2D/3D
+    - op: region-adjacency-graph
+      note: neighbour count and rank from a seed label outward
+  unit: unknown
+  outputs:
+    - shape-descriptors
+    - graph
+  failure_modes:
+    - none stated by the source
+  borrow: Add topological features (number of neighbours, graph distance from a reference cell) to the usual shape table
+  hooks:
+    - stats
+- id: jboulanger-macros-cilia-beat-frequency
+  name: Cilia beat frequency from a kymograph band
+  problem_class: periodic-structure
+  modality:
+    - brightfield
+    - 2d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Tetrahymena_Beat/Cilia_Beat.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: stackreg-alignment
+      params:
+        transform: rigid
+    - op: image-arithmetic
+      params:
+        operation: abs
+      note: absolute deviation from the mean
+    - op: median-filter
+      params:
+        radius: 3
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: s
+      as_written: threshold = s * SD
+    - op: median-filter
+      params:
+        radius: 5
+    - op: binary-fill-holes
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 1000
+    - op: roi-band
+      params:
+        width: unstated
+      note: band outside the cell body where cilia move
+    - op: kymograph
+      note: reslice along the band
+    - op: median-filter
+      out: bg
+      params:
+        radius: 5
+    - op: image-arithmetic
+      params:
+        operation: subtract
+    - op: profile-extrema-1d
+      params:
+        tolerance: unstated
+      note: peaks over time; or the spectrum peak
+  unit: unknown
+  outputs:
+    - periodicity
+    - profiles
+  failure_modes:
+    - none stated by the source
+  borrow: Sample a band just outside the cell outline into a kymograph; beat frequency is the peak rate along time
+  hooks:
+    - stats
+- id: jboulanger-macros-dic-reconstruction-segmentation
+  name: DIC cells by regularised inverse filtering then threshold
+  problem_class: cell-segmentation
+  also:
+    - denoise-restore
+  modality:
+    - phase-contrast
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/DIC_Cell_Segmentation/DIC_Cell_Segmentation.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: fourier-inverse-laplacian
+      params:
+        regularisation: 10^-r
+      note: filter -1/(4 + eps - 2cos u - 2cos v) applied in the Fourier domain
+    - op: gaussian-denoise
+      params:
+        sigma: 1
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: factor
+        centre: median
+      as_written: median + factor * SD
+    - op: analyze-particles
+      params:
+        min_area: unstated
+  unit: unknown
+  outputs:
+    - areas
+    - outlines
+  failure_modes:
+    - regularisation too small amplifies low-frequency drift
+  borrow: Integrate a DIC image with a regularised inverse Laplacian in Fourier space; the result thresholds like fluorescence
+  hooks:
+    - pre
+    - map
+- id: jboulanger-macros-destripe-fft-mask
+  name: Destriping by masking FFT spikes
+  problem_class: denoise-restore
+  also:
+    - background-illumination-correction
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Destripe/Destripe.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: fft-power-spectrum
+    - op: fft-notch-destripe
+      note: cut the off-centre spikes along the stripe frequency axis
+    - op: inverse-fft
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - none stated by the source
+  borrow: Periodic stripes are a few bright points in the FFT; cut them and invert
+  hooks:
+    - pre
+- id: jboulanger-macros-pre-post-synaptic-distance
+  name: Pre/post-synaptic marker distances in 3D
+  problem_class: synapse-puncta-pairing
+  also:
+    - colocalisation
+    - spot-detection
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Pre Post synatic marker analysis/Spot3D_Distance.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: anscombe-vst
+      params:
+        mode: square root
+    - op: dog-bandpass
+      params:
+        sigma_low: 1u
+        sigma_high: unstated
+      as_written: calibrated 3D sigmas
+    - op: threshold-mean-plus-k-sd
+      'on': channel A
+      params:
+        k: from false-alarm probability
+    - op: connected-components-label
+      params:
+        connectivity: 26
+    - op: dog-bandpass
+      'on': channel B
+    - op: h-maxima
+      params:
+        h: 0
+      as_written: regional maxima 3D, 26-connectivity
+    - op: connected-components-label
+      params:
+        connectivity: 26
+    - op: distance-transform
+      params:
+        weights: quasi-euclidean
+        dims: 3
+      note: distance to channel A objects
+    - op: measure-regions
+      note: distance map read at each channel B maximum; centroids and volumes of A
+  unit: spot sigma
+  outputs:
+    - distances
+    - count
+    - volumes
+  failure_modes:
+    - none stated by the source
+  borrow: Pair puncta by reading the distance map of one channel objects at the other channel maxima, no explicit matching
+  hooks:
+    - candidates
+    - stats
+- id: jboulanger-macros-blobs-dog-laplace-threshold
+  name: 'Blobs in ROIs: DoG at object size, Laplace-tail threshold'
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Count_Blobs_In_ROI/Count_Blobs_In_ROI.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: dog-bandpass
+      params:
+        sigma_low: 1u
+        sigma_high: 2u
+      as_written: sigma = object size and twice it, in calibrated units
+    - op: threshold-laplace-tail
+      params:
+        pfa: log10 slider
+      as_written: threshold = median -/+ scale * log(2*pfa) of the DoG
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unstated
+    - op: relate-parent-child
+      note: per user ROI
+  unit: object size given by the user
+  outputs:
+    - count
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: DoG with sigma and 2 sigma tied to object size; threshold from a Laplace (double-exponential) noise model, robust to outliers
+  hooks:
+    - map
+    - candidates
+- id: jboulanger-macros-cells-sharpen-rollingball
+  name: 'Cells: Gaussian, sharpening kernel, median, rolling ball'
+  problem_class: cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Cell_Organization/Segmentation.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unstated
+    - op: unsharp-mask
+      params:
+        kernel: 3x3 sharpening
+    - op: median-filter
+      params:
+        radius: unstated
+    - op: rolling-ball
+      params:
+        radius: unstated
+      as_written: no pre-smoothing
+    - op: threshold-auto
+      params:
+        method: unstated
+    - op: binary-fill-holes
+    - op: binary-close
+      params:
+        radius: unstated
+    - op: median-filter
+      params:
+        radius: unstated
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: pi*d*d/4
+  unit: unknown
+  outputs:
+    - areas
+    - outlines
+  failure_modes:
+    - none stated by the source
+  borrow: A 3x3 sharpening convolution between the blur and the median crisps boundaries cheaply before thresholding
+  hooks:
+    - pre
+    - candidates
+- id: jboulanger-macros-sholl-on-enhanced-skeleton
+  name: Sholl profile on a Hessian-enhanced skeleton
+  problem_class: cell-morphology
+  also:
+    - neurite-tracing
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Sholl/ROI_Sholl.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: max-intensity-projection
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: constant background
+    - op: resize-image
+      params:
+        direction: up
+        factor: unstated
+    - op: local-contrast-normalisation
+      params:
+        sigma: 2
+      note: divide by a blurred copy
+    - op: hessian-eigen-blobness
+      params:
+        sigma: 0.25
+        eigen: smallest
+      note: negative smallest eigenvalue marks ridges; added back to the image
+    - op: threshold-fixed
+      params:
+        max: unstated
+    - op: skeletonize
+    - op: sholl-analysis
+      note: intersections of the skeleton with concentric circles around the soma ROI
+  unit: unknown
+  outputs:
+    - profiles
+    - branch-counts
+    - skeleton
+  failure_modes:
+    - none stated by the source
+  borrow: Enhance thin processes by adding a clipped ridge response (smallest Hessian eigenvalue) to the normalised image before skeletonising
+  hooks:
+    - pre
+    - map
+    - stats
+- id: jboulanger-macros-beads-fwhm
+  name: PSF width from beads by radial profile Gaussian fits
+  problem_class: calibration-qc
+  modality:
+    - fluorescence-widefield
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Beads_FWHM/Beads_FWHM.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: dog-bandpass
+      params:
+        sigma_low: unstated
+        sigma_high: unstated
+    - op: analyze-particles
+      note: bead candidates
+    - op: line-profile
+      params:
+        lines: N angles
+      note: profiles through the centroid at several angles
+    - op: curve-fit-1d
+      params:
+        model: Gaussian
+      as_written: initial sigma 0.21*lambda/NA
+    - op: z-axis-profile
+      note: max per slice fitted for axial width
+  unit: unknown
+  outputs:
+    - widths
+    - profiles
+  failure_modes:
+    - none stated by the source
+  borrow: Seed the Gaussian fit with the theoretical sigma 0.21 lambda/NA and fit several angles to expose astigmatism
+  hooks:
+    - stats
+- id: jboulanger-macros-hot-pixel-repair
+  name: Hot-pixel repair by Laplacian over median test
+  problem_class: denoise-restore
+  also:
+    - calibration-qc
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Camera_Calibration/Hot_Pixels.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: median-filter
+      out: med
+      params:
+        radius: 3x3x2
+    - op: laplacian-of-gaussian
+      params:
+        sigma: 0
+      as_written: plain 4-neighbour Laplacian
+    - op: image-arithmetic
+      params:
+        operation: divide
+      note: Laplacian relative to the median
+    - op: threshold-fixed
+      params:
+        max: unstated
+      note: pixels whose relative Laplacian is large are outliers
+    - op: hot-pixel-outlier-removal
+      note: replace flagged pixels by the median, keep the rest untouched
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - none stated by the source
+  borrow: 'Flag outliers by Laplacian divided by local median, then replace only those pixels: the rest of the image is never filtered'
+  hooks:
+    - pre
+- id: jboulanger-macros-bead-channel-alignment
+  name: Channel alignment from bead centroids
+  problem_class: registration-stitching
+  also:
+    - calibration-qc
+  modality:
+    - fluorescence-widefield
+    - multichannel
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Align_Channels/Align_Channels.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: max-intensity-projection
+    - op: dog-bandpass
+      params:
+        sigma_low: 2
+        sigma_high: 6
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: 4
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        min_circularity: 0.1
+      as_written: min 10 px
+    - op: measure-regions
+      note: intensity-weighted centroids
+    - op: point-set-affine-fit
+      note: match beads between channels, least-squares transform, report RMSE
+  unit: unknown
+  outputs:
+    - image
+    - distances
+  failure_modes:
+    - none stated by the source
+  borrow: Estimate the inter-channel transform from matched bead centres of mass, not from image correlation
+  hooks:
+    - pre
+- id: jboulanger-macros-template-matching-dots
+  name: Template matching with a high-pass before correlation
+  problem_class: object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Template_Matching/Template_Matching.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: 2
+    - op: laplacian-of-gaussian
+      params:
+        sigma: 0
+      as_written: 3x3 Laplacian kernel on image and template
+    - op: template-matching-ncc
+    - op: h-maxima
+      params:
+        h: unstated
+      as_written: strict, edge maxima excluded
+    - op: average-at-detections
+      note: template refined as the mean of detections
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+  failure_modes:
+    - none stated by the source
+  borrow: 'High-pass both image and template before NCC, then iterate: average the hits into a better template'
+  hooks:
+    - map
+    - candidates
+- id: jboulanger-macros-calcium-bleach-fit
+  name: Calcium traces with exponential bleach correction
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/jboulanger/imagej-macro/blob/d0c0a36c0a39b6935ecd83d93044634ad793ed23/Calcium/CalciumImaging.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: z-axis-profile
+      note: mean per frame
+    - op: curve-fit-1d
+      params:
+        model: exponential recovery
+    - op: per-slice-gain
+      note: remove offset and multiply by the inverse decay
+    - op: max-intensity-projection
+    - op: median-filter
+      params:
+        radius: 5
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: 3
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 100
+    - op: measure-regions
+      note: dF/F trace per ROI
+  unit: unknown
+  outputs:
+    - intensities
+    - count
+  failure_modes:
+    - none stated by the source
+  borrow: Cells for time-series = Mean + 3 SD threshold on the median-filtered temporal max-projection
+  hooks:
+    - pre
+    - candidates

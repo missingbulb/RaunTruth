@@ -1,0 +1,254 @@
+- id: qupath-cell-detection-fluorescence
+  name: QuPath watershed cell detection (fluorescence)
+  problem_class: nuclei-segmentation
+  also:
+    - cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - nuclear channel (DAPI); calibrated pixel size, processed at 0.5 um/px
+    - nucleus area 10-400 um2
+  source: https://github.com/qupath/qupath/blob/ea472e91884ab5b321f888fe4a32d1cdfd35d622/qupath-core-processing/src/main/java/qupath/imagej/detect/cells/WatershedCellDetection.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: resize-image
+      as_written: resample to the requested pixel size, default 0.5 um
+    - op: median-filter
+      params:
+        r: unscaled
+      as_written: optional, default radius 0
+    - op: opening-by-reconstruction-background
+      params:
+        r: unscaled
+      as_written: radius 8 um (15 px)
+      note: subtracted; radius must exceed the largest nucleus
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unscaled
+      as_written: Gaussian sigma 1.5 um (3 px) then a 3x3 Laplacian kernel
+    - op: threshold-fixed
+      as_written: LoG > 0
+      note: candidate nucleus pixels
+    - op: peak-local-max
+      note: regional maxima of the LoG as seeds
+    - op: seeded-watershed
+      note: on the LoG image
+    - op: regionprops-descriptor-gate
+      as_written: mean intensity of the (background-subtracted) channel above the threshold parameter
+      note: the intensity threshold acts per region, after the split
+    - op: binary-fill-holes
+    - op: marker-watershed-distance
+      note: 'optional split by shape: binary distance-map watershed'
+    - op: filter-objects-by-size
+      as_written: 10-400 um2
+    - op: binary-smooth-rethreshold
+    - op: expand-labels-voronoi
+      out: cells
+      params:
+        distance: unscaled
+      as_written: cell expansion 5 um, stopped where neighbours meet
+    - op: measure-object-intensity
+      note: nucleus, cytoplasm, cell means per channel
+    - op: measure-object-shape
+  unit: nucleus radius
+  outputs:
+    - labels
+    - count
+    - intensities
+    - shape-descriptors
+  failure_modes:
+    - background radius below nucleus size removes nuclei
+    - cell boundary is a geometric guess
+  borrow: 'Segment on the sign of the LoG and apply the intensity threshold afterwards, per region mean: weak and strong nuclei get
+    equally tight outlines'
+  hooks:
+    - pre
+    - map
+    - candidates
+    - verify
+    - post
+- id: qupath-positive-cell-detection-hdab
+  name: QuPath positive cell detection (H-DAB brightfield)
+  problem_class: object-classification
+  also:
+    - histology-stain-separation
+    - nuclei-segmentation
+  modality:
+    - histology-rgb
+    - 2d
+  assumptions:
+    - H-DAB stained section with stain vectors set
+  source: https://github.com/qupath/qupath/blob/ea472e91884ab5b321f888fe4a32d1cdfd35d622/qupath-core-processing/src/main/java/qupath/imagej/detect/cells/PositiveCellDetection.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: stain-colour-deconvolution
+      note: hematoxylin OD (or the OD sum) is the detection image
+    - op: opening-by-reconstruction-background
+      params:
+        r: unscaled
+      as_written: radius 8 um; regions whose background exceeds max background 2 OD are masked out
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unscaled
+      as_written: sigma 1.5 um
+    - op: peak-local-max
+    - op: seeded-watershed
+    - op: regionprops-descriptor-gate
+      as_written: mean OD > 0.1
+    - op: filter-objects-by-size
+    - op: expand-labels-voronoi
+      params:
+        distance: unscaled
+      as_written: 5 um
+    - op: measure-object-intensity
+      'on': DAB OD
+      note: 'in the chosen compartment: nucleus, cytoplasm or cell'
+    - op: classify-objects-by-bins
+      note: one threshold = positive/negative, or three thresholds = 1+/2+/3+ for an H-score
+  unit: nucleus radius
+  outputs:
+    - count
+    - classes
+    - intensities
+  failure_modes:
+    - dark DAB membranes hide hematoxylin nuclei
+    - stain vectors must be estimated per batch
+  borrow: Detect on one deconvolved stain, score on the other, in a chosen sub-cellular compartment
+  hooks:
+    - pre
+    - candidates
+    - verify
+    - stats
+- id: qupath-simple-tissue-detection
+  name: QuPath simple tissue detection
+  problem_class: tissue-region-segmentation
+  modality:
+    - histology-rgb
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - whole-slide image; tissue darker (brightfield) or brighter (fluorescence) than the glass
+  source: https://github.com/qupath/qupath/blob/ea472e91884ab5b321f888fe4a32d1cdfd35d622/qupath-core-processing/src/main/java/qupath/imagej/detect/tissue/SimpleTissueDetection2.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: resize-image
+      as_written: to 20 um/px (or downsample 50)
+    - op: rgb-to-gray
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: 3x3 mean filter
+    - op: threshold-fixed
+      as_written: fixed level, default 127 of 255; below for brightfield, above with dark background
+    - op: median-filter
+      params:
+        r: unscaled
+      as_written: radius 1 on the binary
+      note: cleanup
+    - op: filter-objects-by-size
+      params:
+        min_size: unscaled
+      as_written: area < 10000 um2
+    - op: binary-fill-holes
+      as_written: holes < 1e6 um2
+    - op: binary-smooth-rethreshold
+  unit: unknown
+  outputs:
+    - mask
+    - areas
+  failure_modes:
+    - 'fixed threshold: pale tissue or pen marks need manual adjustment'
+  borrow: Find tissue at very low resolution (20 um/px) with a fixed threshold, then clean by area and hole size in physical units
+  hooks:
+    - pre
+    - post
+- id: qupath-subcellular-spot-detection
+  name: QuPath subcellular spot detection inside cells
+  problem_class: spot-detection
+  also:
+    - object-counting
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - cells already detected; spots ~1 um2
+  source: https://github.com/qupath/qupath/blob/ea472e91884ab5b321f888fe4a32d1cdfd35d622/qupath-core-processing/src/main/java/qupath/imagej/detect/cells/SubcellularDetection.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: optional 3x3 smoothing
+    - op: threshold-fixed
+      as_written: per-channel detection threshold, applied inside each cell
+    - op: intensity-watershed-hmaxima
+      note: optional split by intensity peaks
+    - op: marker-watershed-distance
+      note: optional split by shape
+    - op: filter-objects-by-size
+      as_written: spot 0.5-2 um2; larger = cluster
+    - op: relate-parent-child
+      note: spots and clusters per cell; cluster area / expected spot area gives an estimated spot count
+  unit: spot area
+  outputs:
+    - count
+    - areas
+  failure_modes:
+    - absolute threshold per channel
+  borrow: 'Do not split clusters you cannot resolve: divide cluster area by the expected single-spot area to estimate the count'
+  hooks:
+    - candidates
+    - stats
+- id: qupath-fast-cell-counts
+  name: QuPath fast cell counts (peak detection)
+  problem_class: object-counting
+  also:
+    - histology-stain-separation
+  modality:
+    - histology-rgb
+    - 2d
+  assumptions:
+    - hematoxylin or DAB stained nuclei, counting only
+  source: https://github.com/qupath/qupath/blob/ea472e91884ab5b321f888fe4a32d1cdfd35d622/qupath-core-processing/src/main/java/qupath/opencv/CellCountsCV.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: stain-colour-deconvolution
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 1.5 um
+    - op: grey-opening
+      params:
+        r: unscaled
+      as_written: background radius 15 um, larger than the largest nucleus
+      note: subtracted; with the DoG option this acts as the wide Gaussian
+    - op: dog-bandpass
+      note: optional, finds more nuclei in clusters
+    - op: threshold-fixed
+      as_written: stain intensity > 0.1
+    - op: peak-local-max
+      note: pixels equal to the local maximum filter, above threshold
+    - op: classify-objects-by-bins
+      as_written: DAB OD > 0.2 at the peak = positive
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+    - classes
+  failure_modes:
+    - 'no outlines: cannot measure size or filter by shape'
+  borrow: 'When only a count is needed, skip segmentation: smoothed-stain peaks above a threshold'
+  hooks:
+    - candidates

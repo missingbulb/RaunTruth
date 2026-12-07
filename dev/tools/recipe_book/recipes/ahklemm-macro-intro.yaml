@@ -1,0 +1,45 @@
+# Recipes read from https://github.com/ahklemm/ImageJMacro_Introduction/blob/c334bb4d6d70497c2b31633a33d70fae46c71d2f/
+- id: ahklemm-macro-intro-nucleus-vs-rim-band
+  name: Nucleus interior versus rim band intensity
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/ahklemm/ImageJMacro_Introduction/blob/c334bb4d6d70497c2b31633a33d70fae46c71d2f/Catch-Up/SneakPreview_calculateRatio.ijm
+  license: unstated
+  language: ijm
+  verified: code
+  steps:
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: radius 8
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: binary-fill-holes
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 2000
+    - op: roi-band
+      params:
+        width: unscaled
+      as_written: shrink 10 then band 10
+    - op: measure-regions
+      'on': second channel
+    - op: derived-measure
+      params:
+        what: ratio-of-means
+      note: band over interior
+  unit: unknown
+  outputs:
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: 'Teaching baseline for translocation: ratio of a 10 px inner rim band to the remaining interior'
+  hooks:
+    - stats

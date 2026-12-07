@@ -1,0 +1,63 @@
+- id: qupath-stardist-nucleus-expand-measure
+  name: 'StarDist in QuPath: normalise, detect nuclei at a set pixel size, expand to cells, measure'
+  problem_class: cell-segmentation
+  modality:
+    - fluorescence-widefield
+    - histology-rgb
+    - 2d
+    - multichannel
+  assumptions:
+    - whole-slide or large images with a nuclear channel
+    - cell extent approximated by growing the nucleus
+  source: https://github.com/qupath/qupath-extension-stardist/blob/11b50db1d66cbd1bcb3ae61af538f5e16be84324/src/main/java/qupath/ext/stardist/StarDist2D.java
+  paper: https://doi.org/10.1038/s41598-017-17204-5
+  license: Apache-2.0
+  language: qupath-groovy
+  verified: code
+  steps:
+    - op: split-channels
+      note: the nuclear channel (or a stain after colour deconvolution) is selected
+    - op: percentile-normalisation
+      params:
+        low: unstated
+        high: unstated
+      as_written: percentiles given in the script; per tile, or as a global pre-processing computed once for the whole image
+    - op: resize-to-object-scale
+      params:
+        pixel_size: unstated
+      as_written: detection resolution set as a pixel size in micrometres so nuclei match the model scale
+    - op: tile-with-overlap
+      params:
+        padding: unscaled
+      as_written: tiles padded by 32 px by default
+    - op: learned-model
+      params:
+        model: StarDist 2D
+    - op: threshold-fixed
+      params:
+        value: 0.5
+      as_written: probability threshold, default 0.5
+    - op: non-maximum-suppression-overlap
+      as_written: including across tile overlaps; polygons simplified (default distance 1.4)
+    - op: expand-labels-voronoi
+      params:
+        distance: unstated
+        constrain_scale: unstated
+      as_written: 'optional: each nucleus expanded by a set distance to approximate the cell, without overlapping neighbours, optionally
+        capped at a multiple of the nucleus size; off unless requested'
+    - op: measure-regions
+      as_written: shape and per-channel intensity in nucleus, cytoplasm, membrane and cell compartments
+  unit: unknown
+  outputs:
+    - labels
+    - outlines
+    - intensities
+    - shape-descriptors
+    - count
+  failure_modes:
+    - fixed expansion over-reaches in sparse tissue and under-reaches for large cells
+  borrow: 'Nucleus-then-expand: detect nuclei with a learned model, grow each by a fixed distance without overlap, and measure every
+    channel in nucleus, cytoplasm and membrane rings'
+  hooks:
+    - post
+    - stats

@@ -1,0 +1,62 @@
+- id: dom-utrecht-detect-and-fit
+  name: Single-molecule detection and 2D Gaussian fitting with false-positive flags
+  problem_class: spot-detection
+  modality:
+    - super-resolution
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - diffraction-limited emitters with a known PSF sigma in pixels
+    - sparse enough that fitting windows do not overlap
+  source: https://github.com/UU-cellbiology/DoM_Utrecht/blob/343b5ae37524a141c171513bd1e6f580c1cd6cd0/src/main/java/fiji/plugin/DOM/SMLAnalysis.java
+  license: GPL-3.0
+  language: java-plugin
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: 0.5u
+    - op: psf-matched-filter
+      params:
+        spot_radius: 3u
+        kernel_size: unscaled
+      as_written: integrated-Gaussian kernel minus the mean of its outer ring
+    - op: threshold-mean-plus-k-sd
+      params:
+        k: unstated
+      as_written: mean + SNR x SD from a Gaussian fit to the filtered histogram mode
+    - op: binary-dilate
+      params:
+        iterations: 1
+      as_written: dilate then erode, kernel > 5 px only
+    - op: binary-erode
+      params:
+        iterations: 1
+    - op: connected-components-label
+    - op: regionprops-descriptor-gate
+      params:
+        area_min: unscaled
+        area_max: unscaled
+      as_written: objects over the maximum area are searched for local maxima instead of being used whole; objects within a fit radius
+        of the border dropped
+    - op: gaussian-fit-subpixel
+      params:
+        window: unscaled
+      as_written: Levenberg-Marquardt 2D Gaussian in a window of a fixed multiple of the PSF sigma, started from the particle centroid
+    - op: detection-table-filter
+      as_written: a fit is flagged false positive when it does not converge or its centre moves further than the fit radius from the
+        start; SNR = fitted amplitude over local noise SD
+  unit: PSF sigma
+  outputs:
+    - centroids
+    - intensities
+    - count
+  failure_modes:
+    - overlapping emitters are fitted as one
+    - 'the false-positive flag keeps the row: downstream must filter on it'
+  borrow: 'Flag rather than delete: every candidate keeps a false-positive mark (fit diverged or walked away from its seed) and an SNR,
+    so the cut is made later on the table'
+  hooks:
+    - candidates
+    - verify

@@ -1,0 +1,244 @@
+# ClearMap 2 / TubeMap (Kirst et al. 2020) - whole-brain light-sheet vasculature, read at aa6ab4c.
+# ChristophKirst/ClearMap2 now resolves to this same repository and commit.
+- id: clearmap-tubemap-binarize
+  name: TubeMap multi-path vessel binarisation (five detectors OR-ed, each recorded in a status bit)
+  problem_class: vessel-network
+  modality:
+    - light-sheet
+    - 3d
+  assumptions:
+    - bright vessel walls or filled vessels in a cleared whole organ, 16-bit, strong depth and stripe artefacts
+    - vessel calibres span capillaries to large trunks, so no single threshold serves
+  source: https://github.com/ClearAnatomics/ClearMap/blob/aa6ab4c857f631a83942ef2200e431dd0e57f501/ClearMap/ImageProcessing/Experts/Vasculature.py
+  paper: https://doi.org/10.1016/j.cell.2020.01.028
+  license: GPL-3.0
+  language: python
+  verified: code
+  steps:
+    - op: clip-intensity
+      out: clipped
+      params:
+        low: unscaled
+        high: unscaled
+      as_written: clip to (400, 60000) and rescale to 12 bit; voxels at or above the high bound go straight into the mask (path High)
+    - op: percentile-background
+      'on': clipped
+      out: corrected
+      params:
+        percentile: 0.25
+      as_written: stripe estimate = 25th percentile in a 150x1x1 line element; background = same percentile in 200x200x1 on a coarse
+        grid, times 2; the smaller of the two is subtracted
+      note: light-sheet stripe correction
+    - op: median-filter
+      'on': corrected
+      out: med
+      params:
+        size: unscaled
+      as_written: 3x3x3
+    - op: bright-halo-subtraction
+      'on': med
+      out: deconv
+      params:
+        sigma: unscaled
+      as_written: voxels already in the mask are blurred per plane with sigma 10 px and that blur is subtracted from all others
+    - op: threshold-fixed
+      'on': deconv
+      params:
+        threshold: unscaled
+      as_written: above 750 (path Deconvolved)
+    - op: threshold-local-auto
+      'on': deconv
+      params:
+        window: unscaled
+      as_written: IsoData (highest solution) in 250x250x3 windows every 50x50x3, interpolated to a threshold surface (path Adaptive)
+    - op: local-percentile-equalise
+      'on': med
+      out: eq
+      params:
+        low_percentile: 0.4
+        high_percentile: 0.975
+        cap: unscaled
+      as_written: divide by the local 40th percentile in 200x200x5 windows; where the local 97.5th percentile would exceed 1.5 x, scale
+        to that cap
+    - op: threshold-fixed
+      'on': eq
+      params:
+        threshold: 1.1
+      note: 'path Equalized: 10 percent above local background'
+    - op: percentile-background
+      'on': eq
+      out: flat
+      params:
+        percentile: 0.5
+      as_written: local median in a 30x30x1 disc subtracted; equalised values first capped at the threshold and stretched to 12 bit
+    - op: sato-tubeness
+      'on': flat
+      out: tube
+      params:
+        sigma: unscaled
+      as_written: own Hessian-eigenvalue tubeness, sigma 1 voxel, gamma12 = 0
+    - op: threshold-fixed
+      'on': tube
+      params:
+        threshold: unscaled
+      as_written: above 120 (path Tube)
+    - op: mask-logic
+      note: OR of all paths; a per-voxel bit field records which path fired
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - every threshold and clip is an absolute grey level tuned to one microscope and stain
+    - tubeness at sigma 1 leaves vessels wider than a few voxels hollow (hence the separate filling step)
+  borrow: Run several cheap detectors (saturated, halo-removed, local IsoData, locally equalised, tubeness) and OR them while storing
+    a per-voxel bit field of which fired - the status volume shows which detector is responsible for every false positive.
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: clearmap-tubemap-postprocess-fill
+  name: TubeMap mask smoothing and hollow-vessel filling
+  problem_class: vessel-network
+  modality:
+    - light-sheet
+    - 3d
+  assumptions:
+    - wall-stained vessels: large ones appear as tubes with an empty lumen in the mask
+  source: https://github.com/ClearAnatomics/ClearMap/blob/aa6ab4c857f631a83942ef2200e431dd0e57f501/ClearMap/Scripts/TubeMap.py
+  paper: https://doi.org/10.1016/j.cell.2020.01.028
+  license: GPL-3.0
+  language: python
+  verified: code
+  steps:
+    - op: binary-configuration-smoothing
+      params:
+        iterations: 6
+      note: lookup table over the 3x3x3 neighbourhood decides add, delete or keep
+    - op: binary-fill-holes
+      note: cavities fully enclosed in 3-D
+    - op: learned-model
+      params:
+        model: ClearMap-vessel-filling-CNN
+      as_written: network run on the mask (resample 1 for all vessels, 2 for the artery channel), output cut at 0.5
+      note: fills lumina open at their ends that hole filling cannot
+    - op: mask-logic
+      note: OR of filled vessel mask and filled artery mask
+  unit: unknown
+  outputs:
+    - mask
+  failure_modes:
+    - without filling, a hollow vessel skeletonises to a mesh around the lumen instead of one centreline
+  borrow: 'Before skeletonising a wall stain (CD31, podocalyxin), close the lumen: topology-aware binary smoothing, 3-D hole fill, then
+    a dedicated tube-filling model for open-ended lumina.'
+  hooks:
+    - post
+- id: clearmap-tubemap-graph
+  name: TubeMap skeleton to cleaned, reduced vessel graph with radii
+  problem_class: vessel-network
+  modality:
+    - light-sheet
+    - 3d
+  assumptions:
+    - a filled binary vessel volume
+  source: https://github.com/ClearAnatomics/ClearMap/blob/aa6ab4c857f631a83942ef2200e431dd0e57f501/ClearMap/Analysis/graphs/graph_processing.py
+  paper: https://doi.org/10.1016/j.cell.2020.01.028
+  license: GPL-3.0
+  language: python
+  verified: code
+  steps:
+    - op: skeletonize-3d
+      as_written: Palagyi-Kuba 12-subiteration parallel thinning, border voxels deleted first
+    - op: skeleton-graph-skan
+      out: raw
+      note: one vertex per skeleton voxel, edges to 26-neighbours
+    - op: radius-by-outward-search
+      'on': raw
+      params:
+        max_radius: unscaled
+      as_written: 'per vertex, on the filled mask: distance to the first voxel of value 0 within 150 voxels (alternative: where intensity
+        falls to 0.8 of the centre)'
+    - op: centreline-intensity-sampling
+      note: maximum of the artery channel within radius (+10 voxels) of each vertex, stored on the vertex
+    - op: junction-cluster-merge
+      as_written: each connected clump of branch vertices becomes one vertex at the mean coordinate carrying the maximum radius; self
+        loops and isolated vertices dropped
+    - op: graph-reduce-chains
+      as_written: 'chains of degree-2 vertices collapse to one edge: length summed, radius = maximum, artery flag by a two-thirds vote;
+        the voxel path is kept as edge geometry'
+    - op: graph-component-length-filter
+      note: only the largest connected component is analysed
+    - op: network-summary-metrics
+      as_written: branch density, length density and orientation per atlas region after registration
+  unit: unknown
+  outputs:
+    - graph
+    - lengths
+    - widths
+    - branch-counts
+    - density
+  failure_modes:
+    - edge radius as the maximum along the chain overstates segments that taper
+    - keeping only the largest component discards real but disconnected fragments silently
+  borrow: 'Clean before reducing: merge adjacent branch voxels into one node first, then collapse degree-2 chains, carrying per-voxel
+    radius and marker intensity up to the edge by explicit reducers (sum, max, vote).'
+  hooks:
+    - post
+    - stats
+- id: clearmap-tubemap-artery-vein-labelling
+  name: TubeMap artery and vein labelling by hysteresis tracing on the graph
+  problem_class: object-classification
+  also:
+    - vessel-network
+  modality:
+    - light-sheet
+    - 3d
+    - multichannel
+  assumptions:
+    - a second channel marks arteries (smooth-muscle actin); veins are the remaining large vessels
+    - the reduced graph carries radius, marker intensity and distance to the organ surface per edge
+  source: https://github.com/ClearAnatomics/ClearMap/blob/aa6ab4c857f631a83942ef2200e431dd0e57f501/ClearMap/Scripts/TubeMap.py
+  paper: https://doi.org/10.1016/j.cell.2020.01.028
+  license: GPL-3.0
+  language: python
+  verified: code
+  steps:
+    - op: threshold-fixed
+      out: artery_seed
+      note: edges voted positive in the binarised artery channel, minus large-radius marker-poor edges (veins)
+      as_written: 'vein candidates: radius >= 8 and low artery signal'
+    - op: graph-component-length-filter
+      'on': artery_seed
+      params:
+        min_edges: 3
+    - op: graph-label-propagation
+      'on': artery_seed
+      out: artery
+      params:
+        max_iterations: 5
+      as_written: grow to neighbouring edges while radius >= 5 and artery signal >= a floor; stop within 15 units of the surface or
+        on a vein
+    - op: threshold-fixed
+      out: vein_seed
+      as_written: radius >= 6 and not artery
+    - op: graph-label-propagation
+      'on': vein_seed
+      out: vein
+      params:
+        max_iterations: 5
+      as_written: grow while radius >= 5, never onto edges within 1 step of an artery
+    - op: graph-component-length-filter
+      params:
+        min_edges: 30
+      note: artery and vein components under 30 edges revert to capillary
+  unit: unknown
+  outputs:
+    - classes
+    - graph
+  failure_modes:
+    - radius cut-offs are voxel constants for one resolution
+    - a marker-negative arteriole stretch longer than the iteration cap breaks the tree
+  borrow: 'Classify segments on the graph, not in the image: strict seeds, then grow along connected edges under a looser rule for a
+    bounded number of steps (hysteresis over graph adjacency), then drop small labelled components.'
+  hooks:
+    - verify
+    - post

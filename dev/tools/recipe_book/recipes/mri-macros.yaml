@@ -1,0 +1,3599 @@
+# Recipes read from https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/
+- id: mri-macros-fish-spots-3d-log-extmax
+  name: 'FISH spot counter: rolling ball, 3D LoG, extended maxima'
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 3d
+  assumptions:
+    - 3D stack of small bright FISH spots on dark
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/FISH_spot_counter/count_spots.py
+  license: MIT
+  language: jython
+  verified: code
+  steps:
+    - op: rolling-ball
+      params:
+        radius: unscaled
+      as_written: radius 7 px, whole stack
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unscaled
+      as_written: sigma 0.45 (isotropic, calibrated units)
+    - op: invert-intensity
+      note: LoG is negative on bright spots
+    - op: h-maxima
+      params:
+        h: unscaled
+      as_written: extended maxima 3D, dynamic 5000 grey levels, 6-connectivity
+    - op: connected-components-label
+      params:
+        connectivity: 6
+      note: each extended-maximum plateau is one spot
+  unit: unknown
+  outputs:
+    - count
+    - labels
+  failure_modes:
+    - dynamic is in raw grey levels, so it must be retuned per exposure
+  borrow: 'Extended maxima (dynamic h) of the inverted LoG in 3D: one label per spot plateau, no global threshold'
+  hooks:
+    - map
+    - candidates
+- id: mri-macros-foci-per-nucleus
+  name: Foci per nucleus with size classes
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - nuclear stain channel plus foci channel
+    - foci brighter than nucleoplasm
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/foci_per_nucleus/foci_per_nucleus_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: resize-image
+      'on': nuclei
+      params:
+        direction: down
+        factor: unscaled
+      note: threshold on a reduced copy, then scaled back
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: binary-fill-holes
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      out: nuclei
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+    - op: gaussian-denoise
+      'on': foci
+      params:
+        sigma: unscaled
+      as_written: sigma 15 px; blurred copy subtracted from the original
+      note: 'high-pass: original minus heavy blur'
+    - op: image-arithmetic
+      params:
+        operation: subtract
+    - op: rolling-ball
+      params:
+        radius: unscaled
+      as_written: radius 2 px, optional
+    - op: threshold-auto
+      params:
+        method: Yen
+      note: per nucleus, after clearing outside its ROI
+    - op: intensity-watershed-hmaxima
+      params:
+        h: unscaled
+      as_written: Find Maxima segmented particles, prominence 350
+      note: dam lines split touching foci
+    - op: mask-logic
+      params:
+        operation: and
+      note: foci mask AND watershed dams
+    - op: analyze-particles
+      params:
+        min_area: 0
+    - op: relate-parent-child
+      note: foci per nucleus, binned into three area classes at 10 and 50
+  unit: unknown
+  outputs:
+    - count
+    - areas
+    - intensities
+  failure_modes:
+    - prominence in raw grey levels
+  borrow: Split touching foci by ANDing the thresholded mask with prominence-watershed dam lines computed on the grey image
+  hooks:
+    - pre
+    - candidates
+    - post
+- id: mri-macros-nuc-cyto-intensity-ratio
+  name: Nucleus / cytoplasm intensity ratio
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/intensity_ratio_nuclei_cytoplasm/Intensity_Ratio_Nuclei_Cytoplasm.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: iterative-background-offset
+      params:
+        radius: unscaled
+        iterations: 2
+      as_written: 'min-filter radius 1; repeat: take mean of darkest pixels, subtract; stop when change is under 5 percent'
+      note: find and subtract a constant background
+    - op: gaussian-denoise
+      'on': nuclei
+      params:
+        sigma: unscaled
+      as_written: sigma 2 px, optional
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min area 20
+    - op: binary-fill-holes
+    - op: measure-regions
+      'on': cytoplasm channel
+      note: mean inside the nuclei mask, then inside its inverse
+    - op: derived-measure
+      params:
+        what: ratio-of-means
+  unit: unknown
+  outputs:
+    - intensities
+  failure_modes:
+    - inverse of the nuclei mask includes empty background, biasing the cytoplasm mean down
+  borrow: 'Whole-field ratio: one nuclei mask and its inverse measured on the other channel; no per-cell segmentation needed'
+  hooks:
+    - pre
+    - stats
+- id: mri-macros-adipocytes-edges-threshold
+  name: 'Adipocytes: edges, threshold, binary watershed'
+  problem_class: cell-segmentation
+  also:
+    - shape-measurement
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - thin dark or bright walls around uniform cell interiors
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/adipocyte_tools/Adipocyte_Tools.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: sobel-edges
+    - op: mean-filter
+      params:
+        radius: unscaled
+      as_written: 3x3 smooth
+    - op: invert-intensity
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        max_area: unscaled
+        exclude_edges: 'true'
+      as_written: 40-6000 px
+  unit: unknown
+  outputs:
+    - count
+    - areas
+    - outlines
+  failure_modes:
+    - broken walls merge neighbours; binary watershed over-splits elongated cells
+  borrow: 'Cells seen only by their walls: threshold the inverted edge magnitude so the wall-free interiors become the objects'
+  hooks:
+    - pre
+    - candidates
+- id: mri-macros-adipocytes-grey-watershed
+  name: 'Adipocytes: blurred edge map, flooding watershed'
+  problem_class: cell-segmentation
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - closed-cell tissue, cells of similar size
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/adipocyte_tools/Adipocyte_Tools.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: sobel-edges
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 4 px
+    - op: classic-watershed-flooding
+      note: catchment basins of the smoothed wall map; lines fall on walls
+    - op: mask-logic
+      params:
+        operation: and
+      note: basins AND original mask
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        max_area: unscaled
+        exclude_edges: 'true'
+      as_written: 50-20000 px
+  unit: unknown
+  outputs:
+    - count
+    - areas
+    - outlines
+  failure_modes:
+    - sigma too small over-segments, too large merges small cells
+  borrow: 'Smooth the wall map until one minimum per cell remains, then flood: the blur sigma is the only seed control'
+  hooks:
+    - map
+    - candidates
+- id: mri-macros-muscle-alignment-directionality
+  name: Alignment of muscle fibres by directionality histogram
+  problem_class: fibre-orientation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - fibres fill the field
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/analyze_alignment_of_muscles/analyze_alignment_of_muscles_tool_.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: split-channels
+    - op: orientation-histogram
+      params:
+        bins: 90
+        method: local gradient orientation
+      as_written: 0-180 degrees, 90 bins; Fourier-components method is the alternative
+    - op: curve-fit-1d
+      params:
+        model: Gaussian
+      note: direction, dispersion and goodness of the dominant peak
+  unit: unknown
+  outputs:
+    - orientation
+  failure_modes:
+    - two fibre populations give one meaningless wide peak
+  borrow: Report alignment as the dispersion of a Gaussian fitted to the orientation histogram, not as a mean angle
+  hooks:
+    - stats
+- id: mri-macros-nuclei-clusters-dbscan
+  name: 'Cluster analysis of nuclei: blurred maxima then DBSCAN'
+  problem_class: object-counting
+  also:
+    - nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - blob-like nuclei of similar size
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/cluster_analysis_of_nuclei/cluster_analysis_of_nuclei_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 7 px
+    - op: h-maxima
+      params:
+        h: unscaled
+      as_written: Find Maxima noise 100, edge maxima excluded
+    - op: threshold-fixed
+      params:
+        min: unscaled
+      as_written: drop maxima below intensity 14000
+    - op: dbscan-hdbscan-merge
+      params:
+        eps: unscaled
+        min_pts: 2
+      as_written: max distance 120, DBSCAN
+    - op: measure-regions
+      note: clusters, nuclei per cluster, unclustered count
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+    - density
+  failure_modes:
+    - sigma must be near the nucleus radius; elongated nuclei give two maxima
+  borrow: 'Never segment the nuclei: blur to one maximum each, then density-cluster the points to count aggregates'
+  hooks:
+    - candidates
+    - post
+    - stats
+- id: mri-macros-cochlea-hair-cells-straighten
+  name: Cochlea hair cells counted per length segment
+  problem_class: object-counting
+  modality:
+    - confocal
+    - 2d
+  assumptions:
+    - one row structure followed by a drawn line
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/cochlea_hair_cell_counting/Cochlea_Hair_Cell_Counting.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: max-intensity-projection
+    - op: manual-step
+      note: user draws a segmented line along the organ of Corti
+    - op: straighten-along-line
+      params:
+        width: unscaled
+    - op: threshold-auto
+      params:
+        method: Default
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        max_area: unscaled
+      as_written: 10-150
+    - op: derived-measure
+      params:
+        what: bin-along-axis
+        bin: unscaled
+      as_written: 200 units per segment
+      note: counts per segment along the straightened axis
+  unit: unknown
+  outputs:
+    - count
+    - density
+  failure_modes:
+    - straightening resamples and distorts cells on the inner side of tight curves
+  borrow: Straighten a curved organ along a hand-drawn line first; position along the organ becomes the x axis and counting is 1D binning
+  hooks:
+    - pre
+    - stats
+- id: mri-macros-spots-3d-two-channel-coloc
+  name: 3D spot colocalisation by LoG maxima and nearest neighbours
+  problem_class: colocalisation
+  also:
+    - spot-detection
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - two spot channels and a nucleus channel, anisotropic z
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/3D_spot_colocalization/3D_spot_colocalization_.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      'on': nuclei
+      out: nucleus mask
+      params:
+        method: Default
+    - op: laplacian-of-gaussian
+      'on': spots A
+      params:
+        sigma: unscaled
+      as_written: sigma 1
+    - op: invert-intensity
+      note: multiply by -1
+    - op: peak-local-max
+      params:
+        radius_xy: unscaled
+        radius_z: unscaled
+        min: unscaled
+        noise: unscaled
+      as_written: threshold 35, radius xy 0.3-0.4, z 0.4-0.5, noise 20
+      note: anisotropic neighbourhood
+    - op: mask-logic
+      params:
+        operation: and
+      note: keep spots inside or outside the nucleus mask
+    - op: cross-type-nn-colocalization
+      params:
+        max_dist: unstated
+      note: distance matrix between the two spot tables; neighbours within a cut-off count as colocalised
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+    - distances
+  failure_modes:
+    - chromatic shift between channels is not corrected
+  borrow: 'Object-based colocalisation: detect points per channel with an anisotropic 3D maxima window, then pair by nearest-neighbour
+    distance'
+  hooks:
+    - candidates
+    - post
+    - stats
+- id: mri-macros-comets-log-in-cytoplasm
+  name: Microtubule comets per cell area
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 2d
+    - multichannel
+  assumptions:
+    - EB-comet channel, nucleus channel and a cell-marker channel
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/analyze_comets_tool/analyze_comets_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      'on': nuclei
+      params:
+        sigma: unscaled
+      as_written: sigma 2
+    - op: threshold-auto
+      params:
+        method: Default
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 40
+    - op: threshold-auto
+      'on': cytoplasm marker
+      params:
+        method: Huang
+      note: cells kept only if marker mean above 6000
+    - op: flood-tolerance
+      note: wand from each nucleus picks its cytoplasm region
+    - op: laplacian-of-gaussian
+      'on': comets
+      params:
+        sigma: unscaled
+      as_written: smoothing 1
+    - op: threshold-auto
+      params:
+        method: Default
+      note: bright comets are negative in the LoG, so the low side is taken
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        max_circularity: 0.7
+      as_written: min 0.1, circularity 0-0.7
+      note: elongated only
+    - op: mask-logic
+      params:
+        operation: and
+      note: comets AND cell mask
+    - op: binary-dilate
+      params:
+        iterations: 4
+    - op: binary-erode
+      params:
+        iterations: 4
+    - op: measure-regions
+      note: comet count per cell area
+  unit: unknown
+  outputs:
+    - count
+    - density
+  failure_modes:
+    - dense comets fuse after the dilate-erode closing
+  borrow: 'Threshold the LoG response and keep only non-circular particles: a circularity ceiling separates comets from round noise'
+  hooks:
+    - map
+    - candidates
+    - verify
+- id: mri-macros-root-system-radial-profile
+  name: 'Root system: area and maxima per distance from origin'
+  problem_class: shape-measurement
+  also:
+    - cell-morphology
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - scanned root system, single plant, origin known
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/analyze_complex-roots_tools/analyze_complex_roots_tools.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      params:
+        method: MaxEntropy
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 50000 px, keep mask
+    - op: distance-transform
+      note: optional map of root radius
+    - op: concentric-ring-sampling
+      params:
+        origin: manual
+        delta_radius: unscaled
+      as_written: initial radius 50, step 200, factor 1.1
+      note: growing circles around the root origin
+    - op: profile-extrema-1d
+      params:
+        tolerance: unscaled
+      as_written: tolerance 2
+      note: maxima along each circle count root crossings
+    - op: measure-regions
+      note: area and border pixels per ring
+  unit: unknown
+  outputs:
+    - areas
+    - branch-counts
+    - profiles
+  failure_modes:
+    - touching roots count once per crossing
+  borrow: 'Sholl-like sampling for any branched object: count profile maxima along concentric circles from a hand-set origin'
+  hooks:
+    - stats
+- id: mri-macros-roots-main-and-lateral
+  name: 'Roots: main axis and lateral roots by skeleton'
+  problem_class: shape-measurement
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - one vertical main root per object
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/analyze_roots_tool/MRI_Analyze_Roots_Tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: radius 1, optional
+    - op: threshold-auto
+      params:
+        method: IsoData
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 150
+    - op: perpendicular-width-sampling
+      params:
+        step: unscaled
+        max_width: unscaled
+      as_written: step 2, max root width 25
+      note: walk down the bounding box to find the main root centre line
+    - op: roi-shrink-grow
+      params:
+        enlarge: unscaled
+      as_written: enlarge main root by 4, clear it
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 25
+      note: what remains are lateral roots
+    - op: skeletonize
+    - op: measure-regions
+      note: length of each lateral skeleton; shorter than 30 dropped
+  unit: unknown
+  outputs:
+    - lengths
+    - count
+  failure_modes:
+    - none stated by the source
+  borrow: Remove the thick trunk by clearing an enlarged centre-line band; what is left are the side branches, measured by skeleton
+    length
+  hooks:
+    - post
+    - stats
+- id: mri-macros-spheroid-invasion-area
+  name: 'Spheroid invasion: spheroid area and escaped nuclei'
+  problem_class: tissue-region-segmentation
+  also:
+    - nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/analyze_spheroid_cell_invasion_in_3D_matrix/Analyze_Spheroid_Cell_Invasion_In_3D_Matrix.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: rolling-ball
+      params:
+        radius: unscaled
+      as_written: radius 40
+    - op: triangle-threshold
+    - op: binary-fill-holes
+    - op: analyze-particles
+      out: spheroid
+      params:
+        min_area: unscaled
+      as_written: min 50; largest region kept
+    - op: rolling-ball
+      'on': nuclei
+      params:
+        radius: unscaled
+      as_written: radius 50
+    - op: unsharp-mask
+      params:
+        radius: unscaled
+        weight: 0.9
+      as_written: radius 10
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: radius 2
+    - op: threshold-auto
+      params:
+        method: Mean
+    - op: binary-fill-holes
+    - op: binary-open
+      params:
+        iterations: 1
+    - op: binary-dilate
+      params:
+        iterations: 1
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 180
+      note: nuclei outside the spheroid outline
+  unit: unknown
+  outputs:
+    - areas
+    - count
+  failure_modes:
+    - none stated by the source
+  borrow: 'Rolling ball then unsharp mask then median before a Mean threshold: sharpen blobs between background removal and denoising'
+  hooks:
+    - pre
+    - candidates
+- id: mri-macros-spots-per-protoplast
+  name: Spots per protoplast with FindFoci
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - round cells, bright puncta inside
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/analyze_spots_per_protoplast/Analyse_Spots_Per_Protoplast.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: max-intensity-projection
+    - op: threshold-auto
+      params:
+        method: MinError
+    - op: binary-fill-holes
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+      as_written: min 1500
+    - op: roi-manager-loop
+      note: per protoplast, clear outside
+    - op: saddle-merge
+      params:
+        background: 2 SD above mean
+        search: unstated
+      note: peaks above mean plus 2 SD, each grown down to a fraction of its height
+  unit: unknown
+  outputs:
+    - count
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: Set the spot background per cell as mean + k SD of that cell, not per image
+  hooks:
+    - candidates
+    - verify
+- id: mri-macros-seedlings-lab-colour-threshold
+  name: Seedling area per well by Lab colour window
+  problem_class: tissue-region-segmentation
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/arabidopsis_seedlings_tool/Arabidopsis_Seedlings_Tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: grid-of-rois
+      params:
+        rows: 2
+        columns: 3
+      as_written: well diameter 1250 px
+    - op: colour-space-threshold
+      params:
+        space: Lab
+      as_written: L 0-255, a 112-255, b 0-255
+      note: one band per channel, ANDed
+    - op: measure-regions
+      note: area per well
+  unit: unknown
+  outputs:
+    - areas
+  failure_modes:
+    - fixed colour window drifts with illumination
+  borrow: 'Colour objects on a neutral plate: window one opponent-colour axis (a* of Lab) and leave lightness open'
+  hooks:
+    - candidates
+- id: mri-macros-axonal-projections-dab-area
+  name: Area of DAB axonal projections inside a tissue zone
+  problem_class: tissue-region-segmentation
+  also:
+    - histology-stain-separation
+  modality:
+    - histology-rgb
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/area_of_axonal_projections_tool/mri_area_of_axonal_projections_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: stain-colour-deconvolution
+      params:
+        vectors: H DAB
+    - op: invert-intensity
+      'on': counterstain
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 2
+    - op: threshold-otsu
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 1e6 px, largest tissue zone
+    - op: binary-fill-holes
+      out: zone
+    - op: threshold-auto
+      'on': DAB
+      params:
+        method: RenyiEntropy
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 100
+    - op: convex-hull
+      note: hull of all projections as a spread measure
+    - op: measure-regions
+      note: projection area, zone area, hull area
+  unit: unknown
+  outputs:
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: 'Report a sparse stain three ways: its area, the tissue zone area, and the convex hull of the stain as spread'
+  hooks:
+    - pre
+    - stats
+- id: mri-macros-scale-space-spot-detection
+  name: Automatic-scale spot detection in LoG scale space
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - round blobs of mixed sizes on dark
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/automatic_scale_spot_detection_tool/automatic_scale_spot_detection_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: variance-filter
+      params:
+        radius: unscaled
+      as_written: radius 2
+      note: 'auto prominence: background noise from a Triangle split of local variance'
+    - op: scale-normalised-log-stack
+      params:
+        sigma_start: unscaled
+        sigma_step: unscaled
+      as_written: sigma from 1.6 in steps of 0.4 up to width/15; each slice times sigma squared
+    - op: robust-projections
+      params:
+        stat: min
+      note: minimum over scale
+    - op: h-maxima
+      params:
+        h: unscaled
+      as_written: minima of the projection, prominence auto or 6.98, edges excluded
+    - op: derived-measure
+      params:
+        what: scale-at-extremum
+      note: per point, the sigma of the deepest response gives radius = sigma*sqrt(2)
+    - op: non-maximum-suppression-overlap
+      params:
+        min_coverage: unscaled
+      as_written: coverage 100 percent
+      note: drop a spot covered by a larger one
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+    - areas
+  failure_modes:
+    - elongated objects get several detections along their length
+  borrow: 'Scale-normalised LoG stack: detect on the min-projection, then read each spot radius from the scale where its response peaks'
+  hooks:
+    - map
+    - candidates
+    - post
+- id: mri-macros-axon-crossings-line-profile
+  name: Axonal projections counted as peaks on a line profile
+  problem_class: object-counting
+  also:
+    - periodic-structure
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - fibres roughly parallel, line drawn across them
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/count_axonal_projections/count_axonal_projections.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: manual-step
+      note: user draws a line across the fibre bundle
+    - op: line-profile
+    - op: threshold-fixed
+      params:
+        min: unscaled
+      as_written: auto from image statistics, or 11000
+    - op: profile-extrema-1d
+      params:
+        tolerance: unscaled
+      as_written: tolerance auto or 2000
+  unit: unknown
+  outputs:
+    - count
+    - profiles
+  failure_modes:
+    - none stated by the source
+  borrow: Count parallel fibres as prominent maxima of a perpendicular line profile instead of segmenting them
+  hooks:
+    - stats
+- id: mri-macros-satellite-cells-3d-nearest-neuron
+  name: Satellite cells assigned to nearest neuron in 3D
+  problem_class: object-counting
+  also:
+    - nuclei-segmentation
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/count_satellites_tool/count_satellites_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 25, subtracted from the stack
+      note: background flattening
+    - op: image-arithmetic
+      params:
+        operation: subtract
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: 3D sigma 3
+    - op: triangle-threshold
+      'on': nuclei
+    - op: marker-watershed-distance
+      params:
+        dynamic: 2
+      as_written: 3D distance-transform watershed, 6-connectivity
+    - op: binary-erode
+      params:
+        iterations: 2
+      as_written: 3D
+    - op: connected-components-label
+      params:
+        min_size: unscaled
+      as_written: 3D objects counter, min 10 voxels
+    - op: triangle-threshold
+      'on': neurons
+    - op: cross-type-nn-colocalization
+      params:
+        max_dist: unscaled
+      as_written: min distance 25
+      note: each nucleus assigned to its nearest neuron centroid
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+    - distances
+  failure_modes:
+    - none stated by the source
+  borrow: 3D split of touching nuclei by distance-transform watershed with a small dynamic, then erode before counting
+  hooks:
+    - candidates
+    - post
+- id: mri-macros-spot-populations-area-mixture
+  name: Two spot populations separated by area
+  problem_class: object-classification
+  also:
+    - spot-detection
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - spots in a dish; contrast polarity auto-detected
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/count_spot_populations_tool/Count_Spot_Populations_Tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: dog-bandpass
+      params:
+        sigma_low: unscaled
+        sigma_high: unscaled
+      as_written: sigmas from min and max diameter 2 and 25 px
+    - op: threshold-auto
+      params:
+        method: Default
+    - op: binary-fill-holes
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        min_circularity: 0.3
+        exclude_edges: 'true'
+    - op: fit-ellipse
+    - op: gmm-score-split
+      params:
+        components: 2
+      note: two clusters on area; a Gaussian per cluster is plotted
+  unit: unknown
+  outputs:
+    - count
+    - areas
+    - classes
+  failure_modes:
+    - none stated by the source
+  borrow: Set the DoG sigmas from the smallest and largest expected diameter, then split populations by a 2-component mixture on area
+  hooks:
+    - pre
+    - candidates
+    - stats
+- id: mri-macros-minima-spacing-line-profile
+  name: Distances between minima on a line profile
+  problem_class: periodic-structure
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - line roughly perpendicular to the bands
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/distance_between_minima_tool/Distance_Between_Minima_Tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: manual-step
+      note: user draws a line across the repeats
+    - op: line-profile
+    - op: profile-extrema-1d
+      params:
+        tolerance: unscaled
+        kind: minima
+      as_written: tolerance 10, edge minima dropped
+    - op: derived-measure
+      params:
+        what: successive-distances
+      note: mean and SD of gaps between neighbours
+  unit: unknown
+  outputs:
+    - periodicity
+    - distances
+    - profiles
+  failure_modes:
+    - none stated by the source
+  borrow: Period of a striated structure = mean gap between prominent profile minima; prominence tolerance is the only parameter
+  hooks:
+    - stats
+- id: mri-macros-fibrosis-sirius-red-area
+  name: Fibrosis area fraction by colour deconvolution
+  problem_class: histology-stain-separation
+  also:
+    - tissue-region-segmentation
+  modality:
+    - histology-rgb
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/fibrosis_tool/MRI_Fibrosis_Tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: manual-step
+      note: optional tissue ROI; outside cleared
+    - op: stain-colour-deconvolution
+      params:
+        vectors: user-defined
+      as_written: hand-measured stain vectors stored in the macro
+    - op: threshold-auto
+      params:
+        method: Default
+      note: upper bound from the auto threshold, lower fixed at 1
+    - op: measure-regions
+      note: stained area over tissue area
+  unit: unknown
+  outputs:
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: Measure stain vectors once from the lab own slides and hard-wire them; presets are not trusted
+  hooks:
+    - pre
+    - stats
+- id: mri-macros-filament-length-curvature
+  name: 'Filament morphology: geodesic length, branches, curvature'
+  problem_class: filament-network
+  also:
+    - shape-measurement
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - isolated filaments, not a mesh
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/filament_morphology_tool/filament_morphology_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      params:
+        method: Default
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+      as_written: min 0.01 calibrated
+    - op: skeletonize
+    - op: skeleton-graph-skan
+      note: branches, junctions, longest shortest path per filament
+    - op: connected-components-label
+      params:
+        connectivity: 8
+    - op: geodesic-diameter
+      params:
+        weights: chessknight 5-7-11
+      note: longest geodesic path inside each object
+    - op: contour-curvature
+      params:
+        interval: unscaled
+      as_written: interpolation length 5
+      note: mean curvature along the smoothed centre path
+  unit: unknown
+  outputs:
+    - lengths
+    - branch-counts
+    - shape-descriptors
+  failure_modes:
+    - none stated by the source
+  borrow: Length of a bent object = geodesic diameter of its mask (chamfer 5,7,11), not skeleton pixel count
+  hooks:
+    - post
+    - stats
+- id: mri-macros-wound-healing-coherency
+  name: Wound area by coherency-weighted texture
+  problem_class: tissue-region-segmentation
+  also:
+    - texture-granulometry
+  modality:
+    - phase-contrast
+    - 2d
+    - time-lapse
+  assumptions:
+    - flat empty gap against textured cell sheet
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/measure_wound_healing_coherency/measure_wound_healing_coherency.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: structure-tensor-coherence
+      params:
+        sigma: unscaled
+        window: unscaled
+      as_written: smoothing 0.25, integration 5
+      note: (l1-l2)/(l1+l2) squared, times l2
+    - op: triangle-threshold
+    - op: binary-close
+      params:
+        radius: unscaled
+      as_written: square radius 20
+    - op: binary-open
+      params:
+        radius: unscaled
+      as_written: square radius 20
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 20000
+    - op: binary-close
+      params:
+        radius: unscaled
+      as_written: disk radius 80
+    - op: invert-intensity
+      note: the wound is the texture-free complement
+    - op: measure-regions
+  unit: unknown
+  outputs:
+    - areas
+  failure_modes:
+    - debris in the gap reads as cells
+  borrow: Cell-covered area in brightfield = where the structure tensor has energy; threshold that map, then large close/open
+  hooks:
+    - map
+    - post
+- id: mri-macros-border-and-spots-per-nucleus
+  name: Nuclear lamina band and speckles per nucleus
+  problem_class: intensity-quantification
+  also:
+    - spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/measure_border_and_spots_tool/measure_border_and_spots_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: li-cross-entropy-threshold
+      'on': nuclei
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+      as_written: min 5000
+    - op: binary-fill-holes
+    - op: roi-band
+      params:
+        width: unscaled
+      as_written: shrink by 2r+1 then band of 2r+1, r=3
+      note: rim band just inside the outline
+    - op: measure-regions
+      'on': border channel
+    - op: dog-bandpass
+      'on': spots
+      params:
+        sigma_low: unscaled
+        sigma_high: unscaled
+      as_written: sigma 1 and 200
+      note: 'very wide high sigma: local background removal'
+    - op: threshold-auto
+      params:
+        method: Yen
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 10
+    - op: intensity-watershed-hmaxima
+      params:
+        h: unscaled
+      as_written: optional, prominence 350
+    - op: mask-logic
+      params:
+        operation: and
+    - op: relate-parent-child
+      note: spots per nucleus, three area classes
+  unit: unknown
+  outputs:
+    - intensities
+    - count
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: Rim signal measured in a band built by shrinking the outline then banding it, so the band sits inside the object
+  hooks:
+    - pre
+    - candidates
+    - stats
+- id: mri-macros-cell-surface-dic-abs-threshold
+  name: Cell-covered surface from signed gradient images
+  problem_class: cell-segmentation
+  modality:
+    - phase-contrast
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/measure_cell_surfaces/Measure_Cell_Surfaces.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: image-arithmetic
+      params:
+        operation: abs
+      note: DIC-like signed contrast folded to magnitude
+    - op: threshold-auto
+      params:
+        method: Mean
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: despeckle 3x3
+    - op: binary-fill-holes
+    - op: binary-dilate
+      params:
+        iterations: 2
+    - op: binary-fill-holes
+    - op: binary-erode
+      params:
+        iterations: 7
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+      as_written: min 500, 50 px border margin
+  unit: unknown
+  outputs:
+    - areas
+    - outlines
+  failure_modes:
+    - erode count is tuned to one magnification
+  borrow: 'Asymmetric close: dilate a little to seal outlines, fill, then erode more than was dilated to peel the halo'
+  hooks:
+    - post
+- id: mri-macros-dna-outside-nuclei
+  name: Cytoplasmic signal outside nuclei
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/measure_intensity_outside_nuclei/dsdna.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      'on': nuclei
+      params:
+        sigma: unstated
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: binary-fill-holes
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 10
+    - op: threshold-auto
+      'on': signal
+      params:
+        method: Yen
+      note: inverse of the Yen foreground is the background region
+    - op: measure-regions
+      note: mean of background region
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: constant background
+    - op: measure-regions
+      note: integrated density outside the nuclei mask
+  unit: unknown
+  outputs:
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: Background level = mean of everything below the Yen threshold of the same channel, subtracted before integrating
+  hooks:
+    - pre
+    - stats
+- id: mri-macros-lipid-droplets-pyramid
+  name: Lipid droplets with band-pass pyramid
+  problem_class: object-counting
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - round droplets of one size range
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/lipid_droplets_tool/mri_lipid_droplets_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-laplacian-pyramid
+      params:
+        filter_radius: unscaled
+      as_written: Gaussian radius 7 between levels, bilinear up-sampling
+      note: band-pass level isolates droplet-sized detail
+    - op: threshold-auto
+      params:
+        method: Percentile
+    - op: binary-fill-holes
+    - op: binary-erode
+      params:
+        iterations: 1
+    - op: binary-fill-holes
+    - op: binary-dilate
+      params:
+        iterations: 1
+    - op: triangle-threshold
+      'on': original
+      out: signal mask
+    - op: mask-logic
+      params:
+        operation: and
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+      as_written: min 300
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 300
+  unit: unknown
+  outputs:
+    - count
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: Threshold a Laplacian-pyramid band at the 50th percentile (sign of the band), then AND with a plain Triangle mask to reject
+    background ripples
+  hooks:
+    - map
+    - candidates
+    - verify
+- id: mri-macros-macrophages-3d-log-maxima
+  name: 3D macrophage counting by LoG maxima
+  problem_class: object-counting
+  also:
+    - spot-detection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/macrophage_counting/3D_macrophage_counting.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unscaled
+      as_written: sigma 1.7
+    - op: invert-intensity
+    - op: peak-local-max
+      params:
+        radius_xy: unscaled
+        radius_z: unscaled
+        noise: unscaled
+      as_written: radius xy 6.15, z 1.67, noise 50
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+  failure_modes:
+    - none stated by the source
+  borrow: Anisotropic maxima window (xy radius far larger than z) matched to the voxel anisotropy
+  hooks:
+    - map
+    - candidates
+- id: mri-macros-signal-position-in-cell
+  name: Position of a signal blob relative to cell and nucleus centre
+  problem_class: shape-measurement
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/mc_positions_in_cell_tool/positions_in_cell_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: max-intensity-projection
+    - op: triangle-threshold
+      'on': cell
+      out: cell mask
+    - op: binary-fill-holes
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+    - op: threshold-auto
+      'on': nuclei
+      params:
+        method: Huang
+    - op: binary-fill-holes
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+    - op: threshold-auto
+      'on': signal
+      params:
+        method: MaxEntropy
+    - op: binary-fill-holes
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+    - op: derived-measure
+      params:
+        what: centroid-offsets
+      note: distance of signal centroid from nucleus and cell centroid, normalised by cell radius along that ray
+  unit: unknown
+  outputs:
+    - distances
+    - centroids
+  failure_modes:
+    - none stated by the source
+  borrow: Three channels, three different auto-threshold methods (Triangle for dim cells, Huang nuclei, MaxEntropy for the compact signal)
+  hooks:
+    - stats
+- id: mri-macros-membrane-band-around-nucleus
+  name: Membrane intensity in a band around nuclei
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/measure_nuclei_and_membranes/measure_nuclei_and_membranes.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: manual-step
+      note: nuclei ROIs from an earlier step or drawn
+    - op: roi-band
+      params:
+        width: unscaled
+      as_written: 0.5 calibrated units, centred on the outline
+    - op: measure-regions
+      'on': membrane channel
+  unit: unknown
+  outputs:
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: Nuclear-envelope signal = band straddling the nucleus outline (shrink by half the width, band the full width)
+  hooks:
+    - stats
+- id: mri-macros-rosette-area-colour-window
+  name: Plant rosette area by HSB-like colour window
+  problem_class: tissue-region-segmentation
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/measure_rosette_area_tool/measure_rosette_area_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: colour-space-threshold
+      params:
+        space: Lab
+      as_written: intensity 102-255, green-red 0-127, blue-yellow open
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+      as_written: min 50000
+    - op: measure-regions
+  unit: unknown
+  outputs:
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: 'Green plant on soil: keep only the green half of the green-red opponent axis plus a brightness floor'
+  hooks:
+    - candidates
+- id: mri-macros-cyst-lumen-3d
+  name: '3D cysts: nuclei shell and lumen'
+  problem_class: cell-segmentation
+  also:
+    - tracking
+  modality:
+    - confocal
+    - 3d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/3D_cyst_analyzer/3D_cyst_analyzer.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: learned-model
+      params:
+        model: external label image (nuclei)
+      note: labels arrive from an earlier segmentation
+    - op: label-boundaries
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: labels minus their boundaries separates touching labels
+    - op: grey-erosion
+      params:
+        radius: 4
+    - op: measure-regions
+      params:
+        method: 3d regions, Crofton surface
+    - op: track-linking-overlap
+      note: propagate label ids frame to frame
+  unit: unknown
+  outputs:
+    - volumes
+    - labels
+  failure_modes:
+    - none stated by the source
+  borrow: Separate touching labels by subtracting the label-boundary image, then a minimum filter, before 3D measurement
+  hooks:
+    - post
+- id: mri-macros-fret-volume-per-cell
+  name: FLIM-FRET volume fraction per cell
+  problem_class: intensity-quantification
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/FLIM-FRET_Volume_Tool/FLIM-FRET_Volume_Tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: iterative-background-offset
+      params:
+        radius: unscaled
+        iterations: 2
+    - op: connected-components-label
+      params:
+        min_size: unscaled
+      as_written: 3D objects, min 10
+    - op: binary-dilate
+      params:
+        iterations: 2
+      note: per object, then split with a 2D watershed and erode twice
+    - op: marker-watershed-distance
+    - op: binary-erode
+      params:
+        iterations: 2
+    - op: threshold-fixed
+      params:
+        min: unscaled
+        max: unscaled
+      as_written: lifetime window 2049-4092
+    - op: measure-regions
+      note: voxels inside the lifetime window over voxels of the cell
+  unit: unknown
+  outputs:
+    - volumes
+  failure_modes:
+    - none stated by the source
+  borrow: 'Fraction-of-volume inside a value window, per object: multiply the value image by each object mask, window, count'
+  hooks:
+    - stats
+- id: mri-macros-microtubule-tips-kymograph
+  name: Microtubule tracking by per-frame skeleton end and kymograph
+  problem_class: tracking
+  also:
+    - filament-network
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/Track_Microtubules_Tool/MRI_Track_Microtubules_Tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: stackreg-alignment
+      params:
+        transform: rigid
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unscaled
+      as_written: smoothing 2
+    - op: threshold-auto
+      params:
+        method: Default
+      note: negative LoG side, per frame
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+      as_written: min 1.0
+    - op: skeletonize
+    - op: skeleton-node-classify
+      params:
+        kind: end-points
+      note: tip position per frame gives length over time
+    - op: kymograph
+      params:
+        line_width: unscaled
+      as_written: line width 7, line extended by 20
+  unit: unknown
+  outputs:
+    - lengths
+    - tracks
+    - profiles
+  failure_modes:
+    - none stated by the source
+  borrow: 'Register, LoG, threshold, skeletonise each frame: the skeleton end point is the growing tip, no tracker needed'
+  hooks:
+    - pre
+    - candidates
+    - stats
+- id: mri-macros-spine-calcium-events
+  name: Calcium events in dendritic spines
+  problem_class: intensity-quantification
+  modality:
+    - two-photon
+    - 2d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/analyze_calcium_signals_in_dendritic_spine/analyze_calcium_signals_in_dendritic_spines.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: percentile-normalisation
+      params:
+        mode: divide by max
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 1.4
+    - op: threshold-minimum-valley
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 5 px, per frame
+    - op: measure-regions
+      note: mean over time in a fixed box around the stimulation site and in detected spots
+  unit: unknown
+  outputs:
+    - intensities
+    - count
+  failure_modes:
+    - Minimum threshold fails on unimodal frames
+  borrow: Minimum (valley) threshold on a max-normalised, blurred time stack catches rare bright events and returns nothing on quiet
+    frames
+  hooks:
+    - candidates
+- id: mri-macros-cochlea-length-geodesic
+  name: Cochlea length and dead cells along it
+  problem_class: shape-measurement
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/cochlea_tools/cochlea_tools.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      'on': cochlea
+      params:
+        method: IsoData
+    - op: binary-dilate
+      params:
+        iterations: 1
+    - op: binary-fill-holes
+    - op: binary-erode
+      params:
+        iterations: 1
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 10000
+    - op: skeletonize
+    - op: geodesic-diameter
+      params:
+        weights: chessknight 5-7-11
+      note: longest path = organ centre line
+    - op: triangle-threshold
+      'on': dead cells
+    - op: mask-logic
+      params:
+        operation: and
+    - op: measure-regions
+  unit: unknown
+  outputs:
+    - lengths
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: Organ length = geodesic diameter of its skeleton, smoothed by spline interpolation at a coarse interval
+  hooks:
+    - post
+    - stats
+- id: mri-macros-z-intensity-decay-rodbard
+  name: Normalise z intensity decay by a fitted curve
+  problem_class: background-illumination-correction
+  also:
+    - denoise-restore
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/normalize_z_intensities/normalize_z_intensities.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: z-axis-profile
+      note: mean per slice
+    - op: curve-fit-1d
+      params:
+        model: Rodbard
+    - op: per-slice-gain
+      note: multiply slice i by fit(0)/fit(i); alternative subtracts fit(i)
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - assumes content is uniform over depth
+  borrow: Fit a smooth sigmoid (4-parameter Rodbard) to mean-vs-depth and correct with the fit, not the noisy per-slice means
+  hooks:
+    - pre
+- id: mri-macros-osteoclasts-pixel-classifier
+  name: Osteoclasts by ilastik probability maps
+  problem_class: cell-segmentation
+  also:
+    - object-counting
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/osteoclasts/MRI_Osteoclasts_Tools.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: rolling-ball
+      params:
+        radius: unscaled
+      as_written: radius 200
+    - op: learned-model
+      params:
+        model: ilastik pixel classifier, 4 classes
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: object classes ORed, minus background classes
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+      as_written: min 20
+    - op: threshold-auto
+      'on': nuclei
+      params:
+        method: Default
+    - op: marker-watershed-distance
+    - op: ultimate-eroded-points
+      note: one point per nucleus
+    - op: relate-parent-child
+      note: nuclei per osteoclast
+  unit: unknown
+  outputs:
+    - count
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: Count nuclei inside big cells as ultimate eroded points of the watershed-split nuclei mask
+  hooks:
+    - post
+- id: mri-macros-photoconversion-around-max
+  name: Photo-conversion decay measured around the brightest point
+  problem_class: intensity-quantification
+  modality:
+    - confocal
+    - 2d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/photo_conversion_analysis_tools/MRI_Photo_Conversion_Analysis_Tools.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: rolling-ball
+      params:
+        radius: unscaled
+      as_written: radius 40
+    - op: robust-projections
+      params:
+        stat: mean
+      note: time-average used to find the site
+    - op: dog-bandpass
+      params:
+        sigma_low: unscaled
+        sigma_high: unscaled
+      as_written: 0.5 and 4
+    - op: h-maxima
+      params:
+        h: unscaled
+      as_written: noise 10000
+    - op: roi-shrink-grow
+      params:
+        enlarge: unscaled
+      as_written: box of radius 6 px around the maximum
+    - op: measure-regions
+      note: mean per frame in the box, cell and thresholded region
+  unit: unknown
+  outputs:
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: Locate the measurement window once on the time-averaged, DoG-filtered image, then measure every frame in that fixed window
+  hooks:
+    - pre
+    - stats
+- id: mri-macros-dab-intensity-zones
+  name: DAB scored in four intensity zones after shading correction
+  problem_class: histology-stain-separation
+  also:
+    - background-illumination-correction
+  modality:
+    - histology-rgb
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/qualify_dab_tools/qualify_dab_tools.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: polynomial-background-fit
+      params:
+        order_x: 2
+        order_y: 2
+        mixed: 1
+      note: fit on pixels a Yen threshold calls background
+    - op: stain-colour-deconvolution
+      params:
+        vectors: user-defined
+    - op: threshold-fixed
+      params:
+        bands: 4
+      as_written: upper limits 60, 120, 180, 235 on the 8-bit DAB channel
+    - op: measure-regions
+      note: area per zone gives an H-score-like index
+  unit: unknown
+  outputs:
+    - areas
+    - classes
+  failure_modes:
+    - none stated by the source
+  borrow: Fit a low-order 2D polynomial to background-only pixels to flatten slide shading before colour deconvolution
+  hooks:
+    - pre
+    - stats
+- id: mri-macros-sarcomere-fft-peak
+  name: Sarcomere length from FFT peak distance
+  problem_class: periodic-structure
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/sarcomere_distance_tool/sarcomere_distance_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      params:
+        method: Default
+      note: 'optional: restrict to the convex hull of the muscle'
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 15000
+    - op: convex-hull
+    - op: fft-power-spectrum
+    - op: h-maxima
+      params:
+        h: unscaled
+      as_written: prominence 18 on the 8-bit power spectrum; two strongest non-DC peaks kept
+    - op: derived-measure
+      params:
+        what: spectrum-peak-to-period
+      note: period = image size / peak radius
+  unit: unknown
+  outputs:
+    - periodicity
+  failure_modes:
+    - harmonics can beat the fundamental when bands are sharp
+  borrow: Period of a striated tissue from the first off-centre peak of the power spectrum; no need to find a single band
+  hooks:
+    - stats
+- id: mri-macros-scratch-assay-variance
+  name: Wound-healing gap by local variance
+  problem_class: tissue-region-segmentation
+  also:
+    - texture-granulometry
+  modality:
+    - phase-contrast
+    - 2d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/scratch_assay/MRI_Wound_Healing_Tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: variance-filter
+      params:
+        radius: unscaled
+      as_written: radius 20
+    - op: threshold-fixed
+      params:
+        max: unscaled
+      as_written: 8-bit variance at or below 1 is gap
+    - op: binary-close
+      params:
+        radius: unscaled
+      as_written: radius 4
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 999999 px
+    - op: measure-regions
+  unit: unknown
+  outputs:
+    - areas
+  failure_modes:
+    - variance radius must exceed cell texture scale; alternative path uses edges + Percentile threshold
+  borrow: Empty gap = low local variance; a fixed tiny threshold on the 8-bit variance map works across exposures
+  hooks:
+    - map
+    - candidates
+- id: mri-macros-spot-distances-log
+  name: Pairwise spot distances after LoG maxima
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/spot_distances_tool/spot_distances_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: laplacian-of-gaussian
+      params:
+        sigma: 1.0
+      as_written: sigma derived from spot radius 8 px
+      note: u = spot radius, sigma = r/sqrt(2) in the source
+    - op: h-maxima
+      params:
+        h: unscaled
+        kind: minima
+      as_written: prominence 1 on the LoG
+    - op: manual-step
+      note: optional correction of points
+    - op: nearest-neighbour-g-clark-evans
+      note: distance to nearest neighbour per spot
+  unit: spot radius
+  outputs:
+    - centroids
+    - distances
+  failure_modes:
+    - none stated by the source
+  borrow: Set LoG sigma from the expected spot radius (r/sqrt 2) so prominence can stay at a tiny constant
+  hooks:
+    - map
+    - candidates
+    - stats
+- id: mri-macros-focal-adhesion-dynamics-zones
+  name: Focal-adhesion zones labelled in xyt
+  problem_class: tracking
+  also:
+    - object-classification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/tensin_dynamic_tool/analyze_dynamic_zones.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: stackreg-alignment
+      params:
+        transform: rigid
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 15, subtracted
+    - op: image-arithmetic
+      params:
+        operation: subtract
+    - op: morphological-gradient
+      params:
+        radius: unscaled
+      as_written: 3D, time as z; radius xy 1, t 3
+    - op: threshold-otsu
+    - op: binary-fill-holes
+    - op: connected-components-label
+      note: 3D components in xyt = one adhesion through time
+    - op: measure-regions
+      note: area and intensity per label per frame
+    - op: curve-fit-1d
+      params:
+        model: error function or gamma variate
+      note: classify as growing, constant, shrinking
+  unit: unknown
+  outputs:
+    - tracks
+    - areas
+    - classes
+  failure_modes:
+    - none stated by the source
+  borrow: 'Treat time as z: 3D connected components of the xyt mask give object identity over time without a tracker'
+  hooks:
+    - candidates
+    - stats
+- id: mri-macros-transfection-efficiency
+  name: Transfected fraction of nuclei
+  problem_class: object-classification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/transfection_efficiency_tool/transfection_efficiency_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      'on': nuclei
+      params:
+        method: Huang
+    - op: binary-fill-holes
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        exclude_edges: 'true'
+      as_written: min 30
+    - op: threshold-auto
+      'on': reporter
+      out: reporter mask
+      params:
+        method: Huang
+    - op: overlap-fraction-gate
+      note: a nucleus is positive when its ROI overlaps the reporter mask
+    - op: measure-regions
+      note: positives over all
+  unit: unknown
+  outputs:
+    - count
+    - classes
+  failure_modes:
+    - none stated by the source
+  borrow: Classify each nucleus by overlap with a second-channel mask rather than by its mean intensity
+  hooks:
+    - verify
+    - stats
+- id: mri-macros-traps-local-threshold
+  name: Microfluidic traps by Phansalkar local threshold and circle kernels
+  problem_class: object-counting
+  modality:
+    - brightfield
+    - 2d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/turgomap_tools/Turgomap_Tools.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-local-auto
+      params:
+        method: Phansalkar
+        radius: unscaled
+      as_written: radius 15
+    - op: binary-dilate
+      params:
+        iterations: 1
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        min_circularity: 0.15
+        exclude_edges: 'true'
+      as_written: min 10000
+    - op: hough-circle
+      params:
+        r_min: unscaled
+        r_max: unscaled
+      as_written: ring kernels radius 20-50, step 4
+      note: best-matching ring gives cell radius in each trap
+  unit: unknown
+  outputs:
+    - count
+    - widths
+  failure_modes:
+    - none stated by the source
+  borrow: Phansalkar local threshold for low-contrast brightfield structures, then ring-template scoring for the round object inside
+  hooks:
+    - candidates
+    - verify
+- id: mri-macros-width-by-profile-crossings
+  name: Object width from perpendicular profile crossings
+  problem_class: shape-measurement
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/width_measurement_tool/width_measurement_tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      params:
+        method: Default
+      note: orientation of the object from its mask
+    - op: rotate-to-axis
+    - op: line-profile
+      params:
+        lines: 11
+        line_width: unscaled
+      as_written: 11 lines, each 27 px wide
+    - op: profile-extrema-1d
+      params:
+        tolerance: unscaled
+      as_written: tolerance 8000
+      note: outer flanks between first max and min give the two borders
+    - op: derived-measure
+      params:
+        what: successive-distances
+      note: width per line
+  unit: unknown
+  outputs:
+    - widths
+    - profiles
+  failure_modes:
+    - none stated by the source
+  borrow: Rotate the object to an axis first, then width = distance between profile flanks on thick averaged lines
+  hooks:
+    - stats
+- id: mri-macros-width-profile-local-thickness
+  name: Width profile by local thickness
+  problem_class: shape-measurement
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/width_profile_tools/width_profile_by_local_thickness.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 2
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: binary-fill-holes
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 2000
+    - op: contour-smooth
+      params:
+        interval: unscaled
+      as_written: spline interpolation interval 40
+    - op: local-thickness
+    - op: measure-regions
+      note: mean, mode, median, min, max of thickness inside the mask
+  unit: unknown
+  outputs:
+    - widths
+  failure_modes:
+    - none stated by the source
+  borrow: Smooth the outline by coarse spline interpolation before local thickness, so border noise does not make false thin spots
+  hooks:
+    - post
+    - stats
+- id: mri-macros-width-profile-voronoi-centerline
+  name: Width along a Voronoi centre line
+  problem_class: shape-measurement
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/width_profile_tools/select_centerline.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: morphological-gradient
+      params:
+        radius: 1
+      note: outline of the mask
+    - op: manual-step
+      note: two seeds split the outline into two sides
+    - op: connected-components-label
+      params:
+        connectivity: 8
+    - op: voronoi-partition
+      note: ridge between the two sides is the centre line
+    - op: skeletonize
+    - op: perpendicular-width-sampling
+      params:
+        step: unscaled
+        radius: unscaled
+      as_written: sample distance 1, half length 15
+  unit: unknown
+  outputs:
+    - widths
+    - profiles
+    - skeleton
+  failure_modes:
+    - none stated by the source
+  borrow: Centre line of an elongated band = Voronoi ridge between its two opposite borders (cleaner than a skeleton, no spurs)
+  hooks:
+    - post
+    - stats
+- id: mri-macros-neurites-ilastik-fish-spots
+  name: FISH spots per neurite with distance from soma
+  problem_class: spot-detection
+  also:
+    - neurite-tracing
+  modality:
+    - confocal
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/neurite_analyzer/neurite_analyzer.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: clahe
+      note: optional histogram equalisation, then Gaussian sigma 1
+    - op: learned-model
+      params:
+        model: ilastik pixel classifier (neurite)
+    - op: binary-close
+      params:
+        iterations: 4
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 20000
+    - op: gaussian-denoise
+      'on': nuclei
+      params:
+        sigma: unscaled
+      as_written: sigma 7
+    - op: threshold-auto
+      params:
+        method: Intermodes
+    - op: expand-labels-voronoi
+      params:
+        distance: unscaled
+      as_written: 50 dilations
+      note: soma label grown into neurite mask
+    - op: mcp-geodesic-distance
+      note: distance from soma inside the neurite mask
+    - op: laplacian-of-gaussian
+      'on': FISH
+      params:
+        sigma: unscaled
+      as_written: scale 1.7
+    - op: h-maxima
+      params:
+        h: unscaled
+      as_written: prominence 200
+    - op: measure-regions
+      note: neurite id and geodesic distance read at each spot
+  unit: unknown
+  outputs:
+    - count
+    - distances
+  failure_modes:
+    - none stated by the source
+  borrow: Store neurite id and geodesic distance-from-soma as extra channels, then read both at each spot coordinate
+  hooks:
+    - map
+    - candidates
+    - stats
+- id: mri-macros-edu-organoid-nuclei-local
+  name: EdU-positive nuclei in organoids
+  problem_class: nuclei-segmentation
+  also:
+    - object-classification
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/cedric/Macro_EdU_Organoides_revisionv3.6.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: rolling-ball
+      params:
+        radius: unscaled
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: radius 1
+    - op: clahe
+      params:
+        block: unscaled
+        slope: 3
+      as_written: block 127, 256 bins, max slope 3
+    - op: threshold-local-auto
+      params:
+        method: Phansalkar
+        radius: unscaled
+    - op: hot-pixel-outlier-removal
+      params:
+        radius: unscaled
+      as_written: remove bright outliers radius 3, threshold 50
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        max_area: unscaled
+    - op: threshold-otsu
+      'on': EdU
+      note: 'per nucleus: positive when its EdU mean clears an Otsu split'
+    - op: measure-regions
+  unit: unknown
+  outputs:
+    - count
+    - classes
+  failure_modes:
+    - none stated by the source
+  borrow: 'Dense 3D-culture nuclei slice by slice: rolling ball, CLAHE, then Phansalkar local threshold instead of any global method'
+  hooks:
+    - pre
+    - candidates
+    - verify
+- id: mri-macros-nucleolar-coloc-costes
+  name: Colocalisation inside nucleoli with Costes thresholds
+  problem_class: colocalisation
+  modality:
+    - confocal
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/claire/macro-coloc-fix/CL_coloc_2.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      'on': DAPI
+      params:
+        sigma: unscaled
+      as_written: sigma 0.25 calibrated
+    - op: threshold-otsu
+    - op: binary-fill-holes
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        min_circularity: 0.1
+        exclude_edges: 'true'
+      as_written: min 60 calibrated
+    - op: median-filter
+      'on': nucleolin
+      params:
+        radius: unscaled
+      as_written: radius 2
+    - op: threshold-auto
+      params:
+        method: MaxEntropy
+    - op: binary-fill-holes
+    - op: mask-logic
+      params:
+        operation: and
+      note: nucleoli only inside nuclei
+    - op: channel-colocalization-coefficients
+      params:
+        threshold: Costes
+        roi: nuclei mask
+      note: Pearson and Manders per channel pair
+  unit: unknown
+  outputs:
+    - colocalisation-coefficients
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: Restrict Pearson/Manders to a biological mask (nuclei) so background pixels cannot inflate correlation
+  hooks:
+    - stats
+- id: mri-macros-ki67-count-log-maxima
+  name: Ki67 / DAPI nuclei counted by log-LoG maxima
+  problem_class: object-counting
+  also:
+    - nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/clement/macros/count-dapi-vs-ki67/count-cells.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gamma-log-transform
+      params:
+        mode: log
+      note: compress bright nuclei so dim ones keep a comparable peak
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unstated
+    - op: h-maxima
+      params:
+        h: unstated
+        kind: minima
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+  failure_modes:
+    - none stated by the source
+  borrow: Take the log of the image before LoG so one prominence fits both dim and bright nuclei
+  hooks:
+    - pre
+    - map
+    - candidates
+- id: mri-macros-spots-per-nucleus-labels
+  name: Spots per nucleus on label images
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/clement/macros/count-spots-per-nucleus/segment-nuclei.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: max-intensity-projection
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 3
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: connected-components-label
+      params:
+        connectivity: 4
+    - op: filter-objects-by-size
+      params:
+        min: unstated
+    - op: grayscale-fillhole
+    - op: expand-labels-voronoi
+      params:
+        distance: unscaled
+      as_written: dilate labels radius 2
+    - op: learned-model
+      params:
+        model: external spot label image
+      note: spots come from a classifier in a later macro
+    - op: relate-parent-child
+      note: spot labels multiplied by each nucleus mask and relabelled
+  unit: unknown
+  outputs:
+    - count
+    - labels
+  failure_modes:
+    - none stated by the source
+  borrow: Dilate nucleus labels a few pixels (labels cannot merge) so spots on the rim are still assigned
+  hooks:
+    - post
+    - stats
+- id: mri-macros-ring-fraction-of-cell-signal
+  name: Fraction of signal inside ring structures
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/clement/macros/find-rings/measure-ratios.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: max-intensity-projection
+    - op: rolling-ball
+      params:
+        radius: unscaled
+      as_written: radius 50, sliding paraboloid
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unstated
+    - op: triangle-threshold
+      note: lower tail of the LoG = bright ridges and rings
+    - op: mask-logic
+      params:
+        operation: and
+      note: ring mask times cell mask
+    - op: derived-measure
+      params:
+        what: ratio-of-means
+      note: integrated density in rings over whole cell
+  unit: unknown
+  outputs:
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: 'Thin bright rings: Triangle threshold on the negative tail of the LoG image, no intensity threshold on the raw data'
+  hooks:
+    - map
+    - stats
+- id: mri-macros-perinuclear-ring-intensity
+  name: Intensity in a ring around nuclei
+  problem_class: intensity-quantification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/clement/macros/int-around-nuclei/measure-intensity.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: rolling-ball
+      params:
+        radius: unscaled
+      as_written: radius 150, sliding
+    - op: threshold-otsu
+    - op: binary-dilate
+      params:
+        radius: unstated
+      as_written: disk
+    - op: image-arithmetic
+      params:
+        operation: subtract
+      note: dilated minus original = ring
+    - op: measure-regions
+      'on': signal channel
+  unit: unknown
+  outputs:
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: Perinuclear ring = dilated nucleus mask minus the mask
+  hooks:
+    - stats
+- id: mri-macros-metaxylem-variance-hull
+  name: Stele and metaxylem areas in root cross-sections
+  problem_class: tissue-region-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/clement/macros/measure-metaxylems/macro-stele.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: connected-components-label
+      params:
+        connectivity: 4
+    - op: remove-border-objects
+    - op: keep-largest-label
+    - op: binary-open
+      params:
+        radius: unscaled
+      as_written: disk radius 10
+    - op: keep-largest-label
+    - op: convex-hull
+      note: convexify the label
+    - op: measure-regions
+      note: area, equivalent ellipse, elongation
+  unit: unknown
+  outputs:
+    - areas
+    - shape-descriptors
+  failure_modes:
+    - none stated by the source
+  borrow: 'Largest label, open, largest again, convexify: a robust way to get one compact organ outline from a noisy threshold'
+  hooks:
+    - post
+- id: mri-macros-boyden-cells-gamma-maxima
+  name: Cells on a Boyden membrane by gamma + maxima
+  problem_class: object-counting
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/clement/macros/nCells-boyden/find-cells.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gamma-log-transform
+      params:
+        gamma: 0.1
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 3
+    - op: image-arithmetic
+      params:
+        operation: clip-min
+        min: unscaled
+      as_written: values below 210 raised to 210
+    - op: h-maxima
+      params:
+        h: unscaled
+      as_written: prominence 0.05
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+  failure_modes:
+    - none stated by the source
+  borrow: Strong gamma (0.1) flattens brightness differences; a clip floor then removes background maxima before a tiny-prominence search
+  hooks:
+    - pre
+    - candidates
+- id: mri-macros-yeast-profile-peaks
+  name: Peaks along yeast cell profiles over time
+  problem_class: periodic-structure
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - time-lapse
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/clement/macros/peaks-yeast-profile/peaks_yeasts.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: max-intensity-projection
+    - op: stackreg-alignment
+      params:
+        transform: translation
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: optional pre-smooth
+    - op: manual-step
+      note: line along the cell
+    - op: line-profile
+    - op: profile-extrema-1d
+      params:
+        min_amplitude: unscaled
+        min_distance: unscaled
+      as_written: amplitude 100, distance 0.75, peak width 10-100, edge peaks excluded
+  unit: unknown
+  outputs:
+    - count
+    - profiles
+    - distances
+  failure_modes:
+    - none stated by the source
+  borrow: Peak finder constrained by amplitude, minimum spacing and a width window, not by prominence alone
+  hooks:
+    - stats
+- id: mri-macros-fibre-diameter-diameterj
+  name: Fibre diameter, pores and orientation (DiameterJ)
+  problem_class: fibre-orientation
+  also:
+    - filament-network
+    - shape-measurement
+  modality:
+    - electron-microscopy
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/clement/macros/pseudo-fix-diameterJ/DiameterJ_1.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: manual-step
+      note: input is an already segmented fibre mask
+    - op: skeletonize
+    - op: skeleton-graph-skan
+      params:
+        prune: shortest branch
+    - op: skeleton-node-classify
+      params:
+        kind: junctions
+      note: junction count
+    - op: voronoi-partition
+      note: 'of the inverted mask: fibre centre lines by a second route'
+    - op: distance-transform
+      note: radius read along the centre line
+    - op: curve-fit-1d
+      params:
+        model: Gaussian
+      note: Gaussian fit to the radius histogram gives the mean diameter
+    - op: structure-tensor-coherence
+      params:
+        window: unscaled
+      as_written: OrientationJ tensor 9, min coherency 5 percent
+    - op: orientation-histogram
+      params:
+        bins: 180
+        method: Fourier components
+    - op: analyze-particles
+      'on': inverted mask
+      note: pores
+  unit: unknown
+  outputs:
+    - widths
+    - orientation
+    - branch-counts
+    - areas
+  failure_modes:
+    - intersections inflate the centre-line radius histogram
+  borrow: 'Mean fibre diameter two ways: mask area over skeleton length, and a Gaussian fitted to distance-map values on the centre
+    line'
+  hooks:
+    - stats
+- id: mri-macros-spots-labkit-dtw-3d
+  name: 3D spots from a Labkit classifier split by distance watershed
+  problem_class: spot-detection
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/clement/toolsets/AMI-toolsets/plugins/ami/ami_segment_spots.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: percentile-normalisation
+      params:
+        saturated: 0
+      note: only for the protein variant
+    - op: learned-model
+      params:
+        model: Labkit pixel classifier
+    - op: marker-watershed-distance
+      params:
+        dynamic: 1
+      as_written: 3D, Svensson 3-4-5-7 weights, 6-connectivity
+    - op: regionprops-descriptor-gate
+      params:
+        min_voxels: 5
+        max_voxels: 25
+        min_sphericity: 0.2
+      note: 3D regions, Crofton surface
+    - op: regionprops-descriptor-gate
+      params:
+        k: 10
+      note: keep spots whose mean exceeds the cell mean by k cell SDs
+  unit: unknown
+  outputs:
+    - count
+    - volumes
+    - labels
+  failure_modes:
+    - none stated by the source
+  borrow: 'Gate each spot against its own host cell: spot mean must exceed cell mean + k x cell SD'
+  hooks:
+    - post
+    - verify
+- id: mri-macros-ali-tissue-area-closing-bg
+  name: Tissue area against a morphological background estimate
+  problem_class: tissue-region-segmentation
+  also:
+    - background-illumination-correction
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/clement/toolsets/ali-tissue-toolset/plugins/ali-tissue-area/ali_segment_tissue.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 1.5
+    - op: median-filter
+      out: bg
+      params:
+        radius: unscaled
+      as_written: radius 8
+    - op: closing-gap-bridge
+      params:
+        radius: unscaled
+      as_written: disk radius 40
+      note: grey closing of the median = background without dark tissue
+    - op: image-arithmetic
+      params:
+        operation: abs-difference
+      note: original vs background
+    - op: threshold-auto
+      params:
+        method: Huang
+    - op: binary-close
+      params:
+        radius: unscaled
+      as_written: octagon radius 8
+    - op: connected-components-label
+      params:
+        connectivity: 4
+    - op: grayscale-fillhole
+    - op: filter-objects-by-size
+      params:
+        min: 100
+  unit: unknown
+  outputs:
+    - areas
+    - labels
+  failure_modes:
+    - none stated by the source
+  borrow: Background model = big grey closing of a median-filtered copy; segment the absolute difference to it
+  hooks:
+    - pre
+    - candidates
+- id: mri-macros-spots-on-neurite-skeleton
+  name: Spots per neurite length, two-channel colocalised spots
+  problem_class: spot-detection
+  also:
+    - colocalisation
+    - neurite-tracing
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/leo/macros/detect-spots.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-fit-particle-detector
+      params:
+        size: unscaled
+        snr: unscaled
+      as_written: approximate size 4 px, intensity threshold 12 SD
+      note: ComDet-style detector, per channel
+    - op: cross-type-nn-colocalization
+      params:
+        max_dist: unscaled
+      as_written: max distance 4 px between channel centres
+    - op: threshold-auto
+      'on': neurite mask channel
+      params:
+        method: Default
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 3000
+    - op: skeletonize
+    - op: measure-regions
+      note: skeleton pixel count = neurite length; spots per length
+  unit: unknown
+  outputs:
+    - count
+    - density
+    - lengths
+  failure_modes:
+    - none stated by the source
+  borrow: Normalise spot counts by skeleton length of the neurite mask, giving spots per unit length rather than per image
+  hooks:
+    - candidates
+    - stats
+- id: mri-macros-nuclei-li-intensity
+  name: Mean intensity per nucleus with Li threshold
+  problem_class: intensity-quantification
+  also:
+    - nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/leo/macros/measure-intensity-in-nucleus.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: rolling-ball
+      params:
+        radius: unscaled
+      as_written: radius 100
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 2
+    - op: li-cross-entropy-threshold
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unstated
+        exclude_edges: 'true'
+    - op: rolling-ball
+      'on': signal
+      params:
+        radius: unscaled
+      as_written: radius 100
+    - op: measure-regions
+  unit: unknown
+  outputs:
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: Same rolling-ball radius on the mask channel and the measured channel so both share one background model
+  hooks:
+    - pre
+    - stats
+- id: mri-macros-focus-range-then-mip
+  name: Projection over the in-focus slice range only
+  problem_class: focus-projection
+  modality:
+    - fluorescence-widefield
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/leo/macros/stack-focus_mip.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: focus-measure-per-slice
+      params:
+        metric: variance of edges
+      note: Find focused slices, 100 percent of max variance
+    - op: max-intensity-projection
+      params:
+        range: focused slices
+  unit: unknown
+  outputs:
+    - image
+  failure_modes:
+    - none stated by the source
+  borrow: 'Find the sharp slices first and project only those: out-of-focus haze never enters the MIP'
+  hooks:
+    - pre
+- id: mri-macros-worm-variance-and-edges
+  name: 'Worms in brightfield: variance mask AND edge mask'
+  problem_class: cell-segmentation
+  also:
+    - shape-measurement
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/leo/toolsets/Worm_Analyse/worm_segmentation.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: variance-filter
+      params:
+        radius: unscaled
+      as_written: radius 4
+    - op: threshold-otsu
+      out: var mask
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 100
+    - op: sobel-edges
+      'on': original
+    - op: threshold-otsu
+      out: edge mask
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 1000
+    - op: mask-logic
+      params:
+        operation: and
+    - op: binary-fill-holes
+    - op: binary-open
+      params:
+        iterations: 1
+    - op: skeletonize
+    - op: skeleton-graph-skan
+      note: junctions found by a weighted 3x3 convolution of the skeleton; crossings resolved to untangle worms
+  unit: unknown
+  outputs:
+    - mask
+    - skeleton
+    - lengths
+  failure_modes:
+    - none stated by the source
+  borrow: 'Two independent texture cues (local variance, edge magnitude), each Otsu-thresholded, then ANDed: either alone leaks'
+  hooks:
+    - map
+    - candidates
+    - post
+- id: mri-macros-spines-near-dendrite
+  name: Dendrite length for manual spine counting
+  problem_class: neurite-tracing
+  also:
+    - object-counting
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/leo/toolsets/count_spines_on_dendrite/Count_Spines_On_Dendrite.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: max-intensity-projection
+    - op: li-cross-entropy-threshold
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 5000 px
+    - op: manual-step
+      note: line along the dendrite; mask kept within 30 px of it
+    - op: skeletonize
+    - op: geodesic-diameter
+      params:
+        weights: chessboard
+      note: dendrite length
+    - op: manual-step
+      note: user clicks spines; count per length
+  unit: unknown
+  outputs:
+    - lengths
+    - count
+    - density
+  failure_modes:
+    - none stated by the source
+  borrow: Clip the auto mask to a corridor around a hand-drawn line before skeletonising, so only the dendrite of interest is measured
+  hooks:
+    - post
+    - stats
+- id: mri-macros-pombe-dots-per-cell
+  name: Dots per fission-yeast cell
+  problem_class: spot-detection
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/sylvain/Macros/Pombe_Tools/Pombe_Dots_V4.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: rolling-ball
+      params:
+        radius: unscaled
+      as_written: radius 50
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: radius 2
+    - op: li-cross-entropy-threshold
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+        max_area: unscaled
+        min_circularity: 0.2
+        exclude_edges: 'true'
+      as_written: 500-4000, holes included
+    - op: roi-shrink-grow
+      params:
+        enlarge: unscaled
+      as_written: enlarge 5
+    - op: h-maxima
+      params:
+        h: unscaled
+      as_written: prominence 250, per cell
+    - op: measure-regions
+      note: intensity in a 1 px disc around each maximum
+  unit: unknown
+  outputs:
+    - count
+    - intensities
+  failure_modes:
+    - none stated by the source
+  borrow: Cells from their own autofluorescence haze (Li after rolling ball + median), then maxima searched inside each enlarged cell
+    ROI
+  hooks:
+    - candidates
+    - stats
+- id: mri-macros-nuclei-clumps-marker-watershed
+  name: Nuclei in clusters by marker-controlled watershed on edges
+  problem_class: nuclei-segmentation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/macros/measure_area_cluster.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unscaled
+      as_written: sigma 32, subtracted
+      note: background
+    - op: image-arithmetic
+      params:
+        operation: subtract
+    - op: gaussian-denoise
+      out: smooth
+      params:
+        sigma: unscaled
+      as_written: sigma 7
+    - op: h-maxima
+      out: seeds
+      params:
+        h: unscaled
+      as_written: prominence 10, edge maxima excluded
+    - op: sobel-edges
+      'on': smooth
+    - op: intensity-watershed-hmaxima
+      params:
+        markers: seeds
+      as_written: marker-controlled watershed on the edge image, no mask
+    - op: filter-objects-by-size
+      params:
+        max: 10000
+    - op: measure-regions
+  unit: unknown
+  outputs:
+    - labels
+    - areas
+    - shape-descriptors
+  failure_modes:
+    - none stated by the source
+  borrow: 'Seeds from maxima of a heavily blurred copy, flooding on the gradient magnitude: seeded watershed without any threshold'
+  hooks:
+    - candidates
+- id: mri-macros-signal-per-nucleus-3d
+  name: 3D nuclei by distance-transform watershed, signal volume inside
+  problem_class: intensity-quantification
+  also:
+    - nuclei-segmentation
+  modality:
+    - confocal
+    - 3d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/macros/measure_signal_per_nucleus.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: gaussian-denoise
+      params:
+        sigma: unstated
+    - op: threshold-auto
+      params:
+        method: unstated
+      as_written: stack histogram
+    - op: binary-dilate
+      params:
+        iterations: 2
+      as_written: 3D
+    - op: binary-fill-holes
+    - op: marker-watershed-distance
+      params:
+        dynamic: 6
+      as_written: 3D, Borgefors 3-4-5, 26-connectivity
+    - op: remove-border-objects
+    - op: filter-objects-by-size
+      params:
+        min: unstated
+    - op: rolling-ball
+      'on': signal
+      params:
+        radius: unstated
+    - op: threshold-fixed
+      params:
+        min: unstated
+    - op: mask-logic
+      params:
+        operation: and
+      note: signal mask times labels
+    - op: measure-regions
+      note: intensity statistics per nucleus label
+  unit: unknown
+  outputs:
+    - intensities
+    - volumes
+    - labels
+  failure_modes:
+    - none stated by the source
+  borrow: 'Multiply a binary signal mask by the label image: every signal voxel inherits its nucleus id in one operation'
+  hooks:
+    - post
+    - stats
+- id: mri-macros-rosettes-log-maxima
+  name: Rosette counting by inverted LoG maxima
+  problem_class: object-counting
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/macros/count_rosettes.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: invert-intensity
+    - op: laplacian-of-gaussian
+      params:
+        sigma: unstated
+    - op: h-maxima
+      params:
+        h: unstated
+        kind: minima
+      as_written: edge maxima excluded
+  unit: unknown
+  outputs:
+    - count
+    - centroids
+  failure_modes:
+    - none stated by the source
+  borrow: 'Dark round objects: invert, LoG at object scale, prominent minima'
+  hooks:
+    - map
+    - candidates
+- id: mri-macros-stained-cells-mask-overlap
+  name: Stained cells counted by nuclei AND signal mask
+  problem_class: object-classification
+  modality:
+    - fluorescence-widefield
+    - 2d
+    - multichannel
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/macros/count_stained_cells.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: threshold-auto
+      'on': DAPI
+      params:
+        method: Default
+    - op: binary-erode
+      params:
+        iterations: 1
+    - op: marker-watershed-distance
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 100
+    - op: threshold-auto
+      'on': GFP
+      params:
+        method: unstated
+    - op: mask-logic
+      params:
+        operation: and
+      note: signal AND nuclei
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 100
+      note: surviving pieces are the positive nuclei
+  unit: unknown
+  outputs:
+    - count
+    - classes
+  failure_modes:
+    - none stated by the source
+  borrow: Positive-cell count = particles of (nuclei AND marker) above the nucleus minimum size; a size filter does the classification
+  hooks:
+    - verify
+- id: mri-macros-wheat-ear-width-profile
+  name: Wheat ear width profile along its axis
+  problem_class: shape-measurement
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/macros/analyze_wheat_ear.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: rotate-to-axis
+    - op: threshold-auto
+      params:
+        method: Default
+    - op: binary-open
+      params:
+        radius: unscaled
+      as_written: disk 18
+    - op: binary-fill-holes
+    - op: binary-close
+      params:
+        radius: unscaled
+      as_written: disk 24
+    - op: resize-image
+      params:
+        direction: down
+        factor: 16
+      note: smooth the mask by scaling down and up, then re-threshold
+    - op: voronoi-partition
+      note: centre line between the two sides
+    - op: perpendicular-width-sampling
+  unit: unknown
+  outputs:
+    - widths
+    - profiles
+  failure_modes:
+    - none stated by the source
+  borrow: 'Smooth a ragged mask by downscale-16x, upscale, re-threshold: cheap low-pass on the outline'
+  hooks:
+    - post
+    - stats
+- id: mri-macros-g-ratio-semi-manual
+  name: g-ratio from axon and fibre outlines
+  problem_class: myelin-axon-morphometry
+  modality:
+    - electron-microscopy
+    - 2d
+  assumptions:
+    - transverse section, myelin dark, axoplasm bright
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/mri_g-ratio_tools/MRI_g-ratio_tools.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: median-filter
+      params:
+        radius: unscaled
+      as_written: radius 9
+    - op: threshold-auto
+      params:
+        method: Default
+    - op: binary-fill-holes
+    - op: flood-tolerance
+      note: user clicks each axon; wand selects the bright lumen
+    - op: regionprops-descriptor-gate
+      params:
+        min_area: unscaled
+        min_solidity: 0.8
+      as_written: min area 500
+    - op: flood-tolerance
+      note: second click or auto step selects the outer myelin border
+    - op: convex-hull
+      note: hull then spline smoothing of the fibre outline
+    - op: measure-regions
+      note: axon and fibre areas
+    - op: derived-measure
+      params:
+        what: ratio-of-means
+      note: g = sqrt(axon area / fibre area)
+  unit: unknown
+  outputs:
+    - areas
+    - shape-descriptors
+  failure_modes:
+    - none stated by the source
+  borrow: g-ratio from areas (equivalent diameters), with a solidity floor to reject leaky axon selections
+  hooks:
+    - verify
+    - stats
+- id: mri-macros-root-hair-length-profile
+  name: Root hair zone length by profiles away from the root
+  problem_class: shape-measurement
+  modality:
+    - brightfield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/mri_root_hair_tool/MRI_Root_Hair_Tool.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: rolling-ball
+      out: bg
+      params:
+        radius: unscaled
+      as_written: radius 30, background image kept; optional pre-pass radius 350
+    - op: threshold-auto
+      params:
+        method: IsoData
+    - op: analyze-particles
+      out: root
+      params:
+        min_area: unscaled
+      as_written: min 10000
+    - op: roi-shrink-grow
+      params:
+        enlarge: unscaled
+      as_written: enlarge 5 then shrink 5 (close)
+    - op: triangle-threshold
+      'on': original
+    - op: analyze-particles
+      out: root plus hairs
+      params:
+        min_area: unscaled
+      as_written: min 200
+    - op: line-profile
+      note: lines normal to the root border across the hair mask
+    - op: profile-extrema-1d
+      params:
+        tolerance: 1
+      note: last maximum = hair tip distance
+  unit: unknown
+  outputs:
+    - lengths
+    - profiles
+  failure_modes:
+    - none stated by the source
+  borrow: 'Two masks from one image: coarse (root body, from the rolling-ball background image) and fine (root + hairs); hair length
+    is the gap'
+  hooks:
+    - stats
+- id: mri-macros-surface-height-map
+  name: Height map of a surface from a z-stack
+  problem_class: focus-projection
+  modality:
+    - confocal
+    - 3d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/heights_of_surfaces_tool/heights_of_surfaces_tools.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: grey-dilation
+      params:
+        radius: unscaled
+      as_written: maximum filter radius 20
+    - op: robust-projections
+      params:
+        stat: sum
+    - op: triangle-threshold
+      note: tissue footprint
+    - op: z-axis-profile
+    - op: curve-fit-1d
+      params:
+        model: 3rd degree polynomial
+      note: per-slice background from the fit, subtracted
+    - op: threshold-auto
+      params:
+        method: unstated
+      as_written: stack
+    - op: index-weighted-compose
+      note: mask times slice index
+    - op: max-intensity-projection
+      note: top-most foreground slice per pixel = height
+    - op: line-profile
+  unit: unknown
+  outputs:
+    - image
+    - profiles
+  failure_modes:
+    - none stated by the source
+  borrow: Height map = max-projection of (mask x slice index); calibrate the result with the z-step
+  hooks:
+    - map
+- id: mri-macros-plaque-directions-from-classes
+  name: Plaque orientation from a classified image
+  problem_class: fibre-orientation
+  modality:
+    - fluorescence-widefield
+    - 2d
+  assumptions:
+    - unstated by the source
+  source: https://github.com/MontpellierRessourcesImagerie/imagej_macros_and_scripts/blob/7c671864fd059f3e2c4ab56902d0ea8cec30f9c5/volker/toolsets/plaques_orientation/analyze_plaque_directions.ijm
+  license: MIT
+  language: ijm
+  verified: code
+  steps:
+    - op: learned-model
+      params:
+        model: pixel classifier output (class image)
+    - op: threshold-fixed
+      params:
+        class: 1
+    - op: analyze-particles
+      params:
+        min_area: unscaled
+      as_written: min 100
+    - op: fit-ellipse
+      note: major-axis angle per plaque
+  unit: unknown
+  outputs:
+    - orientation
+    - areas
+  failure_modes:
+    - none stated by the source
+  borrow: Orientation of discrete elongated objects from each object ellipse angle, not from a texture tensor
+  hooks:
+    - stats
