@@ -106,14 +106,17 @@
         "module": "web/model-layer/layer.js",
         "style": "web/model-layer/layer.css"
       },
+      "edit-layer": {
+        "module": "web/edit-layer/edit.js",
+        "style": "web/edit-layer/edit.css"
+      },
       "gt-controls": {
         "module": "web/gt-controls/controls.js",
         "panels": "web/gt-controls/tasks.html",
         "style": "web/gt-controls/tasks.css"
       },
       "context-menu": {
-        "panels": "web/context-menu/menu.html",
-        "style": "web/context-menu/menu.css"
+        "module": "web/context-menu/menu.js"
       },
       "summary": {
         "module": "web/summary/box.js",

@@ -1586,7 +1586,7 @@ nobody has decided: what the page does there is not a requirement yet.
   through the edits; they are not the only place an edit can be made. Each study lists its model edits as its GT
   actions, and each one its tasks make is offered on the image as well, in edit mode (`req/shell/analysis/modes`),
   performing that same GT action, one row of Edit History: no edit is reached only from a task. The menu is the shell's
-  (`req/shell/image/menu`) where the study draws in the 2D viewer, Vascular's own in its 3D view. Each study says
+  (`req/shell/image/menu`), in the 2D viewer and the 3D view alike. Each study says
   which items it offers: Shelves' `req/shelves/truth/menu`, NoR's `req/nor/truth/menu` and Vascular's
   `req/vascular/truth/menu`. Test: `studies/shelves/web-tests/test_shelves_page.py`,
   `studies/nor/web-tests/test_gt_actions_page.py`, `studies/vascular/web-tests/test_vessel_menu_page.py`.
@@ -1764,8 +1764,13 @@ nobody has decided: what the page does there is not a requirement yet.
   does; a point the study offers nothing at leaves the browser's own menu. The menu opens at the pointer, inside the
   window, its first item focused, and closes when an item is chosen, on Escape, on a press anywhere off it and on the
   user's wheel over the image. A move of the view of the page's own (`req/shell/image/frame`) leaves it open: the item acts on
-  the point that was clicked. While it is open the study's keys do not act (`req/shell/image/keys`). Test:
-  `web-tests/test_image_point_page.py`.
+  the point that was clicked. While it is open the study's keys do not act (`req/shell/image/keys`). An item that does
+  not apply at the point may stay on the menu greyed, saying why in its tooltip, and the study may add a plain line of
+  note among the items; neither can be chosen (`{label, run}`, `{label, why}`, `{note}`). The 3D view
+  (`viewer3d.js`) opens the same menu on a right-click let go where it was pressed, which the study's own drag (a
+  right-drag between two pieces, say) does not count as, and a study may open it at a point itself, as Vascular does on a
+  click on a faded vessel (`req/vascular/model/correct`). Test: `web-tests/test_image_point_page.py`,
+  `studies/vascular/web-tests/test_vessel_menu_page.py`.
   </details>
 
 - `req/shell/image/minimap` While an analysis's areas are worked, a minimap is embedded in the Analysis Tasks, under their strip's head: the whole image, the part in view outlined, the areas over it; it has no control of its own.
@@ -2862,7 +2867,8 @@ nobody has decided: what the page does there is not a requirement yet.
   are the image part's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model layer's; the study's own tool taking the pointer (`capturesPointer`) the edit
   layer's; the empty model and the walk's next item (`blank`, `step`) the GT controls'; the right-click menu's items
-  (`menuAt`, `req/shell/image/menu`) the context menu's. The page module keeps the study's lifecycle: opening,
+  (`menuAt`, `req/shell/image/menu`) the context menu's. The 3D view calls the same hooks as the 2D viewer, on the stack
+  and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
   `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on the fixture,
   whose page is split into every part.

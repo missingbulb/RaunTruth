@@ -358,7 +358,7 @@ function menuItems(h) {
   const p = h.node != null ? m.nodes.get(h.node) : Mo.curvePoint(m, h.segment, h.t);
   const a = p ? areaOf(m, p) : null, ready = a != null && !done(m, a) && STEPS.every((k) => stepDone(m, a, k));
   const onDoubt = 'Only on a low-confidence vessel', onJunction = 'Only on a junction of the area';
-  const opt = (label, fn, why) => (fn ? [label, fn] : [label, null, why]);
+  const opt = (label, fn, why) => (fn ? { label, run: fn } : { label, why });
   const checked = j && Mo.checkedJunction(m, j.id), unclear = j && Mo.unclearJunction(m, j.id);
   // the width card's answers, on any vessel; Nothing else missing, in the area clicked
   const kept = v && v.state !== 'rejected', measured = kept && v.points.some((id) => pointNow(m, v, id).um != null);

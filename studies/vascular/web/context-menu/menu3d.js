@@ -1,6 +1,6 @@
 // The vascular study's right-click menu in its 3D view (req/vascular/truth/menu): the same options on every vessel, in
-// one order; what does not apply to what was clicked stays, greyed, saying why. Items are [label, fn doing it],
-// [label, null, why it does not apply here] or [note, null]; k is what the view lends it.
+// one order; what does not apply to what was clicked stays, greyed, saying why. Items are the shell's
+// (req/shell/image/menu): {label, run}, {label, why} it does not apply here, or {note}; k is what the view lends it.
 import * as Mo from '../model/model.js';
 
 export function menuItems(h, k) {
@@ -11,10 +11,10 @@ export function menuItems(h, k) {
   const onSeg = 'Right-click the vessel’s line, between its points';
   const onPoint = k.handles() ? 'Right-click one of the vessel’s points' : 'Zoom in to pick a vessel’s points';
   // an edit is offered in edit mode alone; the look from the side in any mode
-  const opt = (label, ok, why, fn, edit = true) => { if (edit && !k.editing()) return; items.push(ok ? [label, fn] : [label, null, why]); };
+  const opt = (label, ok, why, fn, edit = true) => { if (edit && !k.editing()) return; items.push(ok ? { label, run: fn } : { label, why }); };
   opt('Approve this vessel (A)', cand, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: ref(h).segment, verdict: 'accepted' }));
   opt('Decline this vessel (D)', cand, 'Only for a faded vessel still to decide', () => act({ type: 'review', segment: ref(h).segment, verdict: 'rejected' }));
-  if (cand) { const c = model.segments[h.segment].confidence; if (c != null) items.push([`low confidence: ${c.toFixed(2)}`, null]); }
+  if (cand) { const c = model.segments[h.segment].confidence; if (c != null) items.push({ note: `low confidence: ${c.toFixed(2)}` }); }
   opt('Delete this segment', seg, onSeg, () => act({ type: 'delete-segment', segments: [ref(h).segment] }));
   opt('Split this segment here', seg, onSeg, () => k.splitAt(h));
   opt('Add a curve point here', seg, onSeg, () => act({ type: 'split', segment: ref(h).segment, t: h.t }));

@@ -7,7 +7,8 @@
 // The study's hooks it calls: pickAt(event) -> what was clicked, or null; pick(it) when a click, not a
 // drag, landed on it, pick(null) when it landed on nothing; open(it) when a double click did; step(dir) on a sideways swipe; capturesPointer() while the study's own tool (a
 // lasso, say) takes the pointer; zoomed() after every zoom; menuAt(event) -> the items of the right-click menu at that point,
-// each {label, run()}, none for no menu (req/shell/image/menu). A study's press listener that calls preventDefault()
+// each {label, run()}, {label, why} greyed saying why it does not apply there, or {note} a plain line; none for no menu
+// (req/shell/image/menu). openMenu(event) opens that menu at the event's point, as a right-click does, and closeMenu() closes it. A study's press listener that calls preventDefault()
 // takes that press, which then never pans the view nor picks.
 //
 // layer(name, kind) is a group of the overlay for a study to draw into, inside its kind's group (req/shell/image/layers):
@@ -405,21 +406,28 @@ export function viewer(shell) {
   // the study's menu at the point right-clicked (req/shell/image/menu); a move of the view of the page's own leaves it open, the user's
   // own wheel closes it
   const menu = $("#point-menu"), closeMenu = () => { menu.hidden = true; menu.replaceChildren(); }, menuAt = popup(menu, { gap: 0 });
+  // the study's items at the event's point opened at the pointer, the first that acts focused; false where it offers none
+  function openMenu(e) {
+    closeMenu();
+    const items = hooks.menuAt?.(e) || [];
+    if (!items.length) return false;
+    menu.replaceChildren(...items.map(({ label, run, why, note }) => {
+      if (note != null) return html("div", { className: "note", textContent: note });
+      const b = html("button", { type: "button", className: "item", textContent: label });
+      b.setAttribute("role", "menuitem");
+      if (run) b.onclick = () => { closeMenu(); run(); };
+      else { b.disabled = true; if (why) b.dataset.help = why; }
+      return b;
+    }));
+    menu.hidden = false;
+    menuAt.at({ x: e.clientX, y: e.clientY });
+    menu.querySelector(".item:enabled")?.focus();
+    return true;
+  }
   {
     const sc = $("#scroller");
     sc.addEventListener("contextmenu", (e) => {
-      closeMenu();
-      const items = st.img ? hooks.menuAt?.(e) || [] : [];
-      if (!items.length) return;
-      e.preventDefault();
-      menu.replaceChildren(...items.map(({ label, run }) => {
-        const b = html("button", { type: "button", className: "item", textContent: label, onclick: () => { closeMenu(); run(); } });
-        b.setAttribute("role", "menuitem");
-        return b;
-      }));
-      menu.hidden = false;
-      menuAt.at({ x: e.clientX, y: e.clientY });
-      menu.firstChild.focus();
+      if (st.img ? openMenu(e) : (closeMenu(), false)) e.preventDefault();
     });
     document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); }, true);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) closeMenu(); });
@@ -485,7 +493,7 @@ export function viewer(shell) {
   page.watch("image", (im) => (im ? show(im) : blank()));
 
   return {
-    use(h) { hooks = h || {}; closeMenu(); tools(); }, channels: setChannels,
+    use(h) { hooks = h || {}; closeMenu(); tools(); }, channels: setChannels, openMenu, closeMenu, menuOpen: () => !menu.hidden,
     // the study leaving, its image gone first: what it drew on the page goes too
     leave: blank,
     // the rows as they stand, [{on, colour, black, white}] in plane order, and a listener for every redraw of them

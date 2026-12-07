@@ -203,7 +203,7 @@ try {
     const side = Math.min(cw, ch) * 0.8, x0 = (cw - side) / 2, y0 = (ch - side) / 2;
     for (let i = 1; i < 16; i++) for (let j = 1; j < 16; j++) { const s = [x0 + side * i / 16, y0 + side * j / 16]; if (far(s)) spots.push(s); }
     check(spots.length >= 10, `spots on the image away from every point: ${spots.length}`);
-    const menuNow = () => page.evaluate(() => (document.querySelector("#ctx").hidden ? [] : [...document.querySelectorAll("#ctx .item")].map((b) => b.textContent)));
+    const menuNow = () => page.evaluate(() => (document.querySelector("#point-menu").hidden ? [] : [...document.querySelectorAll("#point-menu .item")].map((b) => b.textContent)));
     let from = null, menu = [];
     for (const s of spots.slice(0, 12)) {
       await page.mouse.click(cx + s[0], cy + s[1], { button: "right" });
@@ -214,7 +214,7 @@ try {
     check(!!from, `a right-click on the image offers Draw a missed vessel: ${menu}`);
     if (from) {
       const before = (await doc()).edges.length;
-      await page.click("#ctx .item");
+      await page.click("#point-menu .item");
       const drawingNow = () => page.evaluate(() => !!$("#draw-note").textContent && !$("#draw-note").closest("[hidden]"));
       check(await drawingNow(), "... which starts drawing, its note in view");
       const to = spots.find((s) => Math.hypot(s[0] - from[0], s[1] - from[1]) > 60);
@@ -234,7 +234,7 @@ try {
         await page.keyboard.press("Escape");
       }
       check(!!from2, "a second spot away from the drawn vessel to draw from");
-      await page.click("#ctx .item");
+      await page.click("#point-menu .item");
       const to2 = spots.find((s) => seg(s, from, to) > 30 && Math.hypot(s[0] - from2[0], s[1] - from2[1]) > 60);
       await page.mouse.click(cx + to2[0], cy + to2[1]);
       const { points, at, kinds } = await page.evaluate(() => window.vascular.model());
@@ -271,9 +271,9 @@ try {
     const { points, kinds } = await page.evaluate(() => window.vascular.model());
     const onScreen = (p) => p && p[0] > 20 && p[0] < cw - 20 && p[1] > 20 && p[1] < ch - 20;
     const at0 = (await page.evaluate(() => window.vascular.model())).at;
-    const menuNow = () => page.evaluate(() => (document.querySelector("#ctx").hidden ? [] : [...document.querySelectorAll("#ctx .item")].map((b) => b.textContent)));
+    const menuNow = () => page.evaluate(() => (document.querySelector("#point-menu").hidden ? [] : [...document.querySelectorAll("#point-menu .item")].map((b) => b.textContent)));
     // req/vascular/model/correct: one list on every vessel, what does not apply greyed with why, never hidden
-    const menuState = () => page.evaluate(() => [...document.querySelectorAll("#ctx .item")].map((b) => ({ label: b.textContent, off: b.disabled, why: b.dataset.help })));
+    const menuState = () => page.evaluate(() => [...document.querySelectorAll("#point-menu .item")].map((b) => ({ label: b.textContent, off: b.disabled, why: b.dataset.help })));
     let pointMenu = null;
     const bend = Object.keys(kinds).find((k) => kinds[k] === "candidate-curve" && onScreen(points[k]) && inArea(at0[k], 10));
     check(!!bend, "a low-confidence vessel's curve point in the area");
@@ -286,7 +286,7 @@ try {
       const split = pointMenu.find((x) => x.label === "Split this segment here");
       check(k >= 0 && !pointMenu[k].off && split?.off && !!split.why, `... with a segment's options there too, greyed with why: ${JSON.stringify(pointMenu)}`);
       if (k >= 0) {
-        await page.click(`#ctx .item >> nth=${k}`);
+        await page.click(`#point-menu .item >> nth=${k}`);
         const after = await page.evaluate(() => window.vascular.model());
         check(!after.at[bend] && after.model.edges.length === n0 && Object.keys(after.kinds).length === Object.keys(segs0).length - 1,
           `... which takes it out, the line running on through its neighbours: ${n0} → ${after.model.edges.length} edges`);
@@ -314,7 +314,7 @@ try {
         `a segment's menu lists the same options, in the same order, as a point's: ${segMenu.map((x) => x.label)} | ${pointMenu?.map((x) => x.label)}`);
       check(k >= 0 && !segMenu[k].off && remove?.off && !!remove.why, `... a point's options greyed with why: ${JSON.stringify(segMenu)}`);
       if (k >= 0) {
-        await page.click(`#ctx .item >> nth=${k}`);
+        await page.click(`#point-menu .item >> nth=${k}`);
         const after = await page.evaluate(() => window.vascular.model()), fresh = Object.keys(after.at).filter((id) => !m1.at[id]);
         const gap = fresh.length === 2 && Math.hypot(after.points[fresh[0]][0] - after.points[fresh[1]][0], after.points[fresh[0]][1] - after.points[fresh[1]][1]);
         check(fresh.length === 2 && fresh.every((id) => /-end$/.test(after.kinds[id])) && after.model.edges.length === n0 + 1 && gap > 6,

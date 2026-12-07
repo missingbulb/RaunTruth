@@ -1,18 +1,21 @@
 // The vascular study's model layer: the vessel model over the stack or beside it, in the shell's 3D viewer
-// (model_view.js), and the curated ground truth's final results drawn as a model is.
+// (model_view.js), a click on it, and the curated ground truth's final results drawn as a model is.
 import * as MV from "./model_view.js";
 
 export function mount(shell, v) {
   const V = shell.viewer.three, truth = () => shell.makesTruth;
   // the view on show is the shell's, its imageView and flat (req/shell/image/views-2d)
   const views = { ...shell.views, now: () => ({ content: shell.page.get("imageView"), flat: !!shell.page.get("flat") }) };
-  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), () => shell.page.get("modelShown"), shell.popup, views);
+  MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), () => shell.page.get("modelShown"), views, v);
   shell.page.watch("modelShown", MV.markingsChanged, { signal: shell.signal });
   for (const key of ["imageView", "flat"]) shell.page.watch(key, MV.viewChanged, { signal: shell.signal });
   shell.signal.addEventListener("abort", () => MV.leave());
   // a stack already open when the study comes in (a switch from another study)
   if (shell.page.get("image")) MV.stackOpened();
   return {
+    // a press on the view, and a click let go where it was pressed (req/shell/study/parts)
+    pickAt: MV.pressAt,
+    pick: MV.clickAt,
     // a curated ground truth's final results (req/shell/ground-truth/view): the corrected model drawn as a model is,
     // with none of the tasks' marks
     showTruth(doc) {
