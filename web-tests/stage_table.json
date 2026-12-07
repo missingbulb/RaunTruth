@@ -27,16 +27,16 @@
       "control": {"page": "main", "selector": "#annotate-file", "after": "an image loads"}
     },
     "mark": {
-      "row": "Mark an extraction GT or official (Study Setup, study owner)",
+      "row": "Lock an image's model (the study's page, study owner)",
       "cells": ["closed", "open", "open", "closed", "closed"],
       "open": [false, true, true, false, false],
-      "control": {"page": "setup", "selector": "#marks-list button.mark-gt", "after": "an image is chosen"}
+      "control": {"page": "main", "selector": "#gt-lock", "after": "an annotation starts beside the common model"}
     },
     "batch": {
-      "row": "Batch run (Study Setup) over chosen images",
-      "cells": ["open once there is an algorithm", "open", "open", "open, counts once marked", "open, counts once marked"],
-      "open": [true, true, true, true, true],
-      "control": {"page": "setup", "selector": "#batch-select"}
+      "row": "Batch run (the study's page, the avatar's menu) over chosen images",
+      "cells": ["open once there is an algorithm", "open", "open", "closed", "closed"],
+      "open": [true, true, true, false, false],
+      "control": {"page": "main", "selector": "#open-batch-run", "menu": "#user-menu"}
     },
     "numbers": {
       "row": "Numbers shown",

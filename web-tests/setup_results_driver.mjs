@@ -1,7 +1,8 @@
 // Drives req/setup/results in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving ROOT
-// (three images): official marks seeded on two of them, one an algorithm's extraction and one a person's. Study Setup's Results box reads
-// nothing until Show results is pressed; then it lists one row per image with an official mark (the image, the algorithm and version or
-// "by hand", the study's measures) and the totals last; Download CSV saves the same rows from the page, asking nothing of the network.
+// (three images): locked models seeded on two of them, one an algorithm's extraction and one a person's, and the third carrying a GT and
+// an official mark of before. Study Setup's Results box reads nothing until Show results is pressed; then it lists one row per image with a
+// locked model (the image, the algorithm and version or "by hand", the study's measures) and the totals last; Download CSV saves the same
+// rows from the page, asking nothing of the network; each press reads the locks afresh.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_results_driver.mjs ANSWERS STUDIES ROOT
 import fs from "node:fs";
@@ -19,14 +20,15 @@ const Y = "y@lab.example";
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
 const subOf = (name) => w.of(GT.extractions).folder(`${name.replace(/\.[^.]*$/, "")}__${shaOf(name).slice(0, 8)}`, { bySite: true });
 const body = (name, extra, count) => Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", image: { name, sha256: shaOf(name) }, labels: [{ threshold: 100, count }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true, ...extra }));
-// img1's official extraction is a batch run's of the algorithm `above` (it names no tagger and begins with that run); img2's is y's own; img3 has no official mark
+// img1's locked model is a batch run's of the algorithm `above` (it names no tagger and begins with that run); img2's is y's own; img3 has
+// only the marks of before, GT and official, on y's own
 const run1 = subOf("img1.png").holds({ name: "run_above__abcdef01.json",
   bytes: body("img1.png", { history: { format: "rauntruth-gt-history/1", actions: [{ type: "run", algorithm: { key: "above", params: { threshold: 128 } }, version: { site: "1.0", code: "abcdef0123456789" }, output: {} }] } }, 7) }, { bySite: true });
 const own2 = subOf("img2.png").holds({ name: await personFile(Y), bytes: body("img2.png", { tagger: Y }, 5) }, { bySite: true });
 const own3 = subOf("img3.png").holds({ name: await personFile(Y), bytes: body("img3.png", { tagger: Y }, 9) }, { bySite: true });
-studyFile({ stage: "Analyze", marks: { [shaOf("img1.png")]: { official: { file: run1.id, by: null } }, [shaOf("img2.png")]: { official: { file: own2.id, by: Y } },
-  [shaOf("img3.png")]: { gt: { file: own3.id, by: Y } } } });
-const official = new Set([run1.id, own2.id]);
+studyFile({ stage: "Analyze", marks: { [shaOf("img1.png")]: { locked: { file: run1.id, by: Y } }, [shaOf("img2.png")]: { locked: { file: own2.id, by: Y } },
+  [shaOf("img3.png")]: { gt: { file: own3.id, by: Y }, official: { file: own3.id, by: Y } } } });
+const locked = new Set([run1.id, own2.id]);
 const readsOf = (ids) => drive.calls.filter((c) => c.kind === "download" && ids.has(c.id));
 const table = (page) => page.evaluate(() => ({
   rows: [...document.querySelectorAll("#results-scroll table tbody tr")].map((r) => [...r.cells].map((c) => c.textContent.trim())),
@@ -41,14 +43,14 @@ await aspect(page, "results");
 await check(await page.evaluate(() => document.querySelector("#results-box")?.checkVisibility() === true), "Study Setup has a Results box, in its own aspect");
 await check(await page.evaluate(() => document.querySelector("#results-show")?.textContent.trim()) === "Show results", "it offers a Show results button");
 await check(await page.evaluate(() => !document.querySelector("#results-csv")?.checkVisibility()) && (await table(page)).rows.length === 0, "with nothing read yet there is no table and no download");
-await check(readsOf(official).length === 0 && readsOf(new Set([own3.id])).length === 0, "opening Study Setup reads no extraction of an image's results", readsOf(official).map((c) => c.id));
+await check(readsOf(locked).length === 0 && readsOf(new Set([own3.id])).length === 0, "opening Study Setup reads no extraction of an image's results", readsOf(locked).map((c) => c.id));
 
 await page.click("#results-show");
 let t = await table(page);
 await check(JSON.stringify(t.head) === JSON.stringify(["Image", "Algorithm", "Pixels counted"]), "the table's columns are the image, the algorithm and the study's measures", t.head);
-await check(JSON.stringify(t.rows) === JSON.stringify([["img1.png", "above abcdef01", "7"], ["img2.png", "by hand", "5"]]), "one row per image with an official mark, none for the image with only a GT mark", t.rows);
+await check(JSON.stringify(t.rows) === JSON.stringify([["img1.png", "above abcdef01", "7"], ["img2.png", "by hand", "5"]]), "one row per image with a locked model, none for the image with only the GT and official marks of before", t.rows);
 await check(JSON.stringify(t.total) === JSON.stringify(["Total (2 images)", "", "12"]), "the totals come last", t.total);
-await check(readsOf(official).length === 2 && readsOf(new Set([own3.id])).length === 0, "the press read the two official extractions and nothing else", readsOf(new Set([own3.id])).length);
+await check(readsOf(locked).length === 2 && readsOf(new Set([own3.id])).length === 0, "the press read the two locked models and nothing else", readsOf(new Set([own3.id])).length);
 
 // the CSV is made on the page from those rows: no request goes out for it
 const before = drive.calls.length, seen = [];
@@ -60,24 +62,23 @@ await check(csv === "Image,Algorithm,Pixels counted\nimg1.png,above abcdef01,7\n
 await check(drive.calls.length === before && !seen.some((u) => !u.startsWith("blob:")), "downloading it asks the network for nothing", seen);
 await check(await page.textContent("#status") === "Saved results.csv.", "and the status line says the file was saved", await page.textContent("#status"));
 
-// a mark made on the page while the table shows: the table is of before the mark, so it goes, with no read of its own, until the next press
-await aspect(page, "images");
-await page.click("#data-tree .tree-folder .name");
-await page.click('#folder-items .cell:has(.name:text-is("img3.png")) .name');
-const readBefore = readsOf(official).length;
-await page.click(`#marks-list .mark-row[data-id="${own3.id}"] button[data-kind="official"]`);
-const marked = await page.textContent("#marks-msg");
-await aspect(page, "results");
-t = await table(page);
-await check(/^Marked/.test(marked) && t.rows.length === 0 && await page.evaluate(() => !document.querySelector("#results-csv").checkVisibility()) && readsOf(official).length === readBefore,
-  "after a mark is made the table shown before it is gone, and nothing was read for that", t.rows);
+// a lock added, as the study page writes it: the next press reads the locks again and lists that image too
+studyFile({ marks: { [shaOf("img1.png")]: { locked: { file: run1.id, by: Y } }, [shaOf("img2.png")]: { locked: { file: own2.id, by: Y } },
+  [shaOf("img3.png")]: { locked: { file: own3.id, by: Y } } } });
 await page.click("#results-show");
 t = await table(page);
-await check(t.rows.length === 3, "the next press lists the newly marked image too", t.rows);
+await check(JSON.stringify(t.rows.map((r) => r[0])) === JSON.stringify(["img1.png", "img2.png", "img3.png"]) && t.total[2] === "21", "the next press lists the newly locked image too", t);
 
-// an official mark taken off: the next press lists one row fewer
-studyFile({ marks: { [shaOf("img1.png")]: { official: { file: run1.id, by: null } } } });
+// locks taken off: the next press lists one row fewer
+studyFile({ marks: { [shaOf("img1.png")]: { locked: { file: run1.id, by: Y } } } });
 await page.click("#results-show");
 t = await table(page);
-await check(JSON.stringify(t.rows) === JSON.stringify([["img1.png", "above abcdef01", "7"]]) && t.total[2] === "7", "a press reads the marks again: an image no longer marked official has no row", t);
+await check(JSON.stringify(t.rows) === JSON.stringify([["img1.png", "above abcdef01", "7"]]) && t.total[2] === "7", "a press reads the locks again: an image no longer locked has no row", t);
+
+// none locked: the box says so
+studyFile({ marks: { [shaOf("img3.png")]: { official: { file: own3.id, by: Y } } } });
+await page.click("#results-show");
+t = await table(page);
+const none = await page.textContent("#results-msg");
+await check(t.rows.length === 0 && none === "No image has a locked model.", "with no image locked, no row, and the box says no image has a locked model", { rows: t.rows, said: none });
 await done(0);
