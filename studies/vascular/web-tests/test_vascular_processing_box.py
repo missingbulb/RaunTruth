@@ -13,6 +13,9 @@ sys.path.insert(0, os.path.join(STUDY, 'algorithm'))
 
 import vascular
 
+sys.path.insert(0, STUDY)
+import scorer  # noqa: E402  (the study's, at the top of its folder)
+
 METRICS = os.path.join(STUDY, 'web', 'algorithm_metrics.json')
 
 
@@ -34,7 +37,7 @@ def test_every_offered_algorithm_is_a_version_with_an_icon_a_name_and_its_steps(
 def test_the_metrics_the_page_shows_are_of_every_offered_version_and_say_how_they_were_scored():
     # regenerate with: python3 lab/run.py vascular --write
     q = json.load(open(METRICS))
-    assert q['scoring'] == vascular.SCORING
+    assert q['scoring'] == scorer.SCORING
     assert set(q['versions']) == {a['key'] for a in offered()}
     for v in q['versions'].values():
         assert 0 <= v['precision'] <= 1 and 0 <= v['recall'] <= 1

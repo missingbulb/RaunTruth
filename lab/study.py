@@ -1,6 +1,7 @@
 """A study as the lab sees it: its study.json, and its algorithm module imported from the folders the page imports
 it from, so the lab runs exactly the code the page runs."""
 import importlib
+import importlib.util
 import inspect
 import json
 import os
@@ -25,6 +26,9 @@ class Study:
             if p not in sys.path:
                 sys.path.insert(0, p)
         self.module = importlib.import_module(py['entry'])
+        spec = importlib.util.spec_from_file_location(f'scorer_{sid}', os.path.join(self.dir, 'scorer.py'))
+        self.scorer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.scorer)
         self.data = os.path.join(self.dir, 'data', 'raw')
 
     @property
@@ -44,15 +48,20 @@ class Study:
     def stage(self, name, image, answer, services=None, **args):
         return drive(self.module.STAGES[name](image, answer, **args), {} if services is None else services)
 
+    def model(self, answer):
+        """A version's answer as the model the page would save of it (req/shell/study/scorer)."""
+        return self.module.model(answer)
+
     def score(self, answer, truth, damaged=None):
-        """damaged: the image's damaged areas, handed to a scorer that takes them."""
-        if takes(self.module.score, 'damaged'):
-            return self.module.score(answer, truth, damaged=damaged or [])
-        return self.module.score(answer, truth)
+        """A version's answer, as its model, against a ground-truth file; damaged: the image's damaged areas, handed to
+        a scorer that takes them."""
+        if takes(self.scorer.score, 'damaged'):
+            return self.scorer.score(self.model(answer), truth, damaged=damaged or [])
+        return self.scorer.score(self.model(answer), truth)
 
     @property
     def scoring(self):
-        return self.module.SCORING
+        return self.scorer.SCORING
 
     def metrics_path(self):
         return os.path.join(self.dir, self.manifest['algorithms']['metrics'])

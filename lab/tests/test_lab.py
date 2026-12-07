@@ -246,7 +246,7 @@ def test_the_metrics_file_carries_the_numbers_what_they_were_measured_on_and_how
     s, drive = acme
     results, pairs = run.measure(s, transport=drive)
     doc = run.document(s, results, pairs)
-    assert doc['scoring'] == s.module.SCORING
+    assert doc['scoring'] == s.scorer.SCORING
     assert doc['measured'] == 'on 2 images with ground truth'
     assert sorted(i['truth'] for i in doc['images']) == sorted(t['subfolder'] for _, t in pairs)
     assert doc['versions']['from']['recall'] == 1.0 and set(doc['versions']) == set(s.versions)
@@ -346,7 +346,7 @@ def test_the_damaged_areas_reach_a_scorer_that_takes_them(acme, monkeypatch):
     s, drive = acme
     tagged(drive, {'imgdrive-twenty': AREA})
     seen = []
-    monkeypatch.setattr(s.module, 'score', lambda answer, truth, damaged=(): seen.append(damaged) or dict(tp=0, fp=0, fn=0))
+    monkeypatch.setattr(s.scorer, 'score', lambda model, truth, damaged=(): seen.append(damaged) or dict(tp=0, fp=0, fn=0))
     run.measure(s, ['above'], transport=drive)
     assert sorted(seen, key=len) == [[], AREA]
 

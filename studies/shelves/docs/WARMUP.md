@@ -8,17 +8,19 @@ page must do is `req/shelves` in [its requirements](../requirements.md).
 ## Map
 
 ```
+model.schema.json        the model files' format: the books, each box and its text, checked or not
+scorer.py                one model against a ground truth: half the box, half the text, field by field (SCORING.md); read, any file saved before
 study.json               the study's contract with the shell and the lab (lab/README.md); stage Develop; its `services`
 algorithm/               the study's algorithm, the only Python the page loads; the lab runs the same files
   shelves.py             the entry: read (HEIC through pillow-heif), VERSIONS (r9, r8, r5, each one go: boxes, then
-                         titles), STAGES (straighten and label, for the tagger's readers), score, SCORING, NOTES
+                         titles), STAGES (straighten and label, for the tagger's readers), model (an answer as the page saves it), NOTES
   books.py               R9, the text-guided finder (find), its text finder's view of the photo, and the straightening of four corners
   r8_precise.py          R8, the precise finder, kept as it was (2026-11-10); it straightens with books.py
   r5_edges.py            R5, the edge-only finder, kept as it was (2026-11-07); it straightens with books.py
   reading.py             the titles read: the text finder's map, the lines and tesseract readers and the spelling,
                          asking the environment for det, tesseract and words; each line kept as a block
   fields.py              a spine's blocks read into title, author, publisher, volume and library mark (F1), per photo
-  score.py               how one answer did against one ground truth: half the box, half the text, field by field (Score, SCORING.md)
+  shapes.py              a box's area and the area two boxes share
 web/algorithms.json      the page's list of versions, one marked `default`, the one the page runs: each one's title, icon and steps
 web/algorithm_metrics.json  each version's precision and recall, written by `python3 lab/run.py shelves --write`
 web/shelves.js           the page: Find books (one run), Read titles, the titles in Summary, the ground-truth task and its pictures

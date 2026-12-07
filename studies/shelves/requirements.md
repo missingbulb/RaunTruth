@@ -107,7 +107,7 @@ read for a title matcher; matching the titles is not part of it.
   Set by the owner on 2026-11-18, the score of record is the lab's native run (Tesseract 5.3, ONNX Runtime), not the
   page's (tesseract.js), whose readings differ slightly; and the score holds both results: each book is half its box
   and half its title, a spare box costs only the share of it that adds no new cover of a book, and text read on a
-  book the ground truth gives no title costs nothing (`algorithm/score.py`, its outline the (?) beside the list).
+  book the ground truth gives no title costs nothing (`scorer.py`, its outline the (?) beside the list).
   Every version is measured again under it; no number from the earlier box-only score is carried. Set by the owner
   on 2026-11-19 (#899), the title half is a field half: each field's text is compared with the same field's in the
   truth, by letter pairs and weighted by its letters, and text read in another field than the truth's keeps 0.9 of

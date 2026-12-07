@@ -9,7 +9,15 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'algorithm'))
-from score import BOX, SCORING, SLIP, TITLE, TITLE_MATCH, UNDECIDED, part, score
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import scorer
+from scorer import BOX, SCORING, SLIP, TITLE, TITLE_MATCH, UNDECIDED, part
+from shelves import model
+
+
+def score(answer, truth, damaged=()):
+    """An answer scored as the lab scores it: as the model the page saves of it."""
+    return scorer.score(model(answer), truth, damaged)
 
 TITLES = ['פרנק הרברט / חולית', 'פרנק הרברט / משיח חולית', 'RIAN MALAN MY TRAITOR’S HEART', 'אלן דין פוסטר הנוסע השמיני', '',
           'ג׳ון לה קארה המתופפת הקטנה', 'Seth Godin Small Is the New Big', '', 'רוברט סילברברג | האיש במבוך', 'מעוף הדרקון']

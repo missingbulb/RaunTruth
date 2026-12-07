@@ -85,6 +85,31 @@ ABOUT = ('status: draft as drawn by the study\'s extraction, or corrected once t
          'repairs, what that version changed.')
 
 
+
+def excluded(damaged, um):
+    """The damaged areas (outlines in the stack's pixels) as a model's excluded areas, in µm."""
+    return [dict(polygon=[[float(x) * um, float(y) * um] for x, y in p], reason='damaged') for p in damaged or ()]
+
+
+# the model as the page saves it (model.schema.json)
+MODEL_FORMAT = 'vessel-model/3'
+# what of the stack and its vessels a model keeps; the rest of the extractor's output is its own
+MODEL_KEYS = ('source', 'slices', 'size_px', 'um_per_px', 'z_step_um', 'reviewed_regions', 'excluded_regions', 'checked_junctions')
+EDGE_KEYS = ('id', 'a', 'b', 'via', 'vessel', 'flow')
+
+
+def as_model(doc):
+    """The extractor's output, or a saved file before vessel-model/3, as the model the page saves: the edges that are
+    vessels (traced with confidence, or accepted), each checked where a person accepted it, and the nodes they meet
+    at. A faint edge waiting for review is the extractor's doubt, and a rejected one a person's no: neither is in it."""
+    if doc.get('format') == MODEL_FORMAT:
+        return doc
+    edges = [dict({k: e[k] for k in EDGE_KEYS if k in e}, checked=e.get('state') == 'accepted')
+             for e in doc['edges'] if e.get('state', 'vessel') in ('vessel', 'accepted')]
+    met = {e[k] for e in edges for k in 'ab'}
+    return dict({k: doc[k] for k in MODEL_KEYS if k in doc}, format=MODEL_FORMAT,
+                nodes=[n for n in doc['nodes'] if n['id'] in met], edges=edges)
+
 _shared = None
 
 

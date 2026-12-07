@@ -45,7 +45,7 @@ Execute runs one of its `VERSIONS` on it in the page
 (`req/vascular/model/run`: Processing's Execute; the page's Python is `algorithm/` as it is; the study's list,
 `web/algorithms.json`, gives each version's name, icon and How the algorithm works there, as its `TITLE`, `ICON` and
 `STEPS` state them, and `web/algorithm_metrics.json`, written by `python3 lab/run.py vascular --truth drive --write`,
-its precision and recall). The site ships no
+its precision and recall, scored by the top-level `scorer.py` on two models of `model.schema.json`; `vascular.model` turns a version's answer into that model). The site ships no
 drawn models. The left bar is the shell's (`req/shell/left-bar/shells`): `web/ground-truth-tasks/tasks.html` and `web/summary-box/summary.html` fill its
 Ground Truth Tasks and Summary boxes; Processing and how the model shows are the shell's (`req/shell/processing/runner`,
 `req/shell/image/toolbar`). `web/vascular.js` mounts Processing, the vessel model over or beside the stack

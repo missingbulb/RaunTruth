@@ -9,6 +9,9 @@ STUDY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.join(STUDY, 'algorithm'))
 import shelves
 
+sys.path.insert(0, STUDY)
+import scorer  # noqa: E402  (the study's, at the top of its folder)
+
 sys.path.insert(0, os.path.join(STUDY, '..', '..', 'lab'))
 import study_layout  # noqa: E402  (the lab's, which knows where a study keeps its files)
 
@@ -25,7 +28,7 @@ def test_the_page_lists_exactly_the_versions_python_runs_in_its_order():
 
 def test_each_listed_version_was_measured_with_the_scorer_the_study_holds():
     m = own(MANIFEST['algorithms']['metrics'])
-    assert m['format'] == 'rauntruth-metrics/1' and m['scoring'] == shelves.SCORING, \
+    assert m['format'] == 'rauntruth-metrics/1' and m['scoring'] == scorer.SCORING, \
         'the scorer changed since the versions were measured: python3 lab/run.py shelves --write'
     for key in shelves.VERSIONS:
         got = m['versions'][key]

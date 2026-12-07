@@ -1,16 +1,22 @@
-"""The Bookshelf Reader's score: how one answer (boxes and titles, found in one go) did against one ground-truth file.
+"""The Bookshelf Reader's scorer (req/shell/study/scorer): one model against a ground-truth model, both of the study's
+model schema (model.schema.json), and how it scores, in words.
 
-    score(answer, truth, damaged=()) -> {tp, fp, fn, ...}      SCORING: the same, as the page shows it
+    read(doc) -> model                                     any file the study has saved, as a model of the schema
+    score(model, truth, damaged=()) -> {tp, fp, fn, ...}   SCORING: the same, as the page shows it
 
-answer: {"books": [{"corners": four [x, y] in image pixels, "fields": {field: str}, "title": str or None}]}
-truth:  the ground-truth file as submitted: {"books": [{"verdict", "corners", "fields", "text"}]}. A book's verdict,
-        corners and fields are all that is read of it.
-A book without fields (an answer or a file from before them) has its title, or its text, as its title field.
+A book of the truth is a person's when it is checked; one not checked is undecided. A book's corners and its fields
+are all that is read of it; a book without fields has its text as its title field. Neither reads the shell's fields.
 """
 import unicodedata
 from collections import Counter
 
+import os
+import sys
+
 import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'algorithm'))
+from shapes import area, clip, overlap  # noqa: E402,F401  (the geometry the finder shares)
 
 # What the box and the title each weigh in a book that has a title: the algorithm returns both results in one go,
 # and neither is the lesser one. Stated, the owner's to change.
@@ -26,40 +32,6 @@ SLIP = 0.9
 # An unpaired box is not counted at all when more than this share of it lies on books marked undecided: the majority
 # of the box, as panoptic quality drops a segment lying mostly on unlabelled ground.
 UNDECIDED = 0.5
-
-
-def area(c):
-    x, y = np.asarray(c, float).T
-    return abs(float(x @ np.roll(y, -1) - y @ np.roll(x, -1))) / 2
-
-
-def clip(c, by):
-    """The part of polygon c inside convex polygon by, either way round: Sutherland and Hodgman's clipping."""
-    x, y = np.asarray(by, float).T
-    sign = 1 if float(x @ np.roll(y, -1) - y @ np.roll(x, -1)) > 0 else -1
-    out = [tuple(p) for p in c]
-    for (ax, ay), (bx, by_) in zip(by, list(by[1:]) + [by[0]]):
-        side = lambda p: sign * ((bx - ax) * (p[1] - ay) - (by_ - ay) * (p[0] - ax))
-        pts, out = out, []
-        for p, q in zip(pts, pts[1:] + pts[:1]):
-            sp, sq = side(p), side(q)
-            if sp >= 0:
-                out.append(p)
-            if sp * sq < 0:
-                f = sp / (sp - sq)
-                out.append((p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])))
-        if not out:
-            return []
-    return out
-
-
-def overlap(a, b):
-    """The area two boxes share."""
-    if (max(p[0] for p in a) < min(p[0] for p in b) or max(p[0] for p in b) < min(p[0] for p in a)
-            or max(p[1] for p in a) < min(p[1] for p in b) or max(p[1] for p in b) < min(p[1] for p in a)):
-        return 0.0
-    both = clip(a, b)
-    return area(both) if len(both) >= 3 else 0.0
 
 
 def new_cover(box, book, covered):
@@ -138,19 +110,36 @@ def inside(poly, x, y):
     return k
 
 
-def score(answer, truth, damaged=()):
-    """The answer against the truth, every book of either whose box centre lies in a damaged area (outlines in the
+FORMAT = 'shelves-model/1'
+
+
+def read(doc):
+    """A saved file as a model of the schema. A file from before it marked each book right, wrong or undecided (null):
+    a wrong book is no book, and a right one is checked."""
+    if doc.get('format') == FORMAT:
+        return doc
+    keep = ('id', 'corners', 'turn', 'text', 'fields', 'regions')
+    books = [dict({k: b[k] for k in keep if k in b}, checked=b.get('verdict') == 'right')
+             for b in doc.get('books') or [] if b.get('verdict') != 'wrong']
+    return dict(format=FORMAT, W=doc.get('W'), H=doc.get('H'), reader=doc.get('reader'), books=books,
+                none_missed=bool(doc.get('none_missed')), next=doc.get('next'))
+
+
+def score(model, truth, damaged=()):
+    """The model against the truth, every book of either whose box centre lies in a damaged area (outlines in the
     photo's pixels) left out."""
+    model, truth = read(model), read(truth)
+
     def kept(b):
         x, y = np.asarray(b['corners'], float).mean(axis=0)
         return not any(inside(p, x, y) for p in damaged or ())
     books = [b for b in truth['books'] if kept(b)]
-    right = [b for b in books if b.get('verdict') == 'right']
-    undecided = [b['corners'] for b in books if b.get('verdict') is None]
-    found = [b for b in answer['books'] if kept(b)]
+    right = [b for b in books if b.get('checked')]
+    undecided = [b['corners'] for b in books if not b.get('checked')]
+    found = [b for b in model['books'] if kept(b)]
     T, A = [b['corners'] for b in right], [b['corners'] for b in found]
     t_area, a_area = [area(c) for c in T], [area(c) for c in A]
-    t_fields, a_fields = [fields_of(b, 'text') for b in right], [fields_of(b, 'title') for b in found]
+    t_fields, a_fields = [fields_of(b, 'text') for b in right], [fields_of(b, 'text') for b in found]
     t_known = [known(b) for b in right]
     # pairing reads every field's text together
     t_name, a_name = [pairs_of(' '.join(f.values())) for f in t_fields], [pairs_of(' '.join(f.values())) for f in a_fields]
