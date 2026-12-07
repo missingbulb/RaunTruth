@@ -90,18 +90,21 @@ VERSIONS = {key: functools.partial(run, module) for key, module in [
 # The centerlines are walked in steps well under a capillary's radius (about 2 µm on the corrected stacks); the
 # distance between two tubes is taken across the other's centerline, so where its steps fall does not count.
 STEP_UM = 0.5
-# The ground truth's tube as it is counts whole; widened to twice its diameter, what that newly holds counts half;
-# to four times, a quarter (the owner, 2026-11-18: a leeway so that a near miss is told from a far one).
-TIERS = ((1, 1.0), (2, 0.5), (4, 0.25))
+# Where a step lies: in full within the instrument's own resolution, one pixel across and one slice in depth; past it,
+# less to none two of the truth's radii further across or three slices further in depth (the owner, 2026-12-07: a
+# model missing the real place by half a micron scores very high, and every larger miss still costs). Widths are
+# scored apart, by caliber class and by how far off they are.
+FULL_SLICES, REACH_RADII, REACH_SLICES = 1, 2, 3
+CALIBER_DIAMETERS_UM = (5, 10)
 # A model with no width anywhere (the lab's provisional labels) is given a capillary's radius.
 BARE_RADIUS_UM = 2.5
 VESSEL = ('vessel', 'accepted')
 NEIGHBOURS = 8
 
-SCORING = """- Each model is its vessels as tubes: the centerline with its radius, in µm, depth by the µm between slices; how the vessels are cut into edges does not count
+SCORING = """- Each model is its vessels as tubes: the centerline with its radius, in µm, depth in slices; how the vessels are cut into edges does not count
 - Both are walked in 0.5 µm steps; counts are µm of centerline
-- A step of the ground truth is *found* by the share of its cross-section (a disc of its radius) that the answer's nearest tube covers; a step of the answer is *right* by the share of its cross-section inside the ground truth's tube
-- Near misses: what the answer's tube leaves outside the ground truth's tube counts ½ where it is inside that tube widened to twice its diameter, and ¼ where inside four times
+- A step of the ground truth is *found*, and a step of the answer *right*, by how near it lies to the other model's nearest centerline: in full within one pixel across and one slice in depth, then less, evenly, to none two of the truth's radii further across, or three slices further in depth
+- Widths are scored apart, on the truth's steps found at least half: the share of that length whose diameter is in the truth's caliber class (under 5, 5 to 10, over 10 µm), and the mean of |log(answer's radius / truth's)| over it
 - tp: the ground truth's µm, each by how much it is found; fn: the rest of its length
 - fp: the answer's µm, each by how much it is not right
 - A vessel traced twice counts once: tracings on one ground-truth vessel share what was found of it
@@ -301,44 +304,36 @@ def _lens(d, r1, r2):
     return np.where(d >= r1 + r2, 0.0, np.where(d <= big - small, np.pi * small * small, lens))
 
 
-def _in(P, Q, p_is_truth, z_um):
-    """For each step of P: how much it is found (P the ground truth) or right (P the answer) against Q's tubes, by
-    the step of Q that gives it most; how far the two reach each other at all (for sharing); and that step of Q."""
+def _in(P, Q, p_is_truth, z_um, px):
+    """For each step of P: how much it is found (P the ground truth) or right (P the answer) against Q's centerlines,
+    by the step of Q that gives it most; whether the two reach each other at all (for sharing); and that step of Q."""
     if not len(P) or not len(Q):
         return np.zeros(len(P)), np.zeros(len(P)), np.zeros(len(P), int)
     from scipy.spatial import cKDTree
     depth = z_um is not None and not np.isnan(P.xyz[:, 2]).any() and not np.isnan(Q.xyz[:, 2]).any()
     place = lambda v: np.column_stack([v[:, :2], v[:, 2] * z_um]) if depth else v[:, :2]
-    p, q = place(P.xyz), place(Q.xyz)
-    heading = place(np.nan_to_num(Q.along))
+    heading = np.nan_to_num(Q.along)[:, :2]
     heading = heading / np.maximum(np.linalg.norm(heading, axis=1, keepdims=True), 1e-12)
     half = Q.len / 2
     k = min(NEIGHBOURS, len(Q))
-    _, idx = cKDTree(q).query(p, k=k)
+    _, idx = cKDTree(place(Q.xyz)).query(place(P.xyz), k=k)
     idx = idx.reshape(len(P), k)
-    best, touch, who = np.full(len(P), -1.0), np.zeros(len(P)), idx[:, 0].copy()
+    best, who = np.full(len(P), -1.0), idx[:, 0].copy()
     for c in range(k):
         j = idx[:, c]
         # across the other's centerline; along it only what lies beyond the step's own stretch (past a vessel's end)
-        gap = p - q[j]
+        gap = P.xyz[:, :2] - Q.xyz[j, :2]
         run = np.sum(gap * heading[j], axis=1)
         beyond = np.maximum(np.abs(run) - half[j], 0)
-        d = np.sqrt(np.maximum(np.sum(gap * gap, axis=1) - run * run, 0) + beyond * beyond)
-        rt, ra = (P.r, Q.r[j]) if p_is_truth else (Q.r[j], P.r)
-        # the answer's disc inside the truth's tube at each width, over the disc that is judged: the truth's own
-        # when the truth is asked how much of it is found, the answer's when the answer is asked how right it is
-        over = np.pi * (rt if p_is_truth else ra) ** 2
-        credit, before = np.zeros(len(P)), np.zeros(len(P))
-        for times, worth in TIERS:
-            held = np.minimum(_lens(d, times * rt, ra) / over, 1.0)
-            credit += worth * np.maximum(held - before, 0)
-            before = np.maximum(held, before)
-        # the nearer step keeps a tie: a branch's first steps lie inside the trunk's tube as much as in its own
+        across = np.sqrt(np.maximum(np.sum(gap * gap, axis=1) - run * run, 0) + beyond * beyond)
+        deep = np.abs(P.xyz[:, 2] - Q.xyz[j, 2]) if depth else np.zeros(len(P))
+        r = np.nan_to_num(P.r if p_is_truth else Q.r[j], nan=BARE_RADIUS_UM)
+        off = np.hypot(np.maximum(across - px, 0) / (REACH_RADII * r), np.maximum(deep - FULL_SLICES, 0) / REACH_SLICES)
+        credit = np.maximum(1 - off, 0)
+        # the nearer step keeps a tie: a branch's first steps lie as near the trunk as their own
         better = credit > best + 1e-9
         best[better], who[better] = credit[better], j[better]
-        reach = np.minimum(_lens(d, TIERS[-1][0] * rt, ra) / (np.pi * np.minimum(rt, ra) ** 2), 1.0)
-        touch[better] = reach[better]
-    return np.clip(best, 0, 1), touch, who
+    return np.clip(best, 0, 1), (best > 0).astype(float), who
 
 
 def score(answer, truth, damaged=()):
@@ -355,8 +350,9 @@ def score(answer, truth, damaged=()):
         gone += truth.get('excluded_regions') or []
     T, A = T.keep(~_in_polygons(T.xyz, gone)), A.keep(~_in_polygons(A.xyz, gone))
 
-    covered, t_touch, _ = _in(T, A, True, z_um)
-    inside, a_touch, a_to = _in(A, T, False, z_um)
+    px = truth.get('um_per_px') or answer['um_per_px']
+    covered, t_touch, t_to = _in(T, A, True, z_um, px)
+    inside, a_touch, a_to = _in(A, T, False, z_um, px)
     # a vessel traced twice counts once: the answer's length on one truth vessel (a run of edges between
     # junctions or ends) is held to the length found of it
     if len(A) and len(T):
@@ -371,4 +367,10 @@ def score(answer, truth, damaged=()):
     out = dict(tp=round(tp, 2), fp=round(max(fp, 0.0), 2), fn=round(max(fn, 0.0), 2),
                truth_um=round(float(T.len.sum()), 1), answer_um=round(float(A.len.sum()), 1),
                touched_um=round(float(np.sum(T.len * (covered > 0))), 1))
+    if 'tiles' not in truth and len(A) and len(T):
+        placed = covered >= .5
+        rt, ra, L = T.r[placed], A.r[t_to[placed]], T.len[placed]
+        same = np.digitize(2 * rt, CALIBER_DIAMETERS_UM) == np.digitize(2 * ra, CALIBER_DIAMETERS_UM)
+        out.update(width_placed_um=round(float(L.sum()), 2), caliber_same_um=round(float(L[same].sum()), 2),
+                   width_log_um=round(float(np.sum(L * np.abs(np.log(ra / rt)))), 3))
     return out
