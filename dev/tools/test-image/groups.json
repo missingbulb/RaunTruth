@@ -29,6 +29,7 @@
    "web-tests/test_setup*_page.py",
    "web-tests/test_storage_page.py",
    "web-tests/test_offline_page.py",
+   "web-tests/test_offline_progress_page.py",
    "web-tests/test_account_page.py",
    "web-tests/test_stage_*_page.py",
    "web-tests/test_study_*_page.py",
