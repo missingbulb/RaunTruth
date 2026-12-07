@@ -2,7 +2,7 @@
 // study's root, online only. It has a layout of its own, the stages across the top and a rail of the study's aspects, built here from
 // what the shell lends (sign-in, the store, the study's place, the image view, which shows in a dialog): Data Management
 // (data_mode.js) with the study's folders, their access, previews, tags and descriptions, hide rules, the grouping tag, areas of
-// interest, damaged areas, requests for ground truth and the set-up of Analysis Files; the marks, what is done to the images selected,
+// interest, damaged areas, requests for ground truth and the set-up of Analysis Files; an image's Analysis Files, what is done to the images selected,
 // the sharing, the stage, the results and
 // the study's papers.
 "use strict";
@@ -18,13 +18,11 @@ import { setupLiterature } from "./setup_literature.js";
 const { $, summaryMasks, st, drawBoxes, openBytes, minimapView, calls, page } = lent;
 const imageDialog = $("#image-dlg");
 
-// the marks and the selection's actions (req/setup/marks, req/setup/batch), told what Data Management has chosen
+// the image's Analysis Files and the selection's actions (req/setup/marks, req/setup/batch), told what Data Management has chosen
 const sd = lent.remote.writer(lent.account), reader = lent.place.reader;
-let data, stage, results;
-const marked = { marked: () => { data.marked(); results?.marksChanged(); }, hide: (images) => data.hideImages(images), requestTruth: (images) => data.requestTruth(images) };
-const marks = setupMarks({ $, reader, writer: sd, place: lent.place, data: marked, allows: lent.stageAllows, calls });
-const batch = setupBatch({ $, runner: lent.batchRunner, remote: lent.remote, account: lent.account, reader, writer: sd, place: lent.place, data: marked, status: lent.status, calls,
-  allows: lent.stageAllows, measured: (doc) => results.measured(doc) });
+let data, stage;
+const marks = setupMarks({ $, reader, place: lent.place, calls });
+const batch = setupBatch({ $, data: { hide: (images) => data.hideImages(images), requestTruth: (images) => data.requestTruth(images) }, allows: lent.stageAllows });
 const setup = {
   chose(kind, info) { marks.chose(kind, info); },
   // the folder whose images are on show, read; or being read again
@@ -67,9 +65,9 @@ attach(sharing);
 // the marks open or close at once and the sharing is checked against what the new stage needs
 stage = setupStage({ $, reader, writer: sd, place: lent.place, changed: (to) => lent.setStage(to), calls });
 attach(stage);
-// the results (req/setup/results): the official extractions' numbers, read on a press
-attach(results = setupResults({ $, reader, place: lent.place, saveFile: lent.saveFile, calls, unmarked: () => batch.unmarked() }));
-attach({ stageChanged() { marks.stageChanged(); batch.stageChanged(); sharing.recheck(); } });
+// the results (req/setup/results): the locked models' numbers, read on a press
+attach(setupResults({ $, reader, place: lent.place, saveFile: lent.saveFile, calls }));
+attach({ stageChanged() { batch.stageChanged(); sharing.recheck(); } });
 
 // the study's papers (req/setup/literature), listed when their aspect is chosen
 const literature = setupLiterature({ $, reader, place: lent.place, calls, study: lent.studyId,
@@ -81,10 +79,8 @@ const showAspect = (word) => {
   aspect.dataset.aspect = word;
   for (const x of $("#setup-rail").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.dataset.aspect === word));
   if (word === "literature") literature.show();
-  if (word === "results") results.shown();
 };
 $("#setup-rail").onclick = (e) => { const b = e.target.closest("button[data-aspect]"); if (b) showAspect(b.dataset.aspect); };
-$("#results-to-images").onclick = () => { showAspect("images"); $("#setup-rail").querySelector('[data-aspect="images"]').focus(); };
 // the image's dialog (req/setup/image): the image flat, over the page, which waits behind it
 $("#image-open").onclick = () => {
   $("#image-dlg-title").textContent = $("#image-panel-name").textContent;

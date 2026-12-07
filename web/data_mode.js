@@ -14,6 +14,7 @@ import { CONNECTION, holdOwns } from "./offline.js";
 import { asLoaded } from "./as_loaded.js";
 import { work } from "./pending.js";
 import { accepts, isTiff } from "./accepts.js";
+import { lockedFile, lockIcon } from "./lock.js";
 import * as tf from "./truth_folders.js";
 import { SETTINGS as SETTINGS_NAME, setup as setUp, previewsFolder, previewsName, setFolders, setStudy, writeStudyData, readTags, writeTags } from "./study_root.js";
 import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "./tags.js";
@@ -401,10 +402,10 @@ export function dataMode(ctx) {
     if (box.hidden) return;
     $("#gt-mode").textContent = `Everyone's uploaded Analysis Files of the study's images are kept in ${folderWords()}, one file per person for each image.`;
     if (!gts) { $("#gt-counts").textContent = "Reading…"; return; }
-    const held = [...gts.values()].filter((g) => g.held).length, gtMarked = Object.values(marks).filter((m) => m?.gt?.file).length;
+    const held = [...gts.values()].filter((g) => g.held).length, locked = Object.values(marks).filter(lockedFile).length;
     const images = (k) => `${k} image${k === 1 ? "" : "s"}`;
     $("#gt-counts").textContent = [held ? `${images(held)} ${held === 1 ? "has" : "have"} an Analysis File.` : "No image has an Analysis File yet.",
-      gtMarked ? `${images(gtMarked)} ${gtMarked === 1 ? "has" : "have"} a GT mark.` : ""].filter(Boolean).join(" ");
+      locked ? `${images(locked)} ${locked === 1 ? "has" : "have"} a locked model.` : ""].filter(Boolean).join(" ");
   }
 
   // ---------- the tree ----------
@@ -486,14 +487,14 @@ export function dataMode(ctx) {
     if (!src) { pic.classList.add("none"); return; }
     const i = new Image(); i.alt = ""; i.src = src; pic.replaceChildren(i);
   }
-  // each image's state in the folder: {f, entry, shown, stale, extracted, truth, marker (its Needs GT marker's id)}, shown
+  // each image's state in the folder: {f, entry, shown, stale, extracted, locked, marker (its Needs GT marker's id)}, shown
   // whether it has a preview, its entry's or the store's, extracted whether the extractions folder holds a model or a subfolder of before of it
-  // (truth_folders.js held), truth whether the study file marks an extraction of it GT
+  // (truth_folders.js held), locked whether its owner locked its model (req/shell/extractions/lock)
   function states(n, pv, gts) {
     return imagesOf(n).map((f) => {
       const entry = pv?.entry(f.name, f.sha) || null, g = (f.sha && gts.get(tf.analysisName(f.name, f.sha))) || {};
       return { f, entry, shown: !!entry || (!isTiff(f.name) && !!f.preview), stale: !entry && isTiff(f.name) && !!pv?.index.images.some((e) => e.name === f.name),
-        extracted: !!g.held, truth: !!tf.marksOf(marks, f.sha).gt?.file, official: !!tf.marksOf(marks, f.sha).official?.file, marker: g.needed || null };
+        extracted: !!g.held, locked: !!lockedFile(tf.marksOf(marks, f.sha)), marker: g.needed || null };
     });
   }
   // a TIFF that Update previews makes a preview for
@@ -534,7 +535,7 @@ export function dataMode(ctx) {
     const all = states(n, pv, gts), count = (p) => all.filter(p).length;
     shown = all;
     const rows = [["images", "Images", all.length], ["previews", "With a preview", count((s) => s.shown)], ["stale", "Preview out of date", count((s) => s.stale)],
-      ["extracted", "With an Analysis File", count((s) => s.extracted)], ["truth", "With ground truth", count((s) => s.truth)], ["missing", "Marked as needing it", count((s) => s.marker)]];
+      ["extracted", "With an Analysis File", count((s) => s.extracted)], ["locked", "With a locked model", count((s) => s.locked)], ["missing", "Marked as needing it", count((s) => s.marker)]];
     $("#folder-summary").replaceChildren(...rows.flatMap(([k, label, v]) => {
       const dt = Object.assign(document.createElement("dt"), { textContent: label }), dd = Object.assign(document.createElement("dd"), { textContent: String(v) });
       dd.dataset.k = k; return [dt, dd];
@@ -568,7 +569,7 @@ export function dataMode(ctx) {
       const tag = s.shown ? "" : s.stale ? "Preview out of date" : "No preview";
       const chips = tileChips(n.id, s.f.id);
       cell.innerHTML = `<span class="pic"></span><span class="name">${esc(s.f.name)}</span><span class="meta">${esc(s.f.size == null ? "" : sizeText(s.f.size))}</span>` +
-        `<span class="tags">${tag ? `<span class="tag warn">${tag}</span>` : ""}${s.extracted ? '<span class="tag">Analysis File</span>' : ""}${s.truth ? '<span class="tag yes">Ground truth</span>' : ""}${s.official ? '<span class="tag yes">Official</span>' : ""}${chips}</span>` +
+        `<span class="tags">${tag ? `<span class="tag warn">${tag}</span>` : ""}${s.extracted ? '<span class="tag">Analysis File</span>' : ""}${s.locked ? `<span class="tag yes lock" role="img" aria-label="Locked" data-help="Its model is locked by the study's owner">${lockIcon()}</span>` : ""}${chips}</span>` +
         `<button type="button" class="mark-gt" data-needs-network aria-pressed="${!!s.marker}">${s.marker ? "GT requested" : "Request GT"}</button>` +
         `<input type="checkbox" class="pick" data-needs-network data-id="${esc(s.f.id)}" aria-label="Select ${esc(s.f.name)}" data-help="Select it, to act on the images selected together">`;
       cell.onclick = (e) => { if (!e.target.closest(".mark-gt, .pick")) chooseImage(n, s.f); };
@@ -577,7 +578,7 @@ export function dataMode(ctx) {
       const access = gtNodes.find((g) => g.id === gt.extractions)?.access;
       const why = !gt.extractions ? "Set up Analysis Files first: a request is kept in their folder"
         : ["view", "unpermitted"].includes(access) ? "The request is kept in the Analysis folder: " + ACCESS[access][1]
-        : !s.f.sha ? "The store does not say this image's SHA-256, which names its mark" : s.truth ? "It has ground truth" : "";
+        : !s.f.sha ? "The store does not say this image's SHA-256, which names its mark" : s.locked ? "Its model is locked" : "";
       mark.disabled = !!why; mark.dataset.help = why || (s.marker ? "Ground truth is requested for it: press to take the request off" : "Request ground truth for it: a file in the Analysis folder");
       mark.onclick = () => markTruth(n, s, mark);
       picture(cell.querySelector(".pic"), pv, s.f);
@@ -614,7 +615,7 @@ export function dataMode(ctx) {
     const n = nodes.get(gridOf);
     if (!n || !editable()) return;
     if (!gt.extractions) throw new Error("Set up Analysis Files first: a request is kept in their folder.");
-    const todo = shown.filter((s) => images.some((i) => i.id === s.f.id) && !s.marker && !s.truth && s.f.sha);
+    const todo = shown.filter((s) => images.some((i) => i.id === s.f.id) && !s.marker && !s.locked && s.f.sha);
     const count = `${todo.length} image${todo.length === 1 ? "" : "s"}`;
     if (!todo.length) return ctx.status("Each selected image has ground truth or a request already.");
     await calls.saving("store", `Requested ground truth for ${count}.`, async () => {

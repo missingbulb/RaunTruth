@@ -98,9 +98,8 @@
       <div id="folder-view">
       <div class="folder-bar"><h2 id="folder-title" class="none-chosen">No folder chosen</h2><label id="batch-select"><input type="checkbox" id="batch-all" data-needs-network autocomplete="off" disabled aria-label="Select all the folder's images" data-log-as="Select all"><span id="batch-for"></span></label><span class="grow"></span><div class="tabs" id="folder-layout" role="group" aria-label="Show the images as"><button type="button" data-layout="grid" aria-pressed="true">Grid</button><button type="button" data-layout="list" aria-pressed="false">List</button></div></div>
       <!-- what can be done to the images selected (req/setup/batch) -->
-      <div id="batch-bar" role="group" aria-label="The selected images" data-needs-network data-fold hidden><button id="batch-run" type="button" class="primary" data-needs-network>Run analysis</button><label class="batch-over" data-help="Where an image already has a model, write the run's over it"><input type="checkbox" id="batch-over" autocomplete="off" data-log-as="Replace models">Replace models</label><button id="batch-hide" type="button" data-needs-network data-help="Take the selected images out of what the study shows: each is tagged hidden">Hide</button><button id="batch-gt" type="button" data-needs-network data-help="Mark each selected image as needing ground truth">Request GT</button><button id="batch-official" type="button" data-needs-network hidden>Mark official</button></div>
+      <div id="batch-bar" role="group" aria-label="The selected images" data-needs-network data-fold hidden><button id="batch-hide" type="button" data-needs-network data-help="Take the selected images out of what the study shows: each is tagged hidden">Hide</button><button id="batch-gt" type="button" data-needs-network data-help="Mark each selected image as needing ground truth">Request GT</button></div>
       <p id="batch-msg" class="hint" role="status"></p>
-      <ol id="batch-results" data-log-as="an image's result of the run" data-fold hidden></ol>
       <div id="folder-items" data-layout="grid" data-log-as="an image in the folder view"></div>
       </div>
       <aside id="setup-side">
@@ -139,15 +138,6 @@
         <p id="gt-mode" class="hint"></p>
         <p id="gt-counts" role="status"></p>
         </section>
-        <section id="newer-box" aria-labelledby="newer-title">
-          <h2 id="newer-title">Analysis Files newer than their GT</h2>
-          <div class="folder-actions"><button id="stage-find" type="button" data-needs-network hidden>Find images with newer Analysis Files</button></div>
-          <div id="stage-newer-box" data-fold hidden>
-          <h3 id="stage-newer-title">Newer than their GT</h3>
-          <ul id="stage-newer" data-log-as="an image with an Analysis File newer than its GT"></ul>
-          <p id="stage-newer-none" class="hint" hidden>No image has an Analysis File newer than its GT.</p>
-          </div>
-        </section>
       </section>
       <section id="sharing-box" aria-labelledby="sharing-title" data-state="checking" data-checks="0">
       <div class="sharing-head"><h2 id="sharing-title">Sharing</h2><button id="sharing-recheck" type="button" data-needs-network disabled autocomplete="off">Check again</button></div>
@@ -167,16 +157,15 @@
       </div>
       <p id="literature-msg" class="hint" role="status"></p>
       </section>
-      <!-- the study's results over the images' official Analysis Files (req/setup/results) -->
+      <!-- the study's results over the images' locked models (req/setup/results) -->
       <section class="box" id="results-box" data-needs-network hidden>
       <div class="sec-head"><h2>Results</h2></div>
-      <p class="hint">Reads each image's official Analysis File, only when you press Show results.</p>
+      <p class="hint">Reads each image's locked model, only when you press Show results.</p>
       <div class="folder-actions"><button id="results-show" type="button" class="primary" data-needs-network>Show results</button><button id="results-csv" type="button" hidden>Download CSV</button></div>
       <div id="results-scroll" hidden>
-      <table><thead></thead><tbody data-log-as="an image's official result"></tbody><tfoot></tfoot></table>
+      <table><thead></thead><tbody data-log-as="an image's result"></tbody><tfoot></tfoot></table>
       </div>
       <p id="results-msg" class="hint" role="status"></p>
-      <p id="results-pending" class="hint" hidden><span></span> <button id="results-to-images" type="button" class="link">Back to the images</button></p>
       </section>
     </div>
   </div>
@@ -234,7 +223,7 @@
       <slot-here data-slot-for="tasks"></slot-here>
       <div id="gt-offers" hidden><button id="gt-load-legacy" type="button" hidden>Load earlier edits</button></div>
       <div id="gt-list" hidden>
-        <ol id="gt-tasks"><li data-task="submit"><div class="task-head"><button id="gt-submit" type="button" disabled autocomplete="off"><span class="gt-ico" aria-hidden="true"></span>Update Common Model</button></div><p id="gt-waiting" class="hint" role="status" hidden></p></li></ol>
+        <ol id="gt-tasks"><li data-task="submit"><div class="task-head"><button id="gt-submit" type="button" disabled autocomplete="off"><span class="gt-ico" aria-hidden="true"></span>Update Common Model</button><button id="gt-lock" class="icon" type="button" data-needs-network aria-pressed="false" aria-label="Lock the model" hidden></button><button id="gt-lock-help" class="help" type="button" aria-label="What locking means" data-help="Locking the model says it is correct. A locked model can't be updated, and only locked models count as ground truth in the lab and in the study's results. The study's owner locks and unlocks it." hidden>?</button></div><p id="gt-waiting" class="hint" role="status" hidden></p></li></ol>
       </div>
       </div>
     </section>
@@ -364,11 +353,7 @@
 </dialog>
 <dialog id="stage-freeze-dlg" aria-labelledby="stage-freeze-title">
   <h2 id="stage-freeze-title">Promote to Review</h2>
-  <p>Promoting to Review freezes the study: marking GT and official closes, and so does the study's data. What people save afterwards is kept but not counted. The study moves back a stage if the owner changes their mind.</p>
-  <div id="stage-freeze-newer-box" hidden>
-    <p class="hint">These images have an Analysis File newer than their GT mark that is not marked. The GT stays as marked:</p>
-    <ul id="stage-freeze-newer"></ul>
-  </div>
+  <p>Promoting to Review freezes the study: locking closes, and so does the study's data. What people save afterwards is kept but not counted. The study moves back a stage if the owner changes their mind.</p>
   <div class="dlg-row end"><span class="grow"></span><button id="stage-freeze" type="button" class="primary" data-needs-network>Freeze</button><button id="stage-freeze-cancel" type="button">Cancel</button></div>
 </dialog>
 <dialog id="report-dlg" aria-labelledby="report-title">

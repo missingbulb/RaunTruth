@@ -47,6 +47,7 @@ import { truthHistory } from "./truth_history.js";
 import { truthDrafts } from "./truth_drafts.js";
 import { isHidden } from "./tags.js";
 import { analysisName, marksOf } from "./truth_folders.js";
+import { lockedFile, lockIcon } from "./lock.js";
 import { studyPlace } from "./study_root.js";
 import { openImage, inOrder } from "./image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
@@ -59,6 +60,7 @@ import { imageKeeping, IMAGES, IMAGE_NAME, IMAGE_STUDY, HOLDS, THUMBS_CACHE, FOL
 import { imageDialog, REMOTE_LINK, REMOTE_LINKS, THUMBS, STUDY_INDEX, LISTINGS, THROTTLE } from "./image_dialog.js";
 import { loadBox, RECENT, LOCAL_RECENT } from "./load_box.js";
 import { analysisBox, OUTBOX } from "./analysis_box.js";
+import { batchRun } from "./batch_run.js";
 import { statusResources } from "./status_resources.js";
 
 const $ = (s) => document.querySelector(s);
@@ -75,6 +77,8 @@ const data = {
   get on() { return attached.some((d) => d.on); },
 };
 export const attach = (d) => { attached.push(d); };
+// Batch run on the study's own page (req/shell/batch), once the page is built
+let batch = null;
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
 const log = actionLog();
 log.watch();
@@ -399,15 +403,14 @@ function fillStages(stage, id) {
   $("#stage-gates").replaceChildren(); $("#stage-actions").replaceChildren();
   if (manifest?.id === id) fillStageLines(stage, id);
 }
-// what the page measures of the study's gate: how many images its index lists for this user, and how many of them carry a GT and an
-// official mark; null where the study file or its index cannot be read
+// what the page measures of the study's gate: how many images its index lists for this user, and how many of them have a locked
+// model; null where the study file or its index cannot be read
 async function stageFacts() {
   try {
     const s = await place.settings();
     if (!s?.index) return null;
     const images = s.index.images.filter((im) => storeRoles.manager || !isHidden(im.tags || [], s.hide));
-    const marked = (k) => images.filter((im) => !!marksOf(s.marks, im.sha)[k]?.file).length;
-    return { images: images.length, gt: marked("gt"), official: marked("official") };
+    return { images: images.length, locked: images.filter((im) => !!lockedFile(marksOf(s.marks, im.sha))).length };
   } catch (e) { console.warn("the study's gate was not measured:", e); return null; }
 }
 async function fillStageLines(stage, id) {
@@ -1008,7 +1011,7 @@ function closeTip(id) {
   t.remove(); writeJSON(TIPS, [...new Set([...readJSON(TIPS, []), id])]);
 }
 
-// what the study's extractions say of an image, {needed, marks: {gt, official}, saved}, or null where they say nothing: from the
+// what the study's extractions say of an image, {needed, locked, saved}, or null where they say nothing: from the
 // extractions folder's listing, the study file's marks and this device's record of what it saved
 const savedHere = () => { const l = readJSON(GT_SAVED, {})[manifest?.id]; return new Set(Array.isArray(l) ? l : []); };
 const noteSaved = (sha) => {
@@ -1016,22 +1019,21 @@ const noteSaved = (sha) => {
   if (!l.has(sha)) writeJSON(GT_SAVED, { ...all, [manifest.id]: [...l, sha] });
 };
 function standing(map, marks, name, sha) {
-  const g = { needed: map.get(analysisName(name, sha))?.needed || null, marks: marksOf(marks, sha), saved: savedHere().has(sha) };
-  return g.needed || g.saved || g.marks.gt || g.marks.official ? g : null;
+  const g = { needed: map.get(analysisName(name, sha))?.needed || null, locked: !!lockedFile(marksOf(marks, sha)), saved: savedHere().has(sha) };
+  return g.needed || g.saved || g.locked ? g : null;
 }
-// an image's tag, [text, title, state], from its standing: yours (saved, GT, official), what another's marked, else GT wanted
+// an image's tag, [text, title, state], from its standing: its model locked (the lock alone), else saved from here, else GT wanted
 function truthTag(g) {
   if (!g) return [];
-  const me = signIn.email()?.toLowerCase(), ours = (m) => !!m?.file && !!me && m.by?.toLowerCase() === me, theirs = (m) => !!m?.file && !ours(m);
-  const mine = ours(g.marks.official) ? "official" : ours(g.marks.gt) ? "GT" : g.saved ? "saved" : null;
-  const others = [["gt", "GT"], ["official", "official"]].filter(([k]) => theirs(g.marks[k])).map(([, t]) => t);
-  const parts = [...(mine ? [`yours: ${mine}`] : []), ...others.map((t) => `${t} marked`)];
-  if (parts.length) return [parts.join(" · "), "What the study's Analysis Files of this image say, yours first", mine === "saved" && !others.length ? "saved" : "marked"];
+  if (g.locked) return ["", "Its model is locked by the study's owner", "locked"];
+  if (g.saved) return ["yours: saved", "You saved its model from this device", "saved"];
   return g.needed ? ["GT wanted", "A study owner marked it as needing ground truth", "wanted"] : [];
 }
 const putTruthTag = (tag, g) => {
   const [text, title, state] = truthTag(g);
-  if (tag && text) Object.assign(Object.assign(tag, { textContent: text }).dataset, { help: title, state });
+  if (!tag || !state) return;
+  if (state === "locked") { tag.innerHTML = lockIcon(); tag.setAttribute("role", "img"); tag.setAttribute("aria-label", "Locked"); } else tag.textContent = text;
+  Object.assign(tag.dataset, { help: title, state });
 };
 
 const { throttle, throttled, openRemote, openRecent, remoteLeft, remoteDialog } = imageDialog({ $, readJSON, writeJSON, savedImage, sha256, peek, remember, picture, tip, openBytes, busy, autoSave, saveImage, page, showImage, idOf, sizeText, esc,
@@ -1291,10 +1293,10 @@ function saveFile(name, text, type) {
 // the shell's icons, by name, as SVG markup: done, part, todo
 const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
-// opening asked; mark, the study file's mark on its model, "GT" | "Official" | null; a save, or another opening, lets it go
+// opening asked; locked, whether its owner locked its model; a save, or another opening, lets it go
 let listing = 0, listedFor = null;
 const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
-  writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
+  writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
   holdView: (on, text) => busy(on, text), get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return memberIds; },
   get listedReady() { return listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
@@ -1998,7 +2000,7 @@ function leaveStudy() {
   for (const k of SHELL_STATE) if (!PYTHON_STATE.includes(k)) st[k] = ST_LOADED[k];
   for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(Object.assign(new Error("the study left"), { cancelled: true })));
   busy(false); $("#notice").hidden = true; $("#tip").hidden = true;
-  tasks.leave(); gtSession.leave(); remoteLeft(); area.current(null);
+  tasks.leave(); gtSession.leave(); remoteLeft(); area.current(null); batch?.leave();
   restoreLoaded();
 }
 
@@ -2043,8 +2045,8 @@ const offlineCopy = offline({ $, esc, sizeText, remote, throttled, throttle, cal
     for (const q of c ? await c.keys() : []) { const s = (await c.match(q))?.headers.get(IMAGE_STUDY); if (s) out.add(s); }
     return out;
   } });
-// What a batch run asks of the page (req/setup/batch): the study's first step run on one image as the main app runs it, and the
-// document that makes, as a person's extraction would be, with no person's name on it. The rest of a batch is Study Setup's.
+// What a batch run asks of the page (req/shell/batch): the study's first step run on one image as the main app runs it, and the
+// document that makes, as a person's extraction would be, with no person's name on it. The rest of a batch is batch_run.js's.
 const batchRunner = {
   // whether the study can be run over its images: it keeps GT actions and has a first step to press
   get able() { return !!manifest && gtSession.on() && runs(); },
@@ -2077,10 +2079,13 @@ const batchRunner = {
     return { ...(await gtSession.fileDoc({ named: false })), created: new Date().toISOString(), image: { name, sha256: st.sha, ...remote.cite(source) } };
   },
 };
+// Batch run (req/shell/batch), on the study's own page
+batch = SETUP ? null : batchRun({ $, esc, runner: batchRunner, remote, account: signIn, place, calls, status,
+  may: () => !!manifest && maySave() && stageAllows("batch") && batchRunner.able, manager: () => !!storeRoles.manager });
 // what Study Setup's script (setup.js) builds Data Management from (req/setup/data): the shell's sign-in, store, place, viewer
 // and left bar, lent as they are
 export const lent = {
-  batchRunner, stageAllows, setStage, readStage, saveFile, calls,
+  stageAllows, setStage, readStage, saveFile, calls,
   $, esc, sizeText, still, status, remote, account: signIn, place, working, sha256, savedImage, folderPreviews, throttle,
   page, summaryMasks, st, drawBoxes, loadOriginal, minimapView: () => view?.minimapView(),
   studyId: () => manifest?.id ?? null,

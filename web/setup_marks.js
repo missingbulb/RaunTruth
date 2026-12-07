@@ -1,19 +1,15 @@
-// Marks (req/setup/marks): Study Setup's box for the image chosen, listing the image's extractions, each with GT and Official to mark
-// or unmark it. A mark names the extraction's file by its id in the store, so it follows that file's latest content; an image holds one
-// GT mark and one official mark, and marking another replaces the first. The marks are kept in the study file (study_root.js).
+// Analysis Files (req/setup/marks): Study Setup's box for the image chosen, listing the image's extractions, the one its owner locked
+// on the study page (req/shell/extractions/lock) carrying the lock.
 "use strict";
 import * as tf from "./truth_folders.js";
-import { writeMarks } from "./study_root.js";
 import { work } from "./pending.js";
 import { asLoaded } from "./as_loaded.js";
 import { holdOwns } from "./offline.js";
+import { lockIcon } from "./lock.js";
 
-const KINDS = [["gt", "GT", "the ground truth the lab scores against"], ["official", "Official", "the Analysis File the study's numbers count"]];
-
-// $: the page's selector; reader, writer, place: the store's reads and writes and the study's place in it; data: Data Management
-// (marked() draws the folder on show with the marks written); allows(action): whether the stage opens it, the buttons being there only while
-// it opens marking (req/shell/study/stage); calls: the page's network calls, which the list is a place of (req/setup/loading)
-export function setupMarks({ $, reader, writer, place, data, allows, calls }) {
+// $: the page's selector; reader, place: the store's reads and the study's place in it; calls: the page's network calls, which the list
+// is a place of (req/setup/loading)
+export function setupMarks({ $, reader, place, calls }) {
   const box = $("#marks-box"), list = $("#marks-list"), msg = $("#marks-msg");
   // the box as the page loaded, put back when the study leaves
   const asStarted = asLoaded([$("#marks-box")], holdOwns);
@@ -21,30 +17,7 @@ export function setupMarks({ $, reader, writer, place, data, allows, calls }) {
   const say = (t, err) => { msg.textContent = t; msg.classList.toggle("err", !!err); };
   const when = (iso) => (iso ? new Date(iso).toLocaleString() : "");
 
-  // who made the extraction, as its file says: null for a batch run's, which names none
-  async function authorOf(row) {
-    if (row.run) return null;
-    const doc = JSON.parse(await reader.text(row.id));
-    return typeof doc?.tagger === "string" ? doc.tagger : null;
-  }
-
   const draw = work.counting("the image's extractions drawn", () => paint());
-
-  async function mark(row, kind) {
-    if (!allows("mark")) return;
-    const sha = image.sha, on = row.marks.includes(kind), word = kind === "gt" ? "GT" : "official";
-    for (const b of list.querySelectorAll("button")) b.disabled = true;
-    let said = null;
-    try {
-      const by = on ? null : await authorOf(row);
-      await calls.saving("store", on ? `Removed the ${word} mark from the study.` : `Saved the ${word} mark to the study.`,
-        () => writeMarks({ reader, writer, root: place.root(), changes: [{ sha, kind, mark: on ? null : { file: row.id, by } }] }));
-      await data.marked();
-      said = [on ? `Took the ${word} mark off.` : `Marked ${word}.`];
-    } catch (e) { said = [e.message || String(e), true]; }
-    await draw();
-    say(...said);
-  }
 
   async function paint() {
     const mine = ++epoch, img = image;
@@ -70,12 +43,10 @@ export function setupMarks({ $, reader, writer, place, data, allows, calls }) {
       el.setAttribute("role", "listitem"); el.dataset.id = row.id;
       el.innerHTML = `<span class="mark-label"></span>`;
       el.querySelector(".mark-label").textContent = [row.label, when(row.modified)].filter(Boolean).join(" · ");
-      for (const [kind, word, title] of allows("mark") ? KINDS : []) {
-        const b = Object.assign(document.createElement("button"), { type: "button", className: "mark-" + kind, textContent: word });
-        b.dataset.kind = kind; b.dataset.needsNetwork = ""; b.setAttribute("aria-pressed", String(row.marks.includes(kind)));
-        b.dataset.help = row.marks.includes(kind) ? `Take off the ${word} mark` : `Mark it ${word}: ${title}`;
-        b.onclick = () => work.during(mark(row, kind), "a mark written");
-        el.append(b);
+      if (row.locked) {
+        const lock = Object.assign(document.createElement("span"), { className: "mark-lock", innerHTML: lockIcon() });
+        lock.dataset.help = "Locked by the study's owner"; lock.setAttribute("role", "img"); lock.setAttribute("aria-label", "Locked");
+        el.append(lock);
       }
       return el;
     }));
@@ -88,8 +59,6 @@ export function setupMarks({ $, reader, writer, place, data, allows, calls }) {
       image = kind === "image" ? info : null;
       draw();
     },
-    // the stage changed, by a promotion or a move back: the buttons are drawn, or taken away
-    stageChanged() { if (image) draw(); },
     leave() { image = null; ++epoch; asStarted(); },
   };
 }

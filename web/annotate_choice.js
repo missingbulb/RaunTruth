@@ -2,6 +2,7 @@
 // the device keeps a draft of it, Start New, Load Common Model where the store holds the image's model, and Load from File, icons
 // in one line. It draws what the shell hands it and tells the shell what was chosen; the shell owns the mode.
 "use strict";
+import { lockIcon } from "./lock.js";
 
 // a moment as the Analysis box says it: the time alone for one of today, else the date too
 export function savedAt(when) {
@@ -19,7 +20,7 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
   const title = (el, t) => { if (el.dataset.onlineTitle === undefined) el.dataset.help = t; else el.dataset.onlineTitle = t; };
   return {
     // v: {shown, annotating, loads: whether the stage lets an analysis be loaded, draft: {saved, count, common} | null, common: the
-    // store's model of the image, {sha, mark: "GT" | "Official" | null}, or null where there is none or it is not known, viewing: the
+    // store's model of the image, {sha, locked}, or null where there is none or it is not known, viewing: the
     // line saying which analysis is shown read-only, or null, say: a line of the mode, or "", model: a model on view}
     draw(v) {
       // a model on the image: the choices give way, Unload analysis bringing them back (req/shell/analysis/modes)
@@ -34,8 +35,8 @@ export function annotateChoice({ $, remote, start, local, common, clear }) {
       const differs = !!v.draft && (!v.common?.sha || v.draft.common !== v.common.sha);
       const lead = differs ? local : !load.hidden ? load : v.draft ? local : $("#annotate-scratch");
       for (const b of [local, load, $("#annotate-scratch")]) { b.classList.toggle("primary", b === lead); b.toggleAttribute("data-lead", b === lead); }
-      badge.hidden = !v.common?.mark; badge.textContent = v.common?.mark ?? "";
-      title(load, `Load Common Model: the image's model on ${remote.short}${v.common?.mark ? `, marked ${v.common.mark}` : ""}`);
+      badge.hidden = !v.common?.locked; badge.innerHTML = v.common?.locked ? lockIcon() : "";
+      title(load, `Load Common Model: the image's model on ${remote.short}${v.common?.locked ? ", locked by the study's owner" : ""}`);
       $("#annotate-file").hidden = !v.loads;
       const say = v.annotating ? v.say : v.viewing;
       // a model on the image with nothing to say of where it came from, the part has nothing to show
