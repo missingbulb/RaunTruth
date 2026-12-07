@@ -399,7 +399,8 @@ try {
   check(!(await page.$("#channels .v3-slices")), "a flat image has no slices' row");
   check(png.open, "the Image Viewer keeps its Image box open once a flat image has loaded");
 
-  // req/shell/study/viewer-choice: a study whose layers draw in 2D alone opens a stack in 2D, and 5 shows it in 3D
+  // req/shell/study/viewer-choice: a study whose layers draw in 2D alone opens a stack in 2D; req/shell/image/views-2d:
+  // 5 waits for the stack to carry a model, and the NoR stack has none yet
   if (gl3d) {
     await device.visits("/web/nor", { in: page, until: "none" });
     await page.waitForFunction(() => window.$ && $("#title").textContent === "NoR Finder");
@@ -408,9 +409,9 @@ try {
     await frames(page);
     const inNor = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility() }));
     check(!inNor.in3d && inNor.flat, `a study drawing in 2D alone opens a stack in 2D: ${JSON.stringify(inNor)}`);
-    await page.keyboard.down("Digit5"); await viewDrawn(page);
-    const held = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility() }));
-    check(held.in3d && !held.flat, `and 5 held shows it in 3D: ${JSON.stringify(held)}`);
+    await page.keyboard.down("Digit5"); await frames(page);
+    const held = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility(), key: !!$("#swap-key")?.checkVisibility() }));
+    check(!held.in3d && held.flat && !held.key, `and with no model yet, 5 has no tile and leaves it in 2D: ${JSON.stringify(held)}`);
     await page.keyboard.up("Digit5"); await frames(page);
   }
 
