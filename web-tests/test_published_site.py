@@ -5,6 +5,7 @@ icons and posters; req/shell/site/crawlers: the sitemap and robots.txt.
 Run: python3 -m pytest web-tests/test_published_site.py
 """
 import glob
+import html as markup
 import json
 import os
 import pytest
@@ -251,7 +252,7 @@ def test_the_landing_page_lists_the_supported_browsers_the_page_checks_for(tmp_p
 
 def meta(html, prop):
     m = re.search(rf'<meta (?:property|name)="{prop}" content="([^"]*)"', html)
-    return m and m.group(1)
+    return m and markup.unescape(m.group(1))
 
 
 def icon_of(html):
