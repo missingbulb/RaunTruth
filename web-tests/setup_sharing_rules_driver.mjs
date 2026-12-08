@@ -1,11 +1,11 @@
-// Runs Study Setup's sharing rules (web/setup_sharing.js) under Node, case by case, and prints each case's outcome as one
+// Runs Study Setup's sharing rules (web/study-management/setup_sharing.js) under Node, case by case, and prints each case's outcome as one
 // JSON object for test_setup_sharing_rules.py to judge.
 //   node web-tests/setup_sharing_rules_driver.mjs
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const s = await import(path.join(repo, "web", "setup_sharing.js"));
+const s = await import(path.join(repo, "web", "study-management", "setup_sharing.js"));
 
 // what the store gives the rules: where an item's sharing is changed, and the words for checking it there
 const STORE = { link: (kind, id) => `${kind}:${id}`, check: "Check its sharing" };

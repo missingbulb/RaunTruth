@@ -31,5 +31,5 @@ def test_a_study_its_tests_and_research_the_page_tests_and_the_dev_tools_are_not
         'dev/tools/previews/make_previews.py': 'x = 1\n',
         'dev/tools/google_guide/make_images.py': 'x = 1\n',
         'lab/run.py': 'x = 1\n',
-        'web/shell.js': 'const py = "x.py";\n',
+        'web/study/shell.js': 'const py = "x.py";\n',
     }) == []

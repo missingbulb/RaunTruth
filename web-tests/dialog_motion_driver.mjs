@@ -73,7 +73,7 @@ const near = (a, b, by = 2) => Math.abs(a - b) <= by;
   }
   // a button that opens nothing, pressed over a second ago, does not lend the dialog its place
   await page.click("#theme"); await page.click("#theme");
-  // past the second after a click in which the page takes a dialog opening as that click's (web/dialog_motion.js)
+  // past the second after a click in which the page takes a dialog opening as that click's (web/study/dialog_motion.js)
   await ctx.clock.fastForward(1200);
   const was = await page.evaluate(() => window.dialogMotions["history-dlg"]?.made || 0);
   await page.evaluate(() => $("#history-dlg").showModal());

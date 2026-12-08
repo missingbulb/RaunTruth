@@ -2,7 +2,7 @@
 in seconds rather than driving the full page through Pyodide:
 
   the Python            the study's read and versions, natively: opening and every finder, over and over
-  the bridge            web/bridge.js in Pyodide under Node, with a stand-in session (memory_bridge_driver.mjs)
+  the bridge            web/study/bridge.js in Pyodide under Node, with a stand-in session (memory_bridge_driver.mjs)
   the page              web/ in headless Chromium, with a stand-in worker answering from real results
                         computed here (memory_page_driver.mjs)
 

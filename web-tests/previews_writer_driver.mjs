@@ -1,4 +1,4 @@
-// Makes a folder's rauntruth-previews.tiff with the page's writer (web/previews_writer.js) under Node: the images
+// Makes a folder's rauntruth-previews.tiff with the page's writer (web/study-management/previews_writer.js) under Node: the images
 // in IMAGES (its TIFFs, the only images given one) each read by the reader Data Management reads them with, the ones the OLD previews file already covers with the
 // same SHA-256 kept from it as they were, written to OUT. With TIFFS, each image's preview is also written there as
 // the TIFF Data Management hands a study's Python (NAME.preview.tif). Prints {kept, made} names and each stack's
@@ -11,11 +11,11 @@ import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { makePreview, buildPreviews } = await import(path.join(repo, "web", "previews_writer.js"));
-const { readPreviews } = await import(path.join(repo, "web", "previews.js"));
-const { previewTiff } = await import(path.join(repo, "web", "data_mode.js"));
-const { readImage } = await import(path.join(repo, "web", "image_open.js"));
-const { isTiff } = await import(path.join(repo, "web", "accepts.js"));
+const { makePreview, buildPreviews } = await import(path.join(repo, "web", "study-management", "previews_writer.js"));
+const { readPreviews } = await import(path.join(repo, "web", "study", "previews.js"));
+const { previewTiff } = await import(path.join(repo, "web", "study-management", "data_mode.js"));
+const { readImage } = await import(path.join(repo, "web", "study", "image_open.js"));
+const { isTiff } = await import(path.join(repo, "web", "shared", "accepts.js"));
 const [images, out, oldArg, tiffsArg, spacing] = process.argv.slice(2), old = oldArg === "-" ? null : oldArg, tiffs = tiffsArg === "-" ? null : tiffsArg;
 const pv = old ? readPreviews(new Uint8Array(fs.readFileSync(old)).buffer) : null;
 const kept = [], made = [];

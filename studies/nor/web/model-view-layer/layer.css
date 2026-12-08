@@ -1,4 +1,4 @@
-/* The NoR Finder study's own styles, after the shell's (web/style.css): the candidates on the image, the cards, the
+/* The NoR Finder study's own styles, after the shell's (web/shared/style.css): the candidates on the image, the cards, the
    summary, the mask and the ground-truth button. */
 #overlay { --pass-c: var(--pink); --fail-c: var(--blue); --pass-w: 1px; --fail-w: 1px; }
 #overlay path { fill: none; vector-effect: non-scaling-stroke; stroke-opacity: .6; }

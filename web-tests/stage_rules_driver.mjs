@@ -1,10 +1,10 @@
-// Runs the stage table of web/stages.js under Node and prints what it says as one JSON object for test_stage_table.py to judge.
+// Runs the stage table of web/shared/stages.js under Node and prints what it says as one JSON object for test_stage_table.py to judge.
 //   node web-tests/stage_rules_driver.mjs
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const s = await import(path.join(repo, "web", "stages.js"));
+const s = await import(path.join(repo, "web", "shared", "stages.js"));
 
 const out = { stages: s.STAGES, allows: {}, outside: {} };
 for (const action of s.ACTIONS) {

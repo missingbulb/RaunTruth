@@ -10,7 +10,7 @@ import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
 import { orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
-import { readHistory } from "../web/truth_actions.js";
+import { readHistory } from "../web/study/truth_actions.js";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);

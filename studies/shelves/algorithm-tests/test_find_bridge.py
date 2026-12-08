@@ -1,5 +1,5 @@
 """req/shelves/books/open, req/shelves/books/find and req/shelves/read/readers in the page's Python: Pyodide with only
-the packages the study's study.json names, through web/bridge.js (find_bridge_driver.mjs, under Node), on a photo
+the packages the study's study.json names, through web/study/bridge.js (find_bridge_driver.mjs, under Node), on a photo
 saved as a phone saves a HEIC, in tiles: one run of the version the page offers first asks the page's own services
 (web/services/reading.js, on stand-in engines) for what it reads with, and answers with its books and their titles."""
 import os

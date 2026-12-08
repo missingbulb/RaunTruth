@@ -1,4 +1,4 @@
-// Drives Prepare for Offline (web/offline.js) in headless Chromium against the Drive fake, the study's Python from the CDN fake,
+// Drives Prepare for Offline (web/study/offline.js) in headless Chromium against the Drive fake, the study's Python from the CDN fake,
 // and checks how a download shows its progress (req/shell/offline/per-study, req/shell/status-bar/calls): while an image comes
 // from Drive the status bar names it, its row in the popup says it is the one downloading while the rows after it wait, the
 // line below the list counts the files and says the speed and the time left, and each image in is marked kept in its row.

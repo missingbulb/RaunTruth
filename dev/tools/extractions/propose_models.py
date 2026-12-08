@@ -4,7 +4,7 @@ subfolder of before which file moves up into the folder as the image's model, wh
 files move to `Earlier/`, each under its new name, and that the emptied subfolder can then be deleted, for the owner to do by
 hand, image by image. It reaches no store.
 
-The listing is JSON, as the page's store lists a folder (web/drive.js `all`: [{id, name, folder, modified}]):
+The listing is JSON, as the page's store lists a folder (web/shared/drive.js `all`: [{id, name, folder, modified}]):
 
     {"folder": [<the extractions folder's entries>], "subfolders": {"<a subfolder's id>": [<its entries>]}}
 

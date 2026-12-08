@@ -15,7 +15,7 @@ Every capability of [missingbulb/vascularColoring](https://github.com/missingbul
 | Literature: 10 digests, METHODS-SYNTHESIS, BIOLOGY-INVARIANTS, figure READMEs, `crop_panels.py`, `_tools/`, Rust's macros | `docs/literature/` | moved; since flattened to one Markdown file per paper, the scripts and macros dropped (D5) |
 | Literature binaries: PDFs (~36 MB), figures and panels (~88 MB) | linked at vascularColoring | open (D5) |
 | Vessel-model/2 format and edits (`model.js`), review tube (`coverage.js`), the four v5 draft models | `web/`; the drafts no longer ship: Execute draws a model in the page (`req/vascular/model/run`) | moved, tested |
-| 3D viewer: WebGL2 ray-caster, Brightest/Surface, colour by depth, slab, slice spacing, look-from, Flattened and Depth-profile views (`viewer.js`, `stack.js`) | `web/viewer3d.js` (shell) | moved: every shown channel in its row's colour and points; Flattened is the 2D view; the single-slice picture and Depth profile not yet |
+| 3D viewer: WebGL2 ray-caster, Brightest/Surface, colour by depth, slab, slice spacing, look-from, Flattened and Depth-profile views (`viewer.js`, `stack.js`) | `web/study/viewer3d.js` (shell) | moved: every shown channel in its row's colour and points; Flattened is the 2D view; the single-slice picture and Depth profile not yet |
 | Stack reader in the browser (`tiff.js`: ImageJ/OME, LZW/Deflate/PackBits) | `algorithm/vascular.py` `read` (tifffile) | replaced: decoded in Python (D1) |
 | Model over or beside the stack, editing in 3D, Detected/Missed review, draw a missed vessel, lasso damaged areas (`modelview.js`) | `web/model-view-layer/model_view.js`, on the shell's `viewer3d` `three` | moved (D2) |
 | Item cards for junctions and vessels (`items.js`) | `web/items.js`, the Item View | moved (D3) |
@@ -34,7 +34,7 @@ Every capability of [missingbulb/vascularColoring](https://github.com/missingbul
 ## Decisions (owner, 2026-10-31)
 
 - **D1, the 3D viewer:** decoded in the study's Python. `opened()` adds `meta.Z` and `meta.spacing`
-  and returns C×Z 8-bit planes, channel-major. `web/viewer3d.js` ports the MicroViewer's ray-caster
+  and returns C×Z 8-bit planes, channel-major. `web/study/viewer3d.js` ports the MicroViewer's ray-caster
   behind viewer2d's interface and bins for the GPU itself. The approved view becomes defaults: black
   point 0.63 becomes `black: 161` on the CD31 row; colour by depth, render mode, look and the 1 µm
   spacing go in a new `study.json` `view` block, and the page says the spacing was stated, not read
