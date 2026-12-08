@@ -1,5 +1,5 @@
 """shell/study/one-file, req/shell/data/roles, req/shell/data/folders, req/shell/data/index, req/shell/data/tags, req/shell/data/hidden, req/shell/ground-truth/folders, req/shell/ground-truth/setup: a study's root and its settings
-file (web/study_root.js, under Node by study_root_driver.mjs against an in-memory store). The store stands in for
+file (web/shared/study_root.js, under Node by study_root_driver.mjs against an in-memory store). The store stands in for
 Google's, so these cases cannot catch Drive refusing a write; the page test against the stand-in Drive does."""
 import json
 import os

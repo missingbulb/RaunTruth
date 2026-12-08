@@ -1,9 +1,9 @@
 """Where a study keeps the files found by name (req/shell/study/layout): its study.json names none of them, and its id is
-its folder's name. The names are web/study_layout.json's, which the page reads too (web/study_layout.js)."""
+its folder's name. The names are web/shared/study_layout.json's, which the page reads too (web/shared/study_layout.js)."""
 import json
 import os
 
-LAYOUT = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web', 'study_layout.json')))
+LAYOUT = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web', 'shared', 'study_layout.json')))
 
 
 def complete(m, folder):

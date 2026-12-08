@@ -1,4 +1,4 @@
-"""The page's own image reader (web/image_open.js) for a test, under Node through image_open_driver.mjs: an image
+"""The page's own image reader (web/study/image_open.js) for a test, under Node through image_open_driver.mjs: an image
 file opened as the page opens it, as (meta, flattened planes [C, H, W], slices [C, Z, H, W] or None). A file the
 browser or libheif would decode (a PNG, a JPEG, a HEIC) is decoded by Pillow and handed over as its pixels; order, a study's module
 naming its channels' order, puts them in it as the page does."""

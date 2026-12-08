@@ -1,11 +1,11 @@
-// Runs the study's tag rules (web/tags.js) under Node, case by case, and prints each case's outcome as one JSON object
+// Runs the study's tag rules (web/shared/tags.js) under Node, case by case, and prints each case's outcome as one JSON object
 // for test_tags.py to judge.
 //   node web-tests/tags_driver.mjs
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const t = await import(path.join(repo, "web", "tags.js"));
+const t = await import(path.join(repo, "web", "shared", "tags.js"));
 const out = {};
 out.parsed = ["damaged-slide", "  Group:Wild Type ", "group:sick", "a--b", "-x", "folder:here", "folder", "x:y:z", "", "dé"].map((s) => t.parseTag(s));
 out.added = [t.addTag(["group:sick", "dim"], "group:wild-type"), t.addTag(["dim"], "dim"), t.addTag([], "bright")];

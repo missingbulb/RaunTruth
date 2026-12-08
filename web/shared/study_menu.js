@@ -1,0 +1,119 @@
+// The header's study selector, on both pages (req/shell/study/members): the studies the build lists that the signed-in
+// user may see, why one may not be opened here, and the menu that finds one by typing. What it needs of the page it is
+// handed: where studies live and how one is opened, the open study, its stage's tag, and the offline marks.
+import { members, offers, released } from "./members.js";
+
+export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current, setupOffline, stageTag, stageHover, showStage,
+  stagePop, offlineCopy, markOffline, markOf, REPO, STUDY_REQUEST }) {
+  // Who sees a study (shell/study/members): whoever the store lets read its root. The studies the build lists, each with its
+  // root's id (null for none), and the ids of those the signed-in user can read, asked of the store in one batch request per load; while the
+  // token has run out or the store does not answer, the ids it last gave this user, marked stale; null while none is known.
+  let listed = [], memberIds = null, memberStale = false, asking = null;
+  async function readMembers() {
+    if (setupOffline()) return;
+    if (!signIn.signedIn()) { asking = null; memberIds = null; memberStale = false; return; }
+    const last = signIn.learned("members");
+    if (!signIn.token()) { memberIds = last; memberStale = true; return; }
+    if (!listed.some((s) => s.root)) return;
+    const key = [signIn.email(), signIn.token(), ...listed.map((s) => s.root)].join();
+    if (asking?.key !== key) {
+      asking = { key, done: members(remote, listed).then((ids) => { signIn.learn("members", ids); memberIds = ids; memberStale = false; },
+        (e) => { console.warn("who may open which study was not read:", e); memberIds = last; memberStale = true; }) };
+    }
+    await asking.done;
+  }
+  // The header's switcher, after GitHub's repository switcher: every study the build lists that the user may see, each a
+  // link to its address, found by typing; the arrow keys mark one, Enter opens it. A plain click swaps it in place.
+  let listFetched = Promise.resolve(), listedReady = Promise.resolve();
+  function load() {
+    listFetched = (async () => {
+      try { listed = await (await calls.during("site", "the list of studies", () => fetch(HOME + "studies.json", { cache: "no-cache" }))).json(); } catch (e) { console.warn("no list of studies:", e); }
+    })();
+    listedReady = (async () => { await listFetched; await readMembers(); drawStudies(); })().catch((e) => console.warn("the study list was not drawn:", e));
+  }
+  // why a study may not be opened here, or null: signed in, its root is not one the account can read; signed out, its root is members-only
+  async function refusal(m) {
+    await listFetched;
+    if (setupOffline()) return null;
+    const root = listed.find((x) => x.id === m.id)?.root;
+    if (!root || released(m.stage)) return null;
+    if (signIn.signedIn()) {
+      await listedReady;
+      if (!memberIds) return null;
+      return memberIds.includes(m.id) ? null : `${signIn.email()} cannot open this study: ${remote.short} does not let that account read it. Sign out to see what is open to everyone, or sign in with an account that can.`;
+    }
+    try { return (await remote.publicly(root)) === false ? "That study is not open right now." : null; } catch (e) { console.warn("whether the study is open was not asked:", e); return null; }
+  }
+  function drawStudies() {
+    // the study on show is listed by its stage as the page reads it, the build's list holding its study.json's
+    const shown = listed.find((s) => s.id === current()?.id);
+    if (shown && current().stage) shown.stage = current().stage;
+    $("#study-stale").hidden = !(signIn.signedIn() && memberStale && memberIds);
+    $("#study-stale").textContent = `The list is as ${remote.short} last said: it renews when you click and the sign-in lets the page ask again.`;
+    $("#study-list").replaceChildren(...listed.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map((s) => {
+      const a = document.createElement("a");
+      a.href = addressOf(s.id); a.dataset.id = s.id;
+      a.innerHTML = `<span class="name"></span><span class="stage-tag"></span>`;
+      a.querySelector(".name").textContent = s.title;
+      a.prepend(...studyIcon(s.id, s.icon));
+      const tag = a.querySelector(".stage-tag");
+      stageTag(tag, s.stage); stageHover(tag);
+      a.onclick = (e) => {
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault(); goTo(s.id);
+      };
+      a.onmouseenter = () => mark(a);
+      return a;
+    }));
+    markCurrent();
+    if (current()) showStage();
+  }
+  const glyph = (n) => `<svg class="${n}-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${$(`#icons .${n}`).innerHTML}</svg>`;
+  // a study's own icon (its study.json's, relative to its folder), the generic one standing while it is missing or fails to load
+  function studyIcon(id, icon) {
+    const generic = Object.assign(document.createElement("template"), { innerHTML: glyph("study") }).content.firstChild;
+    if (!icon) return [generic];
+    const img = Object.assign(new Image(16, 16), { className: "study-icon", alt: "", hidden: true });
+    img.onload = () => { img.hidden = false; generic.setAttribute("hidden", ""); };
+    img.onerror = () => img.remove();
+    img.src = new URL(`../studies/${id}/${icon}`, location.origin + HOME).href;
+    return [generic, img];
+  }
+  const rows = () => [...$("#study-list").children].filter((a) => !a.hidden);
+  function mark(a) { for (const r of $("#study-list").children) r.classList.toggle("active", r === a); }
+  function markCurrent() {
+    for (const a of $("#study-list").children) {
+      if (a.dataset.id === current()?.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    }
+  }
+  function filterStudies() {
+    const q = $("#study-search").value.trim().toLowerCase();
+    for (const a of $("#study-list").children) a.hidden = !!q && !a.querySelector(".name").textContent.toLowerCase().includes(q);
+    $("#study-none").hidden = rows().length > 0;
+    mark(rows().find((a) => a.hasAttribute("aria-current")) || rows()[0]);
+  }
+  $("#study-menu").addEventListener("toggle", () => {
+    // the marks say what is available offline as the menu opens, so a closed menu holds none
+    if (!$("#study-menu").open) { mark(null); for (const m of $("#study-list").querySelectorAll(".offline-mark")) m.remove(); if (stagePop.matches(":popover-open")) stagePop.hidePopover(); return; }
+    Promise.all([offlineCopy().available(), offlineCopy().studyFiles()]).then(([ids, files]) => {
+      for (const a of $("#study-list").children) markOffline(a, markOf(files.find((s) => s.id === a.dataset.id)), ids.has(a.dataset.id));
+    }, () => {});
+    $("#study-search").value = ""; filterStudies(); $("#study-search").focus();
+  });
+  $("#study-request").href = `https://github.com/${REPO}/issues/new?template=${STUDY_REQUEST}`;
+  $("#study-search").oninput = filterStudies;
+  $("#study-search").onkeydown = (e) => {
+    const list = rows(), at = list.findIndex((a) => a.classList.contains("active"));
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (list.length) mark(list[(at + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length]);
+    } else if (e.key === "Enter") {
+      e.preventDefault(); const a = list[at] || list[0]; if (a) goTo(a.dataset.id);
+    } else if (e.key === "Escape") {
+      $("#study-menu").open = false; $("#study-menu summary").focus();
+    }
+  };
+
+  return { load, refusal, readMembers, draw: drawStudies, studyIcon, markCurrent,
+    get listed() { return listed; }, get memberIds() { return memberIds; }, get listedReady() { return listedReady; } };
+}

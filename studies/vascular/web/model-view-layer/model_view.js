@@ -532,14 +532,7 @@ const show = () => {
 // whether the shell shows the markings now; told again each time it or the view changes
 let markings = () => true;
 export const markingsChanged = () => { if (V) show(); };
-// the 2D viewer frames the area open as it comes to show
-let was2d = false;
-export const viewChanged = () => {
-  if (!V) return;
-  show();
-  if (two.in2d() && !was2d && focused && model) frameFocus();
-  was2d = two.in2d();
-};
+export const viewChanged = () => { if (V) show(); };
 // the widths drawn again at the 2D viewer's zoom
 export const zoomed = () => { if (look?.on) look.draw(); };
 // the step's own view, what is kept
@@ -677,7 +670,7 @@ function tellKeys() {
 // flat: the 2D viewer, {in2d(), frame(box, fill), fit(), size(): [W, H] of the image in its pixels, layer(make), el(tag,
 // attrs), zoom(), toImage(e), scroller}
 export function init(view, signal, makesTruth, actions, gts, status, shown, shellViews, shared, flat) {
-  say = status; markings = shown; views = shellViews; parts = shared; two = flat; was2d = false;
+  say = status; markings = shown; views = shellViews; parts = shared; two = flat;
   V = view; keys = actions; gt = gts; makingTruth_ = makesTruth; tagOn = false; lit = false; menuOn = null;
   model = null; mode = 'image'; task = null; area = null; picked = null; answers = null;
   focused = null; outside = { ...BASE3D };

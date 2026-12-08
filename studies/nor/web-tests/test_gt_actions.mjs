@@ -2,7 +2,7 @@
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
 import * as N from '../web/ground-truth-tasks/gt_actions.js';
-import { actionLog, check, canonical } from '../../../web/truth_actions.js';
+import { actionLog, check, canonical } from '../../../web/study/truth_actions.js';
 
 const DAY = '2026-11-17T10:00:00.000Z';
 const act = (a) => ({ at: DAY, ...a });

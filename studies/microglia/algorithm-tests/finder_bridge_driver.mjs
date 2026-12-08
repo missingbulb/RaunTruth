@@ -1,5 +1,5 @@
-// Drives web/bridge.js in Pyodide under Node with the microglia study's own Python and only the packages its
-// study.json names (web/python_files.js, as the worker picks them): Python opens a cellSens image the way the page
+// Drives web/study/bridge.js in Pyodide under Node with the microglia study's own Python and only the packages its
+// study.json names (web/study/python_files.js, as the worker picks them): Python opens a cellSens image the way the page
 // keeps one (the .vsi and its .ets as one stored zip), and Run algorithm's `run` finds its cells with each algorithm
 // the study lists. Prints each one's count and seconds.
 // Exits 1 on a wrong answer, 2 when it cannot run (no pyodide, or Pyodide's packages cannot be downloaded).
@@ -16,8 +16,8 @@ const require = createRequire(path.join(repo, "web-tests", "driver.mjs"));
 let entry;
 try { entry = require.resolve("pyodide/pyodide.mjs"); } catch { console.error("no pyodide: npm i --prefix web-tests pyodide@314.0.7"); process.exit(2); }
 const { loadPyodide } = await import(pathToFileURL(entry).href);
-const { bridge } = await import(pathToFileURL(path.join(repo, "web", "bridge.js")).href);
-const { PYODIDE, packagesOf } = await import(pathToFileURL(path.join(repo, "web", "python_files.js")).href);
+const { bridge } = await import(pathToFileURL(path.join(repo, "web", "study", "bridge.js")).href);
+const { PYODIDE, packagesOf } = await import(pathToFileURL(path.join(repo, "web", "study", "python_files.js")).href);
 const [pair, drawn] = process.argv.slice(2);
 const studyDir = path.join(repo, "studies", "microglia"), study = studyManifest(studyDir);
 

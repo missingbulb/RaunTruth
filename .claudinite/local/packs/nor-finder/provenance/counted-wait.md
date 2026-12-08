@@ -7,7 +7,7 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a declared line check over the tests, blocking; the fix is `idle(page)`, which
-  waits on the page's own count of its work (web/pending.js).
+  waits on the page's own count of its work (web/shared/pending.js).
 - **Rejected:** widening `frame-wait-in-one-file` (it guards where frames are waited, not what for).
 - **Retire when:** never while tests drive a page.
 
@@ -16,3 +16,9 @@
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
 - **Landed:** #1279
+
+## 2026-12-08 · scope-changed · the page's files moved into web/shared/, web/study/ and web/study-management/ (#1320 step 3)
+- **Reason:** the paths it names followed the move; earlier entries name the new paths too, since a
+  deleted path fails reference-integrity.
+- **Actor:** @missingbulb (owner), in #1320's plan.
+- **Mechanism:** unchanged; only the paths it names moved.

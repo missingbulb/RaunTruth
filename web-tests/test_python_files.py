@@ -1,5 +1,5 @@
 """req/shell/python/on-run: Python's importer asks the site only for a module the study's folders hold on the
-release, as its offline list names them (studyModules, web/python_files.js), run under Node."""
+release, as its offline list names them (studyModules, web/study/python_files.js), run under Node."""
 import json
 import os
 
@@ -9,7 +9,7 @@ pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 from drivers import run_driver
-MODULE = os.path.join(HERE, '..', 'web', 'python_files.js')
+MODULE = os.path.join(HERE, '..', 'web', 'study', 'python_files.js')
 
 
 def run(call):

@@ -16,7 +16,7 @@ import { storedDrafts, seedDrafts } from "./device_storage.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { edgeColours } from "./left_bar_edges.mjs";
 
-import { personFile } from "../web/truth_folders.js";
+import { personFile } from "../web/shared/truth_folders.js";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, google, drive, GT, studyFile, writes, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });

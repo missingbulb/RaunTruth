@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
-import { personFile, modelFile } from "../web/truth_folders.js";
+import { personFile, modelFile } from "../web/shared/truth_folders.js";
 import { aspect, aspectOf } from "./setup_page.mjs";
 import { fromScratch } from "./annotating.mjs";
 

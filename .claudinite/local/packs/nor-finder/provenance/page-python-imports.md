@@ -13,7 +13,13 @@
 
 ## 2026-12-07 · moved · a study's Python folder is the layout's, not its study.json's
 - **Reason:** the owner made where a study keeps its Python a fixed place (req/shell/study/layout),
-  so study.json no longer names python.paths; the check reads the folder from web/study_layout.json.
+  so study.json no longer names python.paths; the check reads the folder from web/shared/study_layout.json.
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** the same coded check, reading the study's Python folder from the layout file both the
   page and the lab read.
+
+## 2026-12-08 · scope-changed · the page's files moved into web/shared/, web/study/ and web/study-management/ (#1320 step 3)
+- **Reason:** the paths it names followed the move; earlier entries name the new paths too, since a
+  deleted path fails reference-integrity.
+- **Actor:** @missingbulb (owner), in #1320's plan.
+- **Mechanism:** unchanged; only the paths it names moved.

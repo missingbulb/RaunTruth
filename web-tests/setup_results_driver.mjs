@@ -10,7 +10,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
-import { personFile } from "../web/truth_folders.js";
+import { personFile } from "../web/shared/truth_folders.js";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);

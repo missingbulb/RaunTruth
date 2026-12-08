@@ -1,4 +1,4 @@
-// Runs the GT action log (web/truth_actions.js) under Node against TestStudy's GT actions, case by case, and
+// Runs the GT action log (web/study/truth_actions.js) under Node against TestStudy's GT actions, case by case, and
 // prints each case's outcome as one JSON object for test_truth_actions.py to judge.
 //   node web-tests/truth_actions_driver.mjs
 import fs from "node:fs";
@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { studyDir, studyDirs, studyManifest } from "./repo_file.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ta = await import(path.join(repo, "web", "truth_actions.js"));
+const ta = await import(path.join(repo, "web", "study", "truth_actions.js"));
 const fx = await import(path.join(studyDir(repo, "teststudy"), "web", "ground-truth-tasks", "gt_actions.js"));
 
 const out = {};

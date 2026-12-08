@@ -1,4 +1,4 @@
-## 2026-11-13 · born · page code sets no raw timer outside web/pacing.js
+## 2026-11-13 · born · page code sets no raw timer outside web/shared/pacing.js
 - **Reason:** the owner asked for no set-time timers in production: visual effects become CSS
   motions, background cadences one module that pauses in a hidden tab.
 - **Actor:** @missingbulb (owner).
@@ -26,3 +26,9 @@
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** unchanged carrier; its path or file pattern now names both folders.
 - **Landed:** #1279
+
+## 2026-12-08 · scope-changed · the page's files moved into web/shared/, web/study/ and web/study-management/ (#1320 step 3)
+- **Reason:** the paths it names followed the move; earlier entries name the new paths too, since a
+  deleted path fails reference-integrity.
+- **Actor:** @missingbulb (owner), in #1320's plan.
+- **Mechanism:** unchanged; only the paths it names moved.

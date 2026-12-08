@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
-import { complete } from "../web/study_layout.js";
+import { complete } from "../web/shared/study_layout.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..");
 const [sid, image, version, dir = path.join(repo, "studies", sid)] = process.argv.slice(2);

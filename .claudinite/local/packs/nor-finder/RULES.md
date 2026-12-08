@@ -73,7 +73,7 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   the change at a moment no test chose. (idle-before-world-change)
 
 - **Starting work in the page that nothing awaits** (a debounce, a sync, a retry, a send on a click) - count it
-  through `web/pending.js`, so a test's `idle()` covers it; uncounted, it outlives the case that set it off.
+  through `web/shared/pending.js`, so a test's `idle()` covers it; uncounted, it outlives the case that set it off.
   (page-work-counted)
 
 - **Waiting in a test for what an action causes** (a worker's answer, a request, a new tab) - start listening

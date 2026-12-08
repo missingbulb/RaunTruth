@@ -1,11 +1,11 @@
-// Runs a study's root (web/study_root.js) under Node against an in-memory store, case by case, and prints each
+// Runs a study's root (web/shared/study_root.js) under Node against an in-memory store, case by case, and prints each
 // case's outcome as one JSON object for test_study_root.py to judge.
 //   node web-tests/study_root_driver.mjs
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const sr = await import(path.join(repo, "web", "study_root.js"));
+const sr = await import(path.join(repo, "web", "shared", "study_root.js"));
 
 // an in-memory store: the reader's calls (all, text) and the writer's (folder, create, replace, share), each counted
 function memory() {

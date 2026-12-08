@@ -1,6 +1,6 @@
 """req/shell/image/file-info — the image box shows what the file says about the image, and nothing the file does not say.
 
-as the page's own reader (web/image_open.js, under Node) reads it.
+as the page's own reader (web/study/image_open.js, under Node) reads it.
 """
 import numpy as np
 import tifffile

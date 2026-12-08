@@ -45,7 +45,7 @@ const SEED = {
 };
 // Python as the CDN holds it: itself, a lock naming a stand-in file per package, the packages two studies or more
 // use and one only NoR Finder does, as it is served here; the build's vendored wheels, none here
-const { PYODIDE, CORE } = await import(path.join(repo, "web", "python_files.js"));
+const { PYODIDE, CORE } = await import(path.join(repo, "web", "study", "python_files.js"));
 const LOCK = { packages: Object.fromEntries(["numpy", "scipy", "scikit-image", "lazy-loader", "packaging", "pillow", OWN_PACKAGE].map((n) => [n, { file_name: `${n}-1-py3-none-any.whl`, sha256: "" }])) };
 // numpy, which Vascular Measurements uses too; pillow, which NoR Finder alone does among the studies listed
 const SHARED = ["numpy"].map((n) => PYODIDE + LOCK.packages[n].file_name), OWN = PYODIDE + LOCK.packages[OWN_PACKAGE].file_name;
