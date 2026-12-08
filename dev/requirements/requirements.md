@@ -425,14 +425,14 @@ nobody has decided: what the page does there is not a requirement yet.
   are no run records (`req/shell/extractions/layout`) and no batch approvals: what a run saves is a model like any
   other, which counts as ground truth only once the study's owner locks it (`req/shell/extractions/lock`).
 
-  **Tentative**: batch run is closed in Review and Public, as locking and the study's data are. **Tentative**: each
+  Approved by the owner on 2026-12-08: batch run is closed in Review and Public, as locking and the study's data are; each
   image's line in the dialog ends with what it came to, "running…", "model saved", "already has a model" or "its
   SHA-256 is not known"; the dialog's line says "Reading the study's images…" while the index is read, "Running 2 of
   5: <image>…" while it runs, and "Done: 3 models saved, 2 already had one." or "Stopped: …" at the end; a sign-in run
   out holds the run, "Your sign-in ran out: the run is held (…). Click Run to go on from here.", and the next Run renews
   it; any other failure stops it, "The run stopped: <why> (…). Click Run to try again from there."; a study with no
   Analysis folder set up runs nothing and says so; the status line says each image as it runs and "The batch run is
-  over: 3 models saved." at the end. Test: `web-tests/test_truth_folders.py`.
+  over: 3 models saved." at the end. Tests: `web-tests/test_truth_folders.py`, `web-tests/test_batch_run_page.py`.
   </details>
 
 - `req/shell/browsers/supported` The page names the browsers it supports; in any other, the status bar's report icon is a warning sign.
@@ -1057,12 +1057,16 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/setup/marks`); and as the tag of the image's row in Load study images (`req/shell/extractions/marks-shown`).
 
   **Tentative**: locking opens in the stages marking did, Develop and Analyze (`req/shell/study/stage`), the lock's
-  button not shown to the owner in Setup, Review and Public. **Tentative**: the lab still leaves out a locked model
-  whose tagging task is undone (`req/lab/gt-tasks-done`). **Tentative**: the button's tooltips ("Lock the model",
-  "Unlock the model", "The model is locked by the study's owner"), the status lines "Locked the model of <image>." and
-  "Unlocked the model of <image>.", and Upload's line "The model is locked by the study's owner, so nothing was
-  uploaded. Download Analysis, on the Analysis box, keeps a copy." Tests: `web-tests/test_truth_folders.py`,
-  `web-tests/test_gt_drive_page.py`.
+  button not shown to the owner in Setup, Review and Public. **Tentative**: the button's tooltips ("Lock the model",
+  "Unlock the model", "The model is locked by the study's owner") and the status lines "Locked the model of <image>."
+  and "Unlocked the model of <image>.".
+
+  Set by the owner on 2026-12-08: a locked model is "ok to use for algorithmic improvements, algorithm rating, and
+  published study results", so the lab scores it whatever tagging task it left undone (`req/lab/gt-tasks-done`). Nobody
+  can try to update a locked model: Update Common Model is disabled, and the upload never opens however it is reached,
+  the status line saying "The model is locked by the study's owner, so nothing was uploaded."; a lock set between
+  opening the upload and sending it gets the same line in the upload. Tests: `web-tests/test_truth_folders.py`,
+  `web-tests/test_gt_drive_page.py`, `web-tests/test_model_lock_page.py`.
   </details>
 
 - `req/shell/extractions/marks-shown` Load study images shows, per image, a lock where its model is locked, else whether you saved its model from this device, else whether ground truth is wanted.
@@ -3475,7 +3479,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): marking is locking, so promoting to Review closes
   locking and the study's data, and its dialog says so ("Promoting to Review freezes the study: locking closes, and so
-  does the study's data."). From Review on the owner's lock button is gone from the study's own page. **Tentative**: the
+  does the study's data."). From Review on the owner's lock button is gone from the study's own page. Approved by the owner on 2026-12-08: the
   check for images whose Analysis Files are newer than their GT is gone with the GT mark, both its button, Find images
   with newer Analysis Files, and its list in the freeze dialog, since a locked model can't be updated; the batch run no
   longer stays open in Review (`req/shell/batch`). What follows is the requirement before it, kept for the record.
