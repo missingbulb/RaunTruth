@@ -114,15 +114,15 @@ FIELDS = ('title', 'author', 'publisher', 'volume', 'library')
 
 
 def model(answer):
-    """An answer as the model the page saves of it (model.schema.json): its books numbered in the order found, none
-    checked; a book whose text is a title alone keeps no fields, its text the title."""
+    """An answer as the model the page saves of it (model.schema.json): its books numbered from 1 in the order found,
+    each one's corners from the one at its text's top left (the answer's turn, quarter turns clockwise that set the
+    book upright, says which); a book whose text is a title alone keeps no fields, its text the title."""
     out = []
     for i, b in enumerate(answer['books']):
         f = b.get('fields') or {'title': b.get('title') or b.get('text') or ''}
         f = {k: f[k] for k in FIELDS if f.get(k)}
-        book = dict(id=f'b{i + 1}', corners=[list(p) for p in b['corners']], turn=b.get('turn') or 0, text=' / '.join(f.values()), checked=False)
-        if set(f) - {'title'}:
-            book['fields'] = f
-        out.append(book)
-    return dict(format='shelves-model/1', W=answer.get('W'), H=answer.get('H'), reader=answer.get('reader'), books=out,
-                none_missed=False, next=dict(b=len(out) + 1, u=1))
+        text = dict(fields=f) if set(f) - {'title'} else dict(text=f.get('title', ''))
+        k = b.get('turn') or 0
+        out.append(dict(id=i + 1, corners=[list(b['corners'][(j - k) % 4]) for j in range(4)], **text))
+    size = dict(image=dict(size=[answer['W'], answer['H']])) if answer.get('W') is not None and answer.get('H') is not None else {}
+    return dict(size, books=out)

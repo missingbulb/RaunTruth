@@ -2,6 +2,7 @@
 // the book under a point, a click opening it and a double-click its text, and the curated ground truth's final results.
 // What it needs of the page, and what it adds for the others, is the page module's shared.
 import { lines as textOf, placement, backing } from "./book_text.js";
+import { joined, pictured, shape } from "../ground-truth-tasks/gt_actions.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const style = "layer.css";
 
@@ -94,10 +95,13 @@ export function mount(shell, bs) {
   bs.bookAt = (p) => S.books.findLast((b) => inside(p, b.corners)) || null;
 
   return {
-    // a curated ground truth's final results (req/shell/ground-truth/view): the books checked (in a file of before the
-    // model schema, marked right), each boxed, and none of the task's marks
+    // a curated ground truth's final results (req/shell/ground-truth/view): the books a person approved, as the work
+    // the shell hands with the document says (in a file of before, as each book says itself); every book where nothing
+    // says which were. Each is boxed, with none of the task's marks
     showTruth(doc) {
-      S.books = (doc.books || []).filter((b) => (b.checked ?? b.verdict === "right") === true && Array.isArray(b.corners)).map((b, i) => ({ id: b.id ?? `b${i + 1}`, ...b }));
+      const approved = doc.work && new Set(doc.work.approved);
+      const right = (b) => ("checked" in b || "verdict" in b ? (b.checked ?? b.verdict === "right") === true : !approved || approved.has(b.id));
+      S.books = (doc.books || []).filter((b) => right(b) && Array.isArray(b.corners)).map((b, i) => { const as = pictured(b); return { id: b.id ?? i + 1, view: shape(as.corners), ...b, ...as, text: b.text ?? joined(b.fields ?? {}) }; });
       S.curId = null; bs.draw();
       const titled = S.books.filter((b) => b.text).length;
       return `${S.books.length} book${S.books.length === 1 ? "" : "s"}, ${titled} with a title`;

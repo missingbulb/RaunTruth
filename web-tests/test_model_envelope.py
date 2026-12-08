@@ -55,4 +55,5 @@ def test_an_envelope_of_a_later_major_is_refused(out):
 
 
 def test_the_study_key_is_the_id_and_the_models_version(out):
-    assert out['tag'] == ['vascular/2', 'teststudy/1', 'nor/1']
+    # a study that names its model's version says it itself
+    assert out['tag'] == ['vascular/2', 'teststudy/1', 'nor/1', 'shelves/2', 'shelves/1']

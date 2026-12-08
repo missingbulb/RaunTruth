@@ -59,6 +59,6 @@ const flat = { ...fx.document(log.model), study: mf.studyTag("teststudy", fx.doc
 }
 
 // 4. the study's id and its model's version
-out.tag = [mf.studyTag("vascular", { format: "vessel-model/2" }), mf.studyTag("teststudy", {}), mf.studyTag("nor", { format: "nor-model" })];
+out.tag = [mf.studyTag("vascular", { format: "vessel-model/2" }), mf.studyTag("teststudy", {}), mf.studyTag("nor", { format: "nor-model" }), mf.studyTag("shelves", {}, 2), mf.studyTag("shelves", { format: "shelves-model/1" }, undefined)];
 
 console.log(JSON.stringify(out));

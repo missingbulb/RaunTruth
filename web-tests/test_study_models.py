@@ -81,5 +81,6 @@ def test_every_ground_truth_file_the_study_keeps_reads_as_a_model(d):
     for path in glob.glob(os.path.join(d, 'lab', 'truth', '*.json')) + glob.glob(os.path.join(d, 'gt', '**', '*.json'), recursive=True):
         with open(path, encoding='utf-8') as f:
             m = sc.read(json.load(f))
-        if m.get('format') == s['properties']['format']['const']:
+        named = s['properties'].get('format', {}).get('const')
+        if named is None or m.get('format') == named:
             jsonschema.validate(m, s)
