@@ -1,9 +1,8 @@
 // Drives req/setup/aspects, req/setup/image, req/setup/loading and req/shell/status-bar/calls in headless Chromium against the
 // stand-in Google of stand_in_drive.mjs serving ROOT: Study Setup's own layout (the stages across the top, the rail of aspects, no
-// viewer or left bar on show), an image opened in a dialog, a place emptied and marked loading while the store is read, a late
+// viewer or left bar on show), an image chosen linking to the study page and reading nothing of it, a place emptied and marked loading while the store is read, a late
 // answer painting nothing, and the store's calls shown in the status bar. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_layout_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
-import { atRest } from "./page_motions.mjs";
 import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
@@ -69,11 +68,14 @@ const empty = await page.evaluate(() => ({
   view: !!$("#folder-view").checkVisibility({ visibilityProperty: true }), title: $("#folder-title").textContent,
   boxes: ["#folder-box", "#image-panel", "#tags-box", "#marks-box"].map((s) => document.querySelector(s).checkVisibility({ visibilityProperty: true })),
   says: ["#folder-name", "#image-panel-name", "#tags-for", "#marks-for"].map((s) => document.querySelector(s).textContent),
-  off: ["#update-previews", "#image-open", "#tags-add", "#tags-add-go", "#batch-all"].map((s) => document.querySelector(s).disabled),
+  off: ["#update-previews", "#tags-add", "#tags-add-go", "#batch-all"].map((s) => document.querySelector(s).disabled),
+  open: $("#image-open").checkVisibility({ visibilityProperty: true }),
   hint: !!document.querySelector("#side-hint"),
 }));
 await check(empty.view && empty.title === "No folder chosen" && empty.boxes.every(Boolean) && empty.says.join() === "No folder chosen,No image chosen,No folder or image chosen,No image chosen"
-  && empty.off.every(Boolean) && !empty.hint, "with nothing chosen, the folder view and every box beside it show, empty, their controls disabled", empty);
+  && empty.off.every(Boolean) && !empty.open && !empty.hint, "with nothing chosen, the folder view and every box beside it show, empty, their controls disabled and no Open image…", empty);
+const opening = await page.evaluate(() => $("#status").textContent);
+await check(opening === "Ready.", "the status line asks for no image: the page has no Load", opening);
 await shot(page, "1-opens");
 if (shots && at < 4) {
   await page.hover("#stage-up"); await shot(page, "1-promote-hovered"); await page.mouse.move(0, 0);
@@ -142,35 +144,25 @@ const late = await page.evaluate(() => ({ title: $("#folder-title").textContent,
 await check((await cells(page)).join() === first.join() && late.title !== "sub" && late.dropped >= 1, "an answer for a folder since left paints nothing, and the page records that it was dropped", [await cells(page), late]);
 await shot(page, "3-folder");
 
-// an image chosen: beside the grid, and in a dialog on Open image…
-const openSays = () => page.evaluate(() => $("#image-open").dataset.help);
-await check(/choose one image/i.test(await openSays()), "with no image chosen, Open image… says to choose one", await openSays());
+// an image chosen: beside the grid, Open image… its link to the study page, and nothing of the image read
+await check(!(await seen(page, "#image-open")), "with a folder but no image chosen, there is no Open image…");
+const readFrom = drive.calls.length, saidBefore = await page.evaluate(() => $("#status").textContent);
 await page.click("#folder-items .cell");
-await check(await page.evaluate(() => !$("#image-panel").hidden && !$("#image-open").disabled) && (await openSays()) === "", "... and says nothing more once it can be pressed", await openSays());
+await idle(page);
+const link = await page.evaluate(() => { const a = $("#image-open"); return { shown: a.checkVisibility({ visibilityProperty: true }), href: a.href, target: a.target, rel: a.rel,
+  id: document.querySelector("#folder-items .cell.chosen")?.dataset.id ?? null }; });
+const to = link.href ? new URL(link.href) : null;
+await check(link.shown && link.id && to?.origin + to?.pathname === new URL("fixture", page.url()).href && to?.hash === "#image=" + encodeURIComponent(link.id)
+  && link.target === "_blank" && /noopener/.test(link.rel), "an image chosen, Open image… shows, a link opening the study page in a new page with the image's id in its address", link);
+// the folder's previews file, by what Drive holds in it (its name is the page's business)
+const previews = drive.files.find((f) => f.parent === drive.get(link.id)?.parent && /previews/.test(f.name))?.id;
+const read = drive.calls.slice(readFrom).filter((c) => (c.kind === "download" || c.kind === "piece") && [link.id, previews].includes(c.id));
+await check(previews && !read.length, "choosing an image reads nothing of the image or its previews", { previews, read });
 await check((await seen(page, "#folder-items .cell.chosen")) && (await cells(page)).join() === first.join() && !(await seen(page, "#view")), "an image chosen is outlined in its grid, which stays, and no viewer shows", await cells(page));
+await check(!(await page.evaluate(() => !!document.querySelector("#image-dlg, dialog #view"))), "the page has no dialog to show the image in");
 const said = await page.evaluate(() => $("#status").textContent);
-await check(said === "Ready.", "the status line asks for no image and tells of none loaded: the page has no Load", said);
-await page.click("#image-open");
-await check(await page.evaluate(() => $("#image-dlg").open) && (await seen(page, "#view")) && (await seen(page, "#stage")) && (await seen(page, "#areas")), "Open image… shows it in a dialog, with its areas to mark");
-await atRest(page, "#image-dlg");
-const dialog = await page.evaluate(() => { const d = $("#image-dlg"), r = d.getBoundingClientRect(); return { modal: d.matches(":modal"), wide: r.width / innerWidth, tall: r.height / innerHeight }; });
-await check(dialog.modal && dialog.wide > 0.9 && dialog.tall > 0.9, "... the page behind it held, and as large as the window allows", dialog);
-const fills = await page.evaluate(() => $("#view").getBoundingClientRect().width / $("#image-dlg").getBoundingClientRect().width);
-await check(fills > 0.9, "... the image's view as wide as the dialog", fills);
-const bare = [];
-for (const s of ["#left", "#channels", "#gutter-left", "#history-btn"]) if (await seen(page, s)) bare.push(s);
-await check(!bare.length && (await seen(page, ".toolbar .zoom")) && !(await seen(page, "#minimap-btn")), "... with the zoom and the image's tools, and no left bar, channel rows or study tools", bare);
+await check(said === saidBefore, "the status line tells of no image loaded", [saidBefore, said]);
 await shot(page, "4-image");
-// a notice raised meanwhile can be answered
-await page.evaluate(() => { $("#notice-text").textContent = "A notice over the dialog."; $("#notice").hidden = false; });
-await page.click("#notice-ok");
-await check(!(await seen(page, "#notice")) && (await page.evaluate(() => $("#image-dlg").open)), "a notice raised while it is open shows over it and is answered there");
-await page.keyboard.press("Escape");
-await check(await page.evaluate(() => !$("#image-dlg").open) && !(await seen(page, "#view")), "Esc shuts it");
-await page.click("#image-open");
-await check(await page.evaluate(() => $("#image-dlg").open), "Open image… opens it again");
-await page.click("#image-close");
-await check(!(await page.evaluate(() => $("#image-dlg").open)) && !(await seen(page, "#view")), "Close shuts it");
 
 // the other aspects, one at a time
 const aspect = async (word, shows, hides) => {
