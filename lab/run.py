@@ -143,6 +143,12 @@ def dataset_sha(pairs):
     return hashlib.sha256(json.dumps(sorted([e['sha256'], t['sha256']] for e, t in pairs)).encode()).hexdigest()
 
 
+def _rates(c):
+    """One pair's precision and recall from its own counts."""
+    tp, fp, fn = c.get('tp', 0), c.get('fp', 0), c.get('fn', 0)
+    return dict(precision=round(tp / (tp + fp), 4) if tp + fp else None, recall=round(tp / (tp + fn), 4) if tp + fn else None)
+
+
 def document(study, results, pairs):
     """The study's metrics file: the numbers the page shows, what they were measured on, and how they were scored."""
     people = sum(1 for _, t in pairs if not t['subfolder'].startswith('lab/'))
@@ -156,7 +162,7 @@ def document(study, results, pairs):
                            **({'note': notes[v]} if v in notes else {}),
                            **({'settings': {n: {k: x for k, x in s.items() if k != 'images'} for n, s in by.items() if n}}
                               if len(by) > 1 else {}),
-                           truths={sha: {k: c[k] for k in ('tp', 'fp', 'fn') if k in c} for sha, c in d['images'].items()})
+                           truths={sha: dict({k: c[k] for k in ('tp', 'fp', 'fn') if k in c}, **_rates(c)) for sha, c in d['images'].items()})
     return dict(format='rauntruth-metrics/1', measured=measured, dataset_sha256=dataset_sha(pairs),
                 images=[dict(image_sha256=e['sha256'], name=os.path.basename(e['path']), truth_sha256=t['sha256'],
                              truth=t['subfolder']) for e, t in pairs],

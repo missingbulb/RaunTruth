@@ -1,4 +1,4 @@
-// Runs web/image/peek.js outside a browser on each FILE: paints it pushed whole and pushed in CHUNK-byte pieces,
+// Runs web/channel-display/peek.js outside a browser on each FILE: paints it pushed whole and pushed in CHUNK-byte pieces,
 // all channels switched on, and writes both paintings' RGBA bytes back to back to FILE.peek. With FRAMES,
 // it paints each file twice more on a stand-in animation clock, pushed whole and pushed in CHUNK-byte pieces,
 // and writes every frame it showed to FILE.frames, every FRAMES-th pixel's RGB, frame after frame.
@@ -8,7 +8,7 @@ let [chunk, ...files] = process.argv.slice(2), every = 0;
 if (files[0] === "--frames") { every = +files[1]; files = files.slice(2); }
 const load = () => {
   const window = {};
-  new Function("window", fs.readFileSync(new URL("../web/image/peek.js", import.meta.url), "utf8"))(window);
+  new Function("window", fs.readFileSync(new URL("../web/channel-display/peek.js", import.meta.url), "utf8"))(window);
   return window.NorPeek;
 };
 const NorPeek = load();

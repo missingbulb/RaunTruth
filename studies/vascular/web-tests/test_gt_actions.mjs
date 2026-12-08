@@ -1,8 +1,8 @@
-// The vessel model's ids, and the study's GT actions (web/gt-controls/gt_actions.js), on small drawn models, under Node.
+// The vessel model's ids, and the study's GT actions (web/ground-truth-tasks/gt_actions.js), on small drawn models, under Node.
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
 import * as Mo from '../web/model/model.js';
-import * as S from '../web/gt-controls/gt_actions.js';
+import * as S from '../web/ground-truth-tasks/gt_actions.js';
 import { build } from '../web/model/model_items.js';
 import { actionLog, replay } from '../../../web/truth_actions.js';
 
@@ -147,7 +147,7 @@ Object.assign(tests, {
     for (let k = types.length; k > 0; k--) { log.undo(); assert.deepEqual(doc(log.model), docs[k - 1], `undone ${types[k - 1]}`); }
     for (let k = 1; k <= types.length; k++) { log.redo(); assert.deepEqual(doc(log.model), docs[k], `redone ${types[k - 1]}`); }
   },
-  'the log replays to the same document from the file it wrote, ids and all'() {
+  'the log replays to the same document as the file it wrote reads back to'() {
     const log = actionLog(S);
     log.open({ name: 'a.tif' }, 'vascular');
     log.ran({ algorithm: { key: 'v2' }, output: drawn() });
@@ -190,22 +190,36 @@ Object.assign(tests, {
     } finally { globalThis.Date = real; }
     assert.ok(!('corrected_at' in S.document({ ...m, corrected_at: 'x', corrections: 4 })) && !('corrections' in S.document({ ...m, corrections: 4 })));
   },
-  'the file has no undecided vessel: one the tagger left as the algorithm drew it is written accepted, a faint one left alone rejected'() {
-    // req/vascular/model/no-undecided
+  'the file holds the vessels there, each checked once a person accepted or drew it; a faint one nobody kept and one declined are not in it'() {
+    // req/vascular/model/no-undecided, req/shell/study/model-schema
     let m = start();
     m = S.run(m, act({ type: 'draw', from: { node: 4 }, to: { point: { x: 60, y: 20, z: 0 } } }));
     m = S.run(m, act({ type: 'decide', segments: ['s3'], verdict: 'rejected' }));
+    m = S.run(m, act({ type: 'decide', segments: ['s1', 's2'], verdict: 'accepted' }));
     const file = S.document(m);
-    const by = (a, b) => file.edges.find((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a));
-    assert.deepEqual([by(1, 2).state, by(2, 4).state, by(3, 8).state], ['accepted', 'accepted', 'accepted'], 'vessels left as they were');
-    assert.equal(by(2, 3).state, 'rejected', 'the tagger\'s own verdict stands');
-    assert.equal(by(5, 6).state, 'rejected', 'a faint vessel the tagger never took into the model');
-    assert.deepEqual(file.edges.filter((e) => e.drawn).map((e) => e.state), ['vessel'], 'a vessel the tagger drew is a vessel');
-    assert.ok(file.edges.every((e) => e.drawn || ['accepted', 'rejected'].includes(e.state)));
-    assert.deepEqual(file.edges.filter((e) => !e.drawn).map((e) => e.proposed), ['vessel', 'vessel', 'vessel', 'candidate', 'vessel'], 'what the algorithm said of each is kept beside it');
+    assert.equal(file.format, 'vessel-model/3');
+    const by = (a, b) => file.edges.filter((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+    assert.deepEqual([by(1, 2), by(2, 4), by(3, 8)].map((es) => es.map((e) => e.checked)), [[true], [false], [false]], 'a vessel left as the algorithm drew it is there, unchecked');
+    assert.deepEqual(by(2, 3), [], 'the tagger\'s no is the history\'s');
+    assert.deepEqual(by(5, 6), [], 'a faint vessel the tagger never took into the model');
+    assert.deepEqual(by(4, 1000000).map((e) => e.checked), [true], 'a vessel the tagger drew is theirs');
+    assert.ok(file.edges.every((e) => !('state' in e) && !('proposed' in e) && !('drawn' in e) && !('confidence' in e) && !('segment_ids' in e)));
     // the model being tagged is not touched: what is undecided there is still to be judged
-    assert.equal(m.segments.filter((x) => x.proposed && x.state === x.proposed).length, 6);
+    assert.equal(m.segments.filter((x) => x.proposed && x.state === x.proposed).length, 4);
     assert.deepEqual(S.document(S.load(JSON.parse(JSON.stringify(file)))), file);
+  },
+  'a model file reads back with each vessel open to a verdict, the checked ones accepted, and its boxes areas done'() {
+    const file = { format: 'vessel-model/3', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1, z_step_um: 1,
+      nodes: [{ id: 1, x: 0, y: 0, z: 0, r: 2 }, { id: 2, x: 40, y: 0, z: 0, r: 2 }, { id: 3, x: 80, y: 0, z: 0, r: 2 }],
+      edges: [{ id: 1, a: 1, b: 2, vessel: 1, checked: true, via: [{ x: 20, y: 1, z: 0, r: 2, width: { um: 5, how: 'walls' } }] },
+        { id: 2, a: 2, b: 3, vessel: 1, checked: false, via: [{ x: 60, y: 1, z: 0, r: 2 }] }],
+      reviewed_regions: [{ x: [0, 100], y: [0, 100], z: [0, 3], on: '2026-12-01' }], excluded_regions: [] };
+    const m = S.load(JSON.parse(JSON.stringify(file)));
+    assert.deepEqual(m.segments.map((x) => [x.state, x.proposed]), [['accepted', 'vessel'], ['accepted', 'vessel'], ['vessel', 'vessel'], ['vessel', 'vessel']]);
+    assert.equal(Mo.radius(m, [...m.nodes.values()].find((n) => n.x === 20).id), 2.5, 'a width by its walls is a width');
+    assert.ok(S.final(m), 'the box is an area done');
+    assert.deepEqual(S.document(m), file, 'two vessels meeting at a point stay two');
+    assert.deepEqual(S.document(S.run(m, act({ type: 'decide', segments: ['s3', 's4'], verdict: 'accepted' }))).edges.map((e) => e.checked), [true, true]);
   },
   'describe and where read every action, and where is null for an item that is gone'() {
     const m = start();
@@ -233,8 +247,7 @@ Object.assign(tests, {
     const got = S.run(m, act({ type: 'unclear-junction', node: 2, on: true }));
     assert.deepEqual(got.unclear_junctions, [2]);
     assert.ok(!Mo.checkedJunction(got, 2), 'can\'t tell is no verdict that it is right');
-    assert.deepEqual(S.document(got).unclear_junctions, [2], 'the file keeps it');
-    assert.deepEqual(S.load(JSON.parse(JSON.stringify(S.document(got)))).unclear_junctions, [2]);
+    assert.ok(!('unclear_junctions' in S.document(got)) && !(S.document(got).checked_junctions ?? []).includes(2), 'the file is the model; a can\'t tell is the history\'s');
     const back = S.run(got, act({ type: 'unclear-junction', node: 2, on: false }));
     assert.deepEqual(back.unclear_junctions ?? [], []);
     assert.deepEqual(S.run(m, act({ type: 'unclear-junction', node: 99, on: true })), { skip: 'its point is gone' });
@@ -282,14 +295,16 @@ Object.assign(tests, {
     assert.equal(S.final(older(['lines', 'missed', 'junctions'])), true);
     assert.equal(S.final(older(['lines', 'missed'])), false);
   },
-  'a width is measured, stepped from it, or unclear, on a point, and the file reads each back'() {
+  'a width is measured, stepped from it, or unclear, on a point; the file reads back each width, and a can\'t tell is none'() {
     const m = start();
     for (const width of [{ um: 3.4, how: 'measured' }, { um: 3.65, how: 'nudge' }, { how: 'unclear' }]) {
       const got = S.run(m, act({ type: 'set-width', points: [{ point: 3, width }] }));
       assert.deepEqual(Mo.widthAt(got, 3), { ...width, on: '2026-11-17' });
       assert.equal(Mo.widthAt(got, 8), null, 'the vessel’s other point is its own');
       const back = S.load(JSON.parse(JSON.stringify(S.document(got))));
-      assert.deepEqual(Mo.widthAt(back, 3), { ...width, on: '2026-11-17' });
+      // a curve point reads back by where it is: the file keeps the ids of junctions and tips alone
+      const at = [...back.nodes.values()].find((n) => n.x === 20 && n.y === 20).id;
+      assert.deepEqual(Mo.widthAt(back, at), width.um ? width : null);
     }
     assert.ok(Mo.measured({ um: 3.4, how: 'measured' }) && !Mo.measured({ how: 'unclear' }));
     assert.match(S.describe(act({ type: 'set-width', points: [{ point: 3, width: { how: 'unclear' } }] }), 1), /can.t tell/i);
@@ -314,4 +329,4 @@ Object.assign(tests, {
 
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { fn(); n++; console.log('ok', name); }
-assert.equal(n, 26);
+assert.equal(n, 27);

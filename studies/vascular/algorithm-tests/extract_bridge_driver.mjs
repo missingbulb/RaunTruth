@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 import "../../../web-tests/cdn_from_node_modules.mjs";
+import { studyManifest } from "../../../web-tests/repo_file.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const require = createRequire(path.join(repo, "web-tests", "driver.mjs"));
@@ -18,7 +19,7 @@ const { loadPyodide } = await import(pathToFileURL(entry).href);
 const { bridge } = await import(pathToFileURL(path.join(repo, "web", "bridge.js")).href);
 const { PYODIDE, packagesOf } = await import(pathToFileURL(path.join(repo, "web", "python_files.js")).href);
 const [stack, tifffile, ...algorithms] = process.argv.slice(2);
-const studyDir = path.join(repo, "studies", "vascular"), study = JSON.parse(fs.readFileSync(path.join(studyDir, "study.json"), "utf8"));
+const studyDir = path.join(repo, "studies", "vascular"), study = studyManifest(studyDir);
 
 const py = await loadPyodide();
 const lock = JSON.parse(fs.readFileSync(path.join(path.dirname(entry), "pyodide-lock.json"), "utf8"));

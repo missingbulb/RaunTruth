@@ -62,7 +62,7 @@ w.studies.fromThisComputer("fixture");
 w.studies.edit("fixture", (m) => (stage ? { ...m, stage } : m));
 w.studies.editList(() => {
   const fixture = JSON.parse(fs.readFileSync(path.join(studyDir(repo, "fixture"), "study.json")));
-  return [...JSON.parse(fs.readFileSync(studies)), { id: fixture.id, title: fixture.title, stage: stage || fixture.stage }];
+  return [...JSON.parse(fs.readFileSync(studies)), { id: "fixture", title: fixture.title, stage: stage || fixture.stage }];
 });
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 const shot = async (page, name) => { if (shots) await page.locator("#statusbar").screenshot({ path: path.join(shots, name + ".png") }); };

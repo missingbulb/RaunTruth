@@ -23,3 +23,8 @@
 - **Actor:** @missingbulb (owner), who chose to retire the manifest on 2026-11-07.
 - **Model:** claude-opus-5-5
 - **Landed:** #908
+
+## 2026-12-07 · reworded · the z-step is the study file's, set in Study Setup
+- **Reason:** the owner moved the z-step out of `study.json` into the Drive study file (`req/setup/z-step`).
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

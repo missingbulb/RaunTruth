@@ -22,8 +22,9 @@ import glob, json, os, sys, types
 import numpy as np
 sys.path.insert(0, 'lab')
 import services
+import study_layout
 for path in sorted(glob.glob('studies/*/study.json')):
-    manifest = json.load(open(path))
+    manifest = study_layout.read(os.path.dirname(path))
     if not manifest.get('services'):
         continue
     study = types.SimpleNamespace(dir=os.path.abspath(os.path.dirname(path)), manifest=manifest,

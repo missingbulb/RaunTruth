@@ -27,13 +27,18 @@ module defines:
 | `read(path)` | the image file opened as the versions take it (channels, masks, its pixel size): everything the file says, nothing the viewer does |
 | `VERSIONS` | `{key: run}`, the study's algorithm versions in the order `web/algorithms.json` lists them; `run(image, **params)` returns the answer; a `run` that takes `damaged` is handed the image's damaged areas |
 | `STAGES` | `{name: stage}`, optional: a later step the page runs on an answer without running the version again, `stage(image, answer, **args)` |
-| `score(answer, truth)` | how one answer did against one ground-truth file: at least `tp`, `fp` and `fn`; a `score` that takes `damaged` is handed the image's damaged areas |
-| `SCORING` | how `score` counts, as a short Markdown outline: what the page shows beside the precision and recall |
+| `model(answer)` | an answer as the model the page saves of it, of the study's `model.schema.json`: what the lab scores |
 | `SETTINGS` | optional, `{version: {name: params}}`: settings the lab scores beside each version's default (NoR's filter presets, its default one filter on) |
 | `NOTES` | optional, `{version: text}`: the note the page shows beside a version's numbers |
 
-`score` may also return `items` (each truth and answer unit's verdict), which `items.py` and `mutate.py` read, and
-a study may give a `verify` stage the mutation sweep runs on a mutant's map.
+Beside it, at the top of the study's folder, `scorer.py` (`req/shell/study/scorer`) holds `score(model, truth)`, how
+one model did against one ground-truth file read as a model (at least `tp`, `fp` and `fn`; a `score` that takes
+`damaged` is handed the image's damaged areas), `read(doc)`, any file the study saved as a model, and `SCORING`, how
+`score` counts as a short Markdown outline: what the page shows beside the precision and recall.
+
+`score` may also return `items` (each truth and answer unit's verdict), which `items.py` and `mutate.py` read; the
+module's optional `refused_items(model, truth, damaged)` adds the items a file marks false, which no model holds. A
+study may give a `verify` stage the mutation sweep runs on a mutant's map.
 
 An image's damaged areas (`req/shell/data/damaged`) are `[[[x, y], ...], ...]` in its pixels, `[]` for none: the lab
 reads them from the tags in the study file (`rauntruth-study.json`), by the image's Drive id, and keeps an answer for the
@@ -55,9 +60,10 @@ crops.
   without it every command that reads it exits 2 naming the variable. The file is link-shared and read with no
   sign-in; it names the images (id and SHA-256), the marks, the damaged areas and the stage, and the lab downloads
   by those ids and lists no folder.
-- **Fetching** (`fetch.py`): the images a study's `data/sources.json` names (names and hashes, no Drive id), checked by
-  SHA-256 and downloaded by the id the study file gives each hash, and the extraction file each GT mark names
-  (`req/lab/gt-marks`), read afresh each run so a mark follows its file's latest content, into `studies/STUDY/data/raw/`,
+- **Fetching** (`fetch.py`): the extraction file each GT mark names, and the images those marks are on, downloaded by
+  the id the study file's index gives each and checked against the SHA-256 it records; the repo keeps no list of a
+  study's images. Each extraction file is read afresh each run (`req/lab/gt-marks`), so a mark follows its file's
+  latest content, and all of it lands in `studies/STUDY/data/raw/`,
   which git never holds. Only GT marks are scored, never official ones. A file is kept in its model-only form
   (`model_only`: no history, tagger, creation time or email), and the dataset SHA covers that form
   (`req/lab/dataset-sha`).
@@ -74,7 +80,7 @@ crops.
   the frozen set scores as `run.py` scores it.
 - **Running and scoring** (`run.py`): each version on each image with ground truth, scored by the study's `score`,
   summed over images into precision `tp / (tp + fp)` and recall `tp / (tp + fn)`; with `--write`, the study's
-  metrics file (`study.json` `algorithms.metrics`) with the numbers, what they were measured on (each image's and
+  metrics file (`web/algorithm_metrics.json`) with the numbers, what they were measured on (each image's and
   ground-truth file's SHA-256) and the study's `SCORING`.
 - **Speed** (`perf.py`): time and peak memory of a version, and a signature of every answer, so an optimisation
   is kept only when the answers stay bit-identical.

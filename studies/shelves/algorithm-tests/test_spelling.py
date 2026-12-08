@@ -69,13 +69,13 @@ def test_full_and_defective_spellings_are_one_word():
 
 
 def test_the_page_keeps_offline_the_word_list_it_fetches():
-    """WORDS.list in reading.js is the address the page fetches; study.json's web.offline keeps that same address
+    """WORDS.list in reading.js is the address the page fetches; study.json's offline keeps that same address
     with the study's Python, names.py reads it from there, and the lab's native services read the same
     list (study.json's services.words)."""
     script = f'import {{ WORDS }} from {json.dumps("file://" + os.path.abspath(READING_JS))}; console.log(WORDS.list);'
     fetched = run_driver(None, node_args=['--input-type=module', '-e', script], timeout=60).stdout.strip()
     study = json.load(open(os.path.join(HERE, '..', 'study.json')))
-    assert fetched in study['web']['offline'] and fetched in study['services']['words']
+    assert fetched in study['offline'] and fetched in study['services']['words']
 
 
 def test_the_lab_runs_the_text_finder_the_page_keeps_offline():
@@ -84,4 +84,4 @@ def test_the_lab_runs_the_text_finder_the_page_keeps_offline():
     script = f'import {{ MODELS }} from {json.dumps("file://" + os.path.abspath(READING_JS))}; console.log(MODELS.find);'
     name = run_driver(None, node_args=['--input-type=module', '-e', script], timeout=60).stdout.strip()
     study = json.load(open(os.path.join(HERE, '..', 'study.json')))
-    assert study['services']['det'] in study['web']['offline'] and study['services']['det'].endswith('/' + name)
+    assert study['services']['det'] in study['offline'] and study['services']['det'].endswith('/' + name)

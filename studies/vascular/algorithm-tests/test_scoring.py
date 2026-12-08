@@ -1,10 +1,11 @@
-"""How the study scores a vessel model against ground truth (vascular.score, its SCORING): the overlap of the two models as
+"""How the study scores a vessel model against ground truth (scorer.py: score, and its SCORING): the overlap of the two models as
 tubes, in µm of centerline. Every error at rising severity lowers F, every fix raises it, the truth scores 1 and an
 empty answer 0; how a model is cut into edges changes nothing. The networks are drawn here.
 
 Run: python3 -m pytest studies/vascular/algorithm-tests/test_scoring.py
 """
 import copy
+import importlib.util
 import os
 import random
 import sys
@@ -12,8 +13,10 @@ import sys
 import numpy as np
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'algorithm'))
-import vascular as S
+# the study's own scorer, by a name of its own: every study's is scorer.py
+_spec = importlib.util.spec_from_file_location('vascular_scorer', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scorer.py'))
+S = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(S)
 
 UM = 0.55
 
@@ -352,4 +355,4 @@ def test_scoring_states_the_scorer_s_own_numbers():
     assert 'in full within one pixel across and one slice in depth' in S.SCORING
     assert 'to none two of the truth\'s radii further across, or three slices further in depth' in S.SCORING
     assert 'Widths are scored apart' in S.SCORING and 'under 5, 5 to 10, over 10 µm' in S.SCORING
-    assert 'a candidate is not one' in S.SCORING and 'depth in slices' in S.SCORING
+    assert 'candidate' not in S.SCORING and 'depth in slices' in S.SCORING

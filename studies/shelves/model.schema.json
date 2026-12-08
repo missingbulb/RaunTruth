@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bookshelf Reader model",
+  "description": "The books on one photo of a shelf: each book's box and the text on its spine. An algorithm's output, a ground truth and an analysis are all models of this one format.",
+  "type": "object",
+  "required": ["format", "books"],
+  "properties": {
+    "format": { "const": "shelves-model/1" },
+    "W": { "description": "The photo's width in pixels.", "type": ["integer", "null"] },
+    "H": { "description": "The photo's height in pixels.", "type": ["integer", "null"] },
+    "reader": { "description": "The text reader that read the spines, null when none did.", "type": ["string", "null"] },
+    "books": {
+      "description": "The books there, shelf by shelf from the top, each shelf left to right.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "corners", "text", "checked"],
+        "properties": {
+          "id": { "description": "b1, b2, … for a book the finder found; u1, u2, … for one a person added.", "type": "string", "pattern": "^[bu][0-9]+$" },
+          "corners": {
+            "description": "The book's box: four [x, y] corners in photo pixels, clockwise from the one nearest the top left.",
+            "type": "array", "minItems": 4, "maxItems": 4,
+            "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } }
+          },
+          "turn": { "description": "How far the text runs from upright, in quarter turns.", "type": "integer" },
+          "text": { "description": "The spine's text, its fields joined by \" / \"; a book with no fields has this as its title.", "type": "string" },
+          "fields": {
+            "description": "The text field by field; absent when the text is a title alone. A field with no text is absent.",
+            "type": "object",
+            "properties": {
+              "title": { "type": "string", "minLength": 1 }, "author": { "type": "string", "minLength": 1 },
+              "publisher": { "type": "string", "minLength": 1 }, "volume": { "type": "string", "minLength": 1 },
+              "library": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          },
+          "regions": { "description": "Where on the spine each field was read: per field, a box in photo pixels.", "type": "object" },
+          "checked": { "description": "Whether a person checked the book. In a ground truth a book not checked is undecided, and is scored neither for nor against.", "type": "boolean" }
+        }
+      }
+    },
+    "none_missed": { "description": "Whether a person said no book on the photo is missing.", "type": "boolean" },
+    "next": {
+      "description": "The numbers the next found and added books take.",
+      "type": ["object", "null"],
+      "properties": { "b": { "type": "integer" }, "u": { "type": "integer" } }
+    }
+  },
+  "examples": [
+    {
+      "format": "shelves-model/1", "W": 2048, "H": 1536, "reader": "lines",
+      "books": [
+        { "id": "b1", "corners": [[100, 50], [160, 50], [160, 600], [100, 600]], "turn": 1, "text": "Dune", "checked": true },
+        { "id": "u1", "corners": [[170, 60], [230, 60], [230, 610], [170, 610]], "turn": 1, "text": "Dune Messiah / Frank Herbert",
+          "fields": { "title": "Dune Messiah", "author": "Frank Herbert" }, "checked": true }
+      ],
+      "none_missed": true, "next": { "b": 2, "u": 2 }
+    }
+  ]
+}

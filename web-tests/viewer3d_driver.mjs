@@ -53,6 +53,8 @@ const browser = await launch(pw), w = world(browser, origin);
 w.site.withoutGoogleClient();
 // the drawn stack's levels shown as drawn, so a check can name the colour a voxel gives
 w.studies.edit("vascular", (m) => ({ ...m, view: { ...m.view, stretch: false } }));
+// the z-step the owner set in Vascular's Study Setup (req/setup/z-step), for stacks whose file records none
+w.studyFolder("vascular").saysStudy({ spacing: { um: 1, by: "the owner" } });
 const device = w.device().with(SOFTWARE_3D);
 let page;
 
@@ -381,38 +383,37 @@ try {
     check(stack.in3d && !stack.flat, `the Image Viewer opens a stack in 3D: ${JSON.stringify(stack)}`);
     check(stack.open, "the Image Viewer keeps its Image box open once a stack has loaded");
 
-    // req/shell/image/views-2d: 5 held shows the stack flat from straight above, the shell's own picture, grey, every slice
-    // flattened; a drag pans it and never turns it, and letting go puts the 3D view back as it was
+    // req/shell/image/views-2d: 5 held shows the stack in the 2D viewer, its flattened planes in colour; letting go puts
+    // the 3D view back as it was
     const turned = await page.evaluate(() => { const t = window.shellForTests.viewer.three; t.S.rot = t.facing(0.6, 0.3); t.redraw(); return JSON.stringify(t.S.rot); });
-    const flatNow = () => page.evaluate(() => {
-      const t = window.shellForTests.viewer.three, pic = $("#v3-flat"), shown = !!pic?.checkVisibility({ visibilityProperty: true });
-      let lit = 0, grey = true;
-      if (shown) {
-        const copy = Object.assign(document.createElement("canvas"), { width: pic.width, height: pic.height }), cc = copy.getContext("2d");
-        cc.drawImage(pic, 0, 0); const d = cc.getImageData(0, 0, pic.width, pic.height).data;
-        for (let i = 0; i < d.length; i += 4) if (d[i] > 40) { lit++; if (d[i] !== d[i + 1] || d[i] !== d[i + 2]) grey = false; }
-      }
-      return { shown, lit, grey, rot: JSON.stringify(t.S.rot), top: JSON.stringify(t.facing(0, 0)) };
-    });
-    await page.keyboard.down("Digit5"); await viewDrawn(page);
-    const held = await flatNow();
-    check(held.shown && held.lit > 50 && held.grey && held.rot === held.top, `5 held shows the stack flat from straight above, grey, in the shell's own picture: ${JSON.stringify(held)}`);
-    const box = await page.locator("#v3-stage").boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30, { steps: 5 }); await page.mouse.up();
-    check((await flatNow()).rot === held.top, "a drag on the flat view never turns it");
+    const where = () => page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility(), rot: JSON.stringify(window.shellForTests.viewer.three.S.rot) }));
+    await page.keyboard.down("Digit5"); await frames(page);
+    const held = await where();
+    check(!held.in3d && held.flat, `5 held shows the stack in the 2D viewer: ${JSON.stringify(held)}`);
     await page.keyboard.up("Digit5"); await viewDrawn(page);
-    const back = await flatNow();
-    check(!back.shown && back.rot === turned, `letting 5 go puts the 3D view back as it was: ${JSON.stringify(back)} vs ${turned}`);
+    const back = await where();
+    check(back.in3d && !back.flat && back.rot === turned, `letting 5 go puts the 3D view back as it was: ${JSON.stringify(back)} vs ${turned}`);
   }
   const png = await loaded("flat.png");
   check(!png.in3d && png.flat, `the Image Viewer opens a flat image in 2D: ${JSON.stringify(png)}`);
   check(!(await page.$("#channels .v3-slices")), "a flat image has no slices' row");
   check(png.open, "the Image Viewer keeps its Image box open once a flat image has loaded");
 
-  await device.visits("/web/fixture", { in: page, until: "none" });
-  await page.waitForFunction(() => window.$ && $("#title").textContent === "Fixture");
-  check(!(await page.$("#v3-switch")), "a 2D study has no 2D/3D switch");
+  // req/shell/study/viewer-choice: a study whose layers draw in 2D alone opens a stack in 2D; req/shell/image/views-2d:
+  // 5 waits for the stack to carry a model, and the NoR stack has none yet
+  if (gl3d) {
+    await device.visits("/web/nor", { in: page, until: "none" });
+    await page.waitForFunction(() => window.$ && $("#title").textContent === "NoR Finder");
+    await page.setInputFiles("#file", { name: "stack.tif", mimeType: "image/tiff", buffer: STACK.bytes });
+    await orMissed(page.waitForFunction(() => window.shellForTests.page.get("image")?.name === "stack.tif", null, { timeout: STEP }));
+    await frames(page);
+    const inNor = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility() }));
+    check(!inNor.in3d && inNor.flat, `a study drawing in 2D alone opens a stack in 2D: ${JSON.stringify(inNor)}`);
+    await page.keyboard.down("Digit5"); await frames(page);
+    const held = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility(), key: !!$("#swap-key")?.checkVisibility() }));
+    check(!held.in3d && held.flat && !held.key, `and with no model yet, 5 has no tile and leaves it in 2D: ${JSON.stringify(held)}`);
+    await page.keyboard.up("Digit5"); await frames(page);
+  }
 
   // a browser without WebGL2: the stack still opens, flattened, its volume there for the study to read
   const bare = w.device(), noGl = await bare.context();

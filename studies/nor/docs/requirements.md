@@ -181,16 +181,11 @@ it for their real analysis. Concretely, for us:
 
 ## R6 — Raw data lives on Drive, never in git, and is trusted only by checksum
 
-The owner's microscope files sit in Google Drive; the repository carries only
-[`studies/nor/data/sources.json`](../data/sources.json), naming each one by Drive id with its SHA-256.
-The shared lab's [`lab/fetch.py`](../../../lab/fetch.py) downloads what is missing into the git-ignored
-`data/raw/` and **refuses a file whose checksum differs from the manifest** — a scan silently
-replaced on Drive would otherwise change every downstream number with nothing in the repo
-recording why. A checksum is `null` until the first fetch pins it (`--pin`); unknown is never
-written as a placeholder value. **A fetch can be limited to a subset** (`--match GLOB` over the file's path under `data/raw/`):
-the folder is hundreds of MB, and most work needs only a few planes, so pulling everything each
-session wastes minutes and disk. (The shared lab fetches every image the manifest names; a subset is
-not offered yet.) Why Drive rather than git, LFS or a Release:
+The owner's microscope files sit in Google Drive, and the study file's index names each one by Drive id with its
+SHA-256; the repository keeps no list of them. The shared lab's [`lab/fetch.py`](../../../lab/fetch.py) downloads the
+images ground truth is on into the git-ignored `data/raw/` and **refuses a file whose checksum differs from the
+index** — a scan silently replaced on Drive would otherwise change every downstream number with nothing recording
+why. Why Drive rather than git, LFS or a Release:
 [`studies/nor/data/README.md`](../data/README.md). Test: `lab/tests/test_lab.py`.
 
 ## R7 — What counts as a NoR: the owner's validation criteria

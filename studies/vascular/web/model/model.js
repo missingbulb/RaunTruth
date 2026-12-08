@@ -13,15 +13,18 @@
 //
 // Each edge has a state. "vessel" is drawn by the extractor with confidence, or by the owner;
 // "candidate" is a low-confidence vessel the extractor kept for the owner to review, which becomes
-// "accepted" or "rejected". A rejected edge stays in the file as a recorded "no", but is no part
+// "accepted" or "rejected". A rejected edge stays in the model as a recorded "no", but is no part
 // of the network: junctions, tips and every edit see only the others. Junctions and tips are counted
 // over confirmed vessels only, so a candidate turns a point into a junction once it is accepted.
 // The owner's verdict goes on a confident vessel too; "proposed" keeps the state the extractor gave
 // each edge it drew ("vessel" or "candidate"), so the verdicts can be scored against it, and an edge
-// the owner drew has none.
+// the owner drew has none. The study's saved file is a model of model.schema.json (vessel-model/3), which holds none
+// of these states: its edges are the vessels there, each checked or not, and parse reads it back.
 
 export const FORMAT = 'vessel-model/2';
-const FORMATS = ['vessel-model/1', FORMAT];
+// the model as a file holds it (model.schema.json): the vessels that are there, each checked once a person accepted it
+export const MODEL_FORMAT = 'vessel-model/3';
+const FORMATS = ['vessel-model/1', FORMAT, MODEL_FORMAT];
 
 export const STATES = ['vessel', 'candidate', 'accepted', 'rejected'];
 const CONFIRMED = new Set(['vessel', 'accepted']);
@@ -39,15 +42,17 @@ export const pointName = (id) => (id >= USER_NODE ? `u${id - USER_NODE + 1}` : S
 
 // Checks a parsed JSON file and returns the model with ids made consistent: every segment names two
 // existing, different points, no segment is listed twice, and no point is left unconnected. Reads
-// the straight-segment vessel-model/1 files too.
+// the straight-segment vessel-model/1 files and the model files of vessel-model/3 too.
 export function parse(j) {
-  if (!j || !FORMATS.includes(j.format)) throw new ModelError(`it is not a vessel model (expected format "${FORMAT}")`);
+  if (!j || !FORMATS.includes(j.format)) throw new ModelError(`it is not a vessel model (expected format "${MODEL_FORMAT}")`);
   for (const k of ['slices', 'um_per_px']) if (!(j[k] > 0)) throw new ModelError(`it has no "${k}"`);
   if (!Array.isArray(j.size_px) || j.size_px.length !== 2) throw new ModelError('it has no "size_px"');
-  const v2 = j.format === FORMAT, list = v2 ? j.edges : j.segments;
+  const v3 = j.format === MODEL_FORMAT, v2 = j.format === FORMAT || v3, list = v2 ? j.edges : j.segments;
   if (!Array.isArray(j.nodes) || !Array.isArray(list)) throw new ModelError(`it has no "nodes" or "${v2 ? 'edges' : 'segments'}"`);
   const { nodes: _n, segments: _s, edges: _e, ...rest } = j;
   const m = { ...rest, format: FORMAT, nodes: new Map(), segments: [] };
+  // a model file's boxes are areas done, and it is a model saved, so corrected
+  if (v3) Object.assign(m, { status: 'corrected', reviewed_regions: (j.reviewed_regions || []).map((g) => ({ ...g, step: 'area' })) });
   for (const n of j.nodes) {
     if (![n.x, n.y, n.z].every(Number.isFinite)) throw new ModelError(`point ${n.id} has no position`);
     m.nodes.set(n.id, pt(n.id, n));
@@ -71,14 +76,17 @@ export function parse(j) {
   for (const n of j.nodes) if (n.width != null) readWidth(n.width, `(point ${n.id})`);
   for (const [ei, s] of list.entries()) {
     if (!m.nodes.has(s.a) || !m.nodes.has(s.b)) throw new ModelError(`${v2 ? 'an edge' : 'a segment'} names a point that does not exist (${s.a}–${s.b})`);
-    // a file written before segments had a state holds only the extractor's confident vessels
-    const state = s.state ?? 'vessel';
+    // a file written before segments had a state holds only the extractor's confident vessels; a model file's checked
+    // vessel reads as accepted, one a person drew among them, and an unchecked one as open to a verdict
+    const state = v3 ? (s.checked ? 'accepted' : 'vessel') : s.state ?? 'vessel';
     if (!STATES.includes(state)) throw new ModelError(`${v2 ? 'an edge' : 'a segment'} has the unknown state "${state}" (${s.a}–${s.b})`);
     const ids = [s.a], flow = FLOWS.includes(s.flow) ? s.flow : null;
     // a verdict in a file written before "proposed": only a candidate could take one
-    const proposed = ['vessel', 'candidate'].includes(s.proposed) ? s.proposed : state === 'vessel' || state === 'candidate' ? state : 'candidate';
-    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, vessel: _ve, flow: _f, proposed: _p, drawn: _d, ...rest } = s;
+    const proposed = v3 ? 'vessel' : ['vessel', 'candidate'].includes(s.proposed) ? s.proposed : state === 'vessel' || state === 'candidate' ? state : 'candidate';
+    const { id: _i, a: _a, b: _b, via: _v, segment_ids: _si, state: _st, confidence: _c, vessel: _ve, flow: _f, proposed: _p, drawn: _d, checked: _ch, ...rest } = s;
     const extra = Object.keys(rest).length ? rest : null;
+    // a model file's edge stays the edge it is: its ends are where the file put them, whatever met there before
+    const part = v3 ? ei + 1 : null;
     for (const p of (v2 && s.via) || []) {
       if (![p.x, p.y, p.z].every(Number.isFinite)) throw new ModelError(`a curve point on edge ${s.a}–${s.b} has no position`);
       if (p.width != null) readWidth(p.width, `(a curve point on edge ${s.a}–${s.b})`);
@@ -90,7 +98,7 @@ export function parse(j) {
       const k = key(ids[i - 1], ids[i]);
       if (ids[i - 1] !== ids[i] && !seen.has(k)) {
         seen.add(k);
-        m.segments.push(seg(ids[i - 1], ids[i], { id: given.get(ei)?.[i - 1] ?? freshSeg(), state, proposed: s.drawn ? null : proposed, confidence: s.confidence, vessel: s.vessel, flow, extra }));
+        m.segments.push(seg(ids[i - 1], ids[i], { id: given.get(ei)?.[i - 1] ?? freshSeg(), state, proposed: s.drawn ? null : proposed, confidence: s.confidence, vessel: s.vessel, flow, extra, part }));
       }
     }
   }
@@ -117,9 +125,9 @@ const pt = (id, p) => ({ id, x: p.x, y: p.y, z: p.z, ...(Number.isFinite(p.r) &&
 // confidence is the extractor's score and vessel its guess at which branch continues a trunk; a
 // segment the owner drew has neither, and stays without them
 // extra holds the edge's fields this viewer has no use for, written back as they came
-const seg = (a, b, { id, state, proposed, confidence, vessel, flow, extra }) => ({ ...(id != null && { id }), a, b, state, ...(proposed && { proposed }), ...(confidence != null && { confidence }),
-  ...(vessel != null && { vessel }), ...(flow != null && { flow }), ...(extra && { extra }) });
-const sameEdge = (p, q) => p.state === q.state && p.proposed === q.proposed && p.confidence === q.confidence && p.vessel === q.vessel && p.extra === q.extra;
+const seg = (a, b, { id, state, proposed, confidence, vessel, flow, extra, part }) => ({ ...(id != null && { id }), a, b, state, ...(proposed && { proposed }), ...(confidence != null && { confidence }),
+  ...(vessel != null && { vessel }), ...(flow != null && { flow }), ...(extra && { extra }), ...(part != null && { part }) });
+const sameEdge = (p, q) => p.state === q.state && p.proposed === q.proposed && p.confidence === q.confidence && p.vessel === q.vessel && p.extra === q.extra && p.part === q.part;
 
 // The segments at each point, rejected ones included, since a recorded "no" keeps its own ends.
 function incidence(m) {
@@ -156,19 +164,16 @@ export function edges(m) {
   return out;
 }
 
-// The widths the algorithm estimated: a person's word on a width goes in the point's own "width" and never over these,
-// so a submitted model names them in its "unchecked" list rather than passing them off as corrected.
-export const WIDTHS = ['r'];
-
 // ---------- a point's width, as a person said it ----------
 // {um, how, on}: how is "measured" (the width at half height across the vessel there, agreed), "nudge" (stepped from it)
 // or "unclear" (the person could not tell); um, a diameter in µm, on "measured" and "nudge". A point nobody said anything
 // of has none, and its width is the algorithm's.
 export const WIDTH_HOWS = ['measured', 'nudge', 'unclear'];
-const MEASURED = new Set(['measured', 'nudge']);
+// walls: a width a model file may carry that the page does not set
+const MEASURED = new Set(['measured', 'nudge', 'walls']);
 export const measured = (w) => !!w && MEASURED.has(w.how);
 function readWidth(w, at) {
-  if (!WIDTH_HOWS.includes(w?.how)) throw new ModelError(`a width says neither of ${WIDTH_HOWS.join(', ')} ${at}`);
+  if (!WIDTH_HOWS.includes(w?.how) && !MEASURED.has(w?.how)) throw new ModelError(`a width says neither of ${WIDTH_HOWS.join(', ')} ${at}`);
   if (MEASURED.has(w.how) && !(w.um > 0)) throw new ModelError(`a width set by hand has no µm ${at}`);
 }
 // a point's radius: the person's where they said one, else the algorithm's; null when unknown

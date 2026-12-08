@@ -1,13 +1,12 @@
-"""A ground-truth file read as its elements, and one answer's NoRs paired one-to-one with the truth's, each pair
-credited by how well it is placed and, where the truth carries lengths, how well it is measured.
+"""A ground-truth file read as its elements, whether its tagging tasks are done, and how close two NoRs are: what the
+study's scorer (scorer.py) pairs NoRs by, and what the lab grades an answer's items on.
 
 A file is the page's (norfinder-ground-truth/4: the candidates that remain, the NoRs added and the boxes checked for
 missed NoRs; /3: the same with the areas checked of its `grid`; /2: its `labels`) or the lab's own
 (its `labels`, as /2 has them).
 
 A ground-truth element is read for its own state only: a NoR, not a NoR, or undecided; where it came from (a finder's
-candidate, a mark somebody added) changes nothing. An answer's NoR is a candidate its filters pass; a failed
-candidate is not part of the answer.
+candidate, a mark somebody added) changes nothing.
 """
 import math
 
@@ -31,23 +30,6 @@ MEASURE_SHARE = 0.5
 # level earns nothing.
 CHANCE = dict(length=0.83, red=0.73, width=0.78)
 LINES = ('length', 'red', 'width')
-
-SCORING = f"""- A NoR of the answer is a candidate its filters pass; a NoR of the ground truth is an element marked a \
-NoR. Where an element came from is not read
-- Each has a place: its own point, and the middle of its red line; the nearer of the two tells how far apart two \
-are
-- Two are **close** by 1 up to {SLACK:g} of the truth NoR's red length apart, falling evenly to 0 at {REACH:g} red \
-length (a truth with no lines: the answer's median red length)
-- Pair them one-to-one, the closest first
-- A pair's **quality** is its closeness; where the ground truth carries lengths, half of it is how well the three \
-lengths agree (smaller over larger, less what unrelated NoRs reach by chance)
-- tp: the sum of the pairs' qualities
-- fn: the rest of each paired truth NoR, and 1 for each unpaired one
-- fp: the rest of each paired answer NoR, and 1 for each unpaired one
-- Only ground truth with every tagging task done is scored; what the tasks marked (areas checked, verdicts) is not \
-read
-- A failed candidate is not in the answer"""
-
 
 def _len(seg):
     (a, b), (c, d) = seg
@@ -124,6 +106,12 @@ def undone(doc):
     return None if set(range(grid * grid)) <= set(doc.get('areas') or []) else 'an area is not checked for missed NoRs'
 
 
+def model_element(n, state):
+    """One NoR of a model (model.schema.json) as an element."""
+    return _element(state, n.get('id'), n.get('x'), n.get('y'), n.get('lines'),
+                    dict(length=n.get('length'), red=n.get('red'), width=n.get('width')))
+
+
 def answer_of(cands):
     """The answer's candidates as elements: state 'nor' for a pass, 'failed' for the rest."""
     out = []
@@ -185,64 +173,28 @@ def _in_any(polys, x, y):
     return False
 
 
-def score(cands, doc, damaged=()):
-    """{tp, fp, fn}, soft counts of NoRs, the elements of either side whose centre lies in a damaged area left out. Beside them, not part of the score: `pairs`, the pairs made; `found`, the
-    sum of their closeness (what tp would be were lengths not scored); `proposed`, the truth NoRs left unpaired that
-    a failed candidate lies on; `measured`, the pairs whose truth carries lengths, and `length_err` and `red_err`,
-    the sums of how far the answer's are from them (pixels); `items`, every element marked a NoR or not one as
-    {id, x, y, label, hit, tp}; `answers`, every NoR of the answer as {id, x, y, pair, tp, fp}."""
-    elements = truth_of(doc)
-    mine = answer_of(cands)
-    if damaged:
-        damaged = [[list(q) for q in p] for p in damaged]
-        elements = [e for e in elements if not _in_any(damaged, e['x'], e['y'])]
-        mine = [e for e in mine if not _in_any(damaged, e['x'], e['y'])]
-    passes = [e for e in mine if e['state'] == 'nor']
-    failed = [e for e in mine if e['state'] == 'failed']
-    reds = [e['red'] for e in passes if e['red']] or [e['red'] for e in elements if e['red']]
-    typical = float(np.median(reds)) if reds else None
-    by = {s: [e for e in elements if e['state'] == s] for s in ('nor', 'not', 'undecided')}
-    C, D = closeness(passes, by['nor'], typical)
-    G = {(i, j): agreement(passes[i], by['nor'][j]) for i, j in zip(*np.nonzero(C))}
+def refused_items(model, doc, damaged=()):
+    """The elements a file marks not a NoR (the lab's labels and /2 files; a model holds no such mark) as graded items
+    {id, x, y, label 0, hit, tp 0}: hit where a NoR of the model lies on one, as the scorer pairs them."""
+    damaged = [[list(q) for q in p] for p in damaged or ()]
+    nots = [e for e in truth_of(doc) if e['state'] == 'not' and not _in_any(damaged, e['x'], e['y'])]
+    mine = [model_element(n, 'nor') for n in model['nors']]
+    mine = [e for e in mine if not _in_any(damaged, e['x'], e['y'])]
+    reds = [e['red'] for e in mine if e['red']] or [e['red'] for e in truth_of(doc) if e['red']]
+    N = closeness(mine, nots, float(np.median(reds)) if reds else None)[0]
+    return [dict(id=t['id'], x=t['x'], y=t['y'], label=0, hit=float(N[:, j].max(initial=0.0)) >= HIT if len(mine) else False, tp=0.0)
+            for j, t in enumerate(nots)]
 
-    # the closest first, then the better measured; ties by place, so the order of either list changes nothing
-    order = sorted(G, key=lambda p: (-C[p], -(G[p] or 0), D[p], by['nor'][p[1]]['x'], by['nor'][p[1]]['y'],
-                                     passes[p[0]]['x'], passes[p[0]]['y']))
-    pair, back = {}, {}
-    for i, j in order:
-        if i not in pair and j not in back:
-            pair[i], back[j] = j, i
 
-    N = closeness(passes, by['not'], typical)[0]
-    onfail = closeness(failed, by['nor'], typical)[0].max(axis=0, initial=0.0)
-
-    tp = fp = fn = found = proposed = length_err = red_err = 0.0
-    measured, quality, answers = 0, {}, []
-    for i, a in enumerate(passes):
-        j, q = pair.get(i), 0.0
-        if j is not None:
-            t, g = by['nor'][j], G[i, j]
-            q = float(C[i, j]) * (1.0 if g is None else 1 - MEASURE_SHARE + MEASURE_SHARE * g)
-            quality[j] = q
-            found += float(C[i, j])
-            if g is not None:
-                measured += 1
-                length_err += abs((a['length'] or 0) - t['length']) if t['length'] else 0.0
-                red_err += abs((a['red'] or 0) - t['red']) if t['red'] else 0.0
-        wrong = 1 - q
-        tp += q
-        fp += wrong
-        answers.append(dict(id=a['id'], x=a['x'], y=a['y'], pair=None if j is None else by['nor'][j]['id'], tp=q, fp=wrong))
-    items = []
-    for j, t in enumerate(by['nor']):
-        q = quality.get(j, 0.0)
-        fn += 1 - q
-        if j not in back and len(failed):
-            proposed += float(onfail[j])
-        items.append(dict(id=t['id'], x=t['x'], y=t['y'], label=1, hit=q >= HIT, tp=q))
-    for j, t in enumerate(by['not']):
-        on = float(N[:, j].max(initial=0.0)) if len(passes) else 0.0
-        items.append(dict(id=t['id'], x=t['x'], y=t['y'], label=0, hit=on >= HIT, tp=0.0))
-    r = lambda v: round(v, 6)
-    return dict(tp=r(tp), fp=r(fp), fn=r(fn), pairs=len(pair), found=r(found), proposed=r(proposed), measured=measured,
-                length_err=r(length_err), red_err=r(red_err), items=items, answers=answers)
+def proposed(cands, doc, items, damaged=()):
+    """How many true NoRs left unpaired a failed candidate of the answer lies on, by closeness: the NoRs a finder
+    proposed and its filters then lost. items: the scorer's graded items of the answer's model on doc, whose tp is 0
+    on an unpaired NoR."""
+    damaged = [[list(q) for q in p] for p in damaged or ()]
+    failed = [e for e in answer_of(cands) if e['state'] == 'failed' and not _in_any(damaged, e['x'], e['y'])]
+    if not failed:
+        return 0.0
+    unpaired = {it['id'] for it in items if it['label'] == 1 and it['tp'] == 0}
+    nors = [e for e in truth_of(doc) if e['state'] == 'nor' and e['id'] in unpaired]
+    reds = [e['red'] for e in failed if e['red']] or [e['red'] for e in truth_of(doc) if e['red']]
+    return round(float(closeness(failed, nors, float(np.median(reds)) if reds else None)[0].max(axis=0, initial=0.0).sum()), 6)

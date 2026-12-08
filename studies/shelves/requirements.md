@@ -75,7 +75,7 @@ read for a title matcher; matching the titles is not part of it.
 - `req/shelves/books/text` Each book's text is drawn over it on the photo, on an opaque backing, as part of the model: in view and edit mode, and key 1 hides it.
   <details>
 
-  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the model layer draws each
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the model view layer draws each
   book's read fields over its spine or cover, the title first, in bold, then the author, publisher, volume and library
   mark, each a line, as many of them as stay legible in the book's box (a line at least a fortieth of the book's length
   high). The text runs along the book the way it was read: a tall spine read at a quarter turn has its text along the
@@ -107,7 +107,7 @@ read for a title matcher; matching the titles is not part of it.
   Set by the owner on 2026-11-18, the score of record is the lab's native run (Tesseract 5.3, ONNX Runtime), not the
   page's (tesseract.js), whose readings differ slightly; and the score holds both results: each book is half its box
   and half its title, a spare box costs only the share of it that adds no new cover of a book, and text read on a
-  book the ground truth gives no title costs nothing (`algorithm/score.py`, its outline the (?) beside the list).
+  book the ground truth gives no title costs nothing (`scorer.py`, its outline the (?) beside the list).
   Every version is measured again under it; no number from the earlier box-only score is carried. Set by the owner
   on 2026-11-19 (#899), the title half is a field half: each field's text is compared with the same field's in the
   truth, by letter pairs and weighted by its letters, and text read in another field than the truth's keeps 0.9 of

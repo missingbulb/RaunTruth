@@ -10,9 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
 sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'lab'))
 import shelves
-from score import score
 from study import drive
-from test_score import as_answer, shelf
+from test_score import as_answer, score, shelf
 
 # a square in the photo's middle, in its pixels
 SQUARE = [[[60, 40], [140, 40], [140, 120], [60, 120]]]

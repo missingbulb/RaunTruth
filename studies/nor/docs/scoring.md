@@ -1,7 +1,8 @@
 # How the NoR finders are scored
 
 The study's scorer since 2026-11-18, when the owner switched to it ("Switch both", lengths as "Half the credit"):
-[`studies/nor/algorithm/truth.py`](../algorithm/truth.py) (`score`, `SCORING`), tested by
+[`studies/nor/scorer.py`](../scorer.py) (`score`, `SCORING`, on two models of `model.schema.json`; the files read by
+[`studies/nor/algorithm/truth.py`](../algorithm/truth.py)), tested by
 [`studies/nor/algorithm-tests/test_truth.py`](../algorithm-tests/test_truth.py) on drawn files. It redefines precision and recall (soft, one-to-one
 counts), so **no number recorded before that day compares with one after**; every finder and preset was re-measured
 (`python3 lab/run.py nor --write`). This file is the record the next change starts from: the error types, the
@@ -32,7 +33,7 @@ In the owner's words:
 with `fail` None. A failed candidate is an implementation detail, not part of the answer.
 
 **The ground truth**: no file a person submitted exists yet for NoR (its Drive folder is empty), so the /3 shape was
-read from the page's writer (`studies/nor/web/gt-controls/gt_actions.js`) and the test fixture, not from a real file; the only
+read from the page's writer (`studies/nor/web/ground-truth-tasks/gt_actions.js`) and the test fixture, not from a real file; the only
 real file is the lab's own `lab/truth/claude_v1.json` (/2 shape: 200 points, 72 NoR, 93 not, 35 undecided).
 
 | what the file holds | its state | scored as |

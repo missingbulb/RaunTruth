@@ -10,7 +10,8 @@ import (
 	"claudinite.com/checksdk"
 )
 
-// What the page's Python can import is what its study.json installs: a module from the study's python.paths, the
+// What the page's Python can import is what its study.json installs: a module from the study's Python folders (the
+// layout's python.paths, web/study_layout.json), the
 // standard library, Pyodide's own modules, and the packages and wheels it names. The check walks every module the
 // entry reaches, an import inside a function included, since the page runs whichever function an action calls. An
 // import ending `# native only: <reason>` is the boundary of what the page runs: it is neither followed nor
@@ -27,7 +28,7 @@ func init() {
 	})
 }
 
-// a study.json's python
+// a study.json's python, with the folders its Python is in, which the layout fixes
 type pagePython struct {
 	Paths    []string `json:"paths"`
 	Entry    string   `json:"entry"`
@@ -74,6 +75,10 @@ func pagePythonImports(repo checksdk.Repo) []checksdk.Finding {
 	for _, n := range pagePyodideModules {
 		known[n] = true
 	}
+	var layout struct{ Python struct{ Paths []string } }
+	if text, ok := repo.Read("web/study_layout.json"); !ok || json.Unmarshal([]byte(text), &layout) != nil {
+		return []checksdk.Finding{{Path: "web/study_layout.json", Sentence: "the study layout cannot be read", Fix: "restore web/study_layout.json"}}
+	}
 	var out []checksdk.Finding
 	for _, sj := range repo.Tracked() {
 		if !pageStudyJSON.MatchString(sj) {
@@ -87,6 +92,7 @@ func pagePythonImports(repo checksdk.Repo) []checksdk.Finding {
 		if json.Unmarshal([]byte(text), &d) != nil || d.Python == nil {
 			continue
 		}
+		d.Python.Paths = layout.Python.Paths
 		out = append(out, pageStudyImports(repo, sj, *d.Python, known)...)
 	}
 	return out
@@ -112,8 +118,8 @@ func pageStudyImports(repo checksdk.Repo, sj string, py pagePython, std map[stri
 		return ""
 	}
 	if find(py.Entry) == "" {
-		return []checksdk.Finding{{Path: sj, Sentence: fmt.Sprintf("names the entry module %s, which none of its python.paths holds", py.Entry),
-			Fix: "name a module in one of the study's python.paths, or add the folder that holds it"}}
+		return []checksdk.Finding{{Path: sj, Sentence: fmt.Sprintf("names the entry module %s, which none of its Python folders (%s) holds", py.Entry, strings.Join(py.Paths, ", ")),
+			Fix: "name a module in the study's Python folders, or put it there"}}
 	}
 	var out []checksdk.Finding
 	seen, todo := map[string]bool{py.Entry: true}, []string{py.Entry}

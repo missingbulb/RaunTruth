@@ -52,6 +52,14 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   and from the study's own `lab/truth/` alike, and prints the task. Test: `lab/tests/test_lab.py`.
   </details>
 
+- `req/lab/pair-scores` The metrics keep each image and ground-truth pair's own precision and recall, beside the totals.
+  <details>
+
+  Set by the owner on 2026-12-06, when the studies' image lists were dropped: a pair's scores are an artifact of
+  scoring the algorithm, so they sit in the metrics file under each version's `truths`, keyed by the ground truth's
+  SHA-256, with its `tp`, `fp`, `fn`, `precision` and `recall`. Test: `lab/tests/test_lab.py`.
+  </details>
+
 - `req/lab/stage` The lab prints the study's stage from the study file, and unattended tasks stop on Review or Public.
   <details>
 
@@ -66,6 +74,7 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Set by the owner on 2026-11-22. The id comes only from that environment variable (the study's id upper-cased), never
   from the repo and never into any output; without it the lab exits 2 with a message naming the variable. The lab
-  downloads the files the study file names (each image by the id its index gives its hash, each GT mark's file), and
-  `studies/<id>/data/sources.json` keeps image names and hashes only, no Drive id. Test: `lab/tests/test_lab.py`.
+  downloads the files the study file names (each GT mark's file, and each image a mark is on by the id its index gives
+  it, checked against the SHA-256 the index records), and the repo keeps no list of a study's images. Test:
+  `lab/tests/test_lab.py`.
   </details>

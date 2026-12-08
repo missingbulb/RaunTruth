@@ -16,7 +16,6 @@ import fields
 import r5_edges
 import r8_precise
 import reading
-from score import SCORING, score  # noqa: F401  (the contract's scorer)
 
 # a phone's HEIC is in tiles, which libheif otherwise decodes on threads; the page's Python cannot start one, and
 # trying ends that Python for good
@@ -110,3 +109,20 @@ VERSIONS = {
 NOTES = {'r9': 'tuned on 5 of these photos', 'r8': 'tuned on 3 of these photos', 'r5': 'tuned by eye, before any ground truth'}
 
 
+# the fields a spine's text is set in, in the order its text joins them
+FIELDS = ('title', 'author', 'publisher', 'volume', 'library')
+
+
+def model(answer):
+    """An answer as the model the page saves of it (model.schema.json): its books numbered in the order found, none
+    checked; a book whose text is a title alone keeps no fields, its text the title."""
+    out = []
+    for i, b in enumerate(answer['books']):
+        f = b.get('fields') or {'title': b.get('title') or b.get('text') or ''}
+        f = {k: f[k] for k in FIELDS if f.get(k)}
+        book = dict(id=f'b{i + 1}', corners=[list(p) for p in b['corners']], turn=b.get('turn') or 0, text=' / '.join(f.values()), checked=False)
+        if set(f) - {'title'}:
+            book['fields'] = f
+        out.append(book)
+    return dict(format='shelves-model/1', W=answer.get('W'), H=answer.get('H'), reader=answer.get('reader'), books=out,
+                none_missed=False, next=dict(b=len(out) + 1, u=1))

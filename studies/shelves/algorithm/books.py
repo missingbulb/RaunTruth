@@ -15,7 +15,7 @@ from skimage.measure import points_in_poly
 from skimage.segmentation import felzenszwalb
 from skimage.transform import resize
 
-from score import area, overlap
+from shapes import area, overlap
 
 # scale-dependent: the long side the finder works at, in pixels; boxes are scaled back to the photo's own
 WORK = 900

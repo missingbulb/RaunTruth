@@ -537,8 +537,7 @@
                     },
                     {"name": "3D or 2D's key", "select": "#swap-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
-                        {"when": {"shows3d": [false]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "the 3D viewer's alone"},
-                        {"when": {"image": ["none"]}, "is": "hidden"},
+                        {"when": {"stack": [false]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "a stack's alone"},
                         {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the stack carries a model (owner, 2026-12-01)"}
                       ]
                     },
@@ -651,6 +650,11 @@
                           "children": [
                             {"name": "Study images' title", "select": "#study-set-title", "req": "req/shell/data/hidden"},
                             {"name": "Group Load by", "select": "#study-group", "control": true, "req": "req/shell/load/study-images",
+                              "rule": [
+                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                              ]
+                            },
+                            {"name": "Z-step", "select": "#study-zstep", "control": true, "req": "req/setup/z-step",
                               "rule": [
                                 {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
                               ]

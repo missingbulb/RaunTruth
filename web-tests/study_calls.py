@@ -18,13 +18,13 @@ STUDIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'studie
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lab'))
 from run import Services
 from study import Study, drive
+import study_layout
 modules, sessions = {}, {}
 
 
 def module(i):
     if i not in modules:
-        with open(os.path.join(STUDIES, i, 'study.json'), encoding='utf-8') as f:
-            py = json.load(f)['python']
+        py = study_layout.read(os.path.join(STUDIES, i))['python']
         sys.path[:0] = [os.path.join(STUDIES, i, p) for p in py['paths']]
         modules[i] = importlib.import_module(py['entry'])
     return modules[i]

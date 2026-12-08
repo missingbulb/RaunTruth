@@ -242,13 +242,13 @@ try {
   d = await doc(); t = await tasks();
   check(d.reviewed_regions.some((g) => g.step === "area" && g.area === 0) && t.area === 1, `Space does the area and opens the next: ${JSON.stringify({ area: t.area })}`);
 
-  // the export carries every answer, and still names the algorithm's widths unchecked
+  // the export is the model: the area done and the widths agreed on its points; a junction nobody could tell is the history's
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
   const points = [...out.nodes, ...out.edges.flatMap((e) => e.via)];
-  check((out.unclear_junctions ?? []).includes(JUNCTION) && out.reviewed_regions.some((g) => g.step === "missed") && points.some((p) => p.width?.how === "measured")
-    && JSON.stringify(out.unchecked) === '["r"]' && out.edges.every((e) => !("width" in e) && !("r_a" in e) && !("taper_known" in e)),
-    "the export carries every answer on its points, the estimates named unchecked");
+  check(!("unclear_junctions" in out) && !(out.checked_junctions ?? []).includes(JUNCTION) && out.reviewed_regions.length === 1 && points.some((p) => p.width?.how === "measured")
+    && !("unchecked" in out) && out.edges.every((e) => !("width" in e) && !("r_a" in e) && !("taper_known" in e)),
+    "the export carries the area done and the widths agreed on its points, and no can't tell");
   check(points.every((x) => !x.width || !("um" in x.width) || x.width.um > 0), "no width is written as a zero");
 } catch (err) {
   failed = true; console.error(err);

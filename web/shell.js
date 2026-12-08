@@ -22,6 +22,7 @@ import { svgEl } from "./svg.js";
 import { viewer as viewer2d, closesOnLeave } from "./viewer2d.js";
 import { every, within, after, settle as debounce } from "./pacing.js";
 import { work } from "./pending.js";
+import { complete } from "./study_layout.js";
 import { popup, menusIn } from "./placement.js";
 import { screenLayers } from "./screen_layers.js";
 import { imageMenus } from "./image_menus.js";
@@ -78,8 +79,6 @@ export const attach = (d) => { attached.push(d); };
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
 const log = actionLog();
 log.watch();
-// image3d is the 2D viewer of a stack's flattened planes with a 3D view beside it, sharing the one 2D viewer
-const VIEWERS = { image2d: viewer2d, image3d: (shell) => viewer3d(shell, viewers.image2d ||= viewer2d(shell)) };
 const DEFAULT_STUDY = "viewer";
 // the browser keys the shell saves under; their names predate studies, and a user's saved state lives in them
 const THEME = "nor-theme"; // "dark" | "light"; absent = follow the system
@@ -366,6 +365,8 @@ async function readStage({ fresh = false } = {}) {
     try {
       file = await place.settings({ fresh });
       if (file && STAGES.includes(file.stage) && signIn.signedIn()) signIn.learn(name, file.stage);
+      // the z-step the study states (req/setup/z-step), for a stack whose file does not record it
+      if (file) manifest.spacing = file.spacing;
     } catch (e) { if (!e?.noAccess) console.warn("the study's stage was not read:", e); }
   }
   const last = signIn.learned(name);
@@ -1053,7 +1054,7 @@ const OWN_SETTINGS = {
 const KINDS = ["site", "python", "code", "image", "thumb", "selections", "other"];
 const SHARED_ABOUT = "The site itself, so it opens offline; Python itself; and the packages two studies or more use.";
 // which offline mark a study carries: "site" for one that needs nothing beyond the site's own copy
-const markOf = (s) => (s && !s.manifest.python && !s.manifest.web.offline?.length ? "site" : "study");
+const markOf = (s) => (s && !s.manifest.python && !s.manifest.offline?.length ? "site" : "study");
 // a package's name from its wheel's file name
 const packageOf = (url) => decodeURIComponent(url.split("/").pop()).split("-")[0].replace(/_/g, "-");
 // [{id, title, about, mark, entries}], what the settings take apart from them, and the rest
@@ -1337,7 +1338,7 @@ function pageNow() {
     ["Python", st.ready ? "ready" : st.worker ? "loading" : "not started"],
     ["Steps", steps.map((p) => p.name + (p.done ? " (done)" : "")).join(" → ") || "none"],
     ["Image", im ? `from ${from(im.source)}, ${im.W} × ${im.H} px, ${im.channels?.length ?? "?"} channel(s), ${im.Z} slice(s)` : page.get("opening") ? "opening" : "none open"],
-    ["View", manifest?.viewer || "no viewer"],
+    ["View", page.get("image") ? (page.get("flat") || !view?.can3d ? "2D" : "3D") : "no image"],
     ["Online", navigator.onLine ? "yes" : "no"],
     ["Signed in", $("#sign-out").hidden ? "no" : "yes"],
     ["Window", `${innerWidth} × ${innerHeight}, pixel ratio ${devicePixelRatio}`],
@@ -1789,7 +1790,7 @@ async function mountNow(id, read) {
   base = `../studies/${id}/`;
   const r = read ?? await calls.during("site", "the study", () => fetch(base + "study.json"));
   if (!r.ok) throw new Error(`no study "${id}"`);
-  manifest = await r.json();
+  manifest = complete(await r.json(), id);
   // what the study's file sets in the shell's own controls, drawn before the store is asked anything (req/shell/load/from)
   $("#file").accept = manifest.files.accept; placeLoad();
   const no = await refusal(manifest);
@@ -1808,13 +1809,16 @@ async function mountNow(id, read) {
   $("#article-link").hidden = !manifest.article; if (manifest.article) $("#article-link").href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);
   $("#favicon").href = manifest.icon ? base + manifest.icon : new URL("icon.svg", import.meta.url).href;
-  // the page module's own panels and style, then each part's, in the parts' order (req/shell/study/parts)
-  const webOf = [manifest.web, ...Object.keys(PARTS).map((p) => manifest.web.parts?.[p]).filter(Boolean)];
+  // the study's page module and its parts (req/shell/study/parts), each module naming the panels and stylesheet it adds,
+  // files beside it: the page module's first, then each part's, in the parts' order
+  const pageModule = await import(base + manifest.page), parts = pageModule.parts || {};
+  for (const part of Object.keys(parts)) if (!PARTS[part]) console.warn(`the study names a part the shell has no slot for: ${part}`);
+  const webOf = [{ dir: "web/", ...pageModule }, ...Object.keys(PARTS).filter((p) => parts[p]).map((p) => ({ dir: `web/${p}/`, ...parts[p] }))];
   css = webOf.filter((w) => w.style).map((w) => {
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + w.style; document.head.append(l); return l;
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + w.dir + w.style; document.head.append(l); return l;
   });
   const panelsOf = await Promise.all(webOf.filter((w) => w.panels).map(async (w) =>
-    new DOMParser().parseFromString(await (await calls.during("site", "the study's panels", () => fetch(base + w.panels))).text(), "text/html")));
+    new DOMParser().parseFromString(await (await calls.during("site", "the study's panels", () => fetch(base + w.dir + w.panels))).text(), "text/html")));
   for (const panels of panelsOf) {
     for (const t of panels.querySelectorAll("template[data-slot]")) {
       const nodes = [...document.importNode(t.content, true).childNodes];
@@ -1827,7 +1831,7 @@ async function mountNow(id, read) {
   }
   if (panelsOf.length) menusIn(document);
   // the toolbar's Show, the viewer's, and Model, what the study declares (req/shell/image/toolbar)
-  menus.draw({ viewer: manifest.viewer, model: manifest.model, annotating: makesTruth() });
+  menus.draw({ model: manifest.modelMenu, annotating: makesTruth() });
   // the markings on or off (req/shell/image/markings-key): the menu's Markings and key 2 draw from the page's state
   if ($("#show-markings")) {
     $("#show-markings").checked = page.get("modelShown");
@@ -1839,8 +1843,12 @@ async function mountNow(id, read) {
   drawViews();
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
-  view = viewers[manifest.viewer] ||= VIEWERS[manifest.viewer](shell);
-  for (const v of new Set(Object.values(viewers))) v.active?.(v === view);
+  // one viewer for every study, the 2D viewer with the 3D view over it for a stack (req/shell/study/viewer-choice)
+  view ||= viewer3d(shell, viewer2d(shell));
+  view.active?.(true);
+  // a stack opens in 3D where one of the study's layers draws there, or the study has none
+  const layers = ["model-view-layer", "model-edit-layer"].map((p) => parts[p]).filter(Boolean);
+  draws3d = !layers.length || layers.some((l) => l.on3d);
   view.channels(manifest.channels);
   algorithms.mount(manifest, base, lifetime.signal);
   keys.mount(manifest.actions, lifetime.signal);
@@ -1850,9 +1858,8 @@ async function mountNow(id, read) {
   tasks.mount(manifest.groundTruth?.areas);
   // the colour of Edit History's ring, where the study's image or marks carry the shell's
   if (manifest.groundTruth?.ring) $("#view").style.setProperty("--gt-ring", manifest.groundTruth.ring);
-  const mod = await import(base + manifest.web.module);
-  study = (await mod.mount(shell)) || {};
-  await mountParts(base, manifest.web.parts || {});
+  study = (await pageModule.mount(shell)) || {};
+  await mountParts(parts);
   toolbarMenus();
   view.use(selecting(study));
   showStage();
@@ -1862,28 +1869,25 @@ async function mountNow(id, read) {
   showRecent();
   showAccess();
 }
-// The study's UI parts (req/shell/study/parts): each a module, and the panels and style it adds to the page, under its
-// own folder of the study's web/, which study.json names by its part; the shell mounts each into that part's slot, in
-// this order, after the study's page module, handing each what the page module shares (its hooks' shared), to which a
-// part may add what the others call once all are mounted. A slot's hooks are taken from its part alone, never from the
-// page module.
+// The study's UI parts (req/shell/study/parts): each a module in its own folder of the study's web/, named by its part,
+// which the study's page module lists; the shell mounts each into that part's slot, in this order, after the page module,
+// handing each what the page module shares (its hooks' shared), to which a part may add what the others call once all
+// are mounted. A slot's hooks are taken from its part alone, never from the page module.
 const PARTS = {
-  image: ["painter", "order"],
-  "model-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
-  "edit-layer": ["capturesPointer"],
-  "gt-controls": ["blank", "step"],
+  "channel-display": ["painter", "order"],
+  "model-view-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
+  "model-edit-layer": ["capturesPointer"],
+  "ground-truth-tasks": ["blank", "step"],
   "context-menu": ["menuAt"],
-  toolbar: [],
-  summary: [],
+  "toolbar-controls": [],
+  "summary-box": [],
 };
-async function mountParts(base, named) {
+async function mountParts(named) {
   for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];
-  for (const part of Object.keys(named)) if (!PARTS[part]) console.warn(`the study names a part the shell has no slot for: ${part}`);
   const shared = study.shared || {};
   for (const [part, hooks] of Object.entries(PARTS)) {
     if (!named[part]) continue;
-    if (!named[part].module) continue;
-    const own = (await (await import(base + named[part].module)).mount(shell, shared)) || {};
+    const own = (await named[part].mount(shell, shared)) || {};
     for (const h of hooks) if (h in own) study[h] = own[h];
   }
 }
@@ -1917,7 +1921,7 @@ function showBoxes() {
   summaryFollows();
 }
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
-const viewers = {};
+let draws3d = true;
 // what floats over the image area: the hint line and the docks (req/shell/image/screen-layers)
 const screen = screenLayers($);
 const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges, hint: screen.hint,
@@ -1939,7 +1943,7 @@ page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").
 // 3D or 2D the same; each image opens with none. The page's imageView and flat are the view on show, which the viewers draw.
 const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
 const withModel = () => imageOpen() && hasModel();
-const in3d = () => withModel() && manifest.viewer === "image3d";
+const in3d = () => withModel() && !!view?.can3d;
 for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Both", 3, "side", "the picture alone beside the picture with the model"]]) {
   keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
     kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
@@ -1957,7 +1961,7 @@ function drawViews() {
   drawViewIcon("swap-key", { flat: !!page.get("flat") });
 }
 for (const key of ["imageView", "flat"]) page.watch(key, () => { drawViews(); keys.refresh(); });
-page.watch("image", () => views.reset());
+page.watch("image", (im) => views.reset({ flat: (im?.Z || 1) > 1 && !draws3d }));
 // key 4, the shell's in edit mode: the walk's current area framed, or the whole image (req/shell/analysis/area-key). The study
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {

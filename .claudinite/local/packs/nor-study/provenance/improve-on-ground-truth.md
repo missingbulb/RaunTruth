@@ -95,3 +95,9 @@
   (`RAUNTRUTH_STUDY_NOR`), so the skill no longer says new annotations are missing from what it scores.
 - **Actor:** @missingbulb (owner), through the study-stages plan.
 - **Model:** claude-sonnet-5-5
+
+## 2026-12-07 · reworded · the proposed count is truth.proposed, not the scorer's
+- **Reason:** the owner ruled that a model holds only its NoRs and the scorer reads models alone
+  (`req/shell/study/scorer`), so the count of true NoRs only a failed candidate lay on moved to `truth.proposed`,
+  which reads the finder's raw answer.
+- **Actor:** @missingbulb (owner), through the model-schema and scorer requirements.

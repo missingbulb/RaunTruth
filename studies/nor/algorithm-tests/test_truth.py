@@ -5,7 +5,7 @@ import base64
 import json
 import zlib
 import copy
-import math
+import importlib.util
 import os
 import random
 import sys
@@ -15,6 +15,16 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'algorithm'))
 import nor_finder
 import truth as S
+
+# the study's own scorer, by a name of its own: every study's is scorer.py
+_spec = importlib.util.spec_from_file_location('nor_scorer', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scorer.py'))
+scorer = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(scorer)
+
+
+def score(cands, doc, damaged=()):
+    """An answer's candidates scored as the lab scores them: as the model the page saves of them."""
+    return scorer.score(nor_finder.model(dict(cands=cands)), doc, damaged)
 
 RED, LENGTH, WIDTH = 10.0, 26.0, 5.0
 # a grid of NoRs far enough apart that none reaches another
@@ -54,7 +64,7 @@ def right(places=PLACES):
 
 
 def F(cands, doc):
-    c = S.score(cands, doc)
+    c = score(cands, doc)
     assert min(c['tp'], c['fp'], c['fn']) >= -1e-9
     return 2 * c['tp'] / (2 * c['tp'] + c['fp'] + c['fn']) if c['tp'] else 0.0
 
@@ -76,14 +86,14 @@ def test_the_truth_itself_scores_one_and_nothing_scores_zero(doc):
 @pytest.mark.parametrize('doc', BOTH)
 def test_the_order_of_the_units_changes_nothing(doc):
     cands = right()[:15] + [cand(x + 4, y + 3) for x, y in PLACES[:6]] + [cand(200, 20)]
-    base = S.score(cands, doc)
+    base = score(cands, doc)
     for seed in range(5):
         a, d = cands[:], copy.deepcopy(doc)
         random.Random(seed).shuffle(a)
         for key in ('labels', 'candidates'):
             if key in d:
                 random.Random(seed).shuffle(d[key])
-        got = S.score(a, d)
+        got = score(a, d)
         assert all(got[k] == pytest.approx(base[k]) for k in ('tp', 'fp', 'fn'))
 
 
@@ -102,10 +112,10 @@ def test_each_unit_invented_costs_more(doc):
 
 def test_the_tagging_s_tasks_change_no_score():
     cands = right()[:15] + [cand(100.0, 100.0), cand(20.0, 20.0)]
-    assert all(S.score(cands, three(areas=a))[k] == pytest.approx(S.score(cands, three())[k]) for a in ((), [0]) for k in ('tp', 'fp', 'fn'))
+    assert all(score(cands, three(areas=a))[k] == pytest.approx(score(cands, three())[k]) for a in ((), [0]) for k in ('tp', 'fp', 'fn'))
     four = dict(three(), format='norfinder-ground-truth/4', checked=[])
     del four['grid'], four['areas']
-    assert all(S.score(cands, four)[k] == pytest.approx(S.score(cands, three())[k]) for k in ('tp', 'fp', 'fn'))
+    assert all(score(cands, four)[k] == pytest.approx(score(cands, three())[k]) for k in ('tp', 'fp', 'fn'))
 
 
 @pytest.mark.parametrize('doc', BOTH)
@@ -143,7 +153,7 @@ def test_a_unit_found_and_measured_wrong_is_partly_right():
     assert F(right()[1:], three()) < wrong_all < got[-1]
     # a file with no lengths asks only for the place
     assert F(right()[1:] + [cand(*PLACES[0], red=RED * 3)], two()) == pytest.approx(1.0)
-    c = S.score(with_red(1.2), three())
+    c = score(with_red(1.2), three())
     assert c['measured'] == 20 and c['red_err'] == pytest.approx(2.0) and c['length_err'] == pytest.approx(0.0)
 
 
@@ -151,7 +161,7 @@ def test_a_unit_found_and_measured_wrong_is_partly_right():
 def test_a_duplicate_earns_nothing_and_costs(doc):
     x, y = PLACES[0]
     assert falls([F(right() + [cand(x + 1, y)] * n, doc) for n in (0, 1, 2)])
-    c = S.score(right() + [cand(x + 1, y)], doc)
+    c = score(right() + [cand(x + 1, y)], doc)
     assert c['tp'] == pytest.approx(20.0) and c['fp'] == pytest.approx(1.0)
 
 
@@ -183,19 +193,22 @@ def test_an_element_not_marked_a_nor_is_not_in_the_expected_set(unmarked):
 
 def test_where_an_element_came_from_changes_nothing():
     cands = right()[:17] + [cand(PLACES[18][0] + 4, PLACES[18][1]), cand(300.0, 20.0), cand(*PLACES[19], red=RED * 1.2)]
-    as_candidates = S.score(cands, three())
-    as_added = S.score(cands, three(PLACES[:10], added=PLACES[10:]))
+    as_candidates = score(cands, three())
+    as_added = score(cands, three(PLACES[:10], added=PLACES[10:]))
     assert all(as_added[k] == pytest.approx(as_candidates[k]) for k in ('tp', 'fp', 'fn', 'measured', 'red_err'))
     # an added NoR the history deleted is gone from the truth, as a deleted candidate is
     doc = three(areas=())
     doc['history']['actions'] += [{'type': 'add', 'cand': 'u1', 'lines': lines_at(300.0, 20.0)}, {'type': 'delete', 'cand': 'u1'}]
-    assert S.score(cands, doc)['fp'] == pytest.approx(S.score(cands, three(areas=()))['fp'])
+    assert score(cands, doc)['fp'] == pytest.approx(score(cands, three(areas=()))['fp'])
 
 
-def test_a_failed_candidate_is_not_in_the_answer_and_is_told_apart():
+def test_a_failed_candidate_is_no_nor_of_the_model():
     cands = right()[2:] + [cand(*PLACES[0], fail='dim')]
-    c = S.score(cands, three())
-    assert c['fn'] == pytest.approx(2.0) and c['fp'] == 0 and c['proposed'] == pytest.approx(1.0)
+    assert len(nor_finder.model(dict(cands=cands))['nors']) == len(cands) - 1
+    c = score(cands, three())
+    assert c['fn'] == pytest.approx(2.0) and c['fp'] == 0
+    # ...and told apart: the one true NoR it lies on is one the finder proposed and its filters lost
+    assert S.proposed(cands, three(), c['items']) == pytest.approx(1.0)
 
 
 @pytest.mark.parametrize('doc', BOTH)
@@ -240,8 +253,8 @@ def test_a_bigger_fix_raises_it_more():
 
 
 def test_the_page_outline_carries_the_scorers_own_numbers():
-    assert f'{S.SLACK:g}' in S.SCORING and f'{S.REACH:g} red length' in S.SCORING
-    assert len(S.SCORING.splitlines()) <= 10 and nor_finder.SCORING == S.SCORING
+    assert f'{S.SLACK:g}' in scorer.SCORING and f'{S.REACH:g} red length' in scorer.SCORING
+    assert len(scorer.SCORING.splitlines()) <= 10 and 'candidate' not in scorer.SCORING
 
 
 # ---------- a file read as its elements ----------
@@ -299,8 +312,8 @@ def test_the_truth_is_the_model_alone():
     del bare['history']
     assert states(packed) == states(doc) == states(bare) == [('nor', 60, 60)]
     cands = right(PLACES[:1]) + [cand(200.0, 100.0)]
-    assert S.score(cands, doc) == S.score(cands, bare) == S.score(cands, packed)
-    assert S.score(cands, bare)['fp'] == pytest.approx(1.0)
+    assert score(cands, doc) == score(cands, bare) == score(cands, packed)
+    assert score(cands, bare)['fp'] == pytest.approx(1.0)
 
 
 def test_a_two_file_and_a_lab_file_read_alike():
@@ -315,6 +328,7 @@ def test_a_two_file_and_a_lab_file_read_alike():
 
 def test_the_graded_items_say_what_the_answer_keeps():
     doc = two(PLACES[:3], nots=[(100.0, 100.0), (300.0, 100.0)], unsure=[(200.0, 100.0)])
-    got = S.score([cand(*PLACES[0]), cand(PLACES[1][0] + 8, PLACES[1][1]), cand(100.0, 101.0), cand(200.0, 100.0)], doc)
-    assert [(it['label'], it['hit']) for it in got['items']] == [(1, True), (1, False), (1, False), (0, True), (0, False)]
-    assert nor_finder.score(dict(cands=[cand(*PLACES[0])]), doc)['tp'] == 1.0
+    model = nor_finder.model(dict(cands=[cand(*PLACES[0]), cand(PLACES[1][0] + 8, PLACES[1][1]), cand(100.0, 101.0), cand(200.0, 100.0)]))
+    got = scorer.score(model, doc)['items'] + nor_finder.refused_items(model, doc)
+    assert [(it['label'], it['hit']) for it in got] == [(1, True), (1, False), (1, False), (0, True), (0, False)]
+    assert score([cand(*PLACES[0])], doc)['tp'] == 1.0

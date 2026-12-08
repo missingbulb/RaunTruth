@@ -13,11 +13,11 @@ Working on a study? Read its own warm-up next: [NoR Finder](../studies/nor/docs/
 | Layer | Where | Swapped by |
 |---|---|---|
 | Shell: loading (computer, or the remote store: everything Google Drive, its reads, writes, folder access and words, is in `web/drive.js`, and identity, signing in and the settings it keeps, is in `web/account.js`; nothing else knows Google; the Open Image dialog is `web/image_dialog.js`, and what is kept on the device of the images opened, thumbnails, folder previews and the images themselves, `web/image_keeping.js`), the left bar's three boxes (`web/load_box.js`, `web/analysis_box.js`, `web/summary_box.js`, which `web/shell.js` wires together), the Python runtime, status and memory (the status bar's resources in `web/status_resources.js`; the calls in flight to another server, shown in the status bar and in the place they fill, in `web/network_calls.js`), notices, theme, side bars, version history, downloads, ground-truth submission, Study Setup for a study's owners (the page `web/setup.html`, a layout of its own, the stages across the top and a rail of the study's aspects, which loads `web/setup.js`: the shell, `web/shell.js`, with Data Management, `web/data_mode.js`, attached to it and the image view in a dialog, the study's own page holding none of it: the tree of the study's listed folders, the Tags box and Study images, the study index it writes and Load study images reads, kept in the study's one study file in its root, with the tags, by `web/study_root.js`, the tag rules in `web/tags.js`, previews made in the browser by `web/previews_writer.js`), the TIFF reader and writer (`web/tiff_file.js`), working offline and making a study available offline from the Storage tab (`web/offline.js`, with the service worker `web/sw.js`) | `web/` | — |
-| Viewer: shows the opened image and what a study draws over it, zoom, pan, the minimap, each channel's row and its black and white points (`web/channels.js`) | `web/viewer2d.js`; `web/viewer3d.js` adds a 3D view of a z-stack | a study's `viewer` |
+| Viewer: shows the opened image and what a study draws over it, zoom, pan, the minimap, each channel's row and its black and white points (`web/channels.js`) | `web/viewer2d.js`; `web/viewer3d.js` adds a 3D view of a z-stack | the image: a stack in 3D where the study's layers draw there (`on3d`) |
 | Study: its panels, its flow, its Python | `studies/<id>/` | `/app/<id>` (rauntruth.com/app/nor) |
 | The site's own pages around the app: the landing page, privacy, terms, license, icons, poster, the retired root service worker | `site/` | — |
 
-The 3D viewer (`image3d`) keeps the 2D viewer's interface and adds a 3D view beside it; a method shared by
+The 3D viewer keeps the 2D viewer's interface and adds a 3D view beside it; a method shared by
 several studies (the NoR study's candidates-then-filters flow, say) is lifted out of its study once a
 second study needs it, not before.
 
@@ -29,23 +29,25 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 - Every study under `studies/` is listed: the header's study switcher may offer it, to those who can read its Drive
   root, and to everyone once its stage is released (`web/members.js`). The landing page lists no study.
 - `web/` — its page part: the study's page module at the top (its lifecycle, and what its parts share) and a folder per
-  UI part it adds to the shell, each part's module, panels and style named in `study.json` under `web.parts`, mounted
-  and added by the shell into its slot (`req/shell/study/parts`): `image/` (how its images are read or previewed),
-  `model-layer/` (what it draws over the image), `edit-layer/`, `gt-controls/` (its GT actions, the left bar's tasks
-  and what they show), `context-menu/`, `toolbar/` (a control of its own in the toolbar) and `summary/`; beside them
+  UI part it adds to the shell, each part's module listed by the page module (`export const parts`) and naming the panels
+  and style beside it, mounted and added by the shell into its slot (`req/shell/study/parts`): `channel-display/` (how its images are read or previewed),
+  `model-view-layer/` (what it draws over the image), `model-edit-layer/`, `ground-truth-tasks/` (its GT actions, the left bar's tasks
+  and what they show), `context-menu/`, `toolbar-controls/` (a control of its own in the toolbar) and `summary-box/`; beside them
   `services/` (what its algorithm asks the page for) and `model/` (page-free logic the parts share).
 - `algorithm-tests/` and `web-tests/` — its tests, split by what they check: `algorithm-tests/` the Python algorithm's
   answers (its bridge tests too, which check them in the page's Python), `web-tests/` the page and the study's `web/` code.
 - `article` — optional, a link to the study's article, which the header shows beside its name (`req/shell/study/article`).
+- Fixed places, which `study.json` never names (`req/shell/study/layout`, `web/study_layout.json`): the id is the folder's
+  name, the page module `web/<id>.js`, the icon `web/icon.svg`, the poster `web/poster.jpg`, the Python `algorithm/`, the
+  algorithms `web/algorithms.json` and `web/algorithm_metrics.json`, the GT actions `web/ground-truth-tasks/gt_actions.js`.
 - `icon`, `poster` and `description` — its tab icon (an SVG), its shared link's preview (a 1200 × 630 JPEG), both
-  under its `web/`, and one line of at most 160 characters for that preview. Required of every study under
+  at those places, and in `study.json` one line of at most 160 characters for that preview. Required of every study under
   `studies/` (`req/shell/site/icons`); a poster is a screenshot of the study's page at work under a banner with
   its icon, title and a tagline, as NoR's.
-- `viewer` — the viewer it is shown in (`image2d`, or `image3d` for z-stacks: the stack in 3D
-  only, no switch to a flat view), and optionally `view`, how an image opens: `upper` (the quantile each
+- `view` (optional) — how an image opens: `upper` (the quantile each
   channel's contrast tops out at, 0.998 when it says none), `stretch` (`false` to show an 8-bit image as stored, a
-  photo), and for the 3D view `render` (`brightest` or `surface`), `spacing` (µm between slices when the file does
-  not say) and `spacingSource` (who stated it).
+  photo), and for the 3D view `render` (`brightest` or `surface`); the µm between slices when the file does not say is
+  the study file's z-step, set in Study Setup (`req/setup/z-step`).
 - `python` — `paths` (folders, relative to the study, its modules are imported from), `entry` (the
   module the page imports), `packages` (from Pyodide's own set) and `wheels` (from PyPI, vendored
   by `dev/tools/build/build.py`).
@@ -92,7 +94,7 @@ change only it, never each other; a study reaches it as `shell.page`.
 The shell reads and shows every image itself (`web/image_open.js`, `req/shell/image/open`): TIFFs and what the
 browser decodes, each channel under the file's name and colour, a stack flattened and slice by slice; a study's
 module may return `order(im)`, the file's channel for each of its own channels, where display colours do not say
-which is which (Vascular's `web/image/channel_order.js`, NoR's role rule). Python starts only at the first `call`
+which is which (Vascular's `web/channel-display/channel_order.js`, NoR's role rule). Python starts only at the first `call`
 (`req/shell/python/on-run`), its files kept on the device in the background meanwhile, and is handed the image's file
 as stored (`req/shell/python/file-bytes`). Its entry module offers `ready()` (JSON, what Python tells the page once
 loaded; what the page needs before any Python ships beside the page part instead), `Session(path)`, which reads
@@ -108,7 +110,7 @@ serves it at `/studies/fixture/` and `/app/fixture`, beside the real studies; th
 shell shows there is what every study gets.
 
 The shell publishes a study's `study.json`, its `web/` folder (Python there stays home) and the
-modules directly in its `python.paths` folders, and nothing else of it (req/shell/site/published-files): keep the
+modules directly in its `algorithm/` folder, and nothing else of it (req/shell/site/published-files): keep the
 page's files in those places, and everything else in the study is research that never ships.
 
 ## Run

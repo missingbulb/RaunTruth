@@ -110,6 +110,11 @@ def test_the_check_says_verified_mismatch_or_none(out):
     assert set(c['noneModel']) == {'labels', 'marks', 'checked', 'image'} and c['noneModel']['image']['um_per_px'] == 0.5
 
 
+def test_the_check_reads_a_file_as_its_study_loads_it(out):
+    # req/shell/study/model-schema: a file saved before the study's schema verifies when its study reads it as the model replayed
+    assert out['check']['older'] == 'verified'
+
+
 def test_a_runs_output_packs_and_unpacks(out):
     p = out['pack']
     assert p['equal'] and p['plainLeft'] and p['keys'] == ['deflate'] and p['smaller'] and p['others'] and p['notChanged']

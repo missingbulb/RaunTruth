@@ -1,4 +1,4 @@
-"""req/shelves/books/text: how a book's text is laid over it on the photo and the backing it is drawn on (web/model-layer/book_text.js), run under Node."""
+"""req/shelves/books/text: how a book's text is laid over it on the photo and the backing it is drawn on (web/model-view-layer/book_text.js), run under Node."""
 import os
 
 import pytest

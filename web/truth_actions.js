@@ -158,7 +158,8 @@ export async function check(study, history, stored, { now = () => new Date().toI
   if (!plain.length) return error ? { replay: "mismatch", actions: [asBase()], error } : { replay: "none", actions: [asBase()] };
   try {
     const { model } = replay(study, plain);
-    if (model && await sha256(study.document(model)) === await sha256(stored)) return { replay: "verified", actions: plain };
+    // a file saved in a format before the study's model schema is the model its study reads it as
+    if (model && await sha256(study.document(model)) === await sha256(study.document(study.load(modelOf(stored))))) return { replay: "verified", actions: plain };
   } catch (e) { error = String(e); }
   return { replay: "mismatch", actions: [...plain, asBase()], ...(error && { error }) };
 }

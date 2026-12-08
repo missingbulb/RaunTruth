@@ -20,7 +20,7 @@ const STUDIES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 // each file a study names to keep offline (web.offline of its study.json), which jsDelivr serves and the fake holds no
 // copy of: answered with an empty file of its kind, as the page keeping it offline reads nothing of it
 const offlineFiles = () => fs.readdirSync(STUDIES).flatMap((id) => {
-  try { return JSON.parse(fs.readFileSync(path.join(STUDIES, id, "study.json"), "utf8")).web?.offline || []; } catch { return []; }
+  try { return JSON.parse(fs.readFileSync(path.join(STUDIES, id, "study.json"), "utf8")).offline || []; } catch { return []; }
 });
 
 const PLANT = ([plants, root]) => {

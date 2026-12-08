@@ -8,26 +8,28 @@ page must do is `req/shelves` in [its requirements](../requirements.md).
 ## Map
 
 ```
+model.schema.json        the model files' format: the books, each box and its text, checked or not
+scorer.py                one model against a ground truth: half the box, half the text, field by field (SCORING.md); read, any file saved before
 study.json               the study's contract with the shell and the lab (lab/README.md); stage Develop; its `services`
 algorithm/               the study's algorithm, the only Python the page loads; the lab runs the same files
   shelves.py             the entry: read (HEIC through pillow-heif), VERSIONS (r9, r8, r5, each one go: boxes, then
-                         titles), STAGES (straighten and label, for the tagger's readers), score, SCORING, NOTES
+                         titles), STAGES (straighten and label, for the tagger's readers), model (an answer as the page saves it), NOTES
   books.py               R9, the text-guided finder (find), its text finder's view of the photo, and the straightening of four corners
   r8_precise.py          R8, the precise finder, kept as it was (2026-11-10); it straightens with books.py
   r5_edges.py            R5, the edge-only finder, kept as it was (2026-11-07); it straightens with books.py
   reading.py             the titles read: the text finder's map, the lines and tesseract readers and the spelling,
                          asking the environment for det, tesseract and words; each line kept as a block
   fields.py              a spine's blocks read into title, author, publisher, volume and library mark (F1), per photo
-  score.py               how one answer did against one ground truth: half the box, half the text, field by field (Score, SCORING.md)
+  shapes.py              a box's area and the area two boxes share
 web/algorithms.json      the page's list of versions, one marked `default`, the one the page runs: each one's title, icon and steps
 web/algorithm_metrics.json  each version's precision and recall, written by `python3 lab/run.py shelves --write`
 web/shelves.js           the page: Find books (one run), Read titles, the titles in Summary, the ground-truth task and its pictures
-web/gt-controls/gt_actions.js        the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: each book has an id (b1, b2, … the finder's, u1, u2, … the tagger's), never shown
-web/gt-controls/old_draft.js         the draft kept before Edit History, offered once through shell.gt.legacy
+web/ground-truth-tasks/gt_actions.js        the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: each book has an id (b1, b2, … the finder's, u1, u2, … the tagger's), never shown
+web/ground-truth-tasks/old_draft.js         the draft kept before Edit History, offered once through shell.gt.legacy
 web/services/reading.js           the page's engines: the services the run asks for, and the tagger's three readers
 web/words/names.txt      Hebrew Wikipedia titles' words the readings are spelled by after the subtitle list (CC BY-SA 4.0, names.py)
 web/tessdata/            Tesseract's Hebrew and English (4.0.0_best_int, from @tesseract.js-data/*@1.0.0, MIT): served by the site, pinned
-data/sources.json        the owner's photos on Drive, each with its SHA-256, which `python3 lab/fetch.py shelves` fetches
+data/README.md           where the owner's photos are on Drive; `python3 lab/fetch.py shelves` fetches those ground truth is on
 algorithm-tests/         finder_scenes.py (lab: the drawn shelves a finder change is tried on, run by name), test_books.py, test_score.py, test_fields.py, test_versions.py (fast), test_reading.py, test_spelling.py, test_find_bridge.py (full)
 web-tests/               test_shelves_page.py, test_gt_actions.py, test_fields_page.py and the page's drivers (full)
 docs/fields/             the two designs behind the fields (#899): the tagger's panel, and the routes to reading them
@@ -81,7 +83,7 @@ docs/literature/         what spine detection, dense-shelf detection and library
 
 The page loads the engines and PaddleOCR's models from jsDelivr at those pinned versions when first needed: the text
 finder (onnxruntime-web and the PP-OCRv4 finding model) on Find books, the rest when a reader first needs them. The
-text finder's four files are in `study.json`'s `web.offline`, so Make Available Offline keeps them with the Python
+text finder's four files are in `study.json`'s `offline`, so Make Available Offline keeps them with the Python
 (`req/shell/offline/per-study`). The two languages are the one exception: `web/tessdata/` holds them, and the site
 serves them, so that the readings stay pinned:
 
