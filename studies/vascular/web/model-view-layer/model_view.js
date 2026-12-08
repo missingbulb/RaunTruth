@@ -48,8 +48,8 @@ const HANDLES_ZOOM = 2;
 const FADED = .15;
 
 export let model = null;
-// mode: what the main view shows, in 3D "image" (the stack alone), "model" (the model alone), "overlay" or "side", or in the
-// 2D viewer "widths", "wbare" (the picture alone), "wside" (the picture alone beside the widths) or "wmodel" (the widths alone)
+// mode: what the main view shows, in 3D "image" (the stack alone), "model" (the model alone) or "overlay", or in the
+// 2D viewer "widths", "wbare" (the picture alone) or "wmodel" (the widths alone)
 export let mode = 'image', hover = null, showWidths = true;
 let review = 'all', reach = .5, maskKey = null, maskTimer = null;
 // makingTruth(): whether the study makes ground truth now; tagOn: the owner tags it now; task: the task's item, {segments} or
@@ -66,7 +66,7 @@ let outside = null;
 // widths step, on once its junctions are done; widthPicked hears a vessel selected there
 export let look = null, widthStep = false;
 let widthPicked = () => {};
-const FLAT = new Set(['widths', 'wbare', 'wside', 'wmodel']);
+const FLAT = new Set(['widths', 'wbare', 'wmodel']);
 // the shell's 2D viewer, as the widths view draws on it: in2d() while it shows, frame(box) and fit() in the image's pixels
 let two = { in2d: () => false, frame() {}, fit() {}, size: () => [1, 1] };
 
@@ -493,20 +493,19 @@ export function tagging(on) {
   if (!tagOn && widthStep) { widthStep = false; look.setBox(null); if (FLAT.has(mode)) keep(base()); }
   refreshMask(true); V?.redraw(); tellKeys();
 }
-// The view on show is the shell's (req/shell/image/views-2d): Model (the model alone) or Side by side over what the view's
-// content is, and 3D | 2D, the 2D viewer with the widths as its layer, on its keys 1, 3 and 5 and in its Show menu. The
-// shell's No markings, on 2 (req/shell/image/markings-key), shows the picture without the lines or widths, whichever is
-// on, and leaves Side by side as it is. Each step's view opens with none on: 2D in an area's widths step, else 3D, which
+// The view on show is the shell's (req/shell/image/views-2d): Model (the model alone) over what the view's content is,
+// and 3D | 2D, the 2D viewer with the widths as its layer, on its keys 1 and 3 and in its Show menu. The shell's No
+// markings, on 2 (req/shell/image/markings-key), shows the picture without the lines or widths, whichever is on. Each step's view opens with none on: 2D in an area's widths step, else 3D, which
 // the study tells the shell as what is kept; keys held then still apply over it. A flat image shows in 2D alone.
 export const BASE3D = { content: null, flat: false };
 const base = () => ({ content: null, flat: widthStep });
-const MODES = { false: { overlay: 'overlay', model: 'model', bare: 'image', side: 'side' },
-  true: { overlay: 'widths', model: 'wmodel', bare: 'wbare', side: 'wside' } };
+const MODES = { false: { overlay: 'overlay', model: 'model', bare: 'image' },
+  true: { overlay: 'widths', model: 'wmodel', bare: 'wbare' } };
 // the shell's views: get() what is kept, set(v) a step's own, now() the view on show
 let views = { get: () => ({ ...BASE3D }), set() {}, now: () => ({ ...BASE3D }) };
 const show = () => {
-  const v = views.now(), content = { alone: 'model', side: 'side' }[v.content] ?? 'overlay';
-  setMode(MODES[two.in2d()][markings() || content === 'side' ? content : 'bare']);
+  const content = views.now().content === 'alone' ? 'model' : 'overlay';
+  setMode(MODES[two.in2d()][markings() ? content : 'bare']);
 };
 // whether the shell shows the markings now; told again each time it or the view changes
 let markings = () => true;

@@ -395,8 +395,6 @@ button.icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-line
    image with the model */
 #stage[data-view=alone] { background: #000; }
 #stage[data-view=alone] :is(#base, #shrunk) { visibility: hidden; }
-#stage[data-view=side] { display: flex; gap: 8px; }
-#beside { display: block; image-rendering: pixelated; pointer-events: none; }
 #image-view { position: relative; }
 #point-menu { position: fixed; z-index: 30; display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px #0006; }
 #point-menu .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
@@ -875,11 +873,8 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 .v3-palettes button:not(:disabled):hover { background: var(--line); }
 .v3-palettes button:disabled { opacity: .4; }
 .v3-palettes .v3-swatch { width: 40px; height: 10px; border-radius: 2px; background: var(--scale); }
-#v3-stage.split #v3-gl, #v3-stage.split #v3-hud { width: 50%; }
-#v3-stage.alone #v3-gl { visibility: hidden; }
 /* the stack flat from straight above, the shell's picture in the 3D view's place (req/shell/image/views-2d) */
-#v3-stage .v3-side { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; border-left: 1px solid #333; }
-#v3-stage:not(.split) .v3-side { left: 0; width: 100%; border-left: 0; }
+#v3-stage .v3-side { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 /* the keys legend (req/shell/image/keys): at the image's bottom left, a chip for each key that acts now and is no numbered
    view, filled blue while held or on, its key beside it faded grey (the 3D view's Panning); under them the numbered
    views as tiles on no background of their own, an icon of the view with its label on the icon's lower edge and its key
@@ -894,9 +889,9 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 .key-hint { font-size: 11px; color: var(--dim); opacity: .6; }
 .key-tiles { display: flex; gap: 4px; }
 .key-tiles:not(:has(> .key-row:not([hidden]))) { display: none; }
-/* the views (1 to 3) apart from the area and the stack's flip (4 and 5) */
-.key-tiles > .key-row:not([hidden]) ~ .key-row:is([data-number="4"], [data-number="5"]):not([hidden]) { margin-left: 8px; }
-.key-tiles > .key-row[data-number="4"]:not([hidden]) ~ [data-number="5"] { margin-left: 0; }
+/* the views over the image (1 and 2) apart from the stack's flip and the area (3 and 4) */
+.key-tiles > .key-row:not([hidden]) ~ .key-row:is([data-number="3"], [data-number="4"]):not([hidden]) { margin-left: 8px; }
+.key-tiles > .key-row[data-number="3"]:not([hidden]) ~ [data-number="4"] { margin-left: 0; }
 .key-tile { position: relative; }
 .key-tile > .key-chip { display: flex; flex-direction: column; align-items: center; min-width: 46px; padding: 0; background: none; border: 0; cursor: pointer; }
 .key-thumb { display: block; flex: none; width: 40px; height: 40px; border-radius: 7px; border: 2px solid #4a5059; background: #000; overflow: hidden;
@@ -911,10 +906,11 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 .key-tile > .key-hint { position: absolute; top: -3px; left: calc(50% + 12px); font-size: 9.5px; font-weight: 600; line-height: 13px; color: #fff; opacity: 1;
   background: #000c; border: 1px solid #555b63; border-radius: 4px; padding: 0 3px; pointer-events: none; }
 .key-tile:has(> [aria-pressed="true"]) > .key-hint { background: var(--blue); border-color: var(--blue); }
-/* a row drawn as a small tile of no words, its icon what it does now (the 3D view's Panning) */
-.key-mini > .key-chip { min-width: 0; }
+/* a row drawn as a small tile of no words, its icon what it does now (the 3D view's Panning): its icon's left edge in
+   line with the tiles' under it, its key in its corner as theirs are */
+.key-mini > .key-chip { min-width: 46px; align-items: flex-start; padding-left: 3px; }
 .key-mini .key-thumb { width: 26px; height: 26px; border-radius: 6px; }
-.key-mini > .key-hint { left: 18px; top: -6px; }
+.key-mini > .key-hint { left: 19px; top: -3px; }
 /* a button's key, small at its end */
 kbd.key-on { display: none; }
 #processing-box[hidden], #tasks-box[hidden] { display: none; }
@@ -1088,11 +1084,8 @@ img.avatar { border-radius: 50%; object-fit: cover; }
 .v3-palettes button:not(:disabled):hover { background: var(--line); }
 .v3-palettes button:disabled { opacity: .4; }
 .v3-palettes .v3-swatch { width: 40px; height: 10px; border-radius: 2px; background: var(--scale); }
-#v3-stage.split #v3-gl, #v3-stage.split #v3-hud { width: 50%; }
-#v3-stage.alone #v3-gl { visibility: hidden; }
 /* the stack flat from straight above, the shell's picture in the 3D view's place (req/shell/image/views-2d) */
-#v3-stage .v3-side { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; border-left: 1px solid #333; }
-#v3-stage:not(.split) .v3-side { left: 0; width: 100%; border-left: 0; }
+#v3-stage .v3-side { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 /* the keys legend (req/shell/image/keys): at the image's bottom left, a row for each key that acts now, filled blue
    while it is held or what it keeps is on, grey outlined while off, its key beside it faded grey; the 3D view's
    Panning last */

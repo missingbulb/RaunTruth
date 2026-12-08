@@ -340,17 +340,10 @@ export function viewer(shell) {
     for (const g of $("#overlay").querySelectorAll(":scope > g[data-kind]")) g.style.display = on[g.dataset.kind] ? "" : "none";
   }
   for (const key of ["modelShown", "analysis"]) page.watch(key, showKinds);
-  // the shell's view over the image (req/shell/image/views-2d): the model alone hides the image under it; side by side
-  // puts the image alone beside the image with the model, at the same zoom
+  // the shell's view over the image (req/shell/image/views-2d): the model alone hides the image under it
   function showView() {
     const v = st.img ? page.get("imageView") : null, stage = $("#stage");
     if (v) stage.dataset.view = v; else delete stage.dataset.view;
-    let b = $("#beside");
-    if (v !== "side") { b?.remove(); return; }
-    if (!b) { b = Object.assign(document.createElement("canvas"), { id: "beside" }); b.setAttribute("aria-hidden", "true"); stage.append(b); }
-    if (b.width !== st.W || b.height !== st.H) { b.width = st.W; b.height = st.H; }
-    b.getContext("2d").drawImage($("#base"), 0, 0);
-    Object.assign(b.style, { width: $("#base").style.width, height: $("#base").style.height });
   }
   page.watch("imageView", showView);
   // a group of the overlay for the study to draw into, inside its kind's, made the first time it is asked for

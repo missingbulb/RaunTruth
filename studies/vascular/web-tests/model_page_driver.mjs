@@ -149,16 +149,15 @@ try {
     if (!(await page.evaluate((id) => $("#" + id).open, id))) await page.click(`#${id} summary`);
     return sel;
   };
-  const shown = () => page.evaluate(() => ({ pressed: window.vascular.model().view, split: $("#v3-stage").classList.contains("split"), over: !!$("#v3-stage #mcv") }));
-  check(JSON.stringify(await shown()) === JSON.stringify({ pressed: "overlay", split: false, over: true }), "the model opens over the stack");
+  const shown = () => page.evaluate(() => ({ pressed: window.vascular.model().view, over: !!$("#v3-stage #mcv") }));
+  check(JSON.stringify(await shown()) === JSON.stringify({ pressed: "overlay", over: true }), "the model opens over the stack");
   await page.click(await inMenu("#show-markings"));
   check((await drawn()).lit === 0 && (await shown()).pressed === "image", "Markings unticked shows the stack alone");
   await page.click(await inMenu("#show-markings"));
-  await page.click(await inMenu('#model-mode [data-v="side"]'));
-  check((await shown()).split, "Side by side splits the view in two");
+  check(!(await page.$('#model-mode [data-v="side"]')), "the Show menu's Views has no side by side");
   await page.click(await inMenu('#model-mode [data-v="alone"]'));
   const alone = await drawn();
-  check(!(await shown()).split && alone.lit > 500, `Model shows the model alone, over the whole view: ${alone.lit} lit pixels`);
+  check(alone.lit > 500, `Model shows the model alone, over the whole view: ${alone.lit} lit pixels`);
   // CD31's Colour by depth, its tick in the image box (req/shell/viewer-3d), paints the model as it paints the stack
   if (await page.evaluate(() => $("#image-box").classList.contains("folded"))) { await page.click("#image-box"); check(await page.evaluate(() => !$("#image-box").classList.contains("folded")), "a click on the folded Image box opens it"); }
   const depth = await page.isChecked("#depth-0");

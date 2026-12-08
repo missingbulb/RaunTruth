@@ -1783,6 +1783,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/keys` A study declares its keyboard shortcuts as data; the shell wires them and lists those that act now at the image's bottom left.
   <details>
 
+  Changed by the owner on 2026-12-08: side by side is gone, and the view keys are numbered with no gap: 1 Model alone,
+  2 Markings, 3 3D / 2D (only where there is a stack) and 4 Area (in edit mode, while an area is open). Where what follows
+  says 3 for side by side, or 5 for 3D / 2D, it now reads so. The 3D view's Panning tile stands in line with the tiles
+  under it, its icon's left edge on theirs and its key in its corner as theirs are. Test:
+  `web-tests/test_image_layers_page.py`, `studies/vascular/web-tests/test_vessel_keys_page.py`.
+
   Changed by the owner on 2026-12-01: "View buttons shouldn't be disabled when irrelevant (before loading the model), they
   should be hidden." The tiles of 1 to 3, and 5 where there is a stack, show only while the image carries a model, as
   any other row whose key does not act; none stays in the tray faded. Where what follows says they stay faded, they are
@@ -2069,8 +2075,13 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
-- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone and key 3 the picture alone beside the picture with the model, and on a stack key 5 switches between the 3D viewer and the 2D viewer; all the shell's, in every study.
+- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone, and on a stack key 3 switches between the 3D viewer and the 2D viewer; all the shell's, in every study.
   <details>
+
+  Changed by the owner on 2026-12-08: "I'm not sure there's much use for the side-by-side view. Let's drop it." Side by
+  side is gone from either viewer, its key, its legend tile and the Show menu's Views; 3D / 2D moves to key 3. In the 3D
+  viewer the model alone shows over the stack's box in black, as the 2D viewer shows it over the image. Test:
+  `web-tests/test_image_layers_page.py`, `web-tests/test_viewer3d_page.py`.
 
   Changed by the owner on 2026-12-07: a stack's 2D view is the real 2D viewer, its flattened planes in their channels'
   colours with the study's 2D layers over them, in the place of the grey picture from straight above. Key 5 and the Show

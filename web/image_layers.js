@@ -15,8 +15,8 @@ export function kindsShown(page) {
 }
 
 // The views over the image, the shell's in either viewer (req/shell/image/views-2d, req/vascular/model/view): which content
-// shows, "alone" (the model alone), "side" (side by side) or null (the model over the image), and, in 3D, whether the stack
-// is flat, from straight above. A click keeps a toggle on or off ("alone", "side", "swap"); a held key flips its toggle over
+// shows, "alone" (the model alone) or null (the model over the image), and, on a stack, whether it shows in the 2D
+// viewer. A click keeps a toggle on or off ("alone", "swap"); a held key flips its toggle over
 // what is kept until let go, keys held together in the order pressed. show({content, flat}) hears each change. set(v) puts
 // what is kept, the keys still held applying over it, as a study's step opens with a view of its own; get() is what is kept.
 export function viewToggles(show) {
