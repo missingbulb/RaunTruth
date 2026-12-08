@@ -11,8 +11,8 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
-import microglia_finder as mf  # noqa: E402
-from synthetic_microglia import SOMA_UM, UM, cells, planes  # noqa: E402
+import microglia_finder as mf  # noqa: E402  (found once its folder is on the path)
+from synthetic_microglia import SOMA_UM, UM, cells, planes  # noqa: E402  (found once its folder is on the path)
 
 SCHEMA = json.load(open(os.path.join(HERE, '..', 'model.schema.json')))
 SIDE = 150.0

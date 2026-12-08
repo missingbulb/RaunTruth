@@ -1,4 +1,4 @@
-"""req/microglia/algorithm/runs-in-the-page: Run algorithm runs in the page's Python, Pyodide with only the packages the
+"""req/microglia/algorithm: Run algorithm runs in the page's Python, Pyodide with only the packages the
 study's study.json names, through web/bridge.js (finder_bridge_driver.mjs, under Node), on a drawn cellSens image kept
 the way the page keeps one; each algorithm the study lists finds every drawn cell."""
 import os

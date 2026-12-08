@@ -8,10 +8,10 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'algorithm'))
-import cellsens  # noqa: E402
-import microglia_finder  # noqa: E402
-from synthetic_microglia import UM, cells, planes, write, zipped  # noqa: E402
-from cellsens_fixture import write_pair  # noqa: E402
+import cellsens  # noqa: E402  (found once its folder is on the path)
+import microglia_finder  # noqa: E402  (found once its folder is on the path)
+from synthetic_microglia import UM, cells, planes, write, zipped  # noqa: E402  (found once its folder is on the path)
+from cellsens_fixture import write_pair  # noqa: E402  (found once its folder is on the path)
 
 
 def test_the_pair_and_the_kept_file_read_alike(tmp_path):

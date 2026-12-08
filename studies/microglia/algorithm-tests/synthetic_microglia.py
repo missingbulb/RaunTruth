@@ -10,7 +10,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'web-tests'))
-from cellsens_fixture import write_pair, zipped  # noqa: E402
+from cellsens_fixture import write_pair, zipped  # noqa: E402  (found once its folder is on the path)
 
 # the sections' own pixel size, µm per pixel
 UM = 0.338166
