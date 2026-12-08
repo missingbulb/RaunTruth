@@ -30,8 +30,9 @@ def _inflated(text):
 
 def actions(doc):
     """The actions of a file's history, in order, as [{'type', ...fields}]: a run's `algorithm` is {'key', 'params'} and
-    it has its `version`; what a run output and what a base stood for are left out. None of an action's time or author
-    is given: the lab reads neither."""
+    it has its `version`; what a run output and what a base stood for are left out. An action written by position has its
+    values as `args`, the study's columns not being known here. None of an action's time or author is given: the lab reads
+    neither."""
     history = flat(doc).get('history')
     if not isinstance(history, dict):
         return []
@@ -52,7 +53,8 @@ def actions(doc):
             elif kind == 'base':
                 a = dict(line[3] if len(line) > 3 and isinstance(line[3], dict) else {}, type='base')
             else:
-                a = dict(line[2] if len(line) > 2 and isinstance(line[2], dict) else {}, type=kind)
+                rest = line[2:]
+                a = dict(rest[0] if len(rest) == 1 and isinstance(rest[0], dict) else dict(args=rest) if rest else {}, type=kind)
             out.append(a)
         return out
     if history.get('format') == HISTORY_V2 and isinstance(history.get('deflate'), str):

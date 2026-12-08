@@ -198,6 +198,9 @@ def test_a_files_actions_are_read_from_each_form_of_history():
     v1 = dict(history=dict(format='rauntruth-gt-history/1', actions=[dict(run, type='run', output={}), dict(type='delete-mark', mark='m1')]))
     assert model_file.actions(v1) == want
     assert model_file.actions(dict(labels=[])) == []
+    # an action written by position keeps its values as they are written: the lab knows no study's columns
+    tupled = enveloped(TEN, 10, [['2026-12-08T09:00:00Z'], [0, 'flip', 'b1'], [1, 'approve', 'b1', {'fields': {'title': 'T'}}], [1, 'undo-all']])
+    assert model_file.actions(tupled) == [dict(type='flip', args=['b1']), dict(type='approve', args=['b1', {'fields': {'title': 'T'}}]), dict(type='undo-all')]
 
 
 def test_run_write_stops_in_review_and_public_and_runs_in_develop_and_with_no_stage(acme, monkeypatch, capsys):
