@@ -34,6 +34,7 @@ From the repository's root:
 python3 lab/fetch.py vascular                     # the owner's stacks and corrected models into data/raw/
 python3 lab/run.py vascular                       # every extraction version on every stack, scored
 python3 -m pytest studies/vascular
+python3 studies/vascular/lab/compare_versions.py STACK OLD NEW OUT --truth TRUTH   # the old and new answers over the whole field, every difference numbered: the review that closes a cycle
 ```
 
 ## The page
