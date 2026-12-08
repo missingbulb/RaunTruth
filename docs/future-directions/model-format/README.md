@@ -172,10 +172,11 @@ and its sessions' `parent` hashes, and both deny-lists.
   an object.
 - An action type a reader does not know is skipped with a reason and kept. Actions are not collapsed.
 
-Whether a model is ground truth, and where, is read from the history by one function of the shell, written once for
-the page and once for the lab: the items approved, and the boxes checked per kind. **This changes
-`req/shell/study/scorer`**, which today says a model scores the same whatever its history says: a scorer is handed
-the model with the approvals and checked boxes the history gives.
+Whether every ground-truth task is done is read from the history by one function of the shell, written once for the
+page and once for the lab: the items approved, and the boxes checked per kind. A scorer compares a model with a model
+and reads nothing else (the owner, 2026-12-08), as `req/shell/study/scorer` already says. What goes is the partial
+truth the four scorers score today: an item the truth leaves unchecked counted neither way, and only what lies in the
+checked areas counted. A truth is the whole model; the done-tasks assessment says whether it is ready to be one.
 
 **Snapshots.** A run's output is a model of the study's schema plus `hints`, the items the algorithm rejected. A base
 is a model. Both are immutable, so the one opaque line each adds never appears in a later diff.
@@ -185,8 +186,9 @@ above, each item and each action on one line, a newline at the end. Saving a fil
 bytes.
 
 **Numbers.** A value is rounded where it is made (the algorithm's output, the action as it is recorded), to the
-nearest step, never cut: `0.59999999` is `0.6`. Places, widths and radii to 0.1 pixel, depth to 0.1 slice, a
-parameter along a line to 0.001, time to the second. A calibration read from a file keeps six significant digits:
+nearest step, never cut: `0.59999999` is `0.6`. The step is the study's, declared in its schema: 0.1 pixel for NoR,
+which has no stored ground truth; for Vascular the step that keeps the stored files' summary numbers, measured below.
+Time is to the second. A calibration read from a file keeps six significant digits:
 the stack's `0.5500002475001113`, which is the TIFF's rational `1000000/1818181`, is `0.55`. The writer prints the
 shortest decimal that reads back the same, and no trailing `.0`.
 
@@ -232,6 +234,21 @@ The file of "A real file" below, in the proposed form **[measured]**:
 | Nodes and edges | 217,827 bytes, 14,427 lines | 876 nodes 23,567 + 833 links 9,992 = 33,559 bytes, 1,709 lines |
 | 949 actions | 118,677 plain | 43,804 as tuples (1,569 lines: a `width` line per point) |
 | The file | 287,307 | about 90,000, the run's snapshot not re-measured |
+
+**The summary numbers** **[measured]**. The four Vascular files on Drive, each read by the page's own model code,
+written as the graph, read back, and summarized both times by the Summary box's `summarize` (27 numbers), on
+2026-12-08 with a throwaway Node script, not kept.
+
+| Step of the graph's numbers | Numbers that move, of 27 | Largest move in any file |
+|---|---|---|
+| None (the graph form alone) | 6 to 9, in the 14th digit | 6e-14 % |
+| 0.001 px | 18 or 19 | 0.009 % (the shortest branch's length) |
+| 0.01 px | 18 or 19 | 0.07 % |
+| 0.1 px | 18 or 19 | 2.2 % (the shortest branch), 0.4 % on a median diameter |
+
+So dropping `vessel`, `flow`, `state`, `proposed` and the edges, and keeping one width per node, changes nothing: the
+summary already reads the graph. The step is what moves numbers, because the stored places are hundredths of a
+micrometre and a pixel is 0.55 of one. Bytes of the 876 nodes: 23,567 at 0.1 px, 27,140 at 0.01; 0.001 not measured.
 
 ### Earlier measurements
 
@@ -314,8 +331,12 @@ Made on 2026-12-08:
 7. The stored files are migrated once, by Claude: 4 of Vascular and 6 of Shelves on Drive, read on 2026-12-08, all
    in formats before the schema. NoR has none there.
 
-Open: the step of 0.1 pixel; whether `vessel` (which links run on as one vessel through a junction) and `flow` are
-wanted; whether resetting a width to the estimate stays in the page; how the migrated files are written back.
+8. A scorer matches a model to a model; approvals serve only "were all GT tasks done".
+9. `vessel` and `flow` go, as the summary numbers do not move without them. The page's reset of a width to the
+   estimate is removed.
+10. Claude makes the migrated files; the owner uploads them.
+
+Open: Vascular's step (0.001, 0.01 or 0.1 pixel), given the table of summary numbers above.
 
 ## 6. Pixels or real-world units: what others do
 
