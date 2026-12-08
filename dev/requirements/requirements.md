@@ -661,10 +661,12 @@ nobody has decided: what the page does there is not a requirement yet.
   GT) is held with them; the Image box, the shell's own, stays usable. Test: `web-tests/test_data_mode_page.py`, `web-tests/test_shell_states_page.py`.
   </details>
 
-- `req/shell/data/preview-images` An image chosen in Data Management opens from its preview; Load Original opens the image itself.
+- `req/shell/data/preview-images` An image chosen in Data Management opened from its preview; since 2026-12-08 choosing opens nothing.
   <details>
 
-  Set by the owner on 2026-11-02. Choosing an image in the tree or the folder view opens its preview
+  Changed on 2026-12-08 (missingbulb/RaunTruth#1320, step 2): choosing an image in Study Setup reads nothing of it, its Open image…
+  leading to the study page, which opens the image itself (`req/setup/image`), so no preview opens anywhere and Load Original is
+  never offered; what follows on opening a preview is as it was. Set by the owner on 2026-11-02. Choosing an image in the tree or the folder view opens its preview
   in the study's viewer, a stack in 3D, quick and the same for everyone; the Image box's Load, or its
   top line (`req/shell/load/selector`), gives way to Load Original, which opens the image itself from the copy kept on this device when it has one,
   else from Drive. A preview that cannot be read (a damaged previews file) shows as no preview, and the image,

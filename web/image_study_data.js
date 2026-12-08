@@ -148,7 +148,8 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
     of(id, { damaged = [], interest = [] } = {}) {
       const again = id === of;
       of = id; areas = { damaged, interest };
-      if (!again) own = null;
+      // a new image opens with both kinds shown, whatever was hidden on the one before
+      if (!again) { own = null; for (const k of KINDS) { $(`#areas-${k}-show`).checked = true; mask.show(k, true); } }
       draw();
       if (own == null) readOwn(id);
     },
