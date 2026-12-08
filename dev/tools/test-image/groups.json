@@ -3,6 +3,9 @@
   "name": "States & explorer",
   "files": [
    "web-tests/test_shell_states_page.py",
+   "web-tests/test_popups_page.py",
+   "web-tests/test_left_bar_page.py",
+   "web-tests/test_fold_motion_page.py",
    "web-tests/explore/*"
   ]
  },
