@@ -38,8 +38,10 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Changed by the owner on 2026-12-07 (issue 1320): GT and official marks merge into the owner's lock on an image's model
   (`req/shell/extractions/lock`), and the ground truth is the locked models alone. The GT and official marks of before are
-  ignored: scoring starts afresh from what the owner locks. A locked model with a tagging task undone is still left out
-  (`req/lab/gt-tasks-done`).
+  ignored: scoring starts afresh from what the owner locks.
+
+  Changed by the owner on 2026-12-08: a locked model is "ok to use for algorithmic improvements, algorithm rating, and
+  published study results", so the lab scores it whatever tagging task it left undone (`req/lab/gt-tasks-done`).
 
   Set by the owner on 2026-11-22. For each image the study file's marks give a GT mark, the lab downloads the
   extraction file the mark names afresh on each run, so an author's later edit counts at once and changes the dataset
@@ -48,8 +50,11 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/gt-tasks-done` The lab scores only ground truth with every tagging task done, and says why it leaves one out.
+- `req/lab/gt-tasks-done` The lab scores a file of the study's own `lab/truth/` only with every tagging task done, and says why it leaves one out; a locked model it scores whatever its tasks.
   <details>
+
+  Changed by the owner on 2026-12-08 (`req/lab/gt-marks`): the owner's lock says a model is right to use, so a locked
+  model is scored with tasks undone; the check stays for the study's own `lab/truth/` files, which nobody locks.
 
   Set by the owner on 2026-11-26 (issue 1100): scoring is model to model, the expected set against the answer's, so a
   file whose tagging is not finished is not ground truth yet. A study's module words the task a file left undone

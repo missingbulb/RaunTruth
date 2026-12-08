@@ -19,7 +19,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from study import STUDIES, Study
+from study import STUDIES
 
 # the stages from which a study's ground truth and scores are frozen
 FROZEN_STAGES = ('review', 'public')
@@ -78,8 +78,8 @@ def model_only(doc):
 
 
 def undone(module, doc):
-    """The tagging task a ground-truth file left undone, as the study's module words it (its `undone`), or None. Only
-    ground truth with every task done is scored."""
+    """The tagging task a ground-truth file left undone, as the study's module words it (its `undone`), or None. Of the
+    study's own lab/truth/ files, only those with every task done are scored; a locked model is scored whatever it left undone."""
     said = getattr(module, 'undone', None)
     return said(doc) if said else None
 
@@ -205,12 +205,11 @@ def images(sid, transport=None, pin=False, only=None, sf=None):
 
 def truth(sid, transport=None, sf=None):
     """The study's ground truth: for each locked model in the study file, the file its lock names, read afresh, as its
-    model-only form: [{'subfolder', 'path', 'doc', 'sha256'}], and {label: why} for the
-    marks refused (the file is not JSON, or names another image than the mark's). sha256 is that of the model-only
+    model-only form: [{'subfolder', 'path', 'doc', 'sha256'}], whatever tagging tasks it left undone, since the owner's lock
+    says it is right to use, and {label: why} for the marks refused (the file is not JSON, or names another image than the mark's). sha256 is that of the model-only
     form, which is what the dataset SHA covers."""
     sf = sf or study_file(sid, transport)
     raw = os.path.join(STUDIES, sid, 'data', 'raw')
-    module = Study(sid).module
     kept, refused = [], {}
     for sha, fid in sf.marks('locked').items():
         label = f'gt/{sha[:8]}'
@@ -223,10 +222,6 @@ def truth(sid, transport=None, sf=None):
             continue
         if not isinstance(doc, dict) or (doc.get('image') or {}).get('sha256') != sha:
             refused[label] = 'the file names another image than the mark'
-            continue
-        why = undone(module, doc)
-        if why:
-            refused[label] = f'a tagging task undone: {why}'
             continue
         form = model_only(doc)
         kept.append(dict(subfolder=label, path=out, doc=form, sha256=model_sha256(form)))

@@ -447,14 +447,15 @@ def test_the_stamp_step_names_the_commit_that_holds_the_files_and_waits_for_ther
     assert open(s.metrics_path(), 'rb').read() != before
 
 
-def test_ground_truth_with_a_tagging_task_undone_is_left_out_saying_which(acme, monkeypatch, capsys):
-    """Only ground truth with every task done is scored (the owner, 2026-11-26): a study's undone(doc) names the task a
-    file left undone, from the GT marks and from the study's own lab/truth/ alike."""
+def test_a_locked_model_is_scored_whatever_its_tagging_tasks_and_a_lab_truth_file_with_one_undone_is_left_out(acme, monkeypatch, capsys):
+    """The owner's lock says a model is right to use (the owner, 2026-12-08), so a locked model is scored even where a study's
+    undone(doc) names a task it left undone; the files of the study's own lab/truth/, which nobody locks, are scored only with
+    every task done (the owner, 2026-11-26), and the lab says which task it left out."""
     s, drive = acme
     monkeypatch.setattr(s.module, 'undone', lambda doc: 'acme-task undone' if doc['labels'][0]['count'] == 10 else None, raising=False)
     kept, refused = fetch.truth('acme', drive)
-    assert [t['doc']['labels'][0]['count'] for t in kept] == [18]
-    assert list(refused.values()) == ['a tagging task undone: acme-task undone']
+    assert sorted(t['doc']['labels'][0]['count'] for t in kept) == [10, 18]
+    assert refused == {}
     os.makedirs(os.path.join(s.dir, 'lab', 'truth'))
     for n, count in enumerate((10, 30)):
         with open(os.path.join(s.dir, 'lab', 'truth', f'acme-{n}.json'), 'wb') as f:
