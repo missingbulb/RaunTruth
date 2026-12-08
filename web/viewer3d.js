@@ -114,7 +114,7 @@ void main(){
   vec3 bmin = vec3(uClip.xy, uHalf.z*(1.-2.*uZc.y)), bmax = vec3(uClip.zw, uHalf.z*(1.-2.*uZc.x));
   vec3 inv = 1./rd, t0 = (bmin-ro)*inv, t1 = (bmax-ro)*inv, tn = min(t0,t1), tf = max(t0,t1);
   float tN = max(max(tn.x,tn.y), max(tn.z,0.)), tF = min(min(tf.x,tf.y), tf.z);
-  if (tF <= tN) { o = vec4(0.,0.,0.,1.); return; }
+  if (tF <= tN) { o = vec4(0.); return; }
   float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453);
   if (uMode == 0) {
     vec4 m = vec4(0.), z = vec4(0.);
@@ -367,7 +367,8 @@ export function viewer3d(shell, flat) {
     for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) { c.moveTo(pc[a][0], pc[a][1]); c.lineTo(pc[b][0], pc[b][1]); }
     c.stroke();
     const um = page.get("image")?.um;
-    c.font = "11px monospace"; c.fillStyle = "rgba(216,225,231,.85)";
+    // the size beside the box is on the page's background, in its text colour
+    c.font = "11px monospace"; c.fillStyle = getComputedStyle(stage).color;
     if (!S.clip) c.fillText(um ? `${Math.round(vol.X * vol.bin * um)} µm` : `${vol.X * vol.bin} px`, (pc[1][0] + pc[5][0]) / 2 + 4, (pc[1][1] + pc[5][1]) / 2 + 14);
     if (S.spot) {
       const x = S.spot.x * W, y = S.spot.y * H, r = S.spot.r * H, g = c.createRadialGradient(x, y, r * 0.8, x, y, r * 1.5);
@@ -392,6 +393,8 @@ export function viewer3d(shell, flat) {
   const redraw = () => { frame ||= requestAnimationFrame(() => { frame = 0; render(); }); };
   redraw();
   new ResizeObserver(redraw).observe(stage);
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", redraw);
   flat.onDrawn(redraw);
   // the kinds shown follow the model turned on or off and the analysis's mode
   for (const key of ["modelShown", "analysis"]) page.watch(key, redraw);

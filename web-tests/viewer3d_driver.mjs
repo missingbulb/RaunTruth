@@ -383,16 +383,25 @@ try {
     check(stack.in3d && !stack.flat, `the Image Viewer opens a stack in 3D: ${JSON.stringify(stack)}`);
     check(stack.open, "the Image Viewer keeps its Image box open once a stack has loaded");
 
-    // req/shell/image/views-2d: 5 held shows the stack in the 2D viewer, its flattened planes in colour; letting go puts
+    // req/shell/image/views-2d: 3 held shows the stack in the 2D viewer, its flattened planes in colour; letting go puts
     // the 3D view back as it was
     const turned = await page.evaluate(() => { const t = window.shellForTests.viewer.three; t.S.rot = t.facing(0.6, 0.3); t.redraw(); return JSON.stringify(t.S.rot); });
     const where = () => page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility(), rot: JSON.stringify(window.shellForTests.viewer.three.S.rot) }));
-    await page.keyboard.down("Digit5"); await frames(page);
+    await page.keyboard.down("Digit3"); await frames(page);
     const held = await where();
-    check(!held.in3d && held.flat, `5 held shows the stack in the 2D viewer: ${JSON.stringify(held)}`);
-    await page.keyboard.up("Digit5"); await viewDrawn(page);
+    check(!held.in3d && held.flat, `3 held shows the stack in the 2D viewer: ${JSON.stringify(held)}`);
+    await page.keyboard.up("Digit3"); await viewDrawn(page);
     const back = await where();
-    check(back.in3d && !back.flat && back.rot === turned, `letting 5 go puts the 3D view back as it was: ${JSON.stringify(back)} vs ${turned}`);
+    check(back.in3d && !back.flat && back.rot === turned, `letting 3 go puts the 3D view back as it was: ${JSON.stringify(back)} vs ${turned}`);
+    // the space round the stack is the page's own background, as round the 2D viewer's image: the 3D view's canvas
+    // leaves its corner clear over the stage's background, which is the 2D viewer's
+    const ground = await page.evaluate(() => {
+      const gl = $("#v3-gl"), c = document.createElement("canvas"); c.width = gl.width; c.height = gl.height;
+      const g = c.getContext("2d"); g.drawImage(gl, 0, 0);
+      return { corner: g.getImageData(1, 1, 1, 1).data[3], stage: getComputedStyle($("#v3-stage")).backgroundColor,
+        flat: getComputedStyle($("#scroller")).backgroundColor };
+    });
+    check(ground.corner === 0 && ground.stage === ground.flat, `the 3D view's background is the 2D viewer's: ${JSON.stringify(ground)}`);
   }
   const png = await loaded("flat.png");
   check(!png.in3d && png.flat, `the Image Viewer opens a flat image in 2D: ${JSON.stringify(png)}`);
@@ -400,7 +409,7 @@ try {
   check(png.open, "the Image Viewer keeps its Image box open once a flat image has loaded");
 
   // req/shell/study/viewer-choice: a study whose layers draw in 2D alone opens a stack in 2D; req/shell/image/views-2d:
-  // 5 waits for the stack to carry a model, and the NoR stack has none yet
+  // 3 waits for the stack to carry a model, and the NoR stack has none yet
   if (gl3d) {
     await device.visits("/web/nor", { in: page, until: "none" });
     await page.waitForFunction(() => window.$ && $("#title").textContent === "NoR Finder");
@@ -409,10 +418,10 @@ try {
     await frames(page);
     const inNor = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility() }));
     check(!inNor.in3d && inNor.flat, `a study drawing in 2D alone opens a stack in 2D: ${JSON.stringify(inNor)}`);
-    await page.keyboard.down("Digit5"); await frames(page);
+    await page.keyboard.down("Digit3"); await frames(page);
     const held = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility(), key: !!$("#swap-key")?.checkVisibility() }));
-    check(!held.in3d && held.flat && !held.key, `and with no model yet, 5 has no tile and leaves it in 2D: ${JSON.stringify(held)}`);
-    await page.keyboard.up("Digit5"); await frames(page);
+    check(!held.in3d && held.flat && !held.key, `and with no model yet, 3 has no tile and leaves it in 2D: ${JSON.stringify(held)}`);
+    await page.keyboard.up("Digit3"); await frames(page);
   }
 
   // a browser without WebGL2: the stack still opens, flattened, its volume there for the study to read

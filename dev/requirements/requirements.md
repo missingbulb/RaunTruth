@@ -3275,6 +3275,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/viewer-3d` The 3D viewer shows a z-stack in 3D, turning it by mouse; its channel rows drive it.
   <details>
 
+  Changed by the owner on 2026-12-08: "The viewers' backgrounds should look the same ... They both should align to the
+  dark-mode settings." Round the stack's box the 3D view shows the page's own background, light or dark as the theme
+  is, as the 2D viewer shows round its image; the stack's box itself stays dark, as an image's is, and the box's size
+  is written in the page's text colour. Test: `web-tests/test_viewer3d_page.py`.
+
   Set by the owner on 2026-10-31, moving the 3D MicroViewer into the shell. The page reads a stack as its
   flattened planes, which the 2D view shows unchanged, and every slice of every channel
   (`req/shell/image/open`). A stack opens in 3D or in 2D as `req/shell/study/viewer-choice` says, and key 5 switches
