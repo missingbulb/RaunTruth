@@ -133,7 +133,7 @@ export function mount(shell, mg) {
   const submit = () => {
     const m = mg.model(), w = walk(m);
     shell.submitTruth({ count: m ? m.cells.filter((c) => c.verdict).length + m.checked.length : 0, items: state(m, w).items,
-      empty: "Decide on the candidates, or click the image to add a cell the finder missed." });
+      empty: "" });
   };
 
   function render(m) {

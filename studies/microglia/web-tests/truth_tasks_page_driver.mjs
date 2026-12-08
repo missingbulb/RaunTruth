@@ -72,6 +72,8 @@ try {
   at = await now();
   check((await verdicts()).c1 === "yes" && at.cur === "c:c2", "A microglia approves the cell and moves on to the next candidate", [await verdicts(), at]);
   check((await steps())[0] === "Candidates 1/2", "the step's count follows", await steps());
+  check(/^\d+$/.test(await page.$eval("#mg-summary", (b) => b.textContent)), "the Summary box shows the count alone, no words with it",
+    await page.$eval("#mg-summary", (b) => b.textContent));
   await press("KeyJ");
   at = await now();
   check((await verdicts()).c2 === "no" && at.cur === "a:0", "J says not a microglia, and the walk goes on to the area's check for missed cells", [await verdicts(), at]);

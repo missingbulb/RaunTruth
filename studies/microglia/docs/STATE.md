@@ -30,7 +30,9 @@ is its soma (`../model.schema.json`); processes and volume wait for z-stacks. Th
 1. Is a z-stack (or an extended-focus image) available for these sections, or was this file one
    plane on purpose? The answer decides whether processes and volume are in scope.
 2. Section thickness, the hippocampal subfield of this field, and the animal model and conditions.
-3. Are the CD68-bright, Iba1-low objects in the top band real (macrophages) or background?
+3. ~~Are the CD68-bright, Iba1-low objects in the top band real (macrophages) or background?~~ Answered by the owner
+   on 2026-12-08: they do not count as microglia, and neither does the ~20 µm bright Iba1 blob in section 118-6
+   (the detector marks it twice; reviewers reject both marks).
 
 ## Next
 

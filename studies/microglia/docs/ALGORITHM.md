@@ -21,7 +21,7 @@ place) of one plane, every size in µm from the `.vsi`'s own pixel size:
    not given a radius.
 4. Cells inside the image's damaged areas are left out.
 
-The two versions differ only in `level`: `blobs` (the default) at 6σ, `bright` at 8σ. DATA-REVIEW found ≥ 8σ marks
+The two versions differ only in `level`: `blobs` at 6σ, `bright` at 8σ, the default (the owner chose 8σ on 2026-12-08: fewer candidates, mostly sharp somata). DATA-REVIEW found ≥ 8σ marks
 almost all on somata and about half of the 6–8σ marks too, by eye, on one image; 6σ was chosen as the default to
 favour recall while a person reviews every cell.
 

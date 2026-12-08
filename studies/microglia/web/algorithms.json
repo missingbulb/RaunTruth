@@ -1,13 +1,13 @@
 [
  {
   "key": "blobs",
-  "default": true,
   "title": "soma blobs",
   "icon": "🫧",
   "about": "- Blur the Iba1 channel at a cell body's size, and subtract a blur twice as wide\n  - what stays bright is a round blob a few µm across: a cell body\n  - thin branches and haze cancel out\n- Mark each blob that stands well clear of the image's own spread, six times its typical wobble\n  - two marks closer than a cell body's radius are one cell\n- Measure each cell body's radius where it is above half its height"
  },
  {
   "key": "bright",
+  "default": true,
   "title": "bright somata",
   "icon": "💡",
   "about": "- Run the soma blobs algorithm\n- Keep only the blobs standing eight times the image's typical wobble clear of it\n  - fewer cells, more of them sharp and in focus"

@@ -19,7 +19,7 @@ volume wait for z-stacks (`docs/STATE.md`).
   `docs/ALGORITHM.md`, M1. The study's Python (`algorithm/microglia_finder.py`, numpy and scipy only) reads the pair
   the page keeps (`req/shell/image/cellsens`) and returns a `microglia-model/1` answer (`model.schema.json`): each
   cell's soma centre in the image's pixels, its radius where measured, none checked. `web/algorithms.json` lists
-  `blobs` (the default) and `bright`; `web/algorithm_metrics.json` records both as unmeasured, precision and recall
+  `bright` (the default, set by the owner on 2026-12-08) and `blobs`; `web/algorithm_metrics.json` records both as unmeasured, precision and recall
   null. Test: `algorithm-tests/test_finder_bridge.py`.
   </details>
 
@@ -94,8 +94,9 @@ volume wait for z-stacks (`docs/STATE.md`).
 - `req/microglia/truth/summary` The Summary box counts the cells inside the summary's mask, those rejected left out, and how many the tagger approved.
   <details>
 
-  **Tentative**. "n microglia, m approved by you.", and the same two rows in Download Summary
-  (`req/shell/summary/mask`). Test: none yet.
+  **Tentative**. Set by the owner on 2026-12-08: the box shows the count alone, no words with it, and nothing before
+  there are candidates; Download Summary keeps its two rows, the cells and those approved (`req/shell/summary/mask`).
+  The Save popup has no message while nothing is decided. Test: none yet.
   </details>
 
 - `req/microglia/truth/tasks` While annotating, the tasks are one walk, area by area, one candidate cell at a time in the left bar, each area ending with its check for missed cells.

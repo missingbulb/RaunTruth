@@ -6,10 +6,10 @@ export function mount(shell, mg) {
   const { $ } = shell;
   const draw = (m) => {
     const box = $("#mg-summary");
-    if (!m) { box.textContent = "No candidates yet."; box.classList.add("dim"); shell.summary.set(null); return; }
+    if (!m) { box.textContent = ""; box.classList.add("dim"); shell.summary.set(null); return; }
     const masked = shell.mask.polygons().length > 0, cells = m.cells.filter((c) => c.verdict !== "no" && shell.mask.inside(c.x, c.y)), approved = cells.filter((c) => c.verdict === "yes").length;
     box.classList.remove("dim");
-    box.textContent = `${cells.length} microglia${masked ? " inside the mask" : ""}, ${approved} approved by you.`;
+    box.textContent = `${cells.length}`;
     shell.summary.set({ over: masked ? "the mask" : "the whole image", rows: [
       { measurement: "Microglia", unit: "cells", value: cells.length },
       { measurement: "Approved by you", unit: "cells", value: approved }] });
