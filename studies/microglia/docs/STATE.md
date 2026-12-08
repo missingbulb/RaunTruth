@@ -2,9 +2,10 @@
 
 **Goal (the owner's, 2026-11-15):** algorithmically find every microglia cell in an image, then
 compute per-cell geometry: number of extensions (processes), branching, volume and similar.
-**Phase:** exploration. The owner said explicitly that building an algorithm or a ground-truth
-flow is premature until they understand the data better. There is no `study.json` yet, so the
-study is not on the site.
+**Phase:** a quick first version on the site (the owner, 2026-12-08: "add the 2d microglia study now, do the basic
+work for GT tagging controls, and the initial algorithm for detection"), after exploration. The study is 2D: a cell
+is its soma (`../model.schema.json`); processes and volume wait for z-stacks. The data was replaced the same day with
+17 sections (`../data/README.md`). There is no ground truth yet, so no detector is scored.
 
 ## Where things are
 
@@ -31,6 +32,7 @@ study is not on the site.
 2. Section thickness, the hippocampal subfield of this field, and the animal model and conditions.
 3. Are the CD68-bright, Iba1-low objects in the top band real (macrophages) or background?
 
-## Next, once those are answered
+## Next
 
-Not started, by the owner's choice: a soma detector and its evaluation, any ground truth.
+The page, its ground-truth tagging and a first soma detector land together (PR #1330). Then: tag ground truth on
+a few sections, and score and tune the detector against it.
