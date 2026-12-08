@@ -36,8 +36,9 @@ def test_a_suite_in_the_foreground_is_found(tmp_path, tool_input):
 
 @pytest.mark.parametrize('tool_input', [{'command': SUITE, 'run_in_background': True},
                                         {'command': 'python3 -m pytest web-tests/test_acme.py -q'},
+                                        {'command': 'python3 -m pytest web-tests/test_acme.py lab/tests/test_acme.py -q -n 2'},
                                         {'command': 'python3 -m pytest web-tests -m "not full" -q'},
                                         {'command': 'grep -n "pytest -n auto" docs/WARMUP.md'}],
-                         ids=['background', 'one-file', 'quick-loop', 'not-a-run'])
+                         ids=['background', 'one-file', 'named-files-on-workers', 'quick-loop', 'not-a-run'])
 def test_a_background_suite_or_a_short_run_is_not(tmp_path, tool_input):
     assert not guarded(tmp_path, tool_input)

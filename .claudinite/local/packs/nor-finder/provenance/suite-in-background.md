@@ -4,7 +4,8 @@
 - **Actor:** @missingbulb (owner).
 - **Mechanism:** an action guard on Bash: a foreground run is the moment the rule applies, so it is
   refused there; pytest_ci.py prints each failure as it comes, which the watched background log
-  carries.
+  carries. an unless pattern on the input.
 - **Rejected:** prose naming the commands: the warm-up doc already named the full-set command and
   sessions ran it in the foreground.
 - **Retire when:** the harness streams a foreground command's output to the session as it runs.
+- **Reason:** this session's own calls showed it refusing a few-second -n run over named test files.
