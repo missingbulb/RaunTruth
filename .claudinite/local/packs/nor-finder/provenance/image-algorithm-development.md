@@ -94,3 +94,10 @@
   where a first version is born, a route is chosen or the pool grows.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
+
+## 2026-12-08 · reworded · the exit gains the closing visual review (#1332)
+- **Reason:** carries the method of `visual-version-review`: the whole-image old-and-new diff, the
+  numbered close-ups and a verdict per site.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Landed:** #1332

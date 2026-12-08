@@ -372,6 +372,18 @@ failure with its class and whether it needs the owner (unknowable, hidden, a new
 a new direction. That last part is what earns the next round of useful feedback instead of a
 repeat of the last one.
 
+**Closing a cycle - the visual review:** before a version is called better or sent to merge, draw
+the old version's answer and the new one's over one whole image, side by side, the unchanged
+parts faint and every difference bright, circled and numbered; then a close-up of each numbered
+place, old beside new (and the ground truth as a third panel where there is one), and a table:
+what changed there, a measure of it, and your verdict - better, worse or neutral, with why. Lead
+with the pictures and say plainly where the new one is worse. The owner judges the change on the
+image itself, whatever the scores say: a change the scorer cannot see (a width it does not
+grade, a join a few µm long) is shown here or nowhere. Build it with the study's own tool where it
+has one (Vascular: `studies/vascular/lab/compare_versions.py STACK OLD NEW OUT --truth TRUTH`,
+the old answer from the lab's run cache of the base branch), and wait for the owner's read before
+merging.
+
 **How to take the answer:** the owner tends to answer with a rule ("anything touching the edge is
 not real") rather than with labels. Encode each rule as a check in the pipeline, a key field or an
 invariance test, so the inner loop runs on it without the owner, then return to State 4. Only the
