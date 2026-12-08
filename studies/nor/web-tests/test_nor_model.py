@@ -1,8 +1,8 @@
 """req/shell/study/model-schema: the file the NoR Finder page saves (gt_actions.js document) is a model of the study's
-schema, model.schema.json: the NoRs there, each finder's finalist still standing and each added NoR, checked once a
-person approved it; no candidate, no rejected one, no finder's doubt. It reads back to itself, it is what the scorer
-reads the file the page saved of the same model before the schema as, and a run's is the finder's own model of it
-(nor_finder.model). Under Node (nor_model_driver.mjs)."""
+schema, model.schema.json: the nodes there, each finder's finalist still standing and each added NoR, as a number, its
+length line and its red rectangle; no candidate, no rejected one, no finder's doubt, and nothing a person did. It reads
+back to itself, its shapes are what the scorer reads the file the page saved of the same model before as, and a run's
+is the finder's own model of it (nor_finder.model). Under Node (nor_model_driver.mjs)."""
 import importlib.util
 import json
 import os
@@ -54,9 +54,9 @@ def test_a_saved_file_reads_back_to_itself(cases):
         assert c['same'], f'{name}: {c["doc"]} read back is {c["again"]}'
 
 
-def test_it_is_what_the_scorer_reads_the_file_before_the_schema_as(cases):
+def test_its_shapes_are_what_the_scorer_reads_the_file_before_as(cases):
     for name, c in cases.items():
-        assert study_fields(c['doc']) == scorer.read(c['before']), name
+        assert [n[1:] for n in c['doc']['nodes']] == [n[1:] for n in scorer.read(c['before'])['nodes']], name
 
 
 def test_a_runs_file_is_the_finders_model_of_its_answer(cases):
@@ -65,10 +65,15 @@ def test_a_runs_file_is_the_finders_model_of_its_answer(cases):
     assert study_fields(c['doc']) == nor_finder.model(answer)
 
 
-def test_what_a_person_did_is_in_the_file(cases):
-    nors = {n['id']: n for n in cases['approved, rejected, added, edited and checked']['doc']['nors']}
-    assert sorted(nors) == ['c1', 'c2', 'c4', 'u1', 'u2'], 'a rejected candidate and one failed by a filter are absent'
-    assert [nors[k]['checked'] for k in ('c1', 'c2', 'c4', 'u1', 'u2')] == [True, True, False, False, True]
-    assert nors['c4']['lines']['length'] == [[23, 70], [37, 70]], 'the lines the tagger moved stand over the finder\'s'
-    assert nors['u1']['lines']['red'] == [[197, 100], [203, 100]]
-    assert cases['approved, rejected, added, edited and checked']['doc']['checked_areas'] == [[0, 0, 200, 150]]
+def test_the_nodes_a_person_left_are_in_the_file_and_what_they_did_is_not(cases):
+    c = cases['approved, rejected, added, edited and checked']
+    nodes = {n[0]: n[1:] for n in c['doc']['nodes']}
+    assert sorted(nodes) == [1, 2, 4, 6, 7], 'a rejected candidate and one failed by a filter are absent; an added one counts on from the run\'s'
+    assert nodes[4][:4] == [23, 70, 37, 70], 'the length line the tagger moved stands over the finder\'s'
+    assert nodes[6][4:] == [197, 98, 203, 102], 'the red rectangle: 6 long on the line, 4 across'
+    assert set(study_fields(c['doc'])) == {'nodes'}, 'no verdict and no checked area'
+    assert c['work'] == dict(approved=[1, 2, 7], checked=[dict(kind='missed', box=[0, 0, 200, 150])])
+
+
+def test_a_number_is_never_given_twice(cases):
+    assert [n[0] for n in cases['an added NoR deleted after a later one was added']['doc']['nodes']] == [1, 3, 6]
