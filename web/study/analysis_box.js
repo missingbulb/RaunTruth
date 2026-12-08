@@ -10,17 +10,17 @@ import { remote } from "../shared/drive.js";
 import { work } from "../shared/pending.js";
 import { annotateChoice } from "./annotate_choice.js";
 import { frozen } from "../shared/stages.js";
-import { popup } from "./placement.js";
-import { cell as csvCell } from "./summary_download.js";
+import { popup } from "../shared/placement.js";
+import { cell as csvCell } from "../shared/summary_download.js";
 import { historyKey, marksOf } from "../shared/truth_folders.js";
 import { lockedFile, lockIcon } from "../shared/lock.js";
-import { unsavedOver, lastBy } from "./truth_actions.js";
+import { unsavedOver, lastBy } from "../shared/truth_actions.js";
 
 // the saves the store did not take, waiting on this device for the next click online (req/shell/annotate/survives)
 export const OUTBOX = "nor-gt-outbox";
 
 export function analysisBox(shell) {
-  const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+  const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
     writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, holdView, calls } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
@@ -68,7 +68,7 @@ export function analysisBox(shell) {
   // Whether the store holds the image's model, asked as it opens (req/shell/extractions/list), so that Load Common Model shows
   // only where it does: one request, signed in and online. Signed out the store is asked at its press.
   async function wantList() {
-    if (!shell.manifest || !stageAllows("annotate") || data.on || !st.img || !st.sha || shell.annotating || shell.storeList || listHeld() || !signIn.signedIn()) return;
+    if (!shell.manifest || !stageAllows("annotate") || !st.img || !st.sha || shell.annotating || shell.storeList || listHeld() || !signIn.signedIn()) return;
     await lookCommon();
   }
   // what the store holds of the image open, and the study file's mark on its model, GT or Official, read from the study file
@@ -232,7 +232,7 @@ export function analysisBox(shell) {
   function drawAnnotate() {
     document.documentElement.toggleAttribute("data-annotating", !!shell.manifest && makesTruth());
     const loads = !!shell.manifest && stageAllows("annotate");
-    const shown = !!shell.manifest && (loads || runsFirst()) && !!page.get("image") && !data.on;
+    const shown = !!shell.manifest && (loads || runsFirst()) && !!page.get("image");
     const says = { local: "From the work kept on this device.", stored: `From ${remote.short}'s Analysis File${shell.viewing ? `: ${shell.viewing.label}` : ""}.`,
       file: `From the file${shell.viewing ? ` ${shell.viewing.label}` : ""}.` };
     choice.draw({ shown, annotating: shell.annotating, loads, say: says[shell.route] || "", draft: shown && loads && !shell.annotating ? shell.gtSession.draft() : null,
@@ -244,7 +244,7 @@ export function analysisBox(shell) {
   // anyone sees it locked; its (?) says what locking means
   function drawLock() {
     const c = commonOf(), owner = mayManage() && stageAllows("mark");
-    const shown = !!shell.manifest && makesTruth() && !!page.get("image") && !data.on && !!c?.id && (owner || c.locked);
+    const shown = !!shell.manifest && makesTruth() && !!page.get("image") && !!c?.id && (owner || c.locked);
     lock.hidden = $("#gt-lock-help").hidden = !shown;
     if (!shown) return;
     lock.innerHTML = lockIcon(c.locked); lock.setAttribute("aria-pressed", String(c.locked));

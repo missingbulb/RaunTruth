@@ -2,7 +2,7 @@
 
 Built, in one pull request, for TestStudy and the three studies (Vascular, Shelves, NoR). The spec is the
 `req/shell/ground-truth/history…` entries of [`dev/requirements/requirements.md`](../../../dev/requirements/requirements.md)
-and each study's own requirements; the code is `web/study/truth_actions.js` (the log), `web/study/truth_history.js` (the session),
+and each study's own requirements; the code is `web/shared/truth_actions.js` (the log), `web/study/truth_history.js` (the session),
 `web/study/edit_history.js` (the window) and each study's `web/gt_actions.js`. What follows is the design as it was reviewed,
 kept for its reasoning; where it and the spec differ, the spec is right. The owner asked for a tagger's ground truth to be kept as
 a sequential log of every action on the GT model, from the image opening, through the algorithm's run,
@@ -28,7 +28,7 @@ owner's review: minimal actions, undo by replay, explicit Save Draft, ids kept.
 
 | | Decision | Why |
 |---|---|---|
-| Name | A **GT action**, kept in the **action log**; the user sees **Edit History**. Modules `web/study/truth_actions.js` (pure: log, replay, undo) and `web/study/truth_history.js` (the window); spec ids `req/shell/ground-truth/history…` | The owner's word. `web/study/action_log.js` (the problem report's click log) and `web/study/actions.js` (the keyboard) already exist [repo], so the code always says *GT action* / `truthActions`, never a bare "action" |
+| Name | A **GT action**, kept in the **action log**; the user sees **Edit History**. Modules `web/shared/truth_actions.js` (pure: log, replay, undo) and `web/study/truth_history.js` (the window); spec ids `req/shell/ground-truth/history…` | The owner's word. `web/shared/action_log.js` (the problem report's click log) and `web/study/actions.js` (the keyboard) already exist [repo], so the code always says *GT action* / `truthActions`, never a bare "action" |
 | Action | **The least data that says what happened**: `{at, type, …what}`. No label, no inverse, no sequence number | The owner's call: the study can read, run and describe an action from that alone; the timestamp and the list's order identify it |
 | One gesture, one action | What the user did is the action, executed whole by the study's `run`: "These widths look right" over slices 2–4 is one `widths-right` action, not the moves and verdicts it implies | The owner's call; the study's `run` computes the consequences from the model, without the UI |
 | Undo | **Uniform, by replay**: undo drops the last action from the active list and replays the rest from the run's output; the dropped action waits on the redo list | The owner's call (same for every study); no study writes an inverse, so a delete or a split undoes as surely as a move |

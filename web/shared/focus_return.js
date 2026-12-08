@@ -2,8 +2,8 @@
 // opened it; where that control is gone or hidden by then, to the one that leads back to it.
 // req/shell/dialogs/focus-kept: when the control holding the keyboard is redrawn, hidden or disabled, the keyboard goes
 // to the one in its place, else the nearest one still there, never the page's body.
-import { after } from "../shared/pacing.js";
-import { work } from "../shared/pending.js";
+import { after } from "./pacing.js";
+import { work } from "./pending.js";
 
 // a control disabled with the keyboard on it gets it back when enabled again this soon, as one disabled while the page is
 // busy is, unless the keyboard has moved on since

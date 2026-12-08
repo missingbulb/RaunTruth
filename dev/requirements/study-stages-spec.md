@@ -261,7 +261,7 @@ Depends on WP3.
   - **Test:** `web-tests/test_truth_actions.py` (unit, under Node): a `run` action records `version` (the site
     version string and the study's algorithm code hash); a file without it still loads (old files) and shows
     version unknown, never a guessed one.
-  - **Build:** `web/study/truth_actions.js` `run` entries; the studies' `run` calls (`nor.js`, `vascular.js`,
+  - **Build:** `web/shared/truth_actions.js` `run` entries; the studies' `run` calls (`nor.js`, `vascular.js`,
     `shelves`) pass the version the shell hands them.
 - `shell/extractions/save` Save writes the person's one extraction for the image to the study's extractions
   folder, replacing their own and keeping Drive's old revision; a count says how many images wait to upload.

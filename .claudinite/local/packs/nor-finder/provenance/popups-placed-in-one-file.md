@@ -1,4 +1,4 @@
-## 2026-11-29 · born · page code places no popup outside web/study/placement.js
+## 2026-11-29 · born · page code places no popup outside web/shared/placement.js
 - **Reason:** the owner found NoR's card options cut off by the window's edge and asked for the
   popups' placement solved once and for all, with a control that checks where each opens.
 - **Actor:** @missingbulb (owner).
@@ -21,3 +21,9 @@
   deleted path fails reference-integrity.
 - **Actor:** @missingbulb (owner), in #1320's plan.
 - **Mechanism:** unchanged; only the paths it names moved.
+
+## 2026-12-08 · scope-changed · placement.js moved to web/shared/ (#1320)
+- **Reason:** both pages place popups now, so the one file allowed to is shared; earlier entries name
+  the new path too, since a deleted path fails reference-integrity.
+- **Mechanism:** the declared check's exception regex, repointed.
+- **Actor:** @missingbulb (owner), step 4 of #1320.

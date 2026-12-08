@@ -25,7 +25,7 @@ import { pw, launch, expecting, check } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
-import { readHistory } from "../../../web/study/truth_actions.js";
+import { readHistory } from "../../../web/shared/truth_actions.js";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..", "..", ".."), [studies, part] = process.argv.slice(2);

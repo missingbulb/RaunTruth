@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { writeTiff } from "../web/study/tiff_file.js";
+import { writeTiff } from "../web/shared/tiff_file.js";
 
 export function scaledImage(answers, um) {
   const A = JSON.parse(fs.readFileSync(answers, "utf8")), plane = Buffer.from(A.images, "base64");

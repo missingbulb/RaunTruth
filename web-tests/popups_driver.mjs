@@ -68,7 +68,7 @@ async function openAt(page, name, corner) {
     const details = pop.closest("details");
     if (details) details.open = true; else if (pop.popover) pop.showPopover(); else pop.hidden = false;
     undo.push(() => { if (details) details.open = false; else if (pop.popover) pop.hidePopover(); else pop.hidden = true; });
-    if (!anchor) (await import("/web/study/placement.js")).popup(pop).at({ x: right ? VIEW.width - 2 : 2, y: bottom ? VIEW.height - 2 : 2 });
+    if (!anchor) (await import("/web/shared/placement.js")).popup(pop).at({ x: right ? VIEW.width - 2 : 2, y: bottom ? VIEW.height - 2 : 2 });
     window.sweepUndo = undo.reverse();
     return true;
   }, [name, ANCHORED[name] ?? null, corner, VIEW]);

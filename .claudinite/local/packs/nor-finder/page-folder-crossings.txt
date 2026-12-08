@@ -1,15 +1,2 @@
-# Imports between the study page (web/study/) and Study Management (web/study-management/) still to be untangled
-# (issue #1320, step 4), one "from -> to" a line; the page-folders-apart check allows these and no others.
-web/study-management/data_mode.js -> web/study/image_open.js
-web/study-management/data_mode.js -> web/study/offline.js
-web/study-management/data_mode.js -> web/study/previews.js
-web/study-management/data_mode.js -> web/study/tiff_file.js
-web/study-management/previews_writer.js -> web/study/stack.js
-web/study-management/setup.js -> web/study/shell.js
-web/study-management/setup_batch.js -> web/study/offline.js
-web/study-management/setup_marks.js -> web/study/offline.js
-web/study-management/setup_results.js -> web/study/offline.js
-web/study-management/setup_results.js -> web/study/summary_download.js
-web/study-management/setup_results.js -> web/study/truth_actions.js
-web/study-management/setup_sharing.js -> web/study/offline.js
-web/study-management/setup_stage.js -> web/study/offline.js
+# Imports between the study page (web/study/) and Study Management (web/study-management/) the page-folders-apart check allows,
+# one "from -> to" a line.

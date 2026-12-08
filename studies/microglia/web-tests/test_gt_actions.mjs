@@ -2,7 +2,7 @@
 // run, replayed by the shell's action log, under Node.
 import assert from "node:assert/strict";
 import * as G from "../web/ground-truth-tasks/gt_actions.js";
-import { actionLog } from "../../../web/study/truth_actions.js";
+import { actionLog } from "../../../web/shared/truth_actions.js";
 
 const DAY = "2026-12-08T10:00:00.000Z";
 const IMAGE = { name: "acme.png", sha256: "ab".repeat(32), width: 200, height: 100, um_per_px: 0.34 };

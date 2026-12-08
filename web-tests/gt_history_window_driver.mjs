@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
 import { until, idle } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
-import { replay } from "../web/study/truth_actions.js";
+import { replay } from "../web/shared/truth_actions.js";
 import * as teststudy from "./studies/teststudy/web/ground-truth-tasks/gt_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);

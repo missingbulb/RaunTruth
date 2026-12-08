@@ -1,4 +1,4 @@
-"""The page reads a vascular z-stack for the shell's 3D viewer as the study asks (web/study/image_open.js with the study's
+"""The page reads a vascular z-stack for the shell's 3D viewer as the study asks (web/shared/image_open.js with the study's
 view and its channel order, web/channel-display/channel_order.js, under Node): each channel flattened (the brightest value over
 every slice), then every slice, CD31 first, each channel scaled by one window over the whole stack
 (req/vascular/stack-view, req/shell/viewer-3d, req/shell/image/open)."""

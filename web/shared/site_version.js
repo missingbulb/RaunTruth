@@ -1,0 +1,81 @@
+// The site's version in the status bar, on both pages (req/shell/version-history, req/shell/site/out-of-date): the release stamps it into the page's <meta name="version">;
+// it lights up once a newer one is published, opens the version history, and after an update a bubble points at it. readJSON and
+// writeJSON: the page's settings, under the key that follows the user; calls, the page's network calls.
+"use strict";
+import { every } from "./pacing.js";
+import { popup } from "./placement.js";
+import { CONNECTION } from "./connection.js";
+import { SEEN_VERSION } from "./follows.js";
+
+export function siteVersion({ $, calls, readJSON, writeJSON }) {
+  const VERSION = $("#site-version").title.replace(/^version /, "");
+  $("#sb-version").textContent = "v" + VERSION;
+  // every 5 minutes while the tab is shown, compare this page's version with the one now published; a newer one
+  // lights up the version box, which then reloads the page when clicked
+  {
+    const v = $("#sb-version");
+    const check = async () => {
+      try {
+        const html = await (await fetch(location.pathname, { cache: "no-store" })).text();
+        const live = ((html.match(/id="site-version" title="version ([^"]*)"/) || [])[1]);
+        if (!live || live === VERSION || v.classList.contains("stale")) return;
+        v.classList.add("stale"); v.textContent = "Refresh for v" + live;
+        v.dataset.help = `This page is v${VERSION}; v${live} is out. Click to refresh.`;
+      } catch { /* offline: try again next time */ }
+    };
+    every(5 * 60 * 1000, check);
+    addEventListener(CONNECTION, (e) => { if (e.detail.online) check(); });
+  }
+
+  // Version history: the version box opens it; after an update, a bubble points at the box
+  const build = (version) => Number(String(version).split(".").pop());
+  const releaseDay = (version) => { // the middle part is years since 2025, then month and day
+    const m = String(version).split(".")[1]?.match(/^(\d+)(\d\d)(\d\d)$/);
+    return m ? new Date(Date.UTC(2025 + Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
+  };
+  let historyLoad = null;
+  const loadHistory = () => historyLoad ||= calls.during("site", "the version history", () => fetch("version_history.json", { cache: "no-cache" }))
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  async function showHistory(since) {
+    const list = $("#history-list");
+    list.textContent = "Loading…";
+    $("#history-dlg").showModal();
+    let releases;
+    try { releases = await loadHistory(); } catch { historyLoad = null; list.textContent = "The version history could not be loaded. Please try again later."; return; }
+    list.replaceChildren();
+    if (since) list.append(Object.assign(document.createElement("p"), { className: "since", textContent: `New since v${since}, the version you saw last:` }));
+    for (const r of releases) {
+      const sec = document.createElement("section"), h = document.createElement("h3"), ul = document.createElement("ul");
+      h.append("v" + r.version);
+      const day = releaseDay(r.version);
+      if (day) h.append(Object.assign(document.createElement("span"), { className: "date", textContent: day.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) }));
+      if (since && build(r.version) > build(since)) h.append(Object.assign(document.createElement("span"), { className: "tag", textContent: "New" }));
+      for (const c of r.changes) ul.append(Object.assign(document.createElement("li"), { textContent: c }));
+      sec.append(h, ul); list.append(sec);
+    }
+  }
+  {
+    const v = $("#sb-version"), bubble = $("#whats-new");
+    popup(bubble, { anchor: v, side: "top", align: "end", gap: 10 });
+    const seen = readJSON(SEEN_VERSION, null);
+    const dismiss = () => { bubble.hidden = true; writeJSON(SEEN_VERSION, VERSION); };
+    v.onclick = () => {
+      if (v.classList.contains("stale")) return location.reload();
+      const since = bubble.hidden ? null : seen;
+      if (!bubble.hidden) dismiss();
+      showHistory(since);
+    };
+    $("#whats-new-open").onclick = () => { dismiss(); showHistory(seen); };
+    $("#whats-new-x").onclick = dismiss;
+    if (!seen) writeJSON(SEEN_VERSION, VERSION); // a first visit has nothing to compare with
+    else if (seen !== VERSION && build(VERSION) > build(seen)) {
+      // only an update that changed something the history names earns the bubble
+      loadHistory().then((releases) => {
+        if (!releases.some((r) => build(r.version) > build(seen))) return writeJSON(SEEN_VERSION, VERSION);
+        $("#whats-new-open").textContent = `Click here to see what was updated since v${seen}.`;
+        bubble.hidden = false;
+      }).catch(() => { historyLoad = null; /* no history to point at: ask again on the next visit */ });
+    }
+  }
+  return VERSION;
+}

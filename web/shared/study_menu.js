@@ -1,16 +1,18 @@
 // The header's study selector, on both pages (req/shell/study/members): the studies the build lists that the signed-in
 // user may see, why one may not be opened here, and the menu that finds one by typing. What it needs of the page it is
-// handed: where studies live and how one is opened, the open study, its stage's tag, and the offline marks.
+// handed: where studies live and how one is opened, the open study, whether the store is not to be asked now (storeUnasked), its
+// stage's tag, and, on a page that keeps studies for offline,
+// the offline marks (offlineCopy, markOffline, markOf).
 import { members, offers, released } from "./members.js";
 
-export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current, setupOffline, stageTag, stageHover, showStage,
+export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current, storeUnasked, stageTag, stageHover, showStage,
   stagePop, offlineCopy, markOffline, markOf, REPO, STUDY_REQUEST }) {
   // Who sees a study (shell/study/members): whoever the store lets read its root. The studies the build lists, each with its
   // root's id (null for none), and the ids of those the signed-in user can read, asked of the store in one batch request per load; while the
   // token has run out or the store does not answer, the ids it last gave this user, marked stale; null while none is known.
   let listed = [], memberIds = null, memberStale = false, asking = null;
   async function readMembers() {
-    if (setupOffline()) return;
+    if (storeUnasked()) return;
     if (!signIn.signedIn()) { asking = null; memberIds = null; memberStale = false; return; }
     const last = signIn.learned("members");
     if (!signIn.token()) { memberIds = last; memberStale = true; return; }
@@ -34,7 +36,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   // why a study may not be opened here, or null: signed in, its root is not one the account can read; signed out, its root is members-only
   async function refusal(m) {
     await listFetched;
-    if (setupOffline()) return null;
+    if (storeUnasked()) return null;
     const root = listed.find((x) => x.id === m.id)?.root;
     if (!root || released(m.stage)) return null;
     if (signIn.signedIn()) {
@@ -95,7 +97,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   $("#study-menu").addEventListener("toggle", () => {
     // the marks say what is available offline as the menu opens, so a closed menu holds none
     if (!$("#study-menu").open) { mark(null); for (const m of $("#study-list").querySelectorAll(".offline-mark")) m.remove(); if (stagePop.matches(":popover-open")) stagePop.hidePopover(); return; }
-    Promise.all([offlineCopy().available(), offlineCopy().studyFiles()]).then(([ids, files]) => {
+    if (offlineCopy) Promise.all([offlineCopy().available(), offlineCopy().studyFiles()]).then(([ids, files]) => {
       for (const a of $("#study-list").children) markOffline(a, markOf(files.find((s) => s.id === a.dataset.id)), ids.has(a.dataset.id));
     }, () => {});
     $("#study-search").value = ""; filterStudies(); $("#study-search").focus();

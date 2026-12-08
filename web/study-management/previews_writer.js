@@ -3,7 +3,7 @@
 // their colours; a stack a mini-volume, one 8-bit page per slice and channel. Pages are deflate-compressed with
 // the horizontal predictor, the index the first page's description.
 "use strict";
-import { MICRONS } from "../study/stack.js";
+import { MICRONS } from "../shared/stack.js";
 
 // the largest side of a flat image's page, of a stack's, and a stack's most slices
 export const FLAT = 256, VOL = 96, SLICES = 24;

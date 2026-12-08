@@ -3,14 +3,14 @@
 // open image's tags and what its file says; and the unload link on the box's header. It needs of the shell the study on show, the page's
 // state, the settings' storage, what opens an image's bytes, the Open Image dialog and the study's steps.
 "use strict";
-import { BLOB } from "./file_fields.js";
+import { BLOB } from "../shared/file_fields.js";
 import { remote } from "../shared/drive.js";
 import { LISTINGS } from "./image_dialog.js";
-import { CONNECTION, markOffline } from "./offline.js";
+import { markOffline } from "./offline.js";
+import { CONNECTION } from "../shared/connection.js";
+import { RECENT } from "../shared/follows.js";
 import { work } from "../shared/pending.js";
 
-// [{id, name, path, study, at}], newest first: images opened from the remote store, path their folders under the link, study the one it was opened in, at when it was last opened (ms; absent for one kept before that was)
-export const RECENT = "nor-drive-recent";
 export const LOCAL_RECENT = "nor-local-recent"; // [{id, name, study, at}], newest first: files opened from this computer, each the browser's reference to it kept in FILE_HANDLES under id; on this device only
 // {study: {id: standing}}: each recent's extraction tag as last read from the study file, drawn at once the next time
 export const RECENT_TAGS = "nor-recent-tags";

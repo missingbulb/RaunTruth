@@ -3,7 +3,7 @@
 // functions of what the store lists (permissions); the panel draws them and changes one item's sharing only when the owner
 // presses that correction's Fix and confirms.
 "use strict";
-import { CONNECTION } from "../study/offline.js";
+import { CONNECTION } from "../shared/connection.js";
 import { work } from "../shared/pending.js";
 import { STAGES, stageOf } from "../shared/stages.js";
 

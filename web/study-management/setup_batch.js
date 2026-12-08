@@ -3,7 +3,7 @@
 "use strict";
 import { work } from "../shared/pending.js";
 import { asLoaded } from "../shared/as_loaded.js";
-import { holdOwns } from "../study/offline.js";
+import { holdOwns } from "../shared/connection.js";
 
 // $: the page's selector; data: Data Management ({hide(images), requestTruth(images)}, its own writes for the selection);
 // allows(action): what the study's stage opens

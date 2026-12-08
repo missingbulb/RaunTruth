@@ -7,22 +7,18 @@ import { remote } from "../shared/drive.js";
 import { every } from "../shared/pacing.js";
 import { work } from "../shared/pending.js";
 import { asLoaded } from "../shared/as_loaded.js";
-import { holdOwns, markOffline, CONNECTION } from "./offline.js";
-import { storedPart } from "./vsi.js";
-import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY, HOLDS } from "./image_keeping.js";
-import { PREVIEWS } from "./previews.js";
+import { markOffline } from "./offline.js";
+import { holdOwns, CONNECTION } from "../shared/connection.js";
+import { storedPart } from "../shared/vsi.js";
+import { HOLDS } from "./image_keeping.js";
+import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY } from "../shared/kept_images.js";
+import { PREVIEWS } from "../shared/previews.js";
 import { isHidden, groupsOf } from "../shared/tags.js";
-import { shape, holds } from "./stack.js";
+import { shape, holds } from "../shared/stack.js";
 import { isTiff } from "../shared/accepts.js";
+import { REMOTE_LINK, REMOTE_LINKS, THUMBS } from "../shared/follows.js";
+import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../shared/drive_throttle.js";
 
-// the last remote link pasted, in any study
-export const REMOTE_LINK = "nor-drive-link";
-// {study id: the last remote link pasted in that study}
-export const REMOTE_LINKS = "nor-drive-links";
-// "on" | "off": whether the remote files dialog shows thumbnails
-export const THUMBS = "nor-drive-thumbs";
-// when the wait after the store throttled the site's downloads ends, in ms
-export const THROTTLE = "nor-drive-throttled-until";
 // {folder id: {at, items: [{id, name, folder, size, created, sha}]}}: each folder as the remote files dialog last listed it, created in ms
 export const LISTINGS = "nor-drive-listings";
 // {study root id: {at, index}}: each study's index as Load last read it, for working offline (req/shell/load/study-images)
@@ -30,7 +26,7 @@ export const STUDY_INDEX = "nor-study-index";
 
 export function imageDialog(shell) {
   const { $, readJSON, writeJSON, savedImage, sha256, peek, remember, picture, tip, openBytes, busy, autoSave, saveImage, page, showImage, idOf, sizeText, esc,
-    thumbUrl, keptIds, recentHere, RECENT, place, keptPreviews, folderPreviews, agoTag, data, truth, standing, putTruthTag, signIn, say, know, turning } = shell;
+    thumbUrl, keptIds, recentHere, RECENT, place, keptPreviews, folderPreviews, agoTag, truth, standing, putTruthTag, signIn, say, know, turning } = shell;
   // the study's own remote folders, which its dialog browses alone; a study naming none (the Image Viewer) takes a pasted
   // link instead (req/shell/drive/dialog)
   const studyFolders = () => (remote.study(shell.manifest).root ? [remote.study(shell.manifest).root] : []);
@@ -49,14 +45,11 @@ export function imageDialog(shell) {
   let openRecent = () => {}, openStored = () => {}, showKept = () => {};
   const UNREACHED = "The internet cannot be reached, and this image is not kept on this device.";
 
-  // once the store throttles the site's downloads the remote files dialog waits WAIT, with a notice and a countdown, and
-  // calls the remote store for nothing; the end is kept in the browser, so a reload does not cut it short. waitEnded is the
-  // dialog's, which lists its link again.
-  const WAIT = 15 * 60000;
+  // while the store asks to wait (req/shell/drive/throttle) the remote files dialog shows a notice and a countdown, and calls the remote store
+  // for nothing. waitEnded is the dialog's, which lists its link again.
   let ticker = 0, waitEnded = () => {};
-  const throttled = () => readJSON(THROTTLE, 0) > Date.now();
   function holdRemote() {
-    const on = throttled(), left = Math.max(0, readJSON(THROTTLE, 0) - Date.now()), two = (n) => String(n).padStart(2, "0");
+    const on = throttled(), left = Math.max(0, throttledUntil() - Date.now()), two = (n) => String(n).padStart(2, "0");
     $("#remote-throttle").hidden = !on; $("#remote-dlg").classList.toggle("throttled", on);
     $("#remote-link").disabled = $("#remote-go").disabled = on;
     if (on) $("#remote-open").disabled = true;
@@ -68,7 +61,7 @@ export function imageDialog(shell) {
       waitEnded();
     }
   }
-  function throttle() { writeJSON(THROTTLE, Date.now() + WAIT); holdRemote(); }
+  function throttle() { throttleNow(); holdRemote(); }
 
   // the remote files dialog: a pasted file link loads at once; a folder link lists its images and subfolders, where a
   // click selects and Open (or a double click) opens the selection
@@ -219,8 +212,8 @@ export function imageDialog(shell) {
       $("#remote-path").replaceChildren();
       $("#remote-list").replaceChildren(); choose(null); thumbs.reset();
       groupsSeen?.disconnect();
-      const manager = data.on, hide = ix.hide || [];
-      const images = ix.images.map((im) => ({ ...im, hidden: isHidden(im.tags || [], hide) })).filter((im) => manager || !im.hidden);
+      const hide = ix.hide || [];
+      const images = ix.images.map((im) => ({ ...im, hidden: isHidden(im.tags || [], hide) })).filter((im) => !im.hidden);
       const groups = groupsOf(images, ix.group);
       // a folder's previews read once one of its images is in view
       const covers = new Map(), starts = new Map(), dirOf = new Map();

@@ -1,4 +1,4 @@
-"""req/shell/image/open: the page reads and shows the image itself (web/study/image_open.js, under Node through
+"""req/shell/image/open: the page reads and shows the image itself (web/shared/image_open.js, under Node through
 image_open_driver.mjs). On TIFFs written by tifffile in the shapes the studies meet, its 8-bit planes and slices are
 the rule's own in numpy (numpy_view.py) to the bit, and so are its channels' names and colours and what it says of
 the file; a study's upper quantile, its black-point method and an 8-bit image kept as stored are honoured. A HEIC photo is

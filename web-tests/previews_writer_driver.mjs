@@ -12,9 +12,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { makePreview, buildPreviews } = await import(path.join(repo, "web", "study-management", "previews_writer.js"));
-const { readPreviews } = await import(path.join(repo, "web", "study", "previews.js"));
+const { readPreviews } = await import(path.join(repo, "web", "shared", "previews.js"));
 const { previewTiff } = await import(path.join(repo, "web", "study-management", "data_mode.js"));
-const { readImage } = await import(path.join(repo, "web", "study", "image_open.js"));
+const { readImage } = await import(path.join(repo, "web", "shared", "image_open.js"));
 const { isTiff } = await import(path.join(repo, "web", "shared", "accepts.js"));
 const [images, out, oldArg, tiffsArg, spacing] = process.argv.slice(2), old = oldArg === "-" ? null : oldArg, tiffs = tiffsArg === "-" ? null : tiffsArg;
 const pv = old ? readPreviews(new Uint8Array(fs.readFileSync(old)).buffer) : null;

@@ -24,7 +24,7 @@ steps well and total badly. Distances use 0.17 mm per CSS px on the mockup's 360
 | Dead-end questions are a side task | 42 to 61% of v5's confident edges are dead-end or bridged pieces (113 to 162 per stack). The dead-end question **is** the COUNT |
 | The flattened crop shows the gap | Stack-dependent. In the page's own window CA1 r1's background sits at half brightness (0.50 against 0.20 to 0.27 on the others); 22% of its confident edges are under 1.5× their background's luminance in a lit room, 39% by a window. On the other three 1 to 2% and 4 to 16% |
 | "Goes on to the ring" can be seen | In the lane straight on from an asked tip, the signal exceeds a quarter-turned control lane by 1.2× in only **31 to 62%** of tips in a lit room (24 to 58% by a window). For the rest the deciding evidence is not on the screen, or the vessel turns (the probe looks straight on only) |
-| A phone is a supported device | `web/study/browsers.js` refuses mobile ("made for a desktop or laptop"). The tagger is a new surface, its fetches and its helper identity each an approval of the owner's (`network-calls-approved`) |
+| A phone is a supported device | `web/shared/browsers.js` refuses mobile ("made for a desktop or laptop"). The tagger is a new surface, its fetches and its helper identity each an approval of the owner's (`network-calls-approved`) |
 
 ## 1. Pre-mortem: it failed in six months. Why?
 

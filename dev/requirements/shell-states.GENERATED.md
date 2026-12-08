@@ -2800,13 +2800,13 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;Spinner | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Status | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;Calls in flight | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;Resources | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ? | ? | ? | ? |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;Resources | ● | ○ | ○ | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;Online icon | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;Report a problem | ● | ● | ● | ● | ⊖ |
 | &nbsp;&nbsp;Version | ● | ● | ● | ● | ● |
@@ -3312,13 +3312,13 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;Spinner | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Status | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;Calls in flight | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;Resources | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ? | ? | ? | ? |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;Resources | ● | ○ | ○ | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ⊘ | ⊘ | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ⊘ | ⊘ | ⊘ | ⊘ |
 | &nbsp;&nbsp;Online icon | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;Report a problem | ● | ● | ● | ⊖ | ● |
 | &nbsp;&nbsp;Version | ● | ● | ● | ● | ● |
@@ -3568,13 +3568,13 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;Spinner | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Status | ● | ● | ● |
 | &nbsp;&nbsp;Calls in flight | ● | ● | ● |
-| &nbsp;&nbsp;Resources | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ? | ? |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ● | ● |
+| &nbsp;&nbsp;Resources | ● | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ⊘ | ⊘ |
 | &nbsp;&nbsp;Online icon | ● | ● | ● |
 | &nbsp;&nbsp;Report a problem | ● | ● | ● |
 | &nbsp;&nbsp;Version | ● | ● | ● |
@@ -3824,13 +3824,13 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;Spinner | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Status | ● | ● | ● |
 | &nbsp;&nbsp;Calls in flight | ● | ● | ● |
-| &nbsp;&nbsp;Resources | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ? | ? |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ● | ● |
+| &nbsp;&nbsp;Resources | ● | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ⊘ | ⊘ |
 | &nbsp;&nbsp;Online icon | ● | ● | ● |
 | &nbsp;&nbsp;Report a problem | ● | ● | ● |
 | &nbsp;&nbsp;Version | ● | ● | ● |
@@ -4080,13 +4080,13 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;Spinner | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Status | ● | ● | ● |
 | &nbsp;&nbsp;Calls in flight | ● | ● | ● |
-| &nbsp;&nbsp;Resources | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ? | ? |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ● | ● |
+| &nbsp;&nbsp;Resources | ● | ○ | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ⊘ | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ⊘ | ⊘ |
 | &nbsp;&nbsp;Online icon | ● | ● | ● |
 | &nbsp;&nbsp;Report a problem | ● | ● | ● |
 | &nbsp;&nbsp;Version | ● | ● | ● |
@@ -5104,13 +5104,13 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;Spinner | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;Status | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;Calls in flight | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;Resources | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ? | ? | ? | ? |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ● | ● | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;Resources | ● | ○ | ● | ● | ○ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources, unfolded | ● | ⊘ | ● | ● | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Storage | ● | ⊘ | ● | ● | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Memory | ? | ⊘ | ? | ? | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Network | ● | ⊘ | ● | ● | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CPU | ● | ⊘ | ● | ● | ⊘ |
+| &nbsp;&nbsp;&nbsp;&nbsp;Resources icon | ● | ⊘ | ● | ● | ⊘ |
 | &nbsp;&nbsp;Online icon | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;Report a problem | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;Version | ● | ● | ● | ● | ● |
@@ -8526,26 +8526,12 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 - TestStudy · Develop, Annotator: Load · Offline · Online, Offline: Memory
 - TestStudy · Develop, Annotator: Load · Offline · Online, Online: Memory
 - TestStudy · Develop, Study owner: Open Study Setup · Folder · Image · Offline, Start: Memory
-- TestStudy · Develop, Study owner: Open Study Setup · Folder · Image · Offline, Open Study Setup: Memory
-- TestStudy · Develop, Study owner: Open Study Setup · Folder · Image · Offline, Folder: Memory
-- TestStudy · Develop, Study owner: Open Study Setup · Folder · Image · Offline, Image: Memory
-- TestStudy · Develop, Study owner: Open Study Setup · Folder · Image · Offline, Offline: Memory
 - TestStudy · Develop, Study owner: Load from Drive, Start: Memory
 - TestStudy · Develop, Study owner: Load from Drive, Load from Drive: Memory
 - TestStudy · Develop, Study owner: Open Study Setup · Folder · Offline · Online, Start: Memory
-- TestStudy · Develop, Study owner: Open Study Setup · Folder · Offline · Online, Open Study Setup: Memory
-- TestStudy · Develop, Study owner: Open Study Setup · Folder · Offline · Online, Folder: Memory
-- TestStudy · Develop, Study owner: Open Study Setup · Folder · Offline · Online, Offline: Memory
-- TestStudy · Develop, Study owner: Open Study Setup · Folder · Offline · Online, Online: Memory
 - TestStudy · Review, Study owner: Open Study Setup · Folder, Start: Memory
-- TestStudy · Review, Study owner: Open Study Setup · Folder, Open Study Setup: Memory
-- TestStudy · Review, Study owner: Open Study Setup · Folder, Folder: Memory
 - TestStudy · Setup, Study owner: Open Study Setup · Folder, Start: Memory
-- TestStudy · Setup, Study owner: Open Study Setup · Folder, Open Study Setup: Memory
-- TestStudy · Setup, Study owner: Open Study Setup · Folder, Folder: Memory
 - TestStudy · Public, Study owner: Open Study Setup · Folder, Start: Memory
-- TestStudy · Public, Study owner: Open Study Setup · Folder, Open Study Setup: Memory
-- TestStudy · Public, Study owner: Open Study Setup · Folder, Folder: Memory
 - TestStudy · Develop, Annotator: Load · Start, and Run · OK · Count · Unload, Start, and Run: Download Summary
 - TestStudy · Develop, Annotator: Load · Start, and Run · OK · Count · Unload, OK: Download Summary
 - TestStudy · Develop, Annotator: Load · Start, and Run · OK · Count · Unload, Count: Download Summary
@@ -8569,10 +8555,8 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 - TestStudy · Develop, Annotator: Load from Drive · Start, and Run · Count, Start, and Run: Memory
 - TestStudy · Develop, Annotator: Load from Drive · Start, and Run · Count, Count: Memory
 - TestStudy · Develop, Study owner: Open Study Setup · Leave Study Setup · Load · Open Study Setup, Start: Memory
-- TestStudy · Develop, Study owner: Open Study Setup · Leave Study Setup · Load · Open Study Setup, Open Study Setup: Memory
 - TestStudy · Develop, Study owner: Open Study Setup · Leave Study Setup · Load · Open Study Setup, Leave Study Setup: Memory
 - TestStudy · Develop, Study owner: Open Study Setup · Leave Study Setup · Load · Open Study Setup, Load: Memory
-- TestStudy · Develop, Study owner: Open Study Setup · Leave Study Setup · Load · Open Study Setup, Open Study Setup: Memory
 - TestStudy · Develop, Annotator: Load · Zoom in, Start: Memory
 - TestStudy · Develop, Annotator: Load · Zoom in, Load: Memory
 - TestStudy · Develop, Annotator: Load · Zoom in, Zoom in: Memory

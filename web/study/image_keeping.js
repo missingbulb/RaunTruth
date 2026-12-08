@@ -3,9 +3,8 @@
 // (req/shell/drive/kept-images). It needs of the shell its settings' storage, the viewer's picture of the image open, the study on show
 // and the store's throttle.
 "use strict";
-import { holds, shape, stackPicture, drawVolume, TURN } from "./stack.js";
-import { readPreviews } from "./previews.js";
-import { remote } from "../shared/drive.js";
+import { holds, shape, stackPicture, drawVolume, TURN } from "../shared/stack.js";
+import { IMAGES, IMAGE_NAME, IMAGE_AT, IMAGE_PATH, IMAGE_STUDY, imageUrl, savedImage, folderPreviews as folderPreviewsOf, keptPreviews as keptPreviewsOf } from "../shared/kept_images.js";
 
 // where thumbnails were kept before they moved to cache storage, which moves each found here over (req/shell/storage/manage):
 // + remote id: a JPEG data URL of the image; [remote id], oldest first; {remote id: file name}
@@ -14,19 +13,10 @@ const LEGACY_THUMBS = "nor-drive-thumbs-saved";
 const LEGACY_THUMB_NAMES = "nor-drive-thumb-names";
 // {remote id: what the file holds, "3D · 8 slices" or "" when it cannot tell}, oldest first
 export const HOLDS = "nor-drive-holds";
-// Cache Storage, + remote id: an image downloaded from the remote store, its file name (URI-encoded) and when it was saved
-// in the headers
-export const IMAGES = "nor-images-v1", IMAGE_NAME = "x-nor-name", IMAGE_AT = "x-nor-saved-at";
-// and, for one kept since offline came, its folders under the study's link (a JSON list, URI-encoded) and the study
-export const IMAGE_PATH = "x-nor-path", IMAGE_STUDY = "x-nor-study";
-// Cache Storage, + remote folder id: the folder's rauntruth-previews.tiff, its SHA-256, the folder's name and the study it was read in in the headers
-export const FOLDER_PREVIEWS = "nor-previews-v1", PREVIEWS_SHA = "x-nor-sha256";
-// the paths each of those caches keeps its entries under, + remote id
-const PREVIEWS_PATH = "drive-previews/";
+// the path its thumbnails are kept under, + remote id
 const THUMB_PATH = "drive-thumb/";
 // Cache Storage, + remote id: a JPEG of an image opened from the remote store, its file name (URI-encoded) and when it was saved in the headers
 export const THUMBS_CACHE = "nor-thumbs-v1";
-const CACHED_IMAGE_PATH = "drive-image/";
 
 export function imageKeeping(shell) {
   const { st, diskBar, readJSON, writeJSON, throttle } = shell;
@@ -110,29 +100,9 @@ export function imageKeeping(shell) {
     if (url) { keepThumb(id, name, url); st.pictured = id; }
   }
 
-  const keptPreviewsUrl = (folder) => new URL(PREVIEWS_PATH + encodeURIComponent(folder.id), location.href).href;
-  // a folder's previews file (req/shell/drive/previews), read: the copy kept on this device while the store gives the
-  // file the same SHA-256, else downloaded and kept; null when there is none to read
-  async function folderPreviews(folder, f) {
-    const url = keptPreviewsUrl(folder);
-    try {
-      const cache = await caches.open(FOLDER_PREVIEWS), kept = await cache.match(url);
-      if (kept && f.sha && kept.headers.get(PREVIEWS_SHA) === f.sha) return readPreviews(await kept.arrayBuffer(), studySpacing());
-      if (shell.throttled()) return null;
-      const got = await remote.file(f.id, f.name);
-      await cache.put(url, new Response(new Blob([got.bytes]), { headers: { [PREVIEWS_SHA]: f.sha || "", [IMAGE_NAME]: encodeURIComponent(folder.name), [IMAGE_STUDY]: shell.manifest?.id || "" } }));
-      diskBar();
-      return readPreviews(got.bytes, studySpacing());
-    } catch (e) {
-      if (e.throttled) throttle();
-      else console.warn("no previews for this folder:", e);
-      return null;
-    }
-  }
-  // the copy of a folder's previews kept on this device, while the store cannot say which file is current (offline)
-  async function keptPreviews(folder) {
-    try { const kept = await (await caches.open(FOLDER_PREVIEWS)).match(keptPreviewsUrl(folder)); return kept ? readPreviews(await kept.arrayBuffer(), studySpacing()) : null; } catch { return null; }
-  }
+  // a folder's previews file (req/shell/drive/previews), read (kept_images.js)
+  const folderPreviews = (folder, f) => folderPreviewsOf(folder, f, { spacing: studySpacing(), study: shell.manifest?.id, throttle, stored: diskBar });
+  const keptPreviews = (folder) => keptPreviewsOf(folder, studySpacing());
   // a stack's row turns its volume while the pointer is over it, and shows its still again after
   function turning(row, pic, volume) {
     let frame = 0, still = null;
@@ -149,18 +119,10 @@ export function imageKeeping(shell) {
     row.addEventListener("mouseleave", () => { cancelAnimationFrame(frame); if (still) pic.replaceChildren(still); });
   }
 
-  // images downloaded from the remote store, kept on this device while Auto-save images is on
-  const imageUrl = (id) => new URL(CACHED_IMAGE_PATH + encodeURIComponent(id), location.href).href;
   const idOf = (url) => decodeURIComponent(new URL(url).pathname.split("/").pop());
   // the remote ids of the images kept here
   async function keptIds() {
     try { return new Set((await (await caches.open(IMAGES)).keys()).map((q) => idOf(q.url))); } catch { return new Set(); }
-  }
-  async function savedImage(id) {
-    try {
-      const r = await (await caches.open(IMAGES)).match(imageUrl(id));
-      return r ? { name: decodeURIComponent(r.headers.get(IMAGE_NAME)), bytes: await r.arrayBuffer() } : null;
-    } catch { return null; }
   }
   // copies the bytes at once, before the caller hands them to Python
   // where: {path, study}, the folders it is in under the study's link and the study it was kept in

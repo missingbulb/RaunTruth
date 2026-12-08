@@ -7,7 +7,7 @@
 // (req/shell/drive/credentials), and holds Google's per-file Drive permission (DRIVE_FILE), with which the page adds
 // files to a study's folders (req/shell/data/drive-access).
 "use strict";
-import { CONNECTION } from "../study/offline.js";
+import { CONNECTION } from "./connection.js";
 import { multipart } from "./drive.js";
 import { settle as afterQuiet } from "./pacing.js";
 import { work } from "./pending.js";
@@ -25,7 +25,7 @@ const MARGIN_MS = 60 * 1000;
 // a token this close to running out is renewed by a click that reads Drive, while still used (req/shell/drive/renewal)
 const EARLY_MS = 10 * 60 * 1000;
 const SAVE_AFTER_MS = 400;
-// The guide to Google's windows (req/shell/account/consent-guide, web/study/guide.js): while the site is unverified Google
+// The guide to Google's windows (req/shell/account/consent-guide, web/shared/guide.js): while the site is unverified Google
 // hides the way in. The screenshots are other apps' screens on Google, published where each step's from says.
 const shot = (name) => new URL(`../guide-shots/${name}.webp`, import.meta.url).href;
 const IFUNPLAY = "another app's screen, from ifunplay's help centre";

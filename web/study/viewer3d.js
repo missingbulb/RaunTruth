@@ -19,7 +19,7 @@ import { drag } from "./drag.js";
 import { rulerMarks, rulerText } from "./viewer2d.js";
 import { PALETTES, paletteAt, rgb } from "./depth_palettes.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
-import { popup } from "./placement.js";
+import { popup } from "../shared/placement.js";
 import { PAN_ICONS } from "./view_key_icons.js";
 
 const MAX_SIDE = 640; // the GPU's budget: a ray samples every voxel it crosses, so a wider volume is binned to this
@@ -608,7 +608,7 @@ export function viewer3d(shell, flat) {
   }
   // on: the stack in 3D; swap: the user switched viewers, which hand over the place they look at
   function show3d(on, swap = false) {
-    const was3d = mode3d, is3d = on && !!vol && !shell.flatOnly;
+    const was3d = mode3d, is3d = on && !!vol;
     if (left === "opening") swap = false;
     const seen3d = swap && was3d && !is3d ? lookOf3d() : null, seen2d = swap && !was3d && is3d ? flat.look() : null;
     mode3d = is3d;
@@ -641,7 +641,7 @@ export function viewer3d(shell, flat) {
     else if (shell.study?.spacing) { S.zs = shell.study.spacing.um; spacingNote(shell.study.spacing.by || "the study"); }
     else { S.zs = 1; spacingNote(null); }
     if (drawn) upload();
-    can3d = drawn && !shell.flatOnly;
+    can3d = drawn;
     sync(); show3d(can3d && !page.get("flat"));
   }
   page.watch("image", take);

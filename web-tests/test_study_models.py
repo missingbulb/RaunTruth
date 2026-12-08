@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'build'))
 import build  # noqa: E402  (the site build, which reads each study's layout)
 
-with open(os.path.join(HERE, '..', 'web', 'study', 'truth_actions.js'), encoding='utf-8') as f:
+with open(os.path.join(HERE, '..', 'web', 'shared', 'truth_actions.js'), encoding='utf-8') as f:
     SHELL_KEYS = json.loads(re.search(r'export const SHELL_KEYS = (\[[^\]]*\])', f.read()).group(1))
 MODELLED = [d for d in build.study_dirs() if build.study_layout.read(d).get('python')]
 ids = [os.path.basename(d) for d in MODELLED]
