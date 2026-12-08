@@ -3,7 +3,7 @@
 Detect and quantify cerebral blood vessels in CD31 confocal images: **categorize** (caliber),
 **count** (branch segments) and **measure** (centerline length), on the owner's z-stacks (3D, four Marianas 20×
 CD31 stacks on Google Drive, `data/README.md`). [`algorithm/`](../algorithm/vascular.py) is the study's whole code:
-it reads a stack and keeps every extraction version side by side (v5 the default), each drawing the vessel model
+it reads a stack and keeps every extraction version side by side (v6 the default), each drawing the vessel model
 (`vessel-model/2`) the owner corrects into ground truth, and it scores a model against ground truth. The shared
 lab (the repo's `lab/`) fetches, runs and scores; the study's research records are in [`../lab/`](../lab/README.md).
 The first pass's 2D figure-panel pipeline (`measure_vessels.py`, `annotate_overlays.py`) and the early 3D spikes

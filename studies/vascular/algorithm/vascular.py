@@ -72,6 +72,7 @@ def run(module, image, source=None, z_step=None, damaged=()):
 
 
 VERSIONS = {key: functools.partial(run, module) for key, module in [
+    ('v6', 'v6_close_small_gaps'),
     ('v5', 'v5_no_short_islands'),
     ('v4', 'v4_line_evidence'),
     ('v3', 'v3_geodesic_bridges'),
