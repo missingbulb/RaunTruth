@@ -319,8 +319,11 @@ export function analysisBox(shell) {
   // The Upload dialog (req/shell/extractions/save): a checklist of what is still open, and Upload, which writes the person's
   // Analysis File of the image to the study's extractions folder, replacing their own. gt: {doc, count, items: [{level, ok, text}],
   // empty}, count how many of its marks the document holds, nothing to send at 0.
+  const LOCKED = "The model is locked by the study's owner, so nothing was uploaded.";
   function submitTruth(gt) {
     if (!makesTruth()) return;
+    // a locked model is never updated: Update Common Model is disabled, and nothing else opens the upload
+    if (commonOf()?.locked) return status(LOCKED, true);
     const n = gt.count, send = $("#gt-send"), why = () => truth.blocked();
     $("#gt-problems").replaceChildren(...gt.items.map((t) => {
       const li = document.createElement("li"); li.className = t.ok ? "ok" : t.level;
@@ -342,7 +345,7 @@ export function analysisBox(shell) {
       const doc = await docOf(), image = { name: st.fileName, sha256: st.sha, source: st.source };
       try {
         const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256));
-        if (r.locked) { $("#gt-msg").textContent = "The model is locked by the study's owner, so nothing was uploaded. Download Analysis, on the Analysis box, keeps a copy."; return; }
+        if (r.locked) { $("#gt-msg").textContent = LOCKED; return; }
         if (r.moved) return replayOver(r.moved, doc);
         noteSaved(image.sha256); stored(image.sha256, r); await knew(image.sha256, r.doc);
         if (shell.gtSession.on()) { await shell.gtSession.submitted(r.sha); await shell.gtSession.flush(); }

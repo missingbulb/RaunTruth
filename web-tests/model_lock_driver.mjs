@@ -78,6 +78,12 @@ await check(JSON.stringify(marks()) === JSON.stringify({ locked: { file: model.i
   "the study file's marks name the model and the owner who locked it, in one write", { marks: marks(), writes: drive.writes.slice(w0) });
 let s = await submit(page);
 await check(s.disabled && /locked by the study's owner/.test(s.help), "while the model is locked, Update Common Model is disabled, its tooltip saying why, with the edit still to send", s);
+// the study's own upload reached anyway, as by a button forced on: no upload opens, the status line says why
+await page.evaluate(() => { const b = $("#gt-submit"); b.disabled = false; b.click(); });
+await idle(page);
+const forced = await page.evaluate(() => ({ open: $("#gt-dlg").open, status: $("#status").textContent }));
+await check(!forced.open && forced.status === "The model is locked by the study's owner, so nothing was uploaded.", "and a locked model's upload is never opened, the status line saying why", forced);
+await page.evaluate(() => { window.shellForTests.tasks.stepped?.(); });
 
 // unlocked: the lock opens, the mark goes, and Update Common Model is enabled for the edit again
 await press(page);
