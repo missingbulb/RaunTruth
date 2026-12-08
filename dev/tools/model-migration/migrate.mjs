@@ -64,7 +64,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const how = await import(path.join(HERE, `${id}.mjs`));
   fs.mkdirSync(to, { recursive: true });
   for (const name of fs.readdirSync(from).filter((n) => n.endsWith(".json")).sort()) {
-    fs.writeFileSync(path.join(to, name), await migrate(id, study, fs.readFileSync(path.join(from, name), "utf8"), { ...how, workAsReplayed: flag === "--work-as-replayed" }));
-    console.log("migrated", name);
+    const text = fs.readFileSync(path.join(from, name), "utf8");
+    let out, note = "";
+    try { out = await migrate(id, study, text, how); } catch (e) {
+      if (flag !== "--work-as-replayed") throw e;
+      out = await migrate(id, study, text, { ...how, workAsReplayed: true });
+      note = `, its work as its history replays it (${e.message})`;
+    }
+    fs.writeFileSync(path.join(to, name), out);
+    console.log(`migrated ${name}${note}`);
   }
 }
