@@ -1,0 +1,22 @@
+/* The Microglia Finder's ground-truth tasks: the open area's tools on its row, the walk's cell under them, its crop
+   the box's whole width and the verdicts big and side by side under it, and the area's check. */
+#mg-task-now[hidden], #mg-task-tools[hidden], #mg-area-check[hidden] { display: none; }
+#mg-task-tools { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+#mg-task-tools .link { font-size: 12px; padding: 2px 0; white-space: nowrap; }
+#mg-task-tools .link:disabled { opacity: .4; }
+#mg-area-ok { width: 100%; margin-top: 6px; }
+#mg-task-card .mg-card { display: flex; flex-direction: column; gap: 8px; }
+#mg-task-card canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: var(--r-chip); background: #000; }
+#mg-task-card .verdict { display: flex; width: 100%; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--panel); }
+#mg-task-card .verdict button { flex: 1; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--dim); }
+#mg-task-card .verdict button + button { border-left: 1px solid var(--line); }
+#mg-task-card .verdict svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#mg-task-card .verdict .down svg { transform: rotate(180deg) scaleX(-1); }
+#mg-task-card .verdict .up:hover { color: var(--yes); background: color-mix(in srgb, var(--yes) 14%, transparent); }
+#mg-task-card .verdict .down:hover { color: var(--no); background: color-mix(in srgb, var(--no) 14%, transparent); }
+#mg-task-card .verdict .up.on { color: #fff; background: var(--yes); }
+#mg-task-card .verdict .down.on { color: #fff; background: var(--no); }
+/* each task button's key, the shell's, a small chip beside it */
+#mg-task-tools kbd.key-on { font: 9px/1 ui-monospace, monospace; margin-left: 3px; padding: 1px 3px; border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 4px; opacity: .6; }
+#mg-area-check kbd.key-on, #mg-task-card kbd.key-on { font: 10px/1 ui-monospace, monospace; margin-left: 6px; padding: 2px 4px; border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 4px; opacity: .6; }

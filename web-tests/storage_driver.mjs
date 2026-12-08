@@ -12,7 +12,6 @@
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/storage_driver.mjs [SHOTS]
 import { fileURLToPath } from "node:url";
-import fs from "node:fs";
 import path from "node:path";
 import { studyManifest } from "./repo_file.mjs";
 import { until, orMissed } from "./page_until.mjs";
@@ -51,9 +50,10 @@ const LOCK = { packages: Object.fromEntries(["numpy", "scipy", "scikit-image", "
 // numpy, which Vascular Measurements uses too; pillow, which NoR Finder alone does among the studies listed
 const SHARED = ["numpy"].map((n) => PYODIDE + LOCK.packages[n].file_name), OWN = PYODIDE + LOCK.packages[OWN_PACKAGE].file_name;
 const PILLOW = PYODIDE + LOCK.packages.pillow.file_name;
-// the studies the build lists, as it lists them but the Bookshelf Reader, whose Python packages the stand-in lock below does not hold
-const LISTED = JSON.stringify(fs.readdirSync(path.join(repo, "studies")).filter((d) => fs.existsSync(path.join(repo, "studies", d, "study.json")))
-  .map((d) => studyManifest(path.join(repo, "studies", d))).filter((m) => m.id !== "shelves")
+// the studies the cases below are written for, as the build lists them: one with no Python, one with a package of its own
+// and one sharing all of its packages
+const CASES = ["viewer", "nor", "vascular"];
+const LISTED = JSON.stringify(CASES.map((d) => studyManifest(path.join(repo, "studies", d)))
   .map((m) => ({ id: m.id, title: m.title })).sort((a, b) => a.title.localeCompare(b.title)));
 
 const browser = await launch(pw), w = world(browser, origin), drive = w.drive;

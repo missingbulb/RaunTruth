@@ -1,0 +1,47 @@
+{
+  "about": "The Microglia Finder in the shell's states (req/checks/shell-states, req/checks/spec-layout): its own elements grafted into the shell's tree, each under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths opening this study.",
+  "grafts": [
+    {"under": "Summary", "tree": [
+      {"name": "The microglia summary", "select": "#mg-summary", "req": "req/microglia/truth/summary", "unwalked": "the Summary box shows once the image carries a model, and no path runs the finder"}
+    ]},
+    {"under": "Analysis Tasks", "tree": [
+      {"name": "The microglia tasks", "select": "#mg-tasks", "req": "req/microglia/truth/tasks", "unwalked": "the Analysis Tasks box shows while annotating with a model, and no path runs the finder"},
+      {"name": "Missed microglia check", "select": "#mg-area-check", "req": "req/microglia/truth/tasks", "unwalked": "shows on an area's check, and no path walks to one",
+        "rule": [
+          {"is": "hidden", "approval": "tentative"}
+        ],
+        "children": [
+          {"name": "No missed microglia here", "select": "#mg-area-ok", "control": true, "req": "req/microglia/truth/tasks"}
+        ]
+      },
+      {"name": "Microglia task tools", "select": "#mg-task-tools", "req": "req/microglia/truth/tasks", "unwalked": "shows on the open area's row, and no path runs the finder",
+        "rule": [
+          {"is": "hidden", "approval": "tentative"}
+        ],
+        "children": [
+          {"name": "Microglia Back", "select": "#mg-task-back", "control": true, "req": "req/microglia/truth/tasks"},
+          {"name": "Microglia Skip", "select": "#mg-task-skip", "control": true, "req": "req/microglia/truth/tasks"}
+        ]
+      },
+      {"name": "The microglia task now", "select": "#mg-task-now", "req": "req/microglia/truth/tasks", "unwalked": "shows a candidate to decide, and no path runs the finder",
+        "rule": [
+          {"is": "hidden", "approval": "tentative"}
+        ],
+        "children": [
+          {"name": "The microglia task's stage", "select": "#mg-task-stage", "req": "req/microglia/truth/tasks",
+            "children": [
+              {"name": "The microglia task's card", "select": "#mg-task-card", "req": "req/microglia/truth/tasks"}
+            ]
+          }
+        ]
+      }
+    ]}
+  ],
+  "roots": {
+    "signed out": {"stage": "Develop", "signedIn": false},
+    "signed in": {"stage": "Develop", "signedIn": true}
+  },
+  "paths": [
+    {"root": "signed in", "actions": ["load"]}
+  ]
+}

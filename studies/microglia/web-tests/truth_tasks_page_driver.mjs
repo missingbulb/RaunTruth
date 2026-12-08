@@ -1,0 +1,137 @@
+// Drives the Microglia Finder's page in headless Chromium against a stand-in worker whose run finds the cells it is given,
+// on a drawn section cut into 2 × 2 areas. Checks req/microglia/truth/tasks (the tasks in the left bar, one candidate at a
+// time, area by area, its area framed, a verdict moving on, Back and Skip, a cell picked on the image opening its step),
+// req/microglia/truth/add (a click in the walk's area adding a missed cell, approved, and nowhere else), req/microglia/truth/keys
+// (F, J, Space, Backspace and S) and the model the walk leaves (final, its file). Exits 1 on a failed check, 2 when it cannot run.
+//   node studies/microglia/web-tests/truth_tasks_page_driver.mjs STUDIES PNG CELLS MISSED [SHOTS]
+// SHOTS: a folder the walk's screenshots go to, at twice the pixels, for a person to look at
+import fs from "node:fs";
+import path from "node:path";
+import { fromScratch } from "../../../web-tests/annotating.mjs";
+import { world } from "../../../web-tests/world.mjs";
+import { idle } from "../../../web-tests/page_until.mjs";
+import { pw, launch, check, mustHold } from "../../../web-tests/harness.mjs";
+import { serveSite } from "../../../web-tests/site_server.mjs";
+
+const [studies, png, cellsJson, missedJson, shots] = process.argv.slice(2);
+const CELLS = JSON.parse(cellsJson), MISSED = JSON.parse(missedJson);
+// the study's Python as the bridge runs it: its one run answers the cells given, as the finder's answer carries them
+const WORKER = `
+const CELLS = ${JSON.stringify(CELLS)};
+postMessage({ type: "ready", info: {} });
+onmessage = ({ data: m }) => {
+  if (m.type === "study") postMessage({ type: "ready", info: {} });
+  else if (m.type === "open") postMessage({ type: "held" });
+  else if (m.type === "call" && m.action === "run")
+    postMessage({ type: "result", action: "run", meta: { format: "microglia-model/1", cells: CELLS, um: 0.34, level: 6, seconds: 0 }, bytes: null, echo: m.echo });
+};`;
+const { origin, server } = await serveSite({ "/web/worker.js": WORKER, "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
+const browser = await launch(pw), w = world(browser, origin);
+const tagger = w.tagger("microglia");
+let failed = false;
+
+try {
+  // the section opened from this computer as a PNG, walked in 2 × 2 areas
+  const device = w.device().signedInAs(tagger).withEditHistoryShown()
+    .withStudy("microglia", { files: { from: ["local"], accept: ".png" }, groundTruth: { areas: 2, ring: "#ff00ff" } })
+    .with(shots ? { deviceScaleFactor: 2 } : {});
+  const page = await device.opens("microglia");
+  page.on("dialog", (d) => d.accept());
+  await page.setInputFiles("#file", { name: "section.png", mimeType: "image/png", buffer: fs.readFileSync(png) });
+  await page.waitForFunction(() => $("#run")?.disabled === false || !!$("#annotate-scratch")?.checkVisibility());
+  await fromScratch(page, "#run");
+  await idle(page);
+
+  const now = () => page.evaluate(() => window.microglia.current());
+  const verdicts = () => page.evaluate(() => Object.fromEntries(window.microglia.model().cells.map((c) => [c.id, c.verdict ?? null])));
+  const steps = () => page.$$eval("#gt-tasks .gt-steps button", (b) => b.map((x) => x.textContent.trim()));
+  const openRow = () => page.$eval("#gt-tasks > li.now .t", (b) => b.textContent.trim()).catch(() => null);
+  const toScreen = (x, y) => page.evaluate(([x, y]) => { const r = $("#base").getBoundingClientRect(); return [r.left + x * st.zoom, r.top + y * st.zoom]; }, [x, y]);
+  const clickAt = async (x, y) => { await page.mouse.click(...(await toScreen(x, y))); await idle(page); };
+  const press = async (key) => { await page.keyboard.press(key); await idle(page); };
+  const frame = () => page.$eval("#overlay .mg-frame", (r) => ["x", "y", "width", "height"].map((k) => +r.getAttribute(k))).catch(() => null);
+  const ring = () => page.$eval("#overlay .mg-ring", (c) => [+c.getAttribute("cx"), +c.getAttribute("cy")]).catch(() => null);
+  const shot = async (name) => { if (shots) await page.screenshot({ path: path.join(shots, name) }); };
+
+  // the walk opens at its first step: area 1's first candidate, top to bottom
+  let at = await now();
+  mustHold(at.cur === "c:c1" && at.area === 0, "annotating opens the walk at the first area's first candidate", at);
+  check(await openRow() === "Area 1" && (await page.$$eval("#gt-tasks > li[data-task^=a]:not([hidden])", (l) => l.length)) === 1,
+    "the left bar lists the open area alone, as Area 1", await openRow());
+  check((await steps()).join() === "Candidates 0/2,Missed to do", "its steps at its head, each saying how far it has come", await steps());
+  check(await page.$eval("#mg-task-card .mg-card", (c) => c.dataset.cell === "c1" && !!c.querySelector("canvas") && c.querySelectorAll(".verdict button").length === 2),
+    "the candidate shows under the area, its crop and two verdict buttons");
+  check(JSON.stringify(await ring()) === "[40,30]" && JSON.stringify(await frame()) === "[0,0,120,80]", "its cell is ringed on the image, its area framed", [await ring(), await frame()]);
+  check(await page.$eval("#mg-task-back", (b) => b.disabled), "Back waits for a step before this one");
+  check(await page.$$eval("#overlay .mg-cells .found.todo", (g) => g.length) === 4, "every candidate waiting is drawn on the image");
+  await shot("1-candidate.png");
+
+  // a verdict moves the walk on by itself; a key does as its button does
+  await page.click("#mg-task-card .verdict .up");
+  await idle(page);
+  at = await now();
+  check((await verdicts()).c1 === "yes" && at.cur === "c:c2", "A microglia approves the cell and moves on to the next candidate", [await verdicts(), at]);
+  check((await steps())[0] === "Candidates 1/2", "the step's count follows", await steps());
+  check(/^\d+$/.test(await page.$eval("#mg-summary", (b) => b.textContent)), "the Summary box shows the count alone, no words with it",
+    await page.$eval("#mg-summary", (b) => b.textContent));
+  await press("KeyJ");
+  at = await now();
+  check((await verdicts()).c2 === "no" && at.cur === "a:0", "J says not a microglia, and the walk goes on to the area's check for missed cells", [await verdicts(), at]);
+  check(await page.$eval("#mg-area-check", (e) => !e.hidden) && await page.$eval("#mg-task-now", (e) => e.hidden), "the check shows its button, no cell");
+  check(await page.$$eval("#overlay .mg-cells .found.no circle, #overlay .mg-cells .found.yes circle", (c) => c.filter((x) => getComputedStyle(x).display !== "none").length) === 0,
+    "a decided candidate's ring goes from the image");
+  await press("Backspace");
+  at = await now();
+  check(at.cur === "c:c2" && await page.$eval("#mg-task-card .verdict .down", (b) => b.classList.contains("on")), "Backspace goes back to the cell before, its verdict shown", at);
+  await press("KeyS");
+  check((await now()).cur === "a:0", "S skips on to the walk's next step not done", await now());
+
+  // the area's check: a click in the framed area adds the cell the finder missed there; a click outside it adds nothing
+  await clickAt(100, 70);
+  const added = await page.evaluate(() => window.microglia.model().cells.filter((c) => c.id.startsWith("u")));
+  check(added.length === 1 && added[0].verdict === "yes" && Math.abs(added[0].x - 100) < 1.5 && Math.abs(added[0].y - 70) < 1.5,
+    "a click on no cell in the walk's area adds a cell there, approved", added);
+  check(await page.$$eval("#overlay .mg-cells .added circle", (c) => c.length) === 1, "and draws it as a ring at its soma");
+  await press("Control+KeyZ");
+  check(!(await page.evaluate(() => window.microglia.model().cells.some((c) => c.id.startsWith("u")))), "Ctrl+Z takes the added cell back");
+  await press("Space");
+  at = await now();
+  check(at.cur === "c:c3" && at.area === 1 && JSON.stringify(await frame()) === "[120,0,120,80]", "Space checks the area and the walk enters the next one, framed", [at, await frame()]);
+
+  // a cell picked on the image opens its step of the walk
+  await clickAt(180, 120);
+  at = await now();
+  check(at.cur === "c:c4" && at.area === 2, "a candidate clicked on the image opens its step, in its area", at);
+  await press("KeyF");
+  await press("Space");
+  at = await now();
+  check(at.cur === "a:3" && at.area === 3, "the walk goes on to the next area not done, the one with no candidate", at);
+  // the whole image in view while 4 is held, so the click lands on the image outside the framed area
+  await page.keyboard.down("Digit4");
+  await idle(page);
+  check(await page.evaluate(() => { const r = $("#base").getBoundingClientRect(), s = $("#scroller").getBoundingClientRect(); return r.top >= s.top - 1 && r.left >= s.left - 1; }),
+    "4 held shows the whole image");
+  await clickAt(150, 10);
+  await page.keyboard.up("Digit4");
+  await idle(page);
+  check(!(await page.evaluate(() => window.microglia.model().cells.some((c) => c.id.startsWith("u")))) && (await now()).cur === "a:3", "a click on no cell outside the walk's area adds nothing", await now());
+  await clickAt(...MISSED);
+  check((await page.evaluate(() => window.microglia.model().cells.filter((c) => c.id.startsWith("u")).length)) === 1, "the missed soma clicked is added");
+  await shot("2-added-cell.png");
+  await press("Space");
+  at = await now();
+  check(at.cur === "c:c3", "the walk wraps round to the step it skipped", at);
+  await press("KeyF");
+  await press("Space");
+  at = await now();
+  check(at.cur === null && await page.$eval("#gt-submit", (b) => b.dataset.state) === "done", "every step done, the walk ends at Save, which says the work is done", at);
+
+  // the model the walk leaves: its file, final
+  const doc = await page.evaluate(() => window.microglia.document());
+  check(doc.format === "microglia-model/1" && doc.cells.map((c) => `${c.id}:${c.checked}`).join() === "c1:true,c3:true,c4:true,u1:true" && doc.checked_areas.length >= 4,
+    "the file holds the cells approved and added, checked, the rejected one gone, and the areas checked", doc);
+  await shot("3-done.png");
+  await page.context().close();
+} catch (e) { failed = true; console.error(e); }
+await browser.close(); server.close();
+process.exit(failed ? 1 : 0);

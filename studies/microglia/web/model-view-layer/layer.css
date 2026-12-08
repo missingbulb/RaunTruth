@@ -1,0 +1,22 @@
+/* The Microglia Finder's cells over the image: thin rings at the somata, in magenta, which the image's own green Iba1 and
+   red CD68 never carry; numbers beside them while viewing. */
+#overlay { --mg-c: #ff00ff; }
+#overlay .mg-cells circle, #overlay .mg-truth circle, #overlay .mg-ring { fill: none; vector-effect: non-scaling-stroke; }
+#overlay .mg-cells circle { stroke: var(--mg-c); stroke-width: 1px; stroke-opacity: .85; }
+#overlay .mg-cells .cell { cursor: pointer; }
+#overlay .mg-cells text, #overlay .mg-truth text { fill: var(--mg-c); font-size: 10px; paint-order: stroke; stroke: #000; stroke-width: 2px; pointer-events: none; }
+#overlay .mg-cells .no circle { stroke: #9aa0a6; stroke-dasharray: 3 2; stroke-opacity: .7; }
+#overlay .mg-cells .no text { fill: #9aa0a6; }
+#overlay.no-cells .mg-cells .cell:not(.no), #overlay.no-rejected .mg-cells .no, #overlay.no-nums .mg-cells text { display: none; }
+#overlay .mg-ring { stroke: #fff; stroke-width: 1.25; pointer-events: none; }
+#overlay .mg-truth circle { stroke: var(--mg-c); stroke-width: 1.5; }
+/* annotating: a candidate waiting is a faint thin white ring, a decided one's goes; a cell the tagger added keeps a thin
+   magenta ring; the walk's cell has a magenta ring and its area a dashed magenta frame */
+#overlay.mg-gt .mg-cells text { display: none; }
+#overlay.mg-gt .mg-cells .found.todo circle { stroke: #fff; stroke-opacity: .7; }
+#overlay.mg-gt .mg-cells .found.yes circle, #overlay.mg-gt .mg-cells .found.no circle { display: none; }
+#overlay.mg-gt .mg-cells .added circle { stroke: var(--mg-c); stroke-dasharray: none; }
+#overlay.mg-gt.no-gt-cands .mg-cells .found, #overlay.mg-gt.no-gt-added .mg-cells .added { display: none; }
+#overlay.mg-gt .mg-ring { stroke: var(--mg-c); stroke-width: 2; }
+#overlay .mg-frame { fill: none; stroke: var(--mg-c); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+#overlay.no-gt-frame .mg-frame { display: none; }

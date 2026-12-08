@@ -322,6 +322,14 @@ def test_the_header_offers_the_studies_each_visitor_may_see_by_title(tmp_path):
                                             {'id': 'mine', 'title': 'My Own', 'icon': icon}, {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon}]
 
 
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_study_running_python_names_its_packages_and_wheels(path):
+    """A study's python names both lists, [] for none: the page reads each of them for every study it lists."""
+    py = manifest(path).get('python')
+    if py is not None:
+        assert isinstance(py.get('packages'), list) and isinstance(py.get('wheels'), list), 'python.packages and python.wheels: lists, [] for none'
+
+
 def test_the_build_vendors_every_studys_wheels():
     assert set(build.wheels()) >= {w for p in STUDIES for w in manifest(p).get('python', {}).get('wheels', [])}
 

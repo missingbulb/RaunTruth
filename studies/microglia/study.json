@@ -1,0 +1,50 @@
+{
+  "title": "Microglia Finder",
+  "description": "Microglia found in Iba1 fluorescence sections of the hippocampus, each cell's soma marked, counted and reviewed one by one.",
+  "stage": "Develop",
+  "summary": {"mask": true},
+  "results": {"measures": [{"title": "Microglia", "count": ["cells"]}]},
+  "phases": [
+    {"key": "find", "name": "Run algorithm", "action": "run"},
+    {"key": "review", "name": "Review all items"}
+  ],
+  "python": {
+    "entry": "microglia_finder",
+    "packages": ["numpy", "scipy"],
+    "wheels": []
+  },
+  "root": "https://drive.google.com/drive/folders/1XCcmpzU8D1JBoIZvpITMS7sik-zZrASn",
+  "files": {
+    "from": ["drive", "local"],
+    "accept": ".vsi"
+  },
+  "channels": [
+    {"name": "DAPI", "colour": "#0000ff", "shown": false},
+    {"name": "Iba1", "colour": "#00ff00", "shown": true},
+    {"name": "CD68", "colour": "#ff0000", "shown": true}
+  ],
+  "progress": {
+    "install": "Installing numpy and scipy…",
+    "load": "Loading the finder…",
+    "open": "Reading the image…",
+    "run": "Finding the cells…"
+  },
+  "groundTruth": {
+    "areas": 8,
+    "ring": "#ff00ff"
+  },
+  "actions": [
+    {"id": "yes", "label": "A microglia", "keys": ["KeyF"], "kind": "press", "legend": false, "control": "#mg-task-card .verdict .up", "when": ["tagging", "step"]},
+    {"id": "no", "label": "Not a microglia", "keys": ["KeyJ"], "kind": "press", "legend": false, "control": "#mg-task-card .verdict .down", "when": ["tagging", "step"]},
+    {"id": "none-missed", "label": "No missed microglia here", "keys": ["Space"], "kind": "press", "legend": false, "control": "#mg-area-ok", "when": ["tagging", "step"]},
+    {"id": "back", "label": "Back", "keys": ["Backspace"], "kind": "press", "legend": false, "control": "#mg-task-back", "when": ["tagging", "step"]},
+    {"id": "skip", "label": "Skip", "keys": ["KeyS"], "kind": "press", "legend": false, "control": "#mg-task-skip", "when": ["tagging", "step"]}
+  ],
+  "modelMenu": [
+    {"kind": "toggle", "key": "mg-show-cells", "label": "Cells", "on": true, "shows": "viewing"},
+    {"kind": "toggle", "key": "mg-show-rejected", "label": "Rejected by you", "on": true, "shows": "viewing"},
+    {"kind": "toggle", "key": "mg-show-nums", "label": "cell numbers", "on": true, "shows": "viewing"},
+    {"kind": "toggle", "key": "mg-show-gt-cands", "label": "Candidates", "on": true, "shows": "annotating", "title": "The candidate cells waiting for your verdict, each a faint ring"},
+    {"kind": "toggle", "key": "mg-show-gt-added", "label": "Added cells", "on": true, "shows": "annotating", "title": "The cells you added where the finder missed one"}
+  ]
+}

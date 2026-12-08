@@ -1,0 +1,61 @@
+# The Microglia Finder's algorithm — iteration notes
+
+One numbered note per accepted change (tag `M`), each with what was wrong, what changed, the metric delta and what
+was tried and set aside. The code: [`../algorithm/`](../algorithm/); the scorer: [`../scorer.py`](../scorer.py).
+
+## M1 — the first version: soma blobs on Iba1 (2026-12-08)
+
+**Why.** The owner asked for "the initial algorithm for detection" on the page, a quick first version. There is no
+ground truth yet, so nothing below is scored: every count is a proxy, and precision and recall stay unknown (null in
+[`../web/algorithm_metrics.json`](../web/algorithm_metrics.json)).
+
+**What it does** ([`../algorithm/somata.py`](../algorithm/somata.py)), on the Iba1 channel (the file's second, by
+place) of one plane, every size in µm from the `.vsi`'s own pixel size:
+
+1. A difference of Gaussians at a soma's scale, σ 2.0 µm minus σ 4.7 µm: a round blob a few µm across stays, thin
+   processes (≈ 2 µm wide) and the haze cancel. Start: the detector of [`DATA-REVIEW.md`](DATA-REVIEW.md) §4.
+2. Its local maxima standing `level` robust sigmas (1.4826 × MAD) above the response's median, each one cell; two
+   peaks nearer than 4 µm (about a soma radius) are one.
+3. Each cell's radius: the area around its peak above half its height over a 12 µm background, smoothed at 0.7 µm,
+   as a disc; left unmeasured (no `r`) where that area runs out of an 8 µm window, so a process or a haze patch is
+   not given a radius.
+4. Cells inside the image's damaged areas are left out.
+
+The two versions differ only in `level`: `blobs` at 6σ, `bright` at 8σ, the default (the owner chose 8σ on 2026-12-08: fewer candidates, mostly sharp somata). DATA-REVIEW found ≥ 8σ marks
+almost all on somata and about half of the 6–8σ marks too, by eye, on one image; 6σ was chosen as the default to
+favour recall while a person reviews every cell.
+
+**Constants and what they rest on.** The σ pair, the 4 µm separation, the 8 µm window and 12 µm background are
+[scale]: priors of microglia somata at 20×/0.7 widefield (a 6.8 µm median half-maximum soma diameter, DATA-REVIEW),
+not of the pixels. They are the first thing to revisit on a z-projection, another objective or another species. The
+6σ and 8σ levels are relative to each image's own spread of the response, which mixes noise with process texture.
+
+**Runs** (plain Python, this container, 17 sections of `Data/Folder_20250728/`; seconds for the finder alone, reading
+the pair takes 0.03 s): `blobs` 202–271 cells per section (median 235), 1.7–2.2 s; `bright` 139–213 (median 178),
+1.7–2.2 s; in the page's Pyodide under Node, one section, 4–6 s, the same cells. A median measured soma diameter of
+6.2–6.9 µm per section agrees with DATA-REVIEW's 6.8 µm. ~15% of cells carry no radius.
+
+**Where it fails, by eye** on renders of three sections (not committed; they show the owner's data):
+
+- A large bright Iba1 blob (≈ 20 µm, 118-6) is marked twice: its plateau holds two peaks further apart than the
+  4 µm separation. Touching cells in a clump are the opposite case; one rule cannot tell them apart without ground
+  truth.
+- Dim, out-of-focus somata and elongated cells along tracts are missed, more of them by `bright`; CD68-bright
+  objects with little Iba1 are not marked (by design: the finder reads Iba1 alone).
+- Where the image's texture is sparse and clean, a noise-relative level lets process ends through: the synthetic
+  test images showed it with processes that ended abruptly; real processes fade, and the drawn ones now do too.
+- Tissue tears (116-1) and the tissue edge (118-6) raised no false marks in the renders looked at.
+
+**Tried and set aside.**
+
+- A plain local-maximum finder on the smoothed Iba1: not built. The difference of Gaussians is the naive baseline
+  here, since the haze varies across the field (DATA-REVIEW: corners at 0.86 of the centre) and a plain maximum
+  would follow it.
+- A DAPI-nucleus gate (68% of ≥8σ peaks have one, against 15% at random, DATA-REVIEW): not added. Out-of-focus
+  somata may lack an in-plane nucleus, and without ground truth its gain cannot be measured.
+- A compactness filter (drop cells with no measured radius): not added, for the same reason; the 15% includes real
+  cells (the large blob, cells beside a bright neighbour).
+- Merging peaks that share one half-height region: not added; it would fix the large blob and merge touching cells.
+
+**Next, once there is ground truth:** score both versions (`python3 lab/run.py microglia`), then the three set-aside
+ideas above each as a switch, and a level sweep around 6σ.
