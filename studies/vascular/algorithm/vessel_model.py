@@ -108,11 +108,6 @@ def milli(v):
     return _number((f + 1 if x - f >= .5 else f) / 1000)
 
 
-def calibration(v):
-    """A calibration as a model keeps it: six significant digits."""
-    return _number(float('%.6g' % v))
-
-
 def is_graph(doc):
     return 'format' not in doc and isinstance(doc.get('nodes'), list) and isinstance(doc.get('links'), list)
 
@@ -170,11 +165,11 @@ def as_model(doc):
         if pid in met:
             d = _diameter(p)
             nodes.append([pid, px(p['x']), px(p['y']), milli(p['z'])] + ([px(d)] if d is not None else []))
-    image = dict(um_per_px=calibration(um))
+    image = dict(um_per_px=um)
     if doc.get('size_px') and doc.get('slices'):
         image = dict(size=list(doc['size_px']) + [doc['slices']], **image)
     if doc.get('z_step_um') is not None:
-        image['z_step_um'] = calibration(doc['z_step_um'])
+        image['z_step_um'] = doc['z_step_um']
     out = dict(image=image, nodes=nodes, links=links)
     areas = [dict(polygon=[[px(x), px(y)] for x, y in r['polygon']], **({'reason': r['reason']} if r.get('reason') is not None else {}))
              for r in doc.get('excluded_regions') or ()]

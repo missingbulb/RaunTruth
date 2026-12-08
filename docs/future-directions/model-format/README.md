@@ -25,8 +25,9 @@ snapshot measured.
 - A file with no history keeps the work done on it beside its base's model, not as actions: an area done, replayed as
   an action, would accept again every vessel its box holds, which the file does not say.
 - The Summary's 27 numbers of the four stored files, each read by the page of before and its migrated file by the
-  page of now: every count the same, and every number the same as the box shows it; unrounded, 19 to 22 of the 27 move,
-  the largest by 0.0094 % (the shortest branch's length), the step's and the calibration's six digits together.
+  page of now: every count the same; unrounded, 18 or 19 of the 27 move, the largest by 0.0094 % (the shortest branch's
+  length), the step's doing alone. One number reads otherwise in the box, in one file: a mean branch length of
+  53.444978 µm is 53.445002, shown as 53.44 before and 53.45 now.
 - The scorer reads a vessel from the graph, from a tip or a junction to the next through its points, where it read an
   edge as its file cut it: two edges meeting at a point no third joins are now one curve. On the stored file with a
   history, its run (v5) scored against it: precision 0.87124 before and 0.87050 now, recall 0.81773 and 0.81683, the
@@ -224,8 +225,9 @@ bytes.
 nearest step, never cut: `0.59999999` is `0.6`. The step is the study's, declared in its schema: 0.1 pixel for NoR,
 which has no stored ground truth; 0.001 pixel for Vascular, the step that keeps the stored files' summary numbers,
 measured below. A step per study is the owner's call (2026-12-08).
-Time is to the second. A calibration read from a file keeps six significant digits:
-the stack's `0.5500002475001113`, which is the TIFF's rational `1000000/1818181`, is `0.55`. The writer prints the
+Time is to the second. What describes the image is not the model's to round (the owner's call, 2026-12-08: "Model
+number should be rounded. Original image numbers should keep the original precision."): the stack's calibration
+`0.5500002475001113`, which is the TIFF's rational `1000000/1818181`, is written as it is. The writer prints the
 shortest decimal that reads back the same, and no trailing `.0`.
 
 ### The four studies' models

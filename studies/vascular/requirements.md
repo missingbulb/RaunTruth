@@ -115,11 +115,11 @@ owner's decisions on the stacks and the vessel model, are
   Set by the owner on 2026-12-08 (`docs/future-directions/model-format/README.md`). A model's file, `vascular/4`
   (`model.schema.json`), holds `nodes`, each `[id, x, y, z, width]`, and `links`, each `[a, b]` with the algorithm's
   confidence third where it is below 1; `excluded`, the damaged areas' outlines, where there are any; and in the file's
-  `image` the stack's `size` (`[width, height, slices]`), `um_per_px` and `z_step_um`, a calibration kept to six
-  significant digits. x, y and the width (a diameter: a person's where they gave one, else the algorithm's) are in
+  `image` the stack's `size` (`[width, height, slices]`), `um_per_px` and `z_step_um`, the image's own numbers, kept as the
+  image gave them (the owner, 2026-12-08: only the model's numbers are rounded). x, y and the width (a diameter: a person's where they gave one, else the algorithm's) are in
   pixels and z in slices, each rounded to the nearest thousandth where it is made. A point is on the list for every
   point a vessel passes, a curve point as a junction or a tip; junctions, tips, branch segments, caliber and length are
-  computed from the graph and the calibration, so the Summary's numbers are those of before, each as the box shows it.
+  computed from the graph and the calibration, so the Summary's counts are those of before and its other numbers within a ten-thousandth of them.
   `vessel`, `flow`, an edge's `state` and `proposed`, the width's `how` and day, `r` beside a width and every count or
   clock go. An id is a whole number, the point's or the segment's for good: one more than the largest its model has
   had, never given twice and never renumbered; a list keeps its order, a new item at its end. The algorithm runs only

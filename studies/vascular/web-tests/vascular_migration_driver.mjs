@@ -63,5 +63,7 @@ console.log(JSON.stringify({
   expected: { model: S.document(built.model), work: S.work(built.model) },
   bare: await told(bare), logged: await told(logged),
   now: now.map(({ type, ...a }) => [type, a]),
+  // a calibration as the stack's own file gives it, the TIFF's rational 1000000/1818181
+  calibrated: (await told({ ...bare, um_per_px: 0.5500002475001113, z_step_um: 1.2500000001 })).raw.image,
   other: await refused(await without(6)), unapproved: await refused(await without(11)), asReplayed: await told(await without(11), { workAsReplayed: true }),
 }));

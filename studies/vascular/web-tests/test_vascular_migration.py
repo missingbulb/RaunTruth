@@ -68,3 +68,9 @@ def test_a_file_whose_history_says_other_work_is_written_with_the_history_s_when
     f = out['asReplayed']
     assert f['raw']['model'] == {k: out['expected']['model'][k] for k in ('nodes', 'links')} and f['replay'] == 'verified'
     assert [1, 9] not in f['work']['approved'] and [4, 11] in f['work']['approved']
+
+
+def test_what_describes_the_image_is_kept_as_the_image_gave_it(out):
+    # the model's numbers are rounded to its step; the image's own calibration is not the model's to round
+    assert out['calibrated']['um_per_px'] == 0.5500002475001113 and out['calibrated']['z_step_um'] == 1.2500000001
+
