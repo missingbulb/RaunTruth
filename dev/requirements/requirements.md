@@ -1460,6 +1460,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/ground-truth/history-replay` The model and its log are both kept; replaying the log must give the stored model, and where it does not the stored model wins.
   <details>
 
+  Changed by the owner on 2026-12-08: a mismatch is no error. The status line says the model loaded, and that its earlier
+  edits cannot be undone one by one because an earlier version of the study made them, in the line's plain colour; a
+  model with no log says only that it loaded. Test: `web-tests/test_gt_history_page.py`.
+
   Set by the owner on 2026-11-17. A replay is the model of the last run (or base), then the study's `run` for every
   other action in order, those from before a later run too, by id: no algorithm, no page, no clock, the same under Node
   as in the page. An action whose item the new run no longer has is skipped and stays in the log. When a stored model is
