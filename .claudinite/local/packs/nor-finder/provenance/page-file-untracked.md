@@ -1,5 +1,5 @@
 ## 2026-11-20 · born · page files left untracked failed page tests with a misleading cause
-- **Source:** #1000 (web/summary_mask.js) and #1032 (web/pending.js): each new page module was
+- **Source:** #1000 (web/study/summary_mask.js) and #1032 (web/shared/pending.js): each new page module was
   untracked, so the build omitted it and service-worker or page tests failed until it was added.
 - **Reason:** the build ships git ls-files; the failure looked like a regression, costing a
   diagnosis and a comparison run on main.

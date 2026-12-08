@@ -1,4 +1,4 @@
-## 2026-11-13 · born · page code sets no raw timer outside web/pacing.js
+## 2026-11-13 · born · page code sets no raw timer outside web/shared/pacing.js
 - **Reason:** the owner asked for no set-time timers in production: visual effects become CSS
   motions, background cadences one module that pauses in a hidden tab.
 - **Actor:** @missingbulb (owner).

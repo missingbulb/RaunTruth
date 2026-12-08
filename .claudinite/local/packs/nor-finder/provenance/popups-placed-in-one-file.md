@@ -1,4 +1,4 @@
-## 2026-11-29 · born · page code places no popup outside web/placement.js
+## 2026-11-29 · born · page code places no popup outside web/study/placement.js
 - **Reason:** the owner found NoR's card options cut off by the window's edge and asked for the
   popups' placement solved once and for all, with a control that checks where each opens.
 - **Actor:** @missingbulb (owner).

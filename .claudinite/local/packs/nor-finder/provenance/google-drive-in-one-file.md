@@ -5,8 +5,8 @@
   leaking Drive back out.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
-- **Mechanism:** a declared line check over web/ and studies' web/, every file but web/drive.js,
-  web/account.js, web/welcome.js and web/config.js; browser keys and cache paths named before the
+- **Mechanism:** a declared line check over web/ and studies' web/, every file but web/shared/drive.js,
+  web/shared/account.js, web/shared/welcome.js and web/config.js; browser keys and cache paths named before the
   rule pass as a constant alone on its line, sign-in words and the Chrome brand pass by name.
 - **Rejected:** forbidding only Google hosts, which would let Drive's words, ids and link shapes
   stay spread through the page.
@@ -16,11 +16,11 @@
 - **Source:** owner on missingbulb/NoRFinder#804: signing in and the settings kept in the user's
   Drive are one aspect, identity, known only to the identity provider.
 - **Reason:** the welcome popup, the menu and the role hint carried Google's words; now only
-  web/account.js may.
+  web/shared/account.js may.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
-- **Mechanism:** the same line check, its exemptions narrowed to web/drive.js and web/account.js
-  (web/welcome.js and the sign-in phrases no longer pass).
+- **Mechanism:** the same line check, its exemptions narrowed to web/shared/drive.js and web/shared/account.js
+  (web/shared/welcome.js and the sign-in phrases no longer pass).
 - **Landed:** missingbulb/NoRFinder#804
 
 ## 2026-11-06 · reworded · its messages cut to the 32 words a declared check may carry

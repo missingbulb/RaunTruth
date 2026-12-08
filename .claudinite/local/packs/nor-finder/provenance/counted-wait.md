@@ -7,7 +7,7 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a declared line check over the tests, blocking; the fix is `idle(page)`, which
-  waits on the page's own count of its work (web/pending.js).
+  waits on the page's own count of its work (web/shared/pending.js).
 - **Rejected:** widening `frame-wait-in-one-file` (it guards where frames are waited, not what for).
 - **Retire when:** never while tests drive a page.
 
