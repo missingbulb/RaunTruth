@@ -27,6 +27,20 @@ In the owner's words:
 - From the Vascular round: "The GT cannot have 'maybe approved' notion"; the model "either says there's a [unit] or
   not"; a finder's implementation details are not judged, only its model against the truth.
 
+**Since 2026-12-08 (`req/nor/model/nodes`)** both sides are models of `nodes`, and the definition moved in four ways;
+no score was on record under the old one (no ground truth a person made exists, and the lab's labels were never
+scored), so nothing was re-measured:
+
+- a NoR's place is the middle of its red rectangle; before, its own point where it had one, else its red line's middle,
+  and a pair took the nearer of the two;
+- every node a model lists is a NoR. Before, a node nobody approved was undecided and outside the expected set; now a
+  verdict is work, read from the history to say whether the file's tasks were done, and never by the score;
+- a label left undecided in a file of labels (`/2`, the lab's own) is no node;
+- a NoR with no lines is a place alone, with no lengths to grade; before, the lengths its file gave as numbers graded.
+
+The tables below say the rest as it was set on 2026-11-18; where they name a file's `approved`, a `/3` or a `/4`
+file, they describe how a file of before is read into a model.
+
 **The unit** is a NoR: a place and three lengths (`length`, `red`, `width`).
 
 **The answer**: `cands`, each `{cx, cy, fail, m: {length, red_length, width}, lines}`. Its NoRs are the candidates
