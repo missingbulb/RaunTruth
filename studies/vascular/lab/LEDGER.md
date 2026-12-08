@@ -184,3 +184,22 @@ least of all. Frontal r1, §9 scorer: v5 P .871 R .818 F .844, caliber .889, mea
 |---|---|---|---|---|
 | L28 | Close small gaps (owner) | the truth walked on from each of v5's 99 open ends inside the frame: 76 end there too, 16 cross a gap back onto v5 (14 onto a vessel's side; 0.4-15 µm, mostly within 40° of straight), 7 run on into vessels v5 missed. Joining each end to the nearest piece of another vessel ahead, no signal asked, cost = gap in widths × (1 + angle / 30°), loops under v2's short-loop rule refused | within 1.5 widths: every join the truth checks is right (2 made; 3 more refused as loops, each an end beside its own network: one vessel traced twice, or a spur past its own junction); 2 widths adds 2 joins of false spurs onto vessels; 3 widths 3 joins where the truth ends, 4 widths 6. F .8435 (±0: each join is a few µm) | kept at 1.5 widths as v6, the default. Scored by length, a join is invisible; what it changes is the count of segments and ends (interior ends per junction 1.75 → 1.68). The longer gaps (most of the 16) need evidence the gap does not hold: revisit with the side-by-side duplicate merge (the loops refused here) and with a second stack |
 | L29 | Limit width growth (owner) | each edge's width points cut, from either end, to the one before plus c µm of radius per µm (`evidence.WIDTH_GROWTH`, every version); a tip like any point. A growth ratio per width was tried first: it compounds, ×2 per width still allows ×12 over 10 µm, and left the worst funnel | c 0.2 / 0.3 / 0.5 / 0.75: caliber .890 / .888 / .888 / .888, |log| .185 / .185 / .184 / .184 (noise: L22). At 0.5 the worst tip falls from 8.7 to 5.0 times its vessel's median width (99th percentile 6.8 → 3.1), no step over the limit | kept at 0.5: the widths a person set break it between under 1% of neighbouring points. A stricter cap at tips (none wider than the point before) was dropped: the person's own interior tips are over 1.5× the point before in 12% of cases, so it would contradict the truth. The truth inherits v5's widths wherever the person agreed them, so it cannot score a width limit fairly; judge it by eye (`docs/v6-gaps-and-funnels.png`) |
+
+## The scorer reads a vessel from the graph (owner, 2026-12-08)
+
+With the model a graph of points and links (`vascular/4`), the scorer reads a vessel from a tip or a junction to the
+next through its points, where it read an edge as its file cut it: two edges meeting at a point no third joins are now
+one curve. The owner accepted the reading that day. Every number above this section was measured under the old
+reading; the two are not one series. Re-measured on the same locked model (frontal r1, the same dataset SHA),
+`python3 lab/run.py vascular --truth drive --write`:
+
+| version | precision before → now | recall before → now |
+|---|---|---|
+| v6 | .8708 → .8701 | .8178 → .8169 |
+| v5 | .8713 → .8706 | .8176 → .8167 |
+| v4 | .8599 → .8591 | .8326 → .8317 |
+| v3 | .8575 → .8568 | .8326 → .8317 |
+| v2 | .8646 → .8638 | .8248 → .8238 |
+
+The order of the versions is the same. Once the stored files are uploaded in the new format the truth's SHA changes,
+and the same command records them again.
