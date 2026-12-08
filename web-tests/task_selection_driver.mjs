@@ -1,5 +1,5 @@
 // Drives what is selected on the image while the user annotates (req/shell/ground-truth/selection) in headless Chromium on
-// the fixture study, against the stand-in Google of stand_in_drive.mjs: a mark picked on the image, by a click or by
+// TestStudy, against the stand-in Google of stand_in_drive.mjs: a mark picked on the image, by a click or by
 // pressing it to drag, is the open task's item, its ring the only selected one; a pick on nothing changes nothing; another
 // task opened leaves no mark selected; and a study listing tasks with no items on the image is an error as annotating
 // starts. Of a thing more than one task's, the one a pick opens is the first not done.
@@ -25,7 +25,7 @@ await check(firstOpen([{ task: "a", item: "x", done: true }, { task: "b", item: 
 await check(firstOpen([{ task: "a", item: "x", done: true }, { task: "b", item: "x", done: true }])?.task === "a" && firstOpen([]) === null,
   "where every one is done, the first; where there is none, nothing");
 
-// the open task's item, the row open and the ring the fixture draws round the selected mark
+// the open task's item, the row open and the ring TestStudy draws round the selected mark
 const now = (page) => page.evaluate(() => ({ current: window.shellForTests.tasks.current(),
   open: document.querySelector("#gt-tasks > li.now")?.dataset.task ?? null,
   rings: [...document.querySelectorAll("#overlay [data-selected]")].map((c) => c.dataset.selected) }));
@@ -33,10 +33,10 @@ const now = (page) => page.evaluate(() => ({ current: window.shellForTests.tasks
 const page = await open(true);
 await tagger(page);
 await counted(page);
-const ids = await page.evaluate(() => window.fixture.model().marks.map((m) => m.id));
+const ids = await page.evaluate(() => window.teststudy.model().marks.map((m) => m.id));
 await check(ids.length >= 2, "the count leaves two marks or more to pick", ids);
 const rows = await page.evaluate(() => [...document.querySelectorAll("#gt-tasks > li")].map((li) => li.dataset.task));
-await check(rows.includes("marks"), "the fixture's marks are a task of their own, each mark its item", rows);
+await check(rows.includes("marks"), "TestStudy's marks are a task of their own, each mark its item", rows);
 
 await page.mouse.click(...await center(page, ids[0]));
 let s = await now(page);
@@ -67,11 +67,11 @@ await check(s.current?.task === "check" && s.current?.item == null && s.rings.le
 await page.close();
 
 // a study whose tasks name no items on the image: an error as annotating starts
-const source = fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), "fixture"), "web", "ground-truth-tasks", "tasks.js"), "utf8");
+const source = fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), "teststudy"), "web", "ground-truth-tasks", "tasks.js"), "utf8");
 const bare = source.replace(/itemsOf:/g, "itemsOfNot:");
-await check(bare !== source, "the fixture names its items on the image as its tasks' itemsOf");
+await check(bare !== source, "TestStudy names its items on the image as its tasks' itemsOf");
 await expecting(/req\/shell\/ground-truth\/selection/, async () => {
-  const other = await open(true, { prepare: (ctx) => ctx.route("**/studies/fixture/web/ground-truth-tasks/tasks.js", (r) => r.fulfill({ contentType: "text/javascript", body: bare })) });
+  const other = await open(true, { prepare: (ctx) => ctx.route("**/studies/teststudy/web/ground-truth-tasks/tasks.js", (r) => r.fulfill({ contentType: "text/javascript", body: bare })) });
   await tagger(other);
   await counted(other);
   await other.close();

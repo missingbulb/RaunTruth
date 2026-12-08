@@ -1,4 +1,4 @@
-// Drives req/setup/literature in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving ROOT:
+// Drives req/setup/literature in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT:
 // the owner's Study Setup lists the root's Literature folder only when the Literature aspect is chosen, in one listing, each paper a link
 // into the store and paired with the site's summary of it by the name the summary gives or by their file names, the summaries no paper
 // pairs with after them; and a root with no such folder says so, asking the store nothing. Exits 1 on a failed check, 2 when it cannot run.
@@ -30,7 +30,7 @@ await page.context().close();
 // the folder, and the site's summaries: one names its paper, one is alike by file name, one has no paper, and one paper has no summary
 const folder = root.folder("Literature");
 for (const name of ["Widgets, counted.pdf", "roe-1999-gears.pdf", "An unread paper.pdf"]) folder.holds({ name, bytes: Buffer.from("%PDF-1.4 " + name) });
-w.studies.summarised("fixture", [
+w.studies.summarised("teststudy", [
   { file: "doe-2021-widgets.md", title: "Doe 2021 — Widgets", paper: "widgets, counted.PDF" },
   { file: "roe-1999-gears.md", title: "Roe 1999 — Gears", paper: null },
   { file: "poe-2003-ravens.md", title: "Poe 2003 — Ravens", paper: "Ravens.pdf" },

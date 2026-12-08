@@ -1,4 +1,4 @@
-// The fixture's ground-truth controls: its tasks, checking the count and its marks, each mark an item of the second
+// TestStudy's ground-truth controls: its tasks, checking the count and its marks, each mark an item of the second
 // (req/shell/ground-truth/selection), the open one the tagger's choice, else the first not done, open once there is a
 // count and the tagger tags; the count's tick; and the count with no mark, before any run.
 import { final, document as docOf } from "./gt_actions.js";

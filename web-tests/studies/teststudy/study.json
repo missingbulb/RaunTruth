@@ -1,5 +1,5 @@
 {
-  "title": "Fixture",
+  "title": "TestStudy",
   "stage": "Develop",
   "summary": {
     "mask": false
@@ -15,11 +15,11 @@
     {"kind": "toggle", "key": "fx-show-marks", "label": "Marks", "on": true}
   ],
   "python": {
-    "entry": "fixture",
+    "entry": "teststudy",
     "packages": [],
     "wheels": []
   },
-  "root": "https://drive.google.com/drive/folders/fixturefolder00000001",
+  "root": "https://drive.google.com/drive/folders/teststudyfolder00001",
   "files": {
     "from": [
       "drive"

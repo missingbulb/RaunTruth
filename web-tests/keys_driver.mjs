@@ -1,6 +1,6 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from ANSWERS
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from ANSWERS
 // (tests/test_study_runs.py), its study.json served declaring two actions that mirror the 2D viewer's Ruler and the
-// fixture's Pins buttons, and checks req/shell/image/keys: the key presses the button, only while it is shown and on, with exactly
+// teststudy's Pins buttons, and checks req/shell/image/keys: the key presses the button, only while it is shown and on, with exactly
 // its modifiers, once per press, never while typing in a field or with a menu open; the keys legend at the image's
 // bottom left lists only the actions that act, a toggle's row filled blue while its button is on and a held key's
 // while it is held; and each button carries its key.
@@ -21,7 +21,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture, heap: 0, files: 0 });
+postMessage({ type: "ready", info: A.ready.teststudy, heap: 0, files: 0 });
 onmessage = ({ data: m }) => {
   if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
 };`;
@@ -36,9 +36,9 @@ const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 let failed = false;
 
-// the fixture as one loading from this computer, declaring two actions of the shell's own buttons
-w.studies.fromThisComputer("fixture");
-w.studies.edit("fixture", (m) => {
+// TestStudy as one loading from this computer, declaring two actions of the shell's own buttons
+w.studies.fromThisComputer("teststudy");
+w.studies.edit("teststudy", (m) => {
   m.actions = [
     { id: "ruler", label: "Ruler", keys: ["KeyR"], kind: "toggle", control: "#ruler-btn", legend: true },
     { id: "pins", label: "Pins", keys: ["Alt+KeyG"], kind: "toggle", control: "#fx-pins", legend: true },
@@ -79,7 +79,7 @@ const press = (code, { on = null, repeat = false, altKey = false, ctrlKey = fals
 try {
   // the study's action saying nothing of the legend is refused as the study comes in, with an error naming it
   await expecting(/unsaid|seventh/, async () => {
-    page = await device.opens("fixture");
+    page = await device.opens("teststudy");
   });
   // no image: the Ruler button is off, so its key does nothing and the legend lists neither
   check((await legend()).length === 0, "with the buttons off the legend lists nothing", await legend());

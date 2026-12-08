@@ -1,5 +1,5 @@
 // Drives shell/study/members, req/shell/study/visibility and shell/study/review-link in headless Chromium against the
-// stand-in Google of stand_in_drive.mjs: four studies whose roots Drive's sharing gives to named accounts, the fixture
+// stand-in Google of stand_in_drive.mjs: four studies whose roots Drive's sharing gives to named accounts, TestStudy
 // (D) being the one whose root is shared by link and whose study file says Review. Exits 1 on a failed check, 2 when
 // it cannot run.
 //   node web-tests/members_driver.mjs ANSWERS ROOT
@@ -14,13 +14,13 @@ const [answers, rootDir] = process.argv.slice(2);
 const { w, root, drive, ROOT, settings, studyFile, open, check, done } = await standIn({ answers, rootDir });
 const X = "x@example.com", Y = "y@example.com";
 
-// A: members {x}; B: members {y}; C: shared by link, its study file at Public; D: the fixture, shared by link, Review
+// A: members {x}; B: members {y}; C: shared by link, its study file at Public; D: TestStudy, shared by link, Review
 const ROOTS = { nor: w.folder("Root A").readableBy(X).id, b: w.folder("Root B").readableBy(Y).id, c: w.folder("Root C").public().saysStudy({ stage: "Public" }).id };
 studyFile({ stage: "Review" });
 
 const link = (id) => `https://drive.google.com/drive/folders/${id}`;
 const LIST = [{ id: "nor", title: "Study A", stage: "Develop", root: ROOTS.nor }, { id: "b", title: "Study B", stage: "Develop", root: ROOTS.b },
-  { id: "c", title: "Study C", stage: "Public", root: ROOTS.c }, { id: "fixture", title: "Study D", stage: "Develop", root: ROOT }];
+  { id: "c", title: "Study C", stage: "Public", root: ROOTS.c }, { id: "teststudy", title: "Study D", stage: "Develop", root: ROOT }];
 const moduleFetches = [];
 const prepare = (ctx) => {
   ctx.on("request", (r) => { if (/\/studies\/nor\/web\//.test(r.url())) moduleFetches.push(r.url()); });
@@ -45,7 +45,7 @@ const roots = new Set(Object.values(ROOTS));
 // signed in as x: A, C and D; one batch request, and no call of its own about any study's root
 let n = was();
 let page = await open(true, { email: X, prepare });
-await listed(page, ["c", "fixture", "nor"]);
+await listed(page, ["c", "nor", "teststudy"]);
 let calls = since(n);
 await check(batches(calls).length === 1 && !calls.some((c) => !c.batched && c.kind === "details" && roots.has(c.id)),
   "signed in as x, the switcher lists A, C and D, asked of Drive in one batch request and no call per study", calls.map((c) => [c.kind, c.id, c.batched]));
@@ -53,7 +53,7 @@ await page.context().close();
 
 // signed in as y: B, C and D
 page = await open(true, { email: Y, prepare });
-await check(JSON.stringify(await listed(page, ["b", "c", "fixture"])) === '["b","c","fixture"]', "signed in as y, the switcher lists B, C and D");
+await check(JSON.stringify(await listed(page, ["b", "c", "teststudy"])) === '["b","c","teststudy"]', "signed in as y, the switcher lists B, C and D");
 
 // the studies Drive let y open, kept with the sign-in
 const learned = await page.evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in")).learned);
@@ -63,7 +63,7 @@ await page.context().close();
 // a device that kept that, its token run out: the list Drive last gave, and a line saying so
 n = was();
 page = await open(true, { email: Y, prepare, until: Date.now() - 1, learned });
-await listed(page, ["b", "c", "fixture"]);
+await listed(page, ["b", "c", "teststudy"]);
 const note = await page.evaluate(() => { const e = document.querySelector("#study-stale"); return e && !e.hidden ? e.textContent : ""; });
 await check(/as Drive last said/.test(note) && !batches(since(n)).length, "with the token run out, the list Drive last gave stays, with the line \"as Drive last said\" under it and no batch request", [note, batches(since(n)).length]);
 await page.context().close();
@@ -76,12 +76,12 @@ await check(!batches(since(n)).length, "signed out, the switcher lists C alone a
 
 // D, in Review, opens at its address signed out and is not listed
 const title = await page.evaluate(() => document.querySelector("#title").textContent.trim());
-await check(title === "Fixture" && !(await offered(page)).includes("fixture"), "signed out, D (Review) opens at its address and is not listed", title);
+await check(title === "TestStudy" && !(await offered(page)).includes("teststudy"), "signed out, D (Review) opens at its address and is not listed", title);
 await page.context().close();
 
 // sign out then in as another account: the first account's list is gone
 page = await open(true, { email: X, prepare });
-await listed(page, ["c", "fixture", "nor"]);
+await listed(page, ["c", "nor", "teststudy"]);
 await page.click("#user-menu summary");
 await page.click("#sign-out");
 await listed(page, ["c"]);
@@ -109,7 +109,7 @@ await page.context().close();
 {
   const image = path.join(rootDir, "d photo.jpg");
   const fileSays = (stage) => studyFile({ stage });
-  const listedAs = (stage) => (ctx) => { prepare(ctx); studiesOf(ctx).editList(() => LIST.map((e) => (e.id === "fixture" ? { ...e, stage } : e))); };
+  const listedAs = (stage) => (ctx) => { prepare(ctx); studiesOf(ctx).editList(() => LIST.map((e) => (e.id === "teststudy" ? { ...e, stage } : e))); };
   const annotatable = async (pg) => {
     await pg.setInputFiles("#file", image);
     await check(await pg.evaluate(() => !!window.shellForTests?.page.get("image") && document.querySelector("#busy").hidden), "the image opens");
@@ -131,7 +131,7 @@ await page.context().close();
   fileSays("Public");
   sp = await open(false, { prepare: listedAs("Develop"), study: { stage: "Develop" } });
   await check(await stageOn(sp, "Public") === true, "signed out, a study whose file says Public shows as Public though study.json says Develop", await stageOn(sp, "Public"));
-  await listed(sp, ["c", "fixture"]);
+  await listed(sp, ["c", "teststudy"]);
   await check(true, "and it is listed");
   await sp.context().close();
 
@@ -153,7 +153,7 @@ await page.context().close();
   await op.click("#manage-storage");
   await check(await op.evaluate(() => document.querySelector("#usage-dlg").open && !/Reading/.test(document.querySelector("#storage-list").textContent)), "Manage storage opens, its listing read");
   const n = was();
-  await op.click('#storage-list .group[data-group="study:fixture"] .make-offline');
+  await op.click('#storage-list .group[data-group="study:teststudy"] .make-offline');
   await check(await op.evaluate(() => document.querySelector("#offline-dlg").open), "Make Available Offline opens its dialog");
   const parents = drive.calls.slice(n).filter((c) => c.kind === "list").map((c) => c.parent);
   await check(!parents.some((p) => !p || p === "undefined"), "Make Available Offline of a study whose file lists no data folder lists no folder of an undefined id", parents);

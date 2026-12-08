@@ -39,7 +39,7 @@ def panels_html(m, base):
 
 def test_there_are_studies_and_the_default_is_one():
     ids = [manifest(p)['id'] for p in STUDIES]
-    assert {'viewer', 'nor', 'fixture'} <= set(ids), ids
+    assert {'viewer', 'nor', 'teststudy'} <= set(ids), ids
 
 
 # req/shell/study/layout: what a study's folder fixes, which its study.json never names

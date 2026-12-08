@@ -1,4 +1,4 @@
-"""req/shell/image/keys: a study's declared actions, wired by the shell and listed in the keys legend, on the fixture study in
+"""req/shell/image/keys: a study's declared actions, wired by the shell and listed in the keys legend, on TestStudy in
 headless Chromium with a stand-in worker (keys_driver.mjs)."""
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 import pytest

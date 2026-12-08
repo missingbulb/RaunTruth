@@ -38,7 +38,7 @@ Every capability of [missingbulb/vascularColoring](https://github.com/missingbul
   behind viewer2d's interface and bins for the GPU itself. The approved view becomes defaults: black
   point 0.63 becomes `black: 161` on the CD31 row; colour by depth, render mode, look and the 1 µm
   spacing go in a new `study.json` `view` block, and the page says the spacing was stated, not read
-  from the file. Phases: contract (the Image Viewer and the fixture emit Z too), viewer3d with
+  from the file. Phases: contract (the Image Viewer and TestStudy emit Z too), viewer3d with
   channel rows, view controls, then overlays (D2).
 - **D4, ground truth:** Develop (then GT), using the shell's Submit Ground Truth with label
   `vascular-ground-truth`. This needs the shell's submit popup to stop counting NoR's `labels`.

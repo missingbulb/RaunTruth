@@ -1,4 +1,4 @@
-// The fixture's model view layer: its two groups, the counted pixels of this visit's Count and a ring per mark; a click on a
+// TestStudy's model view layer: its two groups, the counted pixels of this visit's Count and a ring per mark; a click on a
 // mark selects it; and the curated ground truth's final result, the count.
 // the viewers it draws on (req/shell/study/viewer-choice)
 export const on2d = true;

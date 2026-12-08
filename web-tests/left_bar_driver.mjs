@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from
 // ANSWERS (tests/test_study_runs.py), and checks the left bar's drawers: Load, Analysis and Summary, always there, stacked
 // with no gap, with no number and no check, the open ones marked, Data Management's own drawers not among them; one
 // waiting for the stage before it folded to its title and inert, opening as that stage ends; Load folding once an image
@@ -22,7 +22,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture });
+postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
   if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
   else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
@@ -37,10 +37,10 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
-w.studies.fromThisComputer("fixture");
+w.studies.fromThisComputer("teststudy");
 const device = w.device().signedInAs(w.tagger()).withEditHistoryShown();
 await record(await device.context());
-const page = await device.opens("fixture");
+const page = await device.opens("teststudy");
 
 // the left bar's drawers as the user sees them: the title, open or folded by any of its contents shown or not, and
 // "waits" for one that is inert; the drawers on show: Data Management's own are not, out of it

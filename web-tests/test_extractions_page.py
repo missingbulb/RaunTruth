@@ -1,5 +1,5 @@
 """req/shell/extractions/save, req/shell/extractions/list, req/shell/extractions/outsiders, req/shell/extractions/model,
-req/shell/extractions/save-safe, req/shell/analysis/others-model: the one store of extractions, on the fixture study in headless Chromium against a stand-in
+req/shell/extractions/save-safe, req/shell/analysis/others-model: the one store of extractions, on TestStudy in headless Chromium against a stand-in
 Google (extractions_driver.mjs): Save writing the image's one model and replacing it keeping the old revision, the list of an
 image's extractions in its order with its labels, the model first once there is one, Edit this annotation saving the model
 with its base and the other's file untouched, a save that finds the model moved ahead replaying its edits on it and writing

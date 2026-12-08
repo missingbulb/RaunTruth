@@ -1,4 +1,4 @@
-// The fixture study's GT actions: pure functions the shell's action log replays, with no page and no clock.
+// TestStudy's GT actions: pure functions the shell's action log replays, with no page and no clock.
 // A run's output is {threshold, count, spots: [[x, y], …]}; the model keeps a mark per spot. A mark the tagger moved or
 // added, or one a loaded file held, is `edited`.
 

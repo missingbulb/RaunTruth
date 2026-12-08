@@ -1,4 +1,4 @@
-// Drives req/setup/marks in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving ROOT:
+// Drives req/setup/marks in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT:
 // the owner on Study Setup chooses an image and its Analysis Files are listed, with nothing to mark; the one the study file's lock
 // names carries the lock, and so does the image's cell in the folder; a GT or official mark of before locks nothing.
 // Exits 1 on a failed check, 2 when it cannot run.

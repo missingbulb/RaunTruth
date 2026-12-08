@@ -1,4 +1,4 @@
-// The fixture's summary: the count, in its Analysis Tasks line and the Summary box, and the shell's summary rows.
+// TestStudy's summary: the count, in its Analysis Tasks line and the Summary box, and the shell's summary rows.
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "summary.html";
 export function mount(shell, fx) {

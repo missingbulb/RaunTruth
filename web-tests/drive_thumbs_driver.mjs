@@ -23,25 +23,25 @@ const [shots] = process.argv.slice(2);
 const N = 60, AHEAD = 10;
 // a grey PNG w pixels wide
 const png = (w) => image.greyPng("thumb.png", { width: w, height: 4, value: 128 }).bytes;
-// the images the fixture's folder holds, each its Drive record, filled once the folder holds them
+// the images TestStudy's folder holds, each its Drive record, filled once the folder holds them
 const IMAGES = [];
 
 const { origin, server } = await serveSite({
   "/web/worker.js": "",
-  "/studies/fixture/thumbs/index.json": () => JSON.stringify(IMAGES.map((f) => f.id)),
+  "/studies/teststudy/thumbs/index.json": () => JSON.stringify(IMAGES.map((f) => f.id)),
 });
 
 const browser = await launch(pw), w = world(browser, origin);
-// the fixture with ready-made thumbnails, opening the TIFFs its folder holds
-w.studies.edit("fixture", (m) => ({ ...m, driveThumbs: "thumbs/", files: { ...m.files, accept: ".tif,.tiff" } }));
-// the fixture study's own folder, which its dialog lists, and a device remembering its link
-const fixture = w.studyFolder("fixture");
-const device = w.visitorWithLink(fixture), ctx = await device.context();
+// TestStudy with ready-made thumbnails, opening the TIFFs its folder holds
+w.studies.edit("teststudy", (m) => ({ ...m, driveThumbs: "thumbs/", files: { ...m.files, accept: ".tif,.tiff" } }));
+// TestStudy's own folder, which its dialog lists, and a device remembering its link
+const teststudy = w.studyFolder("teststudy");
+const device = w.visitorWithLink(teststudy), ctx = await device.context();
 // the Drive fake's folder: the slow subfolder, and N images whose bytes are never read here; the subfolder's listing
 // held until the user has moved on
-const { drive } = w, slow = fixture.folder("slow");
+const { drive } = w, slow = teststudy.folder("slow");
 slow.holds(image.bytes("stale.tif", 1000));
-for (let k = 0; k < N; k++) IMAGES.push(fixture.holds(image.bytes(`img ${String(k).padStart(2, "0")}.tif`, 1000), { createdTime: "2026-10-01T10:00:00Z" }));
+for (let k = 0; k < N; k++) IMAGES.push(teststudy.holds(image.bytes(`img ${String(k).padStart(2, "0")}.tif`, 1000), { createdTime: "2026-10-01T10:00:00Z" }));
 const slowListing = holding();
 drive.hold = (c) => (c.kind === "list" && c.parent === slow.id ? slowListing.hold() : null);
 // each thumbnail's request, in order, and how many are still unanswered (answered or aborted by the page leaves
@@ -63,7 +63,7 @@ const note = () => { moved(); next = new Promise((ok) => { moved = ok; }); };
 const slowListed = drive.next((c) => c.kind === "list" && c.parent === slow.id);
 // a bound on waiting for the stand-in, so a page that never asks fails its check rather than hanging
 const atMost = (ms) => new Promise((ok) => setTimeout(ok, ms)); // bounds a hang: a page that never asks fails its check
-await ctx.route(`${origin}/studies/fixture/thumbs/*.jpg`, async (route) => {
+await ctx.route(`${origin}/studies/teststudy/thumbs/*.jpg`, async (route) => {
   const id = path.basename(new URL(route.request().url()).pathname, ".jpg"), k = IMAGES.findIndex((f) => f.id === id);
   asked.push(k); inflight++;
   const gate = holdingAll && new Promise((ok) => gates.set(k, ok));
@@ -78,7 +78,7 @@ await ctx.addInitScript(() => {
   const fetchNow = window.fetch;
   window.fetch = function (u, ...rest) { if (/\/thumbs\/[^/]+\.jpg$/.test(String(u?.url ?? u))) window.thumbsAsked++; return fetchNow.call(this, u, ...rest); };
 });
-const page = await device.opens("fixture", { until: "title" });
+const page = await device.opens("teststudy", { until: "title" });
 
 // the image rows in view, by row number, and the window the page should fetch for them
 const inView = () => page.evaluate(() => {

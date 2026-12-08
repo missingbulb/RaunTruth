@@ -105,7 +105,7 @@ const ACTIONS = {
   async new(page, first) { await fromScratch(page, first?.button, { run: false }); },
   async local(page, first) {
     await page.click("#annotate-local");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.fixture?.model());
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.teststudy?.model());
     await page.waitForFunction(() => document.querySelector("#busy").hidden);
   },
   // the image's common model on Drive, read-only
@@ -117,7 +117,7 @@ const ACTIONS = {
     // the common model was saved last by its owner: entering edit mode on it says so first (req/shell/analysis/others-model)
     page.once("dialog", (d) => d.accept());
     await page.click("#edit-mode");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.fixture?.model()?.marks.length === 2 && document.querySelector("#busy").hidden);
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.teststudy?.model()?.marks.length === 2 && document.querySelector("#busy").hidden);
   },
   // a mark added, which the draft keeps on this device by itself
   async draft(page) {
@@ -272,8 +272,8 @@ const walk = async (k, p) => {
   const { phases: steps, files } = JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), "study.json"), "utf8"));
   // a step the algorithm runs is pressed by the shell's Run algorithm
   const phases = steps.map((x) => (x.action ? { ...x, button: "#run" } : x));
-  // Data Management lists the kinds a study opens: the fixture, opening PNGs alone, is given the folder's TIFFs too
-  const opens = p.study === "fixture" ? { files: { ...files, accept: files.accept + ",.tif,.tiff" } } : {};
+  // Data Management lists the kinds a study opens: TestStudy, opening PNGs alone, is given the folder's TIFFs too
+  const opens = p.study === "teststudy" ? { files: { ...files, accept: files.accept + ",.tif,.tiff" } } : {};
   // what the study's states.json says stands in for what its page reaches off the site, and the keys that choose it
   const { standIn: own } = JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), "states.json"), "utf8"));
   const stood = own ? await import(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), own)) : {};

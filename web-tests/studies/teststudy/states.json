@@ -1,5 +1,5 @@
 {
-  "about": "The fixture study's own elements in the shell's states (req/checks/shell-states, req/checks/spec-layout): each graft puts its tree under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow.",
+  "about": "TestStudy's own elements in the shell's states (req/checks/shell-states, req/checks/spec-layout): each graft puts its tree under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow.",
   "grafts": [
     {"under": "Analysis Tasks", "tree": [
       {"name": "Study: count", "select": "#fx-result", "req": "req/shell/study/knows-none"},
