@@ -5,8 +5,8 @@
 "use strict";
 import { actionLog, check, writeHistory, modelOf } from "./truth_actions.js";
 import { editHistory } from "./edit_history.js";
-import { work } from "./pending.js";
-import { settle } from "./pacing.js";
+import { work } from "../shared/pending.js";
+import { settle } from "../shared/pacing.js";
 
 // how long after the last edit the device's draft is written
 const AUTOSAVE_MS = 500;

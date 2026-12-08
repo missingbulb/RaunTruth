@@ -3,17 +3,17 @@
 // and the wait once the store throttles the site's downloads (req/shell/drive/throttle). It needs of the shell the study on show and its place
 // in the store, the settings' storage, what opens an image's bytes, the recent images and the viewer.
 "use strict";
-import { remote } from "./drive.js";
-import { every } from "./pacing.js";
-import { work } from "./pending.js";
-import { asLoaded } from "./as_loaded.js";
+import { remote } from "../shared/drive.js";
+import { every } from "../shared/pacing.js";
+import { work } from "../shared/pending.js";
+import { asLoaded } from "../shared/as_loaded.js";
 import { holdOwns, markOffline, CONNECTION } from "./offline.js";
 import { storedPart } from "./vsi.js";
 import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY, HOLDS } from "./image_keeping.js";
 import { PREVIEWS } from "./previews.js";
-import { isHidden, groupsOf } from "./tags.js";
+import { isHidden, groupsOf } from "../shared/tags.js";
 import { shape, holds } from "./stack.js";
-import { isTiff } from "./accepts.js";
+import { isTiff } from "../shared/accepts.js";
 
 // the last remote link pasted, in any study
 export const REMOTE_LINK = "nor-drive-link";

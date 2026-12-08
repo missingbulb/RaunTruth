@@ -1,4 +1,4 @@
-"""req/shell/data/tags, req/shell/data/hidden, req/shell/load/study-images: the study's tag rules (web/tags.js), under
+"""req/shell/data/tags, req/shell/data/hidden, req/shell/load/study-images: the study's tag rules (web/shared/tags.js), under
 Node by tags_driver.mjs: what a tag may be, a multi-value tag's one value, a folder's tags on its images, hiding, and
 the groups Load study images draws."""
 import json

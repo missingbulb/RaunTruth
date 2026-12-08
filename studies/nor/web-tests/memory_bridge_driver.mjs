@@ -1,4 +1,4 @@
-// Drives web/bridge.js in Pyodide under Node, with the study's Python replaced by a stand-in whose
+// Drives web/study/bridge.js in Pyodide under Node, with the study's Python replaced by a stand-in whose
 // answers carry a few megabytes each, and checks that opening, finding and filtering over and over
 // leaves Python holding nothing more and no uploaded file behind. Prints what it measured; exits 1
 // on growth. Run by tests/test_memory.py.
@@ -16,7 +16,7 @@ for (const base of [here, path.join(here, "..", "..", "..", "web-tests"), path.j
 }
 if (!entry) { console.error("no pyodide: npm i --prefix web-tests pyodide@314.0.7"); process.exit(2); }
 const { loadPyodide } = await import(pathToFileURL(entry).href);
-const { bridge } = await import(pathToFileURL(path.join(here, "..", "..", "..", "web", "bridge.js")).href);
+const { bridge } = await import(pathToFileURL(path.join(here, "..", "..", "..", "web", "study", "bridge.js")).href);
 
 const STAND_IN = `
 import json

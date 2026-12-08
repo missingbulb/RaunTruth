@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(STUDY, 'algorithm'))
 import scorer  # noqa: E402  (found once its folder is on the path)
 import shelves  # noqa: E402  (found once its folder is on the path)
 
-with open(os.path.join(STUDY, '..', '..', 'web', 'truth_actions.js'), encoding='utf-8') as f:
+with open(os.path.join(STUDY, '..', '..', 'web', 'study', 'truth_actions.js'), encoding='utf-8') as f:
     SHELL_KEYS = json.loads(re.search(r'export const SHELL_KEYS = (\[[^\]]*\])', f.read()).group(1))
 with open(os.path.join(STUDY, 'model.schema.json'), encoding='utf-8') as f:
     SCHEMA = json.load(f)

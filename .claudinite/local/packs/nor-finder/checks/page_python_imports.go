@@ -11,7 +11,7 @@ import (
 )
 
 // What the page's Python can import is what its study.json installs: a module from the study's Python folders (the
-// layout's python.paths, web/study_layout.json), the
+// layout's python.paths, web/shared/study_layout.json), the
 // standard library, Pyodide's own modules, and the packages and wheels it names. The check walks every module the
 // entry reaches, an import inside a function included, since the page runs whichever function an action calls. An
 // import ending `# native only: <reason>` is the boundary of what the page runs: it is neither followed nor
@@ -76,8 +76,8 @@ func pagePythonImports(repo checksdk.Repo) []checksdk.Finding {
 		known[n] = true
 	}
 	var layout struct{ Python struct{ Paths []string } }
-	if text, ok := repo.Read("web/study_layout.json"); !ok || json.Unmarshal([]byte(text), &layout) != nil {
-		return []checksdk.Finding{{Path: "web/study_layout.json", Sentence: "the study layout cannot be read", Fix: "restore web/study_layout.json"}}
+	if text, ok := repo.Read("web/shared/study_layout.json"); !ok || json.Unmarshal([]byte(text), &layout) != nil {
+		return []checksdk.Finding{{Path: "web/shared/study_layout.json", Sentence: "the study layout cannot be read", Fix: "restore web/shared/study_layout.json"}}
 	}
 	var out []checksdk.Finding
 	for _, sj := range repo.Tracked() {

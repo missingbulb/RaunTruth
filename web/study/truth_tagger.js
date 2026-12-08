@@ -2,10 +2,10 @@
 // (every `.gt-access` its panels hold) saying when the user may not save to it and how to get there
 // (req/shell/annotate/no-save), Save (req/shell/extractions/save) and the list of an image's extractions (req/shell/extractions/list).
 "use strict";
-import { folderOf, saveModel, held, lookup, marksOf } from "./truth_folders.js";
-import { asLoaded } from "./as_loaded.js";
-import { writeMarks } from "./study_root.js";
-import { LOCKED, lockedFile } from "./lock.js";
+import { folderOf, saveModel, held, lookup, marksOf } from "../shared/truth_folders.js";
+import { asLoaded } from "../shared/as_loaded.js";
+import { writeMarks } from "../shared/study_root.js";
+import { LOCKED, lockedFile } from "../shared/lock.js";
 
 const SAY = {
   signedout: "You are not signed in, so nothing here can be saved to the study. Sign in to save; you can download your work meanwhile.",

@@ -1,9 +1,9 @@
 // The images selected and what is done to them together (req/setup/batch): on Study Setup's Images, each image of the folder on show
 // has a checkbox, and a selection shows a bar of actions, Hide and Request GT, Data Management's own writes asked of it for the selection.
 "use strict";
-import { work } from "./pending.js";
-import { asLoaded } from "./as_loaded.js";
-import { holdOwns } from "./offline.js";
+import { work } from "../shared/pending.js";
+import { asLoaded } from "../shared/as_loaded.js";
+import { holdOwns } from "../study/offline.js";
 
 // $: the page's selector; data: Data Management ({hide(images), requestTruth(images)}, its own writes for the selection);
 // allows(action): what the study's stage opens

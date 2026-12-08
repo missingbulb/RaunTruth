@@ -6,18 +6,18 @@
 // chosen links to the study page opening it, its folder staying chosen. The tree's head asks for the folders' access, and it writes only
 // files it creates.
 "use strict";
-import { PREVIEWS } from "./previews.js";
+import { PREVIEWS } from "../study/previews.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
-import { writeTiff } from "./tiff_file.js";
-import { readImage } from "./image_open.js";
-import { CONNECTION, holdOwns } from "./offline.js";
-import { asLoaded } from "./as_loaded.js";
-import { work } from "./pending.js";
-import { accepts, isTiff } from "./accepts.js";
-import { lockedFile, lockIcon } from "./lock.js";
-import * as tf from "./truth_folders.js";
-import { SETTINGS as SETTINGS_NAME, setup as setUp, previewsFolder, previewsName, setFolders, setStudy, writeStudyData, readTags, writeTags } from "./study_root.js";
-import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "./tags.js";
+import { writeTiff } from "../study/tiff_file.js";
+import { readImage } from "../study/image_open.js";
+import { CONNECTION, holdOwns } from "../study/offline.js";
+import { asLoaded } from "../shared/as_loaded.js";
+import { work } from "../shared/pending.js";
+import { accepts, isTiff } from "../shared/accepts.js";
+import { lockedFile, lockIcon } from "../shared/lock.js";
+import * as tf from "../shared/truth_folders.js";
+import { SETTINGS as SETTINGS_NAME, setup as setUp, previewsFolder, previewsName, setFolders, setStudy, writeStudyData, readTags, writeTags } from "../shared/study_root.js";
+import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "../shared/tags.js";
 
 const MAX_FOLDERS = 200;
 // the tag Hide gives the images selected, and the hide rule that goes with it

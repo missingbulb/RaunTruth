@@ -30,9 +30,9 @@ def untracked_findings(tmp_path, tracked, untracked):
 
 def test_a_page_module_and_a_study_page_file_left_untracked_are_found(tmp_path):
     assert untracked_findings(tmp_path, {'web/app.js': 'export const a = 1;\n'}, {
-        'web/summary_mask.js': 'export const m = 1;\n',
+        'web/study/summary_mask.js': 'export const m = 1;\n',
         'studies/acme/web/view.js': 'export const v = 1;\n',
-    }) == ['studies/acme/web/view.js', 'web/summary_mask.js']
+    }) == ['studies/acme/web/view.js', 'web/study/summary_mask.js']
 
 
 def test_tracked_page_files_and_untracked_files_the_build_does_not_ship_are_not(tmp_path):

@@ -9,10 +9,10 @@
 // keptIn(), the ids of the studies an image is kept in; keep(id, name, bytes, {path, study}), keeping one; throttled() and throttle(), the store's wait (req/shell/drive/throttle); stored(),
 // once something is kept.
 import { CORE, packagesOf } from "./python_files.js";
-import { complete } from "./study_layout.js";
+import { complete } from "../shared/study_layout.js";
 import { PREVIEWS } from "./previews.js";
-import { every, within } from "./pacing.js";
-import { studyPlace } from "./study_root.js";
+import { every, within } from "../shared/pacing.js";
+import { studyPlace } from "../shared/study_root.js";
 
 // the event each part of the page follows the network by, fired on window as it goes or comes back:
 // detail {online}
@@ -115,7 +115,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const nameManifest = () => {
     if (document.querySelector("link[rel=manifest]")) return;
-    document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: new URL("app.webmanifest", import.meta.url).href }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: new URL("../app.webmanifest", import.meta.url).href }));
   };
   try { if (localStorage.getItem(APP_ASKED)) nameManifest(); } catch { /* no storage: asked again next time */ }
   addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; offered(); showApp(); });
@@ -157,11 +157,11 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
   // names to keep offline (offline), Python none for a study with no step to run; read once, and again after a failure
   let listing = null;
   const studyFiles = () => (listing ||= (async () => {
-    const [listed, lock, vendored] = await Promise.all([new URL("studies.json", import.meta.url), CORE.at(-1), new URL("vendor/wheels.json", import.meta.url)]
+    const [listed, lock, vendored] = await Promise.all([new URL("../studies.json", import.meta.url), CORE.at(-1), new URL("../vendor/wheels.json", import.meta.url)]
       .map(async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.json(); }));
     return Promise.all(listed.map(async (s) => {
-      const m = complete(await (await fetch(new URL(`../studies/${s.id}/study.json`, import.meta.url))).json(), s.id);
-      const own = m.python ? [...CORE, ...packagesOf(m.python, lock, vendored, new URL("vendor/", import.meta.url).href).map((w) => w.url)] : [];
+      const m = complete(await (await fetch(new URL(`../../studies/${s.id}/study.json`, import.meta.url))).json(), s.id);
+      const own = m.python ? [...CORE, ...packagesOf(m.python, lock, vendored, new URL("../vendor/", import.meta.url).href).map((w) => w.url)] : [];
       return { ...s, manifest: m, python: [...own, ...(m.offline || [])] };
     }));
   })().catch((e) => { listing = null; throw e; }));

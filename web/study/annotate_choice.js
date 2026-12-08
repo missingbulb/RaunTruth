@@ -2,7 +2,7 @@
 // the device keeps a draft of it, Start New, Load Common Model where the store holds the image's model, and Load from File, icons
 // in one line. It draws what the shell hands it and tells the shell what was chosen; the shell owns the mode.
 "use strict";
-import { lockIcon } from "./lock.js";
+import { lockIcon } from "../shared/lock.js";
 
 // a moment as the Analysis box says it: the time alone for one of today, else the date too
 export function savedAt(when) {

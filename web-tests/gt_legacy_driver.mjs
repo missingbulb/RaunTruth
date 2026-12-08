@@ -7,7 +7,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { until, idle } from "./page_until.mjs";
-import { readHistory } from "../web/truth_actions.js";
+import { readHistory } from "../web/study/truth_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });

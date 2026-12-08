@@ -10,7 +10,7 @@ import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { expecting } from "./harness.mjs";
-import { firstOpen } from "../web/truth_tasks.js";
+import { firstOpen } from "../web/study/truth_tasks.js";
 import { studyDir } from "./repo_file.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);

@@ -1,4 +1,4 @@
-"""setup/sharing-check, setup/people: the rules of Study Setup's sharing check (web/setup_sharing.js), under Node by
+"""setup/sharing-check, setup/people: the rules of Study Setup's sharing check (web/study-management/setup_sharing.js), under Node by
 setup_sharing_rules_driver.mjs: what each of the five stages needs of the sharing, one case a rule, and what People holds."""
 import json
 import os

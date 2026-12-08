@@ -1,4 +1,4 @@
-// Drives web/bridge.js in Pyodide under Node with TestStudy's own Python, which the bridge knows
+// Drives web/study/bridge.js in Pyodide under Node with TestStudy's own Python, which the bridge knows
 // nothing of: a PNG's own bytes read by the study's read, and one of its versions run on it, must come back as the
 // study answered them (the page reads and shows the image itself). Then a study made up here, acme: a version that
 // asks the page for a service and goes on with its answer, and a stage run on the last answer, which stays in Python.
@@ -18,7 +18,7 @@ try { entry = require.resolve("pyodide/pyodide.mjs", { paths: [here] }); } catch
   console.error("no pyodide: python3 web-tests/page_libraries.py"); process.exit(2);
 }
 const { loadPyodide } = await import(pathToFileURL(entry).href);
-const { bridge } = await import(pathToFileURL(path.join(repo, "web", "bridge.js")).href);
+const { bridge } = await import(pathToFileURL(path.join(repo, "web", "study", "bridge.js")).href);
 const study = studyManifest(studyDir(repo, "teststudy"));
 
 const py = await loadPyodide();

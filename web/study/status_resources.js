@@ -3,8 +3,8 @@
 // unfolding on hover and while one needs watching; their numbers rolling to each new value; and the meters of what this tab downloads and how
 // busy its threads are. It needs of the shell the store's count of bytes received, what the page keeps and Python's state.
 "use strict";
-import { remote } from "./drive.js";
-import { every } from "./pacing.js";
+import { remote } from "../shared/drive.js";
+import { every } from "../shared/pacing.js";
 
 export function statusResources(shell) {
   const { $, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry } = shell;

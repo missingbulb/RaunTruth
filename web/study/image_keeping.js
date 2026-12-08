@@ -5,7 +5,7 @@
 "use strict";
 import { holds, shape, stackPicture, drawVolume, TURN } from "./stack.js";
 import { readPreviews } from "./previews.js";
-import { remote } from "./drive.js";
+import { remote } from "../shared/drive.js";
 
 // where thumbnails were kept before they moved to cache storage, which moves each found here over (req/shell/storage/manage):
 // + remote id: a JPEG data URL of the image; [remote id], oldest first; {remote id: file name}

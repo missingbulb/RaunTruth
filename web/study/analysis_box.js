@@ -6,14 +6,14 @@
 "use strict";
 import { truthTasks } from "./truth_tasks.js";
 import { algorithmChoice } from "./algorithm_choice.js";
-import { remote } from "./drive.js";
-import { work } from "./pending.js";
+import { remote } from "../shared/drive.js";
+import { work } from "../shared/pending.js";
 import { annotateChoice } from "./annotate_choice.js";
-import { frozen } from "./stages.js";
+import { frozen } from "../shared/stages.js";
 import { popup } from "./placement.js";
 import { cell as csvCell } from "./summary_download.js";
-import { historyKey, marksOf } from "./truth_folders.js";
-import { lockedFile, lockIcon } from "./lock.js";
+import { historyKey, marksOf } from "../shared/truth_folders.js";
+import { lockedFile, lockIcon } from "../shared/lock.js";
 import { unsavedOver, lastBy } from "./truth_actions.js";
 
 // the saves the store did not take, waiting on this device for the next click online (req/shell/annotate/survives)

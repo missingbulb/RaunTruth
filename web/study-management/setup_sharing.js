@@ -3,9 +3,9 @@
 // functions of what the store lists (permissions); the panel draws them and changes one item's sharing only when the owner
 // presses that correction's Fix and confirms.
 "use strict";
-import { CONNECTION } from "./offline.js";
-import { work } from "./pending.js";
-import { STAGES, stageOf } from "./stages.js";
+import { CONNECTION } from "../study/offline.js";
+import { work } from "../shared/pending.js";
+import { STAGES, stageOf } from "../shared/stages.js";
 
 export { STAGES, stageOf };
 
@@ -176,7 +176,7 @@ export function sharingPanel(ctx) {
       h("p", { class: "hint sharing-why", text: c.why }),
       refused.has(c.key) && h("p", { class: "hint sharing-refused", text: remote.sharing.refused }),
       h("a", { class: "sharing-where", href: c.link, target: "_blank", rel: "noopener", text: remote.sharing.open }),
-      src && h("details", { class: "sharing-how" }, h("summary", { text: "Show how" }), h("img", { src, alt, width: "280", height: "150" })));
+      src && h("details", { class: "sharing-how" }, h("summary", { text: "Show how" }), h("img", { src: new URL(src, import.meta.url).href, alt, width: "280", height: "150" })));
   }
   // the control of a correction, focused again once the list is drawn afresh
   const focusOn = (key, cls) => $(`#sharing-corrections [data-key="${CSS.escape(key)}"] ${cls}`)?.focus();

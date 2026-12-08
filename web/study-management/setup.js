@@ -6,7 +6,7 @@
 // the sharing, the stage, the results and
 // the study's papers.
 "use strict";
-import { attach, lent } from "./shell.js";
+import { attach, lent } from "../study/shell.js";
 import { dataMode } from "./data_mode.js";
 import { setupMarks } from "./setup_marks.js";
 import { setupBatch } from "./setup_batch.js";
@@ -58,7 +58,7 @@ attach({ stageChanged() { batch.stageChanged(); sharing.recheck(); } });
 
 // the study's papers (req/setup/literature), listed when their aspect is chosen
 const literature = setupLiterature({ $, reader, place: lent.place, calls, study: lent.studyId,
-  summariesAt: new URL("literature.json", import.meta.url), linkOf: (id) => lent.remote.sharing.link("file", id) });
+  summariesAt: new URL("../literature.json", import.meta.url), linkOf: (id) => lent.remote.sharing.link("file", id) });
 
 // the aspects (req/setup/aspects): one chosen at a time in the rail, Images as the page opens
 const aspect = $("#setup-aspect");

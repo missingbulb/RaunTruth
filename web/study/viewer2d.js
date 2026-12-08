@@ -19,7 +19,7 @@
 // frame(box, fill) brings a box into view, the zoom changed only to fill that much of the view when more than half again away
 // from it (req/shell/image/frame).
 import { resolve, ramp } from "./channels.js";
-import { asLoaded } from "./as_loaded.js";
+import { asLoaded } from "../shared/as_loaded.js";
 import { drag } from "./drag.js";
 import { areaMap } from "./gt_area_map.js";
 import { svgEl } from "./svg.js";

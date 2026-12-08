@@ -17,7 +17,7 @@ import { world } from "./world.mjs";
 import { githubIssues } from "./fakes/github_issues.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { identify, verdict } = await import(pathToFileURL(path.join(repo, "web", "browsers.js")).href);
+const { identify, verdict } = await import(pathToFileURL(path.join(repo, "web", "study", "browsers.js")).href);
 const { supported } = JSON.parse(fs.readFileSync(path.join(repo, "web", "browsers.json")));
 const SECRET = "SECRET-slide-42.tif";
 

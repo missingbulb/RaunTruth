@@ -8,7 +8,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
-import { personFile } from "../web/truth_folders.js";
+import { personFile } from "../web/shared/truth_folders.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, GT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });

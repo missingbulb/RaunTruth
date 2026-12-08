@@ -10,7 +10,7 @@
 // like one loaded from the computer.
 "use strict";
 import { accepts, isTiff } from "./accepts.js";
-import { isVsi, pairBytes } from "./vsi.js";
+import { isVsi, pairBytes } from "../study/vsi.js";
 import { work } from "./pending.js";
 
 const GOOGLE = (window.NOR_CONFIG && window.NOR_CONFIG.google) || {};

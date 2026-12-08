@@ -14,7 +14,7 @@
 // The stack reaches it as the page's image: its flattened planes (C of W × H), then, for a stack (Z > 1), every
 // slice of every channel, channel by channel.
 "use strict";
-import { asLoaded } from "./as_loaded.js";
+import { asLoaded } from "../shared/as_loaded.js";
 import { drag } from "./drag.js";
 import { rulerMarks, rulerText } from "./viewer2d.js";
 import { PALETTES, paletteAt, rgb } from "./depth_palettes.js";

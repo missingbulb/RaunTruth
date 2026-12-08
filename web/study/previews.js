@@ -3,7 +3,7 @@
 // its page, a stack's a mini-volume drawn by drawVolume.
 "use strict";
 import { drawVolume, depthOf, TURN } from "./stack.js";
-import { isTiff } from "./accepts.js";
+import { isTiff } from "../shared/accepts.js";
 
 export const PREVIEWS = "rauntruth-previews.tiff";
 

@@ -11,7 +11,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
 import { until, idle } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
-import { personFile } from "../web/truth_folders.js";
+import { personFile } from "../web/shared/truth_folders.js";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);

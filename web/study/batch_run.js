@@ -3,9 +3,9 @@
 // image, as the page's user runs it (the shell's batchRunner), and saves the result as the image's model where it has none; an image
 // with a model is left as it is, so a run stopped for any reason goes on from where it was.
 "use strict";
-import * as tf from "./truth_folders.js";
-import { groupsOf, isHidden } from "./tags.js";
-import { work } from "./pending.js";
+import * as tf from "../shared/truth_folders.js";
+import { groupsOf, isHidden } from "../shared/tags.js";
+import { work } from "../shared/pending.js";
 
 // $, esc: the page's selector and escaping; runner: the shell's batchRunner; remote, account, place: the store, the sign-in and the
 // study's place in it; may(): whether the user may run it now (saves models, the stage opens it, the study can be run); manager():

@@ -1,4 +1,4 @@
-// Drives Data Management (web/data_mode.js, web/drive.js, web/account.js) in headless Chromium, against the Google fakes
+// Drives Data Management (web/study-management/data_mode.js, web/shared/drive.js, web/shared/account.js) in headless Chromium, against the Google fakes
 // as stand_in_drive.mjs sets them up, serving ROOT, for a study manager whose token is from before sign-in asked for
 // Drive's per-file permission: the first click on a Drive control renews it, Google asked for the permission too, and
 // the folders Drive's sharing lets the user add to are writable, none picked or approved; a sign-in whose permission

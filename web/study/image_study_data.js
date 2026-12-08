@@ -7,8 +7,8 @@
 // (the stage lets the study's data change), mask (the summary's mask, which draws the areas), calls, work, status, log, ask(text)
 // (whether the user agrees).
 "use strict";
-import { writeImage } from "./study_root.js";
-import { parseTag, addTag, effective } from "./tags.js";
+import { writeImage } from "../shared/study_root.js";
+import { parseTag, addTag, effective } from "../shared/tags.js";
 
 const KINDS = ["damaged", "interest"];
 const SAVED = { damaged: "Saved the damaged area to the study.", interest: "Saved the area of interest to the study." };

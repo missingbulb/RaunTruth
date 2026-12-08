@@ -20,22 +20,22 @@
 import { drag, dragging } from "./drag.js";
 import { svgEl } from "./svg.js";
 import { viewer as viewer2d, closesOnLeave } from "./viewer2d.js";
-import { every, within, after, settle as debounce } from "./pacing.js";
-import { work } from "./pending.js";
-import { complete } from "./study_layout.js";
+import { every, within, after, settle as debounce } from "../shared/pacing.js";
+import { work } from "../shared/pending.js";
+import { complete } from "../shared/study_layout.js";
 import { popup, menusIn } from "./placement.js";
 import { screenLayers } from "./screen_layers.js";
 import { imageMenus } from "./image_menus.js";
 import { viewer3d } from "./viewer3d.js";
 import { pageState } from "./page_state.js";
-import { account, SIGNED_IN, SIGNED_IN_LABEL } from "./account.js";
-import { remote } from "./drive.js";
+import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shared/account.js";
+import { remote } from "../shared/drive.js";
 import { networkCalls } from "./network_calls.js";
-import { members, offers, released } from "./members.js";
-import { STAGES, LIGHT, WHAT, NEXT, stageAllows as allows, stageOf, gates, lines as stageLines } from "./stages.js";
+import { members, offers, released } from "../shared/members.js";
+import { STAGES, LIGHT, WHAT, NEXT, stageAllows as allows, stageOf, gates, lines as stageLines } from "../shared/stages.js";
 import { settingsDialog } from "./settings_dialog.js";
 import { offline, APP_ASKED, markOffline, CONNECTION, holdOwns, SAYS } from "./offline.js";
-import { welcome, WELCOME } from "./welcome.js";
+import { welcome, WELCOME } from "../shared/welcome.js";
 import { guide } from "./guide.js";
 import { actionLog, ACTIONS } from "./action_log.js";
 import { identify, verdict } from "./browsers.js";
@@ -46,14 +46,14 @@ import { focusReturn } from "./focus_return.js";
 import { truthTagger, LOCAL_GT } from "./truth_tagger.js";
 import { truthHistory } from "./truth_history.js";
 import { truthDrafts } from "./truth_drafts.js";
-import { isHidden } from "./tags.js";
-import { analysisName, marksOf } from "./truth_folders.js";
-import { lockedFile, lockIcon } from "./lock.js";
-import { studyPlace } from "./study_root.js";
+import { isHidden } from "../shared/tags.js";
+import { analysisName, marksOf } from "../shared/truth_folders.js";
+import { lockedFile, lockIcon } from "../shared/lock.js";
+import { studyPlace } from "../shared/study_root.js";
 import { imageStudyData } from "./image_study_data.js";
 import { openImage, inOrder } from "./image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
-import { asLoaded } from "./as_loaded.js";
+import { asLoaded } from "../shared/as_loaded.js";
 import { actions } from "./actions.js";
 import { viewToggles } from "./image_layers.js";
 import { drawViewIcon } from "./view_key_icons.js";
@@ -1324,7 +1324,7 @@ let studyTables = [];
 // is read: unknown, and the icon stays the plain one.
 const thisBrowser = identify(navigator.userAgent, navigator.maxTouchPoints);
 let browserVerdict = null, fullVersion = null;
-calls.during("site", "the supported browsers", () => fetch(new URL("browsers.json", import.meta.url))).then((r) => r.json()).then(({ supported }) => {
+calls.during("site", "the supported browsers", () => fetch(new URL("../browsers.json", import.meta.url))).then((r) => r.json()).then(({ supported }) => {
   browserVerdict = verdict(thisBrowser, supported);
   if (browserVerdict.ok) return;
   const b = $("#sb-report");
@@ -1620,7 +1620,7 @@ document.addEventListener("animationstart", (e) => inView.observe(e.target));
 // ---------- the study ----------
 // The page's own folder: a study's address is its id there, the default study's the folder itself. An
 // address from before paths, ?study=<id>, names the same study.
-const HOME = new URL("./", import.meta.url).pathname;
+const HOME = new URL("../", import.meta.url).pathname;
 function studyOf(loc) {
   if (SETUP) return new URLSearchParams(loc.search).get("study") || DEFAULT_STUDY;
   const rest = decodeURIComponent(loc.pathname.startsWith(HOME) ? loc.pathname.slice(HOME.length) : "").replace(/\.html$/, "");
@@ -1818,10 +1818,10 @@ async function mountNow(id, read) {
   // the study's article (req/shell/study/article)
   $("#article-link").hidden = !manifest.article; if (manifest.article) $("#article-link").href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);
-  $("#favicon").href = manifest.icon ? base + manifest.icon : new URL("icon.svg", import.meta.url).href;
+  $("#favicon").href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
   // the study's page module and its parts (req/shell/study/parts), each module naming the panels and stylesheet it adds,
   // files beside it: the page module's first, then each part's, in the parts' order
-  const pageModule = await import(base + manifest.page), parts = pageModule.parts || {};
+  const pageModule = await import(new URL(base + manifest.page, location.href).href), parts = pageModule.parts || {};
   for (const part of Object.keys(parts)) if (!PARTS[part]) console.warn(`the study names a part the shell has no slot for: ${part}`);
   const webOf = [{ dir: "web/", ...pageModule }, ...Object.keys(PARTS).filter((p) => parts[p]).map((p) => ({ dir: `web/${p}/`, ...parts[p] }))];
   css = webOf.filter((w) => w.style).map((w) => {
@@ -1862,7 +1862,7 @@ async function mountNow(id, read) {
   view.channels(manifest.channels);
   algorithms.mount(manifest, base, lifetime.signal);
   keys.mount(manifest.actions, lifetime.signal);
-  gtSession.mount(manifest.groundTruth?.actions ? await import(base + manifest.groundTruth.actions) : null);
+  gtSession.mount(manifest.groundTruth?.actions ? await import(new URL(base + manifest.groundTruth.actions, location.href).href) : null);
   // the Summary box follows whether the image carries a model
   gtSession.api.on(() => { showBoxes(); tasks.stepped(); }, lifetime.signal); showBoxes();
   tasks.mount(manifest.groundTruth?.areas);

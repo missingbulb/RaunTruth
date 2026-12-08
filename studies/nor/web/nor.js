@@ -1,7 +1,7 @@
 // The NoR Finder study's page: a finder proposes a list of NoRs, and the user's verdicts, lengths, added NoRs
 // and mask become the summary, the CSVs and the ground truth. Finding them is the study's Python
 // (algorithm/nor_finder.py), the one thing the page asks of Python; this module keeps the user's decisions and
-// measurements and makes the cards. It runs in the shell's page (web/shell.js), which hands it the services below, and
+// measurements and makes the cards. It runs in the shell's page (web/study/shell.js), which hands it the services below, and
 // then mounts the study's UI parts (req/shell/study/parts), each handed this module's shared, to which each adds what
 // the page and the others call once all are mounted.
 import * as N from "./ground-truth-tasks/gt_actions.js";

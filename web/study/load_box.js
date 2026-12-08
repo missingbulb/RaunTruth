@@ -4,10 +4,10 @@
 // state, the settings' storage, what opens an image's bytes, the Open Image dialog and the study's steps.
 "use strict";
 import { BLOB } from "./file_fields.js";
-import { remote } from "./drive.js";
+import { remote } from "../shared/drive.js";
 import { LISTINGS } from "./image_dialog.js";
 import { CONNECTION, markOffline } from "./offline.js";
-import { work } from "./pending.js";
+import { work } from "../shared/pending.js";
 
 // [{id, name, path, study, at}], newest first: images opened from the remote store, path their folders under the link, study the one it was opened in, at when it was last opened (ms; absent for one kept before that was)
 export const RECENT = "nor-drive-recent";

@@ -12,8 +12,8 @@ Working on a study? Read its own warm-up next: [NoR Finder](../studies/nor/docs/
 
 | Layer | Where | Swapped by |
 |---|---|---|
-| Shell: loading (computer, or the remote store: everything Google Drive, its reads, writes, folder access and words, is in `web/drive.js`, and identity, signing in and the settings it keeps, is in `web/account.js`; nothing else knows Google; the Open Image dialog is `web/image_dialog.js`, and what is kept on the device of the images opened, thumbnails, folder previews and the images themselves, `web/image_keeping.js`), the left bar's three boxes (`web/load_box.js`, `web/analysis_box.js`, `web/summary_box.js`, which `web/shell.js` wires together), the Python runtime, status and memory (the status bar's resources in `web/status_resources.js`; the calls in flight to another server, shown in the status bar and in the place they fill, in `web/network_calls.js`), notices, theme, side bars, version history, downloads, ground-truth submission, Study Setup for a study's owners (the page `web/setup.html`, a layout of its own, the stages across the top and a rail of the study's aspects, which loads `web/setup.js`: the shell, `web/shell.js`, with Data Management, `web/data_mode.js`, attached to it and the image view in a dialog, the study's own page holding none of it: the tree of the study's listed folders, the Tags box and Study images, the study index it writes and Load study images reads, kept in the study's one study file in its root, with the tags, by `web/study_root.js`, the tag rules in `web/tags.js`, previews made in the browser by `web/previews_writer.js`), the TIFF reader and writer (`web/tiff_file.js`), working offline and making a study available offline from the Storage tab (`web/offline.js`, with the service worker `web/sw.js`) | `web/` | — |
-| Viewer: shows the opened image and what a study draws over it, zoom, pan, the minimap, each channel's row and its black and white points (`web/channels.js`) | `web/viewer2d.js`; `web/viewer3d.js` adds a 3D view of a z-stack | the image: a stack in 3D where the study's layers draw there (`on3d`) |
+| Shell: loading (computer, or the remote store: everything Google Drive, its reads, writes, folder access and words, is in `web/shared/drive.js`, and identity, signing in and the settings it keeps, is in `web/shared/account.js`; nothing else knows Google; the Open Image dialog is `web/study/image_dialog.js`, and what is kept on the device of the images opened, thumbnails, folder previews and the images themselves, `web/study/image_keeping.js`), the left bar's three boxes (`web/study/load_box.js`, `web/study/analysis_box.js`, `web/study/summary_box.js`, which `web/study/shell.js` wires together), the Python runtime, status and memory (the status bar's resources in `web/study/status_resources.js`; the calls in flight to another server, shown in the status bar and in the place they fill, in `web/study/network_calls.js`), notices, theme, side bars, version history, downloads, ground-truth submission, Study Setup for a study's owners (the page `web/setup.html`, a layout of its own, the stages across the top and a rail of the study's aspects, which loads `web/study-management/setup.js`: the shell, `web/study/shell.js`, with Data Management, `web/study-management/data_mode.js`, attached to it and the image view in a dialog, the study's own page holding none of it: the tree of the study's listed folders, the Tags box and Study images, the study index it writes and Load study images reads, kept in the study's one study file in its root, with the tags, by `web/shared/study_root.js`, the tag rules in `web/shared/tags.js`, previews made in the browser by `web/study-management/previews_writer.js`), the TIFF reader and writer (`web/study/tiff_file.js`), working offline and making a study available offline from the Storage tab (`web/study/offline.js`, with the service worker `web/sw.js`) | `web/` | — |
+| Viewer: shows the opened image and what a study draws over it, zoom, pan, the minimap, each channel's row and its black and white points (`web/study/channels.js`) | `web/study/viewer2d.js`; `web/study/viewer3d.js` adds a 3D view of a z-stack | the image: a stack in 3D where the study's layers draw there (`on3d`) |
 | Study: its panels, its flow, its Python | `studies/<id>/` | `/app/<id>` (rauntruth.com/app/nor) |
 | The site's own pages around the app: the landing page, privacy, terms, license, icons, poster, the retired root service worker | `site/` | — |
 
@@ -27,7 +27,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 (`req/<id>`, `req/checks/spec-layout`):
 
 - Every study under `studies/` is listed: the header's study switcher may offer it, to those who can read its Drive
-  root, and to everyone once its stage is released (`web/members.js`). The landing page lists no study.
+  root, and to everyone once its stage is released (`web/shared/members.js`). The landing page lists no study.
 - `web/` — its page part: the study's page module at the top (its lifecycle, and what its parts share) and a folder per
   UI part it adds to the shell, each part's module listed by the page module (`export const parts`) and naming the panels
   and style beside it, mounted and added by the shell into its slot (`req/shell/study/parts`): `channel-display/` (how its images are read or previewed),
@@ -37,7 +37,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 - `algorithm-tests/` and `web-tests/` — its tests, split by what they check: `algorithm-tests/` the Python algorithm's
   answers (its bridge tests too, which check them in the page's Python), `web-tests/` the page and the study's `web/` code.
 - `article` — optional, a link to the study's article, which the header shows beside its name (`req/shell/study/article`).
-- Fixed places, which `study.json` never names (`req/shell/study/layout`, `web/study_layout.json`): the id is the folder's
+- Fixed places, which `study.json` never names (`req/shell/study/layout`, `web/shared/study_layout.json`): the id is the folder's
   name, the page module `web/<id>.js`, the icon `web/icon.svg`, the poster `web/poster.jpg`, the Python `algorithm/`, the
   algorithms `web/algorithms.json` and `web/algorithm_metrics.json`, the GT actions `web/ground-truth-tasks/gt_actions.js`.
 - `icon`, `poster` and `description` — its tab icon (an SVG), its shared link's preview (a 1200 × 630 JPEG), both
@@ -62,9 +62,9 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   there is no right bar.
 - `files` — `from`, the places it opens images from (`local`, this computer, `drive`, Google Drive, or both:
   `req/shell/load/from`), what Load accepts, and the text the empty view shows.
-- `root` — optional, the link of the study's Google Drive root folder, the only folder the repo names. Who may read it is Drive's sharing, members only until the study is shared by link (`web/members.js`). The one study file
+- `root` — optional, the link of the study's Google Drive root folder, the only folder the repo names. Who may read it is Drive's sharing, members only until the study is shared by link (`web/shared/members.js`). The one study file
   in it, `rauntruth-study.json`, names its data and ground-truth folders by id, else they are found by name (`Data`,
-  `GT curated`, `GT submissions`, `GT`; `web/study_root.js`). The Drive dialog browses the data folder alone, with no
+  `GT curated`, `GT submissions`, `GT`; `web/shared/study_root.js`). The Drive dialog browses the data folder alone, with no
   link to paste. What a person may do is Drive's sharing: writing to the root lets them open Study Setup, to the extractions folder
   save ground truth (`req/shell/annotate/no-save`). A study's panels step aside on Study Setup's page.
 - `channels` — what the study says of the image's channels, by place, as starting points the user changes: `name`, `colour` (`#rrggbb`),
@@ -81,17 +81,17 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 - `groundTruth` — for a study where annotating is open (Setup, Develop, Analyze): its `button`, its `actions` (the module of pure functions that keeps its
   ground truth as GT actions: `start`, `run`, `describe`, `where`, `document`, `load`) and optionally its `ring`
   colour. Its folders are made by Study Setup's Set up extractions, under the root; the layout and the reader's
-  rule are `web/truth_folders.js`'s. Every study records what its tagger does through `shell.gt` (`act`, `ran`, `model`,
+  rule are `web/shared/truth_folders.js`'s. Every study records what its tagger does through `shell.gt` (`act`, `ran`, `model`,
   `on`, and `legacy` for a store from before the log): the log, Undo and Redo, Save Draft and Load draft, the Edit
   History window, the file's `history` and the tagger's own submission offered back from Drive are the shell's
-  (`req/shell/ground-truth/history` and its neighbours, `web/truth_actions.js`, `web/truth_history.js`,
-  `web/edit_history.js`); the study draws the model it is handed.
+  (`req/shell/ground-truth/history` and its neighbours, `web/study/truth_actions.js`, `web/study/truth_history.js`,
+  `web/study/edit_history.js`); the study draws the model it is handed.
 - `driveThumbs` — optional, the folder of ready-made thumbnails for the Google Drive dialog.
 
-The shell's controls draw from one page state (`web/page_state.js`: the image open, the minimap) and
+The shell's controls draw from one page state (`web/study/page_state.js`: the image open, the minimap) and
 change only it, never each other; a study reaches it as `shell.page`.
 
-The shell reads and shows every image itself (`web/image_open.js`, `req/shell/image/open`): TIFFs and what the
+The shell reads and shows every image itself (`web/study/image_open.js`, `req/shell/image/open`): TIFFs and what the
 browser decodes, each channel under the file's name and colour, a stack flattened and slice by slice; a study's
 module may return `order(im)`, the file's channel for each of its own channels, where display colours do not say
 which is which (Vascular's `web/channel-display/channel_order.js`, NoR's role rule). Python starts only at the first `call`
@@ -100,8 +100,8 @@ as stored (`req/shell/python/file-bytes`). Its entry module offers `ready()` (JS
 loaded; what the page needs before any Python ships beside the page part instead), `Session(path)`, which reads
 what its algorithms need from the file, and `call(action, args)` (JSON result and optional bytes). The shell
 forwards every call and knows none of their meanings; Unload has it let the open image go. `mount(shell)` returns the study's hooks; the list, and
-what `shell` offers, heads `web/shell.js`, and the viewer's own heads `web/viewer2d.js`; a study draws over the 3D
-view through `shell.viewer.three` (its camera, the stack's place in it and its hooks, listed where `web/viewer3d.js` builds it). The header's
+what `shell` offers, heads `web/study/shell.js`, and the viewer's own heads `web/study/viewer2d.js`; a study draws over the 3D
+view through `shell.viewer.three` (its camera, the stack's place in it and its hooks, listed where `web/study/viewer3d.js` builds it). The header's
 switcher swaps studies in place, in the same page and the same Python, so a study must be able to
 leave: every listener it adds outside its own panels takes `shell.signal` (req/shell/study/switch-in-place).
 `web-tests/studies/teststudy/` is the smallest study there is; the shell's own tests run on it. The tests' server

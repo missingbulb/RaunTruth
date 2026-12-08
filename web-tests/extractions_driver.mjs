@@ -15,8 +15,8 @@ import { until, idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { fromScratch } from "./annotating.mjs";
-import { personFile } from "../web/truth_folders.js";
-import * as ta from "../web/truth_actions.js";
+import { personFile } from "../web/shared/truth_folders.js";
+import * as ta from "../web/study/truth_actions.js";
 import * as fx from "./studies/teststudy/web/ground-truth-tasks/gt_actions.js";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);

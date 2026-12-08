@@ -1,4 +1,4 @@
-// Drives the 3D viewer (web/viewer3d.js) in headless Chromium, in the vascular study (viewer image3d), on a drawn
+// Drives the 3D viewer (web/study/viewer3d.js) in headless Chromium, in the vascular study (viewer image3d), on a drawn
 // stack the page reads itself: two channels, the first a bright tube climbing through depth and a
 // second one level across it, the second a blob. Checks req/shell/viewer-3d: a stack opens on the 3D view, which draws it; the
 // channel rows drive it (hiding a channel or raising its black point darkens it); the toolbar's right holds Look from's

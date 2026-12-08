@@ -3,10 +3,10 @@
 // in (study {id}) in the same Python.
 // Messages out while a study loads: progress {text}, ready {info}, error {text}; the rest are the bridge's.
 // A module worker: its imports are fetched with CORS, so the service worker can cache them.
-import { bridge } from "./bridge.js";
-import { CORE, PYODIDE, NOT_HERE, packagesOf, studyModules, codeHash } from "./python_files.js";
-import { tiffCodecs } from "./tiff_codecs.js";
-import { complete } from "./study_layout.js";
+import { bridge } from "./study/bridge.js";
+import { CORE, PYODIDE, NOT_HERE, packagesOf, studyModules, codeHash } from "./study/python_files.js";
+import { tiffCodecs } from "./study/tiff_codecs.js";
+import { complete } from "./shared/study_layout.js";
 
 const say = (text) => post({ type: "progress", text });
 let py, manifest, current;

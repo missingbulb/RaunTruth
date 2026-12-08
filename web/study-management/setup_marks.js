@@ -1,11 +1,11 @@
 // Analysis Files (req/setup/marks): Study Setup's box for the image chosen, listing the image's extractions, the one its owner locked
 // on the study page (req/shell/extractions/lock) carrying the lock.
 "use strict";
-import * as tf from "./truth_folders.js";
-import { work } from "./pending.js";
-import { asLoaded } from "./as_loaded.js";
-import { holdOwns } from "./offline.js";
-import { lockIcon } from "./lock.js";
+import * as tf from "../shared/truth_folders.js";
+import { work } from "../shared/pending.js";
+import { asLoaded } from "../shared/as_loaded.js";
+import { holdOwns } from "../study/offline.js";
+import { lockIcon } from "../shared/lock.js";
 
 // $: the page's selector; reader, place: the store's reads and the study's place in it; calls: the page's network calls, which the list
 // is a place of (req/setup/loading)

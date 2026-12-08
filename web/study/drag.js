@@ -7,7 +7,7 @@
 //
 // These listeners are on the window, capturing, and added when the page first imports this module, ahead of the
 // page's own: they hear each event before any other listener can.
-import { after } from "./pacing.js";
+import { after } from "../shared/pacing.js";
 
 const live = new Map(); // pointerId → {el, move, drop, cancel, view, x, y, moved}
 const cancelled = new Set(); // pointers whose press was cancelled and is not yet let go

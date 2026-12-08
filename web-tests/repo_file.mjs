@@ -6,7 +6,7 @@
 // publishes it; anything else is the repo's own file.
 import fs from "node:fs";
 import path from "node:path";
-import { complete } from "../web/study_layout.js";
+import { complete } from "../web/shared/study_layout.js";
 
 export const TEST_STUDIES = "web-tests/studies";
 

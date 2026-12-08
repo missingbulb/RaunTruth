@@ -7,7 +7,7 @@
 // `writer` (the signed-in user's: folder(parent, name), create(parent, name, blob), replace(id, blob, {keepForever})).
 "use strict";
 import { lockedFile } from "./lock.js";
-import { canonical, extendsHistory } from "./truth_actions.js";
+import { canonical, extendsHistory } from "../study/truth_actions.js";
 
 // the model in an image's subfolder of before, the same file whoever saved it
 export const MODEL = "model.json";
