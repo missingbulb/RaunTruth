@@ -229,6 +229,13 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/view` The toolbar's left shows the image, the model, the model over the image, or both side by side, and how the model is drawn.
   <details>
 
+  Changed by the owner on 2026-12-08: over the image, a junction of vessels each drawn as a centerline and two rims
+  read as a confusing knot of lines. Each vessel is now drawn by its width on screen: under 2 px of radius its
+  centerline alone; from 2 px the outline of all the vessels together, which merges at a junction and never runs
+  inside another vessel, with a faint centerline; from 6 px also a circle at its steps, as wide as the vessel is there
+  (the owner chose this of four mock-ups). The model alone and side by side keep their filled tubes. Test:
+  `studies/vascular/web-tests/overlay_look_driver.mjs`.
+
   Changed by the owner on 2026-12-07 (`req/shell/image/views-2d`, `req/shell/study/viewer-choice`): 2D is the shell's 2D
   viewer, the stack's flattened planes in their channels' colours, in the place of the grey picture from straight above;
   the widths are the model view layer's layer of the 2D viewer, of the whole stack or of the area open, which the 2D
