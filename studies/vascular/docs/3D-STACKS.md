@@ -142,9 +142,8 @@ makes its branch point a junction.
 Drafts for all four trimmed stacks shipped with the MicroViewer (`microviewer/models/`), and opening
 one of those stacks loaded its draft. Since 2026-11-04 (the owner) none ships: the study's page runs
 the extraction algorithm chosen in Processing on the stack open (`req/vascular/model/run`), and its
-ground-truth tasks (`req/vascular/truth/tasks`) take the review below one item at a time. **Side by side** shows
-the stack and the model in two views that turn and zoom together; **Overlay** draws the model in
-magenta over the stack. On the model: drag a point to move it (in the plane of the screen, so a
+ground-truth tasks (`req/vascular/truth/tasks`) take the review below one item at a time. **Model** shows the model alone, coloured
+along each vessel by its depth; **Overlay** draws the model in magenta over the stack. On the model: drag a point to move it (in the plane of the screen, so a
 tilted view moves it in depth too); right-click a segment to delete it or add a bend, a junction to
 split it into vessels that cross (branches paired off straightest-through first, each pair at the
 depth between its neighbours, a leftover branch detached as a tip), or any point to delete it;

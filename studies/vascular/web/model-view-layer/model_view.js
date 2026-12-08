@@ -92,7 +92,8 @@ function project() {
   const curves = new Map(), widths = new Map();
   model.segments.forEach((s, i) => {
     if (!pts.has(s.a) || !pts.has(s.b)) return;
-    const q = samples(i), c = q.map(at);
+    // each point on screen carries its depth in slices last, which the model alone is coloured by
+    const q = samples(i), c = q.map((p) => { const v = at(p); return v && [...v, p.z]; });
     if (!c.every(Boolean)) return;
     curves.set(i, c);
     // a vessel's radius on screen: µm to pixels where the segment is, the larger of the two in-plane
@@ -164,36 +165,57 @@ function runs(drawn) {
   }
   for (const run of out) {
     run.depth = run.line.reduce((t, q) => t + q[2], 0) / run.line.length;
-    const zs = run.segs.flatMap((i) => [model.nodes.get(model.segments[i].a).z, model.nodes.get(model.segments[i].b).z]);
-    run.z = zs.reduce((t, z) => t + z, 0) / zs.length;
   }
   return out.sort((p, q) => q.depth - p.depth);
 }
 
 // A run, opaque: a shaded tube as wide as the vessel where the model gives its width, so it
-// narrows as the vessel does, and a plain line where it does not or widths are hidden.
+// narrows as the vessel does, and a plain line where it does not or widths are hidden. tint: one colour, or a
+// colour for each depth in slices, the run then drawn in pieces of one colour each as its depth changes.
 function vessel(c, { line, r }, tint) {
   r = showWidths && r;
+  const parts = pieces(line, r, tint);
   if (!r) {
-    c.strokeStyle = tint; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); c.stroke();
+    c.lineWidth = 1.5;
+    for (const p of parts) { c.strokeStyle = p.tint; c.beginPath(); c.moveTo(p.line[0][0], p.line[0][1]); for (const q of p.line) c.lineTo(q[0], q[1]); c.stroke(); }
     return;
   }
-  // rings of the tube from its wall inwards, each brighter, so it reads round rather than flat
+  // rings of the tube from its wall inwards, each brighter, so it reads round rather than flat; each ring along the
+  // whole run before the next, so where two pieces meet the inner ring covers the join
   for (let k = 0; k < TUBE_SHADES.length; k++) {
-    const f = 1 - k / TUBE_SHADES.length, rr = r.map((v) => Math.max(v, TUBE_MIN_PX) * f);
-    c.fillStyle = shade(tint, TUBE_SHADES[k]);
-    const left = rim(line, rr, 1), right = rim(line, rr, -1).reverse();
-    c.beginPath(); [...left, ...right].forEach(([x, y], j) => (j ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill();
-    for (const j of [0, line.length - 1]) { c.beginPath(); c.arc(line[j][0], line[j][1], rr[j], 0, 2 * Math.PI); c.fill(); }
+    const f = 1 - k / TUBE_SHADES.length;
+    for (const p of parts) {
+      const rr = p.r.map((v) => Math.max(v, TUBE_MIN_PX) * f);
+      c.fillStyle = shade(p.tint, TUBE_SHADES[k]);
+      const left = rim(p.line, rr, 1), right = rim(p.line, rr, -1).reverse();
+      c.beginPath(); [...left, ...right].forEach(([x, y], j) => (j ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill();
+      for (const j of [0, p.line.length - 1]) { c.beginPath(); c.arc(p.line[j][0], p.line[j][1], rr[j], 0, 2 * Math.PI); c.fill(); }
+    }
   }
 }
-// a depth in slices in the depth colour the stack shows it in: the palette of the channel coloured by depth
+// a run cut where its colour changes, each piece sharing its first point with the last of the piece before
+function pieces(line, r, tint) {
+  if (typeof tint === 'string') return [{ line, r: r || [], tint }];
+  const out = [];
+  line.forEach((q, j) => {
+    const t = tint(q[4]), last = out[out.length - 1];
+    if (last && last.tint === t) { last.line.push(q); if (r) last.r.push(r[j]); return; }
+    if (last) { last.line.push(q); if (r) last.r.push(r[j]); }
+    if (j < line.length - 1 || !last) out.push({ line: [q], r: r ? [r[j]] : [], tint: t });
+  });
+  return out.filter((p) => p.line.length > 1 || out.length === 1);
+}
+// a depth in slices in the depth colour the stack shows it in: the palette of the channel coloured by depth, across
+// the slices shown as the stack spreads it, in DEPTH_STEPS colours
+const DEPTH_STEPS = 32;
 const hex = (rgb) => '#' + rgb.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
-const depthTint = (palette, z) => hex(palette((z - V.S.z0) / Math.max(V.S.z1 - V.S.z0, 1)));
+const depthTint = (palette) => (z) => {
+  const x = Math.min(Math.max((z + .5 - V.S.z0) / Math.max(V.S.z1 + 1 - V.S.z0, 1), 0), 1);
+  return hex(palette(Math.round(x * DEPTH_STEPS) / DEPTH_STEPS));
+};
 const shade = (hex, f) => `rgb(${[1, 3, 5].map((k) => Math.round(parseInt(hex.slice(k, k + 2), 16) * f)).join(',')})`;
 
-export const alone = () => mode === 'side' || mode === 'model';
+export const alone = () => mode === 'model';
 // The canvas is painted in the shell's layers (req/shell/image/layers): draw() sets the frame, and the shell then calls
 // each pass whose kind it shows, tools, model and edit in that order. pen: the frame's canvas, null where it paints none
 export let pen = null;
@@ -235,7 +257,7 @@ function drawModel(c) {
     for (const [which, tint, alpha] of [[true, UNSURE, UNSURE_ALPHA], [false, SURE, SURE_ALPHA]]) {
       const layer = document.createElement('canvas'); layer.width = cv.width; layer.height = cv.height;
       const l = layer.getContext('2d'); l.scale(dpr, dpr); l.lineCap = 'round'; l.lineJoin = 'round';
-      for (const run of rs) if (unsure(run.segs[0]) === which && !lit(run)) { l.globalAlpha = nearness(run.line) * damageFade(run.segs); vessel(l, run, palette ? depthTint(palette, run.z) : tint); }
+      for (const run of rs) if (unsure(run.segs[0]) === which && !lit(run)) { l.globalAlpha = nearness(run.line) * damageFade(run.segs); vessel(l, run, palette ? depthTint(palette) : tint); }
       c.globalAlpha = alpha; c.drawImage(layer, 0, 0, cv.clientWidth, cv.clientHeight);
     }
     c.globalAlpha = 1;

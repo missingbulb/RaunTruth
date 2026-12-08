@@ -226,8 +226,13 @@ owner's decisions on the stacks and the vessel model, are
   the truth ends. Test: `studies/vascular/algorithm-tests/test_small_gaps.py`.
   </details>
 
-- `req/vascular/model/view` The toolbar's left shows the image, the model, the model over the image, or both side by side, and how the model is drawn.
+- `req/vascular/model/view` The toolbar's left shows the image, the model, or the model over the image, and how the model is drawn.
   <details>
+
+  Changed by the owner on 2026-12-08: side by side is gone (`req/shell/image/views-2d`), and the model alone, coloured
+  by depth, is coloured along each vessel by its depth there, in the colours the stack's own signal takes at that depth,
+  across the slices shown; before, each vessel took one colour, of its mean depth. Test:
+  `studies/vascular/web-tests/test_model_page.py`.
 
   Changed by the owner on 2026-12-08: over the image, a junction of vessels each drawn as a centerline and two rims
   read as a confusing knot of lines. Each vessel is now drawn by its width on screen: under 2 px of radius its

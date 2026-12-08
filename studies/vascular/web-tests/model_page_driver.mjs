@@ -1,6 +1,6 @@
 // Drives the vascular study's page (web/) in a Review stage in headless Chromium against a stand-in worker
-// (stand_in.mjs) whose Execute answers with a model fixture. Checks req/vascular/model/view: Image, Model, Overlay and
-// Side by side, colour by depth painting the model too, and vessel widths; req/vascular/model/correct: Detected keeps
+// (stand_in.mjs) whose Execute answers with a model fixture. Checks req/vascular/model/view: Image, Model and Overlay,
+// with no side by side, colour by depth painting the model too, each vessel in the colour of its depth along it, and vessel widths; req/vascular/model/correct: Detected keeps
 // only the signal near the model; req/vascular/model/cards: there is no item view, its cards gone
 // outside a ground-truth stage and approves a low-confidence vessel from one; and the model's canvas leaves the 3D
 // view with the study. Exits 1 on a failed check, 2 when it cannot run.
@@ -165,6 +165,33 @@ try {
   const flip = await drawn(), [byDepth, plain] = depth ? [alone, flip] : [flip, alone];
   check(byDepth.coloured > plain.coloured * 4 + 100, `Colour by depth paints the model in depth colours: ${plain.coloured} → ${byDepth.coloured} coloured pixels`);
   check(await page.evaluate(() => !!window.shellForTests.viewer.three.depthPalette()) === !depth, "and the stack too");
+  // coloured by depth, a vessel changes colour along itself as its depth does, as the stack's signal would: the vessel
+  // climbing furthest through the slices, near its two ends, in two colours
+  {
+    await page.setChecked("#depth-0", true); await frames(page);
+    const along = await page.evaluate(() => {
+      const m = window.vascular.model(), at = m.at, pts = m.points, cv = document.querySelector("#mcv"), k = cv.width / cv.clientWidth;
+      // each vessel as its points on screen, end to end
+      const chains = m.model.edges.filter((e) => e.state !== "declined").map((e) => [e.a, ...e.via.map((v) => v.id), e.b])
+        .filter((c) => c.length >= 5 && c.every((id) => pts[id]));
+      const dz = (c) => Math.abs(at[c[1]].z - at[c.at(-2)].z), chain = chains.sort((p, q) => dz(q) - dz(p))[0];
+      const d = testCopy(cv).getImageData(0, 0, cv.width, cv.height).data;
+      // the mean colour, as shares of its brightness, of the coloured pixels round one of its points
+      const near = (id) => {
+        const x = pts[id][0] * k, y = pts[id][1] * k, sum = [0, 0, 0];
+        for (let j = Math.round(y - 3 * k); j <= y + 3 * k; j++) for (let i = Math.round(x - 3 * k); i <= x + 3 * k; i++) {
+          const o = 4 * (j * cv.width + i), c = [d[o], d[o + 1], d[o + 2]];
+          if (d[o + 3] < 128 || Math.max(...c) - Math.min(...c) < 60) continue;
+          const t = c[0] + c[1] + c[2]; c.forEach((v, n) => { sum[n] += v / t; });
+        }
+        const t = sum[0] + sum[1] + sum[2]; return t ? sum.map((v) => +(v / t).toFixed(3)) : null;
+      };
+      const [p, q] = [chain[1], chain.at(-2)];
+      return { dz: dz(chain), ends: [near(p), near(q)] };
+    });
+    const [p, q] = along.ends, apart = p && q ? Math.max(...p.map((v, n) => Math.abs(v - q[n]))) : 0;
+    check(along.dz >= 3 && apart > 0.08, `a vessel climbing through the slices changes colour along itself: ${JSON.stringify(along)}`);
+  }
   await page.setChecked("#depth-0", depth);
   await page.uncheck(await inMenu("#m-widths"));
   const thin = await drawn();
