@@ -151,6 +151,8 @@ nobody has decided: what the page does there is not a requirement yet.
   file (one Download Analysis saved, say) and draws it as an Analysis File of the store is drawn, read-only, the line
   under the choices naming the file; Enter Edit Mode then edits it with its history. A file naming another image (its
   `image.sha256`) is refused, the status line saying so, and nothing is loaded; one that is not JSON is refused too.
+  Changed by the owner on 2026-12-08: a model drawn read-only, from a file or the store, says on the status line that it
+  is loaded, so the line never keeps what it said before (a stale "Press Start" or a refusal).
   **Tentative**: the button's label, Open file. Test: `web-tests/test_annotate_mode_page.py`.
   </details>
 

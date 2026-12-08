@@ -145,6 +145,9 @@ await check(!(await editMode(page)) && await analysisIs(page) === "none" && !/^G
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
   await check(/^Ground truth: 5 pixels/.test(await page.textContent("#fx-result")) && /mine_analysis\.json/.test(await page.textContent("#annotate-say")) && await editMode(page) === "Enter Edit Mode" && !(await annotating(page)),
     "one of this image is drawn in view mode, the line naming the file, Enter Edit Mode offered", { result: await page.textContent("#fx-result"), say: await page.textContent("#annotate-say") });
+  // the status line tells of the load, never left saying what it said before (owner, 2026-12-08)
+  const said = await page.evaluate(() => ({ text: $("#status").textContent, err: $("#status").classList.contains("err") }));
+  await check(/mine_analysis\.json/.test(said.text) && !said.err, "the status line says the file is loaded, the refusal before it gone", said);
   // the edge says whether the model on view is final, by the study's rule, in view mode as in edit mode (req/shell/ground-truth/final)
   await check((await edgeColours(page))[1] === "orange", "its count not checked, the model is not final: Analysis's edge orange", await edgeColours(page));
   const fromFile = await inPlace(page);
