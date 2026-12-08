@@ -107,7 +107,7 @@ def test_a_study_names_files_that_exist(path):
     py = m.get('python') or {'paths': [], 'entry': None}
     assert not m['phases'] or any(os.path.isfile(os.path.join(base, d, py['entry'] + '.py')) for d in py['paths']), py
     for c in m['channels']:
-        # what the viewer can draw (web/channels.js): a name, a #rrggbb colour, shown or not, a description short
+        # what the viewer can draw (web/study/channels.js): a name, a #rrggbb colour, shown or not, a description short
         # enough for its (?), and black and white points on the 8-bit planes
         assert isinstance(c.get('name'), str) and c['name'], c
         assert re.fullmatch(r'#[0-9a-fA-F]{6}', c.get('colour', '')), c
@@ -302,8 +302,8 @@ def test_the_shell_lists_the_ground_truth_tasks_and_their_submit():
 
 
 def test_the_shell_names_no_study():
-    shell = glob.glob(os.path.join(WEB, '*.*')) + glob.glob(os.path.join(ROOT, 'dev', 'tools', 'build', '*.py'))
-    found, files = [], [f for f in sorted(shell) if f.endswith(('.js', '.html', '.css', '.py'))]
+    shell = glob.glob(os.path.join(WEB, '**', '*.*'), recursive=True) + glob.glob(os.path.join(ROOT, 'dev', 'tools', 'build', '*.py'))
+    found, files = [], [f for f in sorted(shell) if f.endswith(('.js', '.html', '.css', '.py')) and '/vendor/' not in f]
     assert len(files) >= 10, f'read only {len(files)} of the shell\'s files: the sweep is not looking at them all'
     for f in files:
         for n, line in enumerate(open(f, encoding='utf8'), 1):

@@ -134,12 +134,12 @@
     "id": "google-drive-in-one-file",
     "on_fail": "block",
     "failureMessage": "Google is a detail of the remote store and the identity provider, so code elsewhere that depends on it breaks when that detail changes",
-    "fix": "move it into web/drive.js (behind `remote`) or web/account.js; an older browser key or cache path may stay, as a constant alone on its line",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(drive|account|config)\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
+    "fix": "move it into web/shared/drive.js (behind `remote`) or web/shared/account.js; an older browser key or cache path may stay, as a constant alone on its line",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(shared\\/drive|shared\\/account|config)\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
     "matchLines": [
       {
         "match": "/google|(?<!\\/)drive(?!\\/|\\s+(it|them)\\b)/i",
-        "what": "names Google or Drive outside web/drive.js and web/account.js: {match}",
+        "what": "names Google or Drive outside web/shared/drive.js and web/shared/account.js: {match}",
         "unlessLineMatches": "/Google Chrome|^\\s*(export )?const [A-Z_]+ = \"(nor-)?(drive|google)[\\w:/-]*\";$/"
       }
     ]
@@ -148,12 +148,12 @@
     "id": "timers-in-one-file",
     "on_fail": "block",
     "failureMessage": "a timer set anywhere in page code is a cadence nobody can list, a visual effect guessing how long it takes, or a poll running on in a hidden tab",
-    "fix": "make a visual effect a CSS motion that animations off keeps running where needed, background work every(), settle(), within() or after() from web/pacing.js; else end the line `// timed here: <reason>`",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!pacing\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "fix": "make a visual effect a CSS motion that animations off keeps running where needed, background work every(), settle(), within() or after() from web/shared/pacing.js; else end the line `// timed here: <reason>`",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!shared\\/pacing\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/\\bset(Timeout|Interval)\\(|\\bAbortSignal\\.timeout\\(/",
-        "what": "sets a timer outside web/pacing.js: {match}",
+        "what": "sets a timer outside web/shared/pacing.js: {match}",
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)|\\/\\/\\s*timed here:/"
       }
     ]
@@ -162,12 +162,12 @@
     "id": "popups-placed-in-one-file",
     "on_fail": "block",
     "failureMessage": "a popup placed by its own sums or by CSS anchor positioning misses the shell's placement, and opens past the window's edge where its sums did not foresee",
-    "fix": "register it with popup() from web/placement.js, a study's through shell.popup, and give it an anchor, a side and an alignment",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!placement\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
+    "fix": "register it with popup() from web/shared/placement.js, a study's through shell.popup, and give it an anchor, a side and an alignment",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!shared\\/placement\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
     "matchLines": [
       {
         "match": "/\\bstyle\\.(left|top|right|bottom)\\s*=.*\\b(innerWidth|innerHeight|clientX|clientY|getBoundingClientRect)\\b|\\bposition-(area|try|try-fallbacks|anchor)\\s*:/",
-        "what": "places a popup outside web/placement.js: {match}",
+        "what": "places a popup outside web/shared/placement.js: {match}",
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }
     ]
@@ -192,7 +192,7 @@
     "id": "motion-end-with-animations-off",
     "on_fail": "block",
     "failureMessage": "the page's animations-off setting stops every CSS transition and animation, so code waiting on one's end never runs: a popup stays open, a class is never cleared",
-    "fix": "keep the motion ending under :root[data-motion=\"off\"] in web/style.css, or show it never starts then; test it so, and end the line `// ends with animations off: <how>`",
+    "fix": "keep the motion ending under :root[data-motion=\"off\"] in web/shared/style.css, or show it never starts then; test it so, and end the line `// ends with animations off: <how>`",
     "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!vendor\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
@@ -222,7 +222,7 @@
     "on_fail": "block",
     "failureMessage": "the page reaches a study's Python only through the worker's ready() and Session.call(action, args); page code that starts or drives Pyodide itself is a second way in",
     "fix": "add the action to the study's Session.call and ask for it through the worker",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(worker|bridge|tiff_codecs)\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(worker|study\\/bridge|study\\/tiff_codecs)\\.js$)(?!vendor\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/\\bloadPyodide\\(|\\.runPython(Async)?\\(|\\.pyimport\\(|\\.globals\\.(set|get)\\(/",

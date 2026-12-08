@@ -1,5 +1,5 @@
 """req/shell/image-viewer, req/shell/image/open: a TIFF compressed the ways ImageJ, bfconvert and Pillow compress it
-opens in the page's own reader (web/image_open.js, under Node) as its uncompressed twin does."""
+opens in the page's own reader (web/shared/image_open.js, under Node) as its uncompressed twin does."""
 import os
 
 import numpy as np

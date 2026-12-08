@@ -1,4 +1,4 @@
-"""req/shell/study/stage: the stage table (web/stages.js) says what the map's table says (dev/requirements/study-stages-map.md), through
+"""req/shell/study/stage: the stage table (web/shared/stages.js) says what the map's table says (dev/requirements/study-stages-map.md), through
 web-tests/stage_table.json: every cell of its rows is the map's, word for word, and every `open` is what stageAllows answers."""
 import json
 import os

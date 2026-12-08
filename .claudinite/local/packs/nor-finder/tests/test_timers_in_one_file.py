@@ -11,19 +11,19 @@ def findings(tmp_path, files):
 
 def test_each_raw_timer_in_page_code_is_found_in_the_shell_and_a_study(tmp_path):
     assert findings(tmp_path, {
-        'web/shell.js': ('setInterval(usageNow, 1000);\n'
+        'web/study/shell.js': ('setInterval(usageNow, 1000);\n'
                          'item.spikeTimer = setTimeout(() => item.classList.remove("spike"), 3000);\n'),
         'web/sw.js': 'await fetch(LIST, { signal: AbortSignal.timeout(10000) });\n',
         'studies/x/web/view.js': 'maskTimer = setTimeout(() => {\n',
         'web/index.html': '<script>setTimeout(go, 50)</script>\n',
-    }) == ['studies/x/web/view.js:1', 'web/index.html:1', 'web/shell.js:1', 'web/shell.js:2', 'web/sw.js:1']
+    }) == ['studies/x/web/view.js:1', 'web/index.html:1', 'web/study/shell.js:1', 'web/study/shell.js:2', 'web/sw.js:1']
 
 
 def test_the_pacing_module_a_timer_saying_why_a_comment_vendor_and_tests_are_not(tmp_path):
     assert findings(tmp_path, {
-        'web/pacing.js': 'export const after = (ms, fn) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); };\n',
+        'web/shared/pacing.js': 'export const after = (ms, fn) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); };\n',
         'web/sw.js': 'fetch(LIST, { signal: AbortSignal.timeout(REACH_MS) }); // timed here: a worker loads no module\n',
-        'web/shell.js': ('// setTimeout(go, 50) would guess\n'
+        'web/study/shell.js': ('// setTimeout(go, 50) would guess\n'
                          'clearTimeout(saving);\n'
                          'every(1000, usageNow);\n'),
         'web/vendor/lib.js': 'setTimeout(go, 1);\n',

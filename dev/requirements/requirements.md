@@ -151,6 +151,8 @@ nobody has decided: what the page does there is not a requirement yet.
   file (one Download Analysis saved, say) and draws it as an Analysis File of the store is drawn, read-only, the line
   under the choices naming the file; Enter Edit Mode then edits it with its history. A file naming another image (its
   `image.sha256`) is refused, the status line saying so, and nothing is loaded; one that is not JSON is refused too.
+  Changed by the owner on 2026-12-08: a model drawn read-only, from a file or the store, says on the status line that it
+  is loaded, so the line never keeps what it said before (a stale "Press Start" or a refusal).
   **Tentative**: the button's label, Open file. Test: `web-tests/test_annotate_mode_page.py`.
   </details>
 
@@ -1109,6 +1111,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/marks-shown` Load study images shows, per image, a lock where its model is locked, else whether you saved its model from this device, else whether ground truth is wanted.
   <details>
 
+  Changed by the owner on 2026-12-08: the lock is gold, wherever it shows (`req/shell/extractions/lock`), and the image
+  selector's recents draw each one's tag at once, as this device last read it, the study file then read again to
+  correct it. Test: `web-tests/test_model_lock_page.py`.
+
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): GT and official marks are gone, so an image's tag
   is the lock icon where its model is locked, its tooltip "Its model is locked by the study's owner"; else "yours:
   saved" where this device saved its model; else "GT wanted" where its Needs GT marker is. **Tentative**: the dialog's
@@ -1489,6 +1495,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/ground-truth/history-replay` The model and its log are both kept; replaying the log must give the stored model, and where it does not the stored model wins.
   <details>
 
+  Changed by the owner on 2026-12-08: a mismatch is no error. The status line says the model loaded, and that its earlier
+  edits cannot be undone one by one because an earlier version of the study made them, in the line's plain colour; a
+  model with no log says only that it loaded. Test: `web-tests/test_gt_history_page.py`.
+
   Set by the owner on 2026-11-17. A replay is the model of the last run (or base), then the study's `run` for every
   other action in order, those from before a later run too, by id: no algorithm, no page, no clock, the same under Node
   as in the page. An action whose item the new run no longer has is skipped and stays in the log. When a stored model is
@@ -1812,6 +1822,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/keys` A study declares its keyboard shortcuts as data; the shell wires them and lists those that act now at the image's bottom left.
   <details>
 
+  Changed by the owner on 2026-12-08: side by side is gone, and the view keys are numbered with no gap: 1 Model alone,
+  2 Markings, 3 3D / 2D (only where there is a stack) and 4 Area (in edit mode, while an area is open). Where what follows
+  says 3 for side by side, or 5 for 3D / 2D, it now reads so. The 3D view's Panning tile stands in line with the tiles
+  under it, its icon's left edge on theirs and its key in its corner as theirs are. Test:
+  `web-tests/test_image_layers_page.py`, `studies/vascular/web-tests/test_vessel_keys_page.py`.
+
   Changed by the owner on 2026-12-01: "View buttons shouldn't be disabled when irrelevant (before loading the model), they
   should be hidden." The tiles of 1 to 3, and 5 where there is a stack, show only while the image carries a model, as
   any other row whose key does not act; none stays in the tray faded. Where what follows says they stay faded, they are
@@ -2098,16 +2114,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
-- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone and key 3 the picture alone beside the picture with the model, and on a stack key 5 switches between the 3D viewer and the 2D viewer; all the shell's, in every study.
+- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone, and on a stack key 3 switches between the 3D viewer and the 2D viewer; all the shell's, in every study.
   <details>
+
+  Changed by the owner on 2026-12-08: "I'm not sure there's much use for the side-by-side view. Let's drop it." Side by
+  side is gone from either viewer, its key, its legend tile and the Show menu's Views; 3D / 2D moves to key 3. In the 3D
+  viewer the model alone shows over the stack's box in black, as the 2D viewer shows it over the image. Test:
+  `web-tests/test_image_layers_page.py`, `web-tests/test_viewer3d_page.py`.
 
   Changed by the owner on 2026-12-08: the two viewers look at one place. Switching to 2D puts the image point the 3D
   view turns about at the 2D view's middle, at the 3D view's scale there, whatever the 3D view's tilt. Switching back
-  with the 2D view unmoved puts the 3D view back as it was, tilt included, so a held 5 changes neither view; with it
+  with the 2D view unmoved puts the 3D view back as it was, tilt included, so a held 3 changes neither view; with it
   panned or zoomed, the 3D view looks straight down on what the 2D view showed, at its scale, keeping the area cut
   away in edit mode (`req/shell/analysis/area-key`). A 3D view a study aimed while the stack was flat stays as aimed.
-  Side by side, each viewer's own half is the one matched. No study frames either viewer on a switch; the switch is
-  instant, never animated. Test: `web-tests/test_viewer3d_page.py`.
+  No study frames either viewer on a switch; the switch is instant, never animated. Test: `web-tests/test_viewer3d_page.py`.
 
   Changed by the owner on 2026-12-07: a stack's 2D view is the real 2D viewer, its flattened planes in their channels'
   colours with the study's 2D layers over them, in the place of the grey picture from straight above. Key 5 and the Show
@@ -2424,7 +2444,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-10-31. Which image is open (or being read), and the minimap's mode and
-  opacity, live in one page state in the shell (`web/page_state.js`). Loading and unloading an image
+  opacity, live in one page state in the shell (`web/study/page_state.js`). Loading and unloading an image
   change that state, and every control showing a part of it (Load and Unload, the image's name and
   details, the channels, the view, the minimap and its toolbar button) redraws from it; no control
   reaches into another to change it. The steps (`req/shell/steps`) are a state of the same kind. Test:
@@ -2435,7 +2455,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-29, after NoR's card options opened past the window's left edge: "solve this once and
-  for all, for all popups". One piece of the shell places them all (`web/placement.js`), the shell's and each
+  for all, for all popups". One piece of the shell places them all (`web/shared/placement.js`), the shell's and each
   study's, which a study reaches through the shell: a menu, a popover, a context menu at the point clicked, a hover
   popup, a tip's bubble, a help text and the floating editor over an image. Each opens on its own side of what opened
   it (under a menu's button, beside a help mark, at the point of a right-click); where that side has no room it opens
@@ -2619,6 +2639,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/report/bug` A bug icon in the status bar, always there, says where a report goes and then opens a new GitHub issue filled in with the browser, the study, its state and the last five actions.
   <details>
 
+  Set by the owner on 2026-12-08 (#1320): Study Setup has the icon and the menu item too, and a report says first which
+  page it came from, Study page or Study Setup; Study Setup's then gives the site's version and its study with its stage.
+  Test: `web-tests/test_problem_report_page.py`.
+
   Set by the owner on 2026-11-26, after the walk: pressing the icon, or Report a problem in the avatar's menu, first
   shows a dialog saying the report opens a new issue on GitHub filled in for the person to read and send, that an issue
   there is public and that sending one needs a GitHub account, with Cancel and Continue; Continue opens the issue as
@@ -2736,6 +2760,10 @@ nobody has decided: what the page does there is not a requirement yet.
   the page shows a still picture it serves itself and reaches YouTube for nothing; pressing play loads YouTube's
   player in place, from youtube-nocookie.com, and without scripting the picture is a link to the video on YouTube.
   The privacy policy (`req/shell/site/policies`) names YouTube among the services reached.
+  Changed by the owner on 2026-12-08, for brevity: under a one-sentence lead the hero opens on the intro video, the
+  feel first; two screenshots of the app at work, served by the site, follow How it works, a 2D image's candidates
+  and a 3D stack's model with its summary; that images stay on the visitor's computer and that the code is open are
+  each said once.
   Test: `web-tests/test_published_site.py`.
   </details>
 
@@ -2816,7 +2844,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-24. Every call the page makes to Google Drive, the loading of Python and its packages, and the reading
-  of a study from this site goes through one helper (`web/network_calls.js`), which shows it beside the status line for as long as it
+  of a study from this site goes through one helper (`web/shared/network_calls.js`), which shows it beside the status line for as long as it
   is in flight: the server's small logo, turning, and "Loading from Google Drive: <what>" ("Saving to …" for a write; the bare
   server where the call names nothing). Calls to several servers show side by side; a server's calls share its one logo, which
   names the oldest of them, and goes when the last ends. A call that fails says so there, "Google Drive did not answer: <what>", until
@@ -3031,7 +3059,7 @@ nobody has decided: what the page does there is not a requirement yet.
   icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`; a study that runs Python keeps
   it in `algorithm/`, its list of algorithms in `web/algorithms.json` and their numbers in `web/algorithm_metrics.json`,
   and its ground truth's pure actions in `web/ground-truth-tasks/gt_actions.js`. The places are one file's,
-  `web/study_layout.json`, which the page, the build and the lab read alike. The toolbar's Model menu is
+  `web/shared/study_layout.json`, which the page, the build and the lab read alike. The toolbar's Model menu is
   `modelMenu` in `study.json`. Test: `web-tests/test_study_contract.py`.
   </details>
 
@@ -3160,7 +3188,7 @@ nobody has decided: what the page does there is not a requirement yet.
   PostGT and Published. The stage is a key of the study file (`req/shell/study/one-file`), read, signed in or not (a visitor who never signs in reads the link-shared study file by the site's key, once on load, the one read the page makes of Google signed out; the switcher lists the study on show by the stage so read, Public listed and Review not, and `study.json`'s stage stands in until the read answers or if it fails), when the study comes in, when the user signs in
   or out and when the user saves; `study.json`'s `stage` is the one the study has until its file names one of the five (every study but the Image
   Viewer starts in Develop), and `null` for a study outside the model, the Image Viewer, which has no stage and so no annotating, marking, batch run
-  or data to close. The one table of what each stage opens is `web/stages.js`, read through `stageAllows(action)` by the shell, Study Setup and
+  or data to close. The one table of what each stage opens is `web/shared/stages.js`, read through `stageAllows(action)` by the shell, Study Setup and
   Data Management: Study Setup's data (open in Setup, Develop and Analyze, closed in Review and Public), viewing and running the algorithm
   (every stage; who may is Drive's sharing), running on one's own images (every stage), Start Annotating (open in Setup, for trial, Develop and
   Analyze, closed in Review and Public), marking an extraction GT or official (Develop and Analyze), a batch run (every stage; in Review and Public
@@ -3314,6 +3342,11 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/viewer-3d` The 3D viewer shows a z-stack in 3D, turning it by mouse; its channel rows drive it.
   <details>
+
+  Changed by the owner on 2026-12-08: "The viewers' backgrounds should look the same ... They both should align to the
+  dark-mode settings." Round the stack's box the 3D view shows the page's own background, light or dark as the theme
+  is, as the 2D viewer shows round its image; the stack's box itself stays dark, as an image's is, and the box's size
+  is written in the page's text colour. Test: `web-tests/test_viewer3d_page.py`.
 
   Set by the owner on 2026-10-31, moving the 3D MicroViewer into the shell. The page reads a stack as its
   flattened planes, which the 2D view shows unchanged, and every slice of every channel
@@ -3574,11 +3607,14 @@ nobody has decided: what the page does there is not a requirement yet.
   "opens in a new page" icon at its right edge (set by the owner on 2026-11-24), renewing a token run out in its click as Drive's
   reads do. The study's own page holds none of Data Management's elements (no `#data-*`, folder view, Tags or
   Selected Folder box). On Study Setup the same menu item reads Leave Study Setup… and goes back to the study. The
-  page has a layout of its own (`req/setup/aspects`), loaded with `setup.js`, which attaches Data Management to the shell; its study is the one `?study=`
+  page has a layout of its own (`req/setup/aspects`), loaded with `setup.js`, which loads none of the study page's code; its study is the one `?study=`
   names, its switcher lists the studies' setups. Someone Drive does not let write the root is told so in place of the
   folders; opened offline, it says it needs the internet and makes no Drive call, and shows the folders once the
   network is back. The page and what only it loads are left out of the list kept for working offline; no study may
-  be named `setup`. Test: `web-tests/test_setup_page.py`, `web-tests/test_published_site.py`.
+  be named `setup`. Set by the owner on 2026-12-08 (#1320): its status bar has the status line, the calls in flight, an
+  online icon that opens nothing, Report a problem (`req/shell/report/bug`) and the version; it has no resources meters,
+  Resource Usage, Manage storage, Settings or Prepare for Offline, which stay the study page's. Test:
+  `web-tests/test_setup_page.py`, `web-tests/test_published_site.py`.
   </details>
 
 - `req/setup/people` Study Setup lists each member and which of the three shares they hold, with a link to each item's Drive sharing dialog.
@@ -3604,7 +3640,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-25, after the walk: every stage change asks first. Promote to a stage and Move back to one each open a
   dialog of the freeze dialog's shape, naming the stage, what it is and what the change opens and closes of the page's actions, read from
-  the stage table (`web/stages.js`), with the change's own button and Cancel, which writes nothing; promoting to Review keeps its own
+  the stage table (`web/shared/stages.js`), with the change's own button and Cancel, which writes nothing; promoting to Review keeps its own
   dialog. The two actions look like buttons on their stages, not links, and each reads with "…" as one that asks.
 
   Corrected after the walk of 2026-11-25: the line under the stages says what the stage is and, after it, what moves the study on to the
@@ -3727,7 +3763,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-19. Every page test's browser comes from `web-tests/harness.mjs`, which fails the run as
   it exits on a warning or error the page or the browser wrote that no case declared with `expecting()`, by a loose
   pattern; a case declaring one that never came fails too. A case's declaration stands until every open page of the
-  site has ended the work the case set off (`web/pending.js`, which counts a save waiting to go as work), so a failure
+  site has ended the work the case set off (`web/shared/pending.js`, which counts a save waiting to go as work), so a failure
   of that work is heard inside it; a page left working for good fails the case, naming the work. A driver still running
   at its test's bound is asked to stop, and says what the page did lately before it ends. Each context it opens reaches the network through a server
   of its own on the test's machine, which answers the systems the page reaches with the fakes in `web-tests/fakes/` and

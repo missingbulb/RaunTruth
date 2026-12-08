@@ -1,0 +1,35 @@
+// The header's own controls, on both pages: the theme button, dark or light, which follows the user, and its
+// dropdowns, each closing when the user clicks anywhere else. signIn: told the theme changed, so it follows the user.
+"use strict";
+import { THEME } from "./follows.js";
+import { popup } from "./placement.js";
+
+// the header's popups, placed as every popup is (req/shell/popups/placement): the switcher's list from its caret, the avatar's menu over
+// the avatar, and the tip by the pointer
+export function headerPopups($) {
+  const study = $("#study-menu"), user = $("#user-menu"), card = $("#user-menu > .pop");
+  popup($("#study-menu > .pop"), { gap: 8, anchor: () => {
+    const c = study.querySelector(".caret").getBoundingClientRect(), s = study.querySelector("summary").getBoundingClientRect();
+    return { left: c.left, right: c.right, top: s.top, bottom: s.bottom };
+  } });
+  popup(card, { side: "over", align: "end", anchor: () => {
+    const d = user.getBoundingClientRect(), p = getComputedStyle(card), x = parseFloat(p.paddingRight) + 1, y = parseFloat(p.paddingTop) + 1;
+    return { left: d.left - x, right: d.right + x, top: d.top - y, bottom: d.bottom + y };
+  } });
+  popup($("#tip"), { gap: 14 });
+}
+
+export function header({ $, signIn }) {
+  function theme() {
+    const set = document.documentElement.dataset.theme;
+    return set || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  }
+  $("#theme").onclick = () => {
+    const t = theme() === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem(THEME, t); } catch { /* private mode: lasts for this page only */ }
+    signIn.changed(THEME);
+  };
+  // a dropdown closes when the user clicks anywhere else
+  document.addEventListener("click", (e) => { document.querySelectorAll("details.menu[open]").forEach((m) => { if (!m.contains(e.target)) m.open = false; }); });
+}

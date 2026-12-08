@@ -1,4 +1,4 @@
-// The shell's ground-truth areas (web/gt_areas.js) under Node: the walk's order, the area a point lies in, each area's
+// The shell's ground-truth areas (web/study/gt_areas.js) under Node: the walk's order, the area a point lies in, each area's
 // box, for every count the Areas menu offers. Exits 1 on a failed case.
 //   node web-tests/gt_areas_cases.mjs
 import assert from "node:assert/strict";
@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const A = await import(path.join(repo, "web", "gt_areas.js"));
+const A = await import(path.join(repo, "web", "study", "gt_areas.js"));
 
 const cases = {
   "the rows go top to bottom, each the way back from the last, so the next area borders the one before"() {

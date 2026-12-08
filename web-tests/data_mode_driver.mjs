@@ -1,4 +1,4 @@
-// Drives Data Management (web/data_mode.js) in headless Chromium on TestStudy, against the stand-in Google
+// Drives Data Management (web/study-management/data_mode.js) in headless Chromium on TestStudy, against the stand-in Google
 // of stand_in_drive.mjs serving ROOT. Checks req/shell/data/drive-access, req/shell/data/mode,
 // req/shell/data/folder, req/shell/data/update-previews and req/shell/data/preview-images; the previews file the page writes is saved to OUT.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
@@ -43,7 +43,7 @@ await dataManagement(page);
 await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2);
 // Edit Image is gone (req/shell/data/damaged): nothing in the mode splits, crops or saves a new image file
 await check(await page.evaluate(() => !document.querySelector("#preprocessing-box, #edit-open, #edit-box, #save-dlg")), "Data Management offers no Edit Image");
-await check((await width()) > 200 && !(await page.evaluate(() => $("#view").checkVisibility({ visibilityProperty: true }))), "Study Setup shows the study's folders in a column of its own layout, and no viewer", await width());
+await check((await width()) > 200 && !(await page.evaluate(() => $("#view")?.checkVisibility({ visibilityProperty: true }))), "Study Setup shows the study's folders in a column of its own layout, and no viewer", await width());
 await shot("1-folders");
 await check(!(await page.isVisible("#data-approve")), "with the per-file permission given, the tree's head asks for nothing");
 const access = await page.evaluate(() => [...document.querySelectorAll("#data-tree .tree-folder")].map((f) => [f.querySelector(":scope > .row .name").textContent, f.querySelector(":scope > .row .access").textContent]));
@@ -108,7 +108,7 @@ await page.click("#data-tree .tree-folder .count");
 await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder .tree-image .pic img").length === 4);
 await check(true, "a folder's images unfold with small previews");
 await page.click('#data-tree .tree-image:has(.name:text-is("a flat.tif"))');
-await check(await page.evaluate(() => !shellForTests.page.get("image") && $("#image-panel-name").textContent === "a flat.tif"), "an image chosen in the tree is chosen, and opens nothing here (req/setup/image)");
+await check(await page.evaluate(() => !shellForTests.page?.get("image") && $("#image-panel-name").textContent === "a flat.tif"), "an image chosen in the tree is chosen, and opens nothing here (req/setup/image)");
 
 // offline (req/shell/offline/default): no bar asking for folders, and nothing written to Drive
 await page.click("#data-tree .tree-folder .name");

@@ -48,9 +48,9 @@ onmessage = async ({ data: m }) => {
 const { origin, server } = await serveSite({
   "/web/worker.js": EARLY + STAND_IN,
   // the page's own reading of an image, slow as on a slow computer
-  "/web/image_open.js": `import * as real from "./image_open.real.js"; export * from "./image_open.real.js";
+  "/web/shared/image_open.js": `import * as real from "./image_open.real.js"; export * from "./image_open.real.js";
 export const openImage = async (...a) => { await new Promise((ok) => setTimeout(ok, ${LATE})); return real.openImage(...a); };`, // waits on purpose (a slow computer): it stands in for a slow computer reading the image
-  "/web/image_open.real.js": { file: path.join(repo, "web", "image_open.js") },
+  "/web/shared/image_open.real.js": { file: path.join(repo, "web", "shared", "image_open.js") },
   // the study's code comes after its algorithm list, so the page has listed them before its own start has run
   "/studies/nor/web/nor.js": async () => {
     await new Promise((ok) => setTimeout(ok, LATE)); // waits on purpose (a slow computer): it stands in for a slow computer fetching the study's code

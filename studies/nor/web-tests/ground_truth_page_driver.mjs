@@ -20,8 +20,8 @@ import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
 import { world, DRIVE_FILE } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { stepsOf } from "../../../web-tests/page_steps.mjs";
-import { readHistory } from "../../../web/truth_actions.js";
-import { parseModel } from "../../../web/model_file.js";
+import { readHistory } from "../../../web/shared/truth_actions.js";
+import { parseModel } from "../../../web/shared/model_file.js";
 
 const [answers, image] = process.argv.slice(2);
 

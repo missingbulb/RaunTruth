@@ -1,5 +1,5 @@
 """The rule req/shell/image/open sets for showing an image, written with numpy, tifffile and Pillow: the reference the
-page's own reader (web/image_open.js) is held to, bit for bit (test_image_open.py). Any TIFF or PNG, one plane per
+page's own reader (web/shared/image_open.js) is held to, bit for bit (test_image_open.py). Any TIFF or PNG, one plane per
 channel with the name and colour the file gives it (an OME channel name or an ImageJ label, an ImageJ LUT), and what
 the file says about itself, each channel's black point measured as the study or the format says; a z-stack flattened (each pixel the brightest of every slice), then slice by slice."""
 import json

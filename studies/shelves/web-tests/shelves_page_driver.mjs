@@ -26,10 +26,10 @@ import { pw, launch, expecting, check } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
-import { readHistory as readLines, canonical } from "../../../web/truth_actions.js";
+import { readHistory as readLines, canonical } from "../../../web/shared/truth_actions.js";
 import { COLUMNS } from "../web/ground-truth-tasks/gt_actions.js";
 const readHistory = (h) => readLines(h, { columns: COLUMNS });
-import { parseModel } from "../../../web/model_file.js";
+import { parseModel } from "../../../web/shared/model_file.js";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..", "..", ".."), [studies, part] = process.argv.slice(2);
@@ -283,7 +283,7 @@ try {
     const ENTER = { key: "Enter", code: "Enter" };
     // req/shell/image/keys: the legend lists the view's states alone, of which the study has none: only the shell's numbered views (req/shell/image/views-2d)
     await page.waitForFunction(() => document.activeElement === $(".bs-item input"));
-    check(await legendRows(page) === "Model 1, Markings 2, Both 3", "a book open, the legend lists only the shell's numbered views, each key on its button", await legendRows(page));
+    check(await legendRows(page) === "Model 1, Markings 2", "a book open, the legend lists only the shell's numbered views, each key on its button", await legendRows(page));
     const KEYS = [{ code: "Enter" }, { code: "ArrowLeft", altKey: true }, { code: "ArrowRight", altKey: true }, { code: "ArrowUp", ctrlKey: true }, { code: "Backspace", ctrlKey: true }];
     const heard = await studyTakes(page, KEYS);
     check(heard.listeners >= 1 && heard.took.length === 0, "the study takes no shortcut key itself: the shell is the only one wiring them", heard);

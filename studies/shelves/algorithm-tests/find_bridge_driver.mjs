@@ -1,5 +1,5 @@
-// Drives web/bridge.js in Pyodide under Node with the Bookshelf Reader's own Python and only the packages its
-// study.json names (web/python_files.js, as the worker picks them): Python opens a photo, and one run of the version
+// Drives web/study/bridge.js in Pyodide under Node with the Bookshelf Reader's own Python and only the packages its
+// study.json names (web/study/python_files.js, as the worker picks them): Python opens a photo, and one run of the version
 // the page offers first (Find books) answers with its books and their titles, every engine it asks for answered by the page's own services
 // (web/services/reading.js) on stand-in engines: a text finder that finds no text, a Tesseract that reads "Title".
 // Exits 1 on a wrong answer, 2 when it cannot run (no pyodide, or Pyodide's packages cannot be downloaded).
@@ -16,8 +16,8 @@ const require = createRequire(path.join(repo, "web-tests", "driver.mjs"));
 let entry;
 try { entry = require.resolve("pyodide/pyodide.mjs"); } catch { console.error("no pyodide: npm i --prefix web-tests pyodide@314.0.7"); process.exit(2); }
 const { loadPyodide } = await import(pathToFileURL(entry).href);
-const { bridge } = await import(pathToFileURL(path.join(repo, "web", "bridge.js")).href);
-const { PYODIDE, packagesOf } = await import(pathToFileURL(path.join(repo, "web", "python_files.js")).href);
+const { bridge } = await import(pathToFileURL(path.join(repo, "web", "study", "bridge.js")).href);
+const { PYODIDE, packagesOf } = await import(pathToFileURL(path.join(repo, "web", "study", "python_files.js")).href);
 const { engineSet, services } = await import(pathToFileURL(path.join(repo, "studies", "shelves", "web", "services", "reading.js")).href);
 const [photo] = process.argv.slice(2);
 const studyDir = path.join(repo, "studies", "shelves"), study = studyManifest(studyDir);

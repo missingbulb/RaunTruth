@@ -58,13 +58,14 @@ OFFLINE_TREES = (APP, 'studies')
 # the files at the site's top the app's pages load, kept with them
 OFFLINE_FILES = ('analytics.js',)
 # what only Study Setup (req/setup/page) loads, which works online only: left out of that list
-OFFLINE_NOT = ('setup.html', 'setup.js', 'data_mode.js', 'previews_writer.js')
+OFFLINE_NOT = ('setup.html', 'study-management/setup.js', 'study-management/data_mode.js', 'study-management/previews_writer.js')
 # the app's own addresses, which no study may take
 RESERVED = ('setup',)
 # what only Study Setup's sharing check loads (req/setup/sharing-check): left out of that list too
-OFFLINE_NOT += ('setup_stage.js', 'setup_sharing.js', 'sharing-link.svg', 'sharing-named.svg', 'sharing-editor.svg')
+OFFLINE_NOT += ('study-management/setup_stage.js', 'study-management/setup_sharing.js', 'study-management/sharing-link.svg',
+                'study-management/sharing-named.svg', 'study-management/sharing-editor.svg')
 # what only Study Setup's Literature loads (req/setup/literature)
-OFFLINE_NOT += ('setup_literature.js', 'literature.json')
+OFFLINE_NOT += ('study-management/setup_literature.js', 'literature.json')
 
 
 def wheels():

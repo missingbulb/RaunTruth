@@ -1,0 +1,2 @@
+# Imports between the study page (web/study/) and Study Management (web/study-management/) the page-folders-apart check allows,
+# one "from -> to" a line.

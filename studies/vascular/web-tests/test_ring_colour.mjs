@@ -6,7 +6,7 @@
 // Run: node tests/test_ring_colour.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { PALETTES, paletteAt, rgb } from '../../../web/depth_palettes.js';
+import { PALETTES, paletteAt, rgb } from '../../../web/study/depth_palettes.js';
 
 const SHELL_RING = '#ffd400';
 // two colours read apart when the cosine of the angle between them, as RGB, is under this

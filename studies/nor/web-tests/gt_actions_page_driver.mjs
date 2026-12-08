@@ -17,7 +17,7 @@ import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
-import { readHistory } from "../../../web/truth_actions.js";
+import { readHistory } from "../../../web/shared/truth_actions.js";
 
 const [answers, image] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");

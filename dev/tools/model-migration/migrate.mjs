@@ -5,8 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { canonical, check, modelOf, readHistory, replay, sha256, withWork, writeHistory } from "../../../web/truth_actions.js";
-import { modelText, parseModel, studyTag } from "../../../web/model_file.js";
+import { canonical, check, modelOf, readHistory, replay, sha256, withWork, writeHistory } from "../../../web/shared/truth_actions.js";
+import { modelText, parseModel, studyTag } from "../../../web/shared/model_file.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const byId = (books) => canonical([...books].sort((a, b) => a.id - b.id));

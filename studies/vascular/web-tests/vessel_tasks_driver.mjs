@@ -15,10 +15,10 @@ import path from "node:path";
 import { ENGINE, SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { serve, atStage, ALGORITHMS, drawnStack } from "./stand_in.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
-import { viewDrawn } from "../../../web-tests/page_frames.mjs";
+import { frames, viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
-import { parseModel } from "../../../web/model_file.js";
+import { parseModel } from "../../../web/shared/model_file.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
@@ -117,6 +117,16 @@ try {
       mm: parseFloat(mm), inTasks: !!el.closest("#gt-strip") }; });
   let mm = await mini();
   check(mm?.shown && mm.inTasks && mm.cells === 16 && mm.now === 0, `while tagging the areas show on the shell's minimap in the Analysis Tasks, the current one marked: ${JSON.stringify(mm)}`);
+  // a click on the current area leaves it for no area at all, the whole stack in view, still annotating; another opens it
+  // again (owner, 2026-12-08)
+  const cell = (a) => page.click(`#minimap-areas button[data-area="${a}"]`);
+  await cell(0); await frames(page);
+  const none = { mm: await mini(), area: (await tasks()).area, clip: (await view()).clip, key: (await view()).area, annotating: await page.evaluate(() => document.documentElement.hasAttribute("data-annotating")) };
+  check(none.mm.now === -1 && none.area == null && !none.clip && !none.key && none.annotating,
+    `a click on the current area leaves it: no area marked or framed, no Area key, still annotating: ${JSON.stringify(none)}`);
+  await cell(0); await frames(page);
+  const again = { mm: await mini(), area: (await tasks()).area, clip: (await view()).clip };
+  check(again.mm.now === 0 && again.area === 0 && !!again.clip, `another click opens it again, framed: ${JSON.stringify(again)}`);
   // under the areas, the stack flattened through every slice, in the colours the image box paints it
   const under = await page.evaluate(() => {
     const cv = $("#minimap-canvas"), v = window.shellForTests.viewer.three;

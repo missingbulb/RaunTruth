@@ -1,4 +1,4 @@
-// Runs the model file's envelope (web/model_file.js) under Node, case by case, and prints each case's outcome as one
+// Runs the model file's envelope (web/shared/model_file.js) under Node, case by case, and prints each case's outcome as one
 // JSON object for test_model_envelope.py to judge.
 //   node web-tests/model_envelope_driver.mjs
 import path from "node:path";
@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import { studyDir } from "./repo_file.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ta = await import(path.join(repo, "web", "truth_actions.js"));
-const mf = await import(path.join(repo, "web", "model_file.js"));
+const ta = await import(path.join(repo, "web", "shared", "truth_actions.js"));
+const mf = await import(path.join(repo, "web", "shared", "model_file.js"));
 const fx = await import(path.join(studyDir(repo, "teststudy"), "web", "ground-truth-tasks", "gt_actions.js"));
 const out = {};
 const same = (a, b) => ta.canonical(a) === ta.canonical(b);

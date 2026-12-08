@@ -104,19 +104,19 @@ function focus(id) {
   for (const r of document.querySelectorAll('#vm-net-table tr[data-c]')) { r.classList.toggle('on', +r.dataset.c === id); r.classList.toggle('picked', +r.dataset.c === picked); }
   const c = net.components.find((x) => x.id === id), path = svg.querySelector('.route');
   path.setAttribute('d', c?.longestPath.length ? 'M' + c.longestPath.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') : '');
-  $('vm-net-caption').textContent = c ? `#${c.id}: ${fmt(c.lengthUm, 0)} µm of vessel (${pct(c.share, 1)}), ${c.junctions} junctions, ${c.tips} tips${c.borderTips ? ` (${c.borderTips} at the border)` : ''}; longest shortest path ${fmt(c.longestPathUm, 0)} µm, dashed; longest trail, no segment twice, ${c.trailExact ? '' : 'at least '}${fmt(c.longestTrailUm, 0)} µm` : 'Point at a sub-network, here or in the table, to see its longest shortest path; click to keep it.';
 }
+// a sub-network's figures, the tooltip of its place on the map
+const about = (c) => `#${c.id}: ${fmt(c.lengthUm, 0)} µm of vessel (${pct(c.share, 1)}), ${c.junctions} junctions, ${c.tips} tips${c.borderTips ? ` (${c.borderTips} at the border)` : ''}; longest shortest path ${fmt(c.longestPathUm, 0)} µm, dashed; longest trail, no segment twice, ${c.trailExact ? '' : 'at least '}${fmt(c.longestTrailUm, 0)} µm`;
 
 const tile = (label, value, unit, sub) => `<div class="vm-tile"><div class="k">${label}</div><div class="v"><b>${value}</b> ${unit}</div><div class="dim">${sub}</div></div>`;
 
 // the counted network from straight above, each sub-network in its colour
 function map(m) {
   const W = m.size_px[0] * m.um_per_px, H = m.size_px[1] * m.um_per_px;
-  const gs = net.components.slice().reverse().map((c) => `<g data-c="${c.id}" class="${tone(c.id)}"><title>#${c.id}: ${fmt(c.lengthUm, 0)} µm, ${c.junctions} junctions</title>${c.branchList.map((b) => `<path d="M${b.path.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L')}"/>`).join('')}</g>`).join('');
+  const gs = net.components.slice().reverse().map((c) => `<g data-c="${c.id}" class="${tone(c.id)}" data-help="${about(c)}">${c.branchList.map((b) => `<path d="M${b.path.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L')}"/>`).join('')}</g>`).join('');
   const outline = mask.map((p) => `<path class="mask" d="M${p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}Z"/>`).join('');
-  return `<svg id="vm-net-map" class="vm-map" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" role="img" aria-label="The sub-networks from above">
-    <rect class="field" x="0" y="0" width="${W.toFixed(1)}" height="${H.toFixed(1)}"/>${outline}${gs}<path class="route" d=""/></svg>
-    <p id="vm-net-caption" class="dim vm-caption"></p>`;
+  return `<svg id="vm-net-map" class="vm-map" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" role="img" aria-label="The sub-networks from above" data-help="Point at a sub-network, here or in the table, to see its longest shortest path; click to keep it">
+    <rect class="field" x="0" y="0" width="${W.toFixed(1)}" height="${H.toFixed(1)}"/>${outline}${gs}<path class="route" d=""/></svg>`;
 }
 
 // how the vessel length shares out between the sub-networks: one bar, the coloured ones and the rest

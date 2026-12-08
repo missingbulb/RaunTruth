@@ -18,7 +18,7 @@ import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames as framesOf } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
-import { parseModel } from "../../../web/model_file.js";
+import { parseModel } from "../../../web/shared/model_file.js";
 import { image } from "../../../web-tests/images.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));

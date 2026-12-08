@@ -1,4 +1,4 @@
-// Runs the extractions folder (web/truth_folders.js) under Node against an in-memory Drive, case by case, and
+// Runs the extractions folder (web/shared/truth_folders.js) under Node against an in-memory Drive, case by case, and
 // prints each case's outcome as one JSON object for test_truth_folders.py to judge.
 //   node web-tests/truth_folders_driver.mjs
 import path from "node:path";
@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { studyDir } from "./repo_file.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const tf = await import(path.join(repo, "web", "truth_folders.js"));
+const tf = await import(path.join(repo, "web", "shared", "truth_folders.js"));
 
 // an in-memory Drive: the public reader's calls (all, named, text) and the signed-in writer's (create, folder, replace)
 function memoryDrive() {
@@ -102,7 +102,7 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
 
 // one model per image (req/shell/extractions/model) and a save that never replaces newer work (req/shell/extractions/save-safe)
 {
-  const ta = await import(path.join(repo, "web", "truth_actions.js")), mf = await import(path.join(repo, "web", "model_file.js")), fx = await import(path.join(studyDir(repo, "teststudy"), "web", "ground-truth-tasks", "gt_actions.js"));
+  const ta = await import(path.join(repo, "web", "shared", "truth_actions.js")), mf = await import(path.join(repo, "web", "shared", "model_file.js")), fx = await import(path.join(studyDir(repo, "teststudy"), "web", "ground-truth-tasks", "gt_actions.js"));
   let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "jane@lab.org";
   const log = ta.actionLog(fx, { now: () => new Date(t += 1000).toISOString(), author: () => who });
   log.open({ name: IMG.name }, "teststudy"); log.ran({ algorithm: { key: "count" }, output: { threshold: 5, count: 1, spots: [[1, 1]] } });

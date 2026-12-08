@@ -1,5 +1,5 @@
 // A person's actions on a page of the site, each ending once the page has ended the work it set off (its own count of
-// its work, web/pending.js, read by idle()), so the step after reads what the action caused with no wait of its own.
+// its work, web/shared/pending.js, read by idle()), so the step after reads what the action caused with no wait of its own.
 // The World's device settles each page it opens; unsettled(page) is the same page acting without waiting, for a case
 // that reads what shows while the work is under way.
 //   await page.click("#gt-send");                         ends with the upload done and its message shown

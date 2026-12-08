@@ -327,12 +327,14 @@ function progress(m, a) {
   return { did: d ? of : did, of, done: d };
 }
 // the areas on the shell's minimap while tagging, as the field is laid out (req/shell/ground-truth/area-map): each
-// done, partly judged or not started, the current one marked; a click opens it
+// done, partly judged or not started, the current one marked; a click opens it, and on the current one leaves it for
+// no area at all, the whole stack in view
 function map(m, on) {
   if (!on) return areaMap(null);
-  areaMap({ n, now: st.submit ? null : st.area, pick: go, state(a) {
+  const now = st.submit ? null : st.area;
+  areaMap({ n, now, pick: (a) => go(a === now ? null : a), state(a) {
     const p = progress(m, a);
-    return { mark: p.done ? 'done' : p.did ? 'part' : '', title: `Area ${a + 1}: ${p.done ? 'done' : p.did ? `${p.did} of ${p.of} answers given` : 'not started'}` };
+    return { mark: p.done ? 'done' : p.did ? 'part' : '', title: `Area ${a + 1}: ${p.done ? 'done' : p.did ? `${p.did} of ${p.of} answers given` : 'not started'}${a === now ? '; click to leave it' : ''}` };
   } });
 }
 // the current junction's options, under the cogwheel

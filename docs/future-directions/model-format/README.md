@@ -27,7 +27,7 @@ calls that are the owner's.
 ### The file
 
 One JSON file per image, `<stem>__<sha8>.json` in the study's extractions folder, written with
-`JSON.stringify(doc, null, 1)` (`web/truth_folders.js`). The same format serves an algorithm's output, ground truth
+`JSON.stringify(doc, null, 1)` (`web/shared/truth_folders.js`). The same format serves an algorithm's output, ground truth
 and a saved analysis (`req/shell/study/model-schema`). Its top level mixes two owners:
 
 | Key | Owner | Written by | Read by |
@@ -40,7 +40,7 @@ and a saved analysis (`req/shell/study/model-schema`). Its top level mixes two o
 | `base` | shell | Upload, where the model was edited from another extraction: that file's id | nothing in `web/` |
 | `accepted` | shell | nothing | nothing; it is only stripped |
 
-The shell's keys have no schema. They are a deny-list, `SHELL_KEYS` in `web/truth_actions.js`, and prose in the
+The shell's keys have no schema. They are a deny-list, `SHELL_KEYS` in `web/shared/truth_actions.js`, and prose in the
 requirement. The lab keeps a second list, `NOT_MODEL` in `lab/fetch.py`, and the two already differ: the lab's has
 four keys, the shell's six.
 

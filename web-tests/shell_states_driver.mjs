@@ -197,21 +197,25 @@ const unarrow = (page) => page.evaluate(() => document.querySelector("#state-arr
 // Away to another study and back, from a path's last state (req/shell/study/switch-in-place): each study then is
 // the page a fresh load of its address shows, a browser started from the storage it kept. Back online first: offline,
 // the switch waits for the network. opened: how the path's page was opened
+// the study on show swapped: its panels, or on Study Setup, which mounts none, its title
+const MARK = () => { window.panelsBefore = document.querySelector("[data-study-panel]"); window.titleBefore = document.title; };
+const SWAPPED = () => window.panelsBefore ? document.querySelector("[data-study-panel]") !== window.panelsBefore : document.title !== window.titleBefore;
 const awayAndBack = async (page, p, opened) => {
   const where = `${p.study} · ${p.root} → ${p.actions.join(", ")}`;
   if (await page.evaluate(() => document.documentElement.classList.contains("offline"))) await ACTIONS.online(page);
   await settled(page);
   const home = page.url(), other = p.study === "viewer" ? "nor" : "viewer";
-  await page.evaluate(() => { window.panelsBefore = document.querySelector("[data-study-panel]"); });
+  await page.evaluate(MARK);
   await page.click("#study-menu summary");
   await page.click(`#study-list a[data-id="${other}"]`);
-  await page.waitForFunction(() => document.querySelector("[data-study-panel]") !== window.panelsBefore);
+  await page.waitForFunction(SWAPPED);
   await ready(page); await settled(page);
   const there = await snapshot(page), away = page.url();
   // the study swapped back, not only the address: the page shows the one it left until its own has mounted
-  await page.evaluate(() => { window.panelsBefore = document.querySelector("[data-study-panel]"); });
+  await page.evaluate(MARK);
   await page.goBack();
-  await page.waitForFunction((h) => location.href === h && document.querySelector("[data-study-panel]") !== window.panelsBefore, home);
+  await page.waitForFunction((h) => location.href === h, home);
+  await page.waitForFunction(SWAPPED);
   await ready(page); await settled(page);
   const back = await snapshot(page);
   // the fresh loads start from the storage the switched page left, not the path's seed
@@ -227,9 +231,11 @@ const awayAndBack = async (page, p, opened) => {
 };
 
 // what shows over the image area and is neither the image (2D or 3D) with its own layers nor in a named screen layer: the outermost
-// such element each, by its id or tag and classes; a popover in the top layer is a menu's
+// such element each, by its id or tag and classes; a popover in the top layer is a menu's. Study Setup has no image area.
 const strays = (page) => page.evaluate(() => {
-  const view = document.querySelector("#image-view"), v = view.getBoundingClientRect(), out = [];
+  const view = document.querySelector("#image-view"), out = [];
+  if (!view) return out;
+  const v = view.getBoundingClientRect();
   const over = (r) => Math.min(r.right, v.right) - Math.max(r.left, v.left) > 1 && Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top) > 1;
   const named = (e) => e.closest("[data-screen], #scroller, #v3-stage, :popover-open, dialog[open]");
   for (const e of document.body.querySelectorAll("*")) {

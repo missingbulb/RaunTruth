@@ -3,7 +3,7 @@
 // same model before the schema (norfinder-ground-truth/4), which the study's scorer reads as a model.
 import assert from 'node:assert/strict';
 import * as N from '../web/ground-truth-tasks/gt_actions.js';
-import { canonical } from '../../../web/truth_actions.js';
+import { canonical } from '../../../web/shared/truth_actions.js';
 
 const DAY = '2026-12-07T10:00:00.000Z';
 const seg = (x, y, a) => [[x - a / 2, y], [x + a / 2, y]];

@@ -6,13 +6,13 @@ import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-WRAPPER = os.path.join(ROOT, 'web', 'drag.js')
+WRAPPER = os.path.join(ROOT, 'web', 'study', 'drag.js')
 sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
 import build
 
 
 def served():
-    found = glob.glob(os.path.join(ROOT, 'web', '*.js')) + [p for d in build.study_dirs() for p in glob.glob(os.path.join(d, 'web', '**', '*.js'), recursive=True)]
+    found = glob.glob(os.path.join(ROOT, 'web', '**', '*.js'), recursive=True) + [p for d in build.study_dirs() for p in glob.glob(os.path.join(d, 'web', '**', '*.js'), recursive=True)]
     return sorted(p for p in found if '/vendor/' not in p)
 
 
@@ -25,4 +25,4 @@ def test_only_the_wrapper_captures_a_pointer():
     paths = served()
     assert len(paths) > 20, "the page's scripts are no longer where this looks"
     bypass = [os.path.relpath(p, ROOT) for p in paths if p != WRAPPER and 'setPointerCapture' in code(p)]
-    assert not bypass, f'a drag outside the wrapper (web/drag.js), which Escape would not cancel: {bypass}'
+    assert not bypass, f'a drag outside the wrapper (web/study/drag.js), which Escape would not cancel: {bypass}'

@@ -10,8 +10,8 @@ import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
 import { orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
-import { readHistory, lastBy } from "../web/truth_actions.js";
-import { parseModel } from "../web/model_file.js";
+import { readHistory, lastBy } from "../web/shared/truth_actions.js";
+import { parseModel } from "../web/shared/model_file.js";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -208,6 +208,9 @@ await check(await page.isDisabled(cell + " .mark-gt") && !!(await page.$(cell + 
 // the tag's state once it is want, the lock drawn in it; or its state and text once the step's time is up
 const stateAs = (row, want) => page.waitForFunction(([r, w]) => { const t = document.querySelector(r); return t?.dataset.state === w && !!t.querySelector(".lock-icon"); }, [row, want], { timeout: STEP })
   .then(() => want, () => page.evaluate((r) => { const t = document.querySelector(r); return `${t?.dataset.state ?? ""}: ${t?.textContent ?? ""}`; }, row));
+// the Drive dialog is the study page's
+await page.context().close();
+page = await open(true);
 tag = await dialogTag("locked", stateAs);
 await check(tag === "locked", "its model locked, the Drive dialog shows the lock in place of yours: saved", tag);
 await page.context().close();

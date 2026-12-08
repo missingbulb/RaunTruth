@@ -1,4 +1,4 @@
-"""req/shell/extractions/file, req/shell/ground-truth/history-file: the model file's envelope (web/model_file.js, under Node by
+"""req/shell/extractions/file, req/shell/ground-truth/history-file: the model file's envelope (web/shared/model_file.js, under Node by
 model_envelope_driver.mjs against the tests' own study): its keys, its text a line per item and per action, a file of before
 it read and rewritten, and a later major refused."""
 import json

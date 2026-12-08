@@ -1,4 +1,4 @@
-// Runs the GT action log (web/truth_actions.js) under Node against TestStudy's GT actions, case by case, and
+// Runs the GT action log (web/shared/truth_actions.js) under Node against TestStudy's GT actions, case by case, and
 // prints each case's outcome as one JSON object for test_truth_actions.py to judge.
 //   node web-tests/truth_actions_driver.mjs
 import fs from "node:fs";
@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { studyDir, studyDirs, studyManifest } from "./repo_file.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ta = await import(path.join(repo, "web", "truth_actions.js"));
+const ta = await import(path.join(repo, "web", "shared", "truth_actions.js"));
 const fx = await import(path.join(studyDir(repo, "teststudy"), "web", "ground-truth-tasks", "gt_actions.js"));
 
 const out = {};
@@ -387,7 +387,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 // 23. what a person approved and checked is the history's, never the model's file (req/shell/study/model-schema): the
 // study says what of it its model holds, and the shell hands it with a stored model whose history replays to it
 {
-  const mf = await import(path.join(repo, "web", "model_file.js"));
+  const mf = await import(path.join(repo, "web", "shared", "model_file.js"));
   const working = { ...fx, work: (m) => ({ approved: m.edited ?? [], checked: [] }) };
   const log = fresh(); log.act({ type: "move-mark", mark: "m1", to: [12, 13] });
   const doc = { ...fx.document(log.model), history: await ta.writeHistory(log.actions) };

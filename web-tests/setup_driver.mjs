@@ -27,6 +27,9 @@ await check(await page.evaluate(() => location.pathname === "/web/setup" && loca
 await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2);
 await check(await page.evaluate(() => document.documentElement.dataset.mode === "data" && !$("#data-col").hidden), "the setup page shows the study's folders");
 await check(await page.evaluate(() => $("#title").textContent !== "" && document.title !== ""), "under the study's own title");
+await check(await page.evaluate(() => !document.querySelector("#sb-res, #usage-dlg, #memory-dlg, #offline-dlg, #settings-dlg, #open-settings, #manage-storage")
+  && !$("#sb-report").hidden && $("#sb-version").textContent !== "" && $("#sb-online").tagName === "SPAN"),
+  "its status bar has Report a problem, the version and an online icon that opens nothing, and no resources, storage, settings or offline copy");
 await page.context().close();
 
 // the owner's token has run out by the page's own record when the item is clicked: it opens Study Setup, which gives no verdict

@@ -16,7 +16,7 @@ steps well and total badly. Distances use 0.17 mm per CSS px on the mockup's 360
 
 | claim or assumption in v2 | what the repo and stacks say |
 |---|---|
-| Depth is painted "shallow red to deep green", and cyan and magenta are outside it | The page's depth palette is **Turbo** (`web/viewer3d.js`), blue through cyan, green, yellow to red. Cyan `#35e0ff` is inside it, so every cyan ring, path and ruler vanishes on vessels a quarter of the way down. Only magenta is safe, as `req/vascular/model/view` already says |
+| Depth is painted "shallow red to deep green", and cyan and magenta are outside it | The page's depth palette is **Turbo** (`web/study/viewer3d.js`), blue through cyan, green, yellow to red. Cyan `#35e0ff` is inside it, so every cyan ring, path and ruler vanishes on vessels a quarter of the way down. Only magenta is safe, as `req/vascular/model/view` already says |
 | "Helpers" answer | The requirements know one tagger, the owner; no stack has an owner-corrected model yet (`labels/` holds a model's verdicts). So there is no gold for check questions and nobody to calibrate a helper against |
 | Ends leaving the slab are 18 to 63% of interior tips | With v2's own second condition (slope heading out): **18, 22, 33, 51%** (25, 27, 56, 66 tips). 0 to 16 boundary tips per stack run level and are still asked. The 5% sample is **1 to 3 questions per stack**: it cannot measure the rule's error |
 | "How many X's sit in the model as two close three-ways?" | 2 to 4 per stack (an edge between two three-way nodes no longer than two widths). Four-arm items are 5 to 29 per stack, not a hidden mass |
@@ -24,7 +24,7 @@ steps well and total badly. Distances use 0.17 mm per CSS px on the mockup's 360
 | Dead-end questions are a side task | 42 to 61% of v5's confident edges are dead-end or bridged pieces (113 to 162 per stack). The dead-end question **is** the COUNT |
 | The flattened crop shows the gap | Stack-dependent. In the page's own window CA1 r1's background sits at half brightness (0.50 against 0.20 to 0.27 on the others); 22% of its confident edges are under 1.5× their background's luminance in a lit room, 39% by a window. On the other three 1 to 2% and 4 to 16% |
 | "Goes on to the ring" can be seen | In the lane straight on from an asked tip, the signal exceeds a quarter-turned control lane by 1.2× in only **31 to 62%** of tips in a lit room (24 to 58% by a window). For the rest the deciding evidence is not on the screen, or the vessel turns (the probe looks straight on only) |
-| A phone is a supported device | `web/browsers.js` refuses mobile ("made for a desktop or laptop"). The tagger is a new surface, its fetches and its helper identity each an approval of the owner's (`network-calls-approved`) |
+| A phone is a supported device | `web/shared/browsers.js` refuses mobile ("made for a desktop or laptop"). The tagger is a new surface, its fetches and its helper identity each an approval of the owner's (`network-calls-approved`) |
 
 ## 1. Pre-mortem: it failed in six months. Why?
 

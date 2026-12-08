@@ -143,7 +143,7 @@ def walk(study, roots, paths):
     return out
 
 
-# the stages whose users may annotate: those the stage table opens annotating in (web/stages.js)
+# the stages whose users may annotate: those the stage table opens annotating in (web/shared/stages.js)
 ANNOTATING = ('Setup', 'Develop', 'Analyze')
 DEFAULT = -1  # an element's own state when none of its cases matches: as its parent shows
 

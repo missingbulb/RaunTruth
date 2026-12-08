@@ -22,7 +22,7 @@ improve.
 
 | Design claim | Finding |
 |---|---|
-| Answers "are the shell's draft, so Continue tagging works across devices" (c3) | **False.** `req/shell/ground-truth/draft`: "the shell keeps it in the browser" (`GT_DRAFT` in `web/shell.js`, local storage). Cross-device needs a new synced store: a new network call |
+| Answers "are the shell's draft, so Continue tagging works across devices" (c3) | **False.** `req/shell/ground-truth/draft`: "the shell keeps it in the browser" (`GT_DRAFT` in `web/study/shell.js`, local storage). Cross-device needs a new synced store: a new network call |
 | A phone opens the study | **Contradicts `req/shell/browsers/supported`**: "A phone or tablet, iPhone and iPad included, is not supported". A requirement change, the owner's call, missing from (f) |
 | "Heavy work is not done on the phone", "works offline" | **Holds only for untouched boxes.** Box is off, Two or more and every gap answer make new corners, which need straighten (Python), the line finder (ONNX) and Tesseract before step 7 can show readings. 31% of books are missed and 28% of boxes are wrong, so over half the books need a recompute after an answer. Either the phone runs the readers or text is a second sitting after a desktop round trip |
 | `turn` is "the turn readers are scored at"; `proposed` is used for "scoring finder and reader from one file" | Not in the code today: `grade.py` reads only `verdict`, `corners`, `text`; `read.mjs` calls `r.read(crop, how)` with no turn. Harmless, but neither field is exercised by the grader |

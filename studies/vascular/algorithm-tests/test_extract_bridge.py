@@ -1,5 +1,5 @@
 """req/vascular/model/run: Execute's algorithm runs in the page's Python, Pyodide with only the packages the study's
-study.json names, through web/bridge.js (extract_bridge_driver.mjs, under Node), on a drawn stack of crossing tubes."""
+study.json names, through web/study/bridge.js (extract_bridge_driver.mjs, under Node), on a drawn stack of crossing tubes."""
 import os
 
 import numpy as np

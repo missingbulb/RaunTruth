@@ -79,7 +79,7 @@ def test_research_files_stay_home():
 
 def test_the_shell_ships_its_page_and_not_its_tooling():
     got = published()
-    for page in ('web/index.html', 'web/shell.js', 'web/worker.js', 'web/sw.js', 'web/config.js', 'web/logo.svg',
+    for page in ('web/index.html', 'web/study/shell.js', 'web/worker.js', 'web/sw.js', 'web/config.js', 'web/logo.svg',
                  'web/icon.svg', 'web/poster.jpg'):
         assert page in got, page
     assert 'web/version_history.md' not in got
@@ -101,8 +101,8 @@ def test_assembling_copies_the_set_under_the_published_tree(tmp_path):
 
 def test_the_app_is_under_app_beside_the_studies_and_the_site_pages_at_the_top(tmp_path):
     build.assemble(ROOT, str(tmp_path), {})
-    assert (tmp_path / 'app' / 'index.html').is_file() and (tmp_path / 'app' / 'shell.js').is_file()
-    assert not (tmp_path / 'web').exists() and not (tmp_path / 'shell.js').exists()
+    assert (tmp_path / 'app' / 'index.html').is_file() and (tmp_path / 'app' / 'study' / 'shell.js').is_file()
+    assert not (tmp_path / 'web').exists() and not (tmp_path / 'study').exists()
     assert (tmp_path / 'studies' / 'nor' / 'study.json').is_file()
     assert not (tmp_path / 'studies' / 'teststudy').exists(), 'the tests\' study is not published'
     for page in ('index.html', 'privacy.html', 'terms.html', 'license.html', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'favicon.ico'):
@@ -165,12 +165,12 @@ def test_a_study_named_setup_is_refused(tmp_path):
 
 def test_the_setup_page_ships_under_app_and_is_left_out_of_the_offline_list(tmp_path):
     """req/setup/page: Study Setup is online only, so the page and what only it loads are not kept for working offline."""
-    assert 'web/setup.html' in published() and 'web/setup.js' in published()
+    assert 'web/setup.html' in published() and 'web/study-management/setup.js' in published()
     build.assemble(ROOT, str(tmp_path), {})
     assert (tmp_path / 'app' / 'setup.html').is_file()
     listed = {f['path'] for f in json.load(open(tmp_path / 'app' / 'offline.json'))['files']}
-    assert not listed & {'setup.html', 'setup.js', 'data_mode.js'}, listed
-    assert {'index.html', 'shell.js'} <= listed
+    assert not listed & {'setup.html', 'study-management/setup.js', 'study-management/data_mode.js'}, listed
+    assert {'index.html', 'study/shell.js'} <= listed
 
 
 def test_the_repos_studies_take_no_path_the_app_serves():
@@ -236,6 +236,21 @@ def test_the_landing_page_shows_the_intro_video_and_reaches_youtube_only_on_play
     loaded = re.findall(r'<(?:script|img|link|source|video)\b[^>]*\b(?:src|href)="([^"]+)"', landing)
     assert len(loaded) >= 5 and not [u for u in loaded if re.match(r'(https?:)?//', u)], f'the landing page loads from another site: {loaded}'
     assert 'YouTube' in (tmp_path / 'privacy.html').read_text(), 'the privacy policy does not name YouTube'
+
+
+def test_the_landing_page_opens_on_the_video_and_shows_the_app_after_how_it_works(tmp_path):
+    """req/shell/site/landing: the hero carries the intro video; screenshots of the app the site serves follow How it works;
+    "never uploaded" and "open source" are said once each."""
+    build.assemble(ROOT, str(tmp_path), {})
+    landing = (tmp_path / 'index.html').read_text()
+    hero = re.search(r'<section class="hero">(.*?)</section>', landing, re.S)
+    assert hero and 'class="video"' in hero.group(1), 'the hero does not carry the intro video'
+    after = landing.split('<h2>How it works</h2>')[1]
+    shots = re.findall(r'<img [^>]*class="shot"[^>]*src="([^"]+)"', after)
+    assert len(shots) >= 2 and all((tmp_path / s).is_file() for s in shots), f'How it works is not followed by two screenshots the site serves: {shots}'
+    body = re.sub(r'<[^>]+>', ' ', landing.split('<body>')[1]).lower()
+    for promise in ('never uploaded', 'open source'):
+        assert body.count(promise) == 1, f'the landing page says "{promise}" {body.count(promise)} times'
 
 
 def test_the_landing_page_lists_the_supported_browsers_the_page_checks_for(tmp_path):
@@ -334,7 +349,7 @@ def test_the_build_lists_every_file_the_app_needs_offline_with_its_hash(tmp_path
     assert {f['path'] for f in files} == on_disk - {'offline.json'} - set(build.OFFLINE_NOT)
     for f in files:
         assert f['sha256'] == hashlib.sha256(open(app / f['path'], 'rb').read()).hexdigest(), f['path']
-    assert {'index.html', 'shell.js', 'sw.js', '../studies/nor/study.json'} <= {f['path'] for f in files}
+    assert {'index.html', 'study/shell.js', 'sw.js', '../studies/nor/study.json'} <= {f['path'] for f in files}
 
 
 def test_the_build_lists_each_studys_article_summaries_with_the_paper_each_names(tmp_path):

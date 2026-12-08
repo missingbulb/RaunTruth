@@ -1,4 +1,4 @@
-"""req/shell/data/update-previews: the page's previews writer (web/previews_writer.js, under Node by previews_writer_driver.mjs) makes the same
+"""req/shell/data/update-previews: the page's previews writer (web/study-management/previews_writer.js, under Node by previews_writer_driver.mjs) makes the same
 file dev/tools/previews/make_previews.py makes: the same index, pages of the same sizes and nearly the same
 pixels; and, given an older file, keeps the previews still valid and makes only the rest."""
 import json

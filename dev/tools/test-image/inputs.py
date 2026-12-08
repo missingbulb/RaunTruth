@@ -26,7 +26,7 @@ INPUTS = (
     # the studies' pinned wheels (build.wheels) and the files their native services fetch (lab/services.py)
     'dev/tools/build/*.py', 'lab/services.py',
     # where a study keeps what it does not name, which both read (lab/study_layout.py)
-    'lab/study_layout.py', 'web/study_layout.json',
+    'lab/study_layout.py', 'web/shared/study_layout.json',
     # the Claudinite engine it pins, and the workflow naming its installer
     '.claudinite/settings.yaml', '.github/workflows/tests.yml',
 )

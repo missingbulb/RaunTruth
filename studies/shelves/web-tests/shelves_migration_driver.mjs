@@ -3,8 +3,8 @@
 import * as S from "../web/ground-truth-tasks/gt_actions.js";
 import { migrate } from "../../../dev/tools/model-migration/migrate.mjs";
 import { upgrade } from "../../../dev/tools/model-migration/shelves.mjs";
-import { check, readHistory, withWork } from "../../../web/truth_actions.js";
-import { parseModel } from "../../../web/model_file.js";
+import { check, readHistory, withWork } from "../../../web/shared/truth_actions.js";
+import { parseModel } from "../../../web/shared/model_file.js";
 
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const image = { name: "shelf.png", sha256: "ab".repeat(32), drive_id: "D1" };

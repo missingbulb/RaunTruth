@@ -26,8 +26,8 @@ to 26, see "Shell changes").
 
 | aspect | today | consequence on a phone |
 |---|---|---|
-| Supported browsers | `req/shell/browsers/supported`: desktop only; `web/browsers.js` `verdict()` fails anything `mobile` | Must be lifted for a phone route, by the owner |
-| Sign-in | Google Identity Services token client (`web/account.js`), **a popup**; token lasts about 1 h, kept in `localStorage`; a new one only inside the user's click | The popup in an installed iOS web app is the top technical risk; no silent upload is possible after an hour |
+| Supported browsers | `req/shell/browsers/supported`: desktop only; `web/shared/browsers.js` `verdict()` fails anything `mobile` | Must be lifted for a phone route, by the owner |
+| Sign-in | Google Identity Services token client (`web/shared/account.js`), **a popup**; token lasts about 1 h, kept in `localStorage`; a new one only inside the user's click | The popup in an installed iOS web app is the top technical risk; no silent upload is possible after an hour |
 | Scopes | `openid email profile drive.appdata drive.readonly`; `drive.readonly` is restricted, Google shows "unverified app" and caps new users at 100 (#803) | Every phone helper spends one of the 100 and sees the warning |
 | Save | `req/shell/extractions/save`: one `x_<key>.json` per person (a hash of their email) in `<image>__<sha8>/` in the study's Drive Extractions folder, written with Google's per-file permission (`drive.file`), asked at sign-in | A helper needs a Google account with edit access to that folder |
 | Drafts | `req/shell/ground-truth/draft`: `localStorage`, key `gt-draft|<study>|<image>|<sha>`, this device only | Evictable on iOS; no hand-over between devices |

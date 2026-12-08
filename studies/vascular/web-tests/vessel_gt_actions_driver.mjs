@@ -18,8 +18,8 @@ import { oldKey } from "../web/ground-truth-tasks/old_edits.js";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
-import { readHistory, canonical } from "../../../web/truth_actions.js";
-import { parseModel } from "../../../web/model_file.js";
+import { readHistory, canonical } from "../../../web/shared/truth_actions.js";
+import { parseModel } from "../../../web/shared/model_file.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
