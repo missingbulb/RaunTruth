@@ -187,7 +187,8 @@ bytes.
 
 **Numbers.** A value is rounded where it is made (the algorithm's output, the action as it is recorded), to the
 nearest step, never cut: `0.59999999` is `0.6`. The step is the study's, declared in its schema: 0.1 pixel for NoR,
-which has no stored ground truth; for Vascular the step that keeps the stored files' summary numbers, measured below.
+which has no stored ground truth; 0.001 pixel for Vascular, the step that keeps the stored files' summary numbers,
+measured below. A step per study is the owner's call (2026-12-08).
 Time is to the second. A calibration read from a file keeps six significant digits:
 the stack's `0.5500002475001113`, which is the TIFF's rational `1000000/1818181`, is `0.55`. The writer prints the
 shortest decimal that reads back the same, and no trailing `.0`.
@@ -204,9 +205,10 @@ parallel to that line and given by two opposite corners:
 ```
 
 Columns: `id, x1, y1, x2, y2, rx1, ry1, rx2, ry2`. Length is the line's; the red length is the rectangle's extent
-along the line, the width its extent across. Today a node is three free segments (`length`, `red`, `width`), each
-handle going wherever it is dragged, and the finder emits them so: drawing, the finder's output and the scorer change
-with the format. An id is a number; whether a person or the finder made the node is in the history.
+along the line, the width its extent across. Today a node is three free segments (`length`, `red`, `width`), and the finder
+emits them so. The page's controls do not change (the owner, 2026-12-08): the same handles set the ground truth, and
+what a drag of a red or width handle stores is the rectangle. The finder's output and the scorer read the new node.
+The owner approved the picture of it that day. An id is a number; whether a person or the finder made the node is in the history.
 
 **Microglia**: in flux; not designed here.
 
@@ -336,7 +338,7 @@ Made on 2026-12-08:
    estimate is removed.
 10. Claude makes the migrated files; the owner uploads them.
 
-Open: Vascular's step (0.001, 0.01 or 0.1 pixel), given the table of summary numbers above.
+11. **A rounding step per study:** 0.001 pixel for Vascular, 0.1 pixel for NoR.
 
 ## 6. Pixels or real-world units: what others do
 
