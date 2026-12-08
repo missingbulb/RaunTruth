@@ -28,7 +28,7 @@
 .vm-tile .k { color: var(--dim); }
 .vm-tile .v { font-size: 12px; color: var(--dim); }
  .vm-tile .v b { font-size: 17px; color: var(--text); font-weight: 600; }
-.vm-map { display: block; width: 100%; height: auto; border-radius: var(--r-chip); }
+.vm-map { display: block; width: 100%; height: auto; margin-bottom: 8px; border-radius: var(--r-chip); }
 .vm-map .field { fill: color-mix(in srgb, var(--text) 4%, transparent); stroke: var(--line); vector-effect: non-scaling-stroke; }
 .vm-map .mask { fill: none; stroke: var(--dim); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 .vm-map g path { fill: none; stroke: var(--c); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; cursor: pointer; }
@@ -36,7 +36,6 @@
 .vm-map.focus g:not(.on) path { opacity: .25; }
 .vm-map.focus g.on path { stroke-width: 2.6; }
 .vm-map .route { fill: none; stroke: var(--text); stroke-width: 1.4; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
-.vm-caption { margin: 4px 0 8px; font-size: 11px; min-height: 2.6em; }
 .vm-share-label { font-size: 11px; }
 .vm-share { display: flex; gap: 2px; height: 10px; margin: 3px 0; }
 .vm-share span { background: var(--c); border-radius: 2px; min-width: 2px; cursor: pointer; }

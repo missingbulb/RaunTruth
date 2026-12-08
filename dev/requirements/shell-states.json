@@ -594,12 +594,6 @@
                         {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the image carries a model (owner, 2026-12-01)"}
                       ]
                     },
-                    {"name": "Side by side's key", "select": "#side-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
-                      "rule": [
-                        {"when": {"image": ["none"]}, "is": "hidden"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the image carries a model (owner, 2026-12-01)"}
-                      ]
-                    },
                     {"name": "3D or 2D's key", "select": "#swap-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
                         {"when": {"stack": [false]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "a stack's alone"},

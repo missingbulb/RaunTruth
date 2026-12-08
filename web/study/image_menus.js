@@ -4,19 +4,18 @@
 "use strict";
 
 // the viewers' own items: first the markings over the image, on or off, key 2's (req/shell/image/markings-key); then the
-// model alone or the image and the model side by side, on 1 and 3, greyed out until there is a model to show; then the
+// model alone, on 1, greyed out until there is a model to show; then the
 // walk's frame (req/shell/ground-truth/area-map), greyed out until the study turns it on while it is tagged; then a stack
-// in 3D or in 2D, key 5's, greyed out until a stack is open
+// in 3D or in 2D, key 3's, greyed out until a stack is open
 const MARKINGS = { kind: "toggle", key: "show-markings", label: "Markings", on: true, title: "What is drawn over the image; off, the image alone (2)" };
 const SHOW = [
   MARKINGS,
   { kind: "choice", key: "model-mode", label: "Views", disabled: true, options: [
-    { value: "alone", label: "Model", title: "The model alone; click again for the model over the image (1)" },
-    { value: "side", label: "Side by side", title: "The image alone beside the image with the model; click again for one view (3)" }] },
+    { value: "alone", label: "Model", title: "The model alone; click again for the model over the image (1)" }] },
   { kind: "toggle", key: "show-gt-frame", label: "Frame the area", on: true, disabled: true, title: "The area you are working on, framed" },
   { kind: "choice", key: "model-dim", label: "3D or 2D", value: "3d", disabled: true, options: [
-    { value: "3d", label: "3D", title: "The stack in 3D (5)" },
-    { value: "2d", label: "2D", title: "The stack in the 2D viewer, its slices flattened (5)" }] },
+    { value: "3d", label: "3D", title: "The stack in 3D (3)" },
+    { value: "2d", label: "2D", title: "The stack in the 2D viewer, its slices flattened (3)" }] },
 ];
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };

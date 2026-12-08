@@ -238,6 +238,21 @@ def test_the_landing_page_shows_the_intro_video_and_reaches_youtube_only_on_play
     assert 'YouTube' in (tmp_path / 'privacy.html').read_text(), 'the privacy policy does not name YouTube'
 
 
+def test_the_landing_page_opens_on_the_video_and_shows_the_app_after_how_it_works(tmp_path):
+    """req/shell/site/landing: the hero carries the intro video; screenshots of the app the site serves follow How it works;
+    "never uploaded" and "open source" are said once each."""
+    build.assemble(ROOT, str(tmp_path), {})
+    landing = (tmp_path / 'index.html').read_text()
+    hero = re.search(r'<section class="hero">(.*?)</section>', landing, re.S)
+    assert hero and 'class="video"' in hero.group(1), 'the hero does not carry the intro video'
+    after = landing.split('<h2>How it works</h2>')[1]
+    shots = re.findall(r'<img [^>]*class="shot"[^>]*src="([^"]+)"', after)
+    assert len(shots) >= 2 and all((tmp_path / s).is_file() for s in shots), f'How it works is not followed by two screenshots the site serves: {shots}'
+    body = re.sub(r'<[^>]+>', ' ', landing.split('<body>')[1]).lower()
+    for promise in ('never uploaded', 'open source'):
+        assert body.count(promise) == 1, f'the landing page says "{promise}" {body.count(promise)} times'
+
+
 def test_the_landing_page_lists_the_supported_browsers_the_page_checks_for(tmp_path):
     """req/shell/browsers/supported: the landing page's list is the one the status bar's icon is drawn from."""
     build.assemble(ROOT, str(tmp_path), {})

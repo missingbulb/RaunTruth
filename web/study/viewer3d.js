@@ -114,7 +114,7 @@ void main(){
   vec3 bmin = vec3(uClip.xy, uHalf.z*(1.-2.*uZc.y)), bmax = vec3(uClip.zw, uHalf.z*(1.-2.*uZc.x));
   vec3 inv = 1./rd, t0 = (bmin-ro)*inv, t1 = (bmax-ro)*inv, tn = min(t0,t1), tf = max(t0,t1);
   float tN = max(max(tn.x,tn.y), max(tn.z,0.)), tF = min(min(tf.x,tf.y), tf.z);
-  if (tF <= tN) { o = vec4(0.,0.,0.,1.); return; }
+  if (tF <= tN) { o = vec4(0.); return; }
   float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453);
   if (uMode == 0) {
     vec4 m = vec4(0.), z = vec4(0.);
@@ -317,11 +317,12 @@ export function viewer3d(shell, flat) {
     const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (!w || !h) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; drawnFrom = null; }
-    const vp = camera(w / h), rows = flat.levels();
+    // the model alone shows over the stack's box in black, as the 2D viewer shows it over the image's
+    const vp = camera(w / h), rows = flat.levels(), alone = stage.classList.contains("alone");
     const on = [], col = [], lo = [], hi = [], dep = [], pal = [];
     for (let k = 0; k < CHANNELS; k++) {
       const c = k < vol.vols.length ? rows[k] : null, p = c && PALETTES[c.depth];
-      on.push(c && c.on ? 1 : 0); col.push(...(c ? rgb(c.colour) : [0, 0, 0]));
+      on.push(c && c.on && !alone ? 1 : 0); col.push(...(c ? rgb(c.colour) : [0, 0, 0]));
       lo.push(c ? c.black / 255 : 0); hi.push(c ? c.white / 255 : 1);
       dep.push(p ? 1 : 0); for (let i = 0; i < 8; i++) pal.push(...(p ? p.stops[i] : [0, 0, 0]));
     }
@@ -366,7 +367,8 @@ export function viewer3d(shell, flat) {
     for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) { c.moveTo(pc[a][0], pc[a][1]); c.lineTo(pc[b][0], pc[b][1]); }
     c.stroke();
     const um = page.get("image")?.um;
-    c.font = "11px monospace"; c.fillStyle = "rgba(216,225,231,.85)";
+    // the size beside the box is on the page's background, in its text colour
+    c.font = "11px monospace"; c.fillStyle = getComputedStyle(stage).color;
     if (!S.clip) c.fillText(um ? `${Math.round(vol.X * vol.bin * um)} µm` : `${vol.X * vol.bin} px`, (pc[1][0] + pc[5][0]) / 2 + 4, (pc[1][1] + pc[5][1]) / 2 + 14);
     if (S.spot) {
       const x = S.spot.x * W, y = S.spot.y * H, r = S.spot.r * H, g = c.createRadialGradient(x, y, r * 0.8, x, y, r * 1.5);
@@ -391,15 +393,14 @@ export function viewer3d(shell, flat) {
   const redraw = () => { frame ||= requestAnimationFrame(() => { frame = 0; render(); }); };
   redraw();
   new ResizeObserver(redraw).observe(stage);
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", redraw);
   flat.onDrawn(redraw);
   // the kinds shown follow the model turned on or off and the analysis's mode
   for (const key of ["modelShown", "analysis"]) page.watch(key, redraw);
-  // the shell's view over the stack (req/shell/image/views-2d): the model alone hides the stack, the study's layers over black;
-  // side by side splits the stage, the stack alone in one half and the study's layers in the other, turning together
+  // the shell's view over the stack (req/shell/image/views-2d): the model alone hides the stack, the study's layers over black
   function showView() {
-    const v = page.get("imageView");
-    stage.classList.toggle("alone", v === "alone");
-    stage.classList.toggle("split", v === "side" && !!stage.querySelector(".v3-side"));
+    stage.classList.toggle("alone", page.get("imageView") === "alone");
     redraw();
   }
   page.watch("imageView", showView);
@@ -687,8 +688,7 @@ export function viewer3d(shell, flat) {
         dist: Math.max(MIN_DIST, FIT_DIST * h / fill), held: false });
     },
     fit() { aim({ clip: null, held: false, rot: facing(0, 0), pivot: [0, 0, 0], dist: FIT_DIST }); },
-    // a canvas of the study's in the stack's camera, its layers: over the stack, or beside it while the view is side by side;
-    // null for none
+    // a canvas of the study's in the stack's camera, its layers, over the stack; null for none
     place(el) {
       for (const o of stage.querySelectorAll(".v3-side")) if (o !== el) o.remove();
       if (el) { el.classList.add("v3-side"); stage.append(el); }

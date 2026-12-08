@@ -28,13 +28,10 @@
 
 <section class="hero">
 <h1>Microscopy images into numbers you can check</h1>
-<p class="lead">rauntruth.com is a free research tool for neuroscientists. Open a fluorescence-microscopy
-image and a study finds, counts and measures what it is built for, then lets you review every result
-and correct it.</p>
+<p class="lead">A free tool for neuroscientists: open a fluorescence-microscopy image, and a study finds,
+counts and measures what it is built for.</p>
 <a class="open" href="app/">Open the app</a>
 <span class="dim note">Free · no account needed · nothing to install</span>
-</section>
-
 <figure class="intro">
 <a class="video" href="https://www.youtube.com/watch?v=M2W47TMjWwU" title="Play the intro video">
 <img src="intro.jpg" alt="RaunTruth First Steps, the intro video" width="1280" height="720">
@@ -42,43 +39,48 @@ and correct it.</p>
 </a>
 <figcaption class="dim">RaunTruth First Steps. Pressing play loads the video from YouTube.</figcaption>
 </figure>
+</section>
 
 <ul class="points">
 <li><b>Runs in your browser</b>Images are analysed on your own computer and are never uploaded. Once opened, the app works offline too.</li>
 <li><b>You keep the final say</b>Every candidate is shown with why it was kept or rejected. Accept, reject or correct any of them.</li>
-<li><b>Free and open source</b>The code, the algorithms and the ground truth they are scored against are public.</li>
+<li><b>Free and open source</b>The code, the algorithms and the ground truth they are scored against are public, under the <a href="license">MIT License</a>.</li>
 </ul>
 
 <h2>How it works</h2>
 <ol class="steps">
-<li><b>Open an image</b> from a file on your computer or a shared Google Drive folder, in a <em>study</em>:
+<li><b>Open an image</b> from your computer or a shared Google Drive folder, in a <em>study</em>:
 a viewer and an algorithm for one question about one kind of image.</li>
-<li><b>The study proposes</b> every candidate it finds, says why it kept or rejected each one, and reports
-counts, densities and lengths for the whole image or a region you draw.</li>
-<li><b>You review and export.</b> Accept, reject or correct any result, and export the numbers as CSV.</li>
+<li><b>The study proposes; you decide.</b> It marks every candidate with why it kept or rejected it, and you
+accept, reject or correct each one.</li>
+<li><b>Export the numbers</b> as CSV: counts, densities and lengths for the whole image or a region you draw.</li>
 </ol>
 <p>Your corrections can be sent back as <em>ground truth</em>, which is what the algorithms are tested and
 improved against, in the open.</p>
+
+<figure class="example">
+<img class="shot" src="screenshot-2d.jpg" alt="A study in the app: candidates marked on a microscopy image, one selected, and the summary's histograms" width="1600" height="900">
+<figcaption class="dim">Candidates found in a 2D image, each with why it was kept.</figcaption>
+</figure>
+<figure class="example">
+<img class="shot" src="screenshot-3d.jpg" alt="A study in the app: a vessel model traced through a tilted 3D z-stack, beside its summary's densities" width="1600" height="900">
+<figcaption class="dim">A vessel model traced through a 3D stack, with its summary.</figcaption>
+</figure>
+
 
 <h2>Studies</h2>
 <p>The app's study switcher lists the studies open to you. A study still being built is shown to its members
 alone, and one under review opens only by the address its authors share.</p>
 
-<h2>Your images stay with you</h2>
-<p>Everything runs in your browser. Images are analysed on your own computer, from a file or a shared
-Google Drive folder, and are never uploaded to a server; the site has none. Once opened, the app works
-offline too. Signing in with Google is optional: it carries your settings between devices, lets you tag ground truth,
-and lets a study's data managers work on that study's Google Drive folders. The
-<a href="privacy">privacy policy</a> has the details.</p>
+<h2>Signing in</h2>
+<p>Optional. Signing in with Google carries your settings between devices, lets you tag ground truth, and lets
+a study's data managers work on its Google Drive folders. The site has no server of its own; the
+<a href="privacy">privacy policy</a> says what is kept and where.</p>
 
 <h2>Supported browsers</h2>
 <p>On a desktop or laptop computer:</p>
 <ul class="browsers" id="browsers"></ul>
-<p>In any other browser the bug icon in the app's status bar turns into a warning sign. In every browser it reports a problem.</p>
-
-<h2>Open source</h2>
-<p>The site's code, its algorithms and the ground truth they are scored against are public under the
-<a href="license">MIT License</a>.</p>
+<p>Other browsers may work; the app's status bar shows a warning sign in them.</p>
 
 <p class="again"><a class="open" href="app/">Open the app</a></p>
 
