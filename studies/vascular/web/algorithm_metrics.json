@@ -1,12 +1,12 @@
 {
  "format": "rauntruth-metrics/1",
  "measured": "on 1 image with ground truth",
- "dataset_sha256": "c6286cc08c35423e9eda6ebd8f1d11280096d81bb5a4c8e9b8fd33aa49bf8ea7",
+ "dataset_sha256": "a397354cb6b39e8c05f45808a900253409d5fc057b1b3a9b862a4d173e1e381c",
  "images": [
   {
    "image_sha256": "cd0751375503d1bfe1e4d1f8330393cdd435ae87db850d4add092ad4a9fb48a8",
    "name": "cd31_frontal_x20_r_1_slices1-12.tif",
-   "truth_sha256": "f6ac1455dd5f1b9ec2ae0a9f896957bc79c8e36db52ec563e3b6cf81cde8c7fc",
+   "truth_sha256": "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c",
    "truth": "gt/cd075137"
   }
  ],
@@ -19,7 +19,7 @@
    "fp": 1203.85,
    "fn": 1806.58,
    "truths": {
-    "f6ac1455dd5f1b9ec2ae0a9f896957bc79c8e36db52ec563e3b6cf81cde8c7fc": {
+    "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c": {
      "tp": 8061.82,
      "fp": 1203.85,
      "fn": 1806.58,
@@ -35,7 +35,7 @@
    "fp": 1197.77,
    "fn": 1809.05,
    "truths": {
-    "f6ac1455dd5f1b9ec2ae0a9f896957bc79c8e36db52ec563e3b6cf81cde8c7fc": {
+    "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c": {
      "tp": 8059.34,
      "fp": 1197.77,
      "fn": 1809.05,
@@ -51,7 +51,7 @@
    "fp": 1345.53,
    "fn": 1661.22,
    "truths": {
-    "f6ac1455dd5f1b9ec2ae0a9f896957bc79c8e36db52ec563e3b6cf81cde8c7fc": {
+    "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c": {
      "tp": 8207.18,
      "fp": 1345.53,
      "fn": 1661.22,
@@ -67,7 +67,7 @@
    "fp": 1372.24,
    "fn": 1660.77,
    "truths": {
-    "f6ac1455dd5f1b9ec2ae0a9f896957bc79c8e36db52ec563e3b6cf81cde8c7fc": {
+    "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c": {
      "tp": 8207.63,
      "fp": 1372.24,
      "fn": 1660.77,
@@ -83,7 +83,7 @@
    "fp": 1281.55,
    "fn": 1738.44,
    "truths": {
-    "f6ac1455dd5f1b9ec2ae0a9f896957bc79c8e36db52ec563e3b6cf81cde8c7fc": {
+    "f2ad7c336d0188126ba2fc29eff2fc0b7cc09c0181b07007fe54d2f714820d9c": {
      "tp": 8129.96,
      "fp": 1281.55,
      "fn": 1738.44,
