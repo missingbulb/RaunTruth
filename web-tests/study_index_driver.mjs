@@ -1,6 +1,6 @@
 // Drives a study's listed folders, its study index, its tags and hiding (req/shell/data/folders, req/shell/data/index,
 // req/shell/data/tags, req/shell/data/hidden, req/shell/load/study-images, req/shell/data/damaged,
-// req/shell/data/area-of-interest, req/shell/extractions/marks-shown) in headless Chromium on the fixture study, against the stand-in Google of
+// req/shell/data/area-of-interest, req/shell/extractions/marks-shown) in headless Chromium on TestStudy, against the stand-in Google of
 // stand_in_drive.mjs serving ROOT: a Data folder the study file names, a subfolder in it, and Other and Literature folders.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/study_index_driver.mjs ANSWERS STUDIES ROOT [SHOTS]

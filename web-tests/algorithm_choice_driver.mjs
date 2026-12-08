@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from ANSWERS
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from ANSWERS
 // (tests/test_study_runs.py) and counting one pixel more for the "from" algorithm, and checks the study's algorithm
 // (req/shell/processing/algorithms, req/shell/analysis/start): Start runs the one the study's list marks default, whatever
 // its place in the list, with no dialog and no list of algorithms on the page; a (?) beside Run algorithm, shown while the
@@ -24,7 +24,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture });
+postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
   if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
   else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: { ...A.count, count: A.count.count + (m.args.algorithm === "from" ? 1 : 0) }, bytes: b, echo: m.echo }, [b.buffer]); }
@@ -39,14 +39,14 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
-w.studies.fromThisComputer("fixture");
-const own = (rel) => JSON.parse(fs.readFileSync(path.join(studyDir(repo, "fixture"), rel), "utf8"));
+w.studies.fromThisComputer("teststudy");
+const own = (rel) => JSON.parse(fs.readFileSync(path.join(studyDir(repo, "teststudy"), rel), "utf8"));
 const LIST = own("web/algorithms.json"), [first, second] = LIST, listed = own("web/algorithm_metrics.json"), SCORING = listed.scoring;
-if (first.default !== true || LIST.length < 2) { console.error("the fixture's list must mark its first of several algorithms default for this driver"); await done(2); }
+if (first.default !== true || LIST.length < 2) { console.error("TestStudy's list must mark its first of several algorithms default for this driver"); await done(2); }
 
 // the page of a device with the image open, no analysis yet; and Start pressed: the analysis run
 const loaded = async (device) => {
-  const page = await device.opens("fixture");
+  const page = await device.opens("teststudy");
   await page.setInputFiles("#file", image);
   await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Image loaded") && document.querySelector("#run")?.disabled === false);
   return page;
@@ -108,7 +108,7 @@ await page.context().close();
 
 // the default is the one the list marks, not the first: the same list with its second marked
 const other = w.device().signedInAs(w.tagger());
-await defaultIs(await other.context(), "fixture", second.key);
+await defaultIs(await other.context(), "teststudy", second.key);
 page = await loaded(other);
 await help(page);
 s = await seen(page);
@@ -121,8 +121,8 @@ await other.close();
 
 // a list that marks none: nothing runs, and the page says whose error it is
 const none = w.device().signedInAs(w.tagger());
-(await none.context()).route("**/studies/fixture/web/algorithms.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(LIST.map(({ default: _, ...a }) => a)) }));
-page = await none.opens("fixture");
+(await none.context()).route("**/studies/teststudy/web/algorithms.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(LIST.map(({ default: _, ...a }) => a)) }));
+page = await none.opens("teststudy");
 await page.setInputFiles("#file", image);
 await fromScratch(page, "#run", { run: false });
 await page.click("#run");

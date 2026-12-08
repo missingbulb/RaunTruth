@@ -6,7 +6,7 @@
    "Open the study and look at its images."
   ]
  },
- "study": "fixture",
+ "study": "teststudy",
  "stage": "Develop",
  "user": {
   "email": "stranger@acme.example",

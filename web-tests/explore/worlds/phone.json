@@ -6,7 +6,7 @@
    "Check on the study: open an image and look at its count."
   ]
  },
- "study": "fixture",
+ "study": "teststudy",
  "stage": "Develop",
  "user": {
   "email": "owner@acme.example",

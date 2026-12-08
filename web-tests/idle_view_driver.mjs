@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker, and checks the page before
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker, and checks the page before
 // an image (req/shell/image/idle, req/shell/load/from): from the first paint, the study's file held back, the
 // viewer's tools are greyed out, the Minimap button is not there, there is no Grid, and the empty view holds one plug
 // for the project and no instruction; once the study's file is read, the Image box takes the study's form with Drive
@@ -17,7 +17,7 @@ const [answers, image, studies] = process.argv.slice(2);
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture, heap: 0, files: 0 });
+postMessage({ type: "ready", info: A.ready.teststudy, heap: 0, files: 0 });
 onmessage = ({ data: m }) => {
   if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
 };`;
@@ -26,20 +26,20 @@ const { origin, server } = await serveSite({
   "/web/worker.js": EARLY + STAND_IN,
   "/web/answers.json": { file: answers },
   "/web/studies.json": { file: studies },
-  "/studies/fixture/study.json": async () => { await studyFile.hold(); return AS_SERVED; },
+  "/studies/teststudy/study.json": async () => { await studyFile.hold(); return AS_SERVED; },
 });
 
 const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
-// the fixture opening from this computer and from Drive, as the Image Viewer does
-w.studies.edit("fixture", (m) => ({ ...m, files: { ...m.files, from: ["local", "drive"] } }));
-const tagger = w.tagger("fixture");
+// TestStudy opening from this computer and from Drive, as the Image Viewer does
+w.studies.edit("teststudy", (m) => ({ ...m, files: { ...m.files, from: ["local", "drive"] } }));
+const tagger = w.tagger("teststudy");
 // Drive answers nothing until the test lets it
 const drive = held();
 w.drive.hold = () => drive.hold();
 const device = w.device().signedInAs(tagger);
 
-const page = await device.opens("fixture", { until: "none" });
+const page = await device.opens("teststudy", { until: "none" });
 await studyFile.asked;
 
 // before the study has arrived
@@ -78,7 +78,7 @@ for (let k = 0; k < 20 && (seen.size < 2 || !links.size); k++) {
 check(seen.size > 1, "the plug is chosen afresh on each visit", [...seen]);
 check(links.size && [...links].every((h) => h === "https://github.com/missingbulb/RaunTruth"), "a plug's link goes to the project on GitHub", [...links]);
 
-// a menu in the toolbar (the fixture's Show) is greyed out whole while no image is open: a click on it opens nothing
+// a menu in the toolbar (TestStudy's Show) is greyed out whole while no image is open: a click on it opens nothing
 const menu = async () => {
   const sum = page.locator("#model summary"), r = await sum.boundingBox();
   await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);

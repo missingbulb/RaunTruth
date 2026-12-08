@@ -17,13 +17,13 @@ await check(await page.evaluate(() => !document.querySelector('[id^="data-"], #o
   "the study's page has none of Data Management's elements in its DOM");
 await page.click("#user-menu summary");
 const item = await page.evaluate(() => [$("#open-setup").textContent.trim(), $("#open-setup").getAttribute("href")]);
-await check(item[0] === "Study Setup…" && item[1] === "setup?study=fixture", "the avatar's menu holds Study Setup…, pointing at the setup page of this study", item);
+await check(item[0] === "Study Setup…" && item[1] === "setup?study=teststudy", "the avatar's menu holds Study Setup…, pointing at the setup page of this study", item);
 const here = page.url();
 const [setup] = await Promise.all([page.waitForEvent("popup"), page.click("#open-setup")]);
 await check(page.url() === here, "it opens in a new page, the study's own staying where it was", page.url());
 page = setup;
 await page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready"));
-await check(await page.evaluate(() => location.pathname === "/web/setup" && location.search === "?study=fixture"), "it opens /setup?study=fixture", await page.evaluate(() => location.href));
+await check(await page.evaluate(() => location.pathname === "/web/setup" && location.search === "?study=teststudy"), "it opens /setup?study=teststudy", await page.evaluate(() => location.href));
 await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2);
 await check(await page.evaluate(() => document.documentElement.dataset.mode === "data" && !$("#data-col").hidden), "the setup page shows the study's folders");
 await check(await page.evaluate(() => $("#title").textContent !== "" && document.title !== ""), "under the study's own title");
@@ -66,7 +66,7 @@ await page.context().close();
 {
   const roles = held();
   drive.hold = (c) => (c.kind === "details" && /capabilities/.test(c.fields || "") ? roles.hold() : null);
-  page = await open(true, { email: T, at: `${origin}/web/setup?study=fixture` });
+  page = await open(true, { email: T, at: `${origin}/web/setup?study=teststudy` });
   await roles.asked;
   const asking = await page.evaluate(() => ({ hidden: $("#setup-note").hidden, busy: $("#setup-note").getAttribute("aria-busy"),
     bar: $("#setup-note [role=progressbar]")?.textContent.trim() || null, text: $("#setup-note").textContent }));

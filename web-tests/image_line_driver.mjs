@@ -1,10 +1,10 @@
 // Drives the page (web/) in headless Chromium against a stand-in Drive API and a stand-in worker answering from
 // ANSWERS (tests/test_study_runs.py). Checks req/shell/load/from: the Image Viewer opens from this computer and from
 // Drive, its recent files from the computer reopened through the browser's reference to them (a stand-in file picker
-// handing over a file of the browser's own private storage), and its Drive dialog takes a pasted link; the fixture,
+// handing over a file of the browser's own private storage), and its Drive dialog takes a pasted link; TestStudy,
 // NoR Finder and Vascular Measurements open from Google Drive alone, with no way to the computer, their dialog
 // browsing the study's own root with no link to paste (req/shell/drive/dialog). Then req/shell/load/selector on the
-// fixture: the Image box's top line, a selector of the images opened lately, newest first, each with how long ago,
+// teststudy: the Image box's top line, a selector of the images opened lately, newest first, each with how long ago,
 // the first selected; Drive's button at the line's right, and Unload between them once an image is open. Then
 // req/shell/drive/offline-listing: the Drive dialog keeps each folder
 // it lists, opens offline on it greying what cannot open, marks the images kept here online, and reads the folder
@@ -30,7 +30,7 @@ const PNG = image.png("picked.png").bytes;
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture });
+postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
   if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
 };`;
@@ -42,22 +42,22 @@ const { origin, server } = await serveSite({
 });
 
 const browser = await launch(pw), w = world(browser, origin);
-// the fixture's Drive root: kept.png, opened 30 minutes ago and kept on this device; far.png, opened 6 days ago and
+// TestStudy's Drive root: kept.png, opened 30 minutes ago and kept on this device; far.png, opened 6 days ago and
 // not kept; never.png, never opened; and a subfolder the dialog never lists. Another folder elsewhere, empty;
 // calls(): the page's lists and downloads since the test cleared them
 const { drive } = w;
 const slides = w.folder("Slides").public(), ROOT = slides.id;
-w.studies.rootedAt("fixture", slides);
+w.studies.rootedAt("teststudy", slides);
 slides.folder("Sub");
 w.folder("Other").public();
 const FILES = ["kept.png", "far.png", "never.png"].map((name, k) => slides.holds(image.png(name, { seed: k + 1 }), { createdTime: "2026-10-01T10:00:00Z" }));
 const KEPT = `#remote-list .item[data-id="${FILES[0].id}"]`;
 const HOUR = 3600000, NOW = Date.now();
 const RECENT = [
-  { id: FILES[0].id, name: "kept.png", path: [], study: "fixture", at: NOW - HOUR / 2 },
-  { id: "linethree00000000001", name: "three.png", path: ["Old"], study: "fixture", at: NOW - 3 * HOUR - 60000 },
-  { id: FILES[1].id, name: "far.png", path: [], study: "fixture", at: NOW - 6 * 24 * HOUR - 60000 },
-  { id: "lineundated000000001", name: "undated.png", path: [], study: "fixture" },
+  { id: FILES[0].id, name: "kept.png", path: [], study: "teststudy", at: NOW - HOUR / 2 },
+  { id: "linethree00000000001", name: "three.png", path: ["Old"], study: "teststudy", at: NOW - 3 * HOUR - 60000 },
+  { id: FILES[1].id, name: "far.png", path: [], study: "teststudy", at: NOW - 6 * 24 * HOUR - 60000 },
+  { id: "lineundated000000001", name: "undated.png", path: [], study: "teststudy" },
   { id: "lineelsewhere0000001", name: "elsewhere.png", path: [], study: "nor", at: NOW },
 ];
 let callsFrom = 0;
@@ -114,8 +114,8 @@ try {
   check(await page.evaluate(() => $("#settings-dlg").open && !!$("#settings-dlg [name=nor-theme]")) && !(await page.$("#settings-dlg [name=nor-load-source]")), "where Load reads from is no setting");
   await page.keyboard.press("Escape");
 
-  // ---- the fixture, and the real studies, open from Google Drive alone ----
-  for (const [id, title] of [["nor", "NoR Finder"], ["vascular", "Vascular Measurements"], ["fixture", "Fixture"]]) {
+  // ---- TestStudy, and the real studies, open from Google Drive alone ----
+  for (const [id, title] of [["nor", "NoR Finder"], ["vascular", "Vascular Measurements"], ["teststudy", "TestStudy"]]) {
     await device.visits("/web/" + id, { in: page, until: "none" });
     await mounted(title);
     check(!(await shown("#load-main")) && !(await shown("#load-menu")) && (await shown("#image-menu")) && (await shown("#load-remote")),

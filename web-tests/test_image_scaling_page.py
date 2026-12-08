@@ -1,4 +1,4 @@
-"""req/shell/image/scaling: what the 2D viewer shows of the image zoomed out and zoomed in, on the fixture study in
+"""req/shell/image/scaling: what the 2D viewer shows of the image zoomed out and zoomed in, on TestStudy in
 headless Chromium with a stand-in worker (image_scaling_driver.mjs)."""
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 import pytest

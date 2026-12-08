@@ -1,6 +1,6 @@
 """req/shell/ground-truth/setup, req/shell/ground-truth/summary, req/shell/data/roles, req/shell/annotate/no-save, req/shell/extractions/save,
 req/shell/ground-truth/layout, req/shell/ground-truth/clear, req/shell/extractions/marks-shown, req/shell/extractions/lock,
-req/shell/ground-truth/view, req/shell/extractions/outsiders, req/shell/data/folder (Needs GT): the fixture study's extractions, in headless Chromium against a stand-in Google
+req/shell/ground-truth/view, req/shell/extractions/outsiders, req/shell/data/folder (Needs GT): TestStudy's extractions, in headless Chromium against a stand-in Google
 (gt_drive_driver.mjs), from Set up in Data Management through a person's Save, the owner's lock and an
 outsider's Load annotation from Drive."""
 import os

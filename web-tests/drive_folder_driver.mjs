@@ -1,4 +1,4 @@
-// Drives the Google Drive dialog (web/) in headless Chromium, in three studies: a stand-in fixture whose
+// Drives the Google Drive dialog (web/) in headless Chromium, in three studies: a stand-in TestStudy whose
 // study.json names a Drive folder, the NoR study with the folder its own study.json names, and the Image Viewer,
 // which names none. Checks req/shell/drive/dialog: a study's dialog lists its own folder, whatever link was pasted
 // elsewhere; the Image Viewer's opens on the link last pasted in it.
@@ -23,14 +23,14 @@ const browser = await launch(pw), w = world(browser, origin);
 w.site.withoutGoogleClient();
 // on the Drive fake every folder is empty: what the dialog opens on is what is checked, not what it lists; listed,
 // the folders listed since the test cleared them
-const fixture = w.folder("A folder").public(), pasted = w.folder("A folder").public();
-const FIXTURE_FOLDER = folder(fixture.id), PASTED = folder(pasted.id);
-w.studies.rootedAt("fixture", fixture.id);
+const teststudy = w.folder("A folder").public(), pasted = w.folder("A folder").public();
+const TEST_STUDY_FOLDER = folder(teststudy.id), PASTED = folder(pasted.id);
+w.studies.rootedAt("teststudy", teststudy.id);
 const drive = w.drive;
 let listedFrom = 0;
 const listed = () => drive.calls.slice(listedFrom).filter((c) => c.kind === "list").map((c) => c.parent);
 // one device's page, taken to each study's address in turn
-const device = w.device(), page = await device.opens("fixture", { until: "title" });
+const device = w.device(), page = await device.opens("teststudy", { until: "title" });
 const visit = (study) => device.visits(`/web/${study ?? ""}`, { in: page, until: "title" });
 
 // what the Drive dialog opens on, in this study (none: the Image Viewer): the link in its field where it takes one,
@@ -53,8 +53,8 @@ const paste = async (study, link) => {
 
 try {
   check(/^https:\/\/drive\.google\.com\/drive\/folders\/[\w-]{10,}$/.test(NOR_FOLDER || ""), `the NoR study names its Drive root: ${NOR_FOLDER}`);
-  let at = await opensOn("fixture");
-  check(at === FIXTURE_FOLDER, `a study's dialog lists the root its study.json names, while the root names no data folder: ${at}`);
+  let at = await opensOn("teststudy");
+  check(at === TEST_STUDY_FOLDER, `a study's dialog lists the root its study.json names, while the root names no data folder: ${at}`);
   at = await opensOn("nor");
   check(at === NOR_FOLDER, `each study its own: ${at}`);
 
@@ -62,8 +62,8 @@ try {
   await paste(undefined, PASTED);
   at = await opensOn();
   check(at === PASTED, `the Image Viewer's dialog opens on the link last pasted there: ${at}`);
-  at = await opensOn("fixture");
-  check(at === FIXTURE_FOLDER, `a link pasted elsewhere leaves a study's folder: ${at}`);
+  at = await opensOn("teststudy");
+  check(at === TEST_STUDY_FOLDER, `a link pasted elsewhere leaves a study's folder: ${at}`);
   check(!(await page.evaluate(() => { $("#load-remote").click(); return $("#remote-link").checkVisibility(); })), "and a study's dialog has no link to paste");
 } finally {
   await browser.close(); server.close();

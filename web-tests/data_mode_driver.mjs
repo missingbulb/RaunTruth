@@ -1,4 +1,4 @@
-// Drives Data Management (web/data_mode.js) in headless Chromium on the fixture study, against the stand-in Google
+// Drives Data Management (web/data_mode.js) in headless Chromium on TestStudy, against the stand-in Google
 // of stand_in_drive.mjs serving ROOT. Checks req/shell/data/drive-access, req/shell/data/mode,
 // req/shell/data/folder, req/shell/data/update-previews and req/shell/data/preview-images; the previews file the page writes is saved to OUT.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.

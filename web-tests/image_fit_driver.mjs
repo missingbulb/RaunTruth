@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from
 // ANSWERS (tests/test_study_runs.py), and checks the zoom each image opens at: LARGE, larger than the view, whole in
 // it; SMALL, smaller than the view, at 100% and centred; and LARGE again, after zooming in, whole in the view again.
 // Exits 1 on a failed check, 2 when it cannot run.
@@ -16,7 +16,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
-postMessage({ type: "ready", info: A.ready.fixture });
+postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => { if (m.type === "open") postMessage({ type: "held" }); };`;
 const { origin, server } = await serveSite({
   "/web/worker.js": () => EARLY + STAND_IN,
@@ -25,10 +25,10 @@ const { origin, server } = await serveSite({
 });
 
 const browser = await launch(pw), w = world(browser, origin);
-w.studies.fromThisComputer("fixture");
+w.studies.fromThisComputer("teststudy");
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
-const page = await w.device().with({ deviceScaleFactor: 1 }).opens("fixture");
+const page = await w.device().with({ deviceScaleFactor: 1 }).opens("teststudy");
 async function open(file) {
   await page.evaluate(() => { document.querySelector("#status").textContent = ""; });
   await page.setInputFiles("#file", file);

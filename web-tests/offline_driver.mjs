@@ -91,7 +91,7 @@ const page = ctx.pages()[0] || await ctx.newPage();
 page.on("pageerror", (e) => console.log("pageerror:", e.message));
 page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log(`console ${m.type()}:`, m.text()); });
 page.on("worker", (w) => w.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") console.log(`worker ${m.type()}:`, m.text()); }));
-// the fixture's image, two bright squares, and a Count on it, which starts the study's Python (req/shell/python/on-run)
+// TestStudy's image, two bright squares, and a Count on it, which starts the study's Python (req/shell/python/on-run)
 const SQUARES = greyPng(80, 60, (x, y) => ((x >= 10 && x < 20 && y >= 10 && y < 20) || (x >= 50 && x < 70 && y >= 30 && y < 45) ? 220 : 0));
 async function count(p, timeout = 180000) {
   await p.waitForFunction(() => window.$ && /^Ready/.test($("#status").textContent), null, { timeout: 60000 });
@@ -110,7 +110,7 @@ try {
     // the page's requests failing as the network drops
     await expecting(NETWORK_GONE, async () => {
       pyDown = true;
-      const first = await firstVisit.visits("/app/fixture", { until: "none" });
+      const first = await firstVisit.visits("/app/teststudy", { until: "none" });
       await count(first);
       // the status and the spinner read at the one moment the failure is told: the site still answering, the page
       // soon takes the network as back and tries the Python again, which is its own, later state
@@ -124,9 +124,9 @@ try {
     });
   }
 
-  await device.visits("/app/fixture", { in: page, until: "none" });
+  await device.visits("/app/teststudy", { in: page, until: "none" });
   await count(page); await counted();
-  check(true, "the fixture study's Python runs online");
+  check(true, "TestStudy's Python runs online");
   check(!(await page.$("link[rel=manifest]")), "the page names no app manifest before the user asks for the app (req/shell/offline/per-study)");
 
   // every file offline.json lists is kept, once the page has run
@@ -152,7 +152,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#usage-dlg").open && !/Reading/.test(document.querySelector("#storage-list").textContent));
   const studies = JSON.parse(fs.readFileSync(path.join(site, "app", "studies.json"))).map((s) => s.id);
   const offers = await page.$$eval("#storage-list .group[data-group^='study:']", (gs) => gs.map((g) => ({ id: g.dataset.group.slice(6), offer: g.querySelector(".make-offline")?.textContent || "" })));
-  check(studies.every((id) => offers.some((o) => o.id === id)) && offers.find((o) => o.id === "vascular").offer === "Make Available Offline" && !offers.find((o) => o.id === "fixture")?.offer,
+  check(studies.every((id) => offers.some((o) => o.id === id)) && offers.find((o) => o.id === "vascular").offer === "Make Available Offline" && !offers.find((o) => o.id === "teststudy")?.offer,
     "the Storage tab has a section per listed study, each not available offline offering Make Available Offline: " + JSON.stringify(offers));
   const settingsBlock = await page.evaluate(() => { const b = document.querySelector("#offline-install")?.closest(".offline-settings"); return b ? b.querySelector("h3")?.textContent : null; });
   check(settingsBlock === "Offline Settings", "Install as an app sits in the Offline Settings block: " + settingsBlock);
@@ -225,7 +225,7 @@ try {
     await ctx.setOffline(true); down = true;
     const reached = await page.evaluate(() => fetch("https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide-lock.json?offline-probe").then(() => true, () => false));
     check(!reached, "offline, nothing the cache lacks is reached, the service worker's own downloads included");
-    await device.visits("/app/fixture", { in: page, until: "none" });
+    await device.visits("/app/teststudy", { in: page, until: "none" });
     await orMissed(page.waitForFunction(() => document.querySelector("#title")?.textContent, null, { timeout: 10000 }));
     check(!!(await page.textContent("#title")), "offline, the page opens at its address: " + (await page.textContent("#title")));
     await count(page); await counted(60000);

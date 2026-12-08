@@ -1,4 +1,4 @@
-// The fixture study's page: the shell's two algorithms run at a fixed threshold, and the count; the count and its marks
+// TestStudy's page: the shell's two algorithms run at a fixed threshold, and the count; the count and its marks
 // are its ground truth, kept as GT actions (ground-truth-tasks/gt_actions.js). Its UI parts draw the rest (req/shell/study/parts);
 // this module holds what they share: the selection, the counted pixels, and draws, which each part adds its drawing to
 // and which run, in the parts' order, after each change of the shell's log.
@@ -13,7 +13,7 @@ import * as summaryBox from "./summary-box/summary.js";
 // the study's UI parts, which the shell mounts each in its own slot (req/shell/study/parts)
 export const parts = { "model-view-layer": modelViewLayer, "model-edit-layer": modelEditLayer, "ground-truth-tasks": groundTruthTasks, "context-menu": contextMenu, "toolbar-controls": toolbarControls, "summary-box": summaryBox };
 // the panels and stylesheet of the page itself, files beside it
-export const panels = "fixture.html";
+export const panels = "teststudy.html";
 
 const THRESHOLD = 128;
 
@@ -28,7 +28,7 @@ export function mount(shell) {
     if (m) shell.step("count", !shell.gt.blank());
   }, shell.signal);
 
-  window.fixture = { model: fx.model, truth: () => fx.truthDoc };
+  window.teststudy = { model: fx.model, truth: () => fx.truthDoc };
   return {
     shared: fx,
     // the shell's Run algorithm (req/shell/processing/runner): the count's threshold with the call

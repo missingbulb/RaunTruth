@@ -104,8 +104,8 @@ what `shell` offers, heads `web/shell.js`, and the viewer's own heads `web/viewe
 view through `shell.viewer.three` (its camera, the stack's place in it and its hooks, listed where `web/viewer3d.js` builds it). The header's
 switcher swaps studies in place, in the same page and the same Python, so a study must be able to
 leave: every listener it adds outside its own panels takes `shell.signal` (req/shell/study/switch-in-place).
-`web-tests/studies/fixture/` is the smallest study there is; the shell's own tests run on it. The tests' server
-serves it at `/studies/fixture/` and `/app/fixture`, beside the real studies; the site never publishes it.
+`web-tests/studies/teststudy/` is the smallest study there is; the shell's own tests run on it. The tests' server
+serves it at `/studies/teststudy/` and `/app/teststudy`, beside the real studies; the site never publishes it.
 `studies/viewer/`, the Image Viewer the page opens on, is the study with nothing of its own: what the
 shell shows there is what every study gets.
 
@@ -154,8 +154,8 @@ sh dev/tools/test-image/run.sh rauntruth-tests
 
 ```
 web/              the shell, the viewer, the Python runtime (worker.js, bridge.js)
-web-tests/        the shell's tests, run on the fixture study
-web-tests/studies/fixture/  the smallest study, for the shell's tests only, never published; states.json, its part of the shell's states tree
+web-tests/        the shell's tests, run on TestStudy
+web-tests/studies/teststudy/  the smallest study, for the shell's tests only, never published; states.json, its part of the shell's states tree
 studies/nor/      the NoR Finder study: study.json, requirements.md, web/, algorithm/, lab/, data/, docs/, algorithm-tests/, web-tests/
 studies/vascular/ the Vascular Measurements study: study.json, requirements.md, algorithm/, web/, lab/, data/, docs/, algorithm-tests/, web-tests/
 studies/shelves/  the Bookshelf Reader, an image-processing outlier: study.json, requirements.md, algorithm/, web/, data/, docs/, algorithm-tests/, web-tests/

@@ -1,4 +1,4 @@
-// Drives req/shell/study/stage in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving ROOT
+// Drives req/shell/study/stage in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT
 // (three images): the study file holds each of the five stages in turn, and the page's controls are held to web-tests/stage_table.json,
 // the map's table transcribed: on the study's page the way to start annotating, the owner's lock and the avatar menu's batch run, on
 // Study Setup the data controls, are present where the table opens the action and absent where it closes it.

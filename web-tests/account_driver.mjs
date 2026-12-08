@@ -50,7 +50,7 @@ const askedGoogle = (page) => page.evaluate((src) => !!document.querySelector(`s
 const googleCalls = (page) => page.evaluate(() => window.googleCalls);
 
 const outside = []; // every address outside the page's own the browser was asked for
-// a World device, opened on the fixture
+// a World device, opened on TestStudy
 async function device(dev) {
   const ctx = await dev.context();
   ctx.on("request", (q) => { if (!q.url().startsWith(origin)) outside.push(new URL(q.url()).origin + new URL(q.url()).pathname); });
@@ -59,9 +59,9 @@ async function device(dev) {
     const fetchNow = window.fetch;
     window.fetch = function (u, ...rest) { if (/googleapis\.com\//.test(String(u?.url ?? u))) window.googleCalls++; return fetchNow.call(this, u, ...rest); };
   });
-  // the device opens the fixture on this tab, heard from the start
+  // the device opens TestStudy on this tab, heard from the start
   (await ctx.newPage()).on("pageerror", (e) => { if (!cutShort(e)) check(false, "page error: " + e.message); });
-  return { ctx, dev, page: await dev.opens("fixture", { until: "title" }) };
+  return { ctx, dev, page: await dev.opens("teststudy", { until: "title" }) };
 }
 // no one signed in here, a sign-in first opens the guide to Google's screens (req/shell/account/consent-guide): on through it
 const throughGuide = async (page) => { await page.waitForSelector("#guide-dlg[open]"); await page.click("#guide-go"); };
@@ -90,7 +90,7 @@ try {
   const reads = drive.calls.filter((c) => !c.token);
   check(google.scriptLoads === 0 && !(await askedGoogle(a.page)) && !outside.some((u) => /google/.test(u) && !/^https:\/\/www\.googleapis\.com\/drive\/v3\/files$/.test(u)),
     "a visitor who never signs in loads nothing from Google but the study's shared file", outside);
-  check(drive.calls.length === reads.length && reads.length === 1 && reads[0].kind === "list" && reads[0].parent === w.studyFolder("fixture").id && reads[0].key,
+  check(drive.calls.length === reads.length && reads.length === 1 && reads[0].kind === "list" && reads[0].parent === w.studyFolder("teststudy").id && reads[0].key,
     "and the one read it makes is the study's root listed by the site's key, for the study file's stage", drive.calls.map((c) => [c.kind, c.parent, c.id, !!c.key, !!c.token]));
   check(await a.page.textContent("#who-where") === "On this device, not signed in" && await a.page.isHidden("#sign-out"), "not signed in, the menu says so");
   await a.page.click("#user-menu summary");
@@ -321,7 +321,7 @@ try {
 
   const services = new Set(outside);
   // the study's root, its listing and the user's write access on it, for the roles (req/shell/data/roles), and the listed studies' roots asked of Drive in one batch (shell/study/members)
-  const ROOT = w.studyFolder("fixture").id;
+  const ROOT = w.studyFolder("teststudy").id;
   // and Python's own files, kept on this device ahead of the first Run (req/shell/python/on-run)
   const known = (u) => u === GSI || u === "https://openidconnect.googleapis.com/v1/userinfo" || u.startsWith("https://cdn.jsdelivr.net/pyodide/")
     || /^https:\/\/www\.googleapis\.com\/((upload\/)?drive\/v3\/files(\/appdatafile\d+)?|batch\/drive\/v3)$/.test(u) || u === `https://www.googleapis.com/drive/v3/files/${ROOT}`;

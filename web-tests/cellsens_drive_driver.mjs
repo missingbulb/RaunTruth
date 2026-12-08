@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, made to open cellSens images, against the
+// Drives the page (web/) in headless Chromium on TestStudy, made to open cellSens images, against the
 // Google fakes as stand_in_drive.mjs sets them up, serving ROOT, which holds one cellSens pair: scan.vsi and its folder
 // _scan_/stack1/frame_t_0.ets. Checks req/shell/image/cellsens: the Google Drive dialog lists the pair as one image row
 // and not its folder, and opening that row shows the image whole, its slices and its channels.

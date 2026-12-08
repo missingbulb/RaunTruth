@@ -11,7 +11,7 @@ def findings(tmp_path, files):
 
 def test_a_driver_sending_a_page_to_an_address_itself_is_found(tmp_path):
     assert findings(tmp_path, {
-        'web-tests/a_driver.mjs': ('await page.goto(origin + "/web/fixture");\n'
+        'web-tests/a_driver.mjs': ('await page.goto(origin + "/web/teststudy");\n'
                                    'await b.page.goto(at);\n'
                                    'const open = async () => { await h2.goto(`${origin}/web/`); };\n'),
         'studies/x/web-tests/b_driver.mjs': "await first.goto( 'http://127.0.0.1/app/');\n",
@@ -21,7 +21,7 @@ def test_a_driver_sending_a_page_to_an_address_itself_is_found(tmp_path):
 def test_the_device_the_truth_log_the_world_the_explorer_and_a_comment_are_not(tmp_path):
     assert findings(tmp_path, {
         'web-tests/a_driver.mjs': ('const page = await device.opens("nor");\n'
-                                   'await device.visits("/app/fixture", { in: page });\n'
+                                   'await device.visits("/app/teststudy", { in: page });\n'
                                    'log.goto(n); opened.goto(0); log.goto(99);\n'
                                    '// page.goto(origin) skips the device\n'),
         'web-tests/world.mjs': 'await page.goto(origin + address);\n',

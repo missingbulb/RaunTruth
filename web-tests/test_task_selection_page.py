@@ -1,5 +1,5 @@
-"""req/shell/ground-truth/selection: while the user annotates, what is selected on the image is the open task's item, on the
-fixture study in headless Chromium against a stand-in Google (task_selection_driver.mjs)."""
+"""req/shell/ground-truth/selection: while the user annotates, what is selected on the image is the open task's item, on
+TestStudy in headless Chromium against a stand-in Google (task_selection_driver.mjs)."""
 import pytest
 
 from test_gt_drive_page import folder

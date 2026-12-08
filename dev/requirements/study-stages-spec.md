@@ -372,7 +372,7 @@ Depends on WP5.
   (Changed 2026-12-07: the list and its button are gone; promoting to Review freezes locking and data.)
   - **Test:** `test_setup_page.py`: the list; after Freeze, mark buttons gone; the main app's Save still works but
     labels "after the freeze, not counted".
-- Existing studies: NoR, vascular, shelves and fixture start in Develop (their study files written by WP2's
+- Existing studies: NoR, vascular, shelves and TestStudy start in Develop (their study files written by WP2's
   migration and the hand step).
 - Shell states: `stage` takes the five values; each new case to the owner.
 

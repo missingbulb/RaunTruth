@@ -8,7 +8,7 @@
    "Open an image, get it counted, then close it as if you were done for now. Then find that image again without browsing the folders, and get a copy of your results onto your own computer."
   ]
  },
- "study": "fixture",
+ "study": "teststudy",
  "stage": "Develop",
  "user": {
   "email": "annotator@acme.example",

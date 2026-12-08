@@ -109,7 +109,7 @@ async function sweep(page, where) {
   }
 }
 
-for (const study of ["fixture", "nor", "vascular", "shelves", "viewer"]) {
+for (const study of ["teststudy", "nor", "vascular", "shelves", "viewer"]) {
   const device = visitor();
   const page = await device.opens(study, { until: "title" });
   await page.waitForFunction(() => document.querySelector("#study-list a"));
@@ -119,7 +119,7 @@ for (const study of ["fixture", "nor", "vascular", "shelves", "viewer"]) {
 }
 {
   const device = visitor();
-  const page = await device.opensSetup("fixture", { until: "title" });
+  const page = await device.opensSetup("teststudy", { until: "title" });
   await page.waitForFunction(() => document.querySelector("#study-list a"));
   await sweep(page, "Study Setup");
   await device.close();
