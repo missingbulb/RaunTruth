@@ -6,6 +6,7 @@
 // publishes it; anything else is the repo's own file.
 import fs from "node:fs";
 import path from "node:path";
+import { complete } from "../web/study_layout.js";
 
 export const TEST_STUDIES = "web-tests/studies";
 
@@ -14,6 +15,8 @@ export const studyDirs = (repo) => [path.join(repo, "studies"), path.join(repo, 
   .flatMap((top) => fs.readdirSync(top).filter((id) => fs.existsSync(path.join(top, id, "study.json"))).map((id) => ({ id, dir: path.join(top, id) })))
   .sort((a, b) => a.id.localeCompare(b.id));
 export const studyDir = (repo, id) => studyDirs(repo).find((s) => s.id === id)?.dir;
+// a study's study.json, with what its folder fixes filled in (req/shell/study/layout)
+export const studyManifest = (dir) => complete(JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8")), path.basename(dir));
 
 // the file of a tests' study at u, /studies/<id>/..., when no real study has that id
 export function testStudyFile(repo, u) {

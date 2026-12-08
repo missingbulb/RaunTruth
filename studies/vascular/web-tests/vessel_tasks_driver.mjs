@@ -26,6 +26,8 @@ const site = await serve(studies, model);
 
 const browser = await launch(pw), w = world(browser, site.origin);
 atStage(browser, "Develop");
+// the z-step the owner set in Study Setup (req/setup/z-step), for stacks whose file records none
+w.studyFolder("vascular").saysStudy({ spacing: { um: 1, by: "the owner" } });
 let failed = false;
 const device = w.device().signedInAs(w.tagger("vascular")).with({ ...SOFTWARE_3D, acceptDownloads: true });
 let page;
@@ -437,13 +439,12 @@ try {
   await page.click("#gt-close");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
-  check(out.status === "corrected" && out.edges.some((e) => e.state === "accepted" && e.proposed === "vessel") && out.edges.some((e) => e.state === "rejected")
-    && !!out.checked_junctions?.includes(j1) && out.reviewed_regions.map((g) => g.step).join() === "missed,area" && [...out.nodes, ...out.edges.flatMap((e) => e.via)].some((p) => p.width?.how === "measured"),
-    "the export carries every verdict: states, junctions found right, widths agreed, the area's look for what was missed and the area done");
-  // the algorithm's widths stay beside the person's, each named an unchecked estimate
+  check(out.format === "vessel-model/3" && out.edges.some((e) => e.checked) && out.edges.every((e) => !("state" in e) && !("proposed" in e))
+    && !!out.checked_junctions?.includes(j1) && out.reviewed_regions.length === 1 && !("step" in out.reviewed_regions[0]) && [...out.nodes, ...out.edges.flatMap((e) => e.via)].some((p) => p.width?.how === "measured"),
+    "the export is the model: vessels checked, junctions found right, widths agreed and the area done");
+  // the algorithm's widths stay beside the person's, on the points
   const widths = [...new Set([...out.nodes, ...out.edges.flatMap((e) => [e, ...e.via])].flatMap((p) => ["r", "r_a", "r_b", "taper_known"].filter((k) => k in p)))];
   check(JSON.stringify(widths) === '["r"]', `the algorithm's widths are its points' r alone: ${widths}`);
-  check(widths.length > 0 && widths.every((k) => out.unchecked?.includes(k)), `the export names its widths (${widths}) the algorithm's unchecked estimates: unchecked ${JSON.stringify(out.unchecked)}`);
 
   await page.keyboard.press("Control+z");
   check(!(await doc()).reviewed_regions.some((g) => g.step === "area") && !(await doneRows()).length, "Undo takes the area back");

@@ -42,7 +42,7 @@ page's list, with the lock re-accepted by the owner.
 ## 2. Missing candidates first
 
 A true NoR no candidate lies near, failed ones included, is one no finder proposed, whoever marked it.
-The scorer counts the true NoRs some candidate lies on (`proposed`, `studies/nor/algorithm/truth.py`). For each
+`truth.proposed` (`studies/nor/algorithm/truth.py`) counts the true NoRs left unpaired that a failed candidate lies on. For each
 of the others, open the image on the page and look at
 the region, find the detection step that lost it (no red seed, no green pair, a size or shape gate
 before the checks), and ablate the change on every image:

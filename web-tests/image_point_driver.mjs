@@ -161,7 +161,7 @@ for (const [z, moves, what] of [
 
 // ---------- the menu is the study's context-menu part's (req/shell/study/parts) ----------
 // the same study naming no context-menu part offers no menu at a point its part offers one
-w.studies.edit("fixture", (m) => ({ ...m, web: { ...m.web, parts: Object.fromEntries(Object.entries(m.web.parts || {}).filter(([k]) => k !== "context-menu")) } }));
+w.studies.withoutPart("fixture", "context-menu");
 const bare = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("fixture");
 await bare.setInputFiles("#file", image);
 check(await bare.textContent("#status") === "Image loaded.", "the image opens in the study with no menu part", await bare.textContent("#status"));

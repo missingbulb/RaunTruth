@@ -1,5 +1,6 @@
-"""req/shell/study/knows-none, req/shell/study/folder-and-address: the shell knows no study, and a study is a folder whose study.json names everything the
-shell needs. The shell running a study is test_study_runs.py."""
+"""req/shell/study/knows-none, req/shell/study/folder-and-address, req/shell/study/layout: the shell knows no study, and a study
+is a folder whose study.json says what the study decides, its files at the places the layout fixes. The shell running a study
+is test_study_runs.py."""
 import glob
 import json
 import os
@@ -22,25 +23,68 @@ STUDY_WORDS = re.compile(r'(?-i:\bNoRs?\b|\bNav\b)|Ranvier|Caspr|Nav1|DAPI|\bfin
 
 
 def manifest(path):
+    """A study's study.json, with what its folder fixes filled in (req/shell/study/layout)."""
+    return build.study_layout.read(os.path.dirname(path))
+
+
+def own(path):
+    """A study's study.json as written."""
     return json.load(open(path))
 
 
 def panels_html(m, base):
     """Every panel the study's page module and its parts add, as one text (req/shell/study/parts)."""
-    return ''.join(open(os.path.join(base, f), encoding='utf8').read() for f in build.web_files(m, 'panels'))
+    return ''.join(open(os.path.join(base, f), encoding='utf8').read() for f in build.web_files(base, 'panels'))
 
 
 def test_there_are_studies_and_the_default_is_one():
     ids = [manifest(p)['id'] for p in STUDIES]
     assert {'viewer', 'nor', 'fixture'} <= set(ids), ids
-    assert all(os.path.basename(os.path.dirname(p)) == manifest(p)['id'] for p in STUDIES), 'a study\'s id is its folder'
+
+
+# req/shell/study/layout: what a study's folder fixes, which its study.json never names
+FIXED = ('id', 'icon', 'poster', 'web', 'algorithms', 'model')
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_study_names_nothing_its_folder_fixes(path):
+    m = own(path)
+    assert not set(FIXED) & set(m), f'study.json names what the layout fixes: {set(FIXED) & set(m)}'
+    assert 'paths' not in (m.get('python') or {}) and 'actions' not in (m.get('groundTruth') or {})
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_study_lists_its_parts_in_its_page_module(path):
+    """req/shell/study/parts: the page module lists the study's parts, each a module in its part's own folder, and every
+    panel and stylesheet under its web/ is one a module names, in its own folder."""
+    m, base = manifest(path), os.path.dirname(path)
+    page = open(os.path.join(base, m['page']), encoding='utf8').read()
+    listed = re.search(r'export const parts = \{([^}]*)\}', page)
+    imports = dict(re.findall(r'import \* as (\w+) from "\./([^"]+)"', page))
+    parts = re.findall(r'"([\w-]+)": (\w+)', listed.group(1) if listed else '')
+    for part, var in parts:
+        assert imports.get(var, '').startswith(part + '/'), (part, imports.get(var))
+    named = set()
+    for js in [m['page']] + ['web/' + imports[var] for _, var in parts]:
+        for name in re.findall(r'(?:panels|style) = "([^"]+)"', open(os.path.join(base, js), encoding='utf8').read()):
+            named.add(os.path.normpath(os.path.join(os.path.dirname(js), name)).replace(os.sep, '/'))
+    files = set(build.web_files(base, 'panels')) | set(build.web_files(base, 'style'))
+    assert files == named, f'panels and stylesheets no module names: {files - named}; named but missing: {named - files}'
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_files_that_exist(path):
     m, base = manifest(path), os.path.dirname(path)
-    for key in ('id', 'title', 'viewer', 'web', 'files', 'channels'):
+    for key in ('title', 'files', 'channels'):
         assert key in m, f'{key} missing'
+    # req/shell/study/viewer-choice: the shell chooses the viewer per image, from what the study's layers draw on
+    assert 'viewer' not in m, 'a study names no viewer: the shell chooses it per image'
+    for part in ('model-view-layer', 'model-edit-layer'):
+        js = glob.glob(os.path.join(base, 'web', part, '*.js'))
+        if js:
+            said = ''.join(open(f, encoding='utf-8').read() for f in js)
+            for k in ('on2d', 'on3d'):
+                assert re.search(rf'^export const {k} = (true|false);', said, re.M), f'its {part} says whether it draws on the {k[2:]} viewer ({k})'
     # req/shell/study/visibility: every study under studies/ is offered; the tests' own studies live with the tests
     assert 'visibility' not in m, 'a study does not name its visibility: every study under studies/ is listed'
     offered = os.path.dirname(base) == os.path.join(ROOT, 'studies')
@@ -48,26 +92,18 @@ def test_a_study_names_files_that_exist(path):
     assert ('python' in m) == bool(m['phases']), 'a study names python when, and only when, it has a step to run'
     assert 'listed' not in m, 'a study says who sees it in visibility (req/shell/study/visibility)'
     assert 'generated' not in m, 'the build runs none of a study\'s code: it contributes data (req/shell/site/published-files)'
-    assert os.path.exists(os.path.join(WEB, {'image2d': 'viewer2d.js', 'image3d': 'viewer3d.js'}[m['viewer']]))
-    assert 'module' in m['web']
-    for key in ('module', 'panels', 'style'):
-        for f in build.web_files(m, key):
-            assert os.path.isfile(os.path.join(base, f)), f
+    assert os.path.isfile(os.path.join(base, m['page'])), m['page']
     # req/shell/offline/per-study: what its page fetches beyond Python, kept offline with it, each file on jsDelivr,
     # whose files the site's service worker keeps, pinned: a package at an exact version, or a GitHub repository's
     # file at a whole commit hash
-    for u in m['web'].get('offline', []):
+    for u in m.get('offline', []):
         assert (re.fullmatch(r'https://cdn\.jsdelivr\.net/npm/(@[\w.-]+/)?[\w.-]+@\d+\.\d+\.\d+/[\w./-]+\.\w+', u)
                 or re.fullmatch(r'https://cdn\.jsdelivr\.net/gh/[\w.-]+/[\w.-]+@[0-9a-f]{40}/[\w./-]+\.\w+', u)), u
-    # req/shell/study/parts: each UI part the study names is a module under the part's own folder of its web/
-    for part, own in m['web'].get('parts', {}).items():
-        assert own and set(own) <= {'module', 'panels', 'style'}, (part, own)
-        for file in own.values():
-            assert file.startswith(f'web/{part}/') and os.path.isfile(os.path.join(base, file)), (part, file)
-    # req/shell/ground-truth/history: the module of the study's pure GT actions is a file under its web/
-    actions = m.get('groundTruth', {}).get('actions')
-    if actions:
-        assert actions.startswith('web/') and os.path.isfile(os.path.join(base, actions)), actions
+    # req/shell/ground-truth/history: a study that runs Python keeps its pure GT actions and its algorithms where the
+    # layout says
+    if m.get('python'):
+        assert os.path.isfile(os.path.join(base, m['groundTruth']['actions'])), m['groundTruth']['actions']
+        assert os.path.isfile(os.path.join(base, m['algorithms']['list'])), m['algorithms']['list']
     py = m.get('python') or {'paths': [], 'entry': None}
     assert not m['phases'] or any(os.path.isfile(os.path.join(base, d, py['entry'] + '.py')) for d in py['paths']), py
     for c in m['channels']:
@@ -93,13 +129,9 @@ def test_a_study_names_files_that_exist(path):
         assert os.path.isdir(os.path.join(base, m['driveThumbs']))
     # req/shell/site/icons: its own tab icon, link-preview poster and description, published with its page part;
     # required of every study a person can open, every one under studies/
+    assert os.path.isfile(os.path.join(base, m['icon'])), m['icon']
     if offered:
-        for key in ('icon', 'poster', 'description'):
-            assert key in m, f'a study a person can open names its own {key}'
-    if 'icon' in m:
-        assert m['icon'].startswith('web/') and m['icon'].endswith('.svg') and os.path.isfile(os.path.join(base, m['icon'])), m['icon']
-    if 'poster' in m:
-        assert m['poster'].startswith('web/') and m['poster'].endswith('.jpg'), m['poster']
+        assert 'description' in m, 'a study a person can open has its own description'
         im = Image.open(os.path.join(base, m['poster']))
         assert (im.format, im.size) == ('JPEG', (1200, 630)), m['poster']
     if 'description' in m:
@@ -142,7 +174,7 @@ def test_a_study_offering_algorithms_lists_them_for_the_shell(path):
     with its key, title, icon and how it works, and its numbers in a file of their own, what they were measured on and
     each one's precision and recall; and it draws no list of them of its own."""
     m, base = manifest(path), os.path.dirname(path)
-    if build.web_files(m, 'panels'):
+    if build.web_files(os.path.dirname(path), 'panels'):
         html = panels_html(m, base)
         assert not re.search(r'<template data-slot="processing">\s*(<div[^>]*>\s*)?<select', html), f"{m['id']} draws its own list of algorithms"
     if 'algorithms' not in m:
@@ -240,7 +272,7 @@ def test_the_left_bar_is_the_shells_and_a_study_fills_its_boxes():
     seen = 0
     for path in STUDIES:
         m = manifest(path)
-        if not build.web_files(m, 'panels'):
+        if not build.web_files(os.path.dirname(path), 'panels'):
             continue
         p = Panels(panels_html(m, os.path.dirname(path)))
         seen += len(p.slots)
@@ -259,7 +291,7 @@ def test_the_shell_lists_the_ground_truth_tasks_and_their_submit():
     for path in STUDIES:
         m, base = manifest(path), os.path.dirname(path)
         assert 'button' not in (m.get('groundTruth') or {}), f"{m['id']}: Submit Ground Truth is the shell's"
-        if build.web_files(m, 'panels'):
+        if build.web_files(os.path.dirname(path), 'panels'):
             html = panels_html(m, base)
             seen += 1
             for what in ('id="gt-tasks"', 'id="gt-bar"', 'data-viewing'):
@@ -283,11 +315,11 @@ def test_the_header_offers_the_studies_each_visitor_may_see_by_title(tmp_path):
     offered being the page's to decide from Drive's sharing (shell/study/members)."""
     for sid, title in (('zeta', 'Zeta Counter'), ('alpha', 'Alpha Viewer'), ('mine', 'My Own')):
         os.makedirs(tmp_path / 'studies' / sid)
-        icon = dict(icon='web/icon.svg') if sid == 'zeta' else {}
         root = dict(root='https://drive.google.com/drive/folders/1AbC-dEf_ghi?usp=sharing') if sid == 'alpha' else {}
-        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(id=sid, title=title, **icon, **root)))
-    assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'root': '1AbC-dEf_ghi'}, {'id': 'mine', 'title': 'My Own'},
-                                            {'id': 'zeta', 'title': 'Zeta Counter', 'icon': 'web/icon.svg'}]
+        (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(title=title, **root)))
+    icon = 'web/icon.svg'
+    assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'icon': icon, 'root': '1AbC-dEf_ghi'},
+                                            {'id': 'mine', 'title': 'My Own', 'icon': icon}, {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon}]
 
 
 def test_the_build_vendors_every_studys_wheels():
@@ -310,7 +342,7 @@ def test_the_runner_is_the_shells():
         actions += sum(1 for p in m['phases'] if p.get('action'))
         if m.get('python') and m['phases']:
             assert any(p.get('action') for p in m['phases']), f"{m['id']} names no Python action for Run algorithm to call"
-        if build.web_files(m, 'panels'):
+        if build.web_files(os.path.dirname(path), 'panels'):
             p = Panels(panels_html(m, os.path.dirname(path)))
             assert 'processing' not in p.slots, f"{m['id']} puts controls of its own in the runner"
     assert actions >= 4, f'only {actions} steps name an action: the sweep is not reading them'
@@ -340,9 +372,9 @@ def test_the_toolbar_menus_are_the_viewers_and_the_shells():
     declared = 0
     for path in STUDIES:
         m = manifest(path)
-        declared += len(m.get('model', []))
-        items(m.get('model', []), m['id'])
-        if build.web_files(m, 'panels'):
+        declared += len(m.get('modelMenu', []))
+        items(m.get('modelMenu', []), m['id'])
+        if build.web_files(os.path.dirname(path), 'panels'):
             html = panels_html(m, os.path.dirname(path))
             for t in re.findall(r'<template data-slot="(?:toolbar|toolbar-end)">(.*?)</template>', html, re.S):
                 assert '<details' not in t, f"{m['id']} puts a menu of its own in the toolbar"
@@ -355,7 +387,7 @@ def test_the_areas_map_is_the_shells():
     scripts = 0
     for path in STUDIES:
         m, base = manifest(path), os.path.dirname(path)
-        if build.web_files(m, 'panels'):
+        if build.web_files(os.path.dirname(path), 'panels'):
             html = panels_html(m, base)
             assert 'mm-areas' not in html and 'mm-head' not in html, f"{m['id']} draws an areas map of its own"
         for js in glob.glob(os.path.join(base, 'web', '**', '*.js'), recursive=True):

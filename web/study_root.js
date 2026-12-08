@@ -62,10 +62,13 @@ export async function read(reader, root, { fresh = false } = {}) {
   const value = { root, data, extractions, extractionsName: items.find((x) => x.id === extractions)?.name ?? null, previews: pick("previews"), set: !!doc?.extractions, file: file?.id ?? null,
     doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), marks: doc?.marks && typeof doc.marks === "object" ? doc.marks : {},
     stage: typeof doc?.stage === "string" ? doc.stage : null, old: { index: oldIndex?.id ?? null, tags: oldTags?.id ?? null },
-    group: typeof doc?.group === "string" ? doc.group : null, hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [] };
+    group: typeof doc?.group === "string" ? doc.group : null, spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [] };
   known.set(root, { at: Date.now(), value });
   return value;
 }
+
+// the µm between a stack's slices the study file states (req/setup/z-step), {um, by}, or null where it states none
+const spacingOf = (s) => (s && Number.isFinite(s.um) && s.um > 0 ? { um: s.um, by: typeof s.by === "string" ? s.by : null } : null);
 
 // The study file as it is written: what it holds, the sections of the files of before folded in, in the one format.
 const whole = (was) => {

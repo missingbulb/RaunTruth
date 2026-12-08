@@ -1,7 +1,7 @@
-// The Bookshelf Reader's GT actions (web/gt-controls/gt_actions.js), on small hand-built books, under Node.
+// The Bookshelf Reader's GT actions (web/ground-truth-tasks/gt_actions.js), on small hand-built books, under Node.
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
-import * as S from '../web/gt-controls/gt_actions.js';
+import * as S from '../web/ground-truth-tasks/gt_actions.js';
 import { actionLog, check } from '../../../web/truth_actions.js';
 
 const DAY = '2026-11-17T10:00:00.000Z';
@@ -104,19 +104,19 @@ const tests = {
       assert.deepEqual(S.run(start(), act({ ...a, book: 'b9' })), { skip: 'its book is gone' }, a.type);
     }
   },
-  'the document lists every book in the order they stand with its id, verdict, corners, turn and text, and what was proposed'() {
+  'the document is a model: every book in the order they stand with its id, corners, turn, text and whether it is checked, and nothing proposed'() {
     let m = start();
     m = S.run(m, act({ type: 'approve', book: 'b2' }));
     m = S.run(m, act({ type: 'add', book: 'u1', corners: rect(330, 60, 380, 280) }));
     m = S.run(m, act({ type: 'none-missed', on: true }));
     const d = doc(m);
-    assert.deepEqual(Object.keys(d), ['image', 'W', 'H', 'reader', 'books', 'none_missed', 'next']);
+    assert.deepEqual(Object.keys(d), ['format', 'image', 'W', 'H', 'reader', 'books', 'none_missed', 'next']);
+    assert.equal(d.format, 'shelves-model/1');
     assert.deepEqual(d.books.map((b) => b.id), ['b2', 'b1', 'b3', 'u1'], 'shelf by shelf, left to right');
-    assert.deepEqual(d.books[0], { id: 'b2', source: 'found', verdict: 'right', corners: rect(10, 20, 50, 280), turn: 3, text: 'Title 2', proposed: { corners: rect(10, 20, 50, 280), text: 'Title 2' } });
-    assert.equal(d.books[1].verdict, null);
-    assert.ok(!('proposed' in d.books[3]) && d.books[3].source === 'missed');
+    assert.deepEqual(d.books[0], { id: 'b2', corners: rect(10, 20, 50, 280), turn: 3, text: 'Title 2', checked: true });
+    assert.deepEqual(d.books.map((b) => b.checked), [true, false, false, false]);
     assert.equal(d.none_missed, true);
-    assert.ok(!JSON.stringify(d).includes('typed') && !JSON.stringify(d).includes('confidence'));
+    for (const w of ['typed', 'confidence', 'proposed', 'verdict', 'source']) assert.ok(!JSON.stringify(d).includes(w), w);
   },
   'a file keeps the next ids, so one given up before it was written is not given again once it is read'() {
     let m = start();
@@ -228,16 +228,27 @@ const tests = {
     assert.deepEqual(book(o, 'b1').regions, { title: [0, 0, 1, .4], volume: [0, .8, 1, 1] }, 'a typed field keeps no region of the reader\'s');
     assert.deepEqual(book(o, 'b1').proposed.fields, { title: 'Title 1' }, 'what was first proposed stays');
   },
-  'a book with a title alone writes the file as before; one with more fields writes them, its regions and what was proposed'() {
+  'a book with a title alone writes no fields; one with more fields writes them and its regions'() {
     let m = start({ books: [{ ...output().books[0], text: 'Dune / Herbert', fields: { title: 'Dune', author: 'Herbert' }, regions: { title: [0, 0, 1, .5] } }, output().books[1]] });
     const d = doc(m);
     const [b2, b1] = d.books;
-    assert.deepEqual(Object.keys(b2).sort(), ['corners', 'id', 'proposed', 'source', 'text', 'turn', 'verdict']);
-    assert.deepEqual([b1.fields, b1.text, b1.regions, b1.proposed.fields], [{ title: 'Dune', author: 'Herbert' }, 'Dune / Herbert', { title: [0, 0, 1, .5] }, { title: 'Dune', author: 'Herbert' }]);
+    assert.deepEqual(Object.keys(b2).sort(), ['checked', 'corners', 'id', 'text', 'turn']);
+    assert.deepEqual([b1.fields, b1.text, b1.regions], [{ title: 'Dune', author: 'Herbert' }, 'Dune / Herbert', { title: [0, 0, 1, .5] }]);
     m = S.run(m, act({ type: 'swap-fields', book: 'b1', a: 'title', b: 'author' }));
     const back = S.load(JSON.parse(JSON.stringify(doc(m))));
     assert.deepEqual(doc(back), doc(m));
-    assert.deepEqual(book(back, 'b1').typedFields, { title: true, author: true }, 'a field unlike the proposal is the tagger\'s');
+    assert.deepEqual(book(back, 'b1').typedFields, { title: true, author: true }, 'a field the file holds is the tagger\'s, so reading again does not take it');
+  },
+  'a file of before the model schema still loads: what was proposed is kept, a book marked wrong is no book'() {
+    const old = { image: 'shelf.png', W: 400, H: 300, reader: 'lines', none_missed: false, next: { b: 4, u: 2 }, books: [
+      { id: 'b1', source: 'found', verdict: 'right', corners: rect(10, 20, 50, 280), turn: 3, text: 'B / C', fields: { title: 'B', author: 'C' }, proposed: { corners: rect(10, 20, 50, 280), text: 'B' } },
+      { id: 'b3', source: 'found', verdict: 'wrong', corners: rect(120, 100, 300, 280), turn: 0, text: '' },
+      { id: 'u1', source: 'missed', verdict: null, corners: rect(330, 60, 380, 280), turn: 0, text: 'D' }] };
+    const m = S.load(old);
+    assert.deepEqual(m.books.map((b) => [b.id, b.verdict, b.source]), [['b1', 'right', 'found'], ['u1', null, 'missed']]);
+    assert.deepEqual([book(m, 'b1').proposed.text, book(m, 'b1').typedFields], ['B', { author: true }], 'a field unlike the proposal is the tagger\'s');
+    assert.deepEqual(doc(m).books.map((b) => b.checked), [true, false]);
+    assert.equal(m.next, 4, 'the id of the book marked wrong is not given again');
   },
   'a check against the document it replays to says verified'() {
     return check(S, [{ type: 'open', at: DAY }, { type: 'run', at: DAY, output: output() }, act({ type: 'approve', book: 'b1' })],

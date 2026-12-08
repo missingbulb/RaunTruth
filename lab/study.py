@@ -1,10 +1,12 @@
 """A study as the lab sees it: its study.json, and its algorithm module imported from the folders the page imports
 it from, so the lab runs exactly the code the page runs."""
 import importlib
+import importlib.util
 import inspect
-import json
 import os
 import sys
+
+import study_layout
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 STUDIES = os.path.join(ROOT, 'studies')
@@ -14,8 +16,7 @@ class Study:
     def __init__(self, sid):
         self.id = sid
         self.dir = os.path.join(STUDIES, sid)
-        with open(os.path.join(self.dir, 'study.json')) as f:
-            self.manifest = json.load(f)
+        self.manifest = study_layout.read(self.dir)
         py = self.manifest.get('python')
         if not py:
             raise ValueError(f'study {sid} has no Python')
@@ -24,6 +25,9 @@ class Study:
             if p not in sys.path:
                 sys.path.insert(0, p)
         self.module = importlib.import_module(py['entry'])
+        spec = importlib.util.spec_from_file_location(f'scorer_{sid}', os.path.join(self.dir, 'scorer.py'))
+        self.scorer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.scorer)
         self.data = os.path.join(self.dir, 'data', 'raw')
 
     @property
@@ -43,19 +47,31 @@ class Study:
     def stage(self, name, image, answer, services=None, **args):
         return drive(self.module.STAGES[name](image, answer, **args), {} if services is None else services)
 
+    def model(self, answer):
+        """A version's answer as the model the page would save of it (req/shell/study/scorer)."""
+        return self.module.model(answer)
+
     def score(self, answer, truth, damaged=None):
-        """damaged: the image's damaged areas, handed to a scorer that takes them."""
-        if takes(self.module.score, 'damaged'):
-            return self.module.score(answer, truth, damaged=damaged or [])
-        return self.module.score(answer, truth)
+        """A version's answer, as its model, against a ground-truth file; damaged: the image's damaged areas, handed to
+        a scorer that takes them."""
+        if takes(self.scorer.score, 'damaged'):
+            return self.scorer.score(self.model(answer), truth, damaged=damaged or [])
+        return self.scorer.score(self.model(answer), truth)
+
+    def items(self, answer, truth, damaged=None):
+        """The graded items of a version's answer on one ground-truth file: the scorer's, and the ones the file marks
+        false, which no model holds, where the study's module grades them (its refused_items)."""
+        model = self.model(answer)
+        out = list(self.score(answer, truth, damaged)['items'])
+        refused = getattr(self.module, 'refused_items', None)
+        return out + (refused(model, truth, damaged or []) if refused else [])
 
     @property
     def scoring(self):
-        return self.module.SCORING
+        return self.scorer.SCORING
 
     def metrics_path(self):
-        rel = (self.manifest.get('algorithms') or {}).get('metrics')
-        return rel and os.path.join(self.dir, rel)
+        return os.path.join(self.dir, self.manifest['algorithms']['metrics'])
 
 
 def takes(fn, name):

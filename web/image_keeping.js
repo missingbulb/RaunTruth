@@ -102,7 +102,7 @@ export function imageKeeping(shell) {
   // a remote image about to open: what it holds is remembered, and a stack's 3D thumbnail is saved at once, drawn
   // from the bytes in hand; a flat image's waits until it shows
   // the µm between a stack's slices the study states, for a file that does not record it
-  const studySpacing = () => shell.manifest?.view?.spacing || null;
+  const studySpacing = () => shell.manifest?.spacing?.um || null;
   function picture(id, name, bytes) {
     const s = shape(bytes);
     know(id, s); st.pictured = null;

@@ -253,7 +253,8 @@ try {
   // a draft loaded over another finder's candidates takes the page's place whole: no vote lands on a candidate that is not its own
   page.on("dialog", (d) => d.accept());
   const saved = await page.evaluate(() => ({ finder: st.meta.finder, places: [...nor.model().cands, ...nor.model().deleted].map((c) => `${Math.round(c.x)},${Math.round(c.y)}`).sort() }));
-  mustHold(draft.stored.length === 1 && draft.stored[0].model.finder === saved.finder, `the device's draft is the work on ${saved.finder}'s candidates`, draft.stored.map((r) => r.model.finder));
+  const draftFinder = async (r) => (await readHistory(r.log)).find((a) => a.type === "run")?.algorithm?.key;
+  mustHold(draft.stored.length === 1 && await draftFinder(draft.stored[0]) === saved.finder, `the device's draft is the work on ${saved.finder}'s candidates`, await Promise.all(draft.stored.map(draftFinder)));
   // a session that does nothing but approve is a change worth keeping: each approval is a GT action (req/shell/ground-truth/final)
   const undecided = await page.evaluate(() => nor.model().cands.filter((c) => !c.approved).slice(0, 3).map((c) => c.i)), a0 = await unsaved(page);
   for (const i of undecided) await page.evaluate((i) => nor.decide(i, "approve"), i);
@@ -425,14 +426,14 @@ try {
   await page.setInputFiles("#annotate-file-input", filePath);
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
   const ringed = await page.$$eval("#overlay .truth-marks circle", (c) => c.length);
-  mustHold(ringed === fileDoc.candidates.filter((c) => c.approved).length + fileDoc.added.filter((a) => a.approved).length && ringed > 0, "the file's NoRs are ringed read-only", ringed);
+  mustHold(ringed === fileDoc.nors.filter((c) => c.checked).length && ringed > 0, "the file's NoRs are ringed read-only", ringed);
   await page.evaluate(() => { window.sentBefore = pySent.length; window.panelBefore = $("#summary"); });
   await page.click("#edit-mode");
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!nor.model());
   await settle(page);
   const entered = await page.evaluate(() => ({ rings: document.querySelectorAll("#overlay .truth-marks").length, same: $("#summary") === window.panelBefore,
     sent: pySent.slice(window.sentBefore), transitions, approved: nor.model().cands.filter((c) => c.approved).length }));
-  mustHold(!entered.rings && entered.same && !entered.sent.length && !entered.transitions && entered.approved === fileDoc.candidates.filter((c) => c.approved).length,
+  mustHold(!entered.rings && entered.same && !entered.sent.length && !entered.transitions && entered.approved === fileDoc.nors.filter((c) => c.checked && c.id[0] === "c").length,
     "Enter Edit Mode on it is in place: the read-only rings gone, the file's verdicts in the session, the study's panel the same, nothing asked of Python, no view transition", entered);
   await dev5.close();
   await done(0);

@@ -1,7 +1,7 @@
 // The vascular study's right-click menu in its 3D view (req/vascular/truth/menu), the shell's menu (req/shell/image/menu):
 // on a vessel or a point, the same options in one order (menu3d.js), the vessel lit while the menu is open; on the image
-// in an area of the tasks, Draw a missed vessel there (the edit layer's).
-import * as MV from "../model-layer/model_view.js";
+// in an area of the tasks, Draw a missed vessel there (the model edit layer's).
+import * as MV from "../model-view-layer/model_view.js";
 import { menuItems } from "./menu3d.js";
 
 export function mount(shell, v) {

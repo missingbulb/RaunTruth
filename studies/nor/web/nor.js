@@ -4,8 +4,18 @@
 // measurements and makes the cards. It runs in the shell's page (web/shell.js), which hands it the services below, and
 // then mounts the study's UI parts (req/shell/study/parts), each handed this module's shared, to which each adds what
 // the page and the others call once all are mounted.
-import * as N from "./gt-controls/gt_actions.js";
-import { oldMarks, OLD_KEYS } from "./gt-controls/old_marks.js";
+import * as N from "./ground-truth-tasks/gt_actions.js";
+import { oldMarks, OLD_KEYS } from "./ground-truth-tasks/old_marks.js";
+import * as channelDisplay from "./channel-display/channels.js";
+import * as modelViewLayer from "./model-view-layer/layer.js";
+import * as modelEditLayer from "./model-edit-layer/lines.js";
+import * as groundTruthTasks from "./ground-truth-tasks/tasks.js";
+import * as contextMenu from "./context-menu/menu.js";
+import * as summaryBox from "./summary-box/summary.js";
+
+// the study's UI parts, which the shell mounts each in its own slot (req/shell/study/parts)
+export const parts = { "channel-display": channelDisplay, "model-view-layer": modelViewLayer, "model-edit-layer": modelEditLayer, "ground-truth-tasks": groundTruthTasks, "context-menu": contextMenu, "summary-box": summaryBox };
+
 
 export function mount(shell) {
   const { status, busy, until, readJSON } = shell, st = shell.state;
@@ -124,7 +134,7 @@ export function mount(shell) {
     shell.gt.legacy(oldMarks(readJSON, { name: st.fileName, finder: st.meta.finder, output, typical: (x, y) => typicalLines(x, y) }));
   }
   // the image alone, with no candidate
-  const blankDoc = () => N.blank(imageInfo(), { finder: shell.algorithm.key });
+  const blankDoc = () => N.blank(imageInfo());
   // the log's first entry where no finder has run
   function rooted() {
     if (shell.gt.model()) return true;

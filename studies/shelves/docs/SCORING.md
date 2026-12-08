@@ -2,7 +2,7 @@
 
 Status: **the score of record since 2026-11-18**, approved by the owner with three choices (§9), replacing the
 box-only grader (`lab/grade.py`, retired). Every version was measured again under it (§8); no number of the old
-score is carried. The scorer is `algorithm/score.py` (`score(answer, truth)`, `SCORING`, the outline the page shows
+score is carried. The scorer is `scorer.py` (`score(model, truth)` on two models of `model.schema.json`, `SCORING`, the outline the page shows
 beside the precision and recall), run by the shared lab (`python3 lab/run.py shelves --write`); its tests are
 `algorithm-tests/test_score.py`, on drawn shelves alone. The validation's own scripts and renders were throwaway and are not
 kept; their numbers are below.
@@ -166,7 +166,7 @@ Properties worth stating:
 - At zero overlap a pair's box part is (0, 1, 1), exactly an unpaired box and an unpaired book, so stage 2 needs no
   minimum overlap and has no step.
 
-The constants, all in `score.py` with their reasons:
+The constants, all in `scorer.py` with their reasons:
 
 | Constant | Value | Kind |
 |---|---|---|
@@ -279,7 +279,7 @@ library mark where printed), the tagger sets them one by one, and "the scorer sh
 between the 3 fields names". The owner's choices: text read in another field than the truth's keeps **0.9** of its
 credit (`SLIP`), and the fields weigh by their letters.
 
-The title half became a text half, `text_part` in `algorithm/score.py`:
+The title half became a text half, `text_part` in `scorer.py`:
 
 - each field's letter pairs are compared with the same field's in the truth; the pairs shared count whole;
 - of what is left, the pairs the truth holds in some field and the answer holds in another count `SLIP`;

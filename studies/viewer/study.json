@@ -1,15 +1,8 @@
 {
-  "id": "viewer",
   "title": "Image Viewer",
   "description": "Microscopy images and z-stacks opened in the browser, each channel in its own colour, in 2D and 3D.",
-  "icon": "web/icon.svg",
-  "poster": "web/poster.jpg",
   "stage": null,
   "phases": [],
-  "viewer": "image3d",
-  "web": {
-    "module": "web/viewer.js"
-  },
   "files": {
     "from": [
       "local",

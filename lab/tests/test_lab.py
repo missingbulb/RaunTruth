@@ -82,15 +82,15 @@ def acme(tmp_path, monkeypatch):
                           'gtdrive-twenty': extraction(TWENTY, 18, '2026-11-02T00:00:00Z', 'b@x'),
                           'oldgtdrive-twenty': extraction(TWENTY, 7), 'officialdrive-twenty': extraction(TWENTY, 99)})
     put_study_file(drive)
-    fetch.images('acme', drive, pin=True)
+    fetch.images('acme', drive)
     return lab_study.Study('acme'), drive
 
 
-def test_pinning_records_the_study_file_s_images_by_name_and_hash_alone(acme):
+def test_the_images_are_the_study_file_s_by_name_and_hash_and_the_repo_records_none(acme):
     s, drive = acme
-    entries = json.load(open(os.path.join(s.dir, 'data', 'sources.json')))['images']
+    entries = fetch.images('acme', drive)
     assert [(e['path'], e['sha256']) for e in entries] == [('ten.png', sha(TEN)), ('twenty.png', sha(TWENTY))]
-    assert all(set(e) == {'path', 'sha256'} for e in entries)
+    assert not os.path.exists(os.path.join(s.dir, 'data', 'sources.json'))
     drive.downloads.clear()
     fetch.images('acme', drive)
     assert drive.downloads == [STUDY_FILE_ID], 'an image fetched before is verified, not fetched again'
@@ -194,11 +194,9 @@ def test_the_stage_command_says_the_stage_and_stops_an_unattended_run_when_froze
     assert 'frozen' in said['Review'] and 'unknown' in said[None]
 
 
-def test_no_study_s_sources_name_a_drive_id():
-    manifests = glob.glob(os.path.join(lab_study.ROOT, 'studies', '*', 'data', 'sources.json'))
-    assert len(manifests) >= 3
-    for path in manifests:
-        assert all('drive_id' not in e for e in json.load(open(path))['images']), path
+def test_no_study_keeps_a_list_of_its_images():
+    assert not glob.glob(os.path.join(lab_study.ROOT, 'studies', '*', 'data', 'sources.json')), \
+        'a study\'s images are its study file\'s on Drive'
 
 
 def test_the_mutation_sweep_task_stops_clean_when_the_study_is_frozen(tmp_path):
@@ -247,9 +245,13 @@ def test_the_metrics_file_carries_the_numbers_what_they_were_measured_on_and_how
     s, drive = acme
     results, pairs = run.measure(s, transport=drive)
     doc = run.document(s, results, pairs)
-    assert doc['scoring'] == s.module.SCORING
+    assert doc['scoring'] == s.scorer.SCORING
     assert doc['measured'] == 'on 2 images with ground truth'
     assert sorted(i['truth'] for i in doc['images']) == sorted(t['subfolder'] for _, t in pairs)
+    # req/lab/pair-scores
+    per = doc['versions']['above']['truths']
+    assert set(per) == {i['truth_sha256'] for i in doc['images']}
+    assert all({'precision', 'recall'} <= set(c) for c in per.values()), per
     assert doc['versions']['from']['recall'] == 1.0 and set(doc['versions']) == set(s.versions)
     assert doc['dataset_sha256'] == run.dataset_sha(list(reversed(pairs))), 'the data set is named by its files, in any order'
     assert not any(i in json.dumps(doc) for i in ('drive', 'a@x', 'b@x'))
@@ -347,7 +349,7 @@ def test_the_damaged_areas_reach_a_scorer_that_takes_them(acme, monkeypatch):
     s, drive = acme
     tagged(drive, {'imgdrive-twenty': AREA})
     seen = []
-    monkeypatch.setattr(s.module, 'score', lambda answer, truth, damaged=(): seen.append(damaged) or dict(tp=0, fp=0, fn=0))
+    monkeypatch.setattr(s.scorer, 'score', lambda model, truth, damaged=(): seen.append(damaged) or dict(tp=0, fp=0, fn=0))
     run.measure(s, ['above'], transport=drive)
     assert sorted(seen, key=len) == [[], AREA]
 

@@ -2,6 +2,7 @@
 image and an unchanged one reuses the one pushed."""
 import os
 import subprocess
+import sys
 
 import inputs
 
@@ -61,3 +62,12 @@ def test_the_context_holds_what_the_tag_hashes(tmp_path):
     inputs.context(str(tmp_path / 'ctx'), root)
     held = sorted(os.path.relpath(os.path.join(d, f), tmp_path / 'ctx') for d, _, fs in os.walk(tmp_path / 'ctx') for f in fs)
     assert held == inputs.files(root) == sorted(f for f in FILES if f not in ('studies/acme/algorithm/acme.py', 'README.md', 'dev/tools/test-image/run.sh'))
+
+
+def test_the_context_holds_what_the_builds_python_imports(tmp_path):
+    """prepare.sh runs the build's wheel list and the lab's services over the context alone."""
+    inputs.context(str(tmp_path))
+    r = subprocess.run([sys.executable, '-c', 'import sys; sys.path[:0] = ["dev/tools/build", "lab"]; '
+                        'import build, study_layout; build.wheels(); study_layout.read("studies/nor")'],
+                       cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr

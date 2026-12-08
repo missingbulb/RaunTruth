@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fixture model",
+  "description": "What the fixture study counts on one image: the pixels above a threshold, and the marks a person placed.",
+  "type": "object",
+  "required": ["labels"],
+  "properties": {
+    "labels": {
+      "description": "The count, one entry: the threshold it was made at and the pixels above it.",
+      "type": "array", "minItems": 1, "maxItems": 1,
+      "items": {
+        "type": "object", "required": ["count"],
+        "properties": { "threshold": { "type": "number" }, "count": { "type": "integer", "minimum": 0 } }
+      }
+    },
+    "marks": {
+      "description": "Points a person placed on the image, in image pixels.",
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "x", "y"],
+        "properties": { "id": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" } }
+      }
+    },
+    "checked": { "description": "Whether a person checked the model.", "type": "boolean" }
+  },
+  "examples": [
+    { "labels": [{ "threshold": 128, "count": 12 }], "marks": [{ "id": "m1", "x": 3, "y": 4 }], "checked": true }
+  ]
+}

@@ -16,6 +16,9 @@ import tifffile
 
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lab'))
+import study_layout  # noqa: E402  (the lab's, which knows where a study keeps its files)
+
 pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXPECT = os.path.join(HERE, 'shell-states.GENERATED.json')
@@ -64,8 +67,7 @@ def own_answers(answers, png, tif, stack, out):
     a['live'] = sorted({p['study'] for p in paths if 'count' in p['actions']} - {'fixture'})
     for i in walked:
         base = os.path.join(HERE, '..', 'studies', i)
-        with open(os.path.join(base, 'study.json'), encoding='utf-8') as f:
-            d = json.load(f)
+        d = study_layout.read(base)
         files = {'image': png if '.png' in d['files']['accept'] else tif, **({'stack': stack} if i in stacked else {}), **samples(i, d, out.parent)}
         a['files'][i] = files
         py = d.get('python')

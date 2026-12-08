@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vessel model",
+  "description": "The vessels of one confocal z-stack: a network of smooth centerlines, each point with the vessel's radius there. An extraction's output, a ground truth and an analysis are all models of this one format. Lengths are in µm, depth in slices.",
+  "type": "object",
+  "required": ["format", "um_per_px", "nodes", "edges"],
+  "$defs": {
+    "width": {
+      "description": "A width a person set on a point, overriding its r.",
+      "type": "object",
+      "properties": { "um": { "type": "number", "exclusiveMinimum": 0 }, "how": { "description": "How the person set it.", "enum": ["walls", "nudge", "measured"] } }
+    },
+    "point": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "description": "µm from the image's left edge.", "type": "number" },
+        "y": { "description": "µm from the image's top edge.", "type": "number" },
+        "z": { "description": "In slices; 0 is the middle of the first slice.", "type": "number" },
+        "r": { "description": "The vessel's radius here, in µm.", "type": "number" },
+        "width": { "$ref": "#/$defs/width" }
+      }
+    },
+    "box": {
+      "type": "object",
+      "properties": {
+        "x": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+        "y": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+        "z": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+        "on": { "type": "string" }
+      }
+    }
+  },
+  "properties": {
+    "format": { "const": "vessel-model/3" },
+    "source": { "description": "The stack's file name.", "type": "string" },
+    "slices": { "description": "The stack's number of slices.", "type": "integer" },
+    "size_px": { "description": "The stack's width and height in pixels.", "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" } },
+    "um_per_px": { "description": "µm per pixel across.", "type": "number", "exclusiveMinimum": 0 },
+    "z_step_um": { "description": "µm between slices; null while unknown, and then no length in depth is given.", "type": ["number", "null"] },
+    "nodes": {
+      "description": "The vessels' junctions and tips. A junction is where three or more edges meet; a tip on the image's border is a vessel the frame cut off.",
+      "type": "array",
+      "items": {
+        "allOf": [{ "$ref": "#/$defs/point" }],
+        "required": ["id"],
+        "properties": { "id": { "type": "integer" } }
+      }
+    },
+    "edges": {
+      "description": "The vessels between nodes, each a centripetal Catmull-Rom curve from node a to node b through its via points in order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "a", "b", "via", "checked"],
+        "properties": {
+          "id": { "type": "integer" },
+          "a": { "description": "The node it starts at.", "type": "integer" },
+          "b": { "description": "The node it ends at.", "type": "integer" },
+          "via": { "description": "The curve's points between its nodes, in order.", "type": "array", "items": { "$ref": "#/$defs/point" } },
+          "vessel": { "description": "Which edges run on as one vessel through their junctions: those sharing this id." },
+          "flow": { "description": "The direction blood runs, once known.", "enum": ["ab", "ba"] },
+          "checked": { "description": "Whether a person accepted the vessel.", "type": "boolean" }
+        }
+      }
+    },
+    "checked_junctions": { "description": "The ids of the junctions a person found right.", "type": "array", "items": { "type": "integer" } },
+    "reviewed_regions": { "description": "Boxes a person checked completely for missed vessels; outside them a missing vessel is not annotated, not absent.", "type": "array", "items": { "$ref": "#/$defs/box" } },
+    "excluded_regions": {
+      "description": "Areas of damaged sample, through every slice: what lies inside is left out of the analysis and the score.",
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["polygon"],
+        "properties": {
+          "polygon": { "type": "array", "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "format": "vessel-model/3", "source": "stack.tif", "slices": 12, "size_px": [512, 512], "um_per_px": 0.55, "z_step_um": 1.0,
+      "nodes": [{ "id": 1, "x": 10, "y": 10, "z": 4, "r": 2.5 }, { "id": 2, "x": 60, "y": 12, "z": 5, "r": 2.5 }],
+      "edges": [{ "id": 1, "a": 1, "b": 2, "vessel": 1, "checked": true,
+                  "via": [{ "x": 25, "y": 11, "z": 4.3, "r": 2.5 }, { "x": 45, "y": 12, "z": 4.7, "r": 2.5, "width": { "um": 5.2, "how": "walls" } }] }],
+      "checked_junctions": [], "reviewed_regions": [], "excluded_regions": []
+    }
+  ]
+}

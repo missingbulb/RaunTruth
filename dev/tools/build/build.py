@@ -21,6 +21,9 @@ from html import escape
 
 import version_history
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'lab'))
+import study_layout  # noqa: E402  (the lab's, which the build shares)
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 # the tests' own studies, which the shell's tests open and the site never publishes
 TEST_STUDIES = os.path.join(ROOT, 'web-tests/studies')
@@ -32,10 +35,11 @@ def study_dirs():
     return sorted((os.path.dirname(p) for p in found), key=os.path.basename)
 
 
-def web_files(m, kind):
-    """A study's web files of one kind ('module', 'panels' or 'style'), its page module's then its parts', each relative
-    to the study's folder (req/shell/study/parts)."""
-    return [w[kind] for w in [m['web'], *m['web'].get('parts', {}).values()] if kind in w]
+def web_files(d, kind):
+    """A study's web files of one kind, 'panels' (its HTML) or 'style' (its CSS), its page module's and its parts', each
+    relative to the study's folder d (req/shell/study/parts)."""
+    ext = {'panels': '.html', 'style': '.css'}[kind]
+    return sorted(os.path.relpath(p, d).replace(os.sep, '/') for p in glob.glob(os.path.join(d, 'web', '**', '*' + ext), recursive=True))
 
 
 # the address a shared link's preview and the sitemap name the site by
@@ -67,7 +71,7 @@ def wheels():
     """Every study's pinned wheels, once each."""
     pins = set()
     for path in glob.glob(os.path.join(ROOT, 'studies', '*', 'study.json')):
-        pins.update(json.load(open(path)).get('python', {}).get('wheels', []))
+        pins.update((study_layout.read(os.path.dirname(path)).get('python') or {}).get('wheels', []))
     return sorted(pins)
 
 
@@ -76,7 +80,7 @@ def studies(root):
     every one under studies/; each with its stage, the icon it names, if any, relative to the study's folder, and
     its Drive root's id, which the page asks Drive about. Which of them a visitor is offered the page decides at run time
     (shell/study/members)."""
-    found = [json.load(open(p)) for p in glob.glob(os.path.join(root, 'studies', '*', 'study.json'))]
+    found = [study_layout.read(os.path.dirname(p)) for p in glob.glob(os.path.join(root, 'studies', '*', 'study.json'))]
     folder = lambda m: re.search(r'/folders/([\w-]+)', m.get('root') or '')
     entry = lambda m: {**{k: m[k] for k in ('id', 'title', 'stage', 'icon') if k in m}, **({'root': folder(m).group(1)} if folder(m) else {})}
     return sorted((entry(m) for m in found), key=lambda m: m['title'])
@@ -166,7 +170,7 @@ def published(root):
             sid = parts[1]
             if sid not in dirs:
                 manifest = os.path.join(root, 'studies', sid, 'study.json')
-                dirs[sid] = {d.strip('/') for d in json.load(open(manifest)).get('python', {}).get('paths', [])} if os.path.isfile(manifest) else None
+                dirs[sid] = {d.strip('/') for d in (study_layout.read(os.path.dirname(manifest)).get('python') or {}).get('paths', [])} if os.path.isfile(manifest) else None
             if dirs[sid] is not None and study_ships('/'.join(parts[2:]), dirs[sid]):
                 yield rel
 
@@ -196,7 +200,7 @@ def assemble(root, out, env):
     for page in study_pages(root, top):
         sid = page[:-len('.html')]
         with open(os.path.join(app, page), 'w') as f:
-            f.write(study_head(index, json.load(open(os.path.join(root, 'studies', sid, 'study.json')))))
+            f.write(study_head(index, study_layout.read(os.path.join(root, 'studies', sid))))
     landing = os.path.join(out, 'index.html')
     text = list_browsers(open(landing).read(), json.load(open(os.path.join(root, 'web', 'browsers.json')))['supported'])
     with open(landing, 'w') as f:
@@ -233,8 +237,8 @@ def attr(html, tag, value):
 
 
 def study_head(index, m):
-    """The page as a study's own address serves it: its title, and its icon, poster and description where its study.json names
-    them (req/shell/site/icons), each relative to the page, as the shell names them."""
+    """The page as a study's own address serves it: its title, description, icon and poster (req/shell/site/icons), each
+    relative to the page, as the shell names them."""
     base = f'../studies/{m["id"]}/'
     html = re.sub(r'<title>[^<]*</title>', lambda _: f'<title>{escape(m["title"])}</title>', index, count=1)
     html = attr(html, '<meta property="og:title"', escape(m['title']))

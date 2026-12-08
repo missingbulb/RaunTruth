@@ -39,7 +39,7 @@ const vascular = JSON.parse(fs.readFileSync(path.join(site, "studies/vascular/st
 // and, served to the page, naming a file its page fetches beyond Python to keep offline (web.offline), as the
 // Bookshelf Reader names its text finder: a small one, pinned on jsDelivr
 const BEYOND = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.mjs";
-const vascularServed = JSON.stringify({ ...vascular, web: { ...vascular.web, offline: [BEYOND] } });
+const vascularServed = JSON.stringify({ ...vascular, offline: [BEYOND] });
 // the site's list of its own files names it by what is served
 const servedList = (list) => ({ ...list, files: list.files.map((f) => f.path === "../studies/vascular/study.json" ? { ...f, sha256: crypto.createHash("sha256").update(vascularServed).digest("hex") } : f) });
 

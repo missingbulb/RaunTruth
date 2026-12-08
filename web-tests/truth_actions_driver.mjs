@@ -4,11 +4,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { studyDir, studyDirs } from "./repo_file.mjs";
+import { studyDir, studyDirs, studyManifest } from "./repo_file.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ta = await import(path.join(repo, "web", "truth_actions.js"));
-const fx = await import(path.join(studyDir(repo, "fixture"), "web", "gt-controls", "gt_actions.js"));
+const fx = await import(path.join(studyDir(repo, "fixture"), "web", "ground-truth-tasks", "gt_actions.js"));
 
 const out = {};
 const same = (a, b) => ta.canonical(a) === ta.canonical(b);
@@ -152,9 +152,11 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   const none = await ta.check(fx, [], wrong);
   const rb = ta.replay(fx, b.actions);
   const lg = ta.actionLog(fx); lg.load(b.actions);
+  // a file in a format before the study's schema, which its load reads as the same model
+  const older = await ta.check(fx, log.actions, { ...stored, marks: stored.marks.map((m) => ({ ...m, size: 3 })), legacy: true });
   const broken = await ta.check({ ...fx, run() { throw new Error("no such mark"); } }, await ta.pack(log.actions), stored, { now: () => "then" });
   out.check = { broken: { replay: broken.replay, types: broken.actions.map((x) => x.type), error: broken.error, at: broken.actions.at(-1).at, plain: Array.isArray(broken.actions[1].output.spots) },
-    okError: "error" in a, ok: a.replay, okSame: same(a.actions, log.actions),
+    older: older.replay, okError: "error" in a, ok: a.replay, okSame: same(a.actions, log.actions),
     bad: b.replay, badTypes: b.actions.map((x) => x.type), badModelWins: same(fx.document(rb.model).marks, wrong.marks), badDead: rb.dead, badDeadLog: lg.dead,
     badFloor: lg.floor, badCanUndo: lg.canUndo,
     none: none.replay, noneTypes: none.actions.map((x) => x.type), noneFrom: none.actions[0]?.from, noneModel: none.actions[0]?.model };
@@ -234,7 +236,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 {
   const names = ["start", "run", "describe", "where", "document", "load", "final"], found = {};
   for (const { id, dir } of studyDirs(repo)) {
-    const rel = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8")).groundTruth?.actions;
+    const rel = studyManifest(dir).groundTruth?.actions;
     if (!rel) continue;
     const mod = await import(pathToFileURL(path.join(dir, rel)).href);
     found[id] = Object.fromEntries(names.map((n) => [n, typeof mod[n]]));

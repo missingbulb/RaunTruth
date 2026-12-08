@@ -1,7 +1,7 @@
-// The NoR Finder's GT actions (web/gt-controls/gt_actions.js), on a small hand-built run, under Node.
+// The NoR Finder's GT actions (web/ground-truth-tasks/gt_actions.js), on a small hand-built run, under Node.
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
-import * as N from '../web/gt-controls/gt_actions.js';
+import * as N from '../web/ground-truth-tasks/gt_actions.js';
 import { actionLog, check, canonical } from '../../../web/truth_actions.js';
 
 const DAY = '2026-11-17T10:00:00.000Z';
@@ -19,6 +19,9 @@ const ids = (list) => list.map((c) => c.id);
 const frozen = (x) => { if (x && typeof x === 'object') { Object.values(x).forEach(frozen); Object.freeze(x); } return x; };
 const run = (m, a) => N.run(m, act(a));
 const doc = (m) => N.document(m);
+// the file the page saved of a model before the study's model schema
+const before = (m, format = 'norfinder-ground-truth/4') => JSON.parse(JSON.stringify({ format, image: m.meta.image, size: m.meta.size, finder: m.meta.finder,
+  finder_settings: m.meta.finder_settings, filters: m.meta.filters, numbered: m.meta.numbered, candidates: m.cands, added: m.added, checked: m.checked, next: { c: m.nextC, u: m.nextU } }));
 const log = (out = output()) => {
   const l = actionLog(N);
   l.open({ name: 'slide.tif' }, 'nor');
@@ -134,25 +137,40 @@ const tests = {
       m = frozen(run(m, a));
     }
   },
-  'the document is the model\'s candidates that remain, the added NoRs and the checked areas, and the same twice'() {
+  'the document is the NoRs there, each checked once approved, and the checked areas, and the same twice'() {
     let m = start();
     m = run(m, { type: 'approve', cand: 'c1' });
-    m = run(m, { type: 'delete', cand: 'c2' });
+    m = run(m, { type: 'delete', cand: 'c3' });
+    m = run(m, { type: 'set-lines', cand: 'c4', lines: { length: seg(30, 70, 14) } });
     m = run(m, { type: 'add', cand: 'u1', to: [200, 100], lines: linesAt(200, 100) });
     m = run(m, { type: 'check-area', area: 4, grid: 10, box: [160, 0, 200, 30], on: true });
     const d = doc(m);
-    assert.equal(d.format, 'norfinder-ground-truth/4');
-    assert.deepEqual(ids(d.candidates), ['c1', 'c3', 'c4'], 'a rejected candidate is absent');
-    assert.equal(d.candidates[0].approved, true);
-    assert.deepEqual([d.added.map((a) => a.id), d.checked, d.image.name, d.finder], [['u1'], [[160, 0, 200, 30]], 'slide.tif', 'tl']);
-    assert.ok(!('areas' in d) && !('grid' in d), 'what is checked is its pixels, not areas of a grid');
-    assert.ok(!('exported' in d) && !('created' in d), 'no clock');
+    assert.equal(d.format, 'nor-model/1');
+    assert.deepEqual(Object.keys(d).sort(), ['checked_areas', 'format', 'image', 'nors']);
+    assert.deepEqual(ids(d.nors), ['c1', 'c4', 'u1'], 'a rejected candidate and one a filter failed are absent');
+    assert.deepEqual(d.nors.map((n) => n.checked), [true, false, false]);
+    assert.deepEqual(d.nors[1].lines, { ...linesAt(30, 70), length: seg(30, 70, 14) }, 'the tagger\'s lines over the finder\'s');
+    assert.deepEqual([d.checked_areas, d.image.name], [[[160, 0, 200, 30]], 'slide.tif']);
     assert.equal(canonical(doc(m)), canonical(d));
     assert.equal(canonical(doc(N.load(JSON.parse(JSON.stringify(d))))), canonical(d), 'read again, it is the same file');
   },
-  'a /3 file read again has the model\'s candidates, and counts ids on from them'() {
-    const m = N.load(doc(run(run(start(), { type: 'add', cand: 'u1', to: [1, 1], lines: linesAt(1, 1) }), { type: 'delete', cand: 'c1' })));
+  'a candidate a filter failed is in the document once approved'() {
+    assert.deepEqual(ids(doc(run(start(), { type: 'approve', cand: 'c2' })).nors), ['c1', 'c2', 'c3', 'c4']);
+  },
+  'a model file read again has its NoRs, numbered top to bottom, and counts ids on from the largest'() {
+    const d = doc(run(run(start(), { type: 'add', cand: 'u1', to: [1, 1], lines: linesAt(1, 1) }), { type: 'delete', cand: 'c1' }));
+    const m = N.load(JSON.parse(JSON.stringify(d)));
+    assert.deepEqual([ids(m.cands), m.deleted, ids(m.added), m.nextC, m.nextU], [['c3', 'c4'], [], ['u1'], 5, 2]);
+    assert.deepEqual(m.cands.map((c) => c.n), [2, 1], 'c4 stands above c3');
+    assert.deepEqual([m.meta.size, m.meta.numbered, N.numberOf(m, 'u1')], [[400, 300], 2, 3]);
+    assert.deepEqual(N.where(act({ type: 'approve', cand: 'c3' }), m), [75, 78, 85, 82]);
+    const placed = N.load({ format: 'nor-model/1', image: IMAGE, nors: [{ id: 'c2', lines: linesAt(60, 40), checked: true }] });
+    assert.deepEqual([placed.cands[0].x, placed.cands[0].y, placed.cands[0].approved], [60, 40, true], 'a NoR with no point of its own is at the middle of its red line');
+  },
+  'a /4 file read again has the model\'s candidates, and counts ids on from them'() {
+    const m = N.load(before(run(run(start(), { type: 'add', cand: 'u1', to: [1, 1], lines: linesAt(1, 1) }), { type: 'delete', cand: 'c1' })));
     assert.deepEqual([ids(m.cands), m.deleted, ids(m.added), m.nextC, m.nextU], [['c2', 'c3', 'c4'], [], ['u1'], 5, 2]);
+    assert.deepEqual(ids(doc(m).nors), ['c3', 'c4', 'u1'], 'a candidate a filter failed, read from it, is not written back');
   },
   'a /2 file is read: what was marked right is approved, an added NoR is added, what was marked wrong is a rejected candidate'() {
     const labels = [
@@ -164,30 +182,30 @@ const tests = {
     assert.deepEqual([ids(m.cands), m.cands[0].approved, m.cands[0].n, ids(m.deleted), m.deleted[0].approved, m.deleted[0].n, ids(m.added), m.added[0].approved], [['c1'], true, 3, ['c2'], undefined, 2, ['u1'], true]);
     assert.deepEqual(m.meta.size, [400, 300]);
     assert.deepEqual([m.nextC, m.nextU], [3, 2], 'a rejected candidate\'s id is taken; an added NoR marked wrong is not kept');
-    assert.deepEqual(N.document(m).candidates.map((c) => c.id), ['c1'], 'its file keeps what remains');
-    assert.equal(N.document(m).format, 'norfinder-ground-truth/4');
+    assert.deepEqual(N.document(m).nors.map((c) => [c.id, c.checked]), [['c1', true], ['u1', true]], 'its file keeps what remains');
+    assert.equal(N.document(m).format, 'nor-model/1');
   },
-  'a file keeps the next ids, so a id given up before it was written is not given again after it is read'() {
+  'a /4 file\'s next ids are kept, so an id given up before it was written is not given again after it is read'() {
     let m = start();
     m = run(run(run(m, { type: 'add', cand: 'u1', to: [1, 1], lines: linesAt(1, 1) }), { type: 'add', cand: 'u2', to: [2, 2], lines: linesAt(2, 2) }), { type: 'delete', cand: 'u2' });
     m = run(m, { type: 'delete', cand: 'c4' });
-    const back = N.load(JSON.parse(JSON.stringify(doc(m))));
+    const back = N.load(before(m));
     assert.deepEqual([ids(back.cands), ids(back.added), back.nextC, back.nextU], [['c1', 'c2', 'c3'], ['u1'], 5, 3]);
-    assert.deepEqual(N.load({ ...doc(m), next: undefined }).nextC, 4, 'a file without them counts on from its largest ids');
+    assert.deepEqual(N.load({ ...before(m), next: undefined }).nextC, 4, 'a file without them counts on from its largest ids');
   },
   'undo and redo take each action back and forward'() {
     const l = log();
     const types = [{ type: 'approve', cand: 'c1' }, { type: 'delete', cand: 'c2' }, { type: 'set-lines', cand: 'c3', lines: { length: seg(80, 80, 14) } },
       { type: 'add', cand: 'u1', to: [200, 100], lines: linesAt(200, 100) }, { type: 'check-area', area: 7, on: true }, { type: 'undecide', cand: 'c1' }];
     for (const t of types) {
-      const before = canonical(doc(l.model));
+      const before = canonical(l.model);
       assert.ok(l.act(act(t)).model, t.type);
-      const after = canonical(doc(l.model));
+      const after = canonical(l.model);
       assert.notEqual(after, before, t.type);
       l.undo();
-      assert.equal(canonical(doc(l.model)), before, `undo ${t.type}`);
+      assert.equal(canonical(l.model), before, `undo ${t.type}`);
       l.redo();
-      assert.equal(canonical(doc(l.model)), after, `redo ${t.type}`);
+      assert.equal(canonical(l.model), after, `redo ${t.type}`);
     }
     assert.equal(l.count, types.length);
   },
@@ -200,7 +218,7 @@ const tests = {
     assert.deepEqual(l.model.deleted, []);
   },
   'a /3 file\'s checked areas, each an area of its grid, are read as their pixels'() {
-    const three = { ...doc(start()), format: 'norfinder-ground-truth/3', grid: 10, areas: [4, 10] };
+    const three = { ...before(start(), 'norfinder-ground-truth/3'), grid: 10, areas: [4, 10] };
     delete three.checked;
     const m = N.load(JSON.parse(JSON.stringify(three)));
     assert.deepEqual(m.checked, [[160, 0, 200, 30], [360, 30, 400, 60]]);

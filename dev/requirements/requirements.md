@@ -888,7 +888,7 @@ nobody has decided: what the page does there is not a requirement yet.
   holds (`req/shell/drive/stacks`; a PNG or JPEG shows no 2D or channel tags) with no read of its own: a flat image's colour picture, a stack's mini-volume drawn
   turned a little, its channels in their own colours, and turning while the pointer is over its row. A stack's
   mini-volume is as deep, for its width, as the stack is: its slices' spacing over its pixels' width, the file's
-  spacing first and the study's (`view.spacing`) when the file gives none, the slices as far apart as the pixels
+  spacing first and the study's (its study file's z-step, `req/setup/z-step`) when the file gives none, the slices as far apart as the pixels
   are wide while either is unknown (set by the owner on 2026-11-27: the vascular stacks' previews did not look
   1 µm apart). So the index records each stack's width in pixels and its pixels' width in µm, and an entry from an
   older file that lacks them is stale, Update previews making it again.
@@ -1368,7 +1368,7 @@ nobody has decided: what the page does there is not a requirement yet.
   place in an action has another name. One gesture is one action, done whole by the study (a drag is one action, at its
   drop; a drag Escaped is none, `req/shell/drag/escape`). The shell keeps them in order in the action log, after its
   own: `open` (the image and the study), `run` (the algorithm, its settings and what it emitted) and `base` (stored
-  ground truth that has no log). A study names a module of pure functions in its `study.json` (`groundTruth.actions`):
+  ground truth that has no log). A study keeps a module of pure functions where its layout says (`req/shell/study/layout`):
   `start(output)`, the run's output as a model; `run(model,
   action)`, the next model, or `{skip}` when its target is not there, never changing the one it was given;
   `describe(action, count, model)`; `where(action, model)`; `document(model)`, the study's file; and `load(document)`,
@@ -2024,7 +2024,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `req/shell/ground-truth/area-map`); in the 3D viewer Model (the model alone; Model alone for those hours) and Side by
   side, and 3D or 2D, No markings having become the shell's Markings. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
-  controls a study declares in its `study.json` (`model`: toggles, a row of choices, a slider, a colour, each with its
+  controls a study declares in its `study.json` (`modelMenu`: toggles, a row of choices, a slider, a colour, each with its
   key, label and tooltip, and groups of them), drawn by the shell in one look and heard by the study's code; a study
   declaring none has no Model menu, so a study that brings only an algorithm adds no control there. A study fills no
   toolbar slot with a menu of its own. Set by the owner the same day: NoR's candidate card keeps its own Options menu.
@@ -2041,17 +2041,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
-- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone and key 3 the picture alone beside the picture with the model, and in the 3D viewer key 5 the stack flat from straight above; all the shell's, in every study.
+- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone and key 3 the picture alone beside the picture with the model, and on a stack key 5 switches between the 3D viewer and the 2D viewer; all the shell's, in every study.
   <details>
+
+  Changed by the owner on 2026-12-07: a stack's 2D view is the real 2D viewer, its flattened planes in their channels'
+  colours with the study's 2D layers over them, in the place of the grey picture from straight above. Key 5 and the Show
+  menu's 3D or 2D switch a stack between the two viewers, in any study, with a model or without; a flat image has no
+  key 5. Which of the two a stack opens in is `req/shell/study/viewer-choice`'s. Test: `web-tests/test_viewer3d_page.py`.
 
   Changed by the owner on 2026-11-30: "make sure the view changes are done by the shell, and not the studies ... this is
   an image-viewer and rendering layers change." The toggles behind keys 1, 3 and 5, what is kept and what is held, their
   keys legend rows (3D | 2D as two halves) and the Show menu's Views and 3D or 2D are the shell's in the 3D viewer too;
   the page's `imageView` and `flat` are the view on show. A study sets what a step of its own opens with (Vascular's
   widths step opens flat) through `shell.views`, the keys held still applying over it, and draws the view the shell
-  says is on. The flat view's picture is the shell's too: the part of the stack shown, every slice flattened, grey at the
-  stack's own pixels, from straight above, never turning, the camera as it was back after it; a study draws only its
-  marks over it (Vascular's widths). Test: `studies/vascular/web-tests/test_vessel_keys_page.py`,
+  says is on. Test: `studies/vascular/web-tests/test_vessel_keys_page.py`,
   `web-tests/test_image_layers_page.py`, `web-tests/test_viewer3d_page.py`.
 
   Set by the owner on 2026-11-29, with the one numbering of the view keys (`req/shell/image/keys`): Model alone and Side
@@ -2335,7 +2338,7 @@ nobody has decided: what the page does there is not a requirement yet.
   has **Make Available Offline**, which opens the **Prepare for Offline** popup, a list of what that takes: first its
   Python, a row ticked and greyed, since the study cannot run without it, with the size still missing (Python itself
   counted when it is) or saying it is already on this device; set by the owner on 2026-11-10, the files its page fetches
-  beyond Python that its `study.json` names to keep offline (`web.offline`, pinned addresses, such as the Bookshelf
+  beyond Python that its `study.json` names to keep offline (`offline`, pinned addresses, such as the Bookshelf
   Reader's text finder) go with it, the row then named **Python and models**; then every image reachable from its Google Drive folder,
   its subfolders included, each with its folder and size, ticked, to untick one by one or all at once. Below the list
   the popup carries no text of its own (set by the owner on 2026-11-07); its button at the right says what the choice
@@ -2413,7 +2416,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-13: what NoR Finder and Vascular Measurements each drew for themselves is the shell's,
   so every study with more than one algorithm shows it the same way. Changed by the owner on 2026-11-14: the algorithms
-  are data the study contributes, and the shell does the deciding. A study's `study.json` names in `algorithms` its
+  are data the study contributes, and the shell does the deciding. A study keeps, where its layout says (`req/shell/study/layout`), its
   `list`, a JSON file of `[{key, title, icon, about}]`, the first its default, and its `metrics`, a JSON file of
   `{measured, versions: {key: {precision, recall, note}}}` that its lab writes; no study code builds either for the
   shell, and an entry may carry fields of the study's own. The shell joins the two and draws a list at the top of
@@ -2647,10 +2650,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-02. The site's pages carry the site's favicon (`favicon.svg`, and
   `favicon.ico` for whatever asks for it unnamed) and its poster; the app carries a different icon
   and its own poster. Every study a person can open (every one under `studies/`; the tests' own fixture, which
-  the site never publishes, is exempt) names its own in `study.json`, set by the owner on 2026-11-10: `icon` (an SVG) and `poster`
-  (a 1200 × 630 JPEG), files under its `web/`, and `description`, one line of at most 160 characters.
-  Its address then carries them, and while it is on show the tab's icon is its own; a study
-  naming none shows the app's. A poster is named by its full address (`og:image`), with the page's
+  the site never publishes, is exempt) has its own, set by the owner on 2026-11-10: an icon (an SVG) and a poster
+  (a 1200 × 630 JPEG), at the places its layout fixes (`req/shell/study/layout`), and in `study.json` its `description`,
+  one line of at most 160 characters. Its address then carries them, and while it is on show the tab's icon is its own. A poster is named by its full address (`og:image`), with the page's
   title and description, for a shared link's preview; posters are JPEG, which every link preview
   shows. Test: `web-tests/test_published_site.py`, `web-tests/test_study_contract.py`,
   `web-tests/test_study_runs.py`.
@@ -2706,7 +2708,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   The published site is the shell's page and, from each study, only what its standard layout says
   the page loads: `study.json`, the study's page part under `web/` (never its Python), and the
-  modules directly in the folders its Python is imported from (`python.paths`), which is all the
+  modules directly in the folder its Python is imported from (`req/shell/study/layout`), which is all the
   page's importer can reach; the build runs none of a study's code (owner, 2026-11-14: a study contributes data).
   A study's docs, data, tests and lab notes stay in the repo, and nothing
   in a study says how, where or whether it is published; of its docs the site carries one thing the build writes, the list of each study's
@@ -2957,6 +2959,17 @@ nobody has decided: what the page does there is not a requirement yet.
   and the shell's page tests run on the fixture study, which shares none of them.
   </details>
 
+- `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
+  <details>
+
+  Set by the owner on 2026-12-07, to keep `study.json` to what the study decides. A study's id is its folder's name; its
+  icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`; a study that runs Python keeps
+  it in `algorithm/`, its list of algorithms in `web/algorithms.json` and their numbers in `web/algorithm_metrics.json`,
+  and its ground truth's pure actions in `web/ground-truth-tasks/gt_actions.js`. The places are one file's,
+  `web/study_layout.json`, which the page, the build and the lab read alike. The toolbar's Model menu is
+  `modelMenu` in `study.json`. Test: `web-tests/test_study_contract.py`.
+  </details>
+
 - `req/shell/study/members` Signed in, the switcher lists the studies whose root the user can read; signed out, the released ones.
   <details>
 
@@ -2968,6 +2981,18 @@ nobody has decided: what the page does there is not a requirement yet.
   Signed out, it lists the released ones and asks Drive nothing. While the token has run out or Drive does not answer, the
   list Drive last gave this user stays, with the line "as Drive last said" under it, until they sign out. The root's
   readers are Drive's: the repo lists no one. Test: `web-tests/test_study_members_page.py`.
+  </details>
+
+- `req/shell/study/model-schema` A study that makes a model describes its model files in one schema, `model.schema.json` at the top of its folder.
+  <details>
+
+  Set by the owner on 2026-12-07. A model is what an algorithm outputs, what ground truth is, and what an analysis
+  saves: one format for all three. The schema (JSON Schema) holds the study's own fields; the fields the shell adds to
+  every model (its history, who tagged it, when it was made, its image) are the shell's, defined once, and no study's
+  schema repeats them. A model holds what is there and nothing else: a NoR model lists NoRs, not candidates. What an
+  algorithm was unsure of (a filter's near miss, a faint vessel) it hands the review task as hints beside the model,
+  never saved in it and never scored; a person's no (not a NoR, a rejected vessel) is kept in the history alone.
+  Test: `web-tests/test_study_models.py`.
   </details>
 
 - `req/shell/study/one-file` A study keeps one study file in its Drive root, holding its folders, images index, tags, hide and grouping rules, marks and stage.
@@ -2987,19 +3012,22 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/parts` A study's page is split by the parts of the shell's page it adds, each mounted by the shell into its own slot.
   <details>
 
-  Set by the owner on 2026-12-02. A study's `web/` keeps its page module at the top and a folder per UI part it adds:
-  GT controls, the model layer, the edit layer, the context menu, the toolbar, the summary. `study.json` names, under
-  `web.parts`, by its part, each part's module and the panels (slot templates) and style it adds to the page, every
-  file from that part's own folder (`"context-menu": {"module": "web/context-menu/menu.js"}`); the page module may name
-  panels and style of its own, for what its processing shows. The shell adds the page module's panels and style, then
-  each part's in the parts' order, before any module mounts;
-  the shell mounts the page module first, then each part into its slot, in a fixed order (image, model layer, edit
-  layer, GT controls, context menu, toolbar, summary), handing each what the page module shares (its hooks' `shared`), to
+  Set by the owner on 2026-12-02. A study's `web/` keeps its page module at the top and a folder per UI part it adds,
+  each folder named by its part (named by the owner on 2026-12-07): `channel-display` (how the file's channels are
+  ordered and its picture painted while it downloads), `model-view-layer` (the model drawn over the image, and what is
+  under the pointer), `model-edit-layer` (the study's own tools that change the model on the image),
+  `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu`, `toolbar-controls` and `summary-box`.
+  The page module lists its parts (`export const parts = {"context-menu": menu, …}`, each the module of that part's
+  folder), and each module names, beside it, the panels (slot templates) and stylesheet it adds to the page
+  (`export const panels = "tasks.html", style = "tasks.css"`); `study.json` names none of them (owner, 2026-12-07). The
+  shell adds the page module's panels and style, then each part's in the parts' order, before any module mounts;
+  the shell mounts the page module first, then each part into its slot, in a fixed order (channel display, model view
+  layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box), handing each what the page module shares (its hooks' `shared`), to
   which a part may add what the page module and the other parts call once all are mounted. The shell takes a slot's
   hooks from its part alone, never from the page module: how the image is read and previewed (`order`, `painter`)
-  are the image part's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
-  `showTruth`, `dropTruth`) the model layer's; the study's own tool taking the pointer (`capturesPointer`) the edit
-  layer's; the empty model and the walk's next item (`blank`, `step`) the GT controls'; the right-click menu's items
+  are the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
+  `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
+  model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks'; the right-click menu's items
   (`menuAt`, `req/shell/image/menu`) the context menu's. The 3D view calls the same hooks as the 2D viewer, on the stack
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
@@ -3025,6 +3053,16 @@ nobody has decided: what the page does there is not a requirement yet.
   Google account: the study opens at its address, whose root the site's key can then read, and the switcher does not
   list it to anyone signed out: its stage in the study file is Review (`req/shell/study/stage`). Test:
   `web-tests/test_study_members_page.py`.
+  </details>
+
+- `req/shell/study/scorer` A study that makes a model scores one model against a ground-truth model in `scorer.py` at the top of its folder: how it scores, in words, and the code that does it.
+  <details>
+
+  Set by the owner on 2026-12-07. `scorer.py` holds `SCORING`, the outline the page shows under How precision and recall
+  are scored, and `score(model, truth)`, which compares two documents of the study's model schema
+  (`req/shell/study/model-schema`) and returns the counts precision and recall are made of. Neither reads the
+  shell's fields: a model scores the same whatever its history says. The lab scores an algorithm by turning its output
+  into a model first, so what is scored is what the page would save. Test: `web-tests/test_study_models.py`.
   </details>
 
 - `req/shell/study/stage` A study's stage, Setup, Develop, Analyze, Review or Public, is kept in its study file and set by the owner in Study Setup; it opens and closes actions as the table in the map says.
@@ -3096,13 +3134,19 @@ nobody has decided: what the page does there is not a requirement yet.
   (set by the owner on 2026-11-20, in place of every path: the other paths' last states add little the first does not).
   </details>
 
-- `req/shell/study/viewer-choice` The viewer is the study's choice.
+- `req/shell/study/viewer-choice` The shell chooses the viewer per image: a flat image in 2D, a stack in 3D where the study's layers draw in 3D, else in 2D.
   <details>
 
-  The image a study works on is shown by a viewer the study names (`viewer` in `study.json`),
-  behind one interface: show the opened image, draw the study's layers over it, report a pick and a
-  lasso in image coordinates, zoom and pan. The 3D viewer (`req/shell/viewer-3d`) keeps that interface and shows
-  a stack in 3D in the 2D view's place, with no change to the studies that keep the 2D viewer.
+  Changed by the owner on 2026-12-07: the viewer is not a study setting, and `study.json` names none. A study's layers
+  (its model view layer and its model edit layer) say which viewers they draw on, `on2d` and `on3d`; the shell puts each
+  on whenever a viewer it draws on is showing, and nothing else is the study's to decide. A stack opens in 3D when one of
+  the study's layers draws in 3D or the study has none, and in 2D otherwise; key 5 switches it either way
+  (`req/shell/image/views-2d`). A study that wants no stacks refuses them by the files it accepts. Test:
+  `web-tests/test_viewer3d_page.py`, `web-tests/test_study_contract.py`.
+
+  Both viewers are behind one interface: show the opened image, draw the study's layers over it, report a pick and a
+  lasso in image coordinates, zoom and pan. The 3D viewer (`req/shell/viewer-3d`) keeps that interface and shows a stack
+  in 3D in the 2D view's place.
   </details>
 
 - `req/shell/study/visibility` A study's address opened by someone who may not see it says so, naming the account signed in.
@@ -3189,14 +3233,13 @@ nobody has decided: what the page does there is not a requirement yet.
   (`web-tests/test_version_history.py`, `web-tests/test_version_history_page.py`).
   </details>
 
-- `req/shell/viewer-3d` A study whose viewer is `image3d` shows a z-stack in 3D, turning it by mouse; its channel rows drive it.
+- `req/shell/viewer-3d` The 3D viewer shows a z-stack in 3D, turning it by mouse; its channel rows drive it.
   <details>
 
   Set by the owner on 2026-10-31, moving the 3D MicroViewer into the shell. The page reads a stack as its
   flattened planes, which the 2D view shows unchanged, and every slice of every channel
-  (`req/shell/image/open`). A stack is shown in 3D only, with no switch to a flat view
-  (owner, 2026-11-03: a 2D image makes no sense in 3D, nor a 3D one in 2D); only where the browser lacks
-  WebGL2 does the flattened stack show instead. The 3D view casts rays through the stack in the browser (WebGL2), looking straight down
+  (`req/shell/image/open`). A stack opens in 3D or in 2D as `req/shell/study/viewer-choice` says, and key 5 switches
+  it (owner, 2026-12-07, in the place of 2026-11-03's 3D only); where the browser lacks WebGL2 it shows in 2D alone. The 3D view casts rays through the stack in the browser (WebGL2), looking straight down
   as the microscope does. Dragging turns it about the screen's two axes, on past looking straight
   across, a sideways scroll spins it about the line of sight (owner, 2026-11-03), the wheel zooms,
   shift-drag pans, and a reset button puts the view back to the top. A Panning tile at the bottom left of the 3D view always shows,
@@ -3223,7 +3266,7 @@ nobody has decided: what the page does there is not a requirement yet.
   of each point, not in one colour by its brightness alone. Two channels coloured by depth each take a different
   palette, so they read apart; a study's `channels` may tick it from the start (`depth`: true, or a palette's name).
   A study drawing over the stack reads the depth colours of the first shown channel coloured by depth. The slice
-  spacing comes from the file, else from the study (`view.spacing`, saying who stated it), else
+  spacing comes from the file, else from the study file's z-step (`req/setup/z-step`, saying who set it), else
   1 µm, called a guess, which the spacing's tooltip says; no text over the 3D view says it (owner, 2026-11-07). Every shown channel is drawn in its colour between the black and white
   points of its row, which redraw the 3D view as they move. The study's `view` sets the render and the
   spacing it opens with. A study draws over the 3D view, over the stack or beside it
@@ -3556,6 +3599,15 @@ nobody has decided: what the page does there is not a requirement yet.
   second is refused the first stands, and the study file's own correction shows. Set by the owner's second walk, 2026-11-26: Check again says on the status line that the check ran and how many things it found to change, and leaves a Show how the person opened open. Test: `web-tests/test_setup_sharing_page.py` (the fake
   Drive's permissions seeded per case, each rule, Fix, Cancel, Drive refusing), `web-tests/test_setup_sharing_rules.py`
   (the rules per stage).
+  </details>
+
+- `req/setup/z-step` Study Setup's Study images sets the µm between a stack's slices, kept in the study file with who set it, for a stack whose file does not record it.
+  <details>
+
+  Set by the owner on 2026-12-07, moving the z-step out of `study.json` (Vascular's was 1 µm, given by the owner on
+  2026-10-29): the z-step describes the study's images, so it is the study file's, `spacing: {um, by}`. A value not above
+  0 is refused, saying why; an empty field takes it out. The 3D view, a stack's thumbnail and its preview read it where
+  the file records none. Test: `web-tests/test_study_index_page.py`.
   </details>
 
 ## `req/checks` The repo's checks

@@ -30,7 +30,7 @@ HEADER = f"""# Hebrew words of Hebrew Wikipedia's article titles, in {TITLES} ti
 def subtitle_list():
     """The subtitle word list's address, as the page keeps it offline."""
     with open(os.path.join(STUDY, 'study.json')) as f:
-        return next(u for u in json.load(f)['web']['offline'] if u.endswith('/he_50k.txt'))
+        return next(u for u in json.load(f)['offline'] if u.endswith('/he_50k.txt'))
 
 
 def fetch(url):

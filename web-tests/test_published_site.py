@@ -28,12 +28,12 @@ def test_every_study_ships_its_manifest_page_part_and_python():
     got = published()
     for sid in STUDIES:
         base = f'studies/{sid}'
-        m = json.load(open(os.path.join(ROOT, base, 'study.json')))
-        assert f'{base}/study.json' in got
-        for key in ('module', 'panels', 'style'):
-            for f in build.web_files(m, key):
+        m = build.study_layout.read(os.path.join(ROOT, base))
+        assert f'{base}/study.json' in got and f'{base}/{m["page"]}' in got
+        for key in ('panels', 'style'):
+            for f in build.web_files(os.path.join(ROOT, base), key):
                 assert f'{base}/{f}' in got, f
-        for d in m.get('python', {}).get('paths', []):
+        for d in (m.get('python') or {}).get('paths', []):
             for f in glob.glob(os.path.join(ROOT, base, d, '*.py')):
                 assert os.path.relpath(f, ROOT) in got, f
         if 'driveThumbs' in m:
@@ -45,8 +45,8 @@ def test_nothing_else_of_a_study_ships():
         if not p.startswith('studies/'):
             continue
         sid, rest = p.split('/')[1], p.split('/', 2)[2]
-        m = json.load(open(os.path.join(ROOT, 'studies', sid, 'study.json')))
-        top = [d.rstrip('/') for d in m.get('python', {}).get('paths', [])]
+        m = build.study_layout.read(os.path.join(ROOT, 'studies', sid))
+        top = [d.rstrip('/') for d in (m.get('python') or {}).get('paths', [])]
         python = rest.endswith('.py') and os.path.dirname(rest) in top
         page = rest.startswith('web/') and not rest.endswith('.py')
         assert rest == 'study.json' or python or page, p
@@ -69,7 +69,7 @@ def test_research_files_stay_home():
     got = published()
     for kept in ('studies/nor/docs/requirements.md', 'studies/nor/algorithm-tests/test_red_floor.py',
                  'studies/nor/lab/ledger.md', 'studies/nor/lab/STATE.md',
-                 'studies/nor/lab/browser/bench_live.mjs', 'studies/nor/data/sources.json',
+                 'studies/nor/lab/browser/bench_live.mjs', 'studies/nor/data/README.md',
                  'studies/nor/docs/WARMUP.md'):
         assert os.path.exists(os.path.join(ROOT, kept)), f'{kept} moved: pick another research file'
         assert kept not in got, kept
@@ -283,12 +283,13 @@ def test_the_site_and_the_app_each_carry_their_own_icon_and_poster(tmp_path):
 
 
 def test_a_studys_address_carries_its_own_icon_and_poster_or_the_apps(tmp_path):
-    """req/shell/site/icons: study.json's icon, poster and description, under its web/, reach its address; a study naming none keeps the app's."""
+    """req/shell/site/icons: a study's icon and poster, at their fixed places under its web/ (req/shell/study/layout), and its
+    description reach its address."""
     build.assemble(ROOT, str(tmp_path), {})
     site, own = build.SITE_URL, 0
     assert len(build.studies(ROOT)) >= 3
     for s in build.studies(ROOT):
-        m = json.load(open(os.path.join(ROOT, 'studies', s['id'], 'study.json')))
+        m = build.study_layout.read(os.path.join(ROOT, 'studies', s['id']))
         html = (tmp_path / 'app' / (s['id'] + '.html')).read_text()
         assert meta(html, 'og:title') == s['title'] and re.search(rf'<title>{re.escape(s["title"])}</title>', html)
         assert meta(html, 'og:url') == f'{site}/app/{s["id"]}'

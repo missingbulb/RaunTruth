@@ -2,6 +2,7 @@
 severity, and holds the score to falling with the severity, rising with each fix, and never dropping to nothing for
 an answer that is nearly right. The shelf is drawn here, in the shape a submitted ground-truth file has."""
 import copy
+import importlib.util
 import os
 import random
 import sys
@@ -9,7 +10,17 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'algorithm'))
-from score import BOX, SCORING, SLIP, TITLE, TITLE_MATCH, UNDECIDED, part, score
+# the study's own scorer, by a name of its own: every study's is scorer.py
+_spec = importlib.util.spec_from_file_location('shelves_scorer', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scorer.py'))
+scorer = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(scorer)
+from scorer import BOX, SCORING, SLIP, TITLE, TITLE_MATCH, UNDECIDED, part
+from shelves import model
+
+
+def score(answer, truth, damaged=()):
+    """An answer scored as the lab scores it: as the model the page saves of it."""
+    return scorer.score(model(answer), truth, damaged)
 
 TITLES = ['פרנק הרברט / חולית', 'פרנק הרברט / משיח חולית', 'RIAN MALAN MY TRAITOR’S HEART', 'אלן דין פוסטר הנוסע השמיני', '',
           'ג׳ון לה קארה המתופפת הקטנה', 'Seth Godin Small Is the New Big', '', 'רוברט סילברברג | האיש במבוך', 'מעוף הדרקון']

@@ -63,13 +63,7 @@ VERSIONS = {
     'from': lambda image, threshold=128, damaged=(): _count(image, threshold, True, damaged),
 }
 
-SCORING = """- The answer's count against the ground truth's count, each pixel counted once
-- tp: the pixels both count
-- fp: the pixels the answer counts beyond the ground truth's
-- fn: the pixels the ground truth counts beyond the answer's"""
 
-
-def score(answer, truth):
-    """tp, fp and fn of one count against the ground truth's (its labels' first count)."""
-    want, got = truth['labels'][0]['count'], answer['count']
-    return dict(tp=min(want, got), fp=max(0, got - want), fn=max(0, want - got))
+def model(answer):
+    """An answer as the model the page saves of it (model.schema.json): its count, and no marks."""
+    return dict(labels=[dict(threshold=answer['threshold'], count=answer['count'])], marks=[], checked=False)

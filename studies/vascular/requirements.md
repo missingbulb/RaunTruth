@@ -116,19 +116,23 @@ owner's decisions on the stacks and the vessel model, are
   on, the point's `width`, and `unchecked` names the algorithm's `r` alone. Where what follows says a vessel's width or
   `r_a`, `r_b`, `taper_known`, this holds.
 
-  Save (`req/shell/extractions/save`), the last of the Analysis Tasks
-  (`req/vascular/truth/tasks`), exports the corrected `vessel-model/2` file, `status` corrected and
-  labelled `vascular-ground-truth`; it is off until the model carries a
-  correction, and its checklist says what of each task is still open. Each verdict is in the file:
-  a vessel's `state` (`accepted` or `rejected`) beside `proposed`, the state the extractor gave it;
-  a junction found right in `checked_junctions`, one nobody could tell in `unclear_junctions`; each area done in
-  `reviewed_regions`, the area's box with its `step`, `area`, and its Missed step's box. A vessel's width the person
-  said is its `width` (`req/vascular/truth/widths`); the algorithm's estimates are kept beside it but named in the file's
-  `unchecked` list (`r`, `r_a`, `r_b`, `taper_known`), never claimed as corrected. The file keeps every point's and segment's id (a curve point's `id`, an edge's `segment_ids`), so an action
-  names the same item after saving and loading; a point a person adds takes its id from 1,000,000 up and a segment from
-  `u1`, apart from the algorithm's, so a run again never gives them to something else. The file has no clock and no
-  count of corrections (`corrected_at` and `corrections` are no longer written): the day an area or a width was said
-  is the day of its action. Test: `studies/vascular/web-tests/test_vessel_tasks_page.py`, `studies/vascular/web-tests/test_gt_actions.mjs`.
+  Changed by the owner on 2026-12-07 (`req/shell/study/model-schema`): the file is a model of the study's
+  `model.schema.json`, `vessel-model/3`, and holds what is there and nothing else.
+
+  Save (`req/shell/extractions/save`), the last of the Analysis Tasks (`req/vascular/truth/tasks`), writes the model;
+  it is off until the model carries a correction, and its checklist says what of each task is still open. The file
+  holds the vessels there, each `checked` where a person accepted or drew it; the junctions found right in
+  `checked_junctions`; each area done as a box in `reviewed_regions` (an area of the earlier three steps where its
+  `lines`, `missed` and `junctions` boxes all cover it; a Missed step alone is no area done); a width a person gave as a
+  point's `width`, `{um, how}`, beside the algorithm's `r`. A vessel declined, a junction or a width nobody could tell,
+  the Missed step of an area not yet done and the day each was said are in the history alone; a faint vessel nobody kept
+  is the review's hint, never in the file. The file keeps the ids of its junctions and tips; a curve point and a segment
+  read back take ids of the page's own, so an action after a model read from its file names the ids the reading gave,
+  a point a person adds from 1,000,000 up and a segment from `u1`, apart from the algorithm's. Each edge of the file
+  reads back as one: two that meet at a point stay two. The file has no clock and no count of corrections. A file of a
+  format before is still read, and written as the model the next time it is saved. Test:
+  `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
+  `studies/vascular/web-tests/test_vessel_tasks_page.py`.
   </details>
 
 - `req/vascular/model/no-undecided` The ground-truth file leaves no vessel undecided.
@@ -136,14 +140,15 @@ owner's decisions on the stacks and the vessel model, are
 
   Set by the owner on 2026-11-18: "GT UI should decide if it adds the vessel to the model or not. The GT cannot have
   'maybe approved' notion. Let's approve them in the UI." In the file the page writes (`req/vascular/model/ground-truth`)
-  every vessel the algorithm drew has the tagger's verdict or the page's: one left as the algorithm drew it is in the
-  model, so `accepted`; a low-confidence one the tagger never took in is not, so `rejected`, as an area found right
-  already says of its own (`req/vascular/truth/tasks`); a vessel the tagger drew is a `vessel`. `proposed` still says
-  what the algorithm said of each. The model being tagged keeps its open vessels open, so the tasks still ask about
-  them; a model read back from a file has none open, and a run after it carries every one of those verdicts
-  (`req/vascular/model/correct`). The scorer reads a file the same way: `accepted` and `vessel` are vessels,
-  `rejected` and `candidate` are not, anywhere in the stack. **Tentative**: that a low-confidence vessel left alone is
-  written `rejected` rather than `accepted`. Test: `studies/vascular/web-tests/test_gt_actions.mjs`.
+  every vessel is in the model or not: one left as the algorithm drew it is there, `checked` false until a person
+  accepts it (owner, 2026-12-07); a low-confidence one the tagger never took in is not, as an area found right already
+  says of its own (`req/vascular/truth/tasks`); one declined is not; a vessel the tagger drew is there, `checked`. The
+  model being tagged keeps its open vessels open, so the tasks still ask about them; a model read back from a file has
+  its unchecked vessels open to a verdict, and a run after it carries every one of those verdicts
+  (`req/vascular/model/correct`). The scorer reads a file of a format before the same way
+  (`vessel_model.as_model`): `accepted` and `vessel` are vessels, `rejected` and `candidate` are not, anywhere in the
+  stack. **Tentative**: that a low-confidence vessel left alone is left out rather than kept. Test:
+  `studies/vascular/web-tests/test_gt_actions.mjs`, `studies/vascular/web-tests/test_model_file.py`.
   </details>
 
 - `req/vascular/model/point-widths` A vessel's width is set on its points and runs straight from one point to the next; from a vessel's last point to a junction it is that point's.
@@ -208,6 +213,14 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/model/view` The toolbar's left shows the image, the model, the model over the image, or both side by side, and how the model is drawn.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/image/views-2d`, `req/shell/study/viewer-choice`): 2D is the shell's 2D
+  viewer, the stack's flattened planes in their channels' colours, in the place of the grey picture from straight above;
+  the widths are the model view layer's layer of the 2D viewer, of the whole stack or of the area open, which the 2D
+  viewer frames as it comes to show, and No markings hides them. Side by side in 2D is the 2D viewer's, and a drag pans
+  it as it pans any image. A flat image opens in the 2D viewer with the widths over it, and has no key 5. Where what
+  follows says the grey picture, it reads so. **Tentative**: Model (1) in 2D shows the widths alone over black. Test:
+  `studies/vascular/web-tests/test_vessel_keys_page.py`.
 
   Changed by the owner on 2026-11-30 (`req/shell/image/views-2d`): the view toggles on 1, 3 and 5, their legend rows and
   the Show menu's views are the shell's; the study tells the shell what each step opens with and draws the view on show.
@@ -497,12 +510,16 @@ owner's decisions on the stacks and the vessel model, are
   took the Show menu's place); the Show menu stays. Each area
   done is kept in the model's `reviewed_regions` as the area's box, with its `step`, `area`; its Missed step as a box with
   the step `missed`, its `slices_seen` and `seconds`. In a file from the three steps, an area counts done where its
-  `lines`, `missed` and `junctions` boxes all cover it. Test:
+  `lines`, `missed` and `junctions` boxes all cover it. The file keeps the boxes of the areas done alone, each read back
+  as an area done (`req/vascular/model/ground-truth`). Test:
   `studies/vascular/web-tests/test_vessel_tasks_page.py`.
   </details>
 
 - `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height; a vessel clicked on the image opens its card, its width set from the image there.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/image/views-2d`): the widths view is a layer of the 2D viewer, over the
+  stack's flattened planes in colour; where what follows says the grey widths view or the grey picture, it reads so.
 
   Changed by the owner on 2026-12-02 (`req/shell/ground-truth/selection`): nothing on the image is chosen apart from the
   tasks. A vessel clicked on the image, whatever step is open, opens its own task at it: its doubt while it is one not
@@ -546,9 +563,9 @@ owner's decisions on the stacks and the vessel model, are
   both, mirrored about the vessel's line, setting that width in the same 0.25 µm steps (owner, 2026-11-29). Agree (F) records the half-height width; − and + step it
   0.25 µm narrower or wider and Agree then records that; Not a vessel (J) declines it, or deletes one the person
   drew; Can't tell (Q) records that; ⌫ puts back the algorithm's width. Widths are values in µm, never classes. Each
-  vessel's `width` in the file is `{um, how, on}`: `how` is `measured` (Agree on the half-height width), `nudge` (stepped
+  point's `width` in the model is `{um, how, on}`: `how` is `measured` (Agree on the half-height width), `nudge` (stepped
   from it) or `unclear`, `um` on the first two; a vessel nobody said anything of has none, which never reads as
-  agreement. A file from before keeps its `walls`, `cannot` and `looked` widths as they are. The algorithm's `r`, `r_a`,
-  `r_b` and `taper_known` stay as it wrote them and are still named in `unchecked`. **Tentative**: the edge convention,
+  agreement. The file (`req/vascular/model/ground-truth`) keeps `{um, how}` of a `measured` or `nudge` width, and of a
+  `walls` width a file may carry; `unclear` and the day are the history's. The algorithm's `r` stays as it wrote it. **Tentative**: the edge convention,
   half height; the ground-truth files made so far hold no corrected width, so it changes none (owner, 2026-11-28). Test: `studies/vascular/web-tests/test_vessel_steps_page.py`, `studies/vascular/web-tests/test_gt_actions.mjs`.
   </details>

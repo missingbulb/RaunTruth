@@ -1,6 +1,6 @@
 # How a vessel model is scored against ground truth
 
-The report behind `score` and `SCORING` in [`../algorithm/vascular.py`](../algorithm/vascular.py), written by
+The report behind `score` and `SCORING` in [`../scorer.py`](../scorer.py), written by
 following the `designing-a-scoring-method` skill on 2026-11-18 and switched to on the owner's word the same day;
 its tiers made symmetric on 2026-12-07 (§8).
 The next change to the scorer starts here. Tests: [`../algorithm-tests/test_scoring.py`](../algorithm-tests/test_scoring.py).
