@@ -1,0 +1,63 @@
+"""A small made-up microglia image for the tests, so none of them needs the study's own sections: a cellSens pair as
+the microscope writes it (web-tests/cellsens_fixture.py: DAPI, Iba1, CD68, uint16, the sections' pixel size), holding
+drawn cells, each a round Iba1 soma with a few thin processes running out of it, over a haze and camera noise. It
+stands in for a section's shapes, not its numbers: nothing measured on it says anything about the finder's quality.
+
+Everything is drawn in µm, so the same cells can be drawn at any pixel size."""
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'web-tests'))
+from cellsens_fixture import write_pair, zipped  # noqa: E402
+
+# the sections' own pixel size, µm per pixel
+UM = 0.338166
+# a soma's Gaussian sigma (a 6.8 µm half-maximum diameter, as the sections' median), a process's, and the haze and
+# noise around them, in counts near the sections' own
+SOMA_UM, PROCESS_UM = 2.9, 0.8
+HAZE, NOISE, SOMA, PROCESS = 900.0, 50.0, 1500.0, 500.0
+# the least distance between two somata, and from one to the image's edge, in µm
+SPACING_UM, EDGE_UM = 25.0, 12.0
+
+
+def cells(side_um=120.0, n=10, seed=0):
+    """n soma centres (x, y) in µm, no two closer than SPACING_UM, none near the edge."""
+    rng = np.random.default_rng(seed)
+    at = []
+    while len(at) < n:
+        p = rng.uniform(EDGE_UM, side_um - EDGE_UM, 2)
+        if all(np.hypot(*(p - q)) >= SPACING_UM for q in at):
+            at.append(p)
+    return np.array(at)
+
+
+def planes(at, side_um=120.0, um=UM, seed=0):
+    """The three planes [C, H, W] of the drawn cells at `at` (µm), at um µm per pixel."""
+    rng = np.random.default_rng(seed + 1)
+    side = int(round(side_um / um))
+    yy, xx = (np.mgrid[0:side, 0:side] + 0.5) * um
+    iba1 = np.full((side, side), HAZE)
+    for cx, cy in at:
+        iba1 += SOMA * np.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * SOMA_UM ** 2))
+        for angle in rng.uniform(0, 2 * np.pi, 3):
+            # a process: a thin line from the soma's edge out to 15 µm, fading as it goes, as a section's do
+            ux, uy = np.cos(angle), np.sin(angle)
+            t = np.clip((xx - cx) * ux + (yy - cy) * uy, 3.0, 15.0)
+            d = np.hypot(xx - (cx + t * ux), yy - (cy + t * uy))
+            iba1 += PROCESS * (15.0 - t) / 12.0 * np.exp(-d ** 2 / (2 * PROCESS_UM ** 2))
+    dapi = np.full((side, side), 300.0)
+    cd68 = np.full((side, side), 400.0)
+    out = [rng.normal(p, NOISE) for p in (dapi, iba1, cd68)]
+    return np.clip(np.stack(out), 0, 65535).astype(np.uint16)
+
+
+def write(folder, name, at, side_um=120.0, um=UM, seed=0):
+    """Writes the pair to folder and returns the .vsi's path."""
+    write_pair(folder, name, planes(at, side_um, um, seed)[None], um=um, zstep=1.0, names=['DAPI', 'GFP', 'Cy3'],
+               colours=[(0, 0, 255), (0, 255, 0), (255, 0, 0)])
+    return os.path.join(folder, name + '.vsi')
+
+
+__all__ = ['cells', 'planes', 'write', 'zipped', 'UM']
