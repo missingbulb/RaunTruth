@@ -7,12 +7,34 @@ Approved by the owner on 2026-12-08 and being built in phases; a part is a requi
 |---|---|---|
 | 1 | The shell: the envelope, the plain history with its snapshots, the one writer; the lab reads it | Built (`req/shell/extractions/file`, `req/shell/ground-truth/history-file`). Each study's model inside it is still its own of before |
 | 2a | The shell's actions by position and its standard `approve` and `checked`, the work handed with a stored model (`req/shell/ground-truth/history-file`, `req/shell/study/model-schema`); Shelves on them: `shelves/2`, numeric ids, its six stored files migrated (`dev/tools/model-migration/`), to be uploaded by the owner | Built |
-| 2b | Vascular: the model of part 2 on the same actions, and its stored files migrated | Not started |
+| 2b | Vascular: the model of part 2 on the same actions, `vascular/4` (`req/vascular/model/graph`); an action kept as its study records it (`req/shell/ground-truth/history-file`); its four stored files migrated, to be uploaded by the owner | Built; as built, below |
 | 3 | NoR: `nodes`, the line and its rectangle; the scorers compare a model with a model | Not started |
 
-Until phase 2 a file of Vascular is larger than before, not smaller: the history is plain, and the model inside is
-still the old one (the stored file of part 2 is 313 KB written by phase 1, against 287 KB before and about 90 KB
-after phase 2).
+The stored file of part 2, 287 KB before, is 120 KB as phase 2b writes it: 38 KB of model, 40 KB of history (951
+lines), 22 KB of the run's snapshot, the rest the lines' own indentation; part 2 guessed about 90 KB without the
+snapshot measured.
+
+**Phase 2b as built** **[measured]**, where it parts from part 2 below:
+
+- A width is recorded one action an answer, `[seconds, "width", [[point, px], [point, px, how], …]]`, since one answer
+  on the card sets every point of its vessel together and Undo takes it back whole; `how` is left out where it is
+  `measured`, and a can't tell is `[point, null, "unclear"]`.
+- Vessels accepted together are one `approve` of the list of their segments' ids; a junction found right is an
+  `approve` of its point's id. A vessel declined is `decline`, a verdict taken back `undecide`.
+- The run's snapshot is the algorithm's output as it was, `vessel-model/2`; the model form of it is made on reading.
+- A file with no history keeps the work done on it beside its base's model, not as actions: an area done, replayed as
+  an action, would accept again every vessel its box holds, which the file does not say.
+- The Summary's 27 numbers of the four stored files, each read by the page of before and its migrated file by the
+  page of now: every count the same, and every number the same as the box shows it; unrounded, 19 to 22 of the 27 move,
+  the largest by 0.0094 % (the shortest branch's length), the step's and the calibration's six digits together.
+- The scorer reads a vessel from the graph, from a tip or a junction to the next through its points, where it read an
+  edge as its file cut it: two edges meeting at a point no third joins are now one curve. On the stored file with a
+  history, its run (v5) scored against it: precision 0.87124 before and 0.87050 now, recall 0.81773 and 0.81683, the
+  truth's length 9,864.8 µm and 9,868.4; the migrated file scores as the stored one does, to every digit. The metrics
+  recorded before this phase (`studies/vascular/web/algorithm_metrics.json`) are of the reading of before and were not
+  measured again here.
+- The stored file with a history holds one vessel (two links) as accepted that its own history does not accept, under
+  the page of before this phase too; its migrated file says what its history says, the model being the same.
 
 The owner's goals, set on 2026-12-08:
 less storage, forward compatibility, easy reads and writes of the generic fields, human readability, one change
