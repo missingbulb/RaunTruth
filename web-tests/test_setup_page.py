@@ -47,23 +47,24 @@ def three(tmp_path):
     return root
 
 
-def test_the_owner_marks_extractions_gt_and_official(answers, three):
-    """setup/marks: the study file holds {file, by} for each mark, which follows its file's latest content."""
+def test_an_images_analysis_files_are_listed_the_locked_one_with_its_lock(answers, three):
+    """setup/marks: the image's Analysis Files listed with nothing to mark, the lock on the one the study file's lock names, none for the
+    GT and official marks of before."""
     run('setup_marks_driver.mjs', answers[0], answers[1], str(three), timeout=240)
 
 
-def test_a_batch_run_makes_an_extraction_per_image(answers, three):
-    """setup/batch: one extraction per chosen image, none again on a rerun, held when the token runs out, marked official."""
+def test_the_selected_images_are_hidden_or_have_ground_truth_requested(answers, three):
+    """setup/batch: a folder's images selected, Hide and Request GT their only actions, each writing for the selection."""
     run('setup_batch_driver.mjs', answers[0], answers[1], str(three), timeout=240)
 
 
 def test_the_owner_promotes_freezes_and_moves_back(answers, three):
-    """setup/promote: the images with extractions newer than their GT listed before Review, the stage written into the study file,
-    Freeze closing marking and data, a move back reopening them, and the main app's Save after the freeze labelled."""
+    """setup/promote: the stage written into the study file, no image's extractions listed for it, Freeze closing locking and data, a
+    move back reopening them, and the main app's Save after the freeze labelled."""
     run('setup_stage_driver.mjs', answers[0], answers[1], str(three), timeout=300)
 
 
 def test_the_results_are_read_on_a_press_alone_and_listed_one_row_per_image(answers, three):
-    """req/setup/results: official marks seeded on two images; before the press nothing of theirs is read; after it, two rows and the totals, the
-    CSV the same rows; an image with no official mark has no row."""
+    """req/setup/results: locked models seeded on two images; before the press nothing of theirs is read; after it, two rows and the totals, the
+    CSV the same rows; an image with no locked model, or only the GT and official marks of before, has no row."""
     run('setup_results_driver.mjs', answers[0], answers[1], str(three), timeout=240)

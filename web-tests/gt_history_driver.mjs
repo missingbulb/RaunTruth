@@ -16,7 +16,7 @@ import { readHistory, pack } from "../web/truth_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
-const { FILES, GT, studyFile, open, dataManagement, check, done } = drive;
+const { FILES, GT, open, dataManagement, check, done } = drive;
 const png = FILES.find((f) => /\.png$/.test(f.name));
 const sub = `${png.name.replace(/\.[^.]*$/, "")}__${createHash("sha256").update(png.bytes).digest("hex").slice(0, 8)}`;
 
@@ -132,8 +132,7 @@ recs = await records(page);
 await check(recs.length === 1 && recs[0].saved !== draftBefore && (await readHistory(recs[0].log)).filter((a) => a.type === "move-mark").length === 2,
   "Save saved the draft too, the action it had not saved with it", recs.map((r) => ({ saved: r.saved, count: r.count })));
 
-// a viewer loading that file once the study file marks it GT is handed the study's document, without the history
-studyFile({ marks: { [createHash("sha256").update(png.bytes).digest("hex")]: { gt: { file: file.id, by: "tester@example.com" } } } });
+// a viewer loading that file is handed the study's document, without the history
 await page.context().close();
 page = await open(false);
 await page.click("#load-remote");
@@ -142,7 +141,7 @@ await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled,
 await loadStored(page);
 await until(page, () => !!window.fixture.truth());
 const shown = await page.evaluate(() => Object.keys(window.fixture.truth()));
-await check(shown.includes("labels") && !shown.includes("history"), "a viewer loading the marked annotation from Drive hands the study the file without its history", shown);
+await check(shown.includes("labels") && !shown.includes("history"), "a viewer loading the model from Drive hands the study the file without its history", shown);
 await page.context().close();
 
 page = await open(true);

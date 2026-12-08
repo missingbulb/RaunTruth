@@ -219,23 +219,24 @@ await check(JSON.stringify(boxTags.tags) === '["group:wild-type"]' && boxTags.ab
 await shoot("#image-box", "image-box-tags.png");
 await page.context().close();
 
-// req/shell/extractions/marks-shown: the study file's marks, seeded as Study Setup would write them, shown on each image's row in Load,
-// yours first and what another's marked after, and one line of the popup counting them
+// req/shell/extractions/marks-shown, req/shell/extractions/lock: the study file's marks, seeded as the owner's lock writes them, shown on
+// each image's row in Load: a locked model as the lock, a GT or official mark of before as nothing
 {
   const shaOf = (name) => createHash("sha256").update(FILES.find((f) => f.name === name).bytes).digest("hex");
   const sha = { acme: shaOf("acme.png"), beta: shaOf("beta.png") };
   settings.bytes = Buffer.from(JSON.stringify({ ...studyFile(), marks: {
-    [sha.acme]: { gt: { file: "F1", by: "tester@example.com" } },
+    [sha.acme]: { locked: { file: "F1", by: "owner@lab.example" } },
     [sha.beta]: { gt: { file: "F2", by: "yael@lab.org" }, official: { file: "F3", by: "yael@lab.org" } } } }));
   page = await open(true);
   await page.evaluate(() => document.querySelector("#load-remote").click());
   await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 2, null, { timeout: 10000 }));
-  await orMissed(page.waitForFunction(() => /^Yours/.test(document.querySelector("#remote-msg").textContent), null, { timeout: 10000 }));
-  const tags = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((e) => [e.querySelector(".name").textContent, e.querySelector(".gt-tag").textContent]));
-  await check(JSON.stringify(tags) === JSON.stringify([["beta.png", "GT marked · official marked"], ["acme.png", "yours: GT"]]),
-    "each row says what the study's marks say of its image: yours first, then another's, ", tags);
-  const line = await page.textContent("#remote-msg");
-  await check(line === "Yours: 1 GT. 1 with another's marked.", "one line of the popup counts them", line);
+  await orMissed(page.waitForFunction(() => !!document.querySelector("#remote-list .item .gt-tag .lock-icon"), null, { timeout: 10000 }));
+  const tags = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((e) => {
+    const t = e.querySelector(".gt-tag");
+    return [e.querySelector(".name").textContent, t.dataset.state ?? "", !!t.querySelector(".lock-icon"), t.textContent];
+  }));
+  await check(JSON.stringify(tags) === JSON.stringify([["beta.png", "", false, ""], ["acme.png", "locked", true, ""]]),
+    "each row shows the lock where its model is locked, and nothing for marks of before", tags);
   await page.context().close();
 }
 

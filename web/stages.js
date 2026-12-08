@@ -13,7 +13,7 @@ const TABLE = {
   "own-images": [1, 1, 1, 1, 1],
   annotate: [1, 1, 1, 0, 0],
   mark: [0, 1, 1, 0, 0],
-  batch: [1, 1, 1, 1, 1],
+  batch: [1, 1, 1, 0, 0],
   numbers: [0, 1, 1, 1, 1],
 };
 export const ACTIONS = Object.keys(TABLE);
@@ -36,9 +36,9 @@ export const frozen = (stage) => !stageAllows(stage, "setup-data");
 export const LIGHT = { Setup: "red", Develop: "yellow", Analyze: "green", Review: "blue", Public: "all" };
 export const WHAT = {
   Setup: "The study's inputs are being marked and its first algorithm and analysis tool built. Analysing is open for trial: nothing counts.",
-  Develop: "Analysis Files score the algorithm: the owner marks them GT and each version's precision and recall is recorded.",
-  Analyze: "Analysis Files replace the algorithm's answer in the study's numbers, and batch runs make its results.",
-  Review: "The results are frozen: the ground truth is committed and the official scores published. Marking and data are closed.",
+  Develop: "Locked models score the algorithm: each version's precision and recall is recorded.",
+  Analyze: "Locked models replace the algorithm's answer in the study's numbers.",
+  Review: "The results are frozen: the locked models are committed and the scores published. Locking and data are closed.",
   Public: "The study is published and listed for everyone, its results as they were frozen.",
 };
 export const NEXT = {
@@ -52,7 +52,7 @@ export const NEXT = {
 const SAYS = {
   "setup-data": "changing the study's folders, tags and areas",
   annotate: "analysing its images and uploading the analyses",
-  mark: "marking an Analysis File GT or official",
+  mark: "locking an image's model",
   numbers: "the study's numbers",
 };
 // What moving a study from one stage to another opens and closes, as the phrases of SAYS: {opens, closes}
@@ -73,15 +73,13 @@ export function confirming(from, to) {
 export const next = (stage) => STAGES[STAGES.indexOf(stage) + 1] || null;
 export const before = (stage) => STAGES[STAGES.indexOf(stage) - 1] || null;
 
-// What the page measures of a stage's gate, as lines for the stage popup. facts: {images, gt, official}, how many images the study's index
-// lists, and how many of them carry a GT mark and an official mark; null where the page could not read them
+// What the page measures of a stage's gate, as lines for the stage popup. facts: {images, locked}, how many images the study's index
+// lists, and how many of them have a locked model; null where the page could not read them
 export function gates(stage, facts) {
   if (!facts) return [];
-  const { images, gt, official } = facts, many = (n) => `${n} image${n === 1 ? "" : "s"}`;
+  const { images, locked } = facts, many = (n) => `${n} image${n === 1 ? "" : "s"}`, gate = [`${locked} of ${many(images)} ${locked === 1 ? "has" : "have"} a locked model.`];
   if (stage === "Setup") return [`${many(images)} in the study's index.`];
-  if (stage === "Develop") return [`${gt} of ${many(images)} ${gt === 1 ? "has" : "have"} a GT mark.`];
-  if (stage === "Analyze") return [`${official} of ${many(images)} ${official === 1 ? "has" : "have"} an official mark.`];
-  if (stage === "Review") return [`Frozen with ${gt} GT mark${gt === 1 ? "" : "s"} on ${many(images)}.`];
+  if (stage === "Develop" || stage === "Analyze" || stage === "Review") return gate;
   return [];
 }
 
@@ -91,14 +89,12 @@ export function lines(stage, may, facts) {
   if (stageAllows(stage, "view")) out.push(["view", "View the study's images and run its algorithm on them."]);
   if (stageAllows(stage, "own-images")) out.push(["own-images", "Run the algorithm on your own images, in this browser: nothing leaves the device."]);
   if (may.save && stageAllows(stage, "annotate")) {
-    const need = facts ? facts.images - facts.gt : null;
+    const need = facts ? facts.images - facts.locked : null;
     out.push(["annotate", need == null ? "Analyse: open"
-      : need === 0 ? "Analyse: every image has a GT mark" : `Analyse: ${need} image${need === 1 ? "" : "s"} still need${need === 1 ? "s" : ""} it`]);
+      : need === 0 ? "Analyse: every image has a locked model" : `Analyse: ${need} image${need === 1 ? "" : "s"} still need${need === 1 ? "s" : ""} it`]);
   }
   if (may.manage) {
     if (stageAllows(stage, "setup-data")) out.push(["setup-data", "Study Setup: change the study's folders, tags and areas."]);
-    if (stageAllows(stage, "mark")) out.push(["mark", "Study Setup: mark an Analysis File GT or official."]);
-    if (stageAllows(stage, "batch")) out.push(["batch", stage === "Review" || stage === "Public" ? "Study Setup: run a batch: it counts once marked." : "Study Setup: run an algorithm over chosen images."]);
     out.push(["stage", "Study Setup: promote the study or move it back."]);
   }
   return out;

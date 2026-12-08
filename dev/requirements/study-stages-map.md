@@ -72,14 +72,14 @@ Rows are actions, columns stages. "Members" as above. One stage per study.
 | **Main app, view and run the algorithm** on the study's images | members | members | members | anyone with the address (unlisted), frozen | everyone, listed |
 | **Run the algorithm on your own images**, in the browser only, nothing leaving the device | members | members | members | members | everyone |
 | **Start Annotating**, saving extractions (extractions folder write) | open for trial, nothing counted | open: annotations score the algorithm | open: annotations replace the algorithm's answer in the study's numbers | closed | closed |
-| **Mark an extraction GT or official** (Study Setup, study owner) | closed | open | open | closed | closed |
-| **Batch run** (Study Setup) over chosen images | open once there is an algorithm | open | open | open, counts once marked | open, counts once marked |
+| **Lock an image's model** (the study's page, study owner) | closed | open | open | closed | closed |
+| **Batch run** (the study's page, the avatar's menu) over chosen images | open once there is an algorithm | open | open | closed | closed |
 | **Numbers shown** | none | each version's precision and recall | the study's results | the frozen results | the published results |
 | **Developer** (repo) | first algorithm and annotation tools | improve algorithms, record each version's quality | improve algorithms; users correct outputs | only output-preserving changes | same |
 | **Owner promotes when** | inputs marked, an annotation tool works | the owner judges the analysis valid | the owner calls the results final | the article is accepted | none |
 
-- Develop and Analyze differ by what the work serves: in Develop annotations score the algorithm, in Analyze
-  batch runs and corrections make the study's numbers. Algorithms may keep changing through Analyze (they are not
+- Develop and Analyze differ by what the work serves: in Develop locked models score the algorithm, in Analyze
+  locked models replace the algorithm's answer in the study's numbers. Algorithms may keep changing through Analyze (they are not
   meant to be perfect, users correct them); every extraction names the version that made it. The freeze is at
   Review, where a frozen performance score is published with the frozen ground truth that produced it.
 - Review adds no permission: reviewers open the study by its address, and Review is a freeze.
@@ -125,6 +125,13 @@ Rows are actions, columns stages. "Members" as above. One stage per study.
   after loading an image the page asks how to get annotations on it (continue local work, load from Drive, start
   from scratch, which alone shows the algorithm runner), replacing the Start Annotating button; a GT or official
   mark follows its file's latest content; the Summary box shows whenever the image carries a model.
+- **Superseded by the owner on 2026-12-07** (`req/shell/extractions/lock`, `req/shell/batch`): the GT and official
+  marks merge into one lock the study's owner puts on an image's model, beside Update Common Model on the study's own
+  page; a locked model can't be updated, and only locked models count, as ground truth in the lab and in the study's
+  results. The marks of before are ignored. The batch run moves from Study Setup to the study's own page, in the
+  avatar's menu, for whoever may save a model, open in Setup, Develop and Analyze; it saves each result as the image's
+  model where it has none, with no run record and no marking. Where the bullets above and below say GT, official or
+  marked, read locked.
 
 ## Decisions so far
 
@@ -141,23 +148,23 @@ Rows are actions, columns stages. "Members" as above. One stage per study.
 - After the persona reviews: Review opens by unlisted link; Setup opens annotating for trial; Study Setup's
   stage, article and sharing stay open in every stage.
 - **Official is just a tag on one extraction of an image**, which counts whole in the study's numbers; no
-  combining by area.
+  combining by area. (Since 2026-12-07 the tag is the owner's lock on the image's model, above.)
 - **Annotators**: someone signed in who may not save sees Start Annotating with a line to ask the owner for
   access; annotation mode and unsaved work survive the Google token expiring or going offline, saving waiting for
   the next click online; Start Annotating replaces today's per-image Start GT tagging, and the choice of how to annotate is asked again
   for each image and on each reload.
-- **Entering Review**: before promoting, Study Setup shows the owner the images with unmarked extractions newer
-  than their GT. After the freeze the numbers use marked extractions only, so anything saved later does not count.
+- **Entering Review**: after the freeze the numbers use locked models only, so anything saved later does not
+  count. (Study Setup's list of images with extractions newer than their GT is gone with the GT mark, 2026-12-07.)
   Moving back from Review keeps the committed GT and published scores as a dated record; the next Review commits
   anew.
 - **Outsiders**: a study's address opened by someone who may not see it says so and names the account they are
   signed in with. Running the algorithm on one's own image, loaded from the device, is open to members in every
   stage and to everyone at Public.
 
-- **Batch runs are a Study Setup action**, open in any stage with algorithms and data: the owner chooses the
-  algorithm and the files, and the extractions are stored with the rest. Study Setup therefore runs the study's
-  algorithm for a batch, though its viewer stays the shell's plain view. After the Review freeze, batch
-  extractions count only once marked, like any other.
+- **Batch runs** (changed by the owner on 2026-12-07) are on the study's own page, from the avatar's menu, for
+  whoever may save a model, open in Setup, Develop and Analyze: they run the study's default algorithm over the
+  images picked, grouped as Load study images groups them, and save each result as the image's model where it has
+  none. A batch's models count only once the owner locks them, like any other.
 - **Study Setup lists People**, read-only: each member and what Drive lets them do (sees, annotates, manages),
   read from the sharing of the settings file and folders (a Drive call approved by the owner here).
 - Published numbers show no exclusion counts; the article explains them.

@@ -13,6 +13,7 @@ import { frozen } from "./stages.js";
 import { popup } from "./placement.js";
 import { cell as csvCell } from "./summary_download.js";
 import { historyKey, marksOf } from "./truth_folders.js";
+import { lockedFile, lockIcon } from "./lock.js";
 import { unsavedOver, lastBy } from "./truth_actions.js";
 
 // the saves the store did not take, waiting on this device for the next click online (req/shell/annotate/survives)
@@ -20,12 +21,12 @@ export const OUTBOX = "nor-gt-outbox";
 
 export function analysisBox(shell) {
   const { $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
-    writeJSON, noteSaved, savedHere, esc, maySave, readStage, step, working, saveFile, holdView, calls } = shell;
+    writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, holdView, calls } = shell;
   // the study's ground-truth tasks in the left bar (req/shell/ground-truth/tasks)
   const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
     heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges(),
     // Update Common Model has something to send only where the model differs from the store's copy (owner, 2026-11-29)
-    changed: () => !shell.gtSession.on() || shell.gtSession.differsFromStore() });
+    changed: () => !shell.gtSession.on() || shell.gtSession.differsFromStore(), locked: () => !!commonOf()?.locked });
 
   const algorithms = algorithmChoice({ $, outline, status, repo: REPO });
 
@@ -43,12 +44,19 @@ export function analysisBox(shell) {
     if (model ?? id === commonOf()?.id) await knew(st.sha, doc);
     return doc;
   }
-  // the image's model on the store, as its opening found it: {id, sha: its file's SHA-256 or null, mark: "GT" | "Official" | null}; {ask: true} where the
+  // the image's model on the store, as its opening found it: {id, sha: its file's SHA-256 or null, locked: whether its owner locked it}; {ask: true} where the
   // store was not asked, the user signed out; or null where there is none or it cannot be asked
+  // a model this page just saved for the image of SHA-256 sha, its file r.id, is the image's model as the store would now list it,
+  // unlocked, as a save is refused where it is locked
+  const stored = (sha, r) => {
+    if (sha !== st.sha) return;
+    const l = shell.listedFor;
+    shell.listedFor = r.id ? { sha, found: { ...(l?.sha === sha ? l.found : {}), model: { id: r.id, sha: r.sha ?? null } }, locked: false } : null;
+  };
   const commonOf = () => {
     const l = shell.listedFor;
-    if (l?.sha === st.sha) return l.found?.model ? { id: l.found.model.id, sha: l.found.model.sha ?? null, mark: l.mark ?? null } : null;
-    return !signIn.signedIn() && st.sha && !listHeld() ? { ask: true, mark: null } : null;
+    if (l?.sha === st.sha) return l.found?.model ? { id: l.found.model.id, sha: l.found.model.sha ?? null, locked: !!l.locked } : null;
+    return !signIn.signedIn() && st.sha && !listHeld() ? { ask: true, locked: false } : null;
   };
 
   // Whether the user may read the study's root, as the studies' list last said: the list shows who made each extraction to them, and to
@@ -75,9 +83,9 @@ export function analysisBox(shell) {
       return false;
     }
     if (mine !== shell.listing) return false;
-    const marks = found?.model ? marksOf(await truth.marks().catch(() => ({})), sha) : {}, on = (k) => marks[k]?.file === found?.model?.id;
+    const marks = found?.model ? marksOf(await truth.marks().catch(() => ({})), sha) : {};
     if (mine !== shell.listing) return false;
-    shell.listedFor = { sha, found, mark: on("official") ? "Official" : on("gt") ? "GT" : null };
+    shell.listedFor = { sha, found, locked: !!found?.model && lockedFile(marks) === found.model.id };
     shell.storeList = found ? { found } : { rows: [] }; drawAnnotate();
     return true;
   }
@@ -94,7 +102,7 @@ export function analysisBox(shell) {
     holdView(true, `Loading the common model from ${remote.short}…`);
     try { doc = await calls.during("store", "the common model", () => readStored(c.id, true)); } catch (e) { return status(`The common model could not be read: ${e.message || e}`, true); } finally { holdView(false); }
     if (mine !== shell.listing || shell.annotating || !st.img) return;
-    showRead(doc, `the common model${c.mark ? ` (${c.mark})` : ""}`, c.id, "stored");
+    showRead(doc, `the common model${c.locked ? ", locked" : ""}`, c.id, "stored");
   }
   // an analysis document drawn read-only, in view mode (req/shell/analysis/modes): label names it, id is its file in the
   // store or null, from: where it came from, "stored" | "file"
@@ -216,6 +224,8 @@ export function analysisBox(shell) {
     common: () => working($("#annotate-load"), loadCommon),
     clear: () => clearAnnotations() });
   // the boxes that follow whether an image is open
+  const lock = $("#gt-lock");
+  let locking = false;
   page.watch("image", () => { showBoxes(); drawAnnotate(); });
   // the choice drawn from where things stand
   function drawAnnotate() {
@@ -227,8 +237,32 @@ export function analysisBox(shell) {
     choice.draw({ shown, annotating: shell.annotating, loads, say: says[shell.route] || "", draft: shown && loads && !shell.annotating ? shell.gtSession.draft() : null,
       common: commonOf(), viewing: shell.viewing && `Showing ${shell.viewing.label}, read-only${shell.viewing.counts ? `: ${shell.viewing.counts}` : "."}`,
       model: shown && shell.analysisNow() === "view" });
-    drawSteps(); shell.drawMode();
+    drawLock(); drawSteps(); shell.drawMode();
   }
+  // The owner's lock on the image's model (req/shell/extractions/lock), beside Update Common Model: the owner locks or unlocks it, and
+  // anyone sees it locked; its (?) says what locking means
+  function drawLock() {
+    const c = commonOf(), owner = mayManage() && stageAllows("mark");
+    const shown = !!shell.manifest && makesTruth() && !!page.get("image") && !data.on && !!c?.id && (owner || c.locked);
+    lock.hidden = $("#gt-lock-help").hidden = !shown;
+    if (!shown) return;
+    lock.innerHTML = lockIcon(c.locked); lock.setAttribute("aria-pressed", String(c.locked));
+    const says = c.locked ? (owner ? "Unlock the model" : "The model is locked by the study's owner") : "Lock the model";
+    lock.setAttribute("aria-label", says); lock.dataset.help = says;
+    lock.disabled = locking || !owner;
+    tasks.stepped();
+  }
+  lock.onclick = () => work.during((async () => {
+    const c = commonOf(), sha = st.sha;
+    if (locking || !c?.id || !mayManage()) return;
+    locking = true; drawLock();
+    try {
+      await calls.saving("store", c.locked ? `Unlocked the model of ${st.fileName}.` : `Locked the model of ${st.fileName}.`, () => truth.lock(sha, c.locked ? null : c.id));
+      if (shell.listedFor?.sha === sha) shell.listedFor = { ...shell.listedFor, locked: !c.locked };
+      log.add(c.locked ? "Unlocked the model" : "Locked the model");
+    } catch (e) { status(`The model's lock was not changed: ${e.message || e}`, true); }
+    locking = false; drawAnnotate();
+  })(), "the model locked or unlocked");
   // Unload analysis (req/shell/annotate/clear): the model off the image, the page back to just after it loaded; the work
   // kept first as the device's draft, so nothing is asked, and the store untouched
   function clearAnnotations() {
@@ -264,13 +298,18 @@ export function analysisBox(shell) {
         writeJSON(OUTBOX, outbox().filter((x) => !(x.study === w.study && x.sha256 === w.sha256)));
         drawWaiting();
         shell.listedFor = null;
+        if (r.locked) {
+          log.add(`The waiting analysis of ${w.name} was not uploaded: its model is locked`);
+          status(`The waiting analysis of ${w.name} was not uploaded: the study's owner locked its model. It is kept on this device.`, true);
+          continue;
+        }
         // newer work on the store is left as it is; the draft kept on this device as the save was queued holds this one
         if (r.moved) {
           log.add(`The waiting analysis of ${w.name} was not uploaded: a newer model is on ${remote.short}`);
           status(`The waiting analysis of ${w.name} was not uploaded: someone saved a newer model on ${remote.short}. It is kept on this device: Continue it and upload, and your edits are replayed on theirs.`, true);
           continue;
         }
-        noteSaved(w.sha256); await knew(w.sha256, r.doc);
+        noteSaved(w.sha256); stored(w.sha256, r); await knew(w.sha256, r.doc);
         log.add(`Uploaded the waiting analysis of ${w.name}`);
       }
     } finally { sending = false; }
@@ -280,8 +319,11 @@ export function analysisBox(shell) {
   // The Upload dialog (req/shell/extractions/save): a checklist of what is still open, and Upload, which writes the person's
   // Analysis File of the image to the study's extractions folder, replacing their own. gt: {doc, count, items: [{level, ok, text}],
   // empty}, count how many of its marks the document holds, nothing to send at 0.
+  const LOCKED = "The model is locked by the study's owner, so nothing was uploaded.";
   function submitTruth(gt) {
     if (!makesTruth()) return;
+    // a locked model is never updated: Update Common Model is disabled, and nothing else opens the upload
+    if (commonOf()?.locked) return status(LOCKED, true);
     const n = gt.count, send = $("#gt-send"), why = () => truth.blocked();
     $("#gt-problems").replaceChildren(...gt.items.map((t) => {
       const li = document.createElement("li"); li.className = t.ok ? "ok" : t.level;
@@ -303,8 +345,9 @@ export function analysisBox(shell) {
       const doc = await docOf(), image = { name: st.fileName, sha256: st.sha, source: st.source };
       try {
         const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256));
+        if (r.locked) { $("#gt-msg").textContent = LOCKED; return; }
         if (r.moved) return replayOver(r.moved, doc);
-        noteSaved(image.sha256); shell.listedFor = null; await knew(image.sha256, r.doc);
+        noteSaved(image.sha256); stored(image.sha256, r); await knew(image.sha256, r.doc);
         if (shell.gtSession.on()) { await shell.gtSession.submitted(r.sha); await shell.gtSession.flush(); }
         // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote)
         const late = frozen(await readStage({ fresh: true }));

@@ -54,7 +54,7 @@ await check(await page.evaluate(() => [...document.querySelectorAll(".tree-image
 const summary = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#folder-summary dd")].map((d) => [d.dataset.k, +d.textContent])));
 const folderMsg = () => page.textContent("#folder-msg");
 await page.click("#data-tree .tree-folder .name");
-await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 2, stale: 1, extracted: 0, truth: 0, missing: 1 }), "the folder's sums, its photo among its images and pictured by Drive", await summary());
+await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 2, stale: 1, extracted: 0, locked: 0, missing: 1 }), "the folder's sums, its photo among its images and pictured by Drive", await summary());
 await page.click('#folder-layout button[data-layout="list"]');
 await check(await page.evaluate(() => $("#folder-items").dataset.layout === "list"), "the list button lays the images out as a list");
 
@@ -75,7 +75,7 @@ await check((await page.evaluate(() => window.workingWhile || [])).length > 0, "
 await check(/3 previews made/.test(await folderMsg()) && JSON.stringify(writes.filter(([, name]) => name !== "rauntruth-study.json")) === JSON.stringify([["create", OURS]]) && FILES.find((f) => f.name === OURS)?.parent === PREVIEWS_DIR,
   "Update previews creates the file in the root's Previews folder, named by the data folder's id, and writes nothing into the data folder", writes);
 await page.waitForFunction(() => document.querySelector('#folder-summary dd[data-k="previews"]')?.textContent === "4");
-await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 4, stale: 0, extracted: 0, truth: 0, missing: 1 }), "then every image has a preview, the TIFFs from the file and the photo from Drive", await summary());
+await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 4, stale: 0, extracted: 0, locked: 0, missing: 1 }), "then every image has a preview, the TIFFs from the file and the photo from Drive", await summary());
 await page.waitForFunction(() => document.querySelectorAll("#folder-items .pic img").length === 4);
 const photoPic = await page.evaluate(() => [...document.querySelectorAll("#folder-items .cell")].find((c) => c.querySelector(".name").textContent === "d photo.jpg")?.querySelector(".pic img")?.src || "");
 await check(photoPic.startsWith("https://lh3.googleusercontent.com/") && thumbs.includes("d photo.jpg") && thumbs.every((n) => n === "d photo.jpg"),

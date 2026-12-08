@@ -1,6 +1,6 @@
 // Drives shell/study/stage-popup in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving
 // ROOT: hovering the study's stage label in the switcher lists the five stages, the gate conditions the page measures for this stage,
-// and one line per action open to this user: with twelve images in the study's index and no GT mark, an annotator is told "Analyse:
+// and one line per action open to this user: with twelve images in the study's index and no locked model, an annotator is told "Analyse:
 // 12 images still need it", someone the store lets save nothing is not, and a stage that closes annotating drops the line.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/stage_popup_driver.mjs ANSWERS STUDIES ROOT
@@ -11,7 +11,7 @@ const [answers, studies, rootDir] = process.argv.slice(2);
 const { GT, ROOT, studyFile, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
 const OTHER = "someone@example.com";
 
-// twelve images in the study's index, none with a GT mark
+// twelve images in the study's index, none with a locked model
 const images = Array.from({ length: 12 }, (_, k) => ({ id: "ix" + String(k).padStart(18, "0"), name: `slide${k + 1}.tif`, folder: ROOT, path: ["Study folder one"], size: 1000, sha: String(k).padStart(2, "0").repeat(32), tags: [] }));
 const index = { built_by: "owner@acme.example", built_at: "2026-11-20T10:00:00Z", folders: [{ id: ROOT, name: "Study folder one" }], images };
 
@@ -32,9 +32,10 @@ studyFile({ stage: "Develop", index });
 let page = await open(true, { email: OTHER });
 let pop = await hover(page);
 await check(pop.stages.join() === "Setup,Develop,Analyze,Review,Public" && pop.now.join() === "Develop", "the popup lists the five stages, Develop highlighted", pop);
-await check(pop.lines.includes("Analyse: 12 images still need it"), "an annotator is told how many images still need a GT mark", pop.lines);
-await check(pop.gates.some((g) => /0 of 12 images have a GT mark/.test(g)), "and the gate's condition is measured: 0 of 12 images have a GT mark", pop.gates);
+await check(pop.lines.includes("Analyse: 12 images still need it"), "an annotator is told how many images still need a locked model", pop.lines);
+await check(pop.gates.some((g) => /0 of 12 images have a locked model/.test(g)), "and the gate's condition is measured: 0 of 12 images have a locked model", pop.gates);
 await check(pop.lines.some((l) => /own images/i.test(l)), "the own-images line is there for them", pop.lines);
+await check(!pop.lines.some((l) => /batch run/i.test(l)), "the popup names no batch run, though they may run one (the owner, 2026-12-08)", pop.lines);
 await page.context().close();
 
 // someone the store lets save nothing: no Analyse line

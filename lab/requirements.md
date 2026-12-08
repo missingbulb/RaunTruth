@@ -23,8 +23,8 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Set by the owner on 2026-11-22 (WP8 of `dev/requirements/study-stages-spec.md`). `python3 lab/freeze.py <study>` is the second of the three
   steps of entering Review (Study Setup's Freeze, this, then the sharing check) and refuses unless the study file's stage is Review. It
-  writes each GT mark's file in its model-only form (`req/lab/dataset-sha`) as `studies/<id>/gt/<freeze date>/<image SHA-256>.json`, one per
-  GT mark and none for official marks or the lab's own labels, with no `history`, `tagger`, `created` or email anywhere in the bytes (a file
+  writes each locked model's file in its model-only form (`req/lab/dataset-sha`) as `studies/<id>/gt/<freeze date>/<image SHA-256>.json`, one per
+  locked model and none for the marks of before or the lab's own labels, with no `history`, `tagger`, `created` or email anywhere in the bytes (a file
   that still holds an email address stops the freeze, nothing written). The scores are measured on those committed files alone and written to
   the study's metrics file, whose every version carries a stamp `{version, dataset_sha256, frozen, commit}` (the page shows it from Review
   on, `req/shell/processing/stamp`); the metrics record, for each image, the algorithm and code version the GT file's history began with, since
@@ -33,8 +33,15 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   the files, stamps, and commits the metrics. Test: `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/gt-marks` The lab scores against GT marks only, reading each marked file's latest content.
+- `req/lab/gt-marks` The lab scores against the models the study's owner locked only, reading each locked file's latest content.
   <details>
+
+  Changed by the owner on 2026-12-07 (issue 1320): GT and official marks merge into the owner's lock on an image's model
+  (`req/shell/extractions/lock`), and the ground truth is the locked models alone. The GT and official marks of before are
+  ignored: scoring starts afresh from what the owner locks.
+
+  Changed by the owner on 2026-12-08: a locked model is "ok to use for algorithmic improvements, algorithm rating, and
+  published study results", so the lab scores it whatever tagging task it left undone (`req/lab/gt-tasks-done`).
 
   Set by the owner on 2026-11-22. For each image the study file's marks give a GT mark, the lab downloads the
   extraction file the mark names afresh on each run, so an author's later edit counts at once and changes the dataset
@@ -43,12 +50,15 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/gt-tasks-done` The lab scores only ground truth with every tagging task done, and says why it leaves one out.
+- `req/lab/gt-tasks-done` The lab scores a file of the study's own `lab/truth/` only with every tagging task done, and says why it leaves one out; a locked model it scores whatever its tasks.
   <details>
+
+  Changed by the owner on 2026-12-08 (`req/lab/gt-marks`): the owner's lock says a model is right to use, so a locked
+  model is scored with tasks undone; the check stays for the study's own `lab/truth/` files, which nobody locks.
 
   Set by the owner on 2026-11-26 (issue 1100): scoring is model to model, the expected set against the answer's, so a
   file whose tagging is not finished is not ground truth yet. A study's module words the task a file left undone
-  (its `undone(doc)`, NoR's in `studies/nor/algorithm/truth.py`); the lab leaves such a file out, from the GT marks
+  (its `undone(doc)`, NoR's in `studies/nor/algorithm/truth.py`); the lab leaves such a file out, from the locked models
   and from the study's own `lab/truth/` alike, and prints the task. Test: `lab/tests/test_lab.py`.
   </details>
 
@@ -74,7 +84,7 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 
   Set by the owner on 2026-11-22. The id comes only from that environment variable (the study's id upper-cased), never
   from the repo and never into any output; without it the lab exits 2 with a message naming the variable. The lab
-  downloads the files the study file names (each GT mark's file, and each image a mark is on by the id its index gives
+  downloads the files the study file names (each locked model's file, and each image a lock is on by the id its index gives
   it, checked against the SHA-256 the index records), and the repo keeps no list of a study's images. Test:
   `lab/tests/test_lab.py`.
   </details>

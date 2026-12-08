@@ -33,7 +33,7 @@ const mine = sub.holds({ name: await personFile(ME), bytes: Buffer.from(doc(ME, 
 const yael = sub.holds({ name: await personFile(YAEL), bytes: Buffer.from(doc(YAEL, [[12, 12], [55, 35]])) });
 const batch = sub.holds({ name: "run_count__0.1.2.json", bytes: Buffer.from(doc(null, [[30, 30]])) });
 const yaelBytes = Buffer.from(yael.bytes);
-studyFile({ marks: { [shaOf(image)]: { gt: { file: yael.id, by: YAEL } } } });
+studyFile({ marks: { [shaOf(image)]: { gt: { file: yael.id, by: YAEL }, official: { file: yael.id, by: YAEL } } } });
 
 const loaded = (page, name) => page.waitForFunction((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent), name);
 const opened = async (page, file) => { await openFromDrive(page, file); await loaded(page, path.basename(file)); };
@@ -85,7 +85,7 @@ await check(Buffer.compare(yael.bytes, yaelBytes) === 0 && JSON.stringify(writes
   && bodyOf(mine).marks.length === 1, "the other's file, the user's own of before and the run's are unchanged, and the model alone was written", writes.slice(w0));
 await page.click("#annotate-clear");
 await page.waitForFunction(() => !!$("#annotate-load").checkVisibility());
-await check(await page.evaluate(() => !$("#annotate-load .badge").checkVisibility()), "the model is offered now, unmarked: the GT mark names a file of before");
+await check(await page.evaluate(() => !$("#annotate-load .badge").checkVisibility()), "the model is offered now, not locked: a GT or official mark of before locks nothing");
 await page.context().close();
 
 // ---- Save twice on an image of no extraction: one file in the extractions folder, two revisions (req/shell/extractions/layout)
@@ -155,12 +155,12 @@ await check(/^Uploaded/.test(await saved(page)) && await page.evaluate(() => $("
   await page.evaluate(() => $("#analysis-box").dataset.edge));
 await page.context().close();
 
-// ---- someone who is not a member, signed out: the common model, marked official, loaded at Load Common Model's press, naming nobody
-studyFile({ marks: { [shaOf(second)]: { official: { file: theModel.id, by: null } } } });
+// ---- someone who is not a member, signed out: the common model, locked, loaded at Load Common Model's press, naming nobody
+studyFile({ marks: { [shaOf(second)]: { locked: { file: theModel.id, by: "owner@lab.example" } } } });
 page = await open(false);
 await opened(page, second);
 await loadCommon(page);
-await check(/official/i.test(await page.textContent("#annotate-say")) && !(await page.textContent("#annotate-say")).includes("@") && !(await page.evaluate(() => document.body.innerText.includes("yael"))),
-  "signed out, Load Common Model loads the model, its line saying it is the official one and naming nobody", await page.textContent("#annotate-say"));
+await check(/locked/i.test(await page.textContent("#annotate-say")) && !(await page.textContent("#annotate-say")).includes("@") && !(await page.evaluate(() => document.body.innerText.includes("yael") || document.body.innerText.includes("owner@"))),
+  "signed out, Load Common Model loads the model, its line saying it is locked and naming nobody", await page.textContent("#annotate-say"));
 await page.context().close();
 await done(0);

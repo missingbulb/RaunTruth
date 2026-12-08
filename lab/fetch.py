@@ -6,7 +6,7 @@ which git never holds; the repository keeps no list of the images: the study fil
 The study file (rauntruth-study.json, format rauntruth-study/2) is the lab's one interface to a study's Drive store
 (lab/study-file): its id is read from the environment variable RAUNTRUTH_STUDY_<STUDY> and never kept in the repo or
 printed. It names the images (id, SHA-256), the marks, the damaged areas and the stage. The lab lists no folder: it
-downloads the files the study file names by id. The ground truth is the extraction file each GT mark names, its latest
+downloads the files the study file names by id. The ground truth is the model file each lock names (the owner's, req/shell/extractions/lock), its latest
 content (lab/gt-marks), kept in its model-only form (lab/dataset-sha). Reading needs the study file and the files it
 names shared as "Anyone with the link"; nothing here signs in.
 """
@@ -18,7 +18,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from study import STUDIES, Study
+from study import STUDIES
 
 # the stages from which a study's ground truth and scores are frozen
 FROZEN_STAGES = ('review', 'public')
@@ -73,8 +73,8 @@ def model_only(doc):
 
 
 def undone(module, doc):
-    """The tagging task a ground-truth file left undone, as the study's module words it (its `undone`), or None. Only
-    ground truth with every task done is scored."""
+    """The tagging task a ground-truth file left undone, as the study's module words it (its `undone`), or None. Of the
+    study's own lab/truth/ files, only those with every task done are scored; a locked model is scored whatever it left undone."""
     said = getattr(module, 'undone', None)
     return said(doc) if said else None
 
@@ -133,7 +133,7 @@ class StudyFile:
                 if fid in shas and isinstance(own, dict) and own.get('damaged')}
 
     def marks(self, kind):
-        """{image SHA-256: extraction file id} of the marks of that kind ('gt' or 'official')."""
+        """{image SHA-256: file id} of the marks of that kind: 'locked', the model its owner locked (req/shell/extractions/lock)."""
         marks = self.doc.get('marks') if isinstance(self.doc.get('marks'), dict) else {}
         return {sha: m[kind]['file'] for sha, m in sorted(marks.items())
                 if isinstance(m, dict) and isinstance(m.get(kind), dict) and isinstance(m[kind].get('file'), str)}
@@ -180,15 +180,14 @@ def images(sid, transport=None, only=None, sf=None):
 
 
 def truth(sid, transport=None, sf=None):
-    """The study's ground truth: for each GT mark in the study file, the file it names, read afresh (a mark follows its
-    file's latest content), as its model-only form: [{'subfolder', 'path', 'doc', 'sha256'}], and {label: why} for the
-    marks refused (the file is not JSON, or names another image than the mark's). sha256 is that of the model-only
+    """The study's ground truth: for each locked model in the study file, the file its lock names, read afresh, as its
+    model-only form: [{'subfolder', 'path', 'doc', 'sha256'}], whatever tagging tasks it left undone, since the owner's lock
+    says it is right to use, and {label: why} for the marks refused (the file is not JSON, or names another image than the mark's). sha256 is that of the model-only
     form, which is what the dataset SHA covers."""
     sf = sf or study_file(sid, transport)
     raw = os.path.join(STUDIES, sid, 'data', 'raw')
-    module = Study(sid).module
     kept, refused = [], {}
-    for sha, fid in sf.marks('gt').items():
+    for sha, fid in sf.marks('locked').items():
         label = f'gt/{sha[:8]}'
         out = os.path.join(raw, 'truth', sha + '.json')
         sf.transport.download(fid, out)
@@ -200,17 +199,13 @@ def truth(sid, transport=None, sf=None):
         if not isinstance(doc, dict) or (doc.get('image') or {}).get('sha256') != sha:
             refused[label] = 'the file names another image than the mark'
             continue
-        why = undone(module, doc)
-        if why:
-            refused[label] = f'a tagging task undone: {why}'
-            continue
         form = model_only(doc)
         kept.append(dict(subfolder=label, path=out, doc=form, sha256=model_sha256(form)))
     return kept, refused
 
 
 def corpus(sid, transport=None, sf=None):
-    """[(image entry, truth)] for every GT mark whose image the study's data holds, and the labels of the marks whose
+    """[(image entry, truth)] for every locked model whose image the study's data holds, and the labels of the marks whose
     image it does not."""
     sf = sf or study_file(sid, transport)
     found, _ = truth(sid, sf=sf)

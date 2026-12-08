@@ -4,7 +4,7 @@
   "person": "the researcher who runs this study",
   "goals": [
    "See what a lab member sees when they open the study, then go to where you manage the study.",
-   "Count an image and save your version as the one the lab should trust."
+   "Count an image, save it as the common model and lock it as the one the lab should trust."
   ]
  },
  "study": "fixture",

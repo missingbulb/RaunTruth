@@ -272,6 +272,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/annotate/choice` Once an image is open the Analysis box offers, as icons with a word each in one line, Resume work (Local) where the device keeps a draft of the image, Start New (New), Load Common Model (Common) where the store holds the image's model, and Load from File (File).
   <details>
 
+  Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): the GT and Official badge on Load Common Model's
+  corner is the lock icon, shown where the study's owner locked the model, its tooltip adding "locked by the study's
+  owner". **Tentative**: the model loaded is named "the common model, locked". Test: `web-tests/test_annotate_mode_page.py`.
+
   Changed by the owner on 2026-11-30: "the buttons probably need some text after all. 'Local', 'New', and 'Load' sound
   right." Each icon carries its word beside it: Local, New, Common (the owner's choice for Load Common Model the same
   day) and File (the owner's change from Load the same day); the tooltips and the names a screen reader hears are as before. Test:
@@ -403,6 +407,34 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_annotate_mode_page.py`.
   </details>
 
+- `req/shell/batch` Batch run…, in the avatar's menu, runs the study's default algorithm over the images picked in its dialog and saves each result as the image's model where it has none.
+  <details>
+
+  Set by the owner on 2026-12-07, moving the batch run off Study Setup (`req/setup/batch`) onto the study's own page. The
+  avatar's menu holds **Batch run…** for whoever may save a model (signed in, and a tagger of the study,
+  `req/shell/annotate/no-save`), while the study's stage opens it (Setup, Develop and Analyze, `req/shell/study/stage`) and the
+  study can be run over its images (it keeps ground-truth actions and has a step to press). It opens a dialog that reads the
+  study's index afresh and lists its images grouped exactly as Load study images groups them (`req/shell/load/study-images`):
+  by the tags the owner set in Study Setup, not by folder, an image a hide rule hides listed only to a study owner. Each
+  image has a checkbox and each group a checkbox that picks or unpicks all of it, showing part-ticked while only some
+  are. **Run** runs the study's default algorithm (`req/shell/processing/algorithms`) on each picked image in turn, as the
+  page's user runs it (`req/shell/processing/runner`), and saves the document it makes to Drive as the image's model
+  (`req/shell/extractions/model`), naming no one; an image that already has a model is left as it is and not run, so a
+  run stopped for any reason goes on from where it was. While it runs Run reads Stop, which stops after the image being
+  run; the checkboxes, Close and Escape wait until it ends. Leaving the study stops a run and closes the dialog. There
+  are no run records (`req/shell/extractions/layout`) and no batch approvals: what a run saves is a model like any
+  other, which counts as ground truth only once the study's owner locks it (`req/shell/extractions/lock`).
+
+  Approved by the owner on 2026-12-08: batch run is closed in Review and Public, as locking and the study's data are; each
+  image's line in the dialog ends with what it came to, "running…", "model saved", "already has a model" or "its
+  SHA-256 is not known"; the dialog's line says "Reading the study's images…" while the index is read, "Running 2 of
+  5: <image>…" while it runs, and "Done: 3 models saved, 2 already had one." or "Stopped: …" at the end; a sign-in run
+  out holds the run, "Your sign-in ran out: the run is held (…). Click Run to go on from here.", and the next Run renews
+  it; any other failure stops it, "The run stopped: <why> (…). Click Run to try again from there."; a study with no
+  Analysis folder set up runs nothing and says so; the status line says each image as it runs and "The batch run is
+  over: 3 models saved." at the end. Tests: `web-tests/test_truth_folders.py`, `web-tests/test_batch_run_page.py`.
+  </details>
+
 - `req/shell/browsers/supported` The page names the browsers it supports; in any other, the status bar's report icon is a warning sign.
   <details>
 
@@ -515,6 +547,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/data/folder` A folder chosen shows its images as a grid or a list, and the left bar sums it up.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): an image's cell shows the lock icon where its model
+  is locked, in place of the Ground truth and Official tags, and the folder's sums count the images with a locked model
+  in place of those with ground truth.
 
   Set by the owner on 2026-11-02. Choosing a folder in the tree fills the main area with its images,
   a grid of previews or a list, a button switching them, one fading into the other (changed by the owner on 2026-11-26, the tiles no longer sliding over one another). A folder's images, in the tree and the
@@ -670,6 +706,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/dialogs/close-as-opened` A dialog closes with the mirror of the motion it opened with, and what makes room on the page folds open and shut.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/setup/batch`, `req/setup/promote`): a run's results and the list of images
+  newer than their ground truth are gone from Study Setup, and with them their folds; the bar of a selection's actions
+  folds as before.
 
   Set by the owner on 2026-11-26, after the designers' walk found dialogs opening with a motion and closing in a cut,
   and content jumping wherever it made room. A modal dialog a press opened shrinks back toward that control as it
@@ -916,8 +956,12 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_python_files.py`, `web-tests/test_gt_drive_page.py`, `studies/nor/web-tests/test_gt_actions_page.py`.
   </details>
 
-- `req/shell/extractions/layout` The extractions folder holds each image's model as `<stem>__<sha8>.json` and its batch runs' records in `Runs`; the layout of before, one subfolder per image, is still read until the owner has migrated it.
+- `req/shell/extractions/layout` The extractions folder holds each image's model as `<stem>__<sha8>.json`; the batch runs' records of before in `Runs`, and the layout of before, one subfolder per image, are still read until the owner has migrated them.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/batch`): a batch run writes no record of its run, only the image's
+  model where it has none, so nothing new is written in `Runs`; the records already there are still read as earlier
+  files, as below. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-29: with one model per image the per-image subfolder goes. In the study's extractions
   (Analysis) folder, `<stem>__<sha8>.json` is the image's model, its stem and the first 8 hex of its SHA-256 as the
@@ -989,8 +1033,50 @@ nobody has decided: what the page does there is not a requirement yet.
   lists one file, not two. Saving still writes the `x_` file only. Test: `web-tests/test_truth_folders.py`.
   </details>
 
-- `req/shell/extractions/marks-shown` Load study images shows, per image, whether your extraction is saved, GT or official, and whether another's was marked.
+- `req/shell/extractions/lock` The study's owner locks an image's model, saying it is correct: a locked model can't be updated, only locked models count as ground truth, and a lock icon shows wherever the page shows a locked model.
   <details>
+
+  Set by the owner on 2026-12-07, merging the GT and official marks (`req/setup/marks`) into one lock. The study file's
+  marks are `marks: {<image's SHA-256>: {locked: {file, by}}}`: the model's Drive id and the email of the owner who
+  locked it (`req/shell/study/one-file`). The `gt` and `official` keys of before are ignored, by the page and the lab
+  alike: every study starts fresh. Locking is not a setting; every study works this way. Beside Update Common Model, on
+  the study's own page, a lock icon button locks the image's common model (`req/shell/extractions/model`) or unlocks it,
+  for the study's owner (whoever Drive lets write the root), one write merged into the study file as it is now; the
+  owner may lock a model whose ground-truth tasks are not all done. Anyone else sees the closed lock, disabled, where the
+  model is locked. A (?) beside it says: "Locking the model says it is correct. A locked model can't be updated, and only
+  locked models count as ground truth in the lab and in the study's results. The study's owner locks and unlocks it."
+  While the model is locked Update Common Model is disabled, its tooltip saying the study's owner locked it; an Upload
+  that finds the model locked in the study file writes nothing and says so, and a save waiting on the device
+  (`req/shell/annotate/survives`) for a locked model is not uploaded, kept on the device, the status line saying why. The
+  lab scores the locked models alone (`req/lab/gt-marks`) and Study Setup's Results read them
+  (`req/setup/results`).
+
+  The lock icon shows wherever the page marks a locked model: on Load Common Model's corner, its tooltip adding "locked
+  by the study's owner" (`req/shell/annotate/choice`); on an image's cell in Study Setup's folder view, and the folder's
+  sums counting "With a locked model" (`req/shell/data/folder`); on the locked row of Study Setup's Analysis Files
+  (`req/setup/marks`); and as the tag of the image's row in Load study images (`req/shell/extractions/marks-shown`).
+
+  **Tentative**: locking opens in the stages marking did, Develop and Analyze (`req/shell/study/stage`), the lock's
+  button not shown to the owner in Setup, Review and Public. **Tentative**: the button's tooltips ("Lock the model",
+  "Unlock the model", "The model is locked by the study's owner") and the status lines "Locked the model of <image>."
+  and "Unlocked the model of <image>.".
+
+  Set by the owner on 2026-12-08: a locked model is "ok to use for algorithmic improvements, algorithm rating, and
+  published study results", so the lab scores it whatever tagging task it left undone (`req/lab/gt-tasks-done`). Nobody
+  can try to update a locked model: Update Common Model is disabled, and the upload never opens however it is reached,
+  the status line saying "The model is locked by the study's owner, so nothing was uploaded."; a lock set between
+  opening the upload and sending it gets the same line in the upload. Tests: `web-tests/test_truth_folders.py`,
+  `web-tests/test_gt_drive_page.py`, `web-tests/test_model_lock_page.py`.
+  </details>
+
+- `req/shell/extractions/marks-shown` Load study images shows, per image, a lock where its model is locked, else whether you saved its model from this device, else whether ground truth is wanted.
+  <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): GT and official marks are gone, so an image's tag
+  is the lock icon where its model is locked, its tooltip "Its model is locked by the study's owner"; else "yours:
+  saved" where this device saved its model; else "GT wanted" where its Needs GT marker is. **Tentative**: the dialog's
+  line counting what is yours and what another's is marked is gone with the marks. What follows is the requirement
+  before it, kept for the record.
 
   Set by the owner on 2026-11-21. Each image's row in the Drive dialog and the image selector's recents carries a tag
   read from the study file's marks (`req/shell/study/one-file`) and this device's record of the images it saved:
@@ -1255,6 +1341,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/ground-truth/folders` A study's annotations live in one Extractions folder under its root, read by anyone and written by those Drive lets.
   <details>
 
+  Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): a model becomes ground truth when the study's owner
+  locks it, on the study's own page; nothing is marked GT or official, in Study Setup or anywhere.
+
   Set by the owner on 2026-11-05 as a submissions folder and a curated folder; replaced on 2026-11-21 by one store
   (`req/shell/extractions/file`): the folder the study file names by id (`extractions`), found by name `Extractions` while
   it names none. Who may write it is what Drive's sharing of it allows; viewers, the file dialog and the study's lab read
@@ -1331,7 +1420,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `{by: index into people, from: ISO start, parent, actions: [[seconds since from, type, fields]]}`, `parent` the SHA-256
   of the sessions before it (null for the first). A new action is by the person signed in; signed out it is by
   `unknown`, never an email the page made up, and a batch run's file names everyone `unknown`
-  (`req/setup/batch`). A session begins at the first action after the log is loaded, and a new author begins a new one.
+  (`req/shell/batch`). A session begins at the first action after the log is loaded, and a new author begins a new one.
   A history of format `rauntruth-gt-history/1` (`{format, replay, actions}`, its runs' outputs deflated one by one), in a
   file or a draft, is still read, and written as version 2 at its next save; a draft keeps its log in the same form as
   the file. Tentative: `format` and `replay` stay outside the deflated part, so a reader tells the format before it
@@ -1353,8 +1442,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_truth_actions.py`.
   </details>
 
-- `req/shell/ground-truth/layout` The folder holds each image's model and, in `Runs`, its batch runs' records; the subfolder per image of before is still read.
+- `req/shell/ground-truth/layout` The folder holds each image's model; the batch runs' records of before in `Runs`, and the subfolder per image of before, are still read.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/batch`): a batch run writes no record, only the image's model where it
+  has none (`req/shell/extractions/layout`).
 
   Changed by the owner on 2026-11-29: the layout is `req/shell/extractions/layout`'s, with no subfolder per image; what
   follows is the layout of before, still read until the owner has migrated it.
@@ -1448,8 +1540,12 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_gt_drive_page.py`.
   </details>
 
-- `req/shell/ground-truth/summary` An Extractions box in Data Management says where annotations are saved and how many images have one.
+- `req/shell/ground-truth/summary` An Extractions box in Data Management says where annotations are saved, how many images have one and how many have a locked model.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): the box, and a chosen folder's sums, count the
+  images with a locked model in place of those with a GT mark. **Tentative**: the words "n images have a locked model."
+  and the sums' row "With a locked model".
 
   Set by the owner on 2026-11-07, changed on 2026-11-21. In a study in Setup, Develop or Analyze whose study file names an extractions
   folder, an Extractions box sits above the folder tree in Data Management. It says everyone's saved annotations of the
@@ -2290,6 +2386,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/processing/algorithms` A study's list of algorithms marks one default, which is the one the page runs; a (?) beside Run algorithm says how it works and how it scored.
   <details>
 
+  Changed by the owner on 2026-12-07 (`req/shell/batch`): the batch run is on the study's own page and runs the default
+  algorithm, as Start does; it chooses none.
+
   Changed by the owner on 2026-11-30: "the (?) icon should be round, not oval. It should be the standard (?) control we
   have everywhere else." It is the page's round help mark, its size the same as everywhere else. Test:
   `web-tests/test_annotate_mode_page.py`.
@@ -2330,6 +2429,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/processing/runner` The Analysis box's runner is the shell's: one Run algorithm button runs the study's default algorithm, its steps in order, from Start New on and only while the image carries no model, the Analysis Tasks hidden while it shows; a study adds no control to it.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/batch`): the batch run that presses the runner for each image is on the
+  study's own page, from the avatar's menu, not on Study Setup.
 
   Changed by the owner on 2026-11-30: "'Run Algorithm' should be available only after 'Start new'", and "when 'Run
   algorithm' is showing after starting a new run - it should be above the GT tagging tasks. Which might themselves be
@@ -2750,6 +2852,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/status-bar/saved` Whatever a person saves or downloads is said on the status line once it is in, in plain words; a save that fails is said not to have been saved.
   <details>
 
+  Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`, `req/shell/batch`): a GT or official mark and a
+  batch marked official are gone; locking or unlocking a model is said ("Locked the model of <image>."), and a batch run,
+  now on the study's own page, says how many models it saved ("The batch run is over: 3 models saved."). **Tentative**:
+  those two sentences.
+
   Set by the owner on 2026-11-25, after the walk, where five people could not tell whether a change had been saved: "Yes,
   in the status line". Every change a person makes that the page writes to the store ends with one sentence on the status
   line saying what was saved and where, and every file the page hands their computer with "Saved <file name>.": a tag
@@ -2961,6 +3068,15 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/stage` A study's stage, Setup, Develop, Analyze, Review or Public, is kept in its study file and set by the owner in Study Setup; it opens and closes actions as the table in the map says.
   <details>
 
+  Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`, `req/shell/batch`): the map's row for marking an
+  extraction GT or official is locking an image's model, on the study's own page, open in Develop and Analyze as marking
+  was; the batch run is on the study's own page, from the avatar's menu, open in Setup, Develop and Analyze and closed
+  in Review and Public, where nothing counts but what was frozen. What each stage means: Develop, "Locked models score
+  the algorithm: each version's precision and recall is recorded."; Analyze, "Locked models replace the algorithm's
+  answer in the study's numbers."; Review, "The results are frozen: the locked models are committed and the scores
+  published. Locking and data are closed." The phrase a stage change's dialog uses for the action is "locking an image's
+  model". **Tentative**: locking stays closed in Setup, as marking was; and the batch run closes in Review and Public.
+
   Set by the owner on 2026-11-22 (`dev/requirements/study-stages-map.md`, `dev/requirements/study-stages-spec.md`, WP6), in place of PreGT, GT,
   PostGT and Published. The stage is a key of the study file (`req/shell/study/one-file`), read, signed in or not (a visitor who never signs in reads the link-shared study file by the site's key, once on load, the one read the page makes of Google signed out; the switcher lists the study on show by the stage so read, Public listed and Review not, and `study.json`'s stage stands in until the read answers or if it fails), when the study comes in, when the user signs in
   or out and when the user saves; `study.json`'s `stage` is the one the study has until its file names one of the five (every study but the Image
@@ -2980,6 +3096,12 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/study/stage-popup` Hovering a study's stage label lists the five stages, what each means and what moves a study on; for the study on show it also gives the gate's conditions as the page measures them and one line for each action open to this user.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): the gate's line in Develop, Analyze and Review is
+  "N of M images have a locked model.", in place of the GT and official marks counted before; the Annotate line counts
+  the images with no locked model ("Analyse: 12 images still need it", "Analyse: every image has a locked model").
+  Set by the owner on 2026-12-08: the popup names neither the batch run nor the lock among what a user can do; the
+  marking line and the Study Setup batch line are gone with them.
 
   Set by the owner on 2026-11-22 (`dev/requirements/study-stages-spec.md`, WP6). The popup opens beside the switcher while a label is hovered,
   listing the five stages in order with what each means, the hovered study's highlighted and the ones before it crossed out, and what the study needs
@@ -3205,6 +3327,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/aspects` Study Setup is a layout of its own: the five stages across the top, a rail of the study's aspects at the left, the chosen aspect filling the rest, and no image viewer or left bar.
   <details>
 
+  Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): Images shows an image's Analysis Files with the
+  locked one carrying the lock (`req/setup/marks`), and Ground Truth no longer holds the images whose Analysis Files
+  are newer than their GT (`req/setup/promote`); it counts the images with a locked model.
+
   Set by the owner on 2026-11-24 and 2026-11-25, replacing the Data Management column beside the shell's left bar and viewer. Under the
   header the page shows the stages (`req/setup/promote`), then a narrow rail listing the aspects, Images, Ground Truth, Literature, People and Results,
   one chosen at a time, its panel filling the rest of the page; the status bar stays. Images holds the folders
@@ -3225,8 +3351,14 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
   </details>
 
-- `req/setup/batch` On Study Setup the owner selects images of a folder and acts on the selection: runs the study's analysis on them, hides them, or requests their ground truth.
+- `req/setup/batch` On Study Setup the owner selects images of a folder and acts on the selection: hides them, or requests their ground truth.
   <details>
+
+  Changed by the owner on 2026-12-07: the batch run moves to the study's own page (`req/shell/batch`). The bar of a
+  selection keeps **Hide** and **Request GT**; Run analysis, Replace models, Mark official and the list of a run's
+  results are gone, and Study Setup writes no run record and no mark. **Tentative**: Request GT is off for an image
+  whose model is locked, saying so, as it was for one with a GT mark. What follows is the requirement before it, kept
+  for the record. Test: `web-tests/test_setup_page.py` with `web-tests/setup_batch_driver.mjs`.
 
   Changed by the owner on 2026-11-29 (`req/shell/extractions/layout`): the run's record is
   `Runs/<stem>__<sha8>.<algorithm>__<code version>.json` in the Analysis folder, the Runs folder made by the first one
@@ -3321,16 +3453,24 @@ nobody has decided: what the page does there is not a requirement yet.
   "Loading <folder>'s images from Google Drive…", until its images are drawn; the same holds for the folders tree while the study's
   folders are read and for an image's Analysis Files. Each goes through the page's network calls (`req/shell/status-bar/calls`),
   which gives the place to the latest call for it: an answer that arrives for a choice since replaced is dropped, and the page
-  records that it was. The sharing check, the images newer than their GT and the results keep their own lines saying they are
-  being read, and are named in the status bar while they are. It adds no call and moves none. Changed by the owner on 2026-11-29: this
+  records that it was. The sharing check and the results keep their own lines saying they are
+  being read (the images newer than their GT, which kept one too, are gone, changed by the owner on 2026-12-07, `req/setup/promote`), and are named in the status bar while they are. It adds no call and moves none. Changed by the owner on 2026-11-29: this
   is the page's one waiting control, on Study Setup and the study's own page alike, for whatever is being checked before the page can
   say it, a permission included: it stands in the place and says what is being done, and the answer replaces it; a default is never
   shown first and corrected after. A wait on the person, such as a sign-in to renew, shows the same control with no bar and the button
   that ends it. Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs` and `web-tests/setup_driver.mjs`.
   </details>
 
-- `req/setup/marks` The owner marks an extraction GT or official on Study Setup; a mark names the extraction's file, and so follows that file's latest content; an image has one GT mark and one official mark.
+- `req/setup/marks` Study Setup's Analysis Files box lists the chosen image's Analysis Files, the model its owner locked carrying the lock; nothing is marked there.
   <details>
+
+  Changed by the owner on 2026-12-07: the GT and official marks merge into the owner's lock on an image's model, made on
+  the study's own page (`req/shell/extractions/lock`), and the old `gt` and `official` keys are ignored. The box keeps
+  the list of the image's Analysis Files, each labelled Model, Yours, or by the algorithm version that made it or "by
+  hand", with the time it was last saved, and the locked one carries the lock icon; the GT and Official buttons are
+  gone. A folder's cells show the lock where the image's model is locked, in place of Ground truth and Official. The
+  owner will rethink how an image and its model are split here. What follows is the requirement before it, kept for
+  the record. Test: `web-tests/test_setup_page.py` with `web-tests/setup_marks_driver.mjs`.
 
   Set by the owner on 2026-11-22 (`dev/requirements/study-stages-spec.md`, WP5). Choosing an image on Study Setup lists its extractions,
   each labelled by the algorithm version that made it or "by hand", with the time it was last saved, and each with GT and Official
@@ -3376,8 +3516,15 @@ nobody has decided: what the page does there is not a requirement yet.
   extractions folder. Test: `web-tests/test_setup_sharing_page.py`, `web-tests/test_setup_sharing_rules.py`.
   </details>
 
-- `req/setup/promote` Study Setup promotes the study to the next stage and moves it back; before Review it lists the images whose extractions are newer than their GT, and promoting to Review freezes marking and data.
+- `req/setup/promote` Study Setup promotes the study to the next stage and moves it back, and promoting to Review freezes locking and data.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): marking is locking, so promoting to Review closes
+  locking and the study's data, and its dialog says so ("Promoting to Review freezes the study: locking closes, and so
+  does the study's data."). From Review on the owner's lock button is gone from the study's own page. Approved by the owner on 2026-12-08: the
+  check for images whose Analysis Files are newer than their GT is gone with the GT mark, both its button, Find images
+  with newer Analysis Files, and its list in the freeze dialog, since a locked model can't be updated; the batch run no
+  longer stays open in Review (`req/shell/batch`). What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-25, after the walk: every stage change asks first. Promote to a stage and Move back to one each open a
   dialog of the freeze dialog's shape, naming the stage, what it is and what the change opens and closes of the page's actions, read from
@@ -3405,8 +3552,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_setup_page.py` with `web-tests/setup_stage_driver.mjs`.
   </details>
 
-- `req/setup/results` Study Setup's Results box lists one row per image with an official mark, with totals and a CSV, reading nothing until Show results is pressed.
+- `req/setup/results` Study Setup's Results box lists one row per image with a locked model, with totals and a CSV, reading nothing until Show results is pressed.
   <details>
+
+  Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): Results read each image's locked model in place of
+  its official extraction, and its line says "Reads each image's locked model, only when you press Show results." An
+  image with no locked model has no row. The line saying how many images the page ran and did not mark official, with
+  its link back to the images, is gone with the batch run on Study Setup, and so is taking the table down when a mark
+  is written on the page, since Study Setup writes none. **Tentative**: with none locked the box says "No image has a
+  locked model."
 
   Corrected after the walk of 2026-11-25: the Algorithm column reads the key of the run as the studies record it. A table read before a mark
   was made or taken off on the page is taken down when the mark is written, with no read of its own, and Show results reads again.

@@ -3,3 +3,6 @@
 
 // a step of the page's own: a click answered, a state drawn, a stand-in's answer taken in
 export const STEP = 10000;
+
+// a run of a study's algorithm over an image, the study's own work, which outlasts a step on a slow runner
+export const RUN = 60000;

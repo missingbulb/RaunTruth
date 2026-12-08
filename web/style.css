@@ -708,9 +708,9 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #notice p { margin: 0; }
 #notice button { align-self: flex-end; }
 :root { --gt-part: #e8890c; }
-#gt-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg { width: min(460px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
+#gt-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg { width: min(460px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px #0006; }
-#gt-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop { background: #0007; }
+#gt-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop, #batch-run-dlg::backdrop { background: #0007; }
 /* the popup's checklist: every issue the ground truth can have, crossed out with a green check once resolved */
 .checklist { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .checklist li { display: flex; gap: 8px; align-items: flex-start; }
@@ -721,6 +721,16 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 .checklist li.warn svg { color: var(--gt-part); }
 .checklist li.error svg { color: var(--no); }
 #gt-msg:empty { display: none; }
+/* the batch run's images, in the groups Load study images shows, each with what the run came to */
+#batch-run-dlg h2 { margin: 0 0 10px; }
+#batch-run-list { max-height: min(360px, 60vh); overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+#batch-run-list .batch-group { margin: 0; padding: 4px 8px 6px; border: 1px solid var(--line); border-radius: 6px; }
+#batch-run-list .batch-group legend { padding: 0 4px; font-weight: 600; }
+#batch-run-list .batch-image { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+#batch-run-list .batch-image .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#batch-run-list .batch-image .came { flex: none; font-size: 12px; }
+#batch-run-msg:empty { display: none; }
+#batch-run-msg.err { color: var(--err); }
 #gt-dlg .grow, #stage-freeze-dlg .grow, #stage-change-dlg .grow, #report-dlg .grow { flex: 1; }
 
 
@@ -1206,10 +1216,9 @@ html:not(.offline) #welcome-offline { display: none; }
 #folder-view { grid-column: 2; } #setup-side { grid-column: 3; padding: 0; display: flex; flex-direction: column; gap: var(--pad); }
 #setup-side .box { margin: 0; }
 #truth-panel, #sharing-box, #results-box { max-width: 880px; }
-#truth-panel h2, #newer-box h2 { font-size: 14px; margin: 0 0 6px; }
+#truth-panel h2 { font-size: 14px; margin: 0 0 6px; }
 #truth-panel > * { margin: 0 0 var(--pad); } #truth-panel #gt-setup { display: block; }
 #truth-panel #gt-setup[hidden] { display: none; }
-#newer-box { border: 1px solid var(--line); border-radius: var(--r-chip); padding: 8px; }
 #image-panel-name { font-weight: 600; overflow-wrap: anywhere; margin-bottom: 6px; }
 #folder-items .cell.chosen { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 /* the image's dialog (req/setup/image): the image view over the page; shut, it keeps its size off the page so the image is laid out as it will show */
@@ -1324,7 +1333,6 @@ html:not(.offline) #welcome-offline { display: none; }
 #study-set h3 { font-size: 12px; margin: 0 0 6px; color: var(--dim); font-weight: 600; }
 .study-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
 /* what the stage closes of the data (req/shell/study/stage): from Review on the controls that change it are gone */
-#stage-newer, #stage-freeze-newer { margin: 4px 0; padding-left: 18px; overflow-wrap: anywhere; }
 :root[data-frozen] :is(#gt-setup, #data-add-row, .unlist, #data-unlisted, #study-set, #tags-box .tags-add-row, #tags-box .untag, #tags-desc-row, #areas, .mark-gt, #update-previews) { display: none !important; }
 /* Study Setup's sharing check: each correction with its link and picture, then People */
 #sharing-box { font-size: 13px; }
@@ -1368,23 +1376,17 @@ html:not(.offline) #welcome-offline { display: none; }
 #folder-items .tag.warn { color: var(--warn); } #folder-items .tag.yes { color: var(--yes); }
 #folder-items .mark-gt { justify-self: start; align-self: start; height: var(--bar-h); }
 #folder-items .mark-gt[aria-pressed=true] { background: var(--warn); border-color: var(--warn); color: #000; }
-/* Study Setup: a cell's checkbox choosing it for a batch run, an image's extractions with their marks, and the batch box (req/setup/marks, req/setup/batch) */
+/* Study Setup: a cell's checkbox choosing it for the selection, an image's Analysis Files with the lock, and the selection's bar (req/setup/marks, req/setup/batch) */
 #folder-items .cell .pick { position: absolute; top: 12px; left: 12px; margin: 0; }
 #marks-list { display: grid; gap: 4px; margin: 4px 0; }
 .mark-row { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
 .mark-row .mark-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.mark-row button { flex: none; font-size: 11px; padding: 2px 8px; }
-.mark-row button[aria-pressed=true] { background: var(--yes); border-color: var(--yes); color: #000; }
+.mark-row .mark-lock { flex: none; display: inline-flex; font-size: 14px; color: var(--yes); }
 #batch-select { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font-size: 13px; color: var(--dim); }
-#batch-select[hidden], #batch-bar[hidden], #batch-results[hidden] { display: none; }
+#batch-select[hidden], #batch-bar[hidden] { display: none; }
 #batch-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
-.batch-over { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
-.batch-over[hidden] { display: none; }
-#batch-results { margin: 0 0 8px; padding-left: 20px; font-size: 13px; }
 #folder-items .cell .tags .tag-chip { font-size: 11px; padding: 0 6px; }
 .tag-chip.inherited .from { color: var(--dim); font-size: 11px; }
-#results-pending[hidden] { display: none; }
-#batch-official[hidden] { display: none; }
 #batch-msg, #marks-msg { overflow-wrap: anywhere; }
 /* Study Setup's Results (req/setup/results) */
 #results-box .folder-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
@@ -1414,6 +1416,7 @@ html:not(.offline) #welcome-offline { display: none; }
 #remote-list .gt-tag, #recent .gt-tag { font-size: 10.5px; padding: 0 5px; border-radius: 8px; border: 1px solid currentColor; color: var(--yes); }
 #remote-list .gt-tag[data-state="saved"], #recent .gt-tag[data-state="saved"] { color: var(--accent); }
 #remote-list .gt-tag[data-state="wanted"], #recent .gt-tag[data-state="wanted"] { color: var(--warn); border-style: dashed; }
+#remote-list .gt-tag[data-state="locked"], #recent .gt-tag[data-state="locked"] { border: 0; padding: 0; font-size: 13px; display: inline-flex; }
 
 /* the study's ground-truth tasks (req/shell/ground-truth/tasks): a bar of a part per task, then a row per task, the
    open one bold, a done one checked, and Submit Ground Truth last */
@@ -1529,6 +1532,11 @@ html:not(.offline) #welcome-offline { display: none; }
 #annotate-say { margin: 8px 0 0; }
 #gt-waiting { margin: 6px 0 0; }
 #gt-submit[hidden] { display: none; }
+/* the owner's lock beside Update Common Model: open while unlocked, closed and accented while locked */
+#gt-lock { flex: none; width: 30px; height: 30px; font-size: 16px; color: var(--dim); }
+#gt-lock[aria-pressed=true] { color: var(--accent); }
+#gt-lock[hidden], #gt-lock-help[hidden] { display: none; }
+#gt-lock-help { align-self: center; }
 /* the study's papers (req/setup/literature): the name takes the room left, what is known of it at the row's end */
 #literature-box ul { list-style: none; margin: 8px 0; padding: 0; }
 #literature-box li { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); }

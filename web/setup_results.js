@@ -1,5 +1,5 @@
 // Results (req/setup/results): Study Setup's box for the study's numbers over its images. Nothing is read until Show results is pressed;
-// then each image with an official mark has its official extraction read and listed as one row (the image, the algorithm and version that
+// then each image whose model its owner locked (req/shell/extractions/lock) has that model read and listed as one row (the image, the algorithm and version that
 // made it or "by hand", and the study's measures, which its study.json names under `results.measures`), the totals last, and Download CSV
 // saves the same rows from the page, asking the network for nothing.
 "use strict";
@@ -8,6 +8,7 @@ import { work } from "./pending.js";
 import { asLoaded } from "./as_loaded.js";
 import { holdOwns } from "./offline.js";
 import { readHistory } from "./truth_actions.js";
+import { lockedFile } from "./lock.js";
 
 const READ_AT_ONCE = 6;
 
@@ -32,8 +33,7 @@ export async function howOf(doc) {
 }
 
 // $: the page's selector; reader, place: the store's reads and the study's place in it; saveFile(name, text, type): the page's own download
-// unmarked(): how many images the page ran and did not mark official
-export function setupResults({ $, reader, place, saveFile, calls, unmarked }) {
+export function setupResults({ $, reader, place, saveFile, calls }) {
   const box = $("#results-box"), msg = $("#results-msg"), csv = $("#results-csv"), scroll = $("#results-scroll"), table = $("#results-scroll table");
   // the box as the page loaded, put back when the study leaves
   const asStarted = asLoaded([box], holdOwns);
@@ -46,19 +46,19 @@ export function setupResults({ $, reader, place, saveFile, calls, unmarked }) {
     return tr;
   };
 
-  // [{name, how, values}] of the images with an official mark, by name, read from the study file now and each file
+  // [{name, how, values}] of the images with a locked model, by name, read from the study file now and each file
   async function read() {
     const s = await place.settings({ fresh: true });
     const names = new Map((s?.index?.images || []).filter((i) => i.sha).map((i) => [i.sha, i.name]));
-    const marked = Object.entries(s?.marks || {}).filter(([, m]) => typeof m?.official?.file === "string");
+    const marked = Object.entries(s?.marks || {}).map(([sha, m]) => [sha, lockedFile(m)]).filter(([, file]) => file);
     const out = [], failed = [];
     for (let k = 0; k < marked.length; k += READ_AT_ONCE) {
-      await Promise.all(marked.slice(k, k + READ_AT_ONCE).map(async ([sha, m]) => {
+      await Promise.all(marked.slice(k, k + READ_AT_ONCE).map(async ([sha, file]) => {
         const name = names.get(sha) || sha.slice(0, 8);
         try {
-          const doc = JSON.parse(await reader.text(m.official.file));
+          const doc = JSON.parse(await reader.text(file));
           out.push({ name, how: await howOf(doc), values: measures.map((x) => measureOf(doc, x)) });
-        } catch (e) { console.warn(`the official extraction of ${name} was not read:`, e); failed.push(name); }
+        } catch (e) { console.warn(`the locked model of ${name} was not read:`, e); failed.push(name); }
       }));
     }
     return { rows: out.sort((a, b) => a.name.localeCompare(b.name)), failed };
@@ -86,10 +86,10 @@ export function setupResults({ $, reader, place, saveFile, calls, unmarked }) {
     const mine = ++epoch;
     busy = true; say(""); draw();
     try {
-      const got = await calls.during("store", "the official Analysis Files", read);
+      const got = await calls.during("store", "the locked models", read);
       if (mine !== epoch) return;
       shown = got.rows;
-      say(got.failed.length ? `Not read: ${got.failed.join(", ")}.` : shown.length ? "" : "No image has an official mark.", !!got.failed.length);
+      say(got.failed.length ? `Not read: ${got.failed.join(", ")}.` : shown.length ? "" : "No image has a locked model.", !!got.failed.length);
     } catch (e) { if (mine === epoch) say("The results could not be read: " + (e.message || e), true); }
     if (mine === epoch) busy = false;
     draw();
@@ -100,22 +100,9 @@ export function setupResults({ $, reader, place, saveFile, calls, unmarked }) {
     saveFile("results.csv", lines(shown).map((r) => r.map(cell).join(",")).join("\n") + "\n", "text/csv");
   };
 
-  // what was run on the page and not marked official, which the table then leaves out
-  function pending() {
-    const n = unmarked?.() || 0, p = $("#results-pending");
-    p.hidden = !n;
-    p.firstElementChild.textContent = n ? `${plural(n, "image")} ${n === 1 ? "was" : "were"} run but not marked official, so ${n === 1 ? "it is" : "they are"} not listed here.` : "";
-  }
-
   return {
-    // the study's measures of an Analysis File's document, [{title, value}]
-    measured: (doc) => measures.map((m) => ({ title: m.title, value: measureOf(doc, m) })),
-    // the aspect chosen: what the page knows was run and not marked
-    shown: () => pending(),
     // a study comes in: the measures its study.json names
     mount(m) { epoch++; measures = (m?.results?.measures || []).filter((x) => x?.title && (x.path || Array.isArray(x.count))); shown = null; busy = false; say(""); box.hidden = false; draw(); },
-    // a mark was made or taken off on the page: a table read before it is no longer the study's, and a read under way is let go
-    marksChanged() { pending(); if (!shown && !busy) return; epoch++; shown = null; busy = false; say(""); draw(); },
     open() {},
     signedIn() {},
     opened() {},

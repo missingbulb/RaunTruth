@@ -6,6 +6,7 @@
 // [{id, name, folder, modified, properties}], named(folder, names) as the entries of those names, text(id)); writing through
 // `writer` (the signed-in user's: folder(parent, name), create(parent, name, blob), replace(id, blob, {keepForever})).
 "use strict";
+import { lockedFile } from "./lock.js";
 import { canonical, extendsHistory } from "./truth_actions.js";
 
 // the model in an image's subfolder of before, the same file whoever saved it
@@ -30,8 +31,6 @@ export async function personKey(email) {
 }
 // a person's file in the image's subfolder of before
 export const personFile = async (email) => `x_${await personKey(email)}.json`;
-// a batch run's record of the image in the Runs folder: the algorithm's key and the version that ran it
-export const runFile = (image, algorithm, version) => `${analysisName(image.name, image.sha256)}.${algorithm}__${version}.json`;
 // a person's file of before, a batch run's there and an older person's; a run record's name after the image's
 const PERSON = /^x_([0-9a-f]{16})\.json$/, RUN = /^run_(.+?)__(.+)\.json$/, OLDER = /^gt_(.+@.+)\.json$/, RECORD = /^(.+?)__(.+)\.json$/;
 
@@ -77,28 +76,26 @@ export async function files(reader, folder, image, found = null) {
   return [...(at.model ? [at.model] : []), ...old.map(({ model, ...f }) => (model && !at.model ? { ...f, model } : f)), ...records(runs, image)];
 }
 
-// An image's extractions as the list shows them, [{id, modified, label, group, marks}], mine first, then the marked
-// (GT before official), then the others, which the list folds. files: files(); marks: the study file's marks for the image,
-// {gt: {file}, official: {file}} (marksOf); key: who looks (personKey), or null; member: whether they may read the study's
-// root. Each is labelled by algorithm version or "by hand", never by a person; someone who is not a member is listed only
-// the marked. The image's model, where it has one, leads as Model, shown to everyone, and every other file follows it as an
-// earlier one, in the same order among themselves (req/shell/extractions/model).
+// An image's extractions as the list shows them, [{id, modified, label, group, locked}], mine first, then the locked one, then the
+// others, which the list folds. files: files(); marks: the study file's marks for the image (marksOf); key: who looks (personKey), or
+// null; member: whether they may read the study's root. Each is labelled by algorithm version or "by hand", never by a person; someone
+// who is not a member is listed only the locked one. The image's model, where it has one, leads as Model, shown to everyone, and every
+// other file follows it as an earlier one, in the same order among themselves (req/shell/extractions/model).
 export function rows({ files, marks, key, member }) {
-  const me = key || null, tags = (f) => ["gt", "official"].filter((k) => marks?.[k]?.file === f.id);
+  const me = key || null, lock = lockedFile(marks);
   const how = (f) => (f.run ? `${f.run.algorithm} ${f.run.version}` : "by hand"), modelled = files.some((f) => f.model);
   const out = files.map((f) => {
-    const t = tags(f), mine = !!me && f.by === me;
-    const words = [f.model ? "Model" : mine ? "Yours" : how(f), ...t.map((k) => (k === "gt" ? "GT" : "official"))];
-    const group = f.model ? "model" : modelled ? "earlier" : mine ? "mine" : t.length ? "marked" : "other";
-    return { id: f.id, modified: f.modified, mine, marks: t, label: words.join(" · "), group, rank: f.model ? 0 : mine ? 1 : t.length ? 2 : 3 };
+    const locked = f.id === lock, mine = !!me && f.by === me;
+    const group = f.model ? "model" : modelled ? "earlier" : mine ? "mine" : locked ? "marked" : "other";
+    return { id: f.id, modified: f.modified, mine, locked, label: f.model ? "Model" : mine ? "Yours" : how(f), group, rank: f.model ? 0 : mine ? 1 : locked ? 2 : 3 };
   });
   const order = { model: 0, mine: 1, marked: 2, other: 3, earlier: 4 };
-  const shown = (member ? out : out.filter((r) => r.group === "model" || r.mine || r.marks.length)).map(({ rank, ...r }) => ({ ...r, order: order[r.group] * 10 + rank }));
-  return shown.sort((a, b) => a.order - b.order || (b.marks.includes("gt") - a.marks.includes("gt")) || String(b.modified).localeCompare(String(a.modified)))
+  const shown = (member ? out : out.filter((r) => r.group === "model" || r.mine || r.locked)).map(({ rank, ...r }) => ({ ...r, order: order[r.group] * 10 + rank }));
+  return shown.sort((a, b) => a.order - b.order || (b.locked - a.locked) || String(b.modified).localeCompare(String(a.modified)))
     .map(({ order: _, ...r }) => r);
 }
 
-// the study file's marks for one image, by its SHA-256: {gt, official}, each {file} or absent
+// the study file's marks for one image, by its SHA-256, {locked: {file, by}} where it is locked (lock.js)
 export const marksOf = (marks, sha) => (sha && marks && typeof marks[sha] === "object" ? marks[sha] : {});
 
 // Map(analysisName -> {held, needed}) over every image the extractions folder holds a model or a subfolder of before for, or a
@@ -158,12 +155,4 @@ export async function putModel({ reader, writer, folder, image, doc, over = fals
   if (had && !over) return { id: had, kept: true };
   const r = there ? await writer.replace(there, json(doc), { keepForever: true }) : await writer.create(folder, modelFile(image), json(doc));
   return { id: r?.id ?? r, kept: false };
-}
-
-// the batch run's document written as its record of the image in folder's Runs folder, made the first time, the file
-// runFile(image, algorithm, version) names, replacing a file of that name; the file's id
-export async function saveRun({ reader, writer, folder, image, algorithm, version, doc }) {
-  const runs = (await one(reader, folder, RUNS, true))?.id ?? (await writer.folder(folder, RUNS)), name = runFile(image, algorithm, version);
-  const there = await one(reader, runs, name);
-  return there ? writer.replace(there.id, json(doc)) : writer.create(runs, name, json(doc));
 }

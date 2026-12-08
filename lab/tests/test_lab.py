@@ -60,8 +60,9 @@ def put_study_file(drive, **changes):
     doc = dict(format='rauntruth-study/2', stage='Develop',
                index=dict(folders=[], images=[dict(id='imgdrive-ten', name='ten.png', folder='f', path=['Data'], sha=sha(TEN)),
                                               dict(id='imgdrive-twenty', name='twenty.png', folder='f', path=['Data'], sha=sha(TWENTY))]),
-               marks={sha(TEN): dict(gt=dict(file='gtdrive-ten', by='a@x')),
-                      sha(TWENTY): dict(gt=dict(file='gtdrive-twenty', by='b@x'), official=dict(file='officialdrive-twenty', by='a@x'))})
+               marks={sha(TEN): dict(locked=dict(file='gtdrive-ten', by='a@x')),
+                      sha(TWENTY): dict(locked=dict(file='gtdrive-twenty', by='a@x'), gt=dict(file='oldgtdrive-twenty', by='b@x'),
+                                        official=dict(file='officialdrive-twenty', by='a@x'))})
     doc.update(changes)
     drive.files[STUDY_FILE_ID] = json.dumps({k: v for k, v in doc.items() if v is not None}).encode()
 
@@ -69,8 +70,8 @@ def put_study_file(drive, **changes):
 @pytest.fixture
 def acme(tmp_path, monkeypatch):
     """The fixture study copied as `acme` under a scratch studies/, with two images and their marks on a stand-in Drive
-    that holds only what the study file names: ten bright pixels and twenty; the second's GT is the count of 18, its
-    official mark a file of 99 that is never scored."""
+    that holds only what the study file names: ten bright pixels and twenty; the second's locked model is the count of 18, its
+    marks of before (GT and official) files of 7 and 99 that are never scored."""
     studies = tmp_path / 'studies'
     shutil.copytree(next(d for d in study_dirs() if os.path.basename(d) == 'fixture'), studies / 'acme')
     monkeypatch.setattr(lab_study, 'STUDIES', str(studies))
@@ -79,7 +80,7 @@ def acme(tmp_path, monkeypatch):
     drive = StandInDrive({'imgdrive-ten': TEN, 'imgdrive-twenty': TWENTY,
                           'gtdrive-ten': extraction(TEN, 10),
                           'gtdrive-twenty': extraction(TWENTY, 18, '2026-11-02T00:00:00Z', 'b@x'),
-                          'officialdrive-twenty': extraction(TWENTY, 99)})
+                          'oldgtdrive-twenty': extraction(TWENTY, 7), 'officialdrive-twenty': extraction(TWENTY, 99)})
     put_study_file(drive)
     fetch.images('acme', drive)
     return lab_study.Study('acme'), drive
@@ -124,11 +125,11 @@ def test_without_the_study_file_s_variable_the_lab_stops_with_exit_2_naming_it(a
     assert 'RAUNTRUTH_STUDY_ACME' in seen.err and 'unique' not in seen.out + seen.err
 
 
-def test_the_ground_truth_is_the_gt_marks_alone_and_a_mark_naming_another_image_is_refused(acme):
+def test_the_ground_truth_is_the_locked_models_alone_and_a_lock_naming_another_image_is_refused(acme):
     s, drive = acme
     kept, refused = fetch.truth('acme', drive)
     assert sorted(t['doc']['labels'][0]['count'] for t in kept) == [10, 18] and refused == {}
-    assert 'officialdrive-twenty' not in drive.downloads
+    assert 'officialdrive-twenty' not in drive.downloads and 'oldgtdrive-twenty' not in drive.downloads
     drive.files['gtdrive-ten'] = extraction(TWENTY, 10)
     kept, refused = fetch.truth('acme', drive)
     assert [t['doc']['labels'][0]['count'] for t in kept] == [18]
@@ -311,7 +312,7 @@ def test_a_version_asking_for_a_service_is_served_by_the_run_s_services_while_th
 
 def test_only_the_images_with_ground_truth_are_downloaded(acme):
     s, drive = acme
-    put_study_file(drive, marks={sha(TEN): dict(gt=dict(file='gtdrive-ten', by='a@x'))})
+    put_study_file(drive, marks={sha(TEN): dict(locked=dict(file='gtdrive-ten', by='a@x'))})
     for f in os.listdir(os.path.join(s.data, 'images')):
         os.remove(os.path.join(s.data, 'images', f))
     drive.downloads.clear()
@@ -389,7 +390,7 @@ def test_the_freeze_is_the_freeze_of_review_alone(acme):
     assert not os.path.exists(os.path.join(s.dir, 'gt'))
 
 
-def test_the_freeze_commits_one_model_only_file_per_gt_mark_and_no_official_one(reviewing):
+def test_the_freeze_commits_one_model_only_file_per_locked_model_and_none_of_before(reviewing):
     s, drive = reviewing
     freeze.main(['acme'], drive, today=FROZEN_ON)
     assert sorted(os.listdir(gt_dir(s))) == sorted([sha(TEN) + '.json', sha(TWENTY) + '.json'])
@@ -397,7 +398,7 @@ def test_the_freeze_commits_one_model_only_file_per_gt_mark_and_no_official_one(
         text = open(os.path.join(gt_dir(s), name)).read()
         assert not any(w in text for w in ('history', 'tagger', 'created', 'a@x', 'b@x', 'imgid-private', 'drive_id')), name
         assert json.loads(text)['image']['sha256'] == name[:-5]
-    assert 'officialdrive-twenty' not in drive.downloads
+    assert 'officialdrive-twenty' not in drive.downloads and 'oldgtdrive-twenty' not in drive.downloads
 
 
 def test_the_freeze_publishes_the_scores_with_their_stamp_measured_on_the_committed_files(reviewing):
@@ -448,14 +449,15 @@ def test_the_stamp_step_names_the_commit_that_holds_the_files_and_waits_for_ther
     assert open(s.metrics_path(), 'rb').read() != before
 
 
-def test_ground_truth_with_a_tagging_task_undone_is_left_out_saying_which(acme, monkeypatch, capsys):
-    """Only ground truth with every task done is scored (the owner, 2026-11-26): a study's undone(doc) names the task a
-    file left undone, from the GT marks and from the study's own lab/truth/ alike."""
+def test_a_locked_model_is_scored_whatever_its_tagging_tasks_and_a_lab_truth_file_with_one_undone_is_left_out(acme, monkeypatch, capsys):
+    """The owner's lock says a model is right to use (the owner, 2026-12-08), so a locked model is scored even where a study's
+    undone(doc) names a task it left undone; the files of the study's own lab/truth/, which nobody locks, are scored only with
+    every task done (the owner, 2026-11-26), and the lab says which task it left out."""
     s, drive = acme
     monkeypatch.setattr(s.module, 'undone', lambda doc: 'acme-task undone' if doc['labels'][0]['count'] == 10 else None, raising=False)
     kept, refused = fetch.truth('acme', drive)
-    assert [t['doc']['labels'][0]['count'] for t in kept] == [18]
-    assert list(refused.values()) == ['a tagging task undone: acme-task undone']
+    assert sorted(t['doc']['labels'][0]['count'] for t in kept) == [10, 18]
+    assert refused == {}
     os.makedirs(os.path.join(s.dir, 'lab', 'truth'))
     for n, count in enumerate((10, 30)):
         with open(os.path.join(s.dir, 'lab', 'truth', f'acme-{n}.json'), 'wb') as f:

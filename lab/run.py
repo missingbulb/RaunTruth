@@ -4,9 +4,9 @@ the sums written as the precision and recall the page shows.
     python3 lab/run.py STUDY                 # every version, a table of how each did
     python3 lab/run.py STUDY v4 v5           # only these
     python3 lab/run.py STUDY --write         # also record them in the study's metrics file, with how they were scored
-    python3 lab/run.py STUDY --truth lab     # only the study's own lab/truth/ (drive: only the GT marks)
+    python3 lab/run.py STUDY --truth lab     # only the study's own lab/truth/ (drive: only the locked models)
 
-The ground truth is the extraction file each GT mark of the study file names (fetch.py; official marks are never scored)
+The ground truth is the model file each lock of the study file names (fetch.py; marks of before, GT and official, are never scored)
 and the files in the study's own lab/truth/, each naming its image by SHA-256. From Review on the study is frozen and
 --write stops. A version scored at several settings (the study's SETTINGS: {version: {name: params}})
 reports each beside its default. Precision is tp / (tp + fp) and recall tp / (tp + fn), over the counts every image's
@@ -66,8 +66,8 @@ def committed_truth(study):
 
 
 def corpus(study, transport=None, which='all', sf=None, truths=None):
-    """[(image entry, truth)]: every ground-truth file whose image the study's data holds, GT marks first, each
-    image with its damaged areas; which is 'all', 'drive' (the GT marks alone) or 'lab' (the study's own lab/truth/
+    """[(image entry, truth)]: every ground-truth file whose image the study's data holds, locked models first, each
+    image with its damaged areas; which is 'all', 'drive' (the locked models alone) or 'lab' (the study's own lab/truth/
     alone); truths, given, is the whole ground truth in place of all of those (the freeze's committed files)."""
     sf = sf or fetch.study_file(study.id, transport)
     if truths is None:

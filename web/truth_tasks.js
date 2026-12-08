@@ -11,8 +11,9 @@ export const firstOpen = (items) => items.find((e) => !e.done) ?? items[0] ?? nu
 
 // started(): whether the study's first step is done; until it is, Submit stays off whatever the study says; heardBy(on):
 // the shell's own listener, told as the study is each time tagging starts or stops; restated(): told each time the study
-// says again how far its ground truth has got; changed(): whether the model differs from the store's copy, Update Common Model off where not
-export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
+// says again how far its ground truth has got; changed(): whether the model differs from the store's copy, Update Common Model off where not;
+// locked(): whether the image's model is locked (req/shell/extractions/lock), Update Common Model off while it is
+export function truthTasks({ $, icon, started, heardBy, restated, changed, locked = () => false }) {
   let pick = null, submit = null, heard = null, untick = null, wants = false, on = false;
   // the study's items on the image (req/shell/ground-truth/selection): itemsOf(thing), go(item), current(); listed, whether
   // it has said its tasks
@@ -43,6 +44,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
   function retitle() {
     const done = new Set(rows().filter((li) => li.classList.contains("done")).map((li) => li.dataset.task));
     const open = [...$("#gt-bar").children].filter((p) => !done.has(p.dataset.task)).map((p) => p.dataset.help);
+    if (locked()) { $("#gt-submit").dataset.help = "The model is locked by the study's owner"; return; }
     if (!said && !$("#gt-bar").children.length) return $("#gt-submit").removeAttribute("data-help");
     $("#gt-submit").dataset.help = said || (open.length ? `Still open: ${open.join(", ")}` : "Upload your analysis to the study");
   }
@@ -167,13 +169,13 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed }) {
     // what is left to do as its tooltip
     ready(on, state, title) {
       const b = $("#gt-submit");
-      wants = !!on; b.disabled = !wants || !started() || !changed();
+      wants = !!on; b.disabled = !wants || !started() || !changed() || locked();
       if (state) b.dataset.state = state; else delete b.dataset.state;
       said = title || ""; retitle();
       restated?.();
     },
     // the study's steps moved: Submit follows its first one
-    stepped() { $("#gt-submit").disabled = !wants || !started() || !changed(); },
+    stepped() { $("#gt-submit").disabled = !wants || !started() || !changed() || locked(); retitle(); },
     // the study leaving: its tasks go
     leave() {
       api.tagging(false);

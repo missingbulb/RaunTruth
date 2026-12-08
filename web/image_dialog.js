@@ -252,23 +252,15 @@ export function imageDialog(shell) {
       }
       if (!off) markTruth(items, asked);
     });
-    // which images have an extraction of yours saved, or marked GT or official, and which another's marked; one line of the popup counts them
+    // each image's standing: its model locked, saved from here, or ground truth wanted
     const markTruth = async (items, asked) => {
       let map, marks;
       try { [map, marks] = await Promise.all([truth.status(), truth.marks()]); } catch (e) { console.warn("extractions not read:", e); return; }
       if (asked !== listing) return;
-      const count = { saved: 0, gt: 0, official: 0, other: 0 };
       for (const f of items) {
         const g = !f.folder && f.sha && standing(map, marks, f.name, f.sha), tag = $("#remote-list").querySelector(`.item[data-id="${f.id}"] .gt-tag`);
-        if (!g || !tag) continue;
-        putTruthTag(tag, g);
-        const me = signIn.email()?.toLowerCase(), ours = (m) => !!m?.file && !!me && m.by?.toLowerCase() === me;
-        if (ours(g.marks.official)) count.official++; else if (ours(g.marks.gt)) count.gt++; else if (g.saved) count.saved++;
-        if ([g.marks.gt, g.marks.official].some((m) => m?.file && !ours(m))) count.other++;
+        if (g && tag) putTruthTag(tag, g);
       }
-      const line = [count.saved && `${count.saved} saved`, count.gt && `${count.gt} GT`, count.official && `${count.official} official`].filter(Boolean).join(", ");
-      const says = [line && `Yours: ${line}.`, count.other && `${count.other} with another's marked.`].filter(Boolean).join(" ");
-      if (says && items.length) msg(says);
     };
     // the study's own folders to choose from, by name (req/shell/drive/dialog)
     const showRoots = work.counting("the images dialog's listing", async () => {

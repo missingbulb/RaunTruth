@@ -2,8 +2,10 @@
 // (every `.gt-access` its panels hold) saying when the user may not save to it and how to get there
 // (req/shell/annotate/no-save), Save (req/shell/extractions/save) and the list of an image's extractions (req/shell/extractions/list).
 "use strict";
-import { folderOf, saveModel, held, lookup } from "./truth_folders.js";
+import { folderOf, saveModel, held, lookup, marksOf } from "./truth_folders.js";
 import { asLoaded } from "./as_loaded.js";
+import { writeMarks } from "./study_root.js";
+import { LOCKED, lockedFile } from "./lock.js";
 
 const SAY = {
   signedout: "You are not signed in, so nothing here can be saved to the study. Sign in to save; you can download your work meanwhile.",
@@ -71,8 +73,10 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
       const folder = await where();
       return folder ? held(reader, folder) : new Map();
     },
-    // the study file's marks, {<image's SHA-256>: {gt, official}}, as read in the minute
+    // the study file's marks, {<image's SHA-256>: {locked}}, as read in the minute
     async marks() { return (await studyFile())?.marks || {}; },
+    // the image's model locked by its owner, file its id, or the lock taken off with null: one write to the study file (req/shell/extractions/lock)
+    lock(sha, file) { return writeMarks({ reader, writer: sd, root: place.root(), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email() } : null }] }); },
     // what the extractions folder holds of the image (truth_folders.js lookup), null where it has neither a model nor a subfolder
     // of before, or the study has no folder: one request
     async holds(img) {
@@ -91,14 +95,16 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
     },
     // the study's document written to the extractions folder as the model of the image open, or for im, an image {name, sha256,
     // source} a save waiting on this device is for; base the id of the extraction it was edited from, which the file records
-    // (req/shell/extractions/list); known the historyKey of the model as last loaded or saved here, or null. {doc, key, sha} once
-    // written, doc as written, sha the file's SHA-256 or null; {moved} where the store holds newer work, which is left as it is (truth_folders.js saveModel)
+    // (req/shell/extractions/list); known the historyKey of the model as last loaded or saved here, or null. {doc, key, sha, id} once
+    // written, doc as written, sha the file's SHA-256 or null, id the model's file; {moved} where the store holds newer work, which is left as it is (truth_folders.js saveModel);
+    // {locked: true} where the study file, as read in the minute, says its owner locked the image's model (req/shell/extractions/lock)
     async save(doc, im = image(), base = null, known = null) {
+      if (lockedFile(marksOf((await studyFile())?.marks, im.sha256))) return { locked: true };
       const email = account.email();
       const full = { ...doc, created: new Date().toISOString(), tagger: email, ...(base ? { base } : {}),
         image: { ...(doc.image && typeof doc.image === "object" ? doc.image : {}), name: im.name, sha256: im.sha256, ...remote.cite(im.source) } };
       const r = await saveModel({ reader, writer, folder: await where(), image: { name: im.name, sha256: im.sha256 }, doc: full, known });
-      return r.moved ? { moved: r.moved } : { doc: full, key: r.key, sha: r.sha };
+      return r.moved ? { moved: r.moved } : { doc: full, key: r.key, sha: r.sha, id: r.id };
     },
   };
 }

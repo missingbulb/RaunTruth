@@ -32,7 +32,12 @@ sys.exit(pytest.main(["--collect-only", "-q", "-p", "no:cacheprovider", *sys.arg
 
 def chromium_paths():
     line = next(l for l in open(INSIDE) if re.match(r'\s*chromium\)', l))
-    return re.search(r'-p shard (.*?) -q ', line).group(1).split()
+    paths = re.search(r'-p shard (.*?) -q ', line).group(1)
+    # the paths named by a command that prints them, run from the root as the test image runs it
+    named = re.fullmatch(r'\$\((.*)\)', paths.strip())
+    if named:
+        paths = subprocess.run(named.group(1), shell=True, cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    return paths.split()
 
 
 def listed(root, paths):

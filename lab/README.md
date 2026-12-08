@@ -6,7 +6,7 @@ holds only its algorithm: code that starts from an image file and returns the an
 compares an answer with ground truth. Everything else lives here, once.
 
 ```
-python3 lab/fetch.py STUDY            # the study's images and its GT marks' files, through its study file, into studies/STUDY/data/raw/
+python3 lab/fetch.py STUDY            # the study's images and its locked models' files, through its study file, into studies/STUDY/data/raw/
 python3 lab/run.py STUDY [VERSION...] # run and score every version (or those named); --write records the metrics
 python3 lab/perf.py STUDY snapshot|check|profile [VERSION]   # a speed-up is kept only when every answer is bit-identical
 node lab/perf_pyodide.mjs STUDY IMAGE VERSION        # the same version's time and memory under the page's Pyodide
@@ -60,18 +60,18 @@ crops.
   without it every command that reads it exits 2 naming the variable. The file is link-shared and read with no
   sign-in; it names the images (id and SHA-256), the marks, the damaged areas and the stage, and the lab downloads
   by those ids and lists no folder.
-- **Fetching** (`fetch.py`): the extraction file each GT mark names, and the images those marks are on, downloaded by
+- **Fetching** (`fetch.py`): the model file each lock names, and the images those locks are on, downloaded by
   the id the study file's index gives each and checked against the SHA-256 it records; the repo keeps no list of a
-  study's images. Each extraction file is read afresh each run (`req/lab/gt-marks`), so a mark follows its file's
+  study's images. Each locked file is read afresh each run (`req/lab/gt-marks`), so a lock follows its file's
   latest content, and all of it lands in `studies/STUDY/data/raw/`,
-  which git never holds. Only GT marks are scored, never official ones. A file is kept in its model-only form
+  which git never holds. Only locked models are scored, never the GT and official marks of before. A file is kept in its model-only form
   (`model_only`: no history, tagger, creation time or email), and the dataset SHA covers that form
   (`req/lab/dataset-sha`).
 - **The stage** (`stage.py`, `req/lab/stage`): printed from the study file, or `unknown` when it names none. In Review
   and Public the study is frozen: `run.py --write` stops, and so does an unattended task that would change its
   algorithm (the NoR mutation sweep ends its run clean).
 - **The freeze** (`freeze.py`, `req/lab/freeze`): the second of the three steps of entering Review, run only while the study
-  file says Review. It writes each GT mark's file, model-only, as `studies/STUDY/gt/<freeze date>/<image SHA-256>.json`
+  file says Review. It writes each locked model's file, model-only, as `studies/STUDY/gt/<freeze date>/<image SHA-256>.json`
   (no history, tagger, creation time or email; a file still holding an email stops it), measures every version on those
   committed files alone, and writes the metrics file with a stamp `{version, dataset_sha256, frozen, commit}` on each
   version and, per image, the algorithm and code version the GT file's history began with. `commit` is `null` until the

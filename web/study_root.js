@@ -1,8 +1,8 @@
 // A study's root folder in the remote store (req/shell/data/roles, req/shell/ground-truth/setup, shell/study/one-file):
 // the one folder its study.json names, and the one study file in it, which holds the folders under it by id, the study
 // index, the tags, the hide and grouping rules, the marks and the stage. Its marks are
-// {<image's SHA-256>: {gt: {file, by}, official: {file, by}}}: the extraction file each mark names by its id in the store, and its
-// author's email or null, one of each kind per image; a mark follows its file's latest content (shell/study/marks). A root with no study file has its folders
+// {<image's SHA-256>: {locked: {file, by}}}: the model file the owner locked (req/shell/extractions/lock) by its id in the store, and the
+// owner's email; keys of before (gt, official) are kept as they are and read by nothing. A root with no study file has its folders
 // found by name; one still holding the settings, index and tags files of before is read as it was and written back as
 // one file by the next save. read() is cached a minute per root; every write reads the root afresh and merges into what
 // it finds, as two managers may edit at once. reader: all(folder) as [{id, name, folder}], text(id); writer:
@@ -113,8 +113,8 @@ export const setStudy = ({ reader, writer, root, changes }) => save({ reader, wr
 // The listed folders written into the study file (req/shell/data/folders)
 export const setFolders = ({ reader, writer, root, folders }) => setStudy({ reader, writer, root, changes: { folders: [...new Set(folders)] } });
 
-// The marks of the study file changed (req/setup/marks), in one write that merges into the marks the root holds now:
-// changes [{sha, kind: "gt" | "official", mark: {file, by} | null}], each setting the image's mark of that kind or, with null,
+// The marks of the study file changed (req/shell/extractions/lock), in one write that merges into the marks the root holds now:
+// changes [{sha, kind, mark: {file, by} | null}], each setting the image's mark of that kind or, with null,
 // taking it off; a kind holds one mark per image, so a later change replaces an earlier. A study file the page did not make
 // is left alone. Returns read()'s answer afresh.
 export function writeMarks({ reader, writer, root, changes }) {
