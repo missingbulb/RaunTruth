@@ -18,7 +18,6 @@ import { idle, orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { read } from "./page_elements.mjs";
 import { unsettled } from "./page_acts.mjs";
-import { openImage } from "./setup_page.mjs";
 import { fromScratch, loadStored } from "./annotating.mjs";
 import { studyDir } from "./repo_file.mjs";
 
@@ -63,18 +62,6 @@ const settled = async (page) => {
 // an image open, nothing working on it, and the button of the study's first step ready for it
 const opened = (button) => !!shellForTests.page.get("image") && document.querySelector("#busy").hidden
   && (!button || document.querySelector(button)?.disabled !== true);
-// the folder's z-stack previewed (z), or its first image that is not
-const previewOf = async (page, z) => {
-  // the stand-in Drive is shared by every path: an earlier one may have made the previews already
-  if (!(await page.isDisabled("#update-previews"))) {
-    await page.click("#update-previews");
-    await page.waitForFunction(() => /previews? made/.test(document.querySelector("#folder-msg").textContent), null, { timeout: 30000 });
-  }
-  await page.click("#data-tree .tree-folder .count");
-  await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-image .pic img").length > 0);
-  await page.locator("#data-tree .tree-image").filter(z ? { hasText: path.basename(stack) } : { hasNotText: path.basename(stack) }).first().click();
-  await page.waitForFunction(() => shellForTests.page.get("image")?.source.kind === "preview" && !document.querySelector("#load-original").hidden);
-};
 const ACTIONS = {
   async load(page, first, files) {
     await page.setInputFiles("#file", files.image ?? image);
@@ -105,7 +92,7 @@ const ACTIONS = {
   async new(page, first) { await fromScratch(page, first?.button, { run: false }); },
   async local(page, first) {
     await page.click("#annotate-local");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.fixture?.model());
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.teststudy?.model());
     await page.waitForFunction(() => document.querySelector("#busy").hidden);
   },
   // the image's common model on Drive, read-only
@@ -117,7 +104,7 @@ const ACTIONS = {
     // the common model was saved last by its owner: entering edit mode on it says so first (req/shell/analysis/others-model)
     page.once("dialog", (d) => d.accept());
     await page.click("#edit-mode");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.fixture?.model()?.marks.length === 2 && document.querySelector("#busy").hidden);
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.teststudy?.model()?.marks.length === 2 && document.querySelector("#busy").hidden);
   },
   // a mark added, which the draft keeps on this device by itself
   async draft(page) {
@@ -128,9 +115,11 @@ const ACTIONS = {
     await page.click("#data-tree .tree-folder .name");
     await page.waitForFunction(() => document.querySelectorAll("#folder-items .cell").length > 0);
   },
-  async preview(page) { await previewOf(page, 0); },
-  // the folder's z-stack previewed
-  async zpreview(page) { await previewOf(page, 1); },
+  // the folder's first image chosen, which opens nothing on Study Setup (req/setup/image)
+  async image(page) {
+    await page.click("#folder-items .cell");
+    await page.waitForFunction(() => !document.querySelector("#image-open").hidden);
+  },
   async offline(page) {
     await page.context().setOffline(true);
     await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
@@ -179,13 +168,6 @@ const ACTIONS = {
     const fits = () => page.evaluate(() => { const sc = document.querySelector("#scroller"); return st.W * st.zoom <= sc.clientWidth && st.H * st.zoom <= sc.clientHeight; });
     for (let k = 0; k < 12 && await fits(); k++) await page.click("#zoom-in");
     if (await fits()) throw new Error("the image still fits the view after zooming in");
-  },
-  // on Study Setup, in the image's dialog, shut again once the image itself is open
-  async original(page) {
-    await openImage(page);
-    await page.click("#image-original");
-    await page.waitForFunction(() => shellForTests.page.get("image")?.source.kind === "drive");
-    await page.click("#image-close");
   },
 };
 
@@ -272,8 +254,8 @@ const walk = async (k, p) => {
   const { phases: steps, files } = JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), "study.json"), "utf8"));
   // a step the algorithm runs is pressed by the shell's Run algorithm
   const phases = steps.map((x) => (x.action ? { ...x, button: "#run" } : x));
-  // Data Management lists the kinds a study opens: the fixture, opening PNGs alone, is given the folder's TIFFs too
-  const opens = p.study === "fixture" ? { files: { ...files, accept: files.accept + ",.tif,.tiff" } } : {};
+  // Data Management lists the kinds a study opens: TestStudy, opening PNGs alone, is given the folder's TIFFs too
+  const opens = p.study === "teststudy" ? { files: { ...files, accept: files.accept + ",.tif,.tiff" } } : {};
   // what the study's states.json says stands in for what its page reaches off the site, and the keys that choose it
   const { standIn: own } = JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), "states.json"), "utf8"));
   const stood = own ? await import(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), own)) : {};

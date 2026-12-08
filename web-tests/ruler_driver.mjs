@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from
 // ANSWERS (tests/test_study_runs.py) and the pixel size SCALE gives, and checks the ruler: dragging shows the
 // reach as a circle, the drop leaves the ruler alone with its distance, in µm from the pixel's width and height
 // each on its own axis or in pixels without a scale; a click measures nothing; the image pans once the ruler
@@ -21,7 +21,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture, heap: 0, files: 0 });
+postMessage({ type: "ready", info: A.ready.teststudy, heap: 0, files: 0 });
 onmessage = ({ data: m }) => {
   if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
 };`;
@@ -36,14 +36,14 @@ const { origin, server } = await serveSite({
 });
 
 const browser = await launch(pw), w = world(browser, origin);
-w.studies.fromThisComputer("fixture");
+w.studies.fromThisComputer("teststudy");
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 const shot = async (page, name) => { if (shots) await page.locator("#view").screenshot({ path: path.join(shots, name + ".png") }); };
 
-// the page on the fixture with an image open; um: [width, height] of a pixel in µm, or nothing for a file without a scale
+// the page on TestStudy with an image open; um: [width, height] of a pixel in µm, or nothing for a file without a scale
 async function open(um) {
   scale = um || [null, null];
-  const page = await w.device().opens("fixture");
+  const page = await w.device().opens("teststudy");
   await page.setInputFiles("#file", um ? scaledImage(answers, um) : image);
   await mustHold(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
   return page;

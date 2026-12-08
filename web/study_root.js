@@ -159,6 +159,23 @@ export async function writeTags({ reader, writer, root, doc }) {
   }
 }
 
+// One image's own record in the study file changed (req/shell/data/annotations): its tags, damaged areas and area of interest
+// as the tags keep them, and its entry in the study index where the index holds one, in one write, every other key kept.
+// own(record): the image's record in the tags ({tags, description, damaged, interest}, each key there only while it holds
+// something) as it is to be, from the one there now; entry(entry, was, now): its index entry as it is to be, from the one
+// there now and the record before and after. A study file the page did not make is left alone. Returns read()'s answer afresh.
+export function writeImage({ reader, writer, root, id, own, entry }) {
+  return save({ reader, writer, root, change: (d) => {
+    const tags = tagsOf(d.tags), images = { ...tags.images }, was = images[id] || {}, now = { ...own({ ...was }) };
+    for (const k of ["tags", "damaged", "interest"]) if (!now[k]?.length) delete now[k];
+    if (!now.description) delete now.description;
+    if (Object.keys(now).length) images[id] = now; else delete images[id];
+    const out = { ...d, tags: { images, folders: tags.folders } };
+    if (d.index?.images?.some((i) => i.id === id)) out.index = { ...d.index, images: d.index.images.map((i) => (i.id === id ? entry({ ...i }, was, now) : i)) };
+    return out;
+  } });
+}
+
 // The study index in the study file (req/shell/data/index), {folders, images, group, hide}, or null while there is none
 export async function readIndex(reader, root) {
   const s = await read(reader, root);

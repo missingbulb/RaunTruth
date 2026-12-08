@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from ANSWERS
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from ANSWERS
 // (tests/test_study_runs.py), and checks what the shell does at a point of the image for every study: the right-click
 // menu of the study's items there, opened at the pointer with its first item focused, closed by an item, Escape, a
 // press off it and the user's wheel, and left open by a move of the view of the page's own, an item that does not apply
@@ -18,7 +18,7 @@ const [answers, image, studies] = process.argv.slice(2);
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture, heap: 0, files: 0 });
+postMessage({ type: "ready", info: A.ready.teststudy, heap: 0, files: 0 });
 onmessage = async ({ data: m }) => {
   if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
 };`;
@@ -29,11 +29,11 @@ const { origin, server } = await serveSite({
 });
 
 const browser = await launch(pw), w = world(browser, origin);
-w.studies.fromThisComputer("fixture");
+w.studies.fromThisComputer("teststudy");
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
-// a small window, so the fixture's small image overflows the view once zoomed in
-const page = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("fixture");
+// a small window, so TestStudy's small image overflows the view once zoomed in
+const page = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("teststudy");
 await page.setInputFiles("#file", image);
 check(await page.textContent("#status") === "Image loaded.", "the image opens", await page.textContent("#status"));
 
@@ -161,8 +161,8 @@ for (const [z, moves, what] of [
 
 // ---------- the menu is the study's context-menu part's (req/shell/study/parts) ----------
 // the same study naming no context-menu part offers no menu at a point its part offers one
-w.studies.withoutPart("fixture", "context-menu");
-const bare = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("fixture");
+w.studies.withoutPart("teststudy", "context-menu");
+const bare = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("teststudy");
 await bare.setInputFiles("#file", image);
 check(await bare.textContent("#status") === "Image loaded.", "the image opens in the study with no menu part", await bare.textContent("#status"));
 const [bx, by] = await bare.evaluate(() => { const b = $("#base").getBoundingClientRect(); return [b.left + 20 * st.zoom, b.top + 15 * st.zoom]; });

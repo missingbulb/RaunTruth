@@ -162,3 +162,18 @@ if __name__ == '__main__':
     for name, f in list(globals().items()):
         if name.startswith('test_'):
             f(); print('ok', name)
+
+
+def test_a_width_grows_along_a_vessel_no_faster_than_the_limit_and_a_funnel_at_a_tip_is_cut():
+    # req/vascular/model/width-growth: a capillary 2 px in radius that ends in a funnel, its radius rising 14 px over
+    # its last 13 px
+    funnel = lambda t: 2 + 14 * np.clip((t - .92) / .08, 0, 1)
+    flat = drawn([(20, 40, 180, 40, funnel)], H=80)
+    m = model({1: (20 * UM, 40 * UM), 2: (180 * UM, 40 * UM)}, [(1, 2)])
+    sc.card(m, flat)
+    pts, _ = width_at(m, 0)
+    for (x0, r0), (x1, r1) in zip(pts, pts[1:]):
+        assert abs(r1 - r0) <= sc.WIDTH_GROWTH * (x1 - x0) + 0.011, pts   # radii are kept to 0.01 µm
+    assert pts[-1][1] < 10 * UM, pts
+    # the capillary before the funnel keeps its width
+    assert width_at(m, 60 * UM)[1] == pytest.approx(2 * UM, abs=0.4 * UM), pts

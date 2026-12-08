@@ -8,17 +8,17 @@ import { studyDir } from "./repo_file.mjs";
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ta = await import(path.join(repo, "web", "truth_actions.js"));
 const mf = await import(path.join(repo, "web", "model_file.js"));
-const fx = await import(path.join(studyDir(repo, "fixture"), "web", "ground-truth-tasks", "gt_actions.js"));
+const fx = await import(path.join(studyDir(repo, "teststudy"), "web", "ground-truth-tasks", "gt_actions.js"));
 const out = {};
 const same = (a, b) => ta.canonical(a) === ta.canonical(b);
 const uncomma = (lines) => lines.map((l) => l.replace(/,$/, ""));
 
 let t = Date.parse("2026-12-08T09:00:00.000Z");
 const log = ta.actionLog(fx, { now: () => new Date(t += 1000).toISOString(), author: () => "a@x.org" });
-log.open({ name: "a.png" }, "fixture");
+log.open({ name: "a.png" }, "teststudy");
 log.ran({ algorithm: { key: "count", params: { threshold: 5 } }, output: { threshold: 5, count: 2, spots: [[10, 10], [50, 50]] } });
 log.act({ type: "add-mark", mark: "m3", to: [70, 70] });
-const flat = { ...fx.document(log.model), study: mf.studyTag("fixture", fx.document(log.model)), image: { name: "a.png", sha256: "ab".repeat(32), um_per_px: 0.5 },
+const flat = { ...fx.document(log.model), study: mf.studyTag("teststudy", fx.document(log.model)), image: { name: "a.png", sha256: "ab".repeat(32), um_per_px: 0.5 },
   history: await ta.writeHistory(log.actions) };
 
 // 1. the envelope as text: its keys in order, each item of the model and each action on a line of its own
@@ -42,9 +42,9 @@ const flat = { ...fx.document(log.model), study: mf.studyTag("fixture", fx.docum
 {
   const old = { ...fx.document(log.model), tagger: "b@y.org", created: "2026-11-20T08:00:00.000Z", image: { name: "a.png", sha256: "ab".repeat(32) },
     history: { format: "rauntruth-gt-history/1", replay: "verified", actions: await ta.pack(log.actions.map(({ by, session, ...a }) => a)) } };
-  const read = mf.parseModel(JSON.stringify(old)), text = await mf.modelText({ ...read, study: "fixture/1" }), file = JSON.parse(text);
+  const read = mf.parseModel(JSON.stringify(old)), text = await mf.modelText({ ...read, study: "teststudy/1" }), file = JSON.parse(text);
   const bare = { ...fx.document(log.model), tagger: "b@y.org", created: "2026-11-20T08:00:00.000Z", image: { name: "a.png" } };
-  const fileB = JSON.parse(await mf.modelText({ ...mf.parseModel(JSON.stringify(bare)), study: "fixture/1" })), backB = mf.parseModel(JSON.stringify(fileB));
+  const fileB = JSON.parse(await mf.modelText({ ...mf.parseModel(JSON.stringify(bare)), study: "teststudy/1" })), backB = mf.parseModel(JSON.stringify(fileB));
   out.old = { read: same(read, old), keys: Object.keys(file), types: file.history.map((l) => l[1]), shellKeys: ["tagger", "created"].filter((k) => k in file || k in file.model),
     check: (await ta.check(fx, mf.parseModel(text).history, mf.parseModel(text))).replay,
     bareLines: fileB.history.map((l) => (l[1] === "base" ? [l[0], l[1], l[3]] : l)), bareCheck: (await ta.check(fx, backB.history, backB)).replay,
@@ -55,10 +55,10 @@ const flat = { ...fx.document(log.model), study: mf.studyTag("fixture", fx.docum
 {
   let refused = null;
   try { mf.parseModel(JSON.stringify({ format: "rauntruth-model/3", model: {} })); } catch (e) { refused = String(e.message); }
-  out.newer = { refused, minor: mf.parseModel(JSON.stringify({ format: "rauntruth-model/2", study: "fixture/1", model: { marks: [] }, history: [], snapshots: {}, later: 1 })).marks.length };
+  out.newer = { refused, minor: mf.parseModel(JSON.stringify({ format: "rauntruth-model/2", study: "teststudy/1", model: { marks: [] }, history: [], snapshots: {}, later: 1 })).marks.length };
 }
 
 // 4. the study's id and its model's version
-out.tag = [mf.studyTag("vascular", { format: "vessel-model/2" }), mf.studyTag("fixture", {}), mf.studyTag("nor", { format: "nor-model" })];
+out.tag = [mf.studyTag("vascular", { format: "vessel-model/2" }), mf.studyTag("teststudy", {}), mf.studyTag("nor", { format: "nor-model" })];
 
 console.log(JSON.stringify(out));

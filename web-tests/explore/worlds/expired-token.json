@@ -6,7 +6,7 @@
    "Carry on: open an image from the lab's Drive and hand in a corrected count."
   ]
  },
- "study": "fixture",
+ "study": "teststudy",
  "stage": "Develop",
  "user": {
   "email": "owner@acme.example",

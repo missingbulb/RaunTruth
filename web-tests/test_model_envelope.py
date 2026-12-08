@@ -1,5 +1,5 @@
 """req/shell/extractions/file, req/shell/ground-truth/history-file: the model file's envelope (web/model_file.js, under Node by
-model_envelope_driver.mjs against the fixture study): its keys, its text a line per item and per action, a file of before
+model_envelope_driver.mjs against the tests' own study): its keys, its text a line per item and per action, a file of before
 it read and rewritten, and a later major refused."""
 import json
 import os
@@ -21,7 +21,7 @@ def out():
 def test_a_file_is_the_shells_envelope_with_the_model_under_its_own_key(out):
     e = out['envelope']
     assert e['keys'] == ['format', 'study', 'image', 'model', 'history', 'snapshots']
-    assert e['format'] == 'rauntruth-model/2' and e['study'] == 'fixture/1'
+    assert e['format'] == 'rauntruth-model/2' and e['study'] == 'teststudy/1'
     assert e['image'] == {'name': 'a.png', 'sha256': 'ab' * 32, 'um_per_px': 0.5}
     # nothing of the shell's in the model
     assert e['modelKeys'] == ['checked', 'labels', 'marks']
@@ -55,4 +55,4 @@ def test_an_envelope_of_a_later_major_is_refused(out):
 
 
 def test_the_study_key_is_the_id_and_the_models_version(out):
-    assert out['tag'] == ['vascular/2', 'fixture/1', 'nor/1']
+    assert out['tag'] == ['vascular/2', 'teststudy/1', 'nor/1']

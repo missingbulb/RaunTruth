@@ -46,7 +46,7 @@ export function imageDialog(shell) {
     remoteOpened();
   }
 
-  let openRecent = () => {}, showKept = () => {};
+  let openRecent = () => {}, openStored = () => {}, showKept = () => {};
   const UNREACHED = "The internet cannot be reached, and this image is not kept on this device.";
 
   // once the store throttles the site's downloads the remote files dialog waits WAIT, with a notice and a countdown, and
@@ -153,6 +153,8 @@ export function imageDialog(shell) {
       }
     });
     openRecent = (r) => take(r.id, r.name, r.path || [], undefined, true);
+    // an image of the store by its id, as a link to it opens it (req/setup/image): path, its folders under the study's root
+    openStored = (id, path) => take(id, "", path || [], undefined, false);
     // the studies whose index is kept on this device, the latest read first
     const KEEP_INDEXES = 5;
     // the folders as last listed, kept on this device so the dialog opens offline too (req/shell/drive/offline-listing),
@@ -450,5 +452,5 @@ export function imageDialog(shell) {
     holdRemote();
     $("#remote-link").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } });
   }
-  return { throttle, throttled, openRemote, openRecent: (...a) => openRecent(...a), remoteLeft: (...a) => remoteLeft(...a), remoteDialog };
+  return { throttle, throttled, openRemote, openRecent: (...a) => openRecent(...a), openStored: (...a) => openStored(...a), remoteLeft: (...a) => remoteLeft(...a), remoteDialog };
 }

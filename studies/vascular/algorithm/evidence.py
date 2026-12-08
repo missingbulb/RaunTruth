@@ -43,6 +43,7 @@ WIDTH_SMOOTH_WIDTHS = 1.0       # the measured width is smoothed along the vesse
 WIDTH_TOL = 0.15                # the straight run between width points may stray from the smoothed measured width by 15% of it (TAPER_MIN's share) ...
 WIDTH_TOL_FLOOR_PX = 0.5        # SCALE-DEPENDENT: ... and by half a pixel whatever the width, about how finely a half-height width is read
 WIDTH_GAP_WIDTHS = 2.0          # a width point is added no nearer another point than two widths: a change of rate shorter than that is not told from noise
+WIDTH_GROWTH = 0.5              # µm of radius per µm along the vessel: walls opening at ~27° each; the widths a person set break it under 1% of the time (req/vascular/model/width-growth)
 MIN_MEASURED = 6                # an edge measured at fewer samples than this keeps the widths it was traced with
 
 
@@ -165,6 +166,17 @@ def _hats(s, knots):
     return np.column_stack([np.interp(s, knots, np.eye(len(knots))[j]) for j in range(len(knots))])
 
 
+def limit_growth(s, r, rate=WIDTH_GROWTH):
+    """The radii r (µm) at arc lengths s (µm, in order) with every radius cut to at most the one before it, from
+    either end, plus rate per µm between them: a funnel or a bulge goes, a narrowing stays."""
+    r = np.array(r, float)
+    for k in range(1, len(r)):
+        r[k] = min(r[k], r[k - 1] + rate * (s[k] - s[k - 1]))
+    for k in range(len(r) - 2, -1, -1):
+        r[k] = min(r[k], r[k + 1] + rate * (s[k + 1] - s[k]))
+    return r
+
+
 def fit_widths(e, nodes, um, flat, degree):
     """Measures edge e's width all along it and puts it on its points: keeps its curve points, adds one on the curve
     wherever the radius running straight between the width points strays from the measured one by more than
@@ -215,7 +227,7 @@ def fit_widths(e, nodes, um, flat, degree):
         idx = np.array([i for i, _ in points])
     if r is None:
         r = rad[idx]
-    r = np.maximum(r, 0.25) * um
+    r = limit_growth(s[[i for i, _ in points]] * um, np.maximum(r, 0.25) * um)
     out_via, ends = [], {}
     for (i, (kind, which)), w in zip(points, r):
         if kind == 'end':

@@ -1,4 +1,4 @@
-"""The lab on the fixture study, against a stand-in Drive: fetching a study's images and its GT marks through its study
+"""The lab on TestStudy, against a stand-in Drive: fetching a study's images and its GT marks through its study
 file, running and scoring every version, the metrics file it writes, and the speed pass's signature.
 
     python3 -m pytest lab
@@ -69,11 +69,11 @@ def put_study_file(drive, **changes):
 
 @pytest.fixture
 def acme(tmp_path, monkeypatch):
-    """The fixture study copied as `acme` under a scratch studies/, with two images and their marks on a stand-in Drive
+    """TestStudy copied as `acme` under a scratch studies/, with two images and their marks on a stand-in Drive
     that holds only what the study file names: ten bright pixels and twenty; the second's locked model is the count of 18, its
     marks of before (GT and official) files of 7 and 99 that are never scored."""
     studies = tmp_path / 'studies'
-    shutil.copytree(next(d for d in study_dirs() if os.path.basename(d) == 'fixture'), studies / 'acme')
+    shutil.copytree(next(d for d in study_dirs() if os.path.basename(d) == 'teststudy'), studies / 'acme')
     monkeypatch.setattr(lab_study, 'STUDIES', str(studies))
     monkeypatch.setattr(fetch, 'STUDIES', str(studies))
     monkeypatch.setenv('RAUNTRUTH_STUDY_ACME', STUDY_FILE_ID)
@@ -298,7 +298,7 @@ def test_an_answer_is_run_again_only_when_the_study_s_code_changes(acme):
     cached = os.listdir(os.path.join(s.data, 'runs', 'above'))
     run.measure(s, ['above'], transport=drive)
     assert os.listdir(os.path.join(s.data, 'runs', 'above')) == cached
-    open(os.path.join(s.paths[0], 'fixture.py'), 'a').write('\n# changed\n')
+    open(os.path.join(s.paths[0], 'teststudy.py'), 'a').write('\n# changed\n')
     run.measure(s, ['above'], transport=drive)
     assert len(os.listdir(os.path.join(s.data, 'runs', 'above'))) == 2 * len(cached)
 

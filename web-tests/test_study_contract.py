@@ -39,7 +39,7 @@ def panels_html(m, base):
 
 def test_there_are_studies_and_the_default_is_one():
     ids = [manifest(p)['id'] for p in STUDIES]
-    assert {'viewer', 'nor', 'fixture'} <= set(ids), ids
+    assert {'viewer', 'nor', 'teststudy'} <= set(ids), ids
 
 
 # req/shell/study/layout: what a study's folder fixes, which its study.json never names
@@ -125,6 +125,7 @@ def test_a_study_names_files_that_exist(path):
     # req/shell/load/from: where it opens images from, which the shell has no default for
     places = m['files'].get('from')
     assert isinstance(places, list) and places and set(places) <= {'local', 'drive'}, 'files.from lists where the study opens images from: local, drive or both'
+    assert 'local' not in places or m.get('stage') is None, 'only the Image Viewer, outside the stages, opens files from this computer'
     if 'driveThumbs' in m:
         assert os.path.isdir(os.path.join(base, m['driveThumbs']))
     # req/shell/site/icons: its own tab icon, link-preview poster and description, published with its page part;

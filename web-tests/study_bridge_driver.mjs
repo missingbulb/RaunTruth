@@ -1,4 +1,4 @@
-// Drives web/bridge.js in Pyodide under Node with the fixture study's own Python, which the bridge knows
+// Drives web/bridge.js in Pyodide under Node with TestStudy's own Python, which the bridge knows
 // nothing of: a PNG's own bytes read by the study's read, and one of its versions run on it, must come back as the
 // study answered them (the page reads and shows the image itself). Then a study made up here, acme: a version that
 // asks the page for a service and goes on with its answer, and a stage run on the last answer, which stays in Python.
@@ -19,12 +19,12 @@ try { entry = require.resolve("pyodide/pyodide.mjs", { paths: [here] }); } catch
 }
 const { loadPyodide } = await import(pathToFileURL(entry).href);
 const { bridge } = await import(pathToFileURL(path.join(repo, "web", "bridge.js")).href);
-const study = studyManifest(studyDir(repo, "fixture"));
+const study = studyManifest(studyDir(repo, "teststudy"));
 
 const py = await loadPyodide();
 await py.loadPackage(study.python.packages);
 py.FS.mkdirTree("/py");
-py.FS.writeFile("/py/fixture.py", fs.readFileSync(path.join(studyDir(repo, "fixture"), study.python.paths[0], study.python.entry + ".py"), "utf8"));
+py.FS.writeFile("/py/teststudy.py", fs.readFileSync(path.join(studyDir(repo, "teststudy"), study.python.paths[0], study.python.entry + ".py"), "utf8"));
 py.runPython(`import sys, json, importlib; sys.path.insert(0, '/py'); study = importlib.import_module('${study.python.entry}')`);
 
 let out = [];

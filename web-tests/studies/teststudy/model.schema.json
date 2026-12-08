@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Fixture model",
-  "description": "What the fixture study counts on one image: the pixels above a threshold, and the marks a person placed.",
+  "title": "TestStudy model",
+  "description": "What TestStudy counts on one image: the pixels above a threshold, and the marks a person placed.",
   "type": "object",
   "required": ["labels"],
   "properties": {

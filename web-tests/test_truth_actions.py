@@ -1,5 +1,5 @@
 """req/shell/ground-truth/history, req/shell/ground-truth/history-replay (Needs GT): the GT action log (web/truth_actions.js,
-under Node by truth_actions_driver.mjs against the fixture study's pure GT actions): replay, undo, redo, the check of a stored
+under Node by truth_actions_driver.mjs against TestStudy's pure GT actions): replay, undo, redo, the check of a stored
 model against its log, and the packing of a run's output. No page and no clock are involved."""
 import json
 import os
@@ -31,7 +31,7 @@ def test_a_replay_gives_the_model_the_actions_built(out):
 
 
 @pytest.mark.parametrize('kind', ['move-mark', 'add-mark', 'delete-mark', 'check'])
-def test_undo_then_redo_returns_the_same_model_for_every_fixture_action(out, kind):
+def test_undo_then_redo_returns_the_same_model_for_every_test_study_action(out, kind):
     u = out['undoRedo'][kind]
     assert u['changed'] and u['undoneIsBefore'] and u['redoneIsDone']
     assert (u['movedType'], u['redoType'], u['canRedo'], u['atEnd']) == (kind, kind, True, True)
@@ -143,18 +143,18 @@ def test_an_action_keeps_its_time_or_takes_the_clock_given(out):
     assert c['ats'] == ['T1', 'T2', 'T3', 'mine'] and c['default'] is True
     # `at` is the time: a place handed in under that name is refused
     assert c['place'] and len(c['ats']) == 4
-    assert c['open']['type'] == 'open' and c['open']['study'] == 'fixture' and c['run']['algorithm']['key'] == 'count'
+    assert c['open']['type'] == 'open' and c['open']['study'] == 'teststudy' and c['run']['algorithm']['key'] == 'count'
 
 
 def test_every_studys_gt_actions_load_without_a_page_and_export_the_seven(out):
     found = out['studies']
     # raised as each study names its GT actions
-    assert len(found) >= 3 and {'fixture', 'vascular', 'shelves'} <= set(found)
+    assert len(found) >= 3 and {'teststudy', 'vascular', 'shelves'} <= set(found)
     for study, fns in found.items():
         assert fns == {n: 'function' for n in ['start', 'run', 'describe', 'where', 'document', 'load', 'final']}, study
 
 
-def test_the_fixtures_model_is_final_once_its_count_is_checked(out):
+def test_the_test_studys_model_is_final_once_its_count_is_checked(out):
     assert out['final'] == {'before': False, 'after': True, 'loaded': True}
 
 

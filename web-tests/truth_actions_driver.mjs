@@ -1,4 +1,4 @@
-// Runs the GT action log (web/truth_actions.js) under Node against the fixture study's GT actions, case by case, and
+// Runs the GT action log (web/truth_actions.js) under Node against TestStudy's GT actions, case by case, and
 // prints each case's outcome as one JSON object for test_truth_actions.py to judge.
 //   node web-tests/truth_actions_driver.mjs
 import fs from "node:fs";
@@ -8,13 +8,13 @@ import { studyDir, studyDirs, studyManifest } from "./repo_file.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ta = await import(path.join(repo, "web", "truth_actions.js"));
-const fx = await import(path.join(studyDir(repo, "fixture"), "web", "ground-truth-tasks", "gt_actions.js"));
+const fx = await import(path.join(studyDir(repo, "teststudy"), "web", "ground-truth-tasks", "gt_actions.js"));
 
 const out = {};
 const same = (a, b) => ta.canonical(a) === ta.canonical(b);
 const runOf = (spots, threshold = 5) => ({ algorithm: { key: "count", settings: { threshold } }, output: { threshold, count: spots.length, spots } });
 const TWO = [[10, 10], [50, 50]];
-const fresh = (spots = TWO, study = fx) => { const log = ta.actionLog(study); log.open({ name: "a.png" }, "fixture"); log.ran(runOf(spots)); return log; };
+const fresh = (spots = TWO, study = fx) => { const log = ta.actionLog(study); log.open({ name: "a.png" }, "teststudy"); log.ran(runOf(spots)); return log; };
 const types = (log) => log.actions.map((a) => a.type);
 const deepFreeze = (v) => { if (v && typeof v === "object" && !Object.isFrozen(v)) { Object.freeze(v); Object.values(v).forEach(deepFreeze); } return v; };
 const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run: (m, a) => (c.runs++, fx.run(m, a)) } }; };
@@ -31,7 +31,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     types: types(log), count: log.count, timed: log.actions.every((a) => typeof a.at === "string") };
 }
 
-// 2. undo then redo for every fixture action
+// 2. undo then redo for every TestStudy action
 {
   out.undoRedo = {};
   const each = {
@@ -67,7 +67,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   const log = fresh(), model = log.model;
   const r = log.undo();
   out.stops = { canUndo: log.canUndo, undo: r, same: same(log.model, model), types: types(log), floor: log.floor };
-  const opened = ta.actionLog(fx); opened.open({ name: "a.png" }, "fixture");
+  const opened = ta.actionLog(fx); opened.open({ name: "a.png" }, "teststudy");
   const can = opened.canUndo, undo = opened.undo();
   opened.goto(0);
   out.stops.opened = { can, undo, types: types(opened) };
@@ -96,18 +96,18 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 
 // 6b. a run on the study's empty model with nothing marked takes its place; with a mark on it, it follows it
 {
-  const blank = () => { const log = ta.actionLog(fx); log.open({ name: "a.png" }, "fixture");
+  const blank = () => { const log = ta.actionLog(fx); log.open({ name: "a.png" }, "teststudy");
     log.load([...log.actions, { type: "base", at: "t", from: { blank: true }, model: fx.document({ threshold: 128, count: 0, marks: [], checked: false }) }]); return log; };
   const bare = blank(); bare.ran(runOf(TWO));
   const marked = blank(); marked.act({ type: "add-mark", mark: "m1", to: [5, 5] }); marked.ran(runOf(TWO));
-  const other = ta.actionLog(fx); other.open({ name: "a.png" }, "fixture");
+  const other = ta.actionLog(fx); other.open({ name: "a.png" }, "teststudy");
   other.load([...other.actions, { type: "base", at: "t", from: {}, model: fx.document({ threshold: 128, count: 0, marks: [], checked: false }) }]); other.ran(runOf(TWO));
   out.runOnBlank = { bare: types(bare), marked: types(marked), other: types(other) };
 }
 
 // 7. no action before a run, none for a missing item
 {
-  const bare = ta.actionLog(fx); bare.open({ name: "a.png" }, "fixture");
+  const bare = ta.actionLog(fx); bare.open({ name: "a.png" }, "teststudy");
   let threw = false; try { bare.act({ type: "check", on: true }); } catch { threw = true; }
   const log = fresh(), n = log.actions.length;
   const r = log.act({ type: "move-mark", mark: "m9", to: [0, 0] });
@@ -179,7 +179,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 {
   const d = { labels: [{ threshold: 5, count: 2 }], marks: [{ id: "m1", x: 1, y: 2 }], checked: false };
   const h = await ta.sha256(d);
-  const dressed = { checked: false, tagger: "a@b.c", marks: [{ y: 2, x: 1, id: "m1" }], history: [1], created: "x", image: {}, accepted: true, study: "fixture/1", labels: [{ count: 2, threshold: 5 }] };
+  const dressed = { checked: false, tagger: "a@b.c", marks: [{ y: 2, x: 1, id: "m1" }], history: [1], created: "x", image: {}, accepted: true, study: "teststudy/1", labels: [{ count: 2, threshold: 5 }] };
   const other = await ta.sha256({ ...d, checked: true });
   out.hash = { equal: h === await ta.sha256(dressed), differs: h !== other, hex: /^[0-9a-f]{64}$/.test(h),
     canonical: ta.canonical({ b: 1, a: { d: undefined, c: [2, { z: 1, y: 0 }] } }), bare: ta.bare(dressed) };
@@ -222,13 +222,13 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 {
   let t = 0;
   const log = ta.actionLog(fx, { now: () => "T" + ++t });
-  log.open({ name: "a.png" }, "fixture");
+  log.open({ name: "a.png" }, "teststudy");
   log.ran(runOf(TWO));
   log.act({ type: "check", on: true });
   log.act({ type: "check", on: false, at: "mine" });
   let place = null; try { log.act({ type: "check", on: true, at: [3, 4] }); } catch (e) { place = String(e); }
   out.clock = { place, ats: log.actions.map((a) => a.at), open: log.actions[0], run: { at: log.actions[1].at, algorithm: log.actions[1].algorithm } };
-  const d = ta.actionLog(fx); d.open({ name: "a.png" }, "fixture");
+  const d = ta.actionLog(fx); d.open({ name: "a.png" }, "teststudy");
   out.clock.default = /^\d{4}-\d\d-\d\dT/.test(d.actions[0].at);
 }
 
@@ -247,7 +247,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 // 18. a run records the version that made it (req/shell/extractions/file): the site's and the study's code hash, as handed in; a run
 // from a file written before has none, and says so: never a guessed one
 {
-  const log = ta.actionLog(fx); log.open({ name: "a.png" }, "fixture");
+  const log = ta.actionLog(fx); log.open({ name: "a.png" }, "teststudy");
   log.ran({ ...runOf(TWO), version: { site: "0.11121.154", code: "c0de".repeat(16) } });
   const old = fresh(), stored = fx.document(old.model);
   const checked = await ta.check(fx, await ta.unpack(await ta.pack(log.actions)), fx.document(log.model));
@@ -266,7 +266,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   const run = { algorithm: { key: "count", params: { threshold: 5 } }, output: { threshold: 5, count: 2, spots: TWO }, version: { site: "0.11208.1", code: "c0de".repeat(16) } };
   let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "a@x.org";
   const now = () => new Date(t += 1400).toISOString(), author = () => who;
-  const first = ta.actionLog(fx, { now, author }); first.open({ name: "a.png" }, "fixture"); first.ran(run);
+  const first = ta.actionLog(fx, { now, author }); first.open({ name: "a.png" }, "teststudy"); first.ran(run);
   first.act({ type: "check", on: true });
   first.act({ type: "delete-mark", mark: "m2" });
   const h1 = await ta.writeHistory(first.actions), key = Object.keys(h1.snapshots)[0];
@@ -289,7 +289,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   const bare = first.actions.map(({ by, session, ...a }) => a);
   const v1 = { format: "rauntruth-gt-history/1", replay: "verified", actions: await ta.pack(bare) };
   const v2 = { format: "rauntruth-gt-history/2", replay: "verified", deflate: await deflate({ people: ["a@x.org"], sessions: [{ by: 0, from: "2026-11-29T10:00:01.400Z", parent: null,
-    actions: [[0, "open", { image: { name: "a.png" }, study: "fixture" }], [1.4, "run", run], [2.8, "check", { on: true }], [4.2, "delete-mark", { mark: "m2" }]] }] }) };
+    actions: [[0, "open", { image: { name: "a.png" }, study: "teststudy" }], [1.4, "run", run], [2.8, "check", { on: true }], [4.2, "delete-mark", { mark: "m2" }]] }] }) };
   const fromV2 = await ta.readHistory(v2);
   const odd = await ta.readHistory(await ta.writeHistory([{ type: "check", at: "then", on: true }, { type: "check", at: "2026-11-17T10:00:00Z", on: false }]));
   const strange = await ta.readHistory(await ta.writeHistory([{ type: "run", at: "2026-11-17T10:00:00.000Z", ...runOf(TWO), extra: 1 }]));
@@ -312,7 +312,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   };
 }
 
-// 20. the fixture's model is final once its count is checked (req/shell/ground-truth/final)
+// 20. TestStudy's model is final once its count is checked (req/shell/ground-truth/final)
 {
   const log = fresh(), before = fx.final(log.model);
   log.act({ type: "check", on: true });
@@ -324,7 +324,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 {
   let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "a@x.org";
   const now = () => new Date(t += 1000).toISOString(), author = () => who;
-  const a = ta.actionLog(fx, { now, author }); a.open({ name: "a.png" }, "fixture"); a.ran(runOf(TWO));
+  const a = ta.actionLog(fx, { now, author }); a.open({ name: "a.png" }, "teststudy"); a.ran(runOf(TWO));
   a.act({ type: "check", on: true });
   const saved = await ta.writeHistory(a.actions);
   // the same session goes on: what was saved is held by what is saved next

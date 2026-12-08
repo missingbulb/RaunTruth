@@ -27,8 +27,31 @@ def pytest_runtest_makereport(item, call):
         report.longrepr = f'skipped in CI, where every test must run: {report.longrepr}'
 
 
+class _FailuresAsTheyCome:
+    """Each failure told with its traceback the moment its report reaches the run that prints, so whoever watches the
+    output can start on it while the rest still runs, rather than meeting it in the summary after the last test."""
+
+    def __init__(self, config):
+        self.config = config
+
+    def pytest_runtest_logreport(self, report):
+        if not report.failed:
+            return
+        terminal = self.config.pluginmanager.get_plugin('terminalreporter')
+        if terminal is None:
+            return
+        word = 'FAILED' if report.when == 'call' else 'ERROR'
+        terminal.write_line('')
+        terminal.write_line(f'{word} {report.nodeid} ({report.when})', red=True, bold=True)
+        terminal.write_line(report.longreprtext)
+        terminal.flush()
+
+
 def pytest_configure(config):
-    config.addinivalue_line('markers', 'full: drives Node, Pyodide or Chromium, or measures speed or memory; '
+    # every conftest importing this hook calls it; one teller per run, and none in an xdist worker, whose output no one sees
+    if not hasattr(config, 'workerinput') and not config.pluginmanager.has_plugin('failures-as-they-come'):
+        config.pluginmanager.register(_FailuresAsTheyCome(config), 'failures-as-they-come')
+    config.addinivalue_line('markers', 'full:drives Node, Pyodide or Chromium, or measures speed or memory; '
                                        'left out of the quick local loop (-m "not full")')
     config.addinivalue_line('markers', "chromium_only: needs what only Playwright's Chromium offers (its DevTools, or routing a "
                                        "service worker's requests), so the run on the other engines leaves it out "

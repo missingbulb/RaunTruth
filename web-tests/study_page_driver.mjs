@@ -1,5 +1,5 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
-// ANSWERS (what the fixture's own Python answers, written by tests/test_study_runs.py), and checks that the
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from
+// ANSWERS (what TestStudy's own Python answers, written by tests/test_study_runs.py), and checks that the
 // shell runs the study the address names: its title, panels, channel and Python calls, its drawing on the
 // image, and none of another study's panels; that a study's path opens it and an old ?study= address is
 // rewritten to that path; that the bare address opens the Image Viewer, whose empty right bar gives its
@@ -8,7 +8,7 @@
 // leaving study's panels and listeners gone, back and forward too; and that the tab's icon is the study's own, or
 // the app's for a study naming none (req/shell/site/icons).
 // Then the same with the real worker (web/worker.js), Pyodide served from the copy installed beside the
-// tests, since the fixture needs none of its packages: Python not started until Count, then handed the file's own
+// tests, since TestStudy needs none of its packages: Python not started until Count, then handed the file's own
 // bytes, and a channel hidden changing nothing it counts (req/shell/python/on-run, req/shell/python/file-bytes). Prints what it saw; exits 1 on a failure, 2 when it
 // cannot run.
 //   node web-tests/study_page_driver.mjs ANSWERS IMAGE.png STUDIES
@@ -42,7 +42,7 @@ const slow = {};
 // what the switcher offers a visitor signed in, whose Google can read every study's root (shell/study/members): the build's list
 const offered = JSON.parse(fs.readFileSync(studies, "utf8")), titles = offered.map((m) => m.title);
 
-// answers every request the way web/worker.js does with the fixture's Python, from answers.json
+// answers every request the way web/worker.js does with TestStudy's Python, from answers.json
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -53,11 +53,11 @@ onmessage = ({ data: m }) => {
   else if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
   else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
 };`;
-const MODULE = "/studies/fixture/web/fixture.js", CHOSEN = "/studies/viewer/study.json";
+const MODULE = "/studies/teststudy/web/teststudy.js", CHOSEN = "/studies/viewer/study.json";
 const slowly = async (q, u) => { if (slow[u]) await slow[u].hold(); return AS_SERVED; };
 const { origin, server } = await serveSite({
   "/web/worker.js": () => (stub ? EARLY + STAND_IN : AS_SERVED),
-  // the build's list of vendored wheels, which the fixture needs none of
+  // the build's list of vendored wheels, which TestStudy needs none of
   "/web/vendor/wheels.json": "[]",
   "/web/answers.json": { file: answers },
   "/web/studies.json": { file: studies },
@@ -66,7 +66,7 @@ const { origin, server } = await serveSite({
 });
 
 const browser = await launch(pw), w = world(browser, origin);
-w.studies.fromThisComputer("fixture");
+w.studies.fromThisComputer("teststudy");
 w.site.withGoogle();
 // a visitor signed in with Google, whose Google can read every study's root (shell/study/members)
 const tester = w.user("tester@example.com").named("Tester");
@@ -75,28 +75,28 @@ const done = async () => { await browser.close(); server.close(); for (const p o
 const device = w.device().signedInAs(tester).with({ acceptDownloads: true }), ctx = await device.context();
 ctx.on("weberror", (e) => { if (!cutShort(e.error())) problems.push("page error: " + e.error().message); });
 try {
-  const page = await device.visits("/web/index.html?study=fixture");
+  const page = await device.visits("/web/index.html?study=teststudy");
   const seen = await page.evaluate(() => ({
     title: document.title, h1: document.querySelector("#title").textContent,
     channels: [...document.querySelectorAll("#channels label")].map((l) => l.textContent), accept: document.querySelector("#file").accept,
     other: !!document.querySelector("#nor-summary"), path: location.pathname, icon: document.querySelector("#favicon").href,
   }));
   console.log(JSON.stringify(seen));
-  if (seen.title !== "Fixture" || seen.h1 !== "Fixture") problems.push("the page does not carry the study's title");
-  if (!seen.icon.endsWith("/studies/fixture/web/icon.svg")) problems.push("the tab's icon is not the study's own: " + seen.icon);
+  if (seen.title !== "TestStudy" || seen.h1 !== "TestStudy") problems.push("the page does not carry the study's title");
+  if (!seen.icon.endsWith("/studies/teststudy/web/icon.svg")) problems.push("the tab's icon is not the study's own: " + seen.icon);
   // no image is open yet, so no channel rows (req/shell/channels/rows)
   if (seen.channels.length || seen.accept !== ".png") problems.push("the page lists channels before an image, or the study's file types are not the page's");
   if (seen.other) problems.push("another study's panels are on the page");
-  if (seen.path !== "/web/fixture") problems.push("the old ?study= address was not rewritten to the study's path: " + seen.path);
+  if (seen.path !== "/web/teststudy") problems.push("the old ?study= address was not rewritten to the study's path: " + seen.path);
   await page.evaluate(() => { window.stayed = true; });
   const menu = () => page.evaluate(() => ({
     items: [...document.querySelectorAll("#study-list a")].map((a) => a.querySelector(".name").textContent + (a.getAttribute("aria-current") ? "*" : "")),
     right: !!document.querySelector("#right, #gutter-right"),
   }));
-  const fixtureMenu = await menu();
-  console.log(JSON.stringify(fixtureMenu));
-  if (fixtureMenu.items.join() !== titles.join()) problems.push("the switcher does not list the listed studies, or marks one not on show: " + fixtureMenu.items);
-  if (fixtureMenu.right) problems.push("the page still has a right bar");
+  const testStudyMenu = await menu();
+  console.log(JSON.stringify(testStudyMenu));
+  if (testStudyMenu.items.join() !== titles.join()) problems.push("the switcher does not list the listed studies, or marks one not on show: " + testStudyMenu.items);
+  if (testStudyMenu.right) problems.push("the page still has a right bar");
   // req/shell/header: each row ends in its study's stage, a small bordered label in its colour no wider than its
   // word; a study with no stage shows none; the icons lined up; room to the row's right edge, and no tick on the one on show
   const rowsLook = await page.evaluate(() => [...document.querySelectorAll("#study-list a")].map((a) => {
@@ -138,7 +138,7 @@ try {
     const seen = await got();
     if (seen !== want) problems.push(`the switcher's control shows ${seen}, not ${want}`);
   };
-  await headIcon("/studies/fixture/web/icon.svg");
+  await headIcon("/studies/teststudy/web/icon.svg");
   for (const s of offered) {
     const got = icons.find((i) => i.id === s.id) || {};
     const want = s.icon ? `/studies/${s.id}/${s.icon}` : null;
@@ -164,11 +164,11 @@ try {
     if (dl.suggestedFilename() !== path.basename(image).replace(/\.[^.]*$/, "") + "_summary.csv") problems.push("the summary's file is named " + dl.suggestedFilename());
     if (csv[0] !== "image,study,counted_over,measurement,unit,value,n,mean,sd,median,min,max") problems.push("the summary's columns are " + csv[0]);
     const name = path.basename(image);
-    if (!csv.includes(`${name},Fixture,the whole image,Pixels above the threshold,pixels,400,,,,,,`)) problems.push("the summary holds no row for the count: " + csv.slice(1));
-    if (!csv.some((r) => r.startsWith(`${name},Fixture,the whole image,Threshold,grey level,128,`))) problems.push("the summary holds no row for the threshold: " + csv.slice(1));
+    if (!csv.includes(`${name},TestStudy,the whole image,Pixels above the threshold,pixels,400,,,,,,`)) problems.push("the summary holds no row for the count: " + csv.slice(1));
+    if (!csv.some((r) => r.startsWith(`${name},TestStudy,the whole image,Threshold,grey level,128,`))) problems.push("the summary holds no row for the threshold: " + csv.slice(1));
   }
 
-  // the switcher swaps studies in place: found by search, the image unloaded, the fixture's panels gone
+  // the switcher swaps studies in place: found by search, the image unloaded, TestStudy's panels gone
   // the listeners on the shell's own objects, as only Chromium's DevTools count them: null, not counted, in another engine
   const cdp = ENGINE === "chromium" ? await ctx.newCDPSession(page) : null;
   const listeners = async () => {
@@ -184,7 +184,7 @@ try {
     stayed: !!window.stayed, path: location.pathname, title: document.title, h1: document.querySelector("#title").textContent,
     image: !document.querySelector("#stage").hidden && [document.querySelector("#base").width, document.querySelector("#base").height].join(),
     file: document.querySelector("#file-name").textContent, unload: !document.querySelector("#unload").hidden,
-    loaded: !!shellForTests.steps.find((p) => p.name === "Load image")?.done, fixture: !!document.querySelector("#fx-result"),
+    loaded: !!shellForTests.steps.find((p) => p.name === "Load image")?.done, teststudy: !!document.querySelector("#fx-result"),
     css: [...document.querySelectorAll("link[rel=stylesheet]")].map((l) => l.getAttribute("href")).filter((h) => h.includes("studies/")),
     channels: [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join(),
     noHelp: !document.querySelector("#channels .help"), icon: document.querySelector("#favicon").href,
@@ -205,7 +205,7 @@ try {
   if (!inViewer.icon.endsWith("/studies/viewer/web/icon.svg")) problems.push("switching to the Image Viewer did not swap in its icon: " + inViewer.icon);
   if (inViewer.path !== "/web/") problems.push("the Image Viewer's address is not the bare one: " + inViewer.path);
   if (inViewer.image || inViewer.file !== "" || inViewer.unload || inViewer.loaded) problems.push("switching study did not unload the image: " + JSON.stringify(inViewer));
-  if (inViewer.fixture || inViewer.css.length) problems.push("the fixture left its panels or stylesheet behind: " + inViewer.css);
+  if (inViewer.teststudy || inViewer.css.length) problems.push("TestStudy left its panels or stylesheet behind: " + inViewer.css);
   // the Image Viewer names no channels, and no image is open to give any: none are listed
   if (inViewer.channels !== "" || !inViewer.noHelp) problems.push("the channels are still the old study's: " + inViewer.channels);
   // the last row asks GitHub for a new study, on the form the repo carries
@@ -230,7 +230,7 @@ try {
   console.log(JSON.stringify(inNor), "listeners", await listeners());
   if (!inNor.stayed || inNor.path !== "/web/nor" || inNor.title !== "NoR Finder") problems.push("choosing NoR Finder did not swap it in at /web/nor: " + JSON.stringify(inNor));
   if (inNor.image || inNor.file !== "") problems.push("an image opened in NoR Finder after the switch: " + JSON.stringify(inNor));
-  // a summary goes with the study that set it: NoR's Summary box carries no Download Summary of the fixture's
+  // a summary goes with the study that set it: NoR's Summary box carries no Download Summary of TestStudy's
   if (await page.isVisible("#summary-dl")) problems.push("Download Summary is still offered after the study that set the summary left");
   if (!inNor.icon.endsWith("/studies/nor/web/icon.svg")) problems.push("switching to NoR Finder did not swap in its icon: " + inNor.icon);
   await headIcon("/studies/nor/web/icon.svg");
@@ -246,9 +246,9 @@ try {
   if (!(await shown()).stayed) problems.push("Forward reloaded the page");
 
   // a study's own path opens it fresh
-  await device.visits("/web/fixture", { in: page, until: "none" });
+  await device.visits("/web/teststudy", { in: page, until: "none" });
   await page.waitForSelector("#run", { state: "attached" });
-  if (await page.title() !== "Fixture") problems.push("the fixture's path does not open the fixture");
+  if (await page.title() !== "TestStudy") problems.push("TestStudy's path does not open TestStudy");
   await device.visits("/web/index.html", { in: page, until: "none" });
   await page.waitForFunction(() => document.title === "Image Viewer");
   if (new URL(page.url()).pathname !== "/web/") problems.push("index.html was not rewritten to the bare address: " + page.url());
@@ -258,7 +258,7 @@ try {
   slow[MODULE] = holding(); slow[CHOSEN] = holding();
   const elsewhere = w.device().signedInAs(tester);
   (await elsewhere.context()).on("weberror", (e) => { if (!cutShort(e.error())) problems.push("page error, a study chosen while another came in: " + e.error().message); });
-  const early = await elsewhere.opens("fixture", { until: "none" });
+  const early = await elsewhere.opens("teststudy", { until: "none" });
   await slow[MODULE].asked;
   await early.evaluate(() => {
     window.statuses = [];
@@ -272,29 +272,29 @@ try {
   await slow[CHOSEN].asked;
   slow[CHOSEN].release();
   const swapped = await orMissed(early.waitForFunction(() => document.title === "Image Viewer" && document.querySelector("#busy").hidden && document.querySelector("#status").textContent === "Ready. Load an image."));
-  const chosen = await early.evaluate(() => ({ title: document.title, path: location.pathname, fixture: !!document.querySelector("#fx-result"),
+  const chosen = await early.evaluate(() => ({ title: document.title, path: location.pathname, teststudy: !!document.querySelector("#fx-result"),
     errors: window.statuses.filter((t) => /^Error/.test(t)) }));
   console.log("chosen while another came in: " + JSON.stringify(chosen));
-  if (!swapped || chosen.path !== "/web/" || chosen.fixture) problems.push("a study chosen while another was coming in is not the one on show, alone: " + JSON.stringify(chosen));
+  if (!swapped || chosen.path !== "/web/" || chosen.teststudy) problems.push("a study chosen while another was coming in is not the one on show, alone: " + JSON.stringify(chosen));
   if (chosen.errors.length) problems.push("a study chosen while another was coming in made the page say: " + chosen.errors.join(" | "));
   await elsewhere.close();
 
   // the network gone, a study chosen in the switcher cannot come in: the page stays the study it was, at its address, and says so
-  await device.visits("/web/fixture", { in: page });
+  await device.visits("/web/teststudy", { in: page });
   await expecting(new RegExp(NETWORK_GONE.source + "|Failed to fetch"), async () => {
     await ctx.setOffline(true);
     await page.click("#study-menu summary");
     await page.click("#study-list a >> text=Image Viewer");
     await page.waitForFunction(() => /^Error/.test(document.querySelector("#status").textContent));
-    await orMissed(page.waitForFunction(() => document.title === "Fixture" && !!document.querySelector("#fx-result")));
-    const failed = await page.evaluate(() => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, fixture: !!document.querySelector("#fx-result"), status: document.querySelector("#status").textContent }));
+    await orMissed(page.waitForFunction(() => document.title === "TestStudy" && !!document.querySelector("#fx-result")));
+    const failed = await page.evaluate(() => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, teststudy: !!document.querySelector("#fx-result"), status: document.querySelector("#status").textContent }));
     console.log("a study chosen offline: " + JSON.stringify(failed));
-    if (failed.path !== "/web/fixture" || failed.title !== "Fixture" || failed.head !== "Fixture" || !failed.fixture) problems.push("a study that could not come in left the page in neither study: " + JSON.stringify(failed));
+    if (failed.path !== "/web/teststudy" || failed.title !== "TestStudy" || failed.head !== "TestStudy" || !failed.teststudy) problems.push("a study that could not come in left the page in neither study: " + JSON.stringify(failed));
   });
   await ctx.setOffline(false);
   delete slow[MODULE]; delete slow[CHOSEN];
 
-  // the real worker: the fixture's own Python in Pyodide, answering the page
+  // the real worker: TestStudy's own Python in Pyodide, answering the page
   stub = false;
   const python = w.device().signedInAs(tester), real = await python.context();
   real.on("weberror", (e) => { if (!cutShort(e.error())) problems.push("page error: " + e.error().message); });
@@ -308,7 +308,7 @@ try {
       terminate() { window.__ended++; return super.terminate(); }
     };
   });
-  const live = await python.visits("/web/index.html?study=fixture", { until: "none" });
+  const live = await python.visits("/web/index.html?study=teststudy", { until: "none" });
   live.setDefaultTimeout(60000);
   await live.waitForFunction(() => /^(Ready|Error)/.test(document.querySelector("#status").textContent));
   const ready = await live.textContent("#status");

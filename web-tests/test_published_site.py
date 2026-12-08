@@ -104,7 +104,7 @@ def test_the_app_is_under_app_beside_the_studies_and_the_site_pages_at_the_top(t
     assert (tmp_path / 'app' / 'index.html').is_file() and (tmp_path / 'app' / 'shell.js').is_file()
     assert not (tmp_path / 'web').exists() and not (tmp_path / 'shell.js').exists()
     assert (tmp_path / 'studies' / 'nor' / 'study.json').is_file()
-    assert not (tmp_path / 'studies' / 'fixture').exists(), 'the tests\' study is not published'
+    assert not (tmp_path / 'studies' / 'teststudy').exists(), 'the tests\' study is not published'
     for page in ('index.html', 'privacy.html', 'terms.html', 'license.html', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'favicon.ico'):
         assert (tmp_path / page).is_file(), page
     assert build.served('web/sw.js') == 'app/sw.js' and build.served('site/index.html') == 'index.html'
@@ -211,7 +211,7 @@ def test_the_landing_page_opens_the_app_and_lists_no_study(tmp_path):
     assert re.search(r'<a [^>]*href="app/"', landing), 'the landing page does not open the app'
     assert len(build.studies(ROOT)) >= 3
     assert not re.search(r'id="studies"', landing), 'the landing page has a list of studies'
-    for s in build.studies(ROOT) + [dict(id='fixture', title='Fixture')]:
+    for s in build.studies(ROOT) + [dict(id='teststudy', title='TestStudy')]:
         assert not re.search(rf'href="app/{re.escape(s["id"])}"', landing), f'{s["id"]} is linked from the landing page'
         assert s['title'] not in landing, f'{s["title"]} is named on the landing page'
     assert 'src="analytics.js"' in landing

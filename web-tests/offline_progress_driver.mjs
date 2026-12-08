@@ -18,10 +18,10 @@ const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, n
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin), drive = w.drive;
 w.site.withGoogle();
-// the fixture study listed, its Python Pyodide's own alone, and its own folder holding three images
-w.studies.editList((list) => [...list, { id: "fixture", title: "Fixture", stage: "Develop", icon: "web/icon.svg", root: drive.rootOf("fixture").id }]);
+// TestStudy listed, its Python Pyodide's own alone, and its own folder holding three images
+w.studies.editList((list) => [...list, { id: "teststudy", title: "TestStudy", stage: "Develop", icon: "web/icon.svg", root: drive.rootOf("teststudy").id }]);
 const NAMES = ["one.png", "two.png", "three.png"];
-const folder = w.studyFolder("fixture");
+const folder = w.studyFolder("teststudy");
 const ids = NAMES.map((name, i) => folder.holds(image.png(name, { width: 200, height: 200, seed: i + 1 })).id);
 // each image's download kept back until the test lets it go
 const holds = new Map(ids.map((id) => [id, held()]));
@@ -30,7 +30,7 @@ drive.hold = (call) => (call.kind === "download" && holds.has(call.id) ? holds.g
 // the page's clock, which runs as the real one does, so the test can make a download take long enough to time its speed
 const device = w.device(), ctx = await device.context();
 await ctx.clock.install();
-const page = await device.opens("fixture", { until: "title" });
+const page = await device.opens("teststudy", { until: "title" });
 // the store's chip in the status bar, the popup's rows by name and the line below its list
 const chip = () => page.evaluate(() => document.querySelector('#sb-calls .net-call.on[data-server="store"]')?.textContent.trim() || "");
 const rows = () => page.$$eval("#offline-files .file-row", (rs) => Object.fromEntries(rs.map((r) => [r.querySelector(".name").textContent,
@@ -41,7 +41,7 @@ try {
   await page.click("#user-menu summary");
   await page.click("#manage-storage");
   await page.waitForFunction(() => document.querySelector("#usage-dlg").open && !/Reading/.test(document.querySelector("#storage-list").textContent));
-  await page.click('#storage-list .group[data-group="study:fixture"] .make-offline');
+  await page.click('#storage-list .group[data-group="study:teststudy"] .make-offline');
   await page.waitForFunction((n) => document.querySelectorAll("#offline-files input.file").length === n && !document.querySelector("#offline-go").disabled, NAMES.length);
   // Download, its downloads held by the test
   await unsettled(page).click("#offline-go");

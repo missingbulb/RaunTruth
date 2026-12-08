@@ -78,7 +78,8 @@ export async function pickRecent(page, nth = 1) {
   await click(page, "#image-pick");
   if (nth != null) await page.click(`#image-menu .recent:nth-child(${nth})`);
 }
-async function unfold(page) {
+// the Image box opened, as a user opens it when it has folded after an image
+export async function unfold(page) {
   // an image still opening folds the box as it finishes: wait for that before reading whether it is folded
   await page.waitForFunction(() => !window.shellForTests?.page.get("opening"));
   if (await page.evaluate(() => document.querySelector("#image-box").classList.contains("folded"))) {

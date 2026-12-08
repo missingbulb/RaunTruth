@@ -1,4 +1,4 @@
-// Drives req/shell/batch in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving ROOT
+// Drives req/shell/batch in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT
 // (three images, the study index naming them with group tags, one hidden) and the stand-in worker answering from ANSWERS: Batch run…
 // in the avatar's menu only for someone who may save in a stage that opens it; its dialog listing the index's images grouped by tag,
 // the hidden one to the study's owner alone; Run saving a model for each picked image with none and leaving one that has a model;

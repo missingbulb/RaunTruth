@@ -1,4 +1,4 @@
-// The fixture's image as a file that records a pixel's size, for a test that opens it at a scale: an ImageJ TIFF of
+// TestStudy's image as a file that records a pixel's size, for a test that opens it at a scale: an ImageJ TIFF of
 // the answers' grey plane (ANSWERS, written by test_study_runs.py), its pixel um[0] µm wide and um[1] µm tall.
 import fs from "node:fs";
 import os from "node:os";

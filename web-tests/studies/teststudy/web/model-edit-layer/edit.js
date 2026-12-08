@@ -1,4 +1,4 @@
-// The fixture's model edit layer: a wider ring round the selected mark, Add a mark and Delete mark, and a mark dragged to a new
+// TestStudy's model edit layer: a wider ring round the selected mark, Add a mark and Delete mark, and a mark dragged to a new
 // place, each a GT action.
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "edit.html";

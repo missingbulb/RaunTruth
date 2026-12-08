@@ -1,4 +1,4 @@
-// Drives shell/study/stage-popup in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving
+// Drives shell/study/stage-popup in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs serving
 // ROOT: hovering the study's stage label in the switcher lists the five stages, the gate conditions the page measures for this stage,
 // and one line per action open to this user: with twelve images in the study's index and no locked model, an annotator is told "Analyse:
 // 12 images still need it", someone the store lets save nothing is not, and a stage that closes annotating drops the line.
@@ -17,7 +17,7 @@ const index = { built_by: "owner@acme.example", built_at: "2026-11-20T10:00:00Z"
 
 const hover = async (page) => {
   await page.click("#study-menu summary");
-  await page.hover('#study-list a[data-id="fixture"] .stage-tag');
+  await page.hover('#study-list a[data-id="teststudy"] .stage-tag');
   await page.waitForFunction(() => document.querySelector("#stage-pop").matches(":popover-open") && document.querySelector("#stage-actions li"));
   await idle(page);
   return page.evaluate(() => ({

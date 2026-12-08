@@ -7,7 +7,7 @@
    "Count an image, save it as the common model and lock it as the one the lab should trust."
   ]
  },
- "study": "fixture",
+ "study": "teststudy",
  "stage": "Develop",
  "user": {
   "email": "owner@acme.example",

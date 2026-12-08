@@ -50,6 +50,7 @@ import { isHidden } from "./tags.js";
 import { analysisName, marksOf } from "./truth_folders.js";
 import { lockedFile, lockIcon } from "./lock.js";
 import { studyPlace } from "./study_root.js";
+import { imageStudyData } from "./image_study_data.js";
 import { openImage, inOrder } from "./image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
 import { asLoaded } from "./as_loaded.js";
@@ -67,6 +68,8 @@ import { statusResources } from "./status_resources.js";
 const $ = (s) => document.querySelector(s);
 // whether this is Study Setup's page (req/setup/page), which shows the study as the one whose root its owner may write, online only
 const SETUP = document.documentElement.dataset.page === "setup";
+// what an address's hash names an image by, the image's id after it
+const IMAGE_HASH = "image=";
 // the status line with nothing under way: Study Setup has no Load to ask for
 const READY = SETUP ? "Ready." : "Ready. Load an image.";
 // what Study Setup's own script (setup.js) attached: the study's folders and what is set on them; the study's own page has none
@@ -380,7 +383,7 @@ async function readStage({ fresh = false } = {}) {
 function setStage(stage) {
   if (!manifest || manifest.stage == null || manifest.stage === stage || !STAGES.includes(stage)) return;
   manifest.stage = stage;
-  showStage(); showBoxes(); drawAnnotate(); data.stageChanged();
+  showStage(); showBoxes(); drawAnnotate(); data.stageChanged(); imageData?.draw();
 }
 function showStage() {
   if (manifest.stage) document.documentElement.dataset.stage = manifest.stage; else delete document.documentElement.dataset.stage;
@@ -567,6 +570,8 @@ page.watch("analysis", (a) => {
 // whether the store lets this user save ground truth to the study, as far as last read
 const maySave = () => signIn.signedIn() && storeRoles.tagger;
 const mayManage = () => signIn.signedIn() && storeRoles.manager && remote.ready;
+// the Image box's study data of the image open (image_study_data.js)
+let imageData = null;
 // the user's access, or the study's roots, changed: what they may do shows again, the annotation mode kept
 function showAccess() {
   if (!manifest) return;
@@ -581,6 +586,7 @@ function showAccess() {
   link.setAttribute("href", SETUP ? studyAddress(manifest.id) : `setup?study=${encodeURIComponent(manifest.id)}`);
   if (SETUP) { setupLive ||= manage; data.open(manage); setupNote(manage); }
   $("#gt-submit").hidden = !maySave();
+  imageData?.draw();
   truth.draw();
   wantList();
   drawAnnotate();
@@ -776,17 +782,19 @@ function pythonWorker() {
   st.worker.onmessage = (e) => onWorker(e.data);
   st.worker.onerror = (e) => onWorker({ type: "error", text: e.message || "Python stopped." });
 }
-// The study owner's areas of the image opened from the study's store (req/shell/data/damaged,
-// req/shell/data/area-of-interest) and its tags (req/shell/image/file-info), from its study index, the one kept on
-// this device offline; none for a preview, whose pixels are not the image's, or an image the index does not hold
+// What the study keeps of the image opened from its store (req/shell/data/annotations): its tags (req/shell/image/file-info) and
+// the study owner's areas (req/shell/data/damaged, req/shell/data/area-of-interest), from its study index, the one kept on
+// this device offline; none for an image the index does not hold. A preview's areas are counted, never drawn: its pixels are
+// not the image's
 async function studyAreas(source) {
-  if (!source?.id || source.kind === "preview" || !remote.owns(source) || !place.root()) return;
+  if (!source?.id || !remote.owns(source) || !place.root()) return;
   let ix = readJSON(STUDY_INDEX)[place.root()]?.index || null;
   if (!offlineCopy.offline()) ix = await place.index().catch(() => ix);
   const im = ix?.images?.find((i) => i.id === source.id);
-  if (st.source !== source || !im) return;
-  page.set({ tags: { of: source.id, tags: im.tags || [] } });
-  summaryMasks.areas({ damaged: im.damaged || [], interest: im.interest || [] });
+  if (st.source !== source) return;
+  imageData.of(source.id, im || {});
+  page.set({ tags: { of: source.id, tags: im?.tags || [] } });
+  if (im && source.kind !== "preview") summaryMasks.areas({ damaged: im.damaged || [], interest: im.interest || [] });
 }
 // one of the study's Python actions; its answer reaches the study's result hook. Python starts with the first, and is
 // handed the image's file as it is stored before any (req/shell/python/file-bytes)
@@ -888,7 +896,7 @@ function imageOpened(m) {
   step("load", true);
   log.add(`Opened an image from ${from}, ${m.meta.W} × ${m.meta.H} px, ${m.meta.Z || 1} slice(s)`);
   status(SETUP ? READY : "Image loaded."); // the study's opened hook says what comes next, if anything
-  summaryMasks.opened(); studyAreas(st.source); data.opened();
+  summaryMasks.opened(); studyAreas(st.source);
   study.opened?.(m.meta);
   // annotation mode lasts as long as the image: this one is in it only when the choice that entered it brought it here
   const resumed = resume; resume = null;
@@ -1037,7 +1045,7 @@ const putTruthTag = (tag, g) => {
   Object.assign(tag.dataset, { help: title, state });
 };
 
-const { throttle, throttled, openRemote, openRecent, remoteLeft, remoteDialog } = imageDialog({ $, readJSON, writeJSON, savedImage, sha256, peek, remember, picture, tip, openBytes, busy, autoSave, saveImage, page, showImage, idOf, sizeText, esc,
+const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog } = imageDialog({ $, readJSON, writeJSON, savedImage, sha256, peek, remember, picture, tip, openBytes, busy, autoSave, saveImage, page, showImage, idOf, sizeText, esc,
   thumbUrl, keptIds, recentHere, RECENT, place, keptPreviews, folderPreviews, agoTag, data, truth, standing, putTruthTag, signIn, say, know, turning,
   get manifest() { return manifest; }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
   set loading(v) { loading = v; }, get base() { return base; } });
@@ -1804,7 +1812,7 @@ async function mountNow(id, read) {
   }
   data.mount(manifest);
   storeRoles = await readRoles();
-  manifest.stage = await readStage(); data.stageChanged();
+  manifest.stage = await readStage(); data.stageChanged(); imageData?.draw();
   if (listed.find((s) => s.id === manifest.id)?.stage !== manifest.stage) drawStudies();
   document.title = SETUP ? `Study Setup · ${manifest.title}` : manifest.title; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...studyIcon(id, manifest.icon)); markCurrent();
   // the study's article (req/shell/study/article)
@@ -1928,6 +1936,9 @@ let draws3d = true;
 const screen = screenLayers($);
 const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges, hint: screen.hint,
   get manifest() { return manifest; }, get view() { return view; } });
+// the image's tags and Annotations in the Image box (req/shell/data/annotations)
+imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner: mayManage, editable: () => stageAllows("setup-data"),
+  mask: summaryMasks, calls, work, status, log });
 // the keyboard's actions, the study's and the viewers', and their legend at the image's bottom left (req/shell/image/keys)
 const legend = Object.assign(document.createElement("div"), { id: "keys-legend", className: "keys-legend" });
 screen.dock(legend, "bottom-left");
@@ -1992,7 +2003,7 @@ function leaveStudy() {
   tasks.tagging(false);
   lifetime.abort(); lifetime = new AbortController();
   menus.clear();
-  truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left();
+  truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left(); imageData.left();
   for (const n of mounted.splice(0)) n.remove();
   screen.hint(null);
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;
@@ -2093,6 +2104,8 @@ export const lent = {
   $, esc, sizeText, still, status, remote, account: signIn, place, working, sha256, savedImage, folderPreviews, throttle,
   page, summaryMasks, st, drawBoxes, loadOriginal, minimapView: () => view?.minimapView(),
   studyId: () => manifest?.id ?? null,
+  // the study page's address opening an image of the study's store, by its id (req/setup/image)
+  imageAddress: (id) => `${studyAddress(manifest.id)}#${IMAGE_HASH}${encodeURIComponent(id)}`,
   // the image itself, by its id, is open
   originalOpen: (id) => !!st.source && st.source.id === id && st.source.kind !== "preview" && !!page.get("image"),
   openBytes: (name, bytes, source) => openBytes(name, bytes, source),
@@ -2130,6 +2143,15 @@ $("#user-menu").addEventListener("toggle", () => { if ($("#user-menu").open) clo
 // for the page's tests, which drive it from outside
 window.st = st; window.$ = $; window.shellForTests = { saveThumb, page, work, calls, tasks, mask: summaryMasks.api, get viewer() { return view; }, get steps() { return steps.map(({ key, name, done }) => ({ key, name, done })); } };
 
+// an address naming an image of the study's store, #image=<id> (req/setup/image), opens it once the study is in, and the address
+// names it no more
+function openLinked() {
+  if (SETUP || !location.hash.startsWith("#" + IMAGE_HASH)) return;
+  const id = decodeURIComponent(location.hash.slice(1 + IMAGE_HASH.length));
+  history.replaceState(null, "", location.pathname + location.search);
+  if (!id || !manifest) return;
+  return place.index().catch(() => null).then((ix) => openStored(id, ix?.images?.find((i) => i.id === id)?.path));
+}
 // an old address, ?study=<id> or index.html, becomes the study's own
 if (!SETUP && (new URLSearchParams(location.search).has("study") || location.pathname.endsWith("/index.html"))) history.replaceState(null, "", addressOf(studyOf(location)) + location.hash);
 studyMenu();
@@ -2137,4 +2159,4 @@ remoteDialog();
 // the study the address names comes in as the first of the swaps: one asked for meanwhile waits until it is in
 const first = mountStudy(studyOf(location));
 swapping = first.catch(() => {});
-first.then(start).catch((e) => status("Error: " + (e.message || e), true));
+first.then(start).then(openLinked).catch((e) => status("Error: " + (e.message || e), true));

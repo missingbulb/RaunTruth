@@ -1,4 +1,4 @@
-// Drives the fixture study's GT actions in headless Chromium, against the stand-in Google of stand_in_drive.mjs, as a
+// Drives TestStudy's GT actions in headless Chromium, against the stand-in Google of stand_in_drive.mjs, as a
 // annotating. Checks req/shell/ground-truth/save-draft (the draft keeps itself a few seconds after the last edit, and at
 // once as the image or the study is left, nothing asked; a failed write said), req/shell/ground-truth/draft-offer (Continue
 // brings the draft back, never loaded unasked), req/shell/ground-truth/history (Undo and
@@ -48,7 +48,7 @@ await idle(page);
 const edited2 = await marks(page);
 let recs = await records(page);
 const kept = await readHistory(recs[0]?.log);
-await check(recs.length === 1 && recs[0].study === "fixture" && recs[0].sha256.length === 64 && Array.isArray(recs[0].log.lines) && Object.keys(recs[0].log.snapshots).length === 1
+await check(recs.length === 1 && recs[0].study === "teststudy" && recs[0].sha256.length === 64 && Array.isArray(recs[0].log.lines) && Object.keys(recs[0].log.snapshots).length === 1
   && recs[0].log.lines[0].join() === `${kept[0].session.replace(".000Z", "Z")},tester@example.com` && kept[0].type === "run" && kept.filter((a) => a.type === "move-mark").length === 2 && kept.every((a) => a.by === "tester@example.com") && recs[0].count === 2 && recs[0].model.marks.length === 2
   && !(await unloadAsks(page)),
   "a moment later one record per study and image holds the plain history, the run's output a snapshot: the run and the two moves, each by the tagger signed in; leaving asks nothing",
@@ -63,7 +63,7 @@ await until(page, () => document.documentElement.dataset.gtLookup === "done" && 
 await check((await model(page)) === null, "nothing of the draft is loaded unasked: the image carries no model");
 await page.evaluate(() => { window.posted = []; const p = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, ...r) { posted.push(m.type + ":" + (m.action || "")); return p.call(this, m, ...r); }; });
 await page.click("#annotate-local");
-await until(page, (e) => JSON.stringify(window.fixture?.model()?.marks ?? null) === e, edited2);
+await until(page, (e) => JSON.stringify(window.teststudy?.model()?.marks ?? null) === e, edited2);
 await until(page, () => /verified/.test($("#status").textContent));
 await check(!(await page.evaluate(() => posted.some((p) => p.startsWith("call:")))), "Continue brings the model back with the two moves, its replay verified, the study running nothing again",
   { status: await page.textContent("#status"), posted: await page.evaluate(() => posted) });
@@ -84,7 +84,7 @@ await page.keyboard.press("Control+Shift+KeyZ");
 await check((await marks(page)) === m2, "Ctrl+Shift+Z redoes");
 await page.keyboard.press("Control+KeyZ"); await page.keyboard.press("Control+KeyY");
 await check((await marks(page)) === m2, "Ctrl+Z then Ctrl+Y leaves it as it was");
-// a field of the test's own: the fixture keeps none beside the image
+// a field of the test's own: TestStudy keeps none beside the image
 await page.evaluate(() => document.body.append(Object.assign(document.createElement("input"), { id: "test-field" })));
 await page.focus("#test-field");
 await page.keyboard.press("Control+KeyZ");
@@ -123,7 +123,7 @@ const msg = await submit(page);
 await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
 const file = FILES.find((f) => f.parent === GT.extractions && f.name === `${sub}.json`);
 const written = JSON.parse(file.bytes.toString()), doc = parseModel(file.bytes.toString());
-await check(Object.keys(written).join() === "format,study,image,model,history,snapshots" && written.format === "rauntruth-model/2" && written.study === "fixture/1"
+await check(Object.keys(written).join() === "format,study,image,model,history,snapshots" && written.format === "rauntruth-model/2" && written.study === "teststudy/1"
   && Array.isArray(written.model.labels) && !("history" in written.model) && !("tagger" in written) && !("created" in written)
   && written.history[0].length === 2 && written.history[0][1] === "tester@example.com" && written.history.slice(1).every((l) => Number.isInteger(l[0]) && typeof l[1] === "string")
   && Object.keys(written.snapshots).join() === written.history[1][5],
@@ -143,8 +143,8 @@ await page.click("#load-remote");
 await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
 await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled, png.name), "a viewer opens the image from the Drive dialog");
 await loadStored(page);
-await until(page, () => !!window.fixture.truth());
-const shown = await page.evaluate(() => Object.keys(window.fixture.truth()));
+await until(page, () => !!window.teststudy.truth());
+const shown = await page.evaluate(() => Object.keys(window.teststudy.truth()));
 await check(shown.includes("labels") && !shown.includes("history"), "a viewer loading the model from Drive hands the study the file without its history", shown);
 await page.context().close();
 
@@ -159,7 +159,7 @@ await until(page, () => !document.activeViewTransition);
 // choosing another study, or unloading the image, straight after an edit asks nothing: the edit is kept as the draft first
 let dialogs = 0;
 page.on("dialog", (d) => { dialogs++; d.dismiss(); });
-const first = await page.evaluate(() => window.fixture.model().marks[0].id);
+const first = await page.evaluate(() => window.teststudy.model().marks[0].id);
 await moved(page, first, 9, 9);
 const kept1 = await marks(page);
 await page.evaluate(() => $("#unload").click());
@@ -177,7 +177,7 @@ await page.click("#study-menu summary"); await page.click('#study-list a[data-id
 await page.waitForFunction(() => document.title === "Image Viewer" && !st.img);
 await page.goBack();
 // the study back on show, not only its address: what the first visit left on the page says nothing of this one
-await page.waitForFunction(() => /\/fixture$/.test(location.pathname) && document.title === "Fixture");
+await page.waitForFunction(() => /\/teststudy$/.test(location.pathname) && document.title === "TestStudy");
 await idle(page);
 await ready(page);
 await tagger(page);

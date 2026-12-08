@@ -1,4 +1,4 @@
-// The fixture study's right-click menu (req/shell/image/menu): on the image, the point clicked, said in the status line, an
+// TestStudy's right-click menu (req/shell/image/menu): on the image, the point clicked, said in the status line, an
 // item that never applies there, greyed with why, and the point itself as a note.
 export function mount(shell) {
   return {

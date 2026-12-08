@@ -211,8 +211,30 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/web-tests/test_vessel_tasks_page.py` (the page).
   </details>
 
+- `req/vascular/model/small-gaps` The default extraction joins an open end to whatever lies a small gap ahead of it: another vessel's side, an open end or a junction.
+  <details>
+
+  Set by the owner on 2026-12-08: "Small gaps between vessels should be considered to be connected. Also between
+  junctions and unconnected vessel tips. [...] certainly if the connection is just a same-angle continuation of one of
+  the sides that almost match." An open end away from the frame is joined, whatever signal the gap carries, to the
+  nearest piece of another vessel within 1.5 of its own vessel's widths ahead and 60° of the way it ran; nearer and
+  straighter targets first, a target's cost growing by its distance for every 30° off straight, so a same-angle
+  continuation wins over a turn. A join that would close a short loop is not made: there the end runs beside its own
+  network (one vessel traced twice, or a spur past its own junction), not across a gap. Longer gaps stay with the
+  earlier versions' bridges, which ask the gap to carry signal. **Tentative**: 1.5 widths, measured on one stack
+  (`lab/LEDGER.md`, L28): within it every join the truth checks is right, and at 2 to 3 widths joins appear where
+  the truth ends. Test: `studies/vascular/algorithm-tests/test_small_gaps.py`.
+  </details>
+
 - `req/vascular/model/view` The toolbar's left shows the image, the model, the model over the image, or both side by side, and how the model is drawn.
   <details>
+
+  Changed by the owner on 2026-12-08: over the image, a junction of vessels each drawn as a centerline and two rims
+  read as a confusing knot of lines. Each vessel is now drawn by its width on screen: under 2 px of radius its
+  centerline alone; from 2 px the outline of all the vessels together, which merges at a junction and never runs
+  inside another vessel, with a faint centerline; from 6 px also a circle at its steps, as wide as the vessel is there
+  (the owner chose this of four mock-ups). The model alone and side by side keep their filled tubes. Test:
+  `studies/vascular/web-tests/overlay_look_driver.mjs`.
 
   Changed by the owner on 2026-12-07 (`req/shell/image/views-2d`, `req/shell/study/viewer-choice`): 2D is the shell's 2D
   viewer, the stack's flattened planes in their channels' colours, in the place of the grey picture from straight above;
@@ -275,6 +297,22 @@ owner's decisions on the stacks and the vessel model, are
   showed it before. Changed by the owner on 2026-11-29, one numbering for the view keys in every study
   (`req/shell/image/keys`): 3D / 2D is on **5**, last, and the shell's Area on 4 (`req/shell/analysis/area-key`); where
   what is above says 4 for the other picture, it is now 5. Test: `studies/vascular/web-tests/test_model_page.py`, `studies/vascular/web-tests/test_vessel_keys_page.py`.
+  </details>
+
+- `req/vascular/model/width-growth` A vessel's width grows along it no faster than half a µm of radius per µm, a tip's too.
+  <details>
+
+  Set by the owner on 2026-12-08: "vessel widths should not expand dramatically. [...] a much looser expansion limit
+  should help (either based on max growth per micrometer of distance, or a ratio of change between points, etc.)
+  Specifically vessel tips that grow (end in a funnel shape) should be limited." Every version's widths
+  (`req/vascular/model/point-widths`): going along a vessel, from either end, a width point's radius exceeds the one
+  before it by at most 0.5 µm per µm between them (walls opening at about 27° each); a radius over that is cut down
+  to it, and a narrower one is left as measured. A tip is a width point like any other, so a funnel at a vessel's end
+  is cut the same way. A growth limit per µm, not a ratio: a ratio per width compounds over a long stretch and lets
+  a funnel through. **Tentative**: 0.5, measured on one stack (`lab/LEDGER.md`, L29): the widths a person set break
+  it between under 1% of neighbouring points, and the tips a person set are wider than the point before them often
+  enough (12% by over 1.5×) that a tip gets no stricter rule than the vessel's. A person's own width
+  (`req/vascular/truth/widths`) is never cut. Test: `studies/vascular/algorithm-tests/test_extraction_score.py`.
   </details>
 
 - `req/vascular/stack-view` A z-stack opens in 3D in the owner's approved view; 2D shows it flattened.

@@ -64,14 +64,14 @@ const done = async (code) => { await browser.close(); server.close(); process.ex
 // window.open records the address it is given; seed: browser keys kept before the page opens
 async function open(ua, seed = {}, { stubbed = true } = {}) {
   const device = w.device().with(ua ? { userAgent: ua } : {})
-    .keeps({ "nor-drive-recent": JSON.stringify([{ id: "d1", name: SECRET, path: ["Lab"], study: "fixture" }]), ...seed });
+    .keeps({ "nor-drive-recent": JSON.stringify([{ id: "d1", name: SECRET, path: ["Lab"], study: "teststudy" }]), ...seed });
   const ctx = await device.context();
   if (stubbed) await ctx.addInitScript(() => { window.open = (url) => { window.opened = url; return null; }; });
   // whether the page supports this browser waits on browsers.json, which a supported one shows nothing of
   await watchReads(ctx, ["browsers.json"]);
-  // the device opens the fixture on this tab, heard from the start
+  // the device opens TestStudy on this tab, heard from the start
   (await ctx.newPage()).on("pageerror", async (e) => { if (!/thrown-for-the-test/.test(e.message)) { console.error("page error: " + e.message); await done(1); } });
-  const page = await device.opens("fixture", { until: "none" });
+  const page = await device.opens("teststudy", { until: "none" });
   await page.waitForFunction(() => $("#sb-version").textContent && $("#recent .recent"));
   await readsDone(page);
   return { ctx, page };
@@ -131,14 +131,14 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   const q = await issue(page);
   await mustHold(q.template === "bug-report.yml" && q.title === "Unsupported browser: ", `the icon opens a new issue on the bug-report form: ${q.template}, "${q.title}"`);
   await mustHold(/^Opera 120 on Windows, not supported \(Mozilla/.test(q.browser), `it names the browser: ${q.browser}`);
-  await mustHold(/^- Site version: \d/.test(q.state) && /- Study: Fixture \(fixture\)/.test(q.state) && /- Image: none open/.test(q.state) && /- Online: yes/.test(q.state),
+  await mustHold(/^- Site version: \d/.test(q.state) && /- Study: TestStudy \(teststudy\)/.test(q.state) && /- Image: none open/.test(q.state) && /- Online: yes/.test(q.state),
     `and the page's state:\n${q.state}`);
   const lines = q.actions.split("\n");
   await mustHold(lines.length === 5 && /^1\. .*Clicked “a recent image”$/.test(lines[0]) && /Clicked “Settings…”/.test(lines[2]) && /Clicked “Unsupported browser”$/.test(lines[4]),
     `and the last five actions, oldest first:\n${q.actions}`);
   await mustHold(/thrown-for-the-test/.test(q.errors) && !/thrown-for-the-test/.test(q.actions), `the error the page met is listed apart: ${q.errors}`);
   const log = await kept(page);
-  await mustHold(log.length >= 7 && log.some((e) => /Opened the study “Fixture”/.test(e.text)), `the page keeps the log on this device (${log.length} entries)`);
+  await mustHold(log.length >= 7 && log.some((e) => /Opened the study “TestStudy”/.test(e.text)), `the page keeps the log on this device (${log.length} entries)`);
   await mustHold(!JSON.stringify(log).includes(SECRET) && !JSON.stringify(q).includes(SECRET), "no image's name is in the log or the report");
 
   // a page opened with that log kept, from the avatar's menu

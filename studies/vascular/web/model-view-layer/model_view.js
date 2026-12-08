@@ -11,6 +11,7 @@
 // truth, the current task's item and area are marked on the view.
 import * as Mo from '../model/model.js';
 import { coverage } from './coverage.js';
+import { drawOverlay, rim } from './overlay_look.js';
 import { widthsLook } from '../ground-truth-tasks/widths.js';
 
 const $ = (id) => document.getElementById(id);
@@ -142,14 +143,6 @@ function nearness(line) {
   return d <= r ? 1 : Math.max(FADED, 1 - (1 - FADED) * (d - r) / (r / 2));
 }
 
-// One side of a line `r` pixels out from it, at each of its points.
-function rim(line, r, side) {
-  return line.map((q, k) => {
-    const a = line[Math.max(k - 1, 0)], b = line[Math.min(k + 1, line.length - 1)], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    return [q[0] - side * (b[1] - a[1]) / len * r[k], q[1] + side * (b[0] - a[0]) / len * r[k]];
-  });
-}
-
 // The drawn segments as unbroken runs along the model's edges, each a line on screen with its
 // widths where every piece of it has them, far runs first. A run is drawn whole, so a tube's shading
 // carries on through its curve points without a seam.
@@ -249,25 +242,13 @@ function drawModel(c) {
     for (const run of rs) if (lit(run)) { c.globalAlpha = nearness(run.line); vessel(c, run, LIT); }
     c.globalAlpha = 1;
   } else {
-    for (const i of order) {
+    // over the stack the lines stay thin and let the signal under them show through, a low-confidence one fainter
+    // still, and one the owner has decided faint; how each vessel is drawn follows its width on screen
+    drawOverlay(c, order.map((i) => {
       const line = view.curves.get(i), lit = hot.has(i);
-      c.strokeStyle = lit ? '#fff' : overlay();
-      // over the stack the lines stay thin and let the signal under them show through, a low-confidence
-      // one fainter still, and one the owner has decided faint
-      c.globalAlpha = (lit ? 1 : (unsure(i) ? .35 : makingTruth() && Mo.decided(model.segments[i]) ? .3 : .7) * damageFade([i])) * nearness(line);
-      c.lineWidth = lit ? 3 : 1.1;
-      c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); c.stroke();
-      const r = showWidths && view.widths.get(i);
-      if (r) {
-        // the vessel's width as two slim edges either side of its centerline, never a fill over the signal
-        c.globalAlpha *= .5; c.lineWidth = 1;
-        for (const side of [1, -1]) {
-          c.beginPath();
-          rim(line, r, side).forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y)));
-          c.stroke();
-        }
-      }
-    }
+      return { line, r: (showWidths && view.widths.get(i)) || null, tint: lit ? '#fff' : overlay(), width: lit ? 3 : 1.1,
+        alpha: (lit ? 1 : (unsure(i) ? .35 : makingTruth() && Mo.decided(model.segments[i]) ? .3 : .7) * damageFade([i])) * nearness(line) };
+    }));
   }
   c.globalAlpha = V.S.spot ? FADED : 1; c.setLineDash([6, 4]); c.strokeStyle = DENSE; c.lineWidth = 1.5;
   for (const b of view.boxes) { c.beginPath(); b.forEach((q, k) => (k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.stroke(); }

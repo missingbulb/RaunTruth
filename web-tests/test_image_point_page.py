@@ -1,5 +1,5 @@
 """req/shell/image/menu, req/shell/image/frame: the right-click menu of a study's items at a point of the image, and a
-box of the image framed, on the fixture study in headless Chromium with a stand-in worker (image_point_driver.mjs)."""
+box of the image framed, on TestStudy in headless Chromium with a stand-in worker (image_point_driver.mjs)."""
 from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 import pytest
 

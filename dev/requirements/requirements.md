@@ -499,10 +499,33 @@ nobody has decided: what the page does there is not a requirement yet.
   rank and keep their own looks. Test: `web-tests/test_control_styles_page.py`.
   </details>
 
+- `req/shell/data/annotations` The Image box shows what the study keeps of the image open: its tags and its Annotations, the owner's areas, each shown or hidden; the study's owner edits them there.
+  <details>
+
+  Set by the owner on 2026-12-08 (missingbulb/RaunTruth#1320, step 2), in place of Study Setup's image dialog (`req/setup/image`):
+  the areas are marked on the study page, in the Image box, and the box also shows every tag the image carries in the study,
+  its own and those its folders give it (`req/shell/data/tags`). For an image opened from the study's store, under the image's
+  tags and channels, Annotations lists Damaged areas (`req/shell/data/damaged`) and Area of interest
+  (`req/shell/data/area-of-interest`), each with its count and a checkbox, ticked as the image opens, that shows or hides those
+  areas on the image; hiding one draws it no more and changes nothing the summary counts; a row with none has its checkbox
+  greyed. For the study's owner (the store lets them write the study's root), while the stage lets the study's data change
+  (`req/shell/study/stage`), the image's own tags carry a × and those its folders give it show dashed, an Add a tag field and Add
+  under them add one of the image's own, and each area's row carries Mark, which lassoes one on the image itself, never on its
+  preview ("Load Original to mark the image's areas: they are drawn on the image itself." says so while a preview shows), and
+  Clear while it has any. Every removal, a tag's × or an area's Clear, asks first, and does nothing unless the user agrees:
+  "Remove the tag <tag> from this image?", "Remove the damaged areas of this image?", "Remove the area of interest of this
+  image?" (approved by the owner on 2026-12-08; Study Setup's own removals do not ask). Each
+  change is written into the study file's tags and into the image's entry in its study index in one write (an image's own
+  value of a multi-value tag taken off leaves the index without the one its folder gives until Study Setup writes the index
+  again), shown at once and put back where the write fails. Tentative: the checkboxes are not kept; each image opens with both
+  ticked. Test: `web-tests/test_image_study_data_page.py`.
+  </details>
+
 - `req/shell/data/area-of-interest` A study owner marks an image's area of interest; the summary counts inside it, and a viewer's own area comes with a warning.
   <details>
 
-  Set by the owner on 2026-11-17. In Data Management's Tags box (`req/shell/data/tags`) a study owner lassoes an
+  Set by the owner on 2026-11-17, and moved on 2026-12-08 into the study page's Image box (`req/shell/data/annotations`),
+  where it is marked now, in place of Data Management's Tags box. A study owner lassoes an
   image's area of interest, drawn and combined as the summary's mask is (`req/shell/summary/mask`), on the image itself
   once Load Original has opened it, never on its preview, whose pixels are not the image's; Clear takes it off. The
   page keeps it in the study file and its study index (`req/shell/data/index`). Opened by anyone, the image shows the
@@ -510,26 +533,27 @@ nobody has decided: what the page does there is not a requirement yet.
   own mask in its place; while the summary counts a mask of the viewer's own, a warning line on top of the summary
   says so, and Clear mask, named "Use the study's area" then, puts the study's area back. Tentative: an image with no
   area of interest counts the whole image, with no warning, until the viewer draws a mask of their own, which is
-  warned of. Test: `web-tests/test_study_index_page.py`.
+  warned of. Test: `web-tests/test_study_index_page.py`, `web-tests/test_image_study_data_page.py`.
   </details>
 
 - `req/shell/data/damaged` A study owner marks an image's damaged areas; the study's Python is handed them, the summary leaves them out and every viewer sees them marked.
   <details>
 
   Set by the owner on 2026-11-17. In place of Edit Image's imperfections (Edit Image is gone), a study owner lassoes
-  the damaged areas of an image in Data Management's Tags box, on the image itself once Load Original has opened it;
+  the damaged areas of an image, on the image itself once Load Original has opened it, in the study page's Image box
+  since 2026-12-08 (`req/shell/data/annotations`);
   Clear takes them off. The image is never changed: the outlines are kept in the study file and its study index
   (`req/shell/data/index`), in the image's pixels, running through every slice of a stack. The image, opened by
   anyone, shows them darkened inside a dotted line. The summary's mask leaves them out: a point in one is not inside
   (`req/shell/summary/mask`). Set by the owner on 2026-11-18: each study's Python is handed the damaged areas with
-  every call, as its Session's `damaged` (`req/shell/python/one-call`), and decides itself what to leave out; the
-  fixture study leaves out the pixels whose centres lie in one. Set by the owner on 2026-11-19 (missingbulb/RaunTruth#1024):
+  every call, as its Session's `damaged` (`req/shell/python/one-call`), and decides itself what to leave out;
+  TestStudy leaves out the pixels whose centres lie in one. Set by the owner on 2026-11-19 (missingbulb/RaunTruth#1024):
   the NoR Finder and the Bookshelf Reader analyse no pixel of a damaged area (`req/nor/find/damaged`,
   `req/shelves/books/damaged`), Vascular Measurements leaves them out of its model's measurements
   (`req/vascular/model/damaged`), and each study's scorer leaves what lies in one out of both the answer and the
   ground truth. The lab reads the damaged areas from the tags in the study root's study file, without signing in, and hands them
   to the versions and the scorers as the page hands them to its Python, an answer kept for the areas it was run with.
-  Test: `web-tests/test_study_index_page.py`, `web-tests/test_study_runs.py`, `lab/tests/test_lab.py`.
+  Test: `web-tests/test_study_index_page.py`, `web-tests/test_image_study_data_page.py`, `web-tests/test_study_runs.py`, `lab/tests/test_lab.py`.
   </details>
 
 - `req/shell/data/drive-access` A study owner sees, in the folder tree, which of the study's folders the site may write for them.
@@ -638,10 +662,12 @@ nobody has decided: what the page does there is not a requirement yet.
   GT) is held with them; the Image box, the shell's own, stays usable. Test: `web-tests/test_data_mode_page.py`, `web-tests/test_shell_states_page.py`.
   </details>
 
-- `req/shell/data/preview-images` An image chosen in Data Management opens from its preview; Load Original opens the image itself.
+- `req/shell/data/preview-images` An image chosen in Data Management opened from its preview; since 2026-12-08 choosing opens nothing.
   <details>
 
-  Set by the owner on 2026-11-02. Choosing an image in the tree or the folder view opens its preview
+  Changed on 2026-12-08 (missingbulb/RaunTruth#1320, step 2): choosing an image in Study Setup reads nothing of it, its Open image…
+  leading to the study page, which opens the image itself (`req/setup/image`), so no preview opens anywhere and Load Original is
+  never offered; what follows on opening a preview is as it was. Set by the owner on 2026-11-02. Choosing an image in the tree or the folder view opens its preview
   in the study's viewer, a stack in 3D, quick and the same for everyone; the Image box's Load, or its
   top line (`req/shell/load/selector`), gives way to Load Original, which opens the image itself from the copy kept on this device when it has one,
   else from Drive. A preview that cannot be read (a damaged previews file) shows as no preview, and the image,
@@ -686,7 +712,9 @@ nobody has decided: what the page does there is not a requirement yet.
   and no tag may use it. Tentative: an image's own value of a multi-value tag wins over one a folder gives it, and a
   folder's over one the folder holding it gives. The tags and descriptions are written by the page into the study file in the study's root, under `tags`
   (`req/shell/study/one-file`), never on the images, and from there into the study index (`req/shell/data/index`), each
-  image with the tags it carries, in one write; a study file the page did not make is left alone.
+  image with the tags it carries, in one write; a study file the page did not make is left alone. Set by the owner on
+  2026-12-08: the image open on the study page shows all its tags, and its owner adds and removes its own there too
+  (`req/shell/data/annotations`).
   Test: `web-tests/test_study_index_page.py`, `web-tests/test_tags.py`, `web-tests/test_study_root.py`.
   </details>
 
@@ -1336,7 +1364,7 @@ nobody has decided: what the page does there is not a requirement yet.
   - **Shelves**: at least one book, every book right (a wrong one is taken out), and None missed.
   - **Vascular**: every area of the field done, whatever the areas it was walked in; a file from the earlier steps
     counts an area done where its three steps all are.
-  - **The fixture**: its count checked.
+  - **TestStudy**: its count checked.
 
   An algorithm's output saved without approvals is not final, nor is a model with any open task. Every approval is a GT
   action like any other, so a session that only approves is unsaved until saved (`req/shell/ground-truth/save-draft`),
@@ -1540,7 +1568,7 @@ nobody has decided: what the page does there is not a requirement yet.
   have none. The right-click menu stays apart: it acts on the thing under the pointer and the walk stays where it is
   (`req/nor/truth/menu`). A study says, for a thing it lets be picked, the task items it is, goes to one when asked and
   says which is the open one; the shell decides which a pick opens, and a study that lists tasks but names no items on
-  the image is an error as annotating starts, as is a pick that leaves another item open. The fixture's marks are its
+  the image is an error as annotating starts, as is a pick that leaves another item open. TestStudy's marks are its
   Marks task's items. Test: `web-tests/test_task_selection_page.py`, `studies/nor/web-tests/test_truth_tasks_page.py`,
   `studies/vascular/web-tests/test_vessel_steps_page.py`, `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
@@ -1604,7 +1632,7 @@ nobody has decided: what the page does there is not a requirement yet.
   to do"), the one on pressed and any opened by a click. Shelves is not walked by areas and keeps its tasks.
 
   Set by the owner on 2026-11-26, after the walk: a done task that says a count stays, under the open one, as one ticked
-  line with its tools folded away; its tick takes it back where the study says how (the fixture unticks its check, a GT
+  line with its tools folded away; its tick takes it back where the study says how (TestStudy unticks its check, a GT
   action like any other) and else opens the task again, as its name does. A task that says no count is its bar part
   alone, done or not. Edit History opens closed: its window shows once its toolbar button is pressed, and the choice
   lasts the visit, kept in the tab's own storage and not on the device. Save Draft and Upload rest at the foot of the
@@ -1851,7 +1879,7 @@ nobody has decided: what the page does there is not a requirement yet.
   In the 2D viewer each kind is a group of the overlay, in that order whichever is asked for first, and a layer is a
   group inside its kind's, a study's drawing kept in its own. The 3D viewer's canvas painter registers a pass per
   kind and is called for each pass the shell shows, in the same order, after its frame is set; it reads no mode
-  itself. What each study puts where: the fixture's counted pixels and marks are model, its selected mark's ring
+  itself. What each study puts where: TestStudy's counted pixels and marks are model, its selected mark's ring
   edit; Shelves' book outlines model, the current book's corner dots and the book being drawn edit; NoR's candidates,
   added NoRs, a shown ground truth and the selection ring model, its area frame tools, and on the image nothing edit,
   its line handles being on its cards; Vascular's vessels, widths, dense and damaged regions and the hovered width
@@ -2553,8 +2581,8 @@ nobody has decided: what the page does there is not a requirement yet.
   only the page has (reading text) asks for it, the page's study answers through its `serve` hook, and the version
   goes on. A version or stage that takes `damaged` is handed the image's damaged areas with every call
   (`req/shell/data/damaged`), `[[[x, y], ...], ...]` in the image's pixels, `[]` for none. It never names a study's
-  action. Test: `web-tests/test_study_runs.py` runs the fixture study, and a
-  version asking for a service, through the bridge in Pyodide and the fixture through the real worker in the page;
+  action. Test: `web-tests/test_study_runs.py` runs TestStudy, and a
+  version asking for a service, through the bridge in Pyodide and TestStudy through the real worker in the page;
   the NoR study's memory test checks that repeated calls leave nothing behind.
   </details>
 
@@ -2670,7 +2698,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-02. The site's pages carry the site's favicon (`favicon.svg`, and
   `favicon.ico` for whatever asks for it unnamed) and its poster; the app carries a different icon
-  and its own poster. Every study a person can open (every one under `studies/`; the tests' own fixture, which
+  and its own poster. Every study a person can open (every one under `studies/`; the tests' own TestStudy, which
   the site never publishes, is exempt) has its own, set by the owner on 2026-11-10: an icon (an SVG) and a poster
   (a 1200 × 630 JPEG), at the places its layout fixes (`req/shell/study/layout`), and in `study.json` its `description`,
   one line of at most 160 characters. Its address then carries them, and while it is on show the tab's icon is its own. A poster is named by its full address (`og:image`), with the page's
@@ -2977,7 +3005,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Nothing in `web/` names a study, its channels, its algorithms or its flow. Everything
   study-specific reaches the page through the study's `study.json`, its Python entry module and its
   `mount(shell)`. Test: `web-tests/test_study_contract.py` reads `web/` for the NoR study's own words,
-  and the shell's page tests run on the fixture study, which shares none of them.
+  and the shell's page tests run on TestStudy, which shares none of them.
   </details>
 
 - `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
@@ -3052,7 +3080,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (`menuAt`, `req/shell/image/menu`) the context menu's. The 3D view calls the same hooks as the 2D viewer, on the stack
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
-  `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on the fixture,
+  `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on TestStudy,
   whose page is split into every part.
   </details>
 
@@ -3175,7 +3203,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-04; rewritten on 2026-11-21. Every study under `studies/` is listed: the header's switcher
   may offer it, to those `req/shell/study/members` says, and a `study.json` names no `visibility`. The shell's tests
-  run on a study of their own, `web-tests/studies/fixture/`, which the tests' server serves beside the real ones and
+  run on a study of their own, `web-tests/studies/teststudy/`, which the tests' server serves beside the real ones and
   the site never publishes (set by the owner on 2026-12-02). A study's address opened by someone who may not see it, signed in with an account
   Drive does not let read its root, says that account cannot open it, naming the account, and offers Sign out; signed
   out, it says the study is "not open right now". Either way the study's own code is not fetched, and the Image Viewer
@@ -3196,7 +3224,7 @@ nobody has decided: what the page does there is not a requirement yet.
   a mask), `measurement`, `unit`, `value` for a single number, and `n`, `mean`, `sd`, `median`, `min`, `max` for a
   distribution, a column left empty where the row has none. A summary goes with the study that set it, and with the
   image: opening another image or study takes the button away until the study sets one again. Test:
-  `web-tests/study_page_driver.mjs` (the fixture study), `studies/vascular/web-tests/model_page_driver.mjs`.
+  `web-tests/study_page_driver.mjs` (TestStudy), `studies/vascular/web-tests/model_page_driver.mjs`.
   </details>
 
 - `req/shell/summary/mask` Define Area of Interest, at the Summary box's top, lassoes the area the study's summary counts; the shell draws and keeps it, the study decides what lies inside.
@@ -3422,30 +3450,27 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/setup_batch_driver.mjs`.
   </details>
 
-- `req/setup/data` Study Setup holds everything Data Management did: folders, Drive access, the set-up of Analysis Files, previews, tags and descriptions, hide rules, the grouping tag, areas of interest, damaged areas, Needs GT.
+- `req/setup/data` Study Setup holds everything Data Management did: folders, Drive access, the set-up of Analysis Files, previews, tags and descriptions, hide rules, the grouping tag, Needs GT; the areas are marked on the study page.
   <details>
 
   Set by the owner on 2026-11-22 (`dev/requirements/study-stages-spec.md`, WP5), and placed on 2026-11-24 in Study Setup's own
   layout (`req/setup/aspects`): the data requirements of `req/shell` (those tagged `data/...`) are those of Study Setup's Images and
-  Ground Truth aspects, and each reads as it does there, a folder's images filling the grid beside the tree and an image's areas
-  marked in its dialog (`req/setup/image`). Set up Analysis Files makes the one folder they are kept in
+  Ground Truth aspects, and each reads as it does there, a folder's images filling the grid beside the tree, and an image's areas
+  marked on the study page since 2026-12-08 (`req/shell/data/annotations`), where Open image… leads (`req/setup/image`). Set up Analysis Files makes the one folder they are kept in
   (`req/shell/ground-truth/setup`). The study's own drawers, item view and steps do not show on Study Setup. Test:
   `web-tests/test_data_mode_page.py`, `web-tests/test_study_index_page.py`.
   </details>
 
-- `req/setup/image` An image chosen on Study Setup is opened in a dialog that draws it flat, where its areas are lassoed.
+- `req/setup/image` An image chosen on Study Setup links to the study page, which opens it.
   <details>
 
-  Set by the owner on 2026-11-24 and 2026-11-25: what is done on one image is in a dialog, the page having no image viewer of its own, and marking
-  areas needs no 3D view. Choosing an image chooses it: in the grid, its cell is outlined and the grid stays; in the tree, the grid steps
-  aside, as no folder is chosen. Its name, tags, description and Analysis Files show beside the grid, with Open image…. The image is read
-  as before, its preview first, and by the code that reads it on the study's own page, so choosing asks the network for no more than it did.
-  Open image… shows it in a dialog over the page, the page behind it held until the dialog shuts, as large as the window allows: the image's
-  name, the image drawn flat with what is already marked on it, a stack as its slices flattened whatever viewer the study names, the ruler
-  and zoom, Load Original (the dialog's own button) while a preview shows, and Damaged areas and Area of interest with their Mark and Clear. It shows no
-  left bar, no channel rows, no 3D view and none of the study's own tools. Close and Esc shut it, and choosing a folder shuts it too; Esc
-  while an area is being lassoed gives up the lasso and leaves the dialog open. A notice raised while it is open shows over it. Test:
-  `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`, `web-tests/test_data_mode_page.py`.
+  Set by the owner on 2026-11-24 and 2026-11-25, and changed on 2026-12-08 (missingbulb/RaunTruth#1320, step 2): the image dialog is
+  gone, its areas marked on the study page (`req/shell/data/annotations`). Choosing an image chooses it: in the grid, its cell is
+  outlined and the grid stays; in the tree, the grid steps aside, as no folder is chosen. Its name, tags, description and Analysis
+  Files show beside the grid, with Open image…, a link that opens the study page in a new page with the image open; choosing reads
+  nothing of the image itself. The study page's address names the image as `#image=<its id in the store>`: once the study is in,
+  the page opens it as Load study images does, and the address names it no more. Test: `web-tests/test_setup_page.py` with
+  `web-tests/setup_layout_driver.mjs`, `web-tests/test_image_study_data_page.py`.
   </details>
 
 - `req/setup/literature` Study Setup lists the papers in the study's Literature folder against the repo's summaries of them.
@@ -3705,7 +3730,7 @@ nobody has decided: what the page does there is not a requirement yet.
   shell's elements holding them, may say where a shell element differs there (its rule), and may add roots and paths
   of its own (`req/checks/spec-layout`), with the sample image or z-stack its paths load and what stands in for what
   its page reaches off the site. The shell's paths
-  open the study the file names, the fixture; a study's own paths open it, on the shell's tree with its own elements
+  open the study the file names, TestStudy; a study's own paths open it, on the shell's tree with its own elements
   alone grafted in. Each element gives only what differs from its parent: cases over the state (the
   study's stage, who is signed in, whether the store lets them save, whether they are annotating and by which route, whether this device holds a draft, whether Study Setup is open, the image open and whether it is a z-stack, the study's step done, the view, what Data Management
   has selected, whether the page is online, whether the image fits the view, whether it is larger than the view,
@@ -3755,7 +3780,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-05. `dev/requirements/` holds what the shell does whichever study it runs:
   `requirements.md` has only `req/shell` and `req/checks`, and `shell-states.json` only the shell's own elements.
   Everything one study's page must do is under that study's folder: `studies/<id>/requirements.md` holds its
-  requirements, one section tagged `req/<id>`, and a study whose elements the shell's states walk (the fixture
+  requirements, one section tagged `req/<id>`, and a study whose elements the shell's states walk (TestStudy
   study) gives them in `studies/<id>/states.json`, grafted into the shell's tree under the element it names.
   Removing a study's folder removes its requirements with it. Test: `web-tests/test_requirement_tags.py`,
   `web-tests/test_shell_states.py`.

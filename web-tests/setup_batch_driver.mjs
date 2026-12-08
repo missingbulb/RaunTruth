@@ -1,4 +1,4 @@
-// Drives req/setup/batch in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving ROOT
+// Drives req/setup/batch in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT
 // (three images): the owner on Study Setup selects images of a folder and acts on the selection, which offers Hide and Request GT and
 // runs nothing: Hide tags them hidden and Request GT marks each as needing ground truth.
 // Exits 1 on a failed check, 2 when it cannot run.
