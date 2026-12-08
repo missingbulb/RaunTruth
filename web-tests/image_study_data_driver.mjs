@@ -1,0 +1,203 @@
+// Drives req/shell/data/annotations (with req/shell/data/tags, req/shell/data/damaged, req/shell/data/area-of-interest and
+// req/setup/image's link) in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving
+// ROOT: a Data folder holding acme.png and beta.png, the study file naming it, tagging the folder and acme.png and giving acme.png
+// a damaged area and an area of interest, its index carrying them as Study Setup writes it. Someone not the study's owner sees
+// the image's tags and its Annotations, counted, and shows or hides each kind of area; the study's owner adds and removes the
+// image's own tags and marks and clears its areas, each removal asked first; in a stage that freezes the study's data the owner
+// edits nothing; and the study page's address naming an image opens it. Exits 1 on a failed check, 2 when it cannot run.
+//   node web-tests/image_study_data_driver.mjs ANSWERS STUDIES ROOT
+import { createHash } from "node:crypto";
+import { standIn } from "./stand_in_drive.mjs";
+import { unfoldTo, unfold } from "./drive_open.mjs";
+import { idle } from "./page_until.mjs";
+import { check } from "./checks.mjs";
+
+const [answers, studies, rootDir] = process.argv.slice(2);
+const { FILES, ROOT, writes, studyFile, settings, open, origin, done } = await standIn({ answers, studies, rootDir });
+const OTHER = "someone@example.com";
+const fileOf = (name) => FILES.find((f) => f.name === name);
+const idOf = (name) => fileOf(name).id;
+const DATA = FILES.find((f) => f.folder && f.parent === ROOT && f.name === "Data").id;
+const ACME = idOf("acme.png"), BETA = idOf("beta.png");
+const sha = (name) => createHash("sha256").update(fileOf(name).bytes).digest("hex");
+// a square's outline from (x0, y0) to (x1, y1), in the image's pixels
+const square = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const DAMAGED = [square(4, 4, 20, 20)], INTEREST = [square(2, 2, 60, 60)];
+// the study file as Study Setup leaves it: the Data folder tagged, acme.png's own tag and areas, the index carrying both
+studyFile({
+  data: DATA,
+  tags: { images: { [ACME]: { tags: ["slide-one"], damaged: DAMAGED, interest: INTEREST } }, folders: { [DATA]: { tags: ["group:wild-type"] } } },
+  index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00:00Z", folders: [{ id: DATA, name: "Data" }], images: [
+    { id: ACME, name: "acme.png", folder: DATA, path: ["Data"], sha: sha("acme.png"), tags: ["group:wild-type", "slide-one"], damaged: DAMAGED, interest: INTEREST },
+    { id: BETA, name: "beta.png", folder: DATA, path: ["Data"], sha: sha("beta.png"), tags: ["group:wild-type"] }] },
+});
+const masked = { summary: { mask: true } };
+const study = () => JSON.parse(settings.bytes.toString());
+const record = () => study().tags?.images?.[ACME] ?? {};
+const entry = () => study().index.images.find((i) => i.id === ACME);
+const studyWrites = () => writes.filter(([, name]) => name === "rauntruth-study.json").length;
+
+// an image of the study's store opened from Load study images, its study data drawn, the Image box open again after it
+async function opened(page, name) {
+  await unfold(page);
+  await page.click("#load-remote");
+  await unfoldTo(page, `#remote-list .item:has(.name:text-is("${name}"))`);
+  await page.dblclick(`#remote-list .item:has(.name:text-is("${name}"))`);
+  await page.waitForFunction((n) => st.fileName === n && !!shellForTests.page.get("image") && !$("#areas").hidden, name);
+  await idle(page);
+  await unfold(page);
+  await idle(page);
+}
+// the Image box's study data as it shows: the tags' chips, the Annotations' rows, and the areas drawn on the image
+const box = (page) => page.evaluate(() => {
+  const shows = (s) => !!document.querySelector(s)?.checkVisibility();
+  const row = (k) => ({ ticked: $(`#areas-${k}-show`).checked, greyed: $(`#areas-${k}-show`).disabled, count: $(`#areas-${k}-count`).textContent,
+    mark: shows(`#areas-${k}-mark`), markable: shows(`#areas-${k}-mark`) && !$(`#areas-${k}-mark`).disabled, clear: shows(`#areas-${k}-clear`) });
+  return {
+    tags: [...document.querySelectorAll("#file-tags .tag-chip")].map((c) => ({ tag: c.firstChild.textContent, x: !!c.querySelector(".untag"), dashed: c.classList.contains("inherited") })),
+    adds: shows("#file-tags-add-row"), annotations: shows("#areas") && $("#areas h3").textContent, hint: shows("#areas-hint"),
+    damaged: row("damaged"), interest: row("interest"),
+    drawn: { damaged: document.querySelectorAll('#overlay g[data-layer="study-areas"] path.damaged').length,
+      interest: document.querySelectorAll('#overlay g[data-layer="study-areas"] path.interest:not(.under)').length },
+  };
+});
+// what the summary counts at points in the area of interest, in the damaged area and outside both
+const counted = (page) => page.evaluate(() => ({ middle: shellForTests.mask.inside(40, 40), damaged: shellForTests.mask.inside(10, 10), out: shellForTests.mask.inside(62, 62) }));
+// a checkbox of the Annotations ticked or not, as a click on it does
+const tick = async (page, k, on) => { await page.setChecked(`#areas-${k}-show`, on); await idle(page); };
+// a lasso around the image's part from (x0, y0) to (x1, y1), in its pixels
+async function lasso(page, x0, y0, x1, y1) {
+  const pts = await page.evaluate(([x0, y0, x1, y1]) => {
+    const r = $("#base").getBoundingClientRect(), at = (x, y) => [r.left + x * st.zoom, r.top + y * st.zoom];
+    return [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
+  }, [x0, y0, x1, y1]);
+  await page.mouse.move(...pts[0]); await page.mouse.down();
+  for (const p of [...pts.slice(1), pts[0]]) await page.mouse.move(...p, { steps: 6 });
+  await page.mouse.up();
+  await idle(page);
+}
+// a removal asked: what the page asked, the answer given (accept or not), the page done with what followed
+async function answered(page, accept, act) {
+  let asked = null;
+  page.once("dialog", (d) => { asked = d.message(); return accept ? d.accept() : d.dismiss(); });
+  await act();
+  await idle(page);
+  return asked;
+}
+
+// someone not the study's owner: every tag, the Annotations counted, nothing to edit
+let page = await open(true, { email: OTHER, name: "Someone", study: masked });
+await opened(page, "acme.png");
+let b = await box(page);
+check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: false }, { tag: "slide-one", x: false, dashed: false }]),
+  "to someone not the study's owner, the Image box shows every tag the image carries, its folder's and its own, none with a ×", b.tags);
+check(b.annotations === "Annotations" && !b.hint, "and its Annotations", b);
+check(!b.adds, "and no field to add a tag", b);
+check(b.damaged.count === "1 damaged area" && b.interest.count === "1 area" && b.damaged.ticked && b.interest.ticked && !b.damaged.greyed && !b.interest.greyed,
+  "each kind of area counted, its checkbox ticked as the image opens", b);
+check(!b.damaged.mark && !b.damaged.clear && !b.interest.mark && !b.interest.clear, "with no Mark or Clear", b);
+check(b.drawn.damaged === 1 && b.drawn.interest === 1, "both areas drawn on the image", b.drawn);
+const counts = await counted(page);
+check(counts.middle && !counts.damaged && !counts.out, "the summary counts inside the area of interest, the damaged area left out", counts);
+await tick(page, "damaged", false);
+b = await box(page);
+check(b.drawn.damaged === 0 && b.drawn.interest === 1 && !b.damaged.ticked, "ticked off, Damaged areas are drawn no more, the area of interest still is", b.drawn);
+check(JSON.stringify(await counted(page)) === JSON.stringify(counts), "and the summary counts as before", await counted(page));
+await tick(page, "interest", false);
+b = await box(page);
+check(b.drawn.damaged === 0 && b.drawn.interest === 0, "ticked off, Area of interest is drawn no more", b.drawn);
+check(JSON.stringify(await counted(page)) === JSON.stringify(counts), "and the summary still counts as before", await counted(page));
+await tick(page, "damaged", true);
+b = await box(page);
+check(b.drawn.damaged === 1 && b.drawn.interest === 0, "ticked on again, Damaged areas are drawn again", b.drawn);
+// beta.png has none: its rows say so, greyed
+await opened(page, "beta.png");
+b = await box(page);
+check(b.damaged.count === "none" && b.interest.count === "none" && b.damaged.greyed && b.interest.greyed, "an image with no areas says none, each checkbox greyed", b);
+check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: false }]), "and shows the tag its folder gives it", b.tags);
+// acme.png again, the area of interest left unticked before: each image opens with both ticked (tentative)
+await opened(page, "acme.png");
+b = await box(page);
+check(b.damaged.ticked && b.interest.ticked && b.drawn.damaged === 1 && b.drawn.interest === 1, "an image opens with both kinds ticked and drawn, whatever was hidden before", b);
+await page.context().close();
+
+// the study's owner: the image's own tags carry a ×, its folder's dashed; tags added and removed, areas marked and cleared
+page = await open(true, { study: masked });
+await opened(page, "acme.png");
+b = await box(page);
+check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: true }, { tag: "slide-one", x: true, dashed: false }]),
+  "to the study's owner, the image's own tag carries a ×, the one its folder gives it shows dashed", b.tags);
+check(b.adds && b.damaged.markable && b.interest.markable && b.damaged.clear && b.interest.clear && !b.hint,
+  "with Add a tag, and Mark and Clear on each kind of area, the image itself open", b);
+
+let w0 = studyWrites();
+await page.fill("#file-tags-add", "Batch 2");
+await page.click("#file-tags-go");
+await idle(page);
+check(JSON.stringify(record().tags) === JSON.stringify(["batch-2", "slide-one"]) && record().damaged?.length === 1 && record().interest?.length === 1,
+  "a tag added goes into the study file's tags as one of the image's own, its areas kept", record());
+check(JSON.stringify(entry().tags) === JSON.stringify(["batch-2", "group:wild-type", "slide-one"]) && studyWrites() - w0 === 1,
+  "and into the image's index entry, its folder's kept, in one write", { entry: entry(), writes: studyWrites() - w0 });
+b = await box(page);
+check(b.tags.some((t) => t.tag === "batch-2" && t.x), "the added tag shows at once, with its ×", b.tags);
+
+const untag = (t) => page.click(`#file-tags .tag-chip:has-text("${t}") .untag`);
+w0 = studyWrites();
+let asked = await answered(page, false, () => untag("slide-one"));
+check(asked === "Remove the tag slide-one from this image?", "a tag's × asks first", asked);
+check(studyWrites() === w0 && record().tags.includes("slide-one") && (await box(page)).tags.some((t) => t.tag === "slide-one"),
+  "and the answer no writes nothing, the tag kept", { tags: record().tags, writes: studyWrites() - w0 });
+asked = await answered(page, true, () => untag("slide-one"));
+check(JSON.stringify(record().tags) === JSON.stringify(["batch-2"]) && JSON.stringify(entry().tags) === JSON.stringify(["batch-2", "group:wild-type"]),
+  "the answer yes takes the tag off the study file's tags and the index entry", { record: record(), entry: entry() });
+check(!(await box(page)).tags.some((t) => t.tag === "slide-one"), "and off the Image box", (await box(page)).tags);
+
+w0 = studyWrites();
+asked = await answered(page, false, () => page.click("#areas-damaged-clear"));
+check(asked === "Remove the damaged areas of this image?", "Clear on Damaged areas asks first", asked);
+check(studyWrites() === w0 && record().damaged?.length === 1 && (await box(page)).drawn.damaged === 1, "and the answer no writes nothing, the area kept", record());
+asked = await answered(page, true, () => page.click("#areas-damaged-clear"));
+b = await box(page);
+check(!record().damaged && !entry().damaged && record().interest?.length === 1, "the answer yes takes the damaged areas off the study file and the index entry, the area of interest kept",
+  { record: record(), entry: entry() });
+check(b.damaged.count === "none" && b.drawn.damaged === 0 && !b.damaged.clear && b.damaged.markable, "and off the image, the row saying none with no Clear", b);
+
+await page.click("#areas-damaged-mark");
+check(await page.evaluate(() => !!document.querySelector("#scroller.lassoing")), "Mark starts a lasso on the image");
+await page.keyboard.press("Escape");
+check(await page.evaluate(() => !document.querySelector(".lassoing")), "Esc gives the lasso up");
+w0 = studyWrites();
+await page.click("#areas-damaged-mark"); await lasso(page, 4, 4, 20, 20);
+b = await box(page);
+check(record().damaged?.length === 1 && entry().damaged?.length === 1 && studyWrites() - w0 === 1, "a damaged area lassoed goes into the study file and the index entry, in one write",
+  { record: record(), entry: entry() });
+check(b.damaged.count === "1 damaged area" && b.drawn.damaged === 1 && b.damaged.clear, "and shows at once, drawn and counted", b);
+await page.click("#areas-interest-mark"); await lasso(page, 30, 30, 50, 50);
+b = await box(page);
+check(record().interest?.length === 2 && entry().interest?.length === 2 && b.interest.count === "2 areas" && b.drawn.interest === 2,
+  "a second area of interest joins the first", { record: record(), count: b.interest.count, drawn: b.drawn });
+asked = await answered(page, false, () => page.click("#areas-interest-clear"));
+check(asked === "Remove the area of interest of this image?" && record().interest?.length === 2, "Clear on Area of interest asks first, and no keeps it", { asked, record: record() });
+await answered(page, true, () => page.click("#areas-interest-clear"));
+b = await box(page);
+check(!record().interest && !entry().interest && b.interest.count === "none" && b.drawn.interest === 0 && b.interest.greyed, "yes takes it off", { record: record(), b });
+await page.context().close();
+
+// a stage that freezes the study's data: the owner sees what the image carries and edits none of it
+studyFile({ stage: "Review" });
+page = await open(true, { study: masked });
+await opened(page, "acme.png");
+b = await box(page);
+check(b.tags.length === 2 && b.tags.every((t) => !t.x && !t.dashed) && !b.damaged.mark && !b.damaged.clear && !b.interest.mark && !b.interest.clear && !b.hint,
+  "in Review, the owner is shown the image's tags and Annotations with no ×, Mark or Clear", b);
+check(!b.adds, "and no field to add a tag", b);
+await page.context().close();
+
+// req/setup/image: the study page's address naming an image of the study's store opens it, and names it no more
+page = await open(false, { at: `${origin}/web/fixture#image=${BETA}` });
+const linked = await page.waitForFunction((id) => st.source?.id === id && !!shellForTests.page.get("image") && { name: st.fileName, hash: location.hash, address: location.pathname }, BETA)
+  .then((h) => h.jsonValue(), () => null);
+check(linked?.name === "beta.png", "the study page's address naming an image opens that image of the study's store", linked);
+check(linked?.hash === "" && linked?.address === "/web/fixture", "and the address names it no more", linked);
+await page.context().close();
+await done(0);

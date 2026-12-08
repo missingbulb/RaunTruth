@@ -1,7 +1,8 @@
 """req/shell/data/folders, req/shell/data/index, req/shell/load/study-images, req/shell/extractions/marks-shown: a study's listed folders and its study index,
 on the fixture study in headless Chromium against a stand-in Google (study_index_driver.mjs): the Study Manager is offered
 only the folders under Data, adds a folder pasted from elsewhere and takes one out, the page writes the index only when it changes,
-and a Viewer's Load lists the index's images grouped by folder, each carrying what the study file's marks say of it."""
+a Viewer's Load lists the index's images grouped by folder, each carrying what the study file's marks say of it, and the areas
+the Study Manager marks on the study page reach the index and what a viewer sees and counts."""
 import os
 
 import numpy as np

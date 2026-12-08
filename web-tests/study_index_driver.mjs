@@ -6,13 +6,12 @@
 //   node web-tests/study_index_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
 import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
-import { unfoldTo } from "./drive_open.mjs";
+import { unfoldTo, unfold } from "./drive_open.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { frames } from "./page_frames.mjs";
 import { idle, orMissed } from "./page_until.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { openImage } from "./setup_page.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const indexes = [], tagFiles = [];
@@ -214,7 +213,7 @@ await check(JSON.stringify(viewerRows) === JSON.stringify(["# group: sick", "bet
 await page.click('#remote-list .group:has(.group-name:text-is("group: wild-type"))');
 await page.dblclick('#remote-list .item:has(.name:text-is("acme.png"))');
 const boxTags = await page.evaluate(() => { const t = document.querySelector("#file-tags");
-  return { tags: [...t.querySelectorAll(".tag-chip")].map((c) => c.textContent), above: t.nextElementSibling === document.querySelector("#file-box"), shown: !t.hidden }; });
+  return { tags: [...t.querySelectorAll(".tag-chip")].map((c) => c.textContent), above: !!(t.compareDocumentPosition(document.querySelector("#file-box")) & Node.DOCUMENT_POSITION_FOLLOWING), shown: !t.hidden }; });
 await check(JSON.stringify(boxTags.tags) === '["group:wild-type"]' && boxTags.above && boxTags.shown, "an image opened shows its tags in the Image box, above its details", boxTags);
 await shoot("#image-box", "image-box-tags.png");
 await page.context().close();
@@ -240,9 +239,9 @@ await page.context().close();
   await page.context().close();
 }
 
-// the Study Manager's areas (req/shell/data/damaged, req/shell/data/area-of-interest): marked on the image itself, kept
-// in the tags file and the index; a viewer sees both, the summary starts as the area of interest, Python is handed the
-// damaged ones, and a mask of the viewer's own is warned of
+// the Study Manager's areas (req/shell/data/damaged, req/shell/data/area-of-interest): marked on the image itself, in the study
+// page's Image box (req/shell/data/annotations), kept in the tags file and the index; a viewer sees both, the summary starts as the
+// area of interest, Python is handed the damaged ones, and a mask of the viewer's own is warned of
 const masked = { summary: { mask: true } };
 // a lasso around the image's part from (x0, y0) to (x1, y1), in its pixels
 const lasso = async (x0, y0, x1, y1) => {
@@ -253,27 +252,23 @@ const lasso = async (x0, y0, x1, y1) => {
   await page.mouse.move(...pts[0]); await page.mouse.down();
   for (const p of [...pts.slice(1), pts[0]]) await page.mouse.move(...p, { steps: 6 });
   await page.mouse.up();
+  await idle(page);
 };
 page = await open(true, { study: masked, scale: shots ? 2 : 1 });
-await dataManagement(page);
-await page.waitForFunction(() => document.querySelectorAll("#data-tree > .tree-folder").length === 2);
-await settled(page);
-await chooseImage("Data", "acme.png");
-await orMissed(page.waitForFunction(() => st.fileName === "acme.png" && !$("#areas-damaged-mark").disabled, null, { timeout: 10000 }));
-await openImage(page);
-await check(await page.evaluate(() => !$("#areas-damaged-mark").disabled && !$("#areas-interest-mark").disabled), "with the image itself open in its dialog, its areas can be marked");
-await page.click("#areas-damaged-mark");
-await check(await page.evaluate(() => !!document.querySelector("#image-dlg .lassoing")), "Mark damaged area starts a lasso");
-await page.keyboard.press("Escape");
-await check(await page.evaluate(() => $("#image-dlg").open && !document.querySelector("#image-dlg .lassoing")), "Esc while an area is being lassoed gives the lasso up and leaves the dialog open");
+await page.click("#load-remote");
+await unfoldTo(page, '#remote-list .item:has(.name:text-is("acme.png"))');
+await page.dblclick('#remote-list .item:has(.name:text-is("acme.png"))');
+await page.waitForFunction(() => st.fileName === "acme.png" && !!shellForTests.page.get("image") && !$("#areas").hidden);
+await idle(page);
+await unfold(page);
+await check(await page.evaluate(() => $("#areas-damaged-mark").checkVisibility() && !$("#areas-damaged-mark").disabled && !$("#areas-interest-mark").disabled), "with the image itself open on the study page, its areas can be marked");
 await page.click("#areas-damaged-mark"); await lasso(4, 4, 20, 20);
 await page.click("#areas-interest-mark"); await lasso(2, 2, 60, 60);
-await shoot("#image-dlg", "areas-lassoed.png");
+await shoot("#image-view", "areas-lassoed.png");
 const acmeAreas = tagFiles.at(-1).images[idOf("acme.png")];
 await check(acmeAreas?.damaged?.length === 1 && acmeAreas?.interest?.length === 1 && acmeAreas.description === "First slide",
   "a damaged area and the area of interest go into the tags file, the image's description kept", acmeAreas);
 await check(imageOf(indexes.at(-1), "acme.png")?.damaged?.length === 1 && imageOf(indexes.at(-1), "acme.png")?.interest?.length === 1, "and into the index", imageOf(indexes.at(-1), "acme.png"));
-await check(/1 damaged area/.test(await page.textContent("#areas-damaged-count")), "the dialog counts the damaged areas", await page.textContent("#areas-damaged-count"));
 await shoot("#areas", "areas-box.png");
 await page.context().close();
 
