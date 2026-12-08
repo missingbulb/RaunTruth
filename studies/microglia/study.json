@@ -15,7 +15,7 @@
   },
   "root": "https://drive.google.com/drive/folders/1XCcmpzU8D1JBoIZvpITMS7sik-zZrASn",
   "files": {
-    "from": ["drive", "local"],
+    "from": ["drive"],
     "accept": ".vsi"
   },
   "channels": [
