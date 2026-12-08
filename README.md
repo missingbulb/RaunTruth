@@ -1,66 +1,56 @@
 # RaunTruth
 
-**Open the site: [rauntruth.com](https://rauntruth.com/)**, or go straight to the app:
-[rauntruth.com/app](https://rauntruth.com/app/). The code is under the [MIT License](LICENSE).
+**Microscopy images into numbers you can check.**
 
-A page that turns fluorescence-microscopy images into numbers a researcher can check, and gathers
-their corrections as ground truth. It runs entirely in the browser, and each analysis on it is a
-*study*, picked from the title at the top of the page or opened by its address. The page opens on
-the Image Viewer, which only shows an image; the first study is NoR Finder, at
-[rauntruth.com/app/nor](https://rauntruth.com/app/nor).
+[**Open the app**](https://rauntruth.com/app/) · [rauntruth.com](https://rauntruth.com/) · free · no account needed · nothing to install
 
-## NoR Finder, the first study
+RaunTruth is a free research tool for neuroscientists. Open a fluorescence-microscopy image, and a
+*study* finds, counts and measures what it is built for. You review every result and correct it.
 
-NoR Finder is for neuroscience researchers who count and measure Nodes of Ranvier in
-immunofluorescence images of CNS tissue. Node number and node length change in myelin injury,
-and doing either by hand means scanning hundreds of tiny Caspr–Nav1.6–Caspr triplets per image.
-The page does that first pass for you, and you keep the final say: you review each candidate,
-accept or reject it, correct its length, and add any node it missed.
+[![RaunTruth First Steps, the intro video](site/intro.jpg)](https://www.youtube.com/watch?v=M2W47TMjWwU)
 
-It is built to turn a microscope image into numbers you can trust and check. You load a
-three-channel ImageJ TIFF (Caspr, Nav1.6, DAPI) or an RGB PNG from a shared Google Drive folder,
-the images you opened lately one click away. A finder proposes every candidate node, and a set of named, tunable filters
-splits them into finalists and rejects, each reject showing the reason. The page then reports
-count, density and length histograms for the whole image or a lassoed region, and exports them
-as CSV. Your verdicts can go back to this repository as ground truth, which is what the finders
-are tuned and scored against.
+- **Runs in your browser.** Images are analysed on your own computer and never uploaded. Once
+  opened, the app works offline too.
+- **You keep the final say.** Every candidate shows why it was kept or rejected. Accept, reject or
+  correct any of them.
+- **Free and open source.** The code, the algorithms and the ground truth they are scored against are
+  public, under the [MIT License](LICENSE).
 
-All of it runs in your browser: images are analysed on your own machine, never uploaded to a
-server. The image analysis is the
-study's own Python code (each study's `algorithm/` folder), run under Pyodide (CPython compiled to WebAssembly)
-with numpy, scipy and scikit-image, inside a Web Worker so the page stays responsive. A small
-bridge passes the image's file in and the study's answer back out; Python starts only when an
-algorithm runs. The same code runs in the repository's lab (`lab/`), which scores every version of a study's
-algorithm against the ground truth people submitted. The JavaScript does everything that isn't image analysis: reading and drawing the image and its overlays, the
-measurement editors, the summary statistics, the CSVs, the Drive browser and your saved settings.
-The site is plain static files served by Cloudflare, with no server and no build framework. Signing in
-with Google is optional: Google signs you in, in its own window, and gives the page a token for about an
-hour, kept in your browser for that hour. The page uses it to keep your settings (the theme, the tips
-you closed, your last Drive links and the images you opened from Drive lately) in
-one small file in your own Google Drive, in a hidden folder only this site can see, so they follow you
-to other devices. Once an image has loaded in a study that takes annotations, you choose how to annotate it: from scratch, from work kept on this device or from an annotation on Drive; signed in with the right to save, you can save it to the study. A study's owners can also let it into that study's Drive folders, the ones
-they choose in Google's own picker, where it adds files (previews in the root's Previews folder, ground-truth markers in the curated ground-truth folder, edited images beside the image) and changes only
-those it made. It cannot see anything else in your Drive, and the site keeps nothing about you
-anywhere. Signing in sends none of your images or results anywhere, but the previews and edited images a data manager asks
-it to save in their study's Drive folders. It counts
-visits with Cloudflare Web Analytics, which sets no cookies, stores nothing on your device and does
-not follow you across sites; it receives the page's address, the page that
-linked to it and your browser's details, never your images or results. Python and
-its packages, about 50 MB, download in the background on the first visit and are cached for 30 days. A study that reads printed text also downloads the engines and models that find and read it from jsDelivr, and its language data from this site, the first time it needs them, and finds and reads on your machine too. Images opened
-from Google Drive are kept in your browser too, so they open again without a download, unless you
-turn off Auto-save images in Settings, and so is what each Drive folder you browsed holds, so the Drive dialog opens
-without the internet; in Chrome and Edge the Image Viewer also keeps the browser's reference to each file you
-opened from your computer, never a copy, so its recent list opens it again; your avatar's Manage storage lists, and deletes, everything kept.
+## How it works
 
-![NoR Finder with a dense corpus callosum field: 428 candidates found, 193 finalists measured, one selected, and the summary's length histograms](docs/screenshot.png)
+1. **Open an image** in a study, from your computer or a shared Google Drive folder. A study is a
+   viewer and an algorithm for one question about one kind of image.
+2. **The study proposes** every candidate it finds, with its reason for each, and reports counts,
+   densities and lengths for the whole image or a region you draw.
+3. **You review and export.** Correct what it got wrong, and export the numbers as CSV.
+
+Your corrections can go back to the study as *ground truth*: what its algorithms are tested and
+improved against, in the open.
+
+## Studies
+
+The app's study switcher lists the studies open to you. A study still being built shows to its
+members alone, and one under review opens only by the address its authors share.
+
+## Your images stay with you
+
+Everything runs in your browser, and the site has no server. Signing in with Google is optional: it
+carries your settings between devices and lets you save ground truth to a study's Drive folder. The
+[privacy policy](https://rauntruth.com/privacy) says exactly what is kept, where, and what reaches
+other services.
 
 ## For contributors
 
-Start here: **[docs/WARMUP.md](docs/WARMUP.md)** — the repo map: the shell, the study contract and
-how to add a study.
+Start with **[docs/WARMUP.md](docs/WARMUP.md)**, the map of the repository: the shell, the study
+contract and how to add a study.
 
-- [dev/requirements/requirements.md](dev/requirements/requirements.md) — what the shell must do,
-  and the repo's checks; each study's page is its own `studies/<id>/requirements.md`
-- [studies/nor/](studies/nor/docs/WARMUP.md) — the NoR Finder study: its brief, literature, finders
-  and ground truth
-- [studies/vascular/](studies/vascular/docs/WARMUP.md) — Vascular Measurements, cerebral vessels in CD31 images and z-stacks: its literature, extraction lab and data
+- [dev/requirements/requirements.md](dev/requirements/requirements.md): what the shell must do, and
+  the repository's checks. Each study's own is `studies/<id>/requirements.md`.
+- [studies/nor/](studies/nor/docs/WARMUP.md): NoR Finder, its brief, literature, finders and ground
+  truth.
+- [studies/vascular/](studies/vascular/docs/WARMUP.md): Vascular Measurements, its literature,
+  extraction lab and data.
+
+A study's image analysis is its own Python (`studies/<id>/algorithm/`), run in the page under Pyodide
+in a Web Worker; the same code runs in the lab (`lab/`), which scores every version against the
+ground truth people submitted. The site is plain static files served by Cloudflare.
