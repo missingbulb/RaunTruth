@@ -1,6 +1,6 @@
 # The ground-truth action log, with undo and an Edit History window (built)
 
-Built, in one pull request, for the fixture and the three studies (Vascular, Shelves, NoR). The spec is the
+Built, in one pull request, for TestStudy and the three studies (Vascular, Shelves, NoR). The spec is the
 `req/shell/ground-truth/history…` entries of [`dev/requirements/requirements.md`](../../../dev/requirements/requirements.md)
 and each study's own requirements; the code is `web/truth_actions.js` (the log), `web/truth_history.js` (the session),
 `web/edit_history.js` (the window) and each study's `web/gt_actions.js`. What follows is the design as it was reviewed,
@@ -294,13 +294,13 @@ The feature path each time: the requirement in the spec, a test that fails, then
 own PR.
 
 0. **Thumbnails out of `localStorage`**, to Cache Storage. Independent of the rest.
-1. **Shell core, with the fixture study.** `truth_actions.js` (log, replay, undo, redo, the check) with
+1. **Shell core, with TestStudy.** `truth_actions.js` (log, replay, undo, redo, the check) with
    Node tests and no page; then Save Draft, the offer, the window, the keys. Spec:
    `req/shell/ground-truth/history` (the list, undo, redo, the floor), `…/history-replay` (model and
    log both kept, the check, the stored model wins), `…/history-file` (the `history` key, old files
    load as a base), `…/save-draft` and `…/draft-offer`, edits to `…/draft`, `…/clear`, `…/submit`,
    `req/shell/storage/manage`, `req/shell/image/keys`. Tests: replay equals the stored model; undo then
-   redo returns the same model, for every fixture action; a new action clears redo; a re-run carries
+   redo returns the same model, for every TestStudy action; a new action clears redo; a re-run carries
    actions by id and skips the rest; a drag Escaped records nothing; nothing saves before Save Draft;
    a draft is offered, not loaded; the file carries `history`, a file without it loads.
 2. **Vascular.** `gt_actions.js` over `model.js`, ids kept through its file; its list of models, its

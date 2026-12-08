@@ -29,3 +29,7 @@
   instruction to state the expectation (a step described in prose is one the agent can skip).
 - **Retire when:** the personas' walks run on their own for every page pull request and report
   there.
+
+## 2026-12-08 · reworded · the tests' study is named TestStudy (#1335)
+
+- **Reason:** the owner renamed the tests' own study from Fixture.

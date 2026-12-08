@@ -1,4 +1,4 @@
-// What the GT history drivers share: the fixture study opened in annotation mode on the stand-in Drive, marks counted and
+// What the GT history drivers share: TestStudy opened in annotation mode on the stand-in Drive, marks counted and
 // dragged, the device's drafts read, a page opened on a device keeping some, and a question the page asks answered.
 import { until } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
@@ -22,10 +22,10 @@ export function kit({ drive, png }) {
     if (start) await tagger(page); else await openImage(page);
     return page;
   };
-  const model = (page) => page.evaluate(() => window.fixture.model());
+  const model = (page) => page.evaluate(() => window.teststudy.model());
   const marks = async (page) => JSON.stringify((await model(page))?.marks ?? null);
   // the Count that Run pressed has answered
-  const counted = (page) => until(page, () => !!window.fixture.model());
+  const counted = (page) => until(page, () => !!window.teststudy.model());
   const center = (page, id) => page.evaluate((id) => { const r = document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
   // a mark pressed, moved by (dx, dy) screen pixels and, unless held, let go
   const dragMark = async (page, id, dx, dy, { hold = false } = {}) => {
@@ -37,7 +37,7 @@ export function kit({ drive, png }) {
   const moved = async (page, id, dx, dy) => {
     const before = await marks(page);
     await dragMark(page, id, dx, dy);
-    await until(page, (b) => JSON.stringify(window.fixture.model().marks) !== b, before);
+    await until(page, (b) => JSON.stringify(window.teststudy.model().marks) !== b, before);
   };
   const records = storedDrafts;
 

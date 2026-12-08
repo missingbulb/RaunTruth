@@ -1,6 +1,6 @@
 {
  "elements": {
-  "fixture": [
+  "teststudy": [
    {
     "name": "Header",
     "select": "header",
@@ -10620,7 +10620,7 @@
  },
  "paths": [
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, signed out",
    "stage": "Develop",
    "signedIn": false,
@@ -11662,7 +11662,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, may not save",
    "stage": "Develop",
    "signedIn": true,
@@ -12704,7 +12704,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Annotator",
    "stage": "Develop",
    "signedIn": true,
@@ -14778,7 +14778,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Annotator",
    "stage": "Develop",
    "signedIn": true,
@@ -15820,7 +15820,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Setup, Annotator",
    "stage": "Setup",
    "signedIn": true,
@@ -16862,7 +16862,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Analyze, Annotator",
    "stage": "Analyze",
    "signedIn": true,
@@ -17904,7 +17904,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Review, signed out",
    "stage": "Review",
    "signedIn": false,
@@ -18688,7 +18688,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Review, Annotator",
    "stage": "Review",
    "signedIn": true,
@@ -19472,7 +19472,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Public, signed in",
    "stage": "Public",
    "signedIn": true,
@@ -20256,7 +20256,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Annotator",
    "stage": "Develop",
    "signedIn": true,
@@ -21298,7 +21298,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Study owner",
    "stage": "Develop",
    "signedIn": true,
@@ -22598,7 +22598,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Study owner",
    "stage": "Develop",
    "signedIn": true,
@@ -23124,7 +23124,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Study owner",
    "stage": "Develop",
    "signedIn": true,
@@ -24424,7 +24424,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Review, Study owner",
    "stage": "Review",
    "signedIn": true,
@@ -25208,7 +25208,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Setup, Study owner",
    "stage": "Setup",
    "signedIn": true,
@@ -25992,7 +25992,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Public, Study owner",
    "stage": "Public",
    "signedIn": true,
@@ -26776,7 +26776,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Annotator",
    "stage": "Develop",
    "signedIn": true,
@@ -28334,7 +28334,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Annotator",
    "stage": "Develop",
    "signedIn": true,
@@ -29634,7 +29634,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Annotator",
    "stage": "Develop",
    "signedIn": true,
@@ -30676,7 +30676,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Study owner",
    "stage": "Develop",
    "signedIn": true,
@@ -31976,7 +31976,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Annotator",
    "stage": "Develop",
    "signedIn": true,
@@ -32760,7 +32760,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Annotator",
    "stage": "Develop",
    "signedIn": true,
@@ -33802,7 +33802,7 @@
    ]
   },
   {
-   "study": "fixture",
+   "study": "teststudy",
    "root": "Develop, Annotator",
    "stage": "Develop",
    "signedIn": true,
@@ -34383,7 +34383,7 @@
       "Load": "on",
       "Image selector": "on",
       "Selector's face": "on",
-      "This computer": "on",
+      "This computer": "gone",
       "Google Drive button": "on",
       "Image box's foot": "gone",
       "Load Original": "gone",

@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from ANSWERS
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from ANSWERS
 // (tests/test_study_runs.py), and checks the page's one way of explaining a control (req/shell/help): a [data-help]
 // element's help in the tip box while hovered, the pointer resting on the box, Escape closing it, a tap showing it, and
 // a screen reader given the help as the element's description. Exits 1 on a failed check, 2 when it cannot run.
@@ -16,7 +16,7 @@ const [answers, image, studies] = process.argv.slice(2);
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture });
+postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
   if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
   else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
@@ -29,9 +29,9 @@ const { origin, server } = await serveSite({
 });
 
 const browser = await launch(pw), w = world(browser, origin);
-w.studies.fromThisComputer("fixture");
+w.studies.fromThisComputer("teststudy");
 const device = w.device().signedInAs(w.tagger());
-const page = await device.opens("fixture");
+const page = await device.opens("teststudy");
 
 await page.setInputFiles("#file", image);
 await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded." && document.querySelector("#run")?.disabled === false);

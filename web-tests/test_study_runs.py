@@ -1,4 +1,4 @@
-"""req/shell/study/viewer-choice, req/shell/python/one-call: the shell runs the fixture study, which shares none of the NoR study's words: its Python through
+"""req/shell/study/viewer-choice, req/shell/python/one-call: the shell runs TestStudy, which shares none of the NoR study's words: its Python through
 the bridge in Pyodide under Node (study_bridge_driver.mjs), and the whole page, viewer and panels included,
 in headless Chromium with a stand-in worker (study_page_driver.mjs). req/shell/header, req/shell/image-viewer: the header's switcher and
 the default study, in the same page."""
@@ -24,7 +24,7 @@ def png(tmp_path_factory):
     a = np.zeros((60, 80), np.uint8)
     a[10:20, 10:20] = 200
     a[30:45, 50:70] = 250
-    path = str(tmp_path_factory.mktemp('fixture') / 'squares.png')
+    path = str(tmp_path_factory.mktemp('teststudy') / 'squares.png')
     Image.fromarray(a).save(path)
     return path
 
@@ -40,21 +40,21 @@ def answers(png, tmp_path_factory):
 
 
 def write_answers(png, d):
-    """What the stand-in worker answers, which is what the fixture's own Python answers about the image and each
+    """What the stand-in worker answers, which is what TestStudy's own Python answers about the image and each
     study's ready() on loading, with the image as the page's own reader opens it, and the build's list of studies,
     written in the folder d: (answers.json, studies.json)."""
     import base64, json, sys
-    sys.path.insert(0, os.path.join(HERE, 'studies', 'fixture', 'algorithm'))
-    import fixture
+    sys.path.insert(0, os.path.join(HERE, 'studies', 'teststudy', 'algorithm'))
+    import teststudy
     from image_open import open_image
     meta, planes, _ = open_image(d, png, view={'stretch': False})
     opened = json.dumps(dict(W=meta['W'], H=meta['H'], um=None, um_y=None, info=meta['info']))
     images = planes.tobytes()
-    ran = fixture.VERSIONS['above'](fixture.read(png), threshold=100)
+    ran = teststudy.VERSIONS['above'](teststudy.read(png), threshold=100)
     mask = ran.pop('above')
     count = json.dumps(ran)
     out = d / 'answers.json'
-    ready = dict(fixture={}, viewer={}, nor={})
+    ready = dict(teststudy={}, viewer={}, nor={})
     out.write_text(json.dumps(dict(ready=ready, opened=json.loads(opened), count=json.loads(count),
                                    images=base64.b64encode(images).decode(), mask=base64.b64encode(mask).decode())))
     sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'build'))

@@ -7,7 +7,7 @@
    "Open one of the lab's images and count what is in it."
   ]
  },
- "study": "fixture",
+ "study": "teststudy",
  "stage": "Develop",
  "user": null,
  "welcome": true,

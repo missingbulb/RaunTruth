@@ -1,7 +1,13 @@
 [
  {
-  "key": "v5",
+  "key": "v6",
   "default": true,
+  "title": "gap-free",
+  "icon": "🔗",
+  "about": "- Run the island-free algorithm\n- Join each open end away from the frame to the nearest vessel, open end or junction ahead of it\n  - within one and a half of its vessel's widths, and 60° of the way the vessel ran\n  - the straightest first: a join's cost grows by its length for every 30° off straight\n  - whatever signal the gap carries\n  - unless the join closes a short loop"
+ },
+ {
+  "key": "v5",
   "title": "island-free",
   "icon": "🏝️",
   "about": "- Run the dead-end check algorithm\n- Drop every vessel shorter than 45 µm, one typical capillary segment\n  - that touches no junction at either end"

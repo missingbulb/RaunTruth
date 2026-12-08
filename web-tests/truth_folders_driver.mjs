@@ -102,10 +102,10 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
 
 // one model per image (req/shell/extractions/model) and a save that never replaces newer work (req/shell/extractions/save-safe)
 {
-  const ta = await import(path.join(repo, "web", "truth_actions.js")), fx = await import(path.join(studyDir(repo, "fixture"), "web", "ground-truth-tasks", "gt_actions.js"));
+  const ta = await import(path.join(repo, "web", "truth_actions.js")), fx = await import(path.join(studyDir(repo, "teststudy"), "web", "ground-truth-tasks", "gt_actions.js"));
   let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "jane@lab.org";
   const log = ta.actionLog(fx, { now: () => new Date(t += 1000).toISOString(), author: () => who });
-  log.open({ name: IMG.name }, "fixture"); log.ran({ algorithm: { key: "count" }, output: { threshold: 5, count: 1, spots: [[1, 1]] } });
+  log.open({ name: IMG.name }, "teststudy"); log.ran({ algorithm: { key: "count" }, output: { threshold: 5, count: 1, spots: [[1, 1]] } });
   const docOf = async () => ({ ...fx.document(log.model), history: await ta.writeHistory(log.actions) });
   const d = memoryDrive(), reads = [], text = d.reader.text;
   d.reader.text = async (id) => (reads.push(id), text(id));

@@ -1,4 +1,4 @@
-// The fixture's toolbar controls: Pins, a toggle of the study's own, pressed or not, ready once an image is open.
+// TestStudy's toolbar controls: Pins, a toggle of the study's own, pressed or not, ready once an image is open.
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "toolbar.html";
 export function mount(shell) {

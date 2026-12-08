@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from
 // ANSWERS (tests/test_study_runs.py), and checks the left bar's Image box and the minimap of the walk's areas:
 // Load and Unload at the box's foot, a title that keeps its place folded or open, the minimap in the Analysis
 // Tasks with no control of its own, each channel's
@@ -30,7 +30,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STAND_IN = `
 const A = await (await fetch("answers.json")).json();
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: A.ready.fixture });
+postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
   if (m.type === "open") postMessage({ type: "held" });
   else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
@@ -44,10 +44,10 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 
-w.studies.fromThisComputer("fixture");
-const device = w.device().signedInAs(w.tagger("fixture"));
+w.studies.fromThisComputer("teststudy");
+const device = w.device().signedInAs(w.tagger("teststudy"));
 await record(await device.context());
-const page = await device.opens("fixture");
+const page = await device.opens("teststudy");
 const shot = async (name, sel) => { if (shots) await page.locator(sel).screenshot({ path: path.join(shots, name + ".png") }); };
 
 const loadImage = async (file = image) => {
@@ -93,13 +93,13 @@ await mustHold(!(await visible("#unload")), "the box folded: no Unload");
 await title();
 await shot("image_box", "#image-box");
 
-const zoomIn = async () => { for (let k = 0; k < 13; k++) await page.click("#zoom-in"); }; // the fixture is small: as near as it goes, so the view scrolls
+const zoomIn = async () => { for (let k = 0; k < 13; k++) await page.click("#zoom-in"); }; // TestStudy is small: as near as it goes, so the view scrolls
 await zoomIn();
 await mustHold(!(await visible("#minimap")) && !(await page.$("#minimap-btn, #minimap-hide, #minimap-fold, #minimap-pop")),
   "an image open with no analysis under way, even zoomed past the view: no minimap, and no control of one anywhere");
 // the minimap is for the areas of an analysis: the page annotating, and a study that hands the viewer its walk's areas
 await fromScratch(page, "#run");
-await page.waitForFunction(() => !!window.fixture.model());
+await page.waitForFunction(() => !!window.teststudy.model());
 await mustHold(!(await visible("#minimap")), "annotating in a study with no areas to walk: still none");
 await page.evaluate(() => shellForTests.viewer.areaMap({ n: 2, state: () => ({ mark: "", title: "" }), now: 0, pick(a) { window.pickedArea = a; } }));
 // embedded in the Analysis Tasks, under its strip's head, not over the image, with nothing to show, hide or fold it (owner, 2026-11-30)
@@ -128,7 +128,7 @@ const rows = () => page.$$eval("#channels .channel", (rs) => rs.map((r) => ({ na
   help: r.querySelector(".help")?.dataset.help || "", file: r.querySelector(".from-file")?.textContent || "", levels: r.querySelectorAll("input[type=range]").length })));
 let ch = await rows();
 await mustHold(ch.length === 1 && ch[0].name === "Grey" && ch[0].colour === "#ffffff" && ch[0].levels === 2, "one row per channel, with a slider of two points", ch);
-await mustHold(ch[0].help === JSON.parse(fs.readFileSync(path.join(studyDir(repo, "fixture"), "study.json"), "utf8")).channels[0].about, "its (?) shows the study's description", ch[0].help);
+await mustHold(ch[0].help === JSON.parse(fs.readFileSync(path.join(studyDir(repo, "teststudy"), "study.json"), "utf8")).channels[0].about, "its (?) shows the study's description", ch[0].help);
 const help = await helpTip(page, "#channels .channel .help");
 await mustHold(help.text === ch[0].help && help.side === "right" && help.inside, "hovering the (?) shows the description beside it, inside the window", help);
 await page.mouse.move(5, 5);

@@ -1,4 +1,4 @@
-// Drives the fixture study's extractions in headless Chromium, against the stand-in Google of stand_in_drive.mjs
+// Drives TestStudy's extractions in headless Chromium, against the stand-in Google of stand_in_drive.mjs
 // serving ROOT, the study's root, set up from Data Management. Checks req/shell/ground-truth/setup (Set up makes the
 // Extractions folder, shares it by link and writes the study file), req/shell/data/roles (who may save: where the store lets
 // the user write the extractions folder), req/shell/annotate/no-save, req/shell/extractions/save (Save writes the image's model into

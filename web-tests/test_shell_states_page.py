@@ -50,7 +50,7 @@ def large(out):
 
 
 def own_answers(answers, png, tif, stack, out):
-    """The answers, with what each study walked other than the fixture says on loading, from its own Python as its
+    """The answers, with what each study walked other than TestStudy says on loading, from its own Python as its
     study.json names it, and the files each loads (the page reads them itself): its own samples where its states.json
     names them, else the PNG where the study accepts one, the TIFF where not, and the z-stack where its paths load one. Each study that takes its
     first step has the stand-in worker answer its calls from its own Python (study_calls.py)."""
@@ -58,13 +58,13 @@ def own_answers(answers, png, tif, stack, out):
         a = json.load(f)
     with open(EXPECT, encoding='utf-8') as f:
         paths = json.load(f)['paths']
-    # the fixture opens a z-stack from its Drive folder, as the Image Viewer does
-    zfixture = any(p['study'] == 'fixture' and 'zpreview' in p['actions'] for p in paths)
-    walked = sorted({p['study'] for p in paths} - {'fixture'} | ({'viewer'} if zfixture else set()))
+    # TestStudy opens a z-stack from its Drive folder, as the Image Viewer does
+    zfixture = any(p['study'] == 'teststudy' and 'zpreview' in p['actions'] for p in paths)
+    walked = sorted({p['study'] for p in paths} - {'teststudy'} | ({'viewer'} if zfixture else set()))
     stacked = {p['study'] for p in paths if 'stack' in p['actions']} | ({'viewer'} if zfixture else set())
-    a['studies'], a['files'] = {}, {'fixture': {'image': png, 'stack': stack, 'large': large(out.parent)}}
+    a['studies'], a['files'] = {}, {'teststudy': {'image': png, 'stack': stack, 'large': large(out.parent)}}
     # what they do after loading, their own Python answers as the page asks
-    a['live'] = sorted({p['study'] for p in paths if 'count' in p['actions']} - {'fixture'})
+    a['live'] = sorted({p['study'] for p in paths if 'count' in p['actions']} - {'teststudy'})
     for i in walked:
         base = os.path.join(HERE, '..', 'studies', i)
         d = study_layout.read(base)
@@ -90,7 +90,7 @@ def test_every_state_is_what_the_rules_say(answers, png, tmp_path, shard):
     (root / 'sub').mkdir(parents=True)
     y, x = np.mgrid[0:60, 0:80]
     tifffile.imwrite(root / 'one.tif', np.stack([(x * 3).astype(np.uint8), (y * 4).astype(np.uint8)]), imagej=True, metadata={'axes': 'CYX'})
-    # and one the fixture opens, from its Drive folder
+    # and one TestStudy opens, from its Drive folder
     shutil.copy(png, root / 'two.png')
     # a z-stack of two channels, in the Drive folder too
     z, y, x = np.mgrid[0:6, 0:40, 0:50]

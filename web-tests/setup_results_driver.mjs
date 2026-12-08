@@ -1,4 +1,4 @@
-// Drives req/setup/results in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving ROOT
+// Drives req/setup/results in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT
 // (three images): locked models seeded on two of them, one an algorithm's extraction and one a person's, and the third carrying a GT and
 // an official mark of before. Study Setup's Results box reads nothing until Show results is pressed; then it lists one row per image with a
 // locked model (the image, the algorithm and version or "by hand", the study's measures) and the totals last; Download CSV saves the same

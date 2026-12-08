@@ -1,4 +1,4 @@
-// Drives the page (web/) in headless Chromium on the fixture study, with a stand-in worker answering from
+// Drives the page (web/) in headless Chromium on TestStudy, with a stand-in worker answering from
 // ANSWERS (tests/test_study_runs.py), and checks the status bar: no stage in it, the study's stage a bordered label
 // on its row in the switcher, whose popup lists the stages; no breadcrumbs of the steps, the button of the step to do now shining and
 // nothing else; a new image starting over; a Review study with no Save step;
@@ -29,7 +29,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MB = 2 ** 20;
 const BIG = 6 * MB; // a download fast enough to flash the network
 
-// the fixture's answers, each saying how much memory Python holds and how long it has worked as the real worker
+// TestStudy's answers, each saying how much memory Python holds and how long it has worked as the real worker
 // does; memory: what Python holds in use after a collection. A count keeps Python working for WORK ms, told once it
 // is done, so the CPU rises in one step, and grows Python's memory by 10 MB.
 const WORK = 1500;
@@ -46,7 +46,7 @@ onmessage = ({ data: m }) => {
   else if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images, ...mem() }, [images.buffer]); }
   else if (m.type === "call") { work(${WORK}); const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo, ...mem() }, [b.buffer]); }
 };`;
-let stage = null; // the fixture's stage as served; null: as committed
+let stage = null; // TestStudy's stage as served; null: as committed
 const bytes = (n) => ({ type: "application/octet-stream", headers: { "cache-control": "no-store" }, body: Buffer.alloc(n) });
 const { origin, server } = await serveSite({
   "/web/worker.js": EARLY + STAND_IN,
@@ -57,12 +57,12 @@ const { origin, server } = await serveSite({
 });
 
 const browser = await launch(pw), w = world(browser, origin);
-w.studies.fromThisComputer("fixture");
-// the fixture at the stage the test sets, and listed, as the build lists no fixture, so its row in the switcher carries it
-w.studies.edit("fixture", (m) => (stage ? { ...m, stage } : m));
+w.studies.fromThisComputer("teststudy");
+// TestStudy at the stage the test sets, and listed, as the build lists no teststudy, so its row in the switcher carries it
+w.studies.edit("teststudy", (m) => (stage ? { ...m, stage } : m));
 w.studies.editList(() => {
-  const fixture = JSON.parse(fs.readFileSync(path.join(studyDir(repo, "fixture"), "study.json")));
-  return [...JSON.parse(fs.readFileSync(studies)), { id: "fixture", title: fixture.title, stage: stage || fixture.stage }];
+  const teststudy = JSON.parse(fs.readFileSync(path.join(studyDir(repo, "teststudy"), "study.json")));
+  return [...JSON.parse(fs.readFileSync(studies)), { id: "teststudy", title: teststudy.title, stage: stage || teststudy.stage }];
 });
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 const shot = async (page, name) => { if (shots) await page.locator("#statusbar").screenshot({ path: path.join(shots, name + ".png") }); };
@@ -141,10 +141,10 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
 
 // ---- a Develop study: Load image, its Count, Save; the resources block always open, as it was before it could fold ----
 {
-  const { ctx, page } = await open("fixture", "open");
+  const { ctx, page } = await open("teststudy", "open");
   await stageIs(page, "Develop");
   // hovering the stage lists the stages, its own highlighted and the ones before it crossed out
-  const stages = await hoverStage(page, "fixture");
+  const stages = await hoverStage(page, "teststudy");
   await mustHold(stages.map((x) => x.name).join() === "Setup,Develop,Analyze,Review,Public" && stages[1].now && stages.filter((x) => x.now).length === 1,
     "the stage's popup lists Setup, Develop, Analyze, Review and Public, Develop highlighted", stages);
   await mustHold(stages[0].crossed === "line-through" && stages.slice(1).every((x) => x.crossed === "none"), "the stage before it is crossed out", stages);
@@ -254,12 +254,12 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   });
   await mustHold(line.shown && !line.tools && line.ticked && line.words === "1/1 Count checked", "a done task stays as one ticked line, its tools folded away", line);
   await page.click('#gt-tasks > li[data-task="check"] .tick');
-  await mustHold(await page.evaluate(() => !window.fixture.model().checked), "the tick unticks the study's own check");
+  await mustHold(await page.evaluate(() => !window.teststudy.model().checked), "the tick unticks the study's own check");
   const back = await list();
   await mustHold(back.open && !back.done && back.body && await page.evaluate(() => !document.querySelector("#fx-done").checked && document.querySelector("#fx-done").checkVisibility()),
     "its tick pressed, the task is open again and not done, the study's own check unticked", back);
   await page.check("#fx-done");
-  await mustHold(await page.evaluate(() => window.fixture.model().checked), "the study's own check ticked");
+  await mustHold(await page.evaluate(() => window.teststudy.model().checked), "the study's own check ticked");
   await shot(page, "2-submit");
   await page.click("#gt-submit");
   await mustHold(await page.evaluate(() => document.querySelector("#gt-dlg").open), "Upload opens its dialog");
@@ -363,7 +363,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   {
     // a device no one is signed in on: the setting is its own, with no Drive of the tagger's to sync it from
     const seeded = w.device().keeps({ "nor-motion": "false" });
-    const kept = await (await seeded.opens("fixture", { until: "title" })).evaluate(() => ({ box: document.querySelector("#motion").checked, motion: document.documentElement.dataset.motion }));
+    const kept = await (await seeded.opens("teststudy", { until: "title" })).evaluate(() => ({ box: document.querySelector("#motion").checked, motion: document.documentElement.dataset.motion }));
     await mustHold(!kept.box && kept.motion === "off", "a page opened with the animations turned off opens with them off", kept);
     await seeded.close();
   }
@@ -386,7 +386,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
 
 // ---- the resources block: folded into one icon at first, opened by hovering it, by what needs watching, or always ----
 {
-  const { ctx, page } = await open("fixture", undefined, true);
+  const { ctx, page } = await open("teststudy", undefined, true);
   // from the right edge: the version, the report icon, the online icon, then the resources block, which unfolds leftward moving none
   const fixed = () => page.evaluate(() => ["#sb-res-icon", "#sb-online", "#sb-report", "#sb-version"].map((id) => Math.round(document.querySelector(id).getBoundingClientRect().left)));
   // open: the four items take their room, once the animation is over; folded, only the icon shows
@@ -523,7 +523,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
 }
 // a Hidden always kept from before the setting became one checkbox reads as auto-hiding
 {
-  const { ctx, page } = await open("fixture", "hidden");
+  const { ctx, page } = await open("teststudy", "hidden");
   await page.hover("#sb-res-icon");
   await page.waitForFunction(() => document.querySelector("#sb-res-items").getBoundingClientRect().width > 50);
   await page.click("#sb-res-icon");
@@ -533,7 +533,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
 
 // ---- req/shell/status-bar/online: a Wi-Fi icon online, crossed out in red offline, opening where offline is set up ----
 {
-  const { ctx, page } = await open("fixture");
+  const { ctx, page } = await open("teststudy");
   const icon = () => page.evaluate(() => {
     const b = document.querySelector("#sb-online"), seen = (sel) => { const e = b.querySelector(sel); return !!e && e.getBoundingClientRect().width > 0; };
     return { on: seen(".on"), off: seen(".off"), title: b.dataset.help, colour: getComputedStyle(b.querySelector(".off")).color };
@@ -574,7 +574,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
 // ---- the same study as Review: no ground truth to export ----
 {
   stage = "Review";
-  const { ctx, page } = await open("fixture");
+  const { ctx, page } = await open("teststudy");
   await stageIs(page, "Review");
   // another study's label speaks of that study
   const other = await hoverStage(page, "nor");
@@ -598,7 +598,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
 // ---- the same study as Public: it only shows what it finds ----
 {
   stage = "Public";
-  const { ctx, page } = await open("fixture");
+  const { ctx, page } = await open("teststudy");
   await stageIs(page, "Public");
   await loadImage(page); await count(page);
   await shines(page, []);

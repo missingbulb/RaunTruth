@@ -16,20 +16,20 @@ try {
   w.site.withGoogle();
 
   const kept = w.device().keeps({ "nor-motion": "false" });
-  const motion = await (await kept.opens("fixture", { until: "title" })).evaluate(() => document.documentElement.dataset.motion);
+  const motion = await (await kept.opens("teststudy", { until: "title" })).evaluate(() => document.documentElement.dataset.motion);
   check(motion === "off", "a device opens on the keys it keeps", motion);
   await kept.close();
 
   // second-visit-in-test: a second tab of the same device is the case
   const twoTabs = w.device().keeps({ "nor-motion": "false" });
-  await (await twoTabs.opens("fixture", { until: "title" })).evaluate(() => localStorage.setItem("nor-motion", "true"));
-  const second = await (await twoTabs.opens("fixture", { until: "title" })).evaluate(() => localStorage.getItem("nor-motion"));
+  await (await twoTabs.opens("teststudy", { until: "title" })).evaluate(() => localStorage.setItem("nor-motion", "true"));
+  const second = await (await twoTabs.opens("teststudy", { until: "title" })).evaluate(() => localStorage.getItem("nor-motion"));
   check(second === "true", "a second tab of the device finds what the page kept, not the keys it was given again", second);
   await twoTabs.close();
 
   const ada = w.user("ada@acme.example").named("Ada Lovelace").savedSettings({ "nor-theme": "dark" });
   const hers = w.device().signedInAs(ada);
-  const page = await hers.opens("fixture", { until: "title" });
+  const page = await hers.opens("teststudy", { until: "title" });
   check(await page.textContent("#who-name") === "Ada Lovelace", "a user signed in on a device is who the page names", await page.textContent("#who-name"));
   await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
   check(true, "and the settings another device of theirs left on Drive are the ones it takes");
@@ -37,25 +37,25 @@ try {
 
   // the token the device was signed in with, the first Google knew of after the ones before it
   const known = new Set(w.google.tokens.keys()), narrow = w.device().signedInAs(ada, { scopes: "openid email" });
-  await narrow.opens("fixture", { until: "title" });
+  await narrow.opens("teststudy", { until: "title" });
   const held = [...w.google.tokens].find(([t]) => !known.has(t))?.[1].scopes;
   check(held === "openid email", "a device signed in with fewer scopes keeps a token that may do only those", held);
   await narrow.close();
 
   // what the page learned of the studies she may open, kept with her run-out sign-in
-  const knowing = w.device().signedInAs(ada, { tokenLeft: -1, learned: { members: ["fixture"] } });
-  const learned = await (await knowing.opens("fixture", { until: "title" })).evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in"))?.learned);
-  check(learned?.members?.join() === "fixture", "a device signed in with what the page learned for her keeps it with the sign-in", learned);
+  const knowing = w.device().signedInAs(ada, { tokenLeft: -1, learned: { members: ["teststudy"] } });
+  const learned = await (await knowing.opens("teststudy", { until: "title" })).evaluate(() => JSON.parse(localStorage.getItem("nor-google-sign-in"))?.learned);
+  check(learned?.members?.join() === "teststudy", "a device signed in with what the page learned for her keeps it with the sign-in", learned);
   await knowing.close();
 
   const nobody = w.device();
-  const own = await nobody.opens("fixture", { until: "title" });
+  const own = await nobody.opens("teststudy", { until: "title" });
   check(await own.textContent("#who-where") === "On this device, not signed in", "a device no one signed in on is its own", await own.textContent("#who-where"));
   check(await own.isVisible("#sign-in") || await own.evaluate(() => !document.querySelector("#sign-in").hidden), "and offers Sign in with Google");
   await nobody.close();
 
   const profile = w.device().kept().keepsCached("acme-cache", [{ url: origin + "/acme.bin", bytes: [1, 2, 3], headers: { "x-acme": "one" } }]);
-  const there = await (await profile.opens("fixture", { until: "title" })).evaluate(async (u) => {
+  const there = await (await profile.opens("teststudy", { until: "title" })).evaluate(async (u) => {
     await window.worldCached;
     const r = await (await caches.open("acme-cache")).match(u);
     return r && { bytes: [...new Uint8Array(await r.arrayBuffer())], header: r.headers.get("x-acme") };
@@ -64,7 +64,7 @@ try {
   await profile.close();
 
   const visitor = w.device();
-  const typed = await visitor.visits("/web/fixture?from=typed", { until: "title" });
+  const typed = await visitor.visits("/web/teststudy?from=typed", { until: "title" });
   check(new URL(typed.url()).search === "?from=typed" && await typed.textContent("#title"), "a device visits an address as given", typed.url());
   await visitor.close();
 
@@ -86,7 +86,7 @@ try {
 
   // a folder's sharing said afresh, as Drive lists it to the site's key: the link and x, then the link alone, then not the link
   const shared = w.folder("Shared").readableBy("x@acme.example").public(), asker = w.device();
-  const onAsker = await asker.opens("fixture", { until: "title" });
+  const onAsker = await asker.opens("teststudy", { until: "title" });
   const sharing = () => onAsker.evaluate((id) => fetch(`https://www.googleapis.com/drive/v3/files/${id}/permissions?key=site&fields=permissions(type,emailAddress)`)
     .then((r) => (r.ok ? r.json().then((j) => j.permissions.map((p) => p.emailAddress ?? p.type).join()) : r.status)), shared.id);
   const both = await sharing();
@@ -98,7 +98,7 @@ try {
   await asker.close();
 
   const keyOnly = w.device();
-  const bare = await keyOnly.opens("fixture", { until: "title" });
+  const bare = await keyOnly.opens("teststudy", { until: "title" });
   check(await bare.evaluate(() => document.querySelector("#sign-in").hidden), "a deploy with no Google client offers no sign-in");
   await keyOnly.close();
 } finally {

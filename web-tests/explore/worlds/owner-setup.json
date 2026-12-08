@@ -10,7 +10,7 @@
   ]
  },
  "page": "setup",
- "study": "fixture",
+ "study": "teststudy",
  "stage": "Develop",
  "user": {
   "email": "owner@acme.example",

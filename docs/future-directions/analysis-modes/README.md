@@ -147,7 +147,7 @@ A user may always edit a model, whether or not they may write to Drive.
 and its tasks use the same function, so the two cannot disagree:
 - NoR's rule (`tally` and the pixel cover) moved out of `nor.js`.
 - Vascular's per-point test of a kept box moved out of `tasks.js`.
-- Shelves and the fixture state theirs in one line.
+- Shelves and TestStudy state theirs in one line.
 
 The Analysis box's edge asks the shell's session, which asks the study about the log's model, or about the model it
 loads from a file shown read-only. Where an area-by-area rule was counted per area, `final` asks instead whether every

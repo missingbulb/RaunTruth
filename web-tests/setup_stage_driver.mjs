@@ -1,4 +1,4 @@
-// Drives req/setup/promote in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving ROOT
+// Drives req/setup/promote in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT
 // (three images): the owner on Study Setup sees the study's stage, promotes and moves back (the stage written into the study file, the
 // sharing checked again), and freezes: locking and data close; no image's extractions are listed for any of it; the main app's Save of a
 // session begun before the freeze still writes the extraction, labelled as not counted.
@@ -137,7 +137,7 @@ page = await open(true);
 await openFromStudy(page, path.join(rootDir, "img3.png"));
 await page.waitForFunction(() => st.fileName === "img3.png" && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent));
 await fromScratch(page, "#run");
-await until(page, () => !!window.fixture.model());
+await until(page, () => !!window.teststudy.model());
 await page.click("#fx-add");
 studyFile({ stage: "Review" });
 const before = drive.writes.length;

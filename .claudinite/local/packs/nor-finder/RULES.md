@@ -95,6 +95,13 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   `web-tests/explore/`, as the `exploring-the-ui` skill says: the change's worlds and focus, several seeds, each bug
   fixed test-first, each owner's call asked with its screenshots. (exploring-the-ui)
 
+## Ending an algorithm cycle
+
+- **Ending an optimization cycle on a study's algorithm** (a new version, a retune, a limit, before asking to merge) -
+  show the owner the old and the new version's answers over one whole image, every difference circled and numbered,
+  each with a close-up and your verdict, and wait for their read: the scores do not replace it. The
+  `image-algorithm-development` skill says how. (visual-version-review)
+
 ## Telling of a test run
 
 - **Telling the owner how a test run went** - account for every test in one line, never only those that ran: ran

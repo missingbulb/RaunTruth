@@ -1,4 +1,4 @@
-// Drives req/shell/extractions/lock in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs
+// Drives req/shell/extractions/lock in headless Chromium on TestStudy, against the stand-in Google of stand_in_drive.mjs
 // serving ROOT and the stand-in worker answering from ANSWERS: the study's owner saves an image's model and locks it beside Update
 // Common Model, the study file's marks then naming the model and the owner; Update Common Model disabled while it is locked and
 // enabled again once unlocked; someone else seeing the lock, disabled, only where the model is locked, Load Common Model's badge
@@ -52,7 +52,7 @@ const editCommon = async (page) => {
 let page = await open(true);
 await opened(page);
 await fromScratch(page, "#run");
-await until(page, () => !!window.fixture.model());
+await until(page, () => !!window.teststudy.model());
 await check(!(await lock(page)).shown, "with no model on the image there is no lock");
 // the model saved, as Update Common Model saves it
 await page.evaluate(() => $("#gt-submit").click());

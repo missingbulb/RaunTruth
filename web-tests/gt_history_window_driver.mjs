@@ -1,5 +1,5 @@
-// Drives the Edit History window (req/shell/ground-truth/history, req/shell/ground-truth/clear) in headless Chromium on the
-// fixture study, against the stand-in Google of stand_in_drive.mjs, annotating: where it floats and how big it
+// Drives the Edit History window (req/shell/ground-truth/history, req/shell/ground-truth/clear) in headless Chromium on
+// TestStudy, against the stand-in Google of stand_in_drive.mjs, annotating: where it floats and how big it
 // is, its rows (newest on top, the current one dotted, undone ones above it), a click on a row, folded runs, a day rule, a
 // long list drawn by what is in view, a hover's ring and a click's pan, its switch, Clear all history and a draft whose
 // history did not replay. Exits 1 on a failed check, 2 when it cannot run.
@@ -11,7 +11,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { until, idle } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { replay } from "../web/truth_actions.js";
-import * as fixture from "./studies/fixture/web/ground-truth-tasks/gt_actions.js";
+import * as teststudy from "./studies/teststudy/web/ground-truth-tasks/gt_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir });
@@ -32,15 +32,15 @@ const settle = (page) => until(page, () => !document.activeViewTransition);
 
 // a draft record as the page would write it: the log in force, the study's document of its replay (or the one given) and
 // when it was saved
-const draft = (actions, doc) => ({ study: "fixture", sha256: sha, name: png.name, saved: new Date().toISOString(), log: actions,
-  model: doc ?? fixture.document(replay(fixture, actions).model), replay: "verified" });
+const draft = (actions, doc) => ({ study: "teststudy", sha256: sha, name: png.name, saved: new Date().toISOString(), log: actions,
+  model: doc ?? teststudy.document(replay(teststudy, actions).model), replay: "verified" });
 const yesterday = (h, m, s = 0) => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(h, m, s, 0); return d.toISOString(); };
-const head = (at) => [{ type: "open", at, image: { name: png.name, sha256: sha, width: 80, height: 60 }, study: "fixture" },
-  { type: "run", at, algorithm: { key: "fixture", params: { threshold: 128 } }, output: { threshold: 128, count: 400, spots: [[27, 27], [60, 37]] } }];
+const head = (at) => [{ type: "open", at, image: { name: png.name, sha256: sha, width: 80, height: 60 }, study: "teststudy" },
+  { type: "run", at, algorithm: { key: "teststudy", params: { threshold: 128 } }, output: { threshold: 128, count: 400, spots: [[27, 27], [60, 37]] } }];
 const loaded = async (page) => {
   await until(page, () => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-local")?.checkVisibility());
   await page.click("#annotate-local");
-  await until(page, () => !!window.fixture?.model() && document.documentElement.hasAttribute("data-annotating"));
+  await until(page, () => !!window.teststudy?.model() && document.documentElement.hasAttribute("data-annotating"));
   await check(true, "Continue loads the draft");
 };
 
@@ -138,7 +138,7 @@ rows = await rowsOf(page);
 const fold = rows.find((r) => /Moved 4 marks/.test(r.text));
 await check(rows[0].cls.includes("day") && rows[0].text === "Yesterday" && /^\d\d:\d\d–\d\d:\d\d$/.test(fold?.when ?? ""), "a draft from yesterday shows a Yesterday rule, and a fold shows its span of time", { rows, fold });
 await page.evaluate(() => $("#fx-add").click());
-await until(page, () => window.fixture.model().marks.length === 3);
+await until(page, () => window.teststudy.model().marks.length === 3);
 rows = await rowsOf(page);
 await check(rows[0].text.startsWith("Added mark") && rows[1].text === "Yesterday", "a sitting today is told from yesterday's by the rule", rows.slice(0, 3));
 await page.context().close();
@@ -250,7 +250,7 @@ await page.context().close();
 
 // a later run that leaves an action's item behind greys the action
 const carried = [...head(yesterday(12, 0)), { type: "move-mark", at: yesterday(12, 1), mark: "m2", to: [61, 38] },
-  { type: "run", at: yesterday(12, 2), algorithm: { key: "fixture", params: { threshold: 200 } }, output: { threshold: 200, count: 150, spots: [[27, 27]] } }];
+  { type: "run", at: yesterday(12, 2), algorithm: { key: "teststudy", params: { threshold: 200 } }, output: { threshold: 200, count: 150, spots: [[27, 27]] } }];
 page = await openKept({ drafts: [draft(carried)], start: false });
 await loaded(page);
 await shown(page);

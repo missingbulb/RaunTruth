@@ -1,4 +1,4 @@
-// Drives the image's layers (req/shell/image/layers, req/shell/image/markings-key) in headless Chromium on the fixture study, against the stand-in Google
+// Drives the image's layers (req/shell/image/layers, req/shell/image/markings-key) in headless Chromium on TestStudy, against the stand-in Google
 // of stand_in_drive.mjs: the overlay's three kinds in their order, each study layer inside its kind's, a layer asked for with
 // no kind or another refused, and which kinds show in view mode, in edit mode and with the markings turned off, by the Show
 // menu's Markings or by key 2 (req/shell/image/markings-key); the 2D viewer's Model alone on 1 and Side by side on 3
@@ -103,7 +103,7 @@ await check(await shownKinds(page) === "tools" && !(await ticked()), "and again 
 
 // edit mode: the model off stays off, its edit glyphs with it; 1 shows both, the selected mark's ring among the glyphs
 await page.click("#edit-mode");
-await until(page, () => document.documentElement.hasAttribute("data-annotating") && !!window.fixture.model());
+await until(page, () => document.documentElement.hasAttribute("data-annotating") && !!window.teststudy.model());
 await check(await shownKinds(page) === "tools" && !(await ticked()), "entering edit mode keeps the markings off, the edit glyphs hidden with them", await kinds(page));
 await page.click("#markings-key");
 await check(await shownKinds(page) === "tools model edit", "in edit mode, with the model on, the edit glyphs show over it", await kinds(page));
@@ -112,7 +112,7 @@ const center = await until(page, () => { const c = document.querySelector('#fx-m
 await page.mouse.click(...center);
 k = await kinds(page);
 await check(k.find((x) => x.kind === "edit").layers.includes("fx-edit") && await page.evaluate(() => !!document.querySelector('#overlay g[data-kind="edit"] [data-selected]')),
-  "the selected mark's ring is the fixture's edit glyph", k);
+  "the selected mark's ring is TestStudy's edit glyph", k);
 await page.click("#show summary");
 await page.click("#show-markings");
 await check(await shownKinds(page) === "tools", "in edit mode too, the markings turned off hide the model and its edit glyphs", await kinds(page));

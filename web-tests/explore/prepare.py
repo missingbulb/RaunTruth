@@ -19,7 +19,7 @@ sys.path[:0] = [os.path.join(HERE, '..'), os.path.join(HERE, '..', '..', 'dev', 
 
 
 def squares(path):
-    """A grey PNG with two bright squares, which the fixture study counts, and a third placed by the file's name: two
+    """A grey PNG with two bright squares, which TestStudy counts, and a third placed by the file's name: two
     images are one to the page only where they share their bytes, as two of a name in two folders do."""
     a = np.zeros((60, 80), np.uint8)
     a[10:20, 10:20] = 200

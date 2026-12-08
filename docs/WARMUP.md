@@ -104,8 +104,8 @@ what `shell` offers, heads `web/shell.js`, and the viewer's own heads `web/viewe
 view through `shell.viewer.three` (its camera, the stack's place in it and its hooks, listed where `web/viewer3d.js` builds it). The header's
 switcher swaps studies in place, in the same page and the same Python, so a study must be able to
 leave: every listener it adds outside its own panels takes `shell.signal` (req/shell/study/switch-in-place).
-`web-tests/studies/fixture/` is the smallest study there is; the shell's own tests run on it. The tests' server
-serves it at `/studies/fixture/` and `/app/fixture`, beside the real studies; the site never publishes it.
+`web-tests/studies/teststudy/` is the smallest study there is; the shell's own tests run on it. The tests' server
+serves it at `/studies/teststudy/` and `/app/teststudy`, beside the real studies; the site never publishes it.
 `studies/viewer/`, the Image Viewer the page opens on, is the study with nothing of its own: what the
 shell shows there is what every study gets.
 
@@ -133,7 +133,10 @@ opening `/web/` shows the page with every file of every study reachable.
 The full set (`python3 -m pytest web-tests studies -n auto --dist worksteal`) also needs Node, the page's libraries
 (`python3 web-tests/page_libraries.py`) and Playwright's Chromium. `-n auto` runs one pytest-xdist worker per core,
 as CI does, and `worksteal` hands a worker that is done another's waiting tests, so one long file does not hold the
-run. Each test keeps its files under its own `tmp_path`; the one writing into the tree, the offline test's build,
+run. Every failure is printed with its traceback the moment it fails, not only in the summary at the end
+(`dev/tools/build/pytest_ci.py`), so a session runs the set in the background, its output in a log, and watches that
+log with Monitor for `FAILED` and `ERROR` lines, starting on the first while the rest still runs; a foreground run of
+many tests is refused (`suite-in-background`). Each test keeps its files under its own `tmp_path`; the one writing into the tree, the offline test's build,
 writes each file whole.
 
 Every test as CI runs it is one command in its engine's test image, with no way off the machine
@@ -151,8 +154,8 @@ sh dev/tools/test-image/run.sh rauntruth-tests
 
 ```
 web/              the shell, the viewer, the Python runtime (worker.js, bridge.js)
-web-tests/        the shell's tests, run on the fixture study
-web-tests/studies/fixture/  the smallest study, for the shell's tests only, never published; states.json, its part of the shell's states tree
+web-tests/        the shell's tests, run on TestStudy
+web-tests/studies/teststudy/  the smallest study, for the shell's tests only, never published; states.json, its part of the shell's states tree
 studies/nor/      the NoR Finder study: study.json, requirements.md, web/, algorithm/, lab/, data/, docs/, algorithm-tests/, web-tests/
 studies/vascular/ the Vascular Measurements study: study.json, requirements.md, algorithm/, web/, lab/, data/, docs/, algorithm-tests/, web-tests/
 studies/shelves/  the Bookshelf Reader, an image-processing outlier: study.json, requirements.md, algorithm/, web/, data/, docs/, algorithm-tests/, web-tests/

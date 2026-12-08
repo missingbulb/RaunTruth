@@ -1,4 +1,4 @@
-"""How the fixture study scores one model against a ground-truth model (req/shell/study/scorer)."""
+"""How TestStudy scores one model against a ground-truth model (req/shell/study/scorer)."""
 
 SCORING = """- The answer's count against the ground truth's count, each pixel counted once
 - tp: the pixels both count

@@ -6,6 +6,7 @@ The study's research records, as data; the code that runs and scores the version
 | File | What |
 |---|---|
 | [`LEDGER.md`](LEDGER.md) | Every extraction direction tried, kept or dropped, with its evidence, and the ideas not yet tried |
+| `compare_versions.py` | Two versions' answers on one stack, over the whole field and site by site, every difference numbered: the visual review that closes an algorithm cycle |
 | `truth/<stack>.json` | Provisional ground truth: a model's (Fable's) verdicts on traced curves in five 160 µm tiles of the four stacks, judged 2026-11-04, **not a person's**; each names its stack by SHA-256 |
 
 ```

@@ -1,6 +1,6 @@
 {
   "about": "The shell's elements, as a tree, and what each shows in every state the paths below reach (req/checks/shell-states). An element says only how it differs from its parent: its rule is a list of cases, the first whose `when` matches the state deciding, and an element with no rule shows as its parent does. A case is `owner` (the spec says so) unless it says `tentative` (Claude's call, not approved) or `undecided` (nobody has decided: not checked). The paths below open the study `study` names, the shell's test study, with its states.json grafted in; each other study's states.json may add paths of its own, opening it. dev/tools/build/shell_states.py turns this file, and every study's states.json, into the matrix and the browser test's expectations.",
-  "study": "fixture",
+  "study": "teststudy",
   "vars": {
     "stage": [null, "Setup", "Develop", "Analyze", "Review", "Public"],
     "signedIn": [false, true],
@@ -853,7 +853,7 @@
                     {"is": "hidden", "approval": "tentative", "about": "shows in its own aspect of Study Setup, which no path chooses"}
                   ],
                   "children": [
-                    {"name": "Set up extractions", "select": "#gt-setup", "control": true, "req": "req/shell/ground-truth/setup", "steady": "shows only while the study file names no extractions folder, never in the fixture, which is set up",
+                    {"name": "Set up extractions", "select": "#gt-setup", "control": true, "req": "req/shell/ground-truth/setup", "steady": "shows only while the study file names no extractions folder, never in TestStudy, which is set up",
                       "rule": [
                         {"is": "hidden", "approval": "tentative"}
                       ]

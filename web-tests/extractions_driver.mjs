@@ -1,5 +1,5 @@
 // Drives the one store of extractions (req/shell/extractions/save, req/shell/extractions/model, req/shell/extractions/save-safe,
-// req/shell/analysis/others-model, req/shell/annotate/choice) in headless Chromium on the fixture study, against the stand-in
+// req/shell/analysis/others-model, req/shell/annotate/choice) in headless Chromium on TestStudy, against the stand-in
 // Google of stand_in_drive.mjs serving ROOT: Save writing the image's one model and replacing it, keeping the old revision, the
 // files of before left alone; Load Common Model offered once the image has a model, and loading it; a save that finds the model
 // moved ahead writing nothing, replaying this session's edits on the newer model and landing once uploaded again; someone
@@ -17,7 +17,7 @@ import { unsettled } from "./page_acts.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { personFile } from "../web/truth_folders.js";
 import * as ta from "../web/truth_actions.js";
-import * as fx from "./studies/fixture/web/ground-truth-tasks/gt_actions.js";
+import * as fx from "./studies/teststudy/web/ground-truth-tasks/gt_actions.js";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, drive, GT, studyFile, writes, keptForever, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -74,7 +74,7 @@ await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "
 await idle(page);
 await check(!(await page.evaluate(() => $("#annotate-load").checkVisibility())), "with files of before and no model, Load Common Model is not offered");
 await fromScratch(page, "#run");
-await until(page, () => !!window.fixture.model());
+await until(page, () => !!window.teststudy.model());
 await page.click("#fx-add");
 const w0 = writes.length;
 await check(/^Uploaded/.test(await saved(page)), "Save on it lands");
@@ -92,11 +92,11 @@ await page.context().close();
 page = await open(true, { email: ME });
 await opened(page, second);
 await fromScratch(page, "#run");
-await until(page, () => !!window.fixture.model());
+await until(page, () => !!window.teststudy.model());
 const before = writes.length;
 await check(/^Uploaded/.test(await saved(page)), "Save on an image with no extraction lands");
 await page.click("#fx-add");
-const marksNow = await page.evaluate(() => window.fixture.model().marks.length);
+const marksNow = await page.evaluate(() => window.teststudy.model().marks.length);
 await check(/^Uploaded/.test(await saved(page)), "and again");
 const files = drive.files.filter((f) => f.parent === GT.extractions && f.name.startsWith(subName(second)));
 await check(files.length === 1 && files[0].name === `${subName(second)}.json` && !files[0].folder, "one file `<stem>__<sha8>.json` in the extractions folder, and no subfolder", files.map((f) => f.name));
@@ -112,7 +112,7 @@ page = await open(true, { email: ME });
 await opened(page, second);
 await loadCommon(page);
 await page.click("#edit-mode");
-await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && window.fixture?.model()?.marks.length === n, marksNow);
+await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && window.teststudy?.model()?.marks.length === n, marksNow);
 await page.click("#fx-add");
 // yael, elsewhere, checks the count and saves
 const was = bodyOf(theModel), at = new Date().toISOString();
@@ -123,7 +123,7 @@ const yaels = Buffer.from(theModel.bytes), w1 = writes.length;
 const said = await saved(page);
 await check(/^Someone saved this model after you loaded it/.test(said) && /your 1 edit replayed on it/.test(said) && Buffer.compare(theModel.bytes, yaels) === 0 && writes.length === w1,
   "the upload finds the model moved ahead: it writes nothing over it and says the user's edit was replayed on it", { said, writes: writes.slice(w1) });
-await check(await page.evaluate((n) => window.fixture.model().checked === true && window.fixture.model().marks.length === n + 1, marksNow),
+await check(await page.evaluate((n) => window.teststudy.model().checked === true && window.teststudy.model().marks.length === n + 1, marksNow),
   "the page now holds yael's check, and the user's added mark on it");
 await check(/^Uploaded/.test(await saved(page)), "uploaded again, it lands");
 const merged = bodyOf(theModel), mergedActs = await ta.readHistory(merged.history);
@@ -148,7 +148,7 @@ await check(asked.length === 1 && asked[0] === `${YAEL} saved this model last, o
   && !(await page.evaluate(() => document.documentElement.hasAttribute("data-annotating"))), "entering edit mode on yael's model says who saved it last and when; staying, the page stays in view mode", asked);
 answer(true);
 await page.click("#edit-mode");
-await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && !!window.fixture?.model());
+await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && !!window.teststudy?.model());
 await check(asked.length === 2 && await page.evaluate(() => $("#analysis-box").dataset.edge === "red"), "going on, edit mode is entered, the Analysis box's edge red", await page.evaluate(() => $("#analysis-box").dataset.edge));
 await page.click("#fx-add");
 await check(/^Uploaded/.test(await saved(page)) && await page.evaluate(() => $("#analysis-box").dataset.edge !== "red"), "once the user uploads, the model is theirs last and the edge is red no more",
