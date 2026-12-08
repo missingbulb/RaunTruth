@@ -2718,6 +2718,8 @@ nobody has decided: what the page does there is not a requirement yet.
   the page shows a still picture it serves itself and reaches YouTube for nothing; pressing play loads YouTube's
   player in place, from youtube-nocookie.com, and without scripting the picture is a link to the video on YouTube.
   The privacy policy (`req/shell/site/policies`) names YouTube among the services reached.
+  Changed by the owner on 2026-12-08, for brevity: the hero shows a screenshot of the app, served by the site, under its
+  one-sentence lead; that images stay on the visitor's computer and that the code is open are each said once.
   Test: `web-tests/test_published_site.py`.
   </details>
 
