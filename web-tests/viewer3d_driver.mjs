@@ -393,6 +393,54 @@ try {
     await page.keyboard.up("Digit5"); await viewDrawn(page);
     const back = await where();
     check(back.in3d && !back.flat && back.rot === turned, `letting 5 go puts the 3D view back as it was: ${JSON.stringify(back)} vs ${turned}`);
+
+    // req/shell/image/views-2d (2026-12-08): the two viewers look at one place. Where two image points sit on the view
+    // on show, from its middle, in CSS px
+    const marks = () => page.evaluate(() => {
+      const t = window.shellForTests.viewer.three, pts = [[30, 24], [62, 50]];
+      if ($("#v3-stage").checkVisibility()) {
+        const r = $("#v3-gl").getBoundingClientRect();
+        return pts.map(([x, y]) => { const s = t.toScreen(x, y); return [s[0] - r.width / 2, s[1] - r.height / 2]; });
+      }
+      const sc = $("#scroller").getBoundingClientRect(), b = $("#base").getBoundingClientRect(), k = b.width / window.shellForTests.page.get("image").W;
+      return pts.map(([x, y]) => [b.left + x * k - sc.left - sc.width / 2, b.top + y * k - sc.top - sc.height / 2]);
+    });
+    const near = (a, b, px = 1.5) => a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) <= px);
+    const state3d = () => page.evaluate(() => { const { rot, pivot, dist, clip } = window.shellForTests.viewer.three.S; return JSON.stringify({ rot, pivot, dist, clip }); });
+    // straight down, zoomed in till the image overfills the view (so the 2D view can scroll to any place asked), and off
+    // the middle towards the image's top left
+    await page.evaluate(([W, H]) => {
+      const t = window.shellForTests.viewer.three, S = t.S, [hx, hy] = t.half, r = $("#v3-gl").getBoundingClientRect();
+      Object.assign(S, { rot: t.facing(0, 0), pivot: [0, 0, 0], dist: t.FIT_DIST, clip: null });
+      const a = t.toScreen(0, 0), b = t.toScreen(10, 0), perPx = (b[0] - a[0]) / 10, want = Math.min(15, 1.4 * Math.max(r.width / W, r.height / H));
+      Object.assign(S, { dist: t.FIT_DIST * perPx / want, pivot: [hx * (2 * 40 / W - 1), hy * (1 - 2 * 34 / H), 0] });
+      t.redraw();
+    }, [W, H]);
+    await viewDrawn(page);
+    const above = await marks(), aboveState = await state3d();
+    await page.keyboard.down("Digit5"); await frames(page); await frames(page);
+    const flatMarks = await marks();
+    check(near(flatMarks, above), `5 held shows the 2D view on the same place at the same scale as the 3D view from above: ${JSON.stringify({ flatMarks, above })}`);
+    await page.keyboard.up("Digit5"); await viewDrawn(page);
+    check(await state3d() === aboveState, "and letting 5 go with the 2D view unmoved puts the 3D view back exactly");
+
+    // tilted, the 2D view's middle is the image point the 3D view turns about
+    await page.evaluate(() => { const t = window.shellForTests.viewer.three; t.S.rot = t.facing(1.2, 0.4); t.redraw(); });
+    await viewDrawn(page);
+    const tiltedState = await state3d();
+    await page.keyboard.down("Digit5"); await frames(page); await frames(page);
+    const mid = await page.evaluate(() => {
+      const sc = $("#scroller").getBoundingClientRect(), b = $("#base").getBoundingClientRect(), k = b.width / window.shellForTests.page.get("image").W;
+      return [(sc.left + sc.width / 2 - b.left) / k, (sc.top + sc.height / 2 - b.top) / k];
+    });
+    check(Math.abs(mid[0] - 40) < 0.5 && Math.abs(mid[1] - 34) < 0.5, `a tilted 3D view's turning point is the 2D view's middle: ${mid}`);
+    // moved in 2D, the 3D view comes back straight down on what the 2D view showed
+    await page.evaluate(() => $("#scroller").scrollBy(-60, -40));
+    await frames(page);
+    const moved = await marks();
+    await page.keyboard.up("Digit5"); await viewDrawn(page);
+    const after = await marks(), down = await page.evaluate(() => { const t = window.shellForTests.viewer.three; return JSON.stringify(t.S.rot) === JSON.stringify(t.facing(0, 0)); });
+    check(down && near(after, moved) && await state3d() !== tiltedState, `letting 5 go after a pan in 2D shows the panned place straight down: ${JSON.stringify({ down, after, moved })}`);
   }
   const png = await loaded("flat.png");
   check(!png.in3d && png.flat, `the Image Viewer opens a flat image in 2D: ${JSON.stringify(png)}`);

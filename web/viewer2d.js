@@ -294,6 +294,24 @@ export function viewer(shell) {
     if (st.zoom > fit * 1.5 || st.zoom < fit / 1.5) setZoom(fit);
     focus((x0 + x1) / 2, (y0 + y1) / 2);
   }
+  // where the view looks: the image point at its middle, or side by side at the middle of the image with the model's
+  // half, and its zoom; lookAt(x, y, zoom) puts it there (req/shell/image/views-2d)
+  function middle() {
+    const sc = $("#scroller");
+    return [page.get("imageView") === "side" && $("#beside") ? sc.clientWidth / 4 : sc.clientWidth / 2, sc.clientHeight / 2];
+  }
+  function look() {
+    if (!st.W) return null;
+    const r = $("#scroller").getBoundingClientRect(), b = $("#base").getBoundingClientRect(), [ax, ay] = middle();
+    return { x: (r.left + ax - b.left) / st.zoom, y: (r.top + ay - b.top) / st.zoom, zoom: st.zoom };
+  }
+  function lookAt(x, y, zoom) {
+    if (!st.W) return;
+    sized?.disconnect(); sized = null;
+    setZoom(zoom);
+    const sc = $("#scroller"), r = sc.getBoundingClientRect(), b = $("#base").getBoundingClientRect(), [ax, ay] = middle();
+    sc.scrollTo({ left: sc.scrollLeft + b.left - (r.left + ax - x * st.zoom), top: sc.scrollTop + b.top - (r.top + ay - y * st.zoom), behavior: "instant" });
+  }
   function focus(x, y) {
     const sc = $("#scroller");
     sc.scrollTo({ left: x * st.zoom - sc.clientWidth / 2, top: y * st.zoom - sc.clientHeight / 2, behavior: "instant" });
@@ -510,7 +528,7 @@ export function viewer(shell) {
     areaMap(map) { minimap.areas(map); },
     // the minimap's picture in place of the image, null for the image again
     minimapPicture(c) { minimap.picture(c); },
-    draw, setZoom, fit, frame: frameBox, focus, ring, inView, toImage, layer, channelList: () => chans.map(({ name, colour }) => ({ name, colour })), minimapView: () => minimap.place(), preview, clear, shown, picture,
+    draw, setZoom, fit, frame: frameBox, focus, look, lookAt, ring, inView, toImage, layer, channelList: () => chans.map(({ name, colour }) => ({ name, colour })), minimapView: () => minimap.place(), preview, clear, shown, picture,
     get overlay() { return $("#overlay"); }, get scroller() { return $("#scroller"); },
   };
 }

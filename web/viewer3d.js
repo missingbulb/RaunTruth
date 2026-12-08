@@ -405,7 +405,7 @@ export function viewer3d(shell, flat) {
   page.watch("imageView", showView);
 
   // a stack in the 2D viewer while the page's flat is on (req/shell/image/views-2d), its 3D view kept as it was to come back to
-  const showFlat = () => { if (vol) show3d(can3d && !page.get("flat")); };
+  const showFlat = () => { if (vol) show3d(can3d && !page.get("flat"), true); };
   page.watch("flat", showFlat);
   function aim(to) { Object.assign(S, to); redraw(); }
 
@@ -579,8 +579,38 @@ export function viewer3d(shell, flat) {
   }
   placed(true);
 
-  function show3d(on) {
-    mode3d = on && !!vol && !shell.flatOnly;
+  // the one place both viewers look at (req/shell/image/views-2d): the image point the 3D view turns about, at its scale
+  // there, in the image's pixels. left: the 3D view as it was left for the 2D one and what the 2D view was given, to tell
+  // on the way back whether either moved; "opening" while an image opens, its viewer chosen, nothing handed over
+  let left = null;
+  const camOf = () => JSON.stringify([S.rot, S.pivot, S.dist, S.clip]);
+  const pxPerWorld = () => (vol.X * vol.bin) / (2 * half[0]);
+  function lookOf3d() {
+    const h = cv.clientHeight;
+    if (!h) return null;
+    return { x: ((S.pivot[0] / half[0] + 1) / 2) * vol.X * vol.bin, y: ((1 - S.pivot[1] / half[1]) / 2) * vol.Y * vol.bin, zoom: 1 / (perPx(h) * pxPerWorld()) };
+  }
+  const sameLook = (a, b) => !!a && !!b && Math.abs(a.x - b.x) * a.zoom < 1 && Math.abs(a.y - b.y) * a.zoom < 1 && Math.abs(a.zoom / b.zoom - 1) < 1e-3;
+  function toFlat(seen3d) {
+    if (seen3d) flat.lookAt(seen3d.x, seen3d.y, seen3d.zoom);
+    left = { cam: camOf(), look: flat.look() };
+  }
+  // a 3D view a study aimed while the stack was flat stays as aimed; one the 2D view left where it was given comes back as
+  // it was; any other looks straight down on what the 2D view showed, the area cut away kept
+  function to3d(seen2d) {
+    const was = left; left = null;
+    if (!was || !seen2d || !cv.clientHeight || was.cam !== camOf() || sameLook(seen2d, was.look)) return;
+    const k = pxPerWorld();
+    Object.assign(S, { rot: facing(0, 0), pivot: [half[0] * ((2 * seen2d.x) / (vol.X * vol.bin) - 1), half[1] * (1 - (2 * seen2d.y) / (vol.Y * vol.bin)), 0],
+      dist: Math.min(Math.max(cv.clientHeight / (2 * TAN_HALF_FOV * seen2d.zoom * k), MIN_DIST), 12) });
+    redraw();
+  }
+  // on: the stack in 3D; swap: the user switched viewers, which hand over the place they look at
+  function show3d(on, swap = false) {
+    const was3d = mode3d, is3d = on && !!vol && !shell.flatOnly;
+    if (left === "opening") swap = false;
+    const seen3d = swap && was3d && !is3d ? lookOf3d() : null, seen2d = swap && !was3d && is3d ? flat.look() : null;
+    mode3d = is3d;
     stage.hidden = !mode3d; tools.hidden = !mode3d; $("#scroller").hidden = mode3d;
     flat.rowsAfter(mode3d ? [slicesRow] : []); flat.rowsWith(mode3d ? depthRow : null);
     flat.zoomWith(mode3d ? (k) => { S.dist = Math.min(Math.max(S.dist / k, MIN_DIST), 12); redraw(); } : null);
@@ -588,6 +618,8 @@ export function viewer3d(shell, flat) {
     if (mode3d) $("#view").dataset.v3 = ""; else delete $("#view").dataset.v3;
     if (ringBox) { flat.ring(mode3d ? null : ringBox); placeRing(); }
     minimapPicture();
+    if (swap && was3d && !is3d) toFlat(seen3d);
+    if (swap && !was3d && is3d) to3d(seen2d);
   }
 
   // ---------- the image ----------
@@ -602,6 +634,7 @@ export function viewer3d(shell, flat) {
     const v = shell.study?.view || {};
     Object.assign(S, { mode: v.render === "surface" ? 1 : 0, z0: 0, z1: im.Z - 1,
       rot: facing(0, 0), dist: FIT_DIST, pivot: [0, 0, 0], clip: null, spot: null, held: false });
+    left = "opening"; requestAnimationFrame(() => { if (left === "opening") left = null; });
     ui("v3-z0").max = ui("v3-z1").max = im.Z - 1;
     if (im.spacing) { S.zs = im.spacing; spacingNote("file"); }
     else if (shell.study?.spacing) { S.zs = shell.study.spacing.um; spacingNote(shell.study.spacing.by || "the study"); }
