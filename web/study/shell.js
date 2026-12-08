@@ -31,7 +31,7 @@ import { pageState } from "./page_state.js";
 import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shared/account.js";
 import { remote } from "../shared/drive.js";
 import { networkCalls } from "./network_calls.js";
-import { members, offers, released } from "../shared/members.js";
+import { studyMenu } from "../shared/study_menu.js";
 import { STAGES, LIGHT, WHAT, NEXT, stageAllows as allows, stageOf, gates, lines as stageLines } from "../shared/stages.js";
 import { settingsDialog } from "./settings_dialog.js";
 import { offline, APP_ASKED, markOffline, CONNECTION, holdOwns, SAYS } from "./offline.js";
@@ -134,7 +134,7 @@ const signIn = account({
   changed: () => queueMicrotask(async () => {
     if (!signIn.signedIn()) forgetReadSignedIn();
     data.signedIn(); if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
-    showAccess(); readMembers().then(drawStudies); remoteHint();
+    showAccess(); selector.readMembers().then(selector.draw); remoteHint();
   }),
 });
 // signed in, the remote store is read as the user (req/shell/drive/credentials)
@@ -1307,8 +1307,8 @@ let listing = 0, listedFor = null;
 const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
   holdView: (on, text) => busy(on, text), get manifest() { return manifest; }, get steps() { return steps; },
-  get view() { return view; }, get memberIds() { return memberIds; },
-  get listedReady() { return listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
+  get view() { return view; }, get memberIds() { return selector.memberIds; },
+  get listedReady() { return selector.listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
   set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; },
   get annotating() { return annotating; }, set annotating(v) { annotating = v; }, get study() { return study; },
   get viewing() { return viewing; }, set viewing(v) { viewing = v; }, get route() { return route; }, set route(v) { route = v; },
@@ -1630,114 +1630,8 @@ const studyAddress = (id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComp
 // where a study is switched to: its own page, or on Study Setup's page its setup
 const addressOf = (id) => (SETUP ? `${HOME}setup?study=${encodeURIComponent(id)}` : studyAddress(id));
 
-// Who sees a study (shell/study/members): whoever the store lets read its root. The studies the build lists, each with its
-// root's id (null for none), and the ids of those the signed-in user can read, asked of the store in one batch request per load; while the
-// token has run out or the store does not answer, the ids it last gave this user, marked stale; null while none is known.
-let listed = [], memberIds = null, memberStale = false, asking = null;
-async function readMembers() {
-  if (setupOffline()) return;
-  if (!signIn.signedIn()) { asking = null; memberIds = null; memberStale = false; return; }
-  const last = signIn.learned("members");
-  if (!signIn.token()) { memberIds = last; memberStale = true; return; }
-  if (!listed.some((s) => s.root)) return;
-  const key = [signIn.email(), signIn.token(), ...listed.map((s) => s.root)].join();
-  if (asking?.key !== key) {
-    asking = { key, done: members(remote, listed).then((ids) => { signIn.learn("members", ids); memberIds = ids; memberStale = false; },
-      (e) => { console.warn("who may open which study was not read:", e); memberIds = last; memberStale = true; }) };
-  }
-  await asking.done;
-}
-// The header's switcher, after GitHub's repository switcher: every study the build lists that the user may see, each a
-// link to its address, found by typing; the arrow keys mark one, Enter opens it. A plain click swaps it in place.
-let listFetched = Promise.resolve(), listedReady = Promise.resolve();
-function studyMenu() {
-  listFetched = (async () => {
-    try { listed = await (await calls.during("site", "the list of studies", () => fetch(HOME + "studies.json", { cache: "no-cache" }))).json(); } catch (e) { console.warn("no list of studies:", e); }
-  })();
-  listedReady = (async () => { await listFetched; await readMembers(); drawStudies(); })().catch((e) => console.warn("the study list was not drawn:", e));
-}
-// why a study may not be opened here, or null: signed in, its root is not one the account can read; signed out, its root is members-only
-async function refusal(m) {
-  await listFetched;
-  if (setupOffline()) return null;
-  const root = listed.find((x) => x.id === m.id)?.root;
-  if (!root || released(m.stage)) return null;
-  if (signIn.signedIn()) {
-    await listedReady;
-    if (!memberIds) return null;
-    return memberIds.includes(m.id) ? null : `${signIn.email()} cannot open this study: ${remote.short} does not let that account read it. Sign out to see what is open to everyone, or sign in with an account that can.`;
-  }
-  try { return (await remote.publicly(root)) === false ? "That study is not open right now." : null; } catch (e) { console.warn("whether the study is open was not asked:", e); return null; }
-}
-function drawStudies() {
-  // the study on show is listed by its stage as the page reads it, the build's list holding its study.json's
-  const shown = listed.find((s) => s.id === manifest?.id);
-  if (shown && manifest.stage) shown.stage = manifest.stage;
-  $("#study-stale").hidden = !(signIn.signedIn() && memberStale && memberIds);
-  $("#study-stale").textContent = `The list is as ${remote.short} last said: it renews when you click and the sign-in lets the page ask again.`;
-  $("#study-list").replaceChildren(...listed.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map((s) => {
-    const a = document.createElement("a");
-    a.href = addressOf(s.id); a.dataset.id = s.id;
-    a.innerHTML = `<span class="name"></span><span class="stage-tag"></span>`;
-    a.querySelector(".name").textContent = s.title;
-    a.prepend(...studyIcon(s.id, s.icon));
-    const tag = a.querySelector(".stage-tag");
-    stageTag(tag, s.stage); stageHover(tag);
-    a.onclick = (e) => {
-      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault(); goTo(s.id);
-    };
-    a.onmouseenter = () => mark(a);
-    return a;
-  }));
-  markCurrent();
-  if (manifest) showStage();
-}
-const glyph = (n) => `<svg class="${n}-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${$(`#icons .${n}`).innerHTML}</svg>`;
-// a study's own icon (its study.json's, relative to its folder), the generic one standing while it is missing or fails to load
-function studyIcon(id, icon) {
-  const generic = Object.assign(document.createElement("template"), { innerHTML: glyph("study") }).content.firstChild;
-  if (!icon) return [generic];
-  const img = Object.assign(new Image(16, 16), { className: "study-icon", alt: "", hidden: true });
-  img.onload = () => { img.hidden = false; generic.setAttribute("hidden", ""); };
-  img.onerror = () => img.remove();
-  img.src = new URL(`../studies/${id}/${icon}`, location.origin + HOME).href;
-  return [generic, img];
-}
-const rows = () => [...$("#study-list").children].filter((a) => !a.hidden);
-function mark(a) { for (const r of $("#study-list").children) r.classList.toggle("active", r === a); }
-function markCurrent() {
-  for (const a of $("#study-list").children) {
-    if (a.dataset.id === manifest?.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  }
-}
-function filterStudies() {
-  const q = $("#study-search").value.trim().toLowerCase();
-  for (const a of $("#study-list").children) a.hidden = !!q && !a.querySelector(".name").textContent.toLowerCase().includes(q);
-  $("#study-none").hidden = rows().length > 0;
-  mark(rows().find((a) => a.hasAttribute("aria-current")) || rows()[0]);
-}
-$("#study-menu").addEventListener("toggle", () => {
-  // the marks say what is available offline as the menu opens, so a closed menu holds none
-  if (!$("#study-menu").open) { mark(null); for (const m of $("#study-list").querySelectorAll(".offline-mark")) m.remove(); if (stagePop.matches(":popover-open")) stagePop.hidePopover(); return; }
-  Promise.all([offlineCopy.available(), offlineCopy.studyFiles()]).then(([ids, files]) => {
-    for (const a of $("#study-list").children) markOffline(a, markOf(files.find((s) => s.id === a.dataset.id)), ids.has(a.dataset.id));
-  }, () => {});
-  $("#study-search").value = ""; filterStudies(); $("#study-search").focus();
-});
-$("#study-request").href = `https://github.com/${REPO}/issues/new?template=${STUDY_REQUEST}`;
-$("#study-search").oninput = filterStudies;
-$("#study-search").onkeydown = (e) => {
-  const list = rows(), at = list.findIndex((a) => a.classList.contains("active"));
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    e.preventDefault();
-    if (list.length) mark(list[(at + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length]);
-  } else if (e.key === "Enter") {
-    e.preventDefault(); const a = list[at] || list[0]; if (a) goTo(a.dataset.id);
-  } else if (e.key === "Escape") {
-    $("#study-menu").open = false; $("#study-menu summary").focus();
-  }
-};
+const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, setupOffline, stageTag, stageHover,
+  showStage, stagePop, offlineCopy: () => offlineCopy, markOffline, markOf, REPO, STUDY_REQUEST });
 
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in
 // place; Back and Forward swap too. Swaps run one after another, each to wherever the address is by then.
@@ -1753,7 +1647,7 @@ addEventListener("popstate", () => swap());
 // keeps a module it failed to download failed; and the storage it then kept shows
 addEventListener(CONNECTION, (e) => {
   // the page's offline class follows this event, so what is asked of the store waits for it
-  if (SETUP && e.detail.online && manifest) queueMicrotask(() => { readRoles().then((r) => { storeRoles = r; showAccess(); }); readMembers().then(drawStudies); });
+  if (SETUP && e.detail.online && manifest) queueMicrotask(() => { readRoles().then((r) => { storeRoles = r; showAccess(); }); selector.readMembers().then(selector.draw); });
   // the network gone: a file of Python's that failed before the page was told so failed for that, and the study says it
   if (!e.detail.online) { if (st.unkept && !st.worker) notHere(); return; }
   offlineCopy.keepSite().then(diskBar, () => {});
@@ -1803,7 +1697,7 @@ async function mountNow(id, read) {
   manifest = complete(await r.json(), id);
   // what the study's file sets in the shell's own controls, drawn before the store is asked anything (req/shell/load/from)
   $("#file").accept = manifest.files.accept; placeLoad();
-  const no = await refusal(manifest);
+  const no = await selector.refusal(manifest);
   if (no) {
     manifest = null;
     history.replaceState(null, "", addressOf(DEFAULT_STUDY));
@@ -1813,8 +1707,8 @@ async function mountNow(id, read) {
   data.mount(manifest);
   storeRoles = await readRoles();
   manifest.stage = await readStage(); data.stageChanged(); imageData?.draw();
-  if (listed.find((s) => s.id === manifest.id)?.stage !== manifest.stage) drawStudies();
-  document.title = SETUP ? `Study Setup · ${manifest.title}` : manifest.title; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...studyIcon(id, manifest.icon)); markCurrent();
+  if (selector.listed.find((s) => s.id === manifest.id)?.stage !== manifest.stage) selector.draw();
+  document.title = SETUP ? `Study Setup · ${manifest.title}` : manifest.title; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...selector.studyIcon(id, manifest.icon)); selector.markCurrent();
   // the study's article (req/shell/study/article)
   $("#article-link").hidden = !manifest.article; if (manifest.article) $("#article-link").href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);
@@ -2154,7 +2048,7 @@ function openLinked() {
 }
 // an old address, ?study=<id> or index.html, becomes the study's own
 if (!SETUP && (new URLSearchParams(location.search).has("study") || location.pathname.endsWith("/index.html"))) history.replaceState(null, "", addressOf(studyOf(location)) + location.hash);
-studyMenu();
+selector.load();
 remoteDialog();
 // the study the address names comes in as the first of the swaps: one asked for meanwhile waits until it is in
 const first = mountStudy(studyOf(location));
