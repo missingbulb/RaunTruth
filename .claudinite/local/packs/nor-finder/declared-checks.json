@@ -359,5 +359,22 @@
         "unlessLineMatches": "/^\\s*\\/\\//"
       }
     ]
+  },
+  {
+    "id": "suite-in-background",
+    "on_fail": "block",
+    "since": "2026-12-08",
+    "scope": "action",
+    "failureMessage": "a suite run in the foreground hands back its failures only when the last test ends, so none can be started on while the rest runs",
+    "guardToolCalls": [
+      {
+        "tool": "Bash",
+        "inputField": "command",
+        "match": "/(^|[;&|(]\\s*|\\n\\s*)((python3?\\s+-m\\s+)?pytest\\b[^;&|\\n]*\\s(-n\\s|(web-tests|studies|lab)\\/?(\\s|$))|sh\\s+\\S*test-image\\/run\\.sh\\b)/",
+        "what": "a run of many tests in the foreground: \"{match}\"",
+        "fix": "run it with run_in_background into a log, and arm Monitor on that log for its FAILED and ERROR lines and its end, to start on each failure while the rest runs",
+        "unlessInputMatches": "/\"run_in_background\":\\s*true|-m\\s+[\\\\]?[\"']not full/"
+      }
+    ]
   }
 ]
