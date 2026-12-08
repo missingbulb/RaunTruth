@@ -3,6 +3,7 @@ file, running and scoring every version, the metrics file it writes, and the spe
 
     python3 -m pytest lab
 """
+import base64
 import glob
 import hashlib
 import json
@@ -18,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
 import fetch
 import freeze
+import model_file
 import perf
 import run
 import stage as lab_stage
@@ -512,6 +514,34 @@ def test_a_locked_model_is_scored_whatever_its_tagging_tasks_and_a_lab_truth_fil
     pairs = run.corpus(s, drive, which='lab')
     assert [t['doc']['labels'][0]['count'] for _, t in pairs] == [30]
     assert 'acme-task undone' in capsys.readouterr().err
+
+
+def test_a_lab_truth_file_written_as_a_model_s_file_has_its_tasks_read_from_its_history(acme, monkeypatch, capsys):
+    """req/lab/gt-tasks-done: a model's file holds no verdict and no check, so a study that asks for it (its
+    undone(doc, work)) is handed what the file's history says a person did, and the model as the scorer reads it."""
+    s, drive = acme
+    seen = []
+
+    def undone(doc, work=()):
+        seen.append((doc['labels'][0]['count'], work))
+        return None if any(a['type'] == 'checked' for a in work) else 'acme-check undone'
+    monkeypatch.setattr(s.module, 'undone', undone, raising=False)
+    said = [['2026-12-08T09:00:00Z', 'a@x'], [0, 'approve', 7], [1, 'approve', [8, 9], {'why': 'x'}], [1, 'unapprove', 8], [2, 'flip', 3]]
+    checked = [[3, 'checked', 'missed', 0, 0, 40, 30, {'area': 0}], [1, 'unchecked', 'missed', 0, 0, 4, 3]]
+    os.makedirs(os.path.join(s.dir, 'lab', 'truth'))
+    for n, (count, lines) in enumerate(((10, said), (30, said + checked))):
+        with open(os.path.join(s.dir, 'lab', 'truth', f'acme-{n}.json'), 'w') as f:
+            json.dump(enveloped(TWENTY, count, lines), f)
+    pairs = run.corpus(s, drive, which='lab')
+    assert [t['doc']['labels'][0]['count'] for _, t in pairs] == [30], 'the model is read out of its envelope'
+    assert 'acme-check undone' in capsys.readouterr().err
+    approvals = [dict(type='approve', id=7), dict(type='approve', id=[8, 9]), dict(type='unapprove', id=8)]
+    assert seen == [(10, approvals), (30, approvals + [dict(type='checked', kind='missed', box=[0, 0, 40, 30]), dict(type='unchecked', kind='missed', box=[0, 0, 4, 3])])]
+    # a base starts the work anew, with what its model was handed with
+    held = base64.b64encode(zlib.compress(json.dumps(dict(labels=[], work=dict(approved=[4], checked=[dict(kind='missed', box=[0, 0, 1, 1])]))).encode())).decode()
+    based = enveloped(TWENTY, 10, said + [[5, 'base', 'aa11bb22', {'from': {}}], [1, 'approve', 5]], {'aa11bb22': held})
+    assert model_file.work(based) == [dict(type='approve', id=4), dict(type='checked', kind='missed', box=[0, 0, 1, 1]), dict(type='approve', id=5)]
+    assert model_file.work(json.loads(extraction(TEN, 10))) == []
 
 
 def test_a_frozen_nor_file_is_its_model_alone():

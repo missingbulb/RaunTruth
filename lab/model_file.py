@@ -63,3 +63,31 @@ def actions(doc):
     else:
         found = [dict(a) for a in history.get('actions') or [] if isinstance(a, dict)]
     return [{k: v for k, v in a.items() if k not in ('output', 'model')} for a in found]
+
+
+def work(doc):
+    """What a file's history says a person did on its model with the shell's own actions, in order, each
+    {'type': 'approve' | 'unapprove', 'id'} or {'type': 'checked' | 'unchecked', 'kind', 'box'}: what a study reads to say
+    whether a file's tagging was finished, the model itself holding none of it. A base starts it anew, with the work its
+    model was handed with. A history written before the plain lines gives none."""
+    history = flat(doc).get('history')
+    if not isinstance(history, dict) or not isinstance(history.get('lines'), list):
+        return []
+    out = []
+    for line in history['lines']:
+        if not isinstance(line, list) or len(line) < 2 or isinstance(line[0], str):
+            continue
+        kind, rest = line[1], list(line[2:])
+        if kind == 'base':
+            held = (history.get('snapshots') or {}).get(rest[0] if rest else None)
+            was = (_inflated(held).get('work') or {}) if held else {}
+            out = [dict(type='approve', id=i) for i in was.get('approved') or []]
+            out += [dict(type='checked', kind=c.get('kind'), box=list(c.get('box') or [])) for c in was.get('checked') or []]
+        elif kind in ('approve', 'unapprove', 'checked', 'unchecked'):
+            if rest and isinstance(rest[-1], dict):
+                rest.pop()
+            if kind in ('approve', 'unapprove') and rest:
+                out.append(dict(type=kind, id=rest[0]))
+            elif rest:
+                out.append(dict(type=kind, kind=rest[0], box=rest[1:]))
+    return out
