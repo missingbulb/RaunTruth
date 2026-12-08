@@ -93,10 +93,8 @@ export function lines(stage, may, facts) {
     out.push(["annotate", need == null ? "Analyse: open"
       : need === 0 ? "Analyse: every image has a locked model" : `Analyse: ${need} image${need === 1 ? "" : "s"} still need${need === 1 ? "s" : ""} it`]);
   }
-  if (may.save && stageAllows(stage, "batch")) out.push(["batch", "Batch run: run the algorithm over chosen images."]);
   if (may.manage) {
     if (stageAllows(stage, "setup-data")) out.push(["setup-data", "Study Setup: change the study's folders, tags and areas."]);
-    if (stageAllows(stage, "mark")) out.push(["mark", "Lock an image's model, beside Update Common Model."]);
     out.push(["stage", "Study Setup: promote the study or move it back."]);
   }
   return out;

@@ -35,6 +35,7 @@ await check(pop.stages.join() === "Setup,Develop,Analyze,Review,Public" && pop.n
 await check(pop.lines.includes("Analyse: 12 images still need it"), "an annotator is told how many images still need a locked model", pop.lines);
 await check(pop.gates.some((g) => /0 of 12 images have a locked model/.test(g)), "and the gate's condition is measured: 0 of 12 images have a locked model", pop.gates);
 await check(pop.lines.some((l) => /own images/i.test(l)), "the own-images line is there for them", pop.lines);
+await check(!pop.lines.some((l) => /batch run/i.test(l)), "the popup names no batch run, though they may run one (the owner, 2026-12-08)", pop.lines);
 await page.context().close();
 
 // someone the store lets save nothing: no Analyse line

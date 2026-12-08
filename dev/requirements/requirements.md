@@ -3062,9 +3062,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): the gate's line in Develop, Analyze and Review is
   "N of M images have a locked model.", in place of the GT and official marks counted before; the Annotate line counts
   the images with no locked model ("Analyse: 12 images still need it", "Analyse: every image has a locked model").
-  **Tentative**: a line "Batch run: run the algorithm over chosen images." for someone who may save, where the stage
-  opens it (`req/shell/batch`), and for the owner "Lock an image's model, beside Update Common Model." in place of the
-  marking line; the Study Setup batch line is gone.
+  Set by the owner on 2026-12-08: the popup names neither the batch run nor the lock among what a user can do; the
+  marking line and the Study Setup batch line are gone with them.
 
   Set by the owner on 2026-11-22 (`dev/requirements/study-stages-spec.md`, WP6). The popup opens beside the switcher while a label is hovered,
   listing the five stages in order with what each means, the hovered study's highlighted and the ones before it crossed out, and what the study needs
