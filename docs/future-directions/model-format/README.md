@@ -110,32 +110,33 @@ are the finding, not the bytes. One run, one study.
 
 ## 2. The common schema
 
-One envelope, the shell's, with the study's content under a single key (approved by the owner on 2026-12-08, with
-the plain history, the snapshots in the file and the end of `created` and `tagger`):
+As the owner set it on 2026-12-08, over two rounds. One envelope, the shell's:
 
 ```json
 {
  "format": "rauntruth-model/2",
- "study": "nor/2",
- "image": {"name": "Slice1_up_left2.tif", "sha256": "1267…9f29", "size": [2048, 2048], "um_per_px": 0.11, "drive_id": "1Hf…"},
+ "study": "vascular/4",
+ "image": {"name": "cd31_frontal_x20_r_1_slices1-12.tif", "sha256": "cd07…48a8", "size": [1200, 1200, 12], "um_per_px": 0.55, "z_step_um": 1, "drive_id": "1wNx…"},
  "model": {
-  "nors": [
-   {"id": "c1", "checked": true, "lines": {"length": [[47, 60], [73, 60]], "red": [[55, 60], [65, 60]], "width": [[60, 57.5], [60, 62.5]]}},
-   {"id": "u1", "checked": true, "lines": {"length": [[127, 140], [153, 140]], "red": [[135, 140], [145, 140]], "width": [[140, 137.5], [140, 142.5]]}}
+  "nodes": [
+   [3, 521.5, 1.5, 5, 42.7],
+   [440, 516.4, 2.3, 8.5, 3.8]
+  ],
+  "links": [
+   [3, 440],
+   [440, 441, 0.8]
   ]
  },
- "coverage": {
-  "missed": [[0, 0, 1024, 2048], [1024, 0, 2048, 2048]]
- },
- "excluded": [],
  "history": [
-  ["2026-12-01T10:00:00Z", "a@x.org"],
-  [0, "run", {"algorithm": "fill", "version": {"site": "0.11208.202", "code": "abcdef01"}, "snapshot": "9c9ee12e"}],
-  [2.1, "approve", {"id": "c1"}],
-  [4.8, "add", {"id": "u1", "lines": {"length": [[127, 140], [153, 140]], "red": [[135, 140], [145, 140]], "width": [[140, 137.5], [140, 142.5]]}}],
-  [9, "cover", {"task": "missed", "box": [0, 0, 1024, 2048]}]
+  ["2026-12-02T15:18:19Z", "a@x.org"],
+  [0, "run", "v5", {"z_step": 1}, {"site": "0.11201.194", "code": "c1b8a372"}, "5f0c2a91"],
+  [60, "draw", [99.4, 114.4, -0.5], 463],
+  [2, "move", 1000000, 104.7, 111.3, 1.9],
+  [1, "width", 1000003, 8.2],
+  [8, "approve", 463],
+  [4, "checked", "missed", 0, 0, 0, 300, 300, 11]
  ],
- "snapshots": {"9c9ee12e": "eJzt…"}
+ "snapshots": {"5f0c2a91": "eJzt…"}
 }
 ```
 
@@ -144,31 +145,97 @@ the plain history, the snapshots in the file and the end of `created` and `tagge
 | `format` | The envelope's version. A reader refuses to write a file of a major it does not know. | Never, for a given file |
 | `study` | The study's id and its model's version, `<id>/<n>`. | A migration |
 | `image` | What the file is about: `name`, `sha256`, `size` (`[W, H]` or `[W, H, slices]`), `um_per_px`, `z_step_um`, `drive_id`. A calibration not known is absent. | Calibration corrected |
-| `model` | The study's content, and only it. The model's identity is `sha256(canonical(model))`. | An edit |
-| `coverage` | Per task key, the boxes a person finished: `[x0, y0, x1, y1]`, or `[x0, y0, z0, x1, y1, z1]` in a stack. | A task step done |
-| `excluded` | Areas left out of the analysis and the score: `{polygon, reason}`. | Rarely |
-| `history` | Plain, one line per action, appended. | Every edit: lines added at the end |
+| `model` | What is there, and nothing about how anyone came to say so. Its identity is `sha256(canonical(model))`. | An edit |
+| `history` | Plain, one line per action, appended. Everything a person did. | Every edit: lines added at the end |
 | `snapshots` | A run's output or a base, deflated, keyed by the first 8 hex of its SHA-256. Written once, never changed. | A run or a base |
 
-What goes: `created` and `tagger` (the last session's start, author and last action say both; a file with no history
-keeps `origin: {by, at, note}`), `accepted`, the history's `replay` and its `open` action, the sessions' `parent`
-hashes (a history that only appends is checked by comparing lines), the `people` table, and both deny-lists.
+**The model holds only the model.** Not its source (the algorithm, its repairs, its score: those are the run's, in the
+history's `run` line and its snapshot), and not the ground-truth work: that a person approved an item, checked an
+area, or set a value is history. What a model may carry of the algorithm's doubt is one `confidence` per item, for the
+page to use.
 
-**The history.** A session line, `[when it began, who]`, then `[seconds since the session began, type, fields]` per action. The
-study's action types and fields are its own; three are the shell's: `run`, `base` and `cover`. `cover` replaces each
-study's `check-area`, `none-missed`, `missed-checked` and `area-done`, so the shell can answer "is this task done
-everywhere" once, for every study and in Python. An action type a reader does not know is skipped with a reason and
-kept.
+What goes from today's files: `created`, `tagger`, `accepted`, `base`, `checked` on every item, `checked_areas`,
+`none_missed`, `reviewed_regions`, `checked_junctions`, the history's `replay`, its `open` action, its `people` table
+and its sessions' `parent` hashes, and both deny-lists.
 
-**Snapshots.** A run's output is a model of the study's schema plus `hints`, the items the algorithm rejected, with no
-field the model derives. A base is a model. Both are immutable, so the one opaque line each adds never appears in a
-later diff.
+**The history.**
+
+- A session line, `[when it began, who]`: the only absolute time, and the only place an author is named.
+- An action is a tuple, `[seconds since the line before, type, …]`, the seconds a whole number.
+- Three types are the shell's, the same in every study:
+  - `run`: `[dt, "run", algorithm, params, version, snapshot]`.
+  - `approve` (and `unapprove`): `[dt, "approve", id]`, a person saying this item is right.
+  - `checked` (and `unchecked`): `[dt, "checked", kind, box…]`, a person saying they looked through this area for
+    that kind of omission or error. The box is `x0, y0, x1, y1`, or `x0, y0, z0, x1, y1, z1` in a stack. Shelves' "no
+    book missed" is a `checked` of the whole photo for `missed`.
+- The rest are the study's. Its common actions are tuples with their columns named in its schema; a rare one may keep
+  an object.
+- An action type a reader does not know is skipped with a reason and kept. Actions are not collapsed.
+
+Whether a model is ground truth, and where, is read from the history by one function of the shell, written once for
+the page and once for the lab: the items approved, and the boxes checked per kind. **This changes
+`req/shell/study/scorer`**, which today says a model scores the same whatever its history says: a scorer is handed
+the model with the approvals and checked boxes the history gives.
+
+**Snapshots.** A run's output is a model of the study's schema plus `hints`, the items the algorithm rejected. A base
+is a model. Both are immutable, so the one opaque line each adds never appears in a later diff.
 
 **The writer.** One function in the shell writes every file, and one in the lab: the envelope's keys in the order
-above, each item and each action on one line, coordinates rounded as the study declares, a newline at the end. Saving
-a file nobody changed writes the same bytes.
+above, each item and each action on one line, a newline at the end. Saving a file nobody changed writes the same
+bytes.
 
-**The same synthetic file under this proposal** **[measured, same caveats]**:
+**Numbers.** A value is rounded where it is made (the algorithm's output, the action as it is recorded), to the
+nearest step, never cut: `0.59999999` is `0.6`. Places, widths and radii to 0.1 pixel, depth to 0.1 slice, a
+parameter along a line to 0.001, time to the second. A calibration read from a file keeps six significant digits:
+the stack's `0.5500002475001113`, which is the TIFF's rational `1000000/1818181`, is `0.55`. The writer prints the
+shortest decimal that reads back the same, and no trailing `.0`.
+
+### The four studies' models
+
+**NoR** (`nor/2`). The collection is `nodes`. A node is its whole-length line and its red rectangle, which is
+parallel to that line and given by two opposite corners:
+
+```json
+"model": {"nodes": [
+ [1, 47, 60, 73, 60, 55, 57.5, 65, 62.5]
+]}
+```
+
+Columns: `id, x1, y1, x2, y2, rx1, ry1, rx2, ry2`. Length is the line's; the red length is the rectangle's extent
+along the line, the width its extent across. Today a node is three free segments (`length`, `red`, `width`), each
+handle going wherever it is dragged, and the finder emits them so: drawing, the finder's output and the scorer change
+with the format. An id is a number; whether a person or the finder made the node is in the history.
+
+**Microglia**: in flux; not designed here.
+
+**Shelves** (`shelves/2`): objects, not tuples, as the text is most of a book. `text`, `W`, `H`, `checked`,
+`none_missed` and `next` go.
+
+```json
+"model": {"reader": "lines", "books": [
+ {"id": 1, "corners": [[170, 60], [230, 60], [230, 610], [170, 610]], "turn": 1, "fields": {"title": "Dune Messiah", "author": "Frank Herbert"}}
+]}
+```
+
+**Vascular** (`vascular/4`): a plain graph in pixels and slices. Every point is a node, `id, x, y, z, width`; a link
+is `a, b`, with the algorithm's `confidence` third where it is below 1. A vessel's curve runs through its chain of
+nodes. Junctions, tips, branch segments, calibre and length are computed from the graph and `image`. `state`,
+`proposed`, `segment_ids`, `vessel`, the width's `how` and `on`, `r` beside `width`, `_about`, `status`, `algorithm`,
+`repairs`, `score` and `unchecked` go.
+
+### Measured on the real Vascular file
+
+The file of "A real file" below, in the proposed form **[measured]**:
+
+| Part | As stored | Proposed |
+|---|---|---|
+| Nodes and edges | 217,827 bytes, 14,427 lines | 876 nodes 23,567 + 833 links 9,992 = 33,559 bytes, 1,709 lines |
+| 949 actions | 118,677 plain | 43,804 as tuples (1,569 lines: a `width` line per point) |
+| The file | 287,307 | about 90,000, the run's snapshot not re-measured |
+
+### Earlier measurements
+
+**The synthetic NoR file under the first proposal** **[measured, same caveats]**:
 
 | Part | Today | Proposed |
 |---|---|---|
@@ -194,88 +261,61 @@ on 2026-12-08.
 What the real file corrects in the synthetic one: the run's output is a third of this history, not 95%; a person
 drew, moved and measured for an hour and a half, and those actions carry places. `set-width` is 57% of the action
 bytes (326 actions, 180 bytes each), `move-node` 20%. The plain history costs about 80 KB here over the deflated one.
-What brings it down without deflating it is in "Minifying" below. One file, one study, one tagger: an order of
+One file, one study, one tagger: an order of
 magnitude.
 
-### Minifying, for the owner to weigh
-
-Each trades key names a person reads for bytes. Bytes are of one item on its line.
-
-| | Readable | Tuple | |
-|---|---|---|---|
-| NoR | `{"id":"c1","checked":true,"lines":{"length":[[47,60],[73,60]],"red":[[55,60],[65,60]],"width":[[60,57.5],[60,62.5]]}}` 117 | `["c1",1,47,60,73,60,55,60,65,60,60,57.5,60,62.5]` 48 | today 131 |
-| Microglia | `{"id":"c1","x":120,"y":88,"r":9,"checked":true}` 47 | `["c1",1,120,88,9]` 17 | today 47 |
-| Shelves | `{"id":"u1","checked":true,"corners":[[170,60],[230,60],[230,610],[170,610]],"turn":1,"fields":{"title":"Dune Messiah","author":"Frank Herbert"}}` 144 | not proposed: the text is most of it | today 182 |
-| Vascular node | `{"id":"n3","x":521.51,"y":1.51,"z":5,"r":21.33,"width":{"px":42.65,"how":"nudge"}}` 82 | `["n3",521.51,1.51,5,21.33,42.65,"nudge"]` 40 | today 79 |
-
-A tuple needs its columns named once, in the schema, and loses rule 10 (an item keeps keys it does not know) unless
-its last element is an object for them. For the history, the two heavy Vascular actions as tuples:
-`[61.85,"move","n463",57.57,61.21,1.86]` (38 bytes against 72) and one line per measured point,
-`[296.16,"width","n532",6.97,"nudge"]` (36 against 60 to 180).
 
 ## 3. Hard rules for a study's schema
 
 Each is checkable, by the schema or by `web-tests/test_study_models.py`.
 
-1. **The schema describes `model` and nothing else.** No envelope key appears in it; it may `$ref` the shell's
-   definitions of `point`, `segment`, `box` and `polygon`.
-2. **Geometry is in image pixels, depth in slices.** Physical units are computed at read time from `image`. A
-   corrected calibration then changes one line.
-3. **Every item has an `id`: a string, stable across saves, never reused, never renumbered.** `<letter><number>`, the
-   letter saying who made it (`u` a person, any other the algorithm). Where an item can be deleted, the model keeps
-   the next number per letter.
-4. **Items are written in id order.** The order a person reads them in (shelf by shelf, top to bottom) is computed.
-5. **Nothing derived is stored.** Not a text joined from its fields, a point that is the middle of a line, a length
-   beside its segment, or a size the image block has.
-6. **A person's approval of an item is `checked`, a required boolean.** Undecided is `false`; a person's no removes
-   the item and stays in the history.
-7. **Where a person looked is `coverage`, never a field of the model.**
-8. **Unknown is absent.** No null, zero or empty string stands for "not measured".
-9. **Numbers are rounded as the schema declares** (`multipleOf`), in `document`, before the model is hashed.
-10. **An item keeps the keys this version does not know.** `load` carries them and `document` writes them back.
-11. **No `additionalProperties: false`** on an item or the model.
-12. **A change that only adds an optional field keeps the version.** Anything else raises `<id>/<n>` and comes with a
-    migration, a pure function from the document of `n - 1`, with a stored file of `n - 1` as its test.
-13. **An action's fields name items by `id` and hold the least that says what happened.**
-
-Against today: Vascular breaks 2 and 3, Shelves 4, 5 and 11, NoR 5, all four 7 and 10.
+1. **The schema describes `model` and nothing else.** No envelope key appears in it.
+2. **The model holds what is there.** Nothing of where it came from, who approved it, what was checked, or how a value
+   was set. One `confidence` per item is allowed.
+3. **Geometry is in image pixels, depth in slices.** Physical units are computed at read time from `image`.
+4. **A common item is a tuple, one per line, its columns named in the schema** (`prefixItems`). An item that is
+   mostly text stays an object.
+5. **Every item has an `id`, a whole number, stable across saves, never reused, never renumbered.** The next is one
+   more than the largest in the model and the history.
+6. **Items are written in id order.**
+7. **Nothing derived is stored.**
+8. **Unknown is absent** in an object; a tuple's column that can be unknown is its last, left off.
+9. **Numbers are rounded where they are made,** to the schema's step, to the nearest.
+10. **A common action is a tuple, its columns named in the schema, naming items by `id`.**
+11. **A person's approval is the shell's `approve`; an area looked through is the shell's `checked` with a kind the
+    schema lists.** A study defines no action of its own for either.
+12. **A change that only adds a trailing optional column or an optional key keeps the version.** Anything else raises
+    `<id>/<n>` and comes with a migration, a pure function from the document of `n - 1`, tested on a stored file.
 
 ## 4. Guidelines for a future study's format
 
-For calls the rules do not settle.
-
-- **Start from the smallest thing a person would point at.** That is an item. If two kinds of item reference each
-  other (nodes and edges), each gets its own list and references go by id.
-- **One fact, one place.** Before adding a field ask what else must change when it does. If anything, store the
-  source and derive the rest.
-- **Ask whether it belongs to the image, the model, the work or the history.** A fact about the acquisition is
-  `image`; what is there is `model`; how far a person got is `coverage`; what was once thought is `history`.
-- **Prefer a list of flat objects to nesting,** and a short key to a long one only where it repeats per item
-  (`x`, `y`, `r`), never at the top.
-- **A closed vocabulary is an `enum`; an open one is a string.** Adding to an enum is a version change, so close a
-  vocabulary only when a reader must act on every value.
-- **Choose the precision from what the measurement supports,** not from the float: 0.01 px for a place a person
-  dragged, more only with evidence.
-- **Before taking a new top-level idea into a study's model, ask whether a second study would want it.** If so, it is
-  the envelope's, proposed to the owner as such.
-- **Write the example in the schema first and read it as a diff:** approve one item, add one, delete one, correct the
-  calibration. Each should touch the lines it names and no others.
-- **Keep the algorithm's doubts out.** Scores, confidences and near misses are a run's `hints`.
+- **Start from the smallest thing a person would point at.** That is an item. Where items connect, prefer the plain
+  graph: points, and pairs of points.
+- **Ask whether a fact is about the image, about what is there, or about what someone did.** `image`, `model`,
+  `history`. If removing every person from the story leaves the fact true, it is the model's.
+- **One fact, one place.** Before adding a column ask what else must change when it does.
+- **Describe a shape by the fewest points that fix it,** and let a constraint (parallel, closed, clockwise) be part of
+  the description, not something a reader checks.
+- **Choose the step from what the measurement supports,** not from the float.
+- **Name a GT task by what the person did:** approved this, checked here for that.
+- **Keep time and authorship out of actions.** A session says who and when; an action says how many seconds later.
+- **Write the example first and read it as a diff:** approve one item, add one, delete one, correct the calibration.
 
 ## 5. The owner's calls
 
 Made on 2026-12-08:
 
-1. **Plain history**: approved.
-2. **Snapshots in the file**: approved.
-3. **`model` as its own key**: approved.
-4. **Pixels or real-world units**: open. The owner leans to pixels and asked what other formats do; section 6.
-5. **`created` and `tagger` dropped** where a history says both: approved.
-6. **The stored files are migrated once**, by Claude, not read in their old formats for ever.
-7. **Emails**: no preference. The owner found the first proposal's authorship noisy in the history, so the `people`
-   table and its indices are gone: a session line names its author.
+1. Plain history; the run's output as a snapshot in the file; `model` as its own key; `created` and `tagger` dropped.
+2. Coordinates in pixels.
+3. Tuples for common items and common actions; not for Shelves' books. Actions are not collapsed.
+4. Ground-truth work is history, never the model: approvals, areas checked, who set a width and when.
+5. An action's time is whole seconds after the one before; a session's start is the only absolute time.
+6. NoR: `nodes`, numeric ids, a line and a parallel red rectangle. Vascular: nodes and links, `confidence` allowed.
+7. The stored files are migrated once, by Claude: 4 of Vascular and 6 of Shelves on Drive, read on 2026-12-08, all
+   in formats before the schema. NoR has none there.
 
-Still the owner's: the tuples of "Minifying", and whether repeated moves of one point in one sitting are kept each.
+Open: the step of 0.1 pixel; whether `vessel` (which links run on as one vessel through a junction) and `flow` are
+wanted; whether resetting a width to the estimate stays in the page; how the migrated files are written back.
 
 ## 6. Pixels or real-world units: what others do
 
