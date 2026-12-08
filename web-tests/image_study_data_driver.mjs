@@ -1,5 +1,5 @@
 // Drives req/shell/data/annotations (with req/shell/data/tags, req/shell/data/damaged, req/shell/data/area-of-interest and
-// req/setup/image's link) in headless Chromium on the fixture study, against the stand-in Google of stand_in_drive.mjs serving
+// req/setup/image's link) in headless Chromium on the tests' own study, against the stand-in Google of stand_in_drive.mjs serving
 // ROOT: a Data folder holding acme.png and beta.png, the study file naming it, tagging the folder and acme.png and giving acme.png
 // a damaged area and an area of interest, its index carrying them as Study Setup writes it. Someone not the study's owner sees
 // the image's tags and its Annotations, counted, and shows or hides each kind of area; the study's owner adds and removes the
@@ -194,10 +194,10 @@ check(!b.adds, "and no field to add a tag", b);
 await page.context().close();
 
 // req/setup/image: the study page's address naming an image of the study's store opens it, and names it no more
-page = await open(false, { at: `${origin}/web/fixture#image=${BETA}` });
+page = await open(false, { at: `${origin}/web/teststudy#image=${BETA}` });
 const linked = await page.waitForFunction((id) => st.source?.id === id && !!shellForTests.page.get("image") && { name: st.fileName, hash: location.hash, address: location.pathname }, BETA)
   .then((h) => h.jsonValue(), () => null);
 check(linked?.name === "beta.png", "the study page's address naming an image opens that image of the study's store", linked);
-check(linked?.hash === "" && linked?.address === "/web/fixture", "and the address names it no more", linked);
+check(linked?.hash === "" && linked?.address === "/web/teststudy", "and the address names it no more", linked);
 await page.context().close();
 await done(0);

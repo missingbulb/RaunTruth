@@ -1,5 +1,5 @@
 """req/shell/data/annotations, with req/shell/data/tags, req/shell/data/damaged, req/shell/data/area-of-interest and req/setup/image's
-link: the Image box's tags and Annotations of an image of the study's store, on the fixture study in headless Chromium against a
+link: the Image box's tags and Annotations of an image of the study's store, on the tests' own study in headless Chromium against a
 stand-in Google (image_study_data_driver.mjs): everyone sees the image's tags and its areas counted, and shows or hides each kind
 of area; the study's owner adds and removes the image's own tags and marks and clears its areas, each removal asked first, while
 the stage lets the study's data change; the study page's address naming an image opens it."""

@@ -152,7 +152,7 @@ await idle(page);
 const link = await page.evaluate(() => { const a = $("#image-open"); return { shown: a.checkVisibility({ visibilityProperty: true }), href: a.href, target: a.target, rel: a.rel,
   id: document.querySelector("#folder-items .cell.chosen")?.dataset.id ?? null }; });
 const to = link.href ? new URL(link.href) : null;
-await check(link.shown && link.id && to?.origin + to?.pathname === new URL("fixture", page.url()).href && to?.hash === "#image=" + encodeURIComponent(link.id)
+await check(link.shown && link.id && to?.origin + to?.pathname === new URL("teststudy", page.url()).href && to?.hash === "#image=" + encodeURIComponent(link.id)
   && link.target === "_blank" && /noopener/.test(link.rel), "an image chosen, Open image… shows, a link opening the study page in a new page with the image's id in its address", link);
 // the folder's previews file, by what Drive holds in it (its name is the page's business)
 const previews = drive.files.find((f) => f.parent === drive.get(link.id)?.parent && /previews/.test(f.name))?.id;
