@@ -19,6 +19,8 @@ import { frames, viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { parseModel } from "../../../web/shared/model_file.js";
+import { readHistory } from "../../../web/shared/truth_actions.js";
+import { COLUMNS } from "../web/ground-truth-tasks/gt_actions.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
@@ -450,12 +452,11 @@ try {
   await page.click("#gt-close");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = parseModel(fs.readFileSync(await dl.path(), "utf8"));
-  check(out.format === "vessel-model/3" && out.edges.some((e) => e.checked) && out.edges.every((e) => !("state" in e) && !("proposed" in e))
-    && !!out.checked_junctions?.includes(j1) && out.reviewed_regions.length === 1 && !("step" in out.reviewed_regions[0]) && [...out.nodes, ...out.edges.flatMap((e) => e.via)].some((p) => p.width?.how === "measured"),
-    "the export is the model: vessels checked, junctions found right, widths agreed and the area done");
-  // the algorithm's widths stay beside the person's, on the points
-  const widths = [...new Set([...out.nodes, ...out.edges.flatMap((e) => [e, ...e.via])].flatMap((p) => ["r", "r_a", "r_b", "taper_known"].filter((k) => k in p)))];
-  check(JSON.stringify(widths) === '["r"]', `the algorithm's widths are its points' r alone: ${widths}`);
+  const kinds = (await readHistory(out.history, { columns: COLUMNS })).map((a) => a.type);
+  check(Object.keys(out).sort().join() === "history,image,links,nodes,study" && out.study === "vascular/4" && out.nodes.every((n) => n.length === 5 && n[4] > 0),
+    `the export is the model alone, the graph of the vessels, each point with one width: ${Object.keys(out).sort()}`);
+  check(["approve", "width", "checked"].every((t) => kinds.includes(t)) && !kinds.some((t) => /^(check-junction|unclear-junction|set-width|area-done|missed-checked|decide|move-node)$/.test(t)),
+    `the vessels and junctions found right, the widths agreed and the area done are its history's: ${[...new Set(kinds)]}`);
 
   await page.keyboard.press("Control+z");
   check(!(await doc()).reviewed_regions.some((g) => g.step === "area") && !(await doneRows()).length, "Undo takes the area back");

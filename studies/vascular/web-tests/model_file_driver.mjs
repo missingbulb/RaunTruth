@@ -1,6 +1,7 @@
 // The study's file (req/shell/study/model-schema) of models a run and its actions make, for test_model_file.py to hold to
-// the schema and to the Python model of the same: prints {name: {file, reloaded, raw}} as JSON, where file is
-// document(model), reloaded is document(load(file)) and raw is the model as model.js writes it whole, states and all.
+// the schema and to the Python model of the same: prints {name: {file, work, reloaded, raw}} as JSON, where file is
+// document(model), work what a person did on it, reloaded document(load(file with that work)) and raw the model as
+// model.js writes it whole, states and all.
 // Run: node model_file_driver.mjs
 import fs from 'node:fs';
 import * as Mo from '../web/model/model.js';
@@ -26,10 +27,10 @@ const run = S.start(drawn()), real = S.start(fixture('cd31_frontal_x20_r_1_slice
 const models = {
   run,
   'a real run': real,
-  accept: steps(run, { type: 'decide', segments: ['s1', 's2'], verdict: 'accepted' }),
-  reject: steps(run, { type: 'decide', segments: ['s3'], verdict: 'rejected' }),
-  'a faint vessel kept': steps(run, { type: 'review', segment: 's5', verdict: 'accepted' }),
-  'a faint vessel declined': steps(run, { type: 'review', segment: 's5', verdict: 'rejected' }),
+  accept: steps(run, { type: 'decide', segments: [1, 2], verdict: 'accepted' }),
+  reject: steps(run, { type: 'decide', segments: [3], verdict: 'rejected' }),
+  'a faint vessel kept': steps(run, { type: 'review', segment: 5, verdict: 'accepted' }),
+  'a faint vessel declined': steps(run, { type: 'review', segment: 5, verdict: 'rejected' }),
   add: steps(run, { type: 'draw', from: { node: 4 }, to: { point: { x: 60, y: 20, z: 0 } } }),
   'width change': steps(run, { type: 'set-width', points: [{ point: 3, width: { um: 3, how: 'nudge' } }, { point: 8, width: { um: 2.5, how: 'measured' } }] },
     { type: 'set-width', points: [{ point: 9, width: { how: 'unclear' } }] }),
@@ -37,8 +38,8 @@ const models = {
     { type: 'missed-checked', area: 3, box: box(50, 50, 100, 100), slices: [0, 3] }),
   junctions: steps(run, { type: 'check-junction', node: 2, on: true }, { type: 'unclear-junction', node: 2, on: true }, { type: 'check-junction', node: 2, on: true }),
   'a junction told apart': steps(run, { type: 'unclear-junction', node: 2, on: true }),
-  'edits': steps(run, { type: 'split', segment: 's3', t: .5 }, { type: 'cut', segment: 's1', ta: .3, tb: .6 }, { type: 'move-node', node: 3, to: { x: 22, y: 21, z: 1 } },
-    { type: 'connect', from: { node: 8 }, to: { segment: 's5', t: .5 } }),
+  'edits': steps(run, { type: 'split', segment: 3, t: .5 }, { type: 'cut', segment: 1, ta: .3, tb: .6 }, { type: 'move-node', node: 3, to: { x: 22, y: 21, z: 1 } },
+    { type: 'connect', from: { node: 8 }, to: { segment: 5, t: .5 } }),
   'all done': steps(run, ...[[0, 0, 50, 50], [50, 0, 100, 50], [0, 50, 50, 100], [50, 50, 100, 100]].map((b, area) => ({ type: 'area-done', area, box: box(...b), slices: [0, 3] }))),
   'an older three-step file': S.load({ ...Mo.toJSON(run), reviewed_regions: ['lines', 'missed', 'junctions'].map((step) => ({ x: [0, 50], y: [0, 50], z: [0, 3], on: '2026-11-01', step }))
     .concat([{ x: [50, 100], y: [0, 50], z: [0, 3], on: '2026-11-01' }]) }),
@@ -46,7 +47,7 @@ const models = {
 
 const out = {};
 for (const [name, m] of Object.entries(models)) {
-  const file = S.document(m);
-  out[name] = { file, reloaded: S.document(S.load(JSON.parse(JSON.stringify(file)))), raw: Mo.toJSON(m), final: S.final(m), reloadedFinal: S.final(S.load(JSON.parse(JSON.stringify(file)))) };
+  const file = S.document(m), work = S.work(m), back = S.load({ ...JSON.parse(JSON.stringify(file)), work });
+  out[name] = { file, work, reloaded: S.document(back), reloadedWork: S.work(back), raw: Mo.toJSON(m), final: S.final(m), reloadedFinal: S.final(back) };
 }
 console.log(JSON.stringify(out));

@@ -1,7 +1,6 @@
 // The vascular study's ground-truth controls: its tasks in the left bar while it makes ground truth (tasks.js), the
 // pictures their cards show (item_pictures.js), the corrected model sent as ground truth, and the stack with no vessel.
 import * as MV from "../model-view-layer/model_view.js";
-import * as Mo from "../model/model.js";
 import * as pictures from "./item_pictures.js";
 import * as tasks from "./tasks.js";
 import * as summary from "../summary-box/summary_view.js";
@@ -23,8 +22,7 @@ export function mount(shell, v) {
     blank() {
       const im = shell.page.get("image");
       if (!(im?.um > 0)) return null;
-      return { format: Mo.FORMAT, status: "draft", source: im.name, slices: im.Z, size_px: [im.W, im.H], um_per_px: im.um,
-        z_step_um: im.spacing ?? null, nodes: [], edges: [], reviewed_regions: [], dense_regions: [], excluded_regions: [] };
+      return { image: { name: im.name, size: [im.W, im.H, im.Z], um_per_px: im.um, ...(im.spacing != null && { z_step_um: im.spacing }) }, nodes: [], links: [] };
     },
   };
 }

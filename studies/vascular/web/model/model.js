@@ -18,11 +18,12 @@
 // over confirmed vessels only, so a candidate turns a point into a junction once it is accepted.
 // The owner's verdict goes on a confident vessel too; "proposed" keeps the state the extractor gave
 // each edge it drew ("vessel" or "candidate"), so the verdicts can be scored against it, and an edge
-// the owner drew has none. The study's saved file is a model of model.schema.json (vessel-model/3), which holds none
-// of these states: its edges are the vessels there, each checked or not, and parse reads it back.
+// the owner drew has none. The study's saved file is a model of model.schema.json, the graph of the vessels there:
+// every point a node [id, x, y, z, width], in pixels and slices, and every stretch between two points a link [a, b]
+// (graph writes it, parse reads it back). It holds none of these states, and nothing a person did on it.
 
 export const FORMAT = 'vessel-model/2';
-// the model as a file holds it (model.schema.json): the vessels that are there, each checked once a person accepted it
+// the model as a file held it before the graph: the vessels that are there, each checked once a person accepted it
 export const MODEL_FORMAT = 'vessel-model/3';
 const FORMATS = ['vessel-model/1', FORMAT, MODEL_FORMAT];
 
@@ -33,23 +34,34 @@ export const live = (s) => s.state !== 'rejected';
 
 export class ModelError extends Error {}
 
-// Every segment has an id that stays its own through edits and through the file: the algorithm's are s1, s2 … in the order
-// its file lists them, a person's u1, u2 …, and a point a person adds takes its id from USER_NODE up, so a run again,
-// whose ids may fall anywhere below it, never gives them to something else.
-export const USER_NODE = 1e6;
-// a point's name for a person: a number, or u and the order a person added it in
-export const pointName = (id) => (id >= USER_NODE ? `u${id - USER_NODE + 1}` : String(id));
+// Every point and every segment has an id, a whole number that stays its own through edits: a run's are numbered in the
+// order its output lists them, and a new one's is one more than the largest the model has had (`last` for points,
+// `lastSeg` for segments), so none is given twice. A run that follows a person's own points and segments is numbered
+// after them (`held`, the span of ids that are the run's, which a new id steps over).
+const nextId = (m, key, taken, floor = 0) => {
+  let id = (m[key] ?? floor) + 1;
+  const span = m.held?.[key];
+  if (span && id >= span[0] && id <= span[1]) id = span[1] + 1;
+  while (taken(id)) id++;
+  m[key] = id;
+  return id;
+};
+// the nearest thousandth: of a pixel, a slice or a width, as a file and an action keep them
+export const milli = (v) => Math.round(v * 1000) / 1000 + 0;
+// a calibration as a file keeps it: six significant digits
+const calibration = (v) => +(+v).toPrecision(6);
 
 // Checks a parsed JSON file and returns the model with ids made consistent: every segment names two
 // existing, different points, no segment is listed twice, and no point is left unconnected. Reads
 // the straight-segment vessel-model/1 files and the model files of vessel-model/3 too.
 export function parse(j) {
+  if (isGraph(j)) return fromGraph(j);
   if (!j || !FORMATS.includes(j.format)) throw new ModelError(`it is not a vessel model (expected format "${MODEL_FORMAT}")`);
   for (const k of ['slices', 'um_per_px']) if (!(j[k] > 0)) throw new ModelError(`it has no "${k}"`);
   if (!Array.isArray(j.size_px) || j.size_px.length !== 2) throw new ModelError('it has no "size_px"');
   const v3 = j.format === MODEL_FORMAT, v2 = j.format === FORMAT || v3, list = v2 ? j.edges : j.segments;
   if (!Array.isArray(j.nodes) || !Array.isArray(list)) throw new ModelError(`it has no "nodes" or "${v2 ? 'edges' : 'segments'}"`);
-  const { nodes: _n, segments: _s, edges: _e, ...rest } = j;
+  const { nodes: _n, segments: _s, edges: _e, work: _w, ...rest } = j;
   const m = { ...rest, format: FORMAT, nodes: new Map(), segments: [] };
   // a model file's boxes are areas done, and it is a model saved, so corrected
   if (v3) Object.assign(m, { status: 'corrected', reviewed_regions: (j.reviewed_regions || []).map((g) => ({ ...g, step: 'area' })) });
@@ -65,12 +77,12 @@ export function parse(j) {
   list.forEach((e, k) => {
     for (const p of (v2 && e.via) || []) if (Number.isInteger(p?.id) && !m.nodes.has(p.id) && !reserved.has(p.id)) reserved.add(p.id);
     const want = ((v2 && e.via) || []).length + 1, own = e.segment_ids;
-    if (Array.isArray(own) && own.length === want && own.every((x) => typeof x === 'string' && x) && new Set(own).size === want && own.every((x) => !claimed.has(x))) {
+    if (Array.isArray(own) && own.length === want && own.every((x) => Number.isInteger(x) && x > 0) && new Set(own).size === want && own.every((x) => !claimed.has(x))) {
       own.forEach((x) => claimed.add(x)); given.set(k, own);
     }
   });
   let nextSeg = 1;
-  const freshSeg = () => { while (claimed.has(`s${nextSeg}`)) nextSeg++; claimed.add(`s${nextSeg}`); return `s${nextSeg++}`; };
+  const freshSeg = () => { while (claimed.has(nextSeg)) nextSeg++; claimed.add(nextSeg); return nextSeg++; };
   const freshPoint = () => { while (m.nodes.has(next) || reserved.has(next)) next++; return next++; };
   const taken = new Set();
   for (const n of j.nodes) if (n.width != null) readWidth(n.width, `(point ${n.id})`);
@@ -107,8 +119,82 @@ export function parse(j) {
     for (const r of j.excluded_regions) if (!Array.isArray(r?.polygon) || r.polygon.length < 3 || !r.polygon.every((q) => q?.length === 2 && q.every(Number.isFinite)))
       throw new ModelError('an excluded area has no outline of at least three points');
   }
+  m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = Math.max(0, ...claimed);
   prune(m);
   return m;
+}
+
+// ---------- the model as its file holds it ----------
+const isGraph = (j) => !!j && typeof j === 'object' && j.format === undefined && Array.isArray(j.nodes) && Array.isArray(j.links);
+// The graph of the model's vessels (model.schema.json): the points its confirmed segments pass, in the model's own
+// order, each [id, x, y, z, width], x, y and the width (a diameter: a person's where they gave one, else the
+// algorithm's; left out where neither is known) in pixels and z in slices, to the thousandth; each confirmed segment a
+// link [a, b], with the algorithm's confidence third where it is below 1; the damaged areas' outlines in pixels; and
+// in `image` the stack's size, [width, height, slices], with its calibration.
+export function graph(m) {
+  const um = m.um_per_px, px = (v) => milli(v / um), links = m.segments.filter(confirmed), met = new Set(links.flatMap((s) => [s.a, s.b]));
+  const areas = (m.excluded_regions || []).map((r) => ({ polygon: r.polygon.map(([x, y]) => [px(x), px(y)]), ...(r.reason != null && { reason: r.reason }) }));
+  return { image: { size: [...m.size_px, m.slices], um_per_px: calibration(um), ...(m.z_step_um != null && { z_step_um: calibration(m.z_step_um) }) },
+    nodes: [...m.nodes.values()].filter((n) => met.has(n.id)).map((n) => { const r = radius(m, n.id); return [n.id, px(n.x), px(n.y), milli(n.z), ...(r != null ? [px(2 * r)] : [])]; }),
+    links: links.map((s) => [s.a, s.b, ...(Number.isFinite(s.confidence) && s.confidence < 1 ? [s.confidence] : [])]),
+    ...(areas.length && { excluded: areas }) };
+}
+// A file's graph as the model: every link a vessel there, its points' widths the algorithm's until `work` says whose
+// they are. work: what a person did on the model, which no file holds (the links and junctions they approved, the
+// junctions and widths they could not tell, the widths they set, the areas they checked), handed by the shell from
+// the file's history.
+function fromGraph(j) {
+  const im = j.image ?? {}, um = im.um_per_px, [W, H, Z] = Array.isArray(im.size) ? im.size : [];
+  if (!(um > 0)) throw new ModelError('it has no "um_per_px"');
+  if (!(W > 0) || !(H > 0) || !(Z > 0)) throw new ModelError('it has no "size"');
+  const work = j.work ?? {}, said = new Map((work.widths ?? []).map(([id, how]) => [id, how]));
+  const approved = new Set((work.approved ?? []).filter(Array.isArray).map(([a, b]) => key(a, b)));
+  const m = { format: FORMAT, status: j.links.length ? 'corrected' : 'draft', source: im.name, slices: Z, size_px: [W, H], um_per_px: um, z_step_um: im.z_step_um ?? null,
+    nodes: new Map(), segments: [], dense_regions: [],
+    reviewed_regions: (work.checked ?? []).filter((c) => c.box?.length === 6).map(({ kind, box: [x0, y0, z0, x1, y1, z1], area }) => (
+      { x: [hundredth(x0 * um), hundredth(x1 * um)], y: [hundredth(y0 * um), hundredth(y1 * um)], z: [z0, z1], step: kind, ...(area != null && { area }) })),
+    excluded_regions: (j.excluded ?? []).map((r) => ({ polygon: r.polygon.map(([x, y]) => [x * um, y * um]), ...(r.reason != null && { reason: r.reason }) })),
+    checked_junctions: (work.approved ?? []).filter(Number.isInteger).sort((a, b) => a - b), unclear_junctions: [...(work.unclear ?? [])].sort((a, b) => a - b) };
+  if (!m.unclear_junctions.length) delete m.unclear_junctions;
+  for (const [id, x, y, z, w] of j.nodes) {
+    if (!Number.isInteger(id) || m.nodes.has(id) || ![x, y, z].every(Number.isFinite)) throw new ModelError(`point ${id} has no position, or is listed twice`);
+    const how = said.get(id), width = how === 'unclear' ? { how } : how && w > 0 ? { um: w * um, how } : null;
+    m.nodes.set(id, { id, x: x * um, y: y * um, z, ...(w > 0 && { r: w * um / 2 }), ...(width && { width }) });
+  }
+  const seen = new Set();
+  for (const [a, b, confidence] of j.links) {
+    if (!m.nodes.has(a) || !m.nodes.has(b) || a === b || seen.has(key(a, b))) throw new ModelError(`a link names a point that does not exist, or is listed twice (${a}–${b})`);
+    seen.add(key(a, b));
+    m.segments.push(seg(a, b, { id: m.segments.length + 1, state: approved.has(key(a, b)) ? 'accepted' : 'vessel', proposed: 'vessel', confidence }));
+  }
+  m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = m.segments.length;
+  prune(m);
+  return m;
+}
+// A run's model numbered after a person's own points and segments, the first `points` and `segs` ids: its ids moved up
+// past them, and the ids below left for the actions that made theirs to give again as they are replayed on it.
+export function after(m, points, segs) {
+  if (!points && !segs) return m;
+  const o = { ...m, nodes: new Map([...m.nodes.values()].map((n) => [n.id + points, { ...n, id: n.id + points }])),
+    segments: m.segments.map((s) => ({ ...s, id: s.id + segs, a: s.a + points, b: s.b + points })),
+    held: { last: [points + 1, points + (m.last ?? 0)], lastSeg: [segs + 1, segs + (m.lastSeg ?? 0)] }, last: 0, lastSeg: 0 };
+  for (const k of ['checked_junctions', 'unclear_junctions']) if (m[k]) o[k] = m[k].map((id) => id + points);
+  return o;
+}
+// a length in µm as an area's box keeps it
+export const hundredth = (v) => Math.round(v * 100) / 100;
+// What a person did on the model that its file does not hold: the junctions found right, by their ids, and the vessels
+// accepted or drawn, each link by its two points; the areas checked, each by the step it was checked for, its box
+// [x0, y0, z0, x1, y1, z1] in pixels and slices; the junctions nobody could tell; and the points whose width a
+// person said, each with how.
+export function work(m) {
+  const um = m.um_per_px, px = (v) => milli(v / um), has = (id) => m.nodes.has(id);
+  const widths = [...m.nodes.values()].filter((n) => n.width).map((n) => [n.id, n.width.how]);
+  const unclear = (m.unclear_junctions || []).filter(has);
+  return { approved: [...(m.checked_junctions || []).filter(has), ...m.segments.filter((s) => confirmed(s) && (s.state === 'accepted' || !s.proposed)).map((s) => [s.a, s.b])],
+    checked: (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2).map((g) => (
+      { kind: g.step || 'missed', box: [px(g.x[0]), px(g.y[0]), g.z?.[0] ?? 0, px(g.x[1]), px(g.y[1]), g.z?.[1] ?? m.slices - 1], ...(g.area != null && { area: g.area }) })),
+    ...(unclear.length && { unclear }), ...(widths.length && { widths }) };
 }
 
 // Blood flows along an edge as "ab" (from a to b) or "ba"; with no flow the direction is unknown.
@@ -210,7 +296,7 @@ export function midpoint(m, segs) {
 }
 
 export function toJSON(m, extra = {}) {
-  const { nodes, segments, ...rest } = m;
+  const { nodes, segments, last: _l, lastSeg: _ls, held: _h, ...rest } = m;
   const es = edges(m), ends = new Set(es.flatMap((e) => [e.ids[0], e.ids.at(-1)]));
   const at = (id) => ({ ...nodes.get(id) });
   return { ...rest, ...extra, format: FORMAT,
@@ -277,20 +363,19 @@ export function catmullRom(P0, P1, P2, P3, t) {
 // n + 1 points along segment i's stretch of curve, ends included.
 export const sampleSegment = (m, i, n) => Array.from({ length: n + 1 }, (_, k) => curvePoint(m, i, k / n));
 
-// The model with every segment that has no id, or repeats one an earlier segment has, given a person's id; the model
+// The model with every segment that has no id, or repeats one an earlier segment has, given the next one; the model
 // itself when none needs one.
 export function identify(m) {
-  let u = 0;
-  for (const s of m.segments) { const k = /^u(\d+)$/.exec(s.id ?? ''); if (k) u = Math.max(u, +k[1]); }
-  const seen = new Set();
+  const seen = new Set(), taken = new Set(m.segments.map((s) => s.id));
+  const o = { lastSeg: m.lastSeg ?? Math.max(0, ...m.segments.map((s) => s.id).filter(Number.isInteger)), held: m.held };
   let changed = false;
   const segments = m.segments.map((s) => {
-    if (typeof s.id === 'string' && s.id && !seen.has(s.id)) { seen.add(s.id); return s; }
+    if (Number.isInteger(s.id) && !seen.has(s.id)) { seen.add(s.id); return s; }
     changed = true;
-    const id = `u${++u}`; seen.add(id);
+    const id = nextId(o, 'lastSeg', (k) => taken.has(k)); seen.add(id); taken.add(id);
     return { ...s, id };
   });
-  return changed ? { ...m, segments } : m;
+  return changed ? { ...m, segments, lastSeg: o.lastSeg } : m;
 }
 
 export const clone = (m) => ({ ...m, nodes: new Map([...m.nodes].map(([k, n]) => [k, { ...n }])), segments: m.segments.map((s) => ({ ...s })) });
@@ -309,7 +394,7 @@ function prune(m) {
   for (const id of [...m.nodes.keys()]) if (!d.get(id)) m.nodes.delete(id);
 }
 function newId(m) { let k = 0; for (const id of m.nodes.keys()) if (id > k) k = id; return k + 1; }
-function addNode(m, p) { const id = Math.max(newId(m), USER_NODE); m.nodes.set(id, pt(id, p)); return id; }
+function addNode(m, p) { const id = nextId(m, 'last', (k) => m.nodes.has(k), newId(m) - 1); m.nodes.set(id, pt(id, p)); return id; }
 const DRAWN = { state: 'vessel' };
 function link(m, a, b, like = DRAWN) {
   if (a === b) return false;

@@ -109,8 +109,50 @@ owner's decisions on the stacks and the vessel model, are
   `studies/vascular/algorithm-tests/test_scoring.py`.
   </details>
 
+- `req/vascular/model/graph` The model is a graph of points and links in the stack's pixels; what a person did on it is its history.
+  <details>
+
+  Set by the owner on 2026-12-08 (`docs/future-directions/model-format/README.md`). A model's file, `vascular/4`
+  (`model.schema.json`), holds `nodes`, each `[id, x, y, z, width]`, and `links`, each `[a, b]` with the algorithm's
+  confidence third where it is below 1; `excluded`, the damaged areas' outlines, where there are any; and in the file's
+  `image` the stack's `size` (`[width, height, slices]`), `um_per_px` and `z_step_um`, a calibration kept to six
+  significant digits. x, y and the width (a diameter: a person's where they gave one, else the algorithm's) are in
+  pixels and z in slices, each rounded to the nearest thousandth where it is made. A point is on the list for every
+  point a vessel passes, a curve point as a junction or a tip; junctions, tips, branch segments, caliber and length are
+  computed from the graph and the calibration, so the Summary's numbers are those of before, each as the box shows it.
+  `vessel`, `flow`, an edge's `state` and `proposed`, the width's `how` and day, `r` beside a width and every count or
+  clock go. An id is a whole number, the point's or the segment's for good: one more than the largest its model has
+  had, never given twice and never renumbered; a list keeps its order, a new item at its end. The algorithm runs only
+  on a model with nothing on it yet, so its points are 1, 2, … and a person's follow; what a person drew while a run was
+  under way keeps its ids and the run's come after them.
+
+  Ground-truth work is the history's (`req/shell/ground-truth/history-file`), never the model's: a junction found right
+  and vessels accepted are the shell's `approve`, of the junction's id or of the list of the vessels' segments; an area
+  done or looked over for missed vessels its `checked`, of the box `[x0, y0, z0, x1, y1, z1]`; a vessel declined, a
+  verdict taken back, a junction or a width nobody could tell, and whose a width is, each its own action. An action is
+  recorded in the file's units, pixels and slices to the thousandth and a share of a segment's length to the millionth,
+  one line of values; no action is folded into another. A file read back with a history that replays to it is the
+  model its history made, with the work its history says; one read alone has every link a vessel nobody has judged.
+
+  The page's controls are as before, but one: a width can no longer be put back to the algorithm's estimate, an action
+  no key or button made any more; a history that holds one still replays. A file or a draft of before is still read:
+  its model as the graph of its vessels, and a history whose ids are of before (a person's points from 1,000,000 up,
+  segments `s1` and `u1`) as a base, its edits no longer undone one by one, until the file is migrated. The stored files
+  are migrated once (`dev/tools/model-migration/`): a file with a history keeps it, each action said as now with the ids
+  of now, and must replay to the stored model; a file with none gets one session holding its model and the work done on
+  it. The algorithm's own output and the scorer read the same form (`vessel_model.as_model`, `scorer.py`): the scorer
+  matches a model to a model, a vessel running from a tip or a junction to the next through its points. Test:
+  `studies/vascular/web-tests/test_model_file.py`, `studies/vascular/web-tests/test_gt_actions.mjs`,
+  `studies/vascular/web-tests/test_vascular_migration.py`, `studies/vascular/web-tests/test_vessel_gt_actions_page.py`,
+  `studies/vascular/algorithm-tests/test_scoring.py`.
+  </details>
+
 - `req/vascular/model/ground-truth` The corrected model is the study's ground truth.
   <details>
+
+  Changed by the owner on 2026-12-08 (`req/vascular/model/graph`): the file is the graph of the vessels there, and
+  `checked`, `checked_junctions`, `reviewed_regions` and a width's `{um, how}` are its history's; ids are plain numbers,
+  none from 1,000,000 or `u1`. Where what follows says otherwise, this holds.
 
   Changed by the owner on 2026-11-30 (`req/vascular/model/point-widths`): a person's width is on each point it was set
   on, the point's `width`, and `unchecked` names the algorithm's `r` alone. Where what follows says a vessel's width or
@@ -137,6 +179,9 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/model/no-undecided` The ground-truth file leaves no vessel undecided.
   <details>
+
+  Changed by the owner on 2026-12-08 (`req/vascular/model/graph`): a vessel in the file is a link, and whether a
+  person accepted it is the history's `approve`, no `checked` of the file.
 
   Set by the owner on 2026-11-18: "GT UI should decide if it adds the vessel to the model or not. The GT cannot have
   'maybe approved' notion. Let's approve them in the UI." In the file the page writes (`req/vascular/model/ground-truth`)
@@ -493,6 +538,9 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/truth/tasks` Analysis Tasks, in the shell's box under Processing: the open area's row, then Submit.
   <details>
 
+  Changed by the owner on 2026-12-08 (`req/vascular/model/graph`): an area done, and its Missed step, are the
+  history's `checked` actions, of the area's box in pixels and slices, and no `reviewed_regions` of the file.
+
   Changed by the owner on 2026-12-08: no area open is a place of its own while annotating, as a finished model opens:
   the whole stack in view, the model edited there as anywhere. A click on the current area in the minimap leaves it for
   there, another click on any area opens that one. Test: `studies/vascular/web-tests/test_vessel_tasks_page.py`.
@@ -568,6 +616,10 @@ owner's decisions on the stacks and the vessel model, are
 
 - `req/vascular/truth/widths` The Vessels step asks every vessel's width, one card each, measured from the stack at half height; a vessel clicked on the image opens its card, its width set from the image there.
   <details>
+
+  Changed by the owner on 2026-12-08 (`req/vascular/model/graph`): the file keeps one width a point, a diameter in
+  pixels; how it was got (`measured`, `nudge`, `unclear`) is the history's `width` action, and no day is kept. The
+  width put back to the algorithm's estimate is removed; ⌫ on the card still puts the card's own width at half height.
 
   Changed by the owner on 2026-12-07 (`req/shell/image/views-2d`): the widths view is a layer of the 2D viewer, over the
   stack's flattened planes in colour; where what follows says the grey widths view or the grey picture, it reads so.

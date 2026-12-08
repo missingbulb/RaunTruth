@@ -160,9 +160,8 @@ def read(doc):
 
 
 def _model_tubes(model):
-    um = model['um_per_px']
-    nodes = {n['id']: n for n in model['nodes']}
-    edges = model['edges']
+    um = model['image']['um_per_px']
+    nodes, edges = vessel_model.as_edges(model)
     rows, edge, degree = [], [], point_widths.degrees(edges)
     for e, run in zip(edges, _segments(edges)):
         rows.append(_edge_steps(e, nodes, um, degree)); edge.append(np.full(len(rows[-1]), run))
@@ -277,16 +276,16 @@ def score(answer, truth, damaged=()):
     area (outlines in the stack's pixels) is left out of both."""
     answer, truth = read(answer), read(truth)
     A = _model_tubes(answer)
-    gone = vessel_model.excluded(damaged, truth.get('um_per_px') or answer['um_per_px'])
+    px = (answer if 'tiles' in truth else truth)['image']['um_per_px']
+    gone = vessel_model.excluded(damaged, px)
     if 'tiles' in truth:
         T, boxes = _label_tubes(truth)
         T, A, z_um = T.keep(_in_boxes(T.xyz, boxes)), A.keep(_in_boxes(A.xyz, boxes)), None
     else:
-        T, z_um = _model_tubes(truth), truth.get('z_step_um')
-        gone += truth.get('excluded_regions') or []
+        T, z_um = _model_tubes(truth), truth['image'].get('z_step_um')
+        gone += [dict(polygon=[[x * px, y * px] for x, y in r['polygon']]) for r in truth.get('excluded') or ()]
     T, A = T.keep(~_in_polygons(T.xyz, gone)), A.keep(~_in_polygons(A.xyz, gone))
 
-    px = truth.get('um_per_px') or answer['um_per_px']
     covered, t_touch, t_to = _in(T, A, True, z_um, px)
     inside, a_touch, a_to = _in(A, T, False, z_um, px)
     # a vessel traced twice counts once: the answer's length on one truth vessel (a run of edges between

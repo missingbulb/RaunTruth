@@ -226,7 +226,8 @@ def test_a_vessel_with_no_width_takes_that_of_the_vessels_it_joins_else_the_mode
     # the island joins nothing: the mean of the model's vessels, by length (3 and 5 µm, as long as each other)
     truth = bare(truth_of([trunk, wide, island(9.0)]), 2)
     assert f(answer_of([trunk, wide, island(4.0)]), truth) == pytest.approx(1.0, abs=1e-4)
-    assert width_of(answer_of([trunk, wide, island(4.0)]), truth)[1] == pytest.approx(0, abs=1e-6)
+    # (to the model's step: a width is kept to a thousandth of a pixel)
+    assert width_of(answer_of([trunk, wide, island(4.0)]), truth)[1] == pytest.approx(0, abs=1e-4)
     assert width_of(answer_of([trunk, wide, island(2.0)]), truth)[1] > 0.1
 
 

@@ -19,6 +19,8 @@ import { frames as framesOf } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { parseModel } from "../../../web/shared/model_file.js";
+import { readHistory } from "../../../web/shared/truth_actions.js";
+import { COLUMNS } from "../web/ground-truth-tasks/gt_actions.js";
 import { image } from "../../../web-tests/images.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -184,7 +186,7 @@ try {
     check(now[A] === wider[A] && Math.abs(now[B] - wider[B] - 0.25) < 1e-6, `+ widens the chosen point alone: ${JSON.stringify({ wider, now })}`);
     await press("f");
     d = await doc();
-    check([widthAt(d, [20, 140]), widthAt(d, [110, 140])].every((w) => w?.how === "nudge") && Math.abs(widthAt(d, [110, 140]).um - now[B]) < 1e-6,
+    check([widthAt(d, [20, 140]), widthAt(d, [110, 140])].every((w) => w?.how === "nudge") && Math.abs(widthAt(d, [110, 140]).um - now[B]) < UM / 1000,
       `F records each point's width as stepped: ${JSON.stringify([widthAt(d, [20, 140]), widthAt(d, [110, 140])])}`);
     const J = (await view()).points[JUNCTION];
     await page.mouse.click(...J.map(Math.round)); await frames();
@@ -228,7 +230,7 @@ try {
   const upper = widthAt(d, [150, 15]), wide = widthAt(d, [20, 40]), lower = widthAt(d, [150, 65]);
   const four = edgeOf(d, [20, 90], [110, 90]), drawn = [widthAt(d, [20, 140]), widthAt(d, [110, 140])];
   check(upper?.how === "measured" && Math.abs(upper.um - 3) <= .8, `F records the width at half height at the vessel's point, near the true 3 µm: ${JSON.stringify(upper)}`);
-  check(wide?.how === "nudge" && Math.abs(wide.um - (answered[1].measured[0] + .25)) < 1e-6 && Math.abs(answered[1].measured[0] - 5) <= .8,
+  check(wide?.how === "nudge" && Math.abs(wide.um - (answered[1].measured[0] + .25)) < UM / 1000 && Math.abs(answered[1].measured[0] - 5) <= .8,
     `+ then F records the half-height width, near the true 5 µm and not the estimate's 3, a step wider: ${JSON.stringify(wide)} from ${answered[1].measured}`);
   check(lower?.how === "unclear" && !("um" in lower), `Q records can't tell, with no µm: ${JSON.stringify(lower)}`);
   check(four.state === "rejected" && !widthAt(d, [20, 90]), `J declines the vessel: ${four.state}`);
@@ -246,11 +248,11 @@ try {
   // the export is the model: the area done and the widths agreed on its points; a junction nobody could tell is the history's
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
   const out = parseModel(fs.readFileSync(await dl.path(), "utf8"));
-  const points = [...out.nodes, ...out.edges.flatMap((e) => e.via)];
-  check(!("unclear_junctions" in out) && !(out.checked_junctions ?? []).includes(JUNCTION) && out.reviewed_regions.length === 1 && points.some((p) => p.width?.how === "measured")
-    && !("unchecked" in out) && out.edges.every((e) => !("width" in e) && !("r_a" in e) && !("taper_known" in e)),
-    "the export carries the area done and the widths agreed on its points, and no can't tell");
-  check(points.every((x) => !x.width || !("um" in x.width) || x.width.um > 0), "no width is written as a zero");
+  const said = await readHistory(out.history, { columns: COLUMNS }), widths = said.filter((a) => a.type === "width").flatMap((a) => a.points);
+  check(Object.keys(out).sort().join() === "history,image,links,nodes,study" && said.filter((a) => a.type === "checked" && a.kind === "area").length === 1
+    && said.some((a) => a.type === "unclear" && a.node === JUNCTION) && widths.some((w) => w.length === 2) && widths.some((w) => w[2] === "unclear" && w[1] == null),
+    `the export is the graph alone; the area done, the widths agreed, and each can't tell are its history's: ${Object.keys(out).sort()}`);
+  check(out.nodes.every((n) => n.length === 4 || n[4] > 0), "no width is written as a zero");
 } catch (err) {
   failed = true; console.error(err);
 }

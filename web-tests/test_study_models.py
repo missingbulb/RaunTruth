@@ -76,11 +76,13 @@ def test_the_shells_fields_change_no_score(d):
 @pytest.mark.parametrize('d', MODELLED, ids=ids)
 def test_every_ground_truth_file_the_study_keeps_reads_as_a_model(d):
     """A file saved in a format before the schema, read by the scorer, is a model of it; the lab's provisional labels,
-    which a scorer may take as they are, name no format of the schema and are left as they are."""
+    which a scorer may take as they are, hold none of the keys a model must and are left as they are."""
     s, sc = schema(d), scorer(d)
     for path in glob.glob(os.path.join(d, 'lab', 'truth', '*.json')) + glob.glob(os.path.join(d, 'gt', '**', '*.json'), recursive=True):
         with open(path, encoding='utf-8') as f:
-            m = sc.read(json.load(f))
+            raw = json.load(f)
+        m = sc.read(copy.deepcopy(raw))
         named = s['properties'].get('format', {}).get('const')
-        if named is None or m.get('format') == named:
+        labels = m == raw and not set(s.get('required', [])) & set(m)
+        if not labels and (named is None or m.get('format') == named):
             jsonschema.validate(m, s)
