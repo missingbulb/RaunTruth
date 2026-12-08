@@ -5,13 +5,13 @@
 import assert from "node:assert/strict";
 import { pw, launch } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
+import { world } from "../../../web-tests/world.mjs";
 
 const { origin, server } = await serveSite({ "/look.html": "<!doctype html><canvas id=c width=300 height=200></canvas>" });
-const browser = await launch(pw);
+const browser = await launch(pw), w = world(browser, origin);
 let failed = false;
 try {
-  const page = await browser.newPage();
-  await page.goto(origin + "/look.html");
+  const page = await w.device().visits("/look.html", { until: "none" });
   // the green of each pixel asked, after drawing items whose radius is the same r at every point
   const greens = (vessels, at) => page.evaluate(async ({ vessels, at }) => {
     const { drawOverlay } = await import("/studies/vascular/web/model-view-layer/overlay_look.js");
