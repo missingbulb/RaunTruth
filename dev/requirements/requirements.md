@@ -1487,7 +1487,9 @@ nobody has decided: what the page does there is not a requirement yet.
   `unchecked`, `[seconds, "checked", kind, x0, y0, x1, y1]` (`x0, y0, z0, x1, y1, z1` in a stack), a person saying
   they looked through this area for that kind of omission or error. An action whose type has no columns keeps its
   fields as one object, and a reader that does not know a type's columns keeps the values as they are written and
-  writes them back so. Tentative: an action whose time is not a whole ISO time keeps it as an
+  writes them back so. An action is kept as its study says it (`recorded(model, action)` of its GT actions, where it
+  names one): the page may hand an action in its own units, and the log holds, replays and writes the study's form, its
+  values rounded there. Tentative: an action whose time is not a whole ISO time keeps it as an
   `at` among its fields; an algorithm that is not `{key, params}` is kept whole among a run's fields. Tests:
   `web-tests/test_truth_actions.py`, `web-tests/test_model_envelope.py`, `web-tests/test_gt_history_page.py`.
   </details>

@@ -322,7 +322,9 @@ export function actionLog(study, { now = () => new Date().toISOString(), author 
     act(action) {
       if (cur.model === null) throw new Error("a GT action needs a run or a base first");
       if (action.at !== undefined && typeof action.at !== "string") throw new Error("a GT action's `at` is its time: name a place otherwise");
-      const a = stamped({ ...action, at: action.at ?? clock() });
+      // the study says the action as it is kept (`recorded`): in the file's own units, its values rounded where they are made
+      const said = study.recorded ? study.recorded(cur.model, action) : action;
+      const a = stamped({ ...said, at: action.at ?? clock() });
       const r = study.run(cur.model, a);
       if (isSkip(r)) return { skip: r.skip };
       diverge();

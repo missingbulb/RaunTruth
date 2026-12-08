@@ -252,3 +252,11 @@ def test_the_work_done_on_a_model_comes_from_its_history_and_is_never_written_in
     # a base keeps it, so a model loaded as one holds the work its history made
     assert w['base'] == {'approved': ['m1'], 'checked': []}
     assert w['mismatchBase'] == ['mismatch', 'base', {'approved': ['m1'], 'checked': []}]
+
+
+def test_an_action_is_kept_as_its_study_records_it(out):
+    # req/shell/ground-truth/history-file
+    r = out['recorded']
+    assert r['kept'] == [12, 14] and r['replayed']
+    # a study that names no recorded form keeps the action as it was handed
+    assert r['asHanded'] == [12.4, 13.6]

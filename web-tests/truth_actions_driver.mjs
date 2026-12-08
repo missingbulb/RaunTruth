@@ -404,4 +404,15 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   };
 }
 
+// 24. an action is kept as its study says it (req/shell/ground-truth/history-file): the page may hand one in its own
+// units, and the log holds, replays and writes the study's recorded form
+{
+  const rounding = { ...fx, recorded: (m, a) => (a.type === "move-mark" ? { ...a, to: a.to.map(Math.round) } : a) };
+  const log = fresh(TWO, rounding);
+  log.act({ type: "move-mark", mark: "m1", to: [12.4, 13.6] });
+  const plain = fresh(); plain.act({ type: "move-mark", mark: "m1", to: [12.4, 13.6] });
+  out.recorded = { kept: log.actions.at(-1).to,
+    replayed: same(ta.replay(rounding, log.actions).model, log.model), asHanded: plain.actions.at(-1).to };
+}
+
 console.log(JSON.stringify(out));
