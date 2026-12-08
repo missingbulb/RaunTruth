@@ -110,7 +110,8 @@ are the finding, not the bytes. One run, one study.
 
 ## 2. The common schema
 
-One envelope, the shell's, with the study's content under a single key:
+One envelope, the shell's, with the study's content under a single key (approved by the owner on 2026-12-08, with
+the plain history, the snapshots in the file and the end of `created` and `tagger`):
 
 ```json
 {
@@ -127,9 +128,8 @@ One envelope, the shell's, with the study's content under a single key:
   "missed": [[0, 0, 1024, 2048], [1024, 0, 2048, 2048]]
  },
  "excluded": [],
- "people": ["a@x.org"],
  "history": [
-  {"session": "2026-12-01T10:00:00Z", "by": 0},
+  ["2026-12-01T10:00:00Z", "a@x.org"],
   [0, "run", {"algorithm": "fill", "version": {"site": "0.11208.202", "code": "abcdef01"}, "snapshot": "9c9ee12e"}],
   [2.1, "approve", {"id": "c1"}],
   [4.8, "add", {"id": "u1", "lines": {"length": [[127, 140], [153, 140]], "red": [[135, 140], [145, 140]], "width": [[140, 137.5], [140, 142.5]]}}],
@@ -147,15 +147,14 @@ One envelope, the shell's, with the study's content under a single key:
 | `model` | The study's content, and only it. The model's identity is `sha256(canonical(model))`. | An edit |
 | `coverage` | Per task key, the boxes a person finished: `[x0, y0, x1, y1]`, or `[x0, y0, z0, x1, y1, z1]` in a stack. | A task step done |
 | `excluded` | Areas left out of the analysis and the score: `{polygon, reason}`. | Rarely |
-| `people` | Each author once; the history names them by index. | A new author |
 | `history` | Plain, one line per action, appended. | Every edit: lines added at the end |
 | `snapshots` | A run's output or a base, deflated, keyed by the first 8 hex of its SHA-256. Written once, never changed. | A run or a base |
 
 What goes: `created` and `tagger` (the last session's start, author and last action say both; a file with no history
 keeps `origin: {by, at, note}`), `accepted`, the history's `replay` and its `open` action, the sessions' `parent`
-hashes (a history that only appends is checked by comparing lines), and both deny-lists.
+hashes (a history that only appends is checked by comparing lines), the `people` table, and both deny-lists.
 
-**The history.** A session header line, then `[seconds since the session began, type, fields]` per action. The
+**The history.** A session line, `[when it began, who]`, then `[seconds since the session began, type, fields]` per action. The
 study's action types and fields are its own; three are the shell's: `run`, `base` and `cover`. `cover` replaces each
 study's `check-area`, `none-missed`, `missed-checked` and `area-done`, so the shell can answer "is this task done
 everywhere" once, for every study and in Python. An action type a reader does not know is skipped with a reason and
@@ -178,7 +177,41 @@ a file nobody changed writes the same bytes.
 | 139 actions | 1,808 deflated | 5,590 plain |
 | The file | 150,751 | about 51,000 |
 
-The actions grow threefold by being readable. They are a tenth of the file, and the part a person most wants to read.
+The actions grow threefold by being readable. In this synthetic file they are a tenth of the file; in the one real
+file measured below they are the larger part.
+
+**A real file** **[measured]**: Vascular's one locked model on Drive (`cd31_frontal_x20_r_1_slices1-12`, saved
+2026-12-02 as `vessel-model/2`, 286 nodes, 240 edges, 644 via points, 949 actions by one author in one sitting), read
+on 2026-12-08.
+
+| Part | As stored | Proposed |
+|---|---|---|
+| The file | 287,307 bytes, 15,106 lines | about 190,000, or about 95,000 with the tuples below |
+| Nodes and edges | 217,827 (14,427 lines) | 92,445 one item per line (495 lines); 52,533 with points as tuples |
+| The run's output | 21,964 deflated | the same, immutable |
+| 949 actions | 36,504 deflated with the run; 23,184 once rounded | 102,610 plain and rounded; about 108 bytes an action |
+
+What the real file corrects in the synthetic one: the run's output is a third of this history, not 95%; a person
+drew, moved and measured for an hour and a half, and those actions carry places. `set-width` is 57% of the action
+bytes (326 actions, 180 bytes each), `move-node` 20%. The plain history costs about 80 KB here over the deflated one.
+What brings it down without deflating it is in "Minifying" below. One file, one study, one tagger: an order of
+magnitude.
+
+### Minifying, for the owner to weigh
+
+Each trades key names a person reads for bytes. Bytes are of one item on its line.
+
+| | Readable | Tuple | |
+|---|---|---|---|
+| NoR | `{"id":"c1","checked":true,"lines":{"length":[[47,60],[73,60]],"red":[[55,60],[65,60]],"width":[[60,57.5],[60,62.5]]}}` 117 | `["c1",1,47,60,73,60,55,60,65,60,60,57.5,60,62.5]` 48 | today 131 |
+| Microglia | `{"id":"c1","x":120,"y":88,"r":9,"checked":true}` 47 | `["c1",1,120,88,9]` 17 | today 47 |
+| Shelves | `{"id":"u1","checked":true,"corners":[[170,60],[230,60],[230,610],[170,610]],"turn":1,"fields":{"title":"Dune Messiah","author":"Frank Herbert"}}` 144 | not proposed: the text is most of it | today 182 |
+| Vascular node | `{"id":"n3","x":521.51,"y":1.51,"z":5,"r":21.33,"width":{"px":42.65,"how":"nudge"}}` 82 | `["n3",521.51,1.51,5,21.33,42.65,"nudge"]` 40 | today 79 |
+
+A tuple needs its columns named once, in the schema, and loses rule 10 (an item keeps keys it does not know) unless
+its last element is an object for them. For the history, the two heavy Vascular actions as tuples:
+`[61.85,"move","n463",57.57,61.21,1.86]` (38 bytes against 72) and one line per measured point,
+`[296.16,"width","n532",6.97,"nudge"]` (36 against 60 to 180).
 
 ## 3. Hard rules for a study's schema
 
@@ -231,15 +264,54 @@ For calls the rules do not settle.
 
 ## 5. The owner's calls
 
-None of these is decided.
+Made on 2026-12-08:
 
-1. **Plain history** against the deflated blob: readable and diffable, at about 40 bytes an action in place of 13.
-2. **Snapshots in the file** against a sidecar per run in the `Runs` folder (a smaller file, but one more read to undo
-   back to the run, which is a new network call).
-3. **`model` as its own key** against today's flat top level.
-4. **Vascular in pixels** (`vessel-model/4`), which rewrites every stored coordinate once.
-5. **Dropping `created` and `tagger`** where a history says both.
-6. **Migrating the stored files once** against reading every old format for ever. Each study's `load` and `scorer.py`
-   carry the old formats today, twice.
-7. **Emails in the clear** in `people`. `tagger` is in the clear today; the history's authors are only obscured by the
-   deflate.
+1. **Plain history**: approved.
+2. **Snapshots in the file**: approved.
+3. **`model` as its own key**: approved.
+4. **Pixels or real-world units**: open. The owner leans to pixels and asked what other formats do; section 6.
+5. **`created` and `tagger` dropped** where a history says both: approved.
+6. **The stored files are migrated once**, by Claude, not read in their old formats for ever.
+7. **Emails**: no preference. The owner found the first proposal's authorship noisy in the history, so the `people`
+   table and its indices are gone: a session line names its author.
+
+Still the owner's: the tuples of "Minifying", and whether repeated moves of one point in one sitting are kept each.
+
+## 6. Pixels or real-world units: what others do
+
+Read on 2026-12-08. **[web]** marks what a source confirmed that day; **[memory]** what was not looked up.
+
+| Format or tool | Stores | Calibration |
+|---|---|---|
+| QuPath GeoJSON export **[web]** | Pixels of the full-resolution image, origin top left | In the image; a reader converts |
+| OME-NGFF / OME-Zarr **[web]** | The array's own index space | `coordinateTransformations`: a `scale` to physical, kept beside the data |
+| napari layers **[web]** | Data coordinates | The layer's `scale`, `translate`, `affine` map them to world |
+| Neuroglancer precomputed skeletons **[web]** | An arbitrary "stored model" space | A `transform` to nanometres; a radius is in stored units, so the scaling must be uniform |
+| DICOM SR **[web]** | Both: `SCOORD` in one image's pixels, `SCOORD3D` in millimetres of a frame of reference | The image's spacing and position |
+| SWC neuron morphology **[web]** | Micrometres, radius too | None: the file stands without its image |
+| ImageJ ROI, COCO, OME-XML ROI **[memory]** | Pixels | In the image's metadata |
+| GIS: vector layers against rasters **[memory]** | Vectors in world coordinates; a raster in pixels with a geotransform | The raster's transform |
+
+The pattern: **an annotation of one image is stored in that image's pixels, with the scale beside it; an object meant
+to stand without its image, or to be laid over other acquisitions, is stored in physical units.** The newer formats
+(NGFF, Neuroglancer, napari) do the first and carry the transform, so a reader gets either.
+
+Why pixels, as their authors give it: the marks stay exactly on the raster they were drawn on; a calibration is
+metadata that is sometimes wrong or missing and is corrected without touching the marks; anisotropy (a z-step unlike
+the pixel size) is a scale, not a property of every point. Why physical units: a file that leaves its image (SWC in a
+morphology database, a DICOM structure laid over a second scan) must mean the same without it.
+
+Here: a model is always of one image, by its SHA-256, and travels with `image` in the same file. Vascular's z is
+already in slices because `z_step_um` can be unknown, so its points are µm across and slices in depth today, two
+systems in one point. Its stored `um_per_px` is `0.5500002475001113`, read from the stack, and a z-step is set by the
+owner in Study Setup: both are the kind of fact that gets corrected. Recommendation: pixels and slices in the file,
+`image.um_per_px` and `image.z_step_um` as the transform, and a study that wants a standalone physical file (an SWC
+of the vessels, in µm) offers it as a download table, computed. The caveat Neuroglancer names applies: a radius in
+pixels is an in-plane radius.
+
+Sources: [QuPath, exporting annotations](https://qupath.readthedocs.io/en/0.6/docs/advanced/exporting_annotations.html),
+[OME-NGFF coordinate transformations](https://ngff.openmicroscopy.org/specifications/dev/schemas/coordinate_transformations.html),
+[napari Layer](https://napari.github.io/api/napari.layers.Layer.html),
+[Neuroglancer skeleton format](https://neuroglancer-docs.web.app/datasource/precomputed/skeleton.html),
+[DICOM PS3.3 C.18.9](https://dicom.nema.org/medical/dicom/current/output/chtml/part03/sect_C.18.9.html),
+[SWC specification](https://swc-specification.readthedocs.io/en/latest/swc.html).
