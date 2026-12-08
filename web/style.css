@@ -1221,18 +1221,8 @@ html:not(.offline) #welcome-offline { display: none; }
 #truth-panel #gt-setup[hidden] { display: none; }
 #image-panel-name { font-weight: 600; overflow-wrap: anywhere; margin-bottom: 6px; }
 #folder-items .cell.chosen { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-/* the image's dialog (req/setup/image): the image view over the page; shut, it keeps its size off the page so the image is laid out as it will show */
-#image-dlg { position: fixed; inset: 0; margin: auto; width: calc(100vw - 32px); height: calc(100vh - 32px); max-width: none; max-height: none; box-sizing: border-box; padding: var(--pad); display: flex; flex-direction: column; gap: 8px;
-  color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 14px 40px #0008; }
-#image-dlg::backdrop { background: #0007; }
-#image-dlg:not([open]) { visibility: hidden; inset: 0 auto auto -300vw; margin: 0; pointer-events: none; }
-/* the image flat and its tools alone (req/setup/image) */
-#image-dlg :is(#left, #gutter-left, #history-btn, #gt-undo, #gt-redo) { display: none !important; }
-#image-dlg h2 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
-#image-dlg #layout { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); transition: none; } #image-dlg #view { grid-column: 1; margin: 0; }
-#image-dlg #areas { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; align-items: center; }
-#image-dlg #areas[hidden] { display: none; }
-#image-dlg .areas-row { margin: 0; } #image-dlg .areas-row .hint { flex: none; } #image-dlg .areas-label { min-width: 0; font-weight: 600; }
+/* Study Setup keeps the study page's layout, which the shell it boots reaches for, never shown */
+:root[data-page="setup"] #layout { display: none; }
 /* the stages (req/setup/promote): five in a row, each in its colour, the current one selected, the next and the one before carrying their action */
 #stage-box { flex: none; }
 #stage-box[hidden] { display: none; }
@@ -1320,11 +1310,12 @@ html:not(.offline) #welcome-offline { display: none; }
 .tag-chip .untag { border: 0; background: transparent; padding: 0 3px; color: var(--dim); font-size: 13px; line-height: 1; }
 .tag-chip .untag:hover { color: var(--err); }
 .tags-add-row { display: flex; gap: 6px; margin: 4px 0; }
+.tags-add-row[hidden] { display: none; }
 .tags-add-row input { flex: 1; min-width: 0; }
 #tags-desc-row { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
 #tags-desc-row[hidden] { display: none; }
 #tags-desc { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
-#areas { margin-top: 8px; }
+#areas { margin-top: 8px; } #areas h3 { margin: 0 0 2px; font-size: 13px; }
 #areas[hidden] { display: none; }
 .areas-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 13px; }
 .areas-label { min-width: 7.5em; }
@@ -1333,7 +1324,7 @@ html:not(.offline) #welcome-offline { display: none; }
 #study-set h3 { font-size: 12px; margin: 0 0 6px; color: var(--dim); font-weight: 600; }
 .study-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
 /* what the stage closes of the data (req/shell/study/stage): from Review on the controls that change it are gone */
-:root[data-frozen] :is(#gt-setup, #data-add-row, .unlist, #data-unlisted, #study-set, #tags-box .tags-add-row, #tags-box .untag, #tags-desc-row, #areas, .mark-gt, #update-previews) { display: none !important; }
+:root[data-frozen] :is(#gt-setup, #data-add-row, .unlist, #data-unlisted, #study-set, #tags-box .tags-add-row, #tags-box .untag, #tags-desc-row, .mark-gt, #update-previews) { display: none !important; }
 /* Study Setup's sharing check: each correction with its link and picture, then People */
 #sharing-box { font-size: 13px; }
 .sharing-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }

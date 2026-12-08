@@ -38,6 +38,8 @@ function complex(mask) {
 export function summaryMask({ $, viewer, image, fileName, study, shows, drag, readJSON, writeJSON, restated, hint }) {
   // owned: the study owner's areas of the image open; mine: whether the mask is the viewer's own, kept on this device
   let mask = [], key = null, lasso = null, over3d = null, listening = false, owned = { damaged: [], interest: [] }, mine = false;
+  // which of the owner's areas are drawn (req/shell/data/annotations): hiding one draws it no more, and counts as before
+  const drawn = { damaged: true, interest: true };
   const heard = [];
   const offered = () => study()?.summary?.mask === true;
   const three = () => viewer()?.three;
@@ -92,11 +94,12 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
   // the study owner's areas, whether the summary shows or not: damaged ones darkened, the area of interest outlined
   function drawAreas(v) {
     v.overlay?.querySelector('g[data-layer="study-areas"]')?.remove();
-    if (!image() || (!owned.damaged.length && !owned.interest.length)) return;
+    const interest = drawn.interest ? owned.interest : [], damaged = drawn.damaged ? owned.damaged : [];
+    if (!image() || (!damaged.length && !interest.length)) return;
     const shapes = (path) => {
       const g = svgEl("g", { class: "study-areas" });
-      for (const p of owned.interest) { const d = path(p); g.append(svgEl("path", { class: "interest under", d }), svgEl("path", { class: "interest", d })); }
-      for (const p of owned.damaged) g.append(svgEl("path", { class: "damaged", d: path(p) }));
+      for (const p of interest) { const d = path(p); g.append(svgEl("path", { class: "interest under", d }), svgEl("path", { class: "interest", d })); }
+      for (const p of damaged) g.append(svgEl("path", { class: "damaged", d: path(p) }));
       return g;
     };
     if (stack()) {
@@ -183,6 +186,9 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
     },
     // a lasso for one of the study owner's areas: done(points) once it is drawn
     lassoFor: (done, hint) => start(done, hint),
+    // the owner's damaged areas or area of interest (kind) drawn on the image or not
+    show(kind, on) { drawn[kind] = !!on; draw(); },
+    shown: (kind) => drawn[kind],
     // the study left, or the summary came or went
     left() { end(); key = null; mask = []; mine = false; owned = { damaged: [], interest: [] }; controls(); viewer()?.overlay?.querySelector('g[data-layer="study-areas"]')?.remove(); over3d?.remove(); over3d = null; },
     redraw: () => { controls(); draw(); },

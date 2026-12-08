@@ -1,7 +1,7 @@
 """req/shell/data/drive-access, req/shell/data/mode, req/shell/data/folder, req/shell/data/update-previews,
 req/shell/data/preview-images: Data Management on TestStudy, in headless Chromium against a stand-in Google
 (data_mode_driver.mjs): the strip for a study manager only, the tree with each folder's access, the folder's view and
-sums, Update previews, the ground-truth marker, an image opened from its preview, and Load Original."""
+sums, Update previews, the ground-truth marker, and an image chosen opening nothing."""
 import json
 import os
 import subprocess
@@ -46,12 +46,6 @@ def test_data_management(answers, tmp_path):
     with tifffile.TiffFile(out) as t:
         index = json.loads(t.pages[0].description)
     assert [(e['name'], e['kind']) for e in index['images']] == [('a flat.tif', 'flat'), ('b stack.tif', 'stack'), ('e plain.tif', 'flat')]
-    # the preview opens as a three-channel image in the page's own reader
-    with tifffile.TiffFile(str(out) + '.preview.tif') as t:
-        assert t.series[0].shape == (3, 120, 150), t.series[0].shape
-    from image_open import open_image
-    meta, planes, _ = open_image(tmp_path, str(out) + '.preview.tif')
-    assert (meta['W'], meta['H']) == (150, 120) and planes.shape == (3, 120, 150), meta
 
 
 def test_write_permission_from_sign_in(answers, tmp_path):

@@ -53,15 +53,13 @@ export function loadBox(shell) {
     if (fromRemote()) { if ($("#file-tags").previousElementSibling !== $("#load")) $("#file-tags").before($("#load")); }
     else if ($("#image-foot").firstElementChild !== $("#load")) $("#image-foot").prepend($("#load"));
   }
-  // the Image box draws from the page's state: the image's name, its tags in the study and what its file says, the
+  // the Image box draws from the page's state: the image's name and what its file says (its tags in the study are
+  // image_study_data.js's), the
   // control to load with filled until an image is open and plain after, and Unload once one is
   function imageBox() {
     const opening = page.get("opening"), im = page.get("image"), name = opening?.name || im?.name, remoteOn = fromRemote();
     $("#file-name").textContent = remoteOn && name ? "Details" : name || ""; $("#file-box").hidden = !name;
     fileInfo(opening ? null : im?.info || null, im?.more || []);
-    const tagged = page.get("tags"), tags = !opening && im && tagged && tagged.of === st.source?.id ? tagged.tags : [];
-    $("#file-tags").replaceChildren(...tags.map((t) => Object.assign(document.createElement("span"), { className: "tag-chip", textContent: t })));
-    $("#file-tags").hidden = !tags.length;
     $("#load").classList.toggle("done", !!im); $("#unload").hidden = !im;
     const listed = remoteOn && recentAll().length > 0;
     $("#image-pick .pick-name").textContent = name || (listed ? "Recently Opened" : "No image opened here yet");
@@ -70,7 +68,7 @@ export function loadBox(shell) {
     $("#load-main").classList.toggle("primary", !remoteOn || (!im && !listed));
     $("#load-original").hidden = im?.source?.kind !== "preview";
   }
-  page.watch("image", imageBox); page.watch("opening", imageBox); page.watch("tags", imageBox);
+  page.watch("image", imageBox); page.watch("opening", imageBox);
 
   $("#file").onchange = work.counting("a file of this computer opening", async (e) => {
     const f = e.target.files[0]; if (!f) return;

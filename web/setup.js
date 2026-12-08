@@ -1,8 +1,8 @@
 // Study Setup (req/setup/page, req/setup/aspects, req/setup/data): the page /setup?study=<id>, for those the store lets write the
 // study's root, online only. It has a layout of its own, the stages across the top and a rail of the study's aspects, built here from
-// what the shell lends (sign-in, the store, the study's place, the image view, which shows in a dialog): Data Management
-// (data_mode.js) with the study's folders, their access, previews, tags and descriptions, hide rules, the grouping tag, areas of
-// interest, damaged areas, requests for ground truth and the set-up of Analysis Files; an image's Analysis Files, what is done to the images selected,
+// what the shell lends (sign-in, the store, the study's place): Data Management
+// (data_mode.js) with the study's folders, their access, previews, tags and descriptions, hide rules, the grouping tag,
+// requests for ground truth and the set-up of Analysis Files; an image's Analysis Files, what is done to the images selected,
 // the sharing, the stage, the results and
 // the study's papers.
 "use strict";
@@ -15,8 +15,7 @@ import { setupResults } from "./setup_results.js";
 import { sharingPanel } from "./setup_sharing.js";
 import { setupLiterature } from "./setup_literature.js";
 
-const { $, summaryMasks, st, drawBoxes, openBytes, minimapView, calls, page } = lent;
-const imageDialog = $("#image-dlg");
+const { $, drawBoxes, minimapView, calls } = lent;
 
 // the image's Analysis Files and the selection's actions (req/setup/marks, req/setup/batch), told what Data Management has chosen
 const sd = lent.remote.writer(lent.account), reader = lent.place.reader;
@@ -36,23 +35,12 @@ const setup = {
 attach(data = dataMode({
   ...lent,
   setup,
-  // the areas (req/shell/data/damaged, req/shell/data/area-of-interest): a lasso over the image, done(points) once drawn; the
-  // image's areas, shown at once on the original open
-  lasso: (done, hint) => summaryMasks.lassoFor(done, hint),
-  areasOf: (id, areas) => { if (st.source?.id === id && st.source.kind !== "preview") summaryMasks.areas(areas); },
-  // a folder chosen or none: anything but an image chosen shuts the image's dialog
-  showFolder() {
-    if (document.documentElement.dataset.sel !== "image" && imageDialog.open) imageDialog.close();
-  },
-  // the image open in the image view, by its source, or null
-  imageOpen: () => (page.get("image") ? st.source : null),
   modeChanged(on) {
     drawBoxes(); $("#tip").hidden = true;
     minimapView();
   },
   // the drawers on show changed: their numbers again
   relabel: () => drawBoxes(),
-  openPreview: (name, bytes, source) => openBytes(name, bytes, source),
 }));
 
 // Study Setup's sharing (req/setup/sharing-check, req/setup/people): what the study's stage needs of its sharing in the store, and who holds which
@@ -80,30 +68,5 @@ const showAspect = (word) => {
   if (word === "literature") literature.show();
 };
 $("#setup-rail").onclick = (e) => { const b = e.target.closest("button[data-aspect]"); if (b) showAspect(b.dataset.aspect); };
-// the image's dialog (req/setup/image): the image flat, over the page, which waits behind it
-$("#image-open").onclick = () => {
-  $("#image-dlg-title").textContent = $("#image-panel-name").textContent;
-  if (!imageDialog.open) imageDialog.showModal();
-  minimapView();
-};
-$("#image-close").onclick = () => imageDialog.close();
-// Load Original in the dialog stands for the image box's, which does not show here
-$("#image-original").onclick = () => $("#load-original").click();
-const original = () => { $("#image-original").hidden = $("#load-original").hidden; $("#image-original").dataset.help = $("#load-original").dataset.help ?? ""; };
-new MutationObserver(original).observe($("#load-original"), { attributes: true, attributeFilter: ["hidden"] });
-original();
-// Esc gives up a lasso being drawn before it shuts the dialog
-let lassoed = false;
-window.addEventListener("keydown", (e) => { if (e.key === "Escape") lassoed = !!imageDialog.querySelector(".lassoing"); }, true);
-imageDialog.addEventListener("cancel", (e) => { if (lassoed) e.preventDefault(); lassoed = false; });
-imageDialog.addEventListener("close", () => { $("#image-dlg-title").textContent = ""; });
-// a notice raised while the dialog holds the page shows inside it, where it can be answered
-const noticeHome = $("#notice").parentNode;
-const placeNotice = () => {
-  const into = imageDialog.open && !$("#notice").hidden ? imageDialog : noticeHome;
-  if ($("#notice").parentNode !== into) { into.append($("#notice")); if (into === imageDialog) $("#notice-ok").focus(); }
-};
-new MutationObserver(placeNotice).observe($("#notice"), { attributes: true, attributeFilter: ["hidden"] });
-imageDialog.addEventListener("close", placeNotice);
 // the page's own layout shows to those the store lets write the root
-attach({ open(on) { $("#setup").hidden = !on; if (!on) imageDialog.close(); } });
+attach({ open(on) { $("#setup").hidden = !on; } });

@@ -46,9 +46,8 @@ ACTIONS = {
     'edit': ('Edit this analysis', {'annotating': True, 'route': 'drive', 'counted': False, 'edited': False}),
     'draft': ('Save Draft', {'hasDraft': True, 'edited': True}),
     'folder': ('Folder', {'selected': 'folder'}),
-    'preview': ('Preview', {'selected': 'image', 'image': 'preview', 'stack': False, 'counted': False, 'imageLarge': False, **ASK}),
-    'zpreview': ('Preview a z-stack', {'selected': 'image', 'image': 'preview', 'stack': True, 'counted': False, 'imageLarge': False, **ASK}),
-    'original': ('Load Original', {'image': 'original', **ASK}),
+    # an image chosen on Study Setup, which opens nothing there (req/setup/image)
+    'image': ('Image', {'selected': 'image'}),
     'offline': ('Offline', {'online': False}),
     'online': ('Online', {'online': True}),
     'unload': ('Unload', {'image': 'none', 'stack': False, 'counted': False, 'imageLarge': False, **ASK}),
@@ -66,7 +65,7 @@ ACTIONS = {
 AFRESH = ('scratch', 'new', 'local', 'edit')
 START = {'image': 'none', 'counted': False, 'selected': 'nothing', 'online': True, 'stack': False,
          'notice': False, 'imageFits': True, 'imageLarge': False, 'managing': False, 'annotating': False, 'route': 'none',
-         'hasDraft': False, 'maySave': False, 'edited': False}
+         'hasDraft': False, 'maySave': False, 'edited': False, 'owns': False}
 STATES = ('shown', 'disabled', 'held', 'folded', 'hidden')
 # what the page shows of an element, as the browser reads it: on (shown, usable, a box open), off (shown, disabled),
 # held (shown, saying it needs the internet, req/shell/offline/default), folded (a box shown folded), gone (not

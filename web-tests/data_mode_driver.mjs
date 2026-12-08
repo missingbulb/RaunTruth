@@ -12,7 +12,6 @@ import { BLOBS_READ_OFFLINE } from "./engine.mjs";
 import { frames } from "./page_frames.mjs";
 import { click } from "./page_click.mjs";
 import { orMissed } from "./page_until.mjs";
-import { openImage } from "./setup_page.mjs";
 
 const [answers, studies, rootDir, out, shots] = process.argv.slice(2);
 const PREVIEWS_DIR = "dmpreviewsfolder00001";
@@ -109,16 +108,7 @@ await page.click("#data-tree .tree-folder .count");
 await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder .tree-image .pic img").length === 4);
 await check(true, "a folder's images unfold with small previews");
 await page.click('#data-tree .tree-image:has(.name:text-is("a flat.tif"))');
-await check(await page.evaluate(() => st.fileName === "a flat.preview.tif" && !$("#load-original").hidden && shellForTests.page.get("image").source.kind === "preview"), "an image chosen opens from its preview, with Load Original");
-await shot("4-preview");
-// the file the page opened, which is what Python is handed at a Run, for the test to open as the study would
-const got = await page.evaluate(() => ({ name: st.kept.name, bytes: Array.from(new Uint8Array(st.kept.bytes)) }));
-await check(got.name === "a flat.preview.tif", "the preview opens as a TIFF, the file Python is handed", got.name);
-fs.writeFileSync(out + ".preview.tif", Buffer.from(got.bytes));
-await openImage(page);
-await page.click("#image-original");
-await check(await page.evaluate(() => st.fileName === "a flat.tif" && shellForTests.page.get("image")?.source.kind === "drive" && $("#load-original").hidden), "Load Original opens the image itself");
-await page.click("#image-close");
+await check(await page.evaluate(() => !shellForTests.page.get("image") && $("#image-panel-name").textContent === "a flat.tif"), "an image chosen in the tree is chosen, and opens nothing here (req/setup/image)");
 
 // offline (req/shell/offline/default): no bar asking for folders, and nothing written to Drive
 await page.click("#data-tree .tree-folder .name");
@@ -164,7 +154,7 @@ await expecting(NETWORK_GONE, async () => {
 }, { maybe: true });
 
 // a previews file whose pictures cannot be read, its index intact: each image shows no preview, and one chosen
-// opens itself, with nothing left uncaught; nor is it when what the site keeps cannot be counted as it is stored
+// is chosen, with nothing left uncaught; nor is it when what the site keeps cannot be counted as it is stored
 await expecting(/could not be (read|counted)|is corrupted/, async () => {
   await page.evaluate(() => { CacheStorage.prototype.keys = () => Promise.reject(new Error("keys refused for the test")); });
   const damage = (bytes) => {
@@ -189,8 +179,8 @@ await expecting(/could not be (read|counted)|is corrupted/, async () => {
   await page.click("#data-tree .tree-folder .name");
   await check(await page.evaluate(() => document.querySelectorAll("#folder-items .cell .pic.none").length === 3), "a previews file that cannot be read: each TIFF shows no preview, the photo still Drive's");
   await page.click(cell("a flat.tif"));
-  await check(await page.evaluate(() => st.fileName === "a flat.tif"), "and an image chosen opens itself");
-  // the test's last case, which lasts until it closes: the page draws the previews again as the image opens, and
-  // says each it cannot read, and what it cannot count, until then
+  await check(await page.evaluate(() => $("#image-panel-name").textContent === "a flat.tif" && !$("#image-open").hidden), "and an image chosen is chosen, Open image… shown");
+  // the test's last case, which lasts until it closes: the page says each preview it cannot read, and what it cannot
+  // count, until then
   await done(0);
 });
