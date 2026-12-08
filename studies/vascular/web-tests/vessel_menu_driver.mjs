@@ -147,7 +147,7 @@ try {
 
   // the width card's Agree and Can't tell, on the vessel it asks about as its card gives them, and on any other vessel too
   // the file's edge holding the vessel an item's key names, by its first segment ("v" and the segment's id)
-  const edgeOf = (d, key) => d.edges.find((x) => x.segment_ids?.includes(key.slice(1)));
+  const edgeOf = (d, key) => d.edges.find((x) => x.segment_ids?.includes(+key.slice(1)));
   // a point inside the file's edge, on screen
   const insideOf = (e) => Object.keys(s.at).find((k) => onScreen(s.points[k]) && s.kinds[k]?.endsWith("-curve")
     && e.via.some((p) => Math.hypot(p.x - s.at[k].x, p.y - s.at[k].y) < 1e-6 && p.z === s.at[k].z));

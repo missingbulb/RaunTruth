@@ -505,7 +505,6 @@ export const onWidthPick = (fn) => { widthPicked = fn; };
 // the selected vessel of the widths step, its width stepped (-1 narrower, 1 wider) or put back to the estimate
 export const selectedWidth = () => (widthStep ? look.selected() : null);
 export const stepWidth = (dir) => widthStep && look.nudge(dir);
-export const resetWidth = () => widthStep && look.reset();
 // the flat view dropped at once, the camera left to the caller
 function dropFlat() { look?.display(false); if (!widthStep) look?.setBox(null); if (FLAT.has(mode)) mode = 'overlay'; }
 const field = () => ({ x0: 0, y0: 0, x1: model.size_px[0] * model.um_per_px, y1: model.size_px[1] * model.um_per_px });
@@ -676,7 +675,7 @@ export function init(view, signal, makesTruth, actions, gts, status, shown, shel
   focused = null; outside = { ...BASE3D };
   cv = document.createElement('canvas'); cv.id = 'mcv';
   look = widthsLook({ model: () => model, act: (action) => act(action), layer: flat.layer, el: flat.el, pxPerUm, zoom: flat.zoom, toImage: flat.toImage,
-    msg: (t) => msg(t), chose: () => widthPicked(), selecting: () => widthStep });
+    chose: () => widthPicked(), selecting: () => widthStep });
   V.onDraw(draw, signal);
   V.paint('tools', toolsPass, signal); V.paint('model', modelPass, signal);
   V.controls(cv);

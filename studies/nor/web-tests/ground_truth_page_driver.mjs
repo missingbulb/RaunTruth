@@ -21,6 +21,8 @@ import { world, DRIVE_FILE } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { stepsOf } from "../../../web-tests/page_steps.mjs";
 import { readHistory } from "../../../web/shared/truth_actions.js";
+import { parseModel } from "../../../web/shared/model_file.js";
+import * as N from "../web/ground-truth-tasks/gt_actions.js";
 
 const [answers, image] = process.argv.slice(2);
 
@@ -223,7 +225,7 @@ async function download(page) {
   mustHold(offered.join("|") === "Analysis (JSON)|Candidates (CSV)", `Download Analysis opens a menu of the analysis and the candidates' table (${offered.join("|")})`);
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click('#analysis-dl-menu [data-key="analysis"]')]);
   mustHold(await page.isHidden("#analysis-dl-menu"), "which shuts once one is chosen");
-  return { said, name: dl.suggestedFilename(), gt: JSON.parse(fs.readFileSync(await dl.path(), "utf8")) };
+  return { said, name: dl.suggestedFilename(), gt: parseModel(fs.readFileSync(await dl.path(), "utf8")) };
 }
 const csvRows = async (page, id) => {
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click(id)]);
@@ -300,19 +302,21 @@ async function mask(page) {
   const { undecided } = await markAndVote(page);
   const { said, gt } = await download(page);
   mustHold(/have no vote/.test(said), `the popup names the finalists left without a verdict: "${said}"`);
-  // the file is the model (req/nor/downloads, req/shell/study/model-schema): the NoRs there, the finalists that remain, the one
-  // approved checked, and the added NoR, approved; the one rejected absent, and read from the history
+  // the file is the model (req/nor/downloads, req/shell/study/model-schema): the nodes there, the finalists that remain and
+  // the added NoR, each a number and its shape; the one rejected absent; what a person approved is in the history alone
   const total = await page.evaluate(() => st.order.length);
-  const found = gt.nors.filter((c) => c.id[0] === "c"), added = gt.nors.filter((c) => c.id[0] === "u"), approved = found.filter((c) => c.checked), miss = added[0];
-  mustHold(gt.format === "nor-model/1" && approved.length === 1 && found.length === total - 1 && added.length === 1 && miss.checked
-    && gt.checked_areas.length === 0 && undecided > 0 && !JSON.stringify(gt).includes("candidate"),
-    `the file lists the NoRs there, one approved, the added NoR approved, the rejected one absent (${approved.length} approved of ${found.length}; ${undecided} undecided are listed unchecked)`);
-  const logged = await readHistory(gt.history), kinds = logged.map((a) => a.type), out = logged.find((a) => a.type === "run").output;
-  const gone = out.cands.filter((c) => !found.some((x) => x.id === c.id));
-  mustHold(gt.history.format === "rauntruth-gt-history/2" && kinds[0] === "open" && kinds.includes("add") && kinds.includes("approve") && kinds.includes("delete")
-    && gone.length === 1 && logged.some((a) => a.type === "delete" && a.cand === gone[0].id) && out.cands.every((c) => /^c\d+$/.test(c.id) && !("blk" in c) && !("mask" in c)),
+  const logged = await readHistory(gt.history, { columns: N.COLUMNS }), kinds = logged.map((a) => a.type), out = logged.find((a) => a.type === "run").output;
+  const found = gt.nodes.filter((n) => n[0] <= out.numbered), added = gt.nodes.filter((n) => n[0] > out.numbered), miss = added[0];
+  const yes = new Set();
+  for (const a of logged) if (a.type === "approve" || a.type === "unapprove") for (const id of [a.id].flat()) a.type === "approve" ? yes.add(id) : yes.delete(id);
+  mustHold(!("format" in gt) && found.length === total - 1 && added.length === 1 && yes.has(miss[0]) && found.filter((n) => yes.has(n[0])).length === 1
+    && gt.nodes.every((n) => n.length === 9) && undecided > 0 && !/candidate|approved|checked/.test(JSON.stringify({ ...gt, history: null })),
+    `the file lists the nodes there, the rejected one absent, and no verdict; its history says one found and the added NoR were approved (${found.length} found; ${undecided} undecided are listed like the rest)`, [...yes]);
+  const gone = out.cands.filter((c) => !found.some((n) => "c" + n[0] === c.id));
+  mustHold(Array.isArray(gt.history.lines) && kinds[0] === "run" && kinds.includes("add") && kinds.includes("approve") && kinds.includes("delete")
+    && gone.length === 1 && logged.some((a) => a.type === "delete" && "c" + a.node === gone[0].id) && out.cands.every((c) => /^c\d+$/.test(c.id) && !("blk" in c) && !("mask" in c)),
     `the history holds the run, with no masks, and the delete of the rejected candidate ${gone[0]?.id} (${kinds.join(", ")})`);
-  mustHold(miss.id === "u1" && miss.lines.width && miss.lines.length && miss.lines.red, `an added NoR has its id and its lines (${miss.id})`);
+  mustHold(miss[0] === out.numbered + 1 && Math.hypot(miss[3] - miss[1], miss[4] - miss[2]) > 0 && miss[5] !== miss[7], `an added NoR has the next number and its shape (${miss[0]})`);
   // one number per candidate, finalists and rejected alike, the added NoR after the found ones; the image and the cards
   // name a candidate by it, and the file each NoR by the id of the candidate at its place
   const nums = await page.evaluate(() => {
@@ -323,9 +327,9 @@ async function mask(page) {
   const all = Array.from({ length: nums.found + 1 }, (_, k) => String(k + 1));
   mustHold(JSON.stringify([...nums.image].sort()) === JSON.stringify([...all].sort()), `the image numbers every candidate once, 1 to ${nums.found}, the added NoR ${nums.found + 1}`);
   mustHold(nums.cards.every(([n, shown]) => shown === "#" + n), "each card shows its candidate's number");
-  const mid = miss.lines.length[0].map((v, k) => (v + miss.lines.length[1][k]) / 2);
-  mustHold(found.every((c) => nums.byId[c.id] && Math.hypot(nums.byId[c.id][0] - c.x, nums.byId[c.id][1] - c.y) < 1e-6) && Math.hypot(nums.at[nums.found + 1][0] - mid[0], nums.at[nums.found + 1][1] - mid[1]) < 1e-6,
-    `the file names each NoR by its candidate's id at its place on the image, the added NoR numbered ${nums.found + 1}`);
+  const mid = [(miss[1] + miss[3]) / 2, (miss[2] + miss[4]) / 2], placeOf = (n) => [(n[5] + n[7]) / 2, (n[6] + n[8]) / 2];
+  mustHold(found.every((n) => nums.byId["c" + n[0]]) && Math.hypot(nums.at[nums.found + 1][0] - mid[0], nums.at[nums.found + 1][1] - mid[1]) < .11,
+    `the file names each node by its candidate's number, the added NoR numbered ${nums.found + 1} on the image`, found.filter((n) => !nums.byId["c" + n[0]]).map(placeOf));
   mustHold(gt.image.location.source === "local", "the file says the image was local");
   mustHold(!("mask" in gt), "the file holds no mask");
   await popup(page);
@@ -373,8 +377,8 @@ async function mask(page) {
   mustHold(await page.isHidden("#point-menu"), "a Review study's right-click opens no menu: Add a NoR Here is an edit, and it has no edit mode");
   await page.keyboard.press("Escape");
   await mask(page);
-  const gt = await page.evaluate(() => nor.document());
-  mustHold(gt.nors.every((c) => !c.checked) && !("mask" in gt), "the ground truth ignores the mask");
+  const gt = await page.evaluate(() => ({ doc: nor.document(), approved: nor.model().cands.filter((c) => c.approved).length }));
+  mustHold(gt.doc.nodes.length > 0 && !gt.approved && !("mask" in gt.doc), "the ground truth ignores the mask");
   const all = await page.evaluate(() => Array.from({ length: st.order.length + st.added.length }, (_, k) => String(k + 1)));
   await page.click("#mask-clear");
   mustHold(await page.evaluate(() => !st.mask.length) && await page.isHidden("#mask-clear") && !(await page.$("#overlay .mask-marks .edge")), "Clear mask removes the mask");

@@ -3,6 +3,7 @@ file, running and scoring every version, the metrics file it writes, and the spe
 
     python3 -m pytest lab
 """
+import base64
 import glob
 import hashlib
 import json
@@ -18,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
 import fetch
 import freeze
+import model_file
 import perf
 import run
 import stage as lab_stage
@@ -163,6 +165,44 @@ def test_the_model_only_form_holds_no_history_tagger_creation_time_or_email():
     only = json.dumps(fetch.model_only(doc))
     assert not any(k in only for k in ('history', 'tagger', 'created', 'a@x', 'imgid-private'))
     assert fetch.model_only(doc)['labels'] == [dict(count=10, note=dict(kept=1))]
+
+
+def enveloped(img, count, lines=(), snapshots=None):
+    """An extraction as the page writes it since 2026-12-08: the shell's envelope, the model under its own key."""
+    return dict(format='rauntruth-model/2', study='acme/1', image=dict(name='x.png', sha256=sha(img), drive_id='imgid-private'),
+                model=dict(labels=[dict(count=count)]), history=list(lines), snapshots=snapshots or {})
+
+
+def test_the_model_only_form_of_an_envelope_is_that_of_the_file_before_it():
+    # req/shell/extractions/file: the same model has the same SHA whichever way its file is written
+    lines = [['2026-12-08T09:00:00Z', 'a@x'], [0, 'run', 'above', {'threshold': 5}, {'site': '1.0', 'code': 'abcdef'}, '0a1b2c3d'],
+             [4, 'delete-mark', {'mark': 'm1'}]]
+    new, old = enveloped(TEN, 10, lines, {'0a1b2c3d': 'eJw='}), json.loads(extraction(TEN, 10))
+    assert fetch.model_only(new) == fetch.model_only(old) == dict(image=dict(name='x.png', sha256=sha(TEN)), labels=[dict(count=10)])
+    assert fetch.model_sha256(new) == fetch.model_sha256(old)
+    assert not any(w in json.dumps(fetch.model_only(new)) for w in ('history', 'snapshots', 'a@x', 'imgid-private', 'rauntruth-model'))
+    with pytest.raises(ValueError, match='newer version'):
+        fetch.model_only(dict(new, format='rauntruth-model/3'))
+
+
+def test_a_files_actions_are_read_from_each_form_of_history():
+    import base64
+    import zlib
+    import model_file
+    run = dict(algorithm=dict(key='above', params=dict(threshold=5)), version=dict(site='1.0', code='abcdef'))
+    want = [dict(run, type='run'), dict(type='delete-mark', mark='m1')]
+    plain = enveloped(TEN, 10, [['2026-12-08T09:00:00Z', 'a@x'], [0, 'run', 'above', {'threshold': 5}, {'site': '1.0', 'code': 'abcdef'}, None],
+                                [4, 'delete-mark', {'mark': 'm1'}]])
+    assert model_file.actions(plain) == want
+    sessions = [dict(by=0, parent=None, actions=[[0, 'run', dict(run, output={})], [4, 'delete-mark', dict(mark='m1')]])]
+    v2 = dict(history=dict(format='rauntruth-gt-history/2', deflate=base64.b64encode(zlib.compress(json.dumps(dict(people=['a@x'], sessions=sessions)).encode())).decode()))
+    assert model_file.actions(v2) == want
+    v1 = dict(history=dict(format='rauntruth-gt-history/1', actions=[dict(run, type='run', output={}), dict(type='delete-mark', mark='m1')]))
+    assert model_file.actions(v1) == want
+    assert model_file.actions(dict(labels=[])) == []
+    # an action written by position keeps its values as they are written: the lab knows no study's columns
+    tupled = enveloped(TEN, 10, [['2026-12-08T09:00:00Z'], [0, 'flip', 'b1'], [1, 'approve', 'b1', {'fields': {'title': 'T'}}], [1, 'undo-all']])
+    assert model_file.actions(tupled) == [dict(type='flip', args=['b1']), dict(type='approve', args=['b1', {'fields': {'title': 'T'}}]), dict(type='undo-all')]
 
 
 def test_run_write_stops_in_review_and_public_and_runs_in_develop_and_with_no_stage(acme, monkeypatch, capsys):
@@ -425,6 +465,15 @@ def test_the_metrics_record_which_algorithm_version_each_gt_file_started_from(re
     assert started == {sha(TEN): dict(algorithm='above', code='abcdef0123456789'), sha(TWENTY): None}
 
 
+def test_the_metrics_read_the_first_run_of_a_file_written_as_an_envelope(reviewing):
+    s, drive = reviewing
+    lines = [['2026-12-08T09:00:00Z', 'a@x'], [0, 'run', 'above', None, {'site': '1.0', 'code': 'fedcba9876543210'}, None]]
+    drive.files['gtdrive-ten'] = json.dumps(enveloped(TEN, 10, lines)).encode()
+    freeze.main(['acme'], drive, today=FROZEN_ON)
+    started = {i['image_sha256']: i['started_from'] for i in json.load(open(s.metrics_path()))['images']}
+    assert started[sha(TEN)] == dict(algorithm=dict(key='above'), code='fedcba9876543210')
+
+
 def test_the_freeze_refuses_to_commit_an_email_address_it_finds_in_a_file(reviewing):
     s, drive = reviewing
     drive.files['gtdrive-ten'] = started_from(TEN, 10, 'above', 'abcdef0123456789', note='ask who@lab.example')
@@ -465,6 +514,34 @@ def test_a_locked_model_is_scored_whatever_its_tagging_tasks_and_a_lab_truth_fil
     pairs = run.corpus(s, drive, which='lab')
     assert [t['doc']['labels'][0]['count'] for _, t in pairs] == [30]
     assert 'acme-task undone' in capsys.readouterr().err
+
+
+def test_a_lab_truth_file_written_as_a_model_s_file_has_its_tasks_read_from_its_history(acme, monkeypatch, capsys):
+    """req/lab/gt-tasks-done: a model's file holds no verdict and no check, so a study that asks for it (its
+    undone(doc, work)) is handed what the file's history says a person did, and the model as the scorer reads it."""
+    s, drive = acme
+    seen = []
+
+    def undone(doc, work=()):
+        seen.append((doc['labels'][0]['count'], work))
+        return None if any(a['type'] == 'checked' for a in work) else 'acme-check undone'
+    monkeypatch.setattr(s.module, 'undone', undone, raising=False)
+    said = [['2026-12-08T09:00:00Z', 'a@x'], [0, 'approve', 7], [1, 'approve', [8, 9], {'why': 'x'}], [1, 'unapprove', 8], [2, 'flip', 3]]
+    checked = [[3, 'checked', 'missed', 0, 0, 40, 30, {'area': 0}], [1, 'unchecked', 'missed', 0, 0, 4, 3]]
+    os.makedirs(os.path.join(s.dir, 'lab', 'truth'))
+    for n, (count, lines) in enumerate(((10, said), (30, said + checked))):
+        with open(os.path.join(s.dir, 'lab', 'truth', f'acme-{n}.json'), 'w') as f:
+            json.dump(enveloped(TWENTY, count, lines), f)
+    pairs = run.corpus(s, drive, which='lab')
+    assert [t['doc']['labels'][0]['count'] for _, t in pairs] == [30], 'the model is read out of its envelope'
+    assert 'acme-check undone' in capsys.readouterr().err
+    approvals = [dict(type='approve', id=7), dict(type='approve', id=[8, 9]), dict(type='unapprove', id=8)]
+    assert seen == [(10, approvals), (30, approvals + [dict(type='checked', kind='missed', box=[0, 0, 40, 30]), dict(type='unchecked', kind='missed', box=[0, 0, 4, 3])])]
+    # a base starts the work anew, with what its model was handed with
+    held = base64.b64encode(zlib.compress(json.dumps(dict(labels=[], work=dict(approved=[4], checked=[dict(kind='missed', box=[0, 0, 1, 1])]))).encode())).decode()
+    based = enveloped(TWENTY, 10, said + [[5, 'base', 'aa11bb22', {'from': {}}], [1, 'approve', 5]], {'aa11bb22': held})
+    assert model_file.work(based) == [dict(type='approve', id=4), dict(type='checked', kind='missed', box=[0, 0, 1, 1]), dict(type='approve', id=5)]
+    assert model_file.work(json.loads(extraction(TEN, 10))) == []
 
 
 def test_a_frozen_nor_file_is_its_model_alone():

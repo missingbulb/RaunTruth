@@ -43,6 +43,6 @@ const out = [];
 for (const [name, m] of Object.entries(cases)) {
   const doc = N.document(m);
   const again = N.document(N.load(JSON.parse(JSON.stringify(doc))));
-  out.push({ name, doc, again, before: JSON.parse(JSON.stringify(before(m))), output: name === 'a run' ? output : null, same: canonical(again) === canonical(doc) });
+  out.push({ name, doc, again, before: JSON.parse(JSON.stringify(before(m))), output: name === 'a run' ? output : null, work: N.work(m), same: canonical(again) === canonical(doc) });
 }
 console.log(JSON.stringify(out));

@@ -13,6 +13,7 @@
 //   node studies/shelves/web-tests/shelves_page_driver.mjs STUDIES [HALF]
 import { fromScratch, defaultIs, startAgain } from "../../../web-tests/annotating.mjs";
 import { noisePng } from "../../../web-tests/png_fixture.mjs";
+import { edgeColours } from "../../../web-tests/left_bar_edges.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -25,7 +26,10 @@ import { pw, launch, expecting, check } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
-import { readHistory } from "../../../web/shared/truth_actions.js";
+import { readHistory as readLines, canonical } from "../../../web/shared/truth_actions.js";
+import { COLUMNS } from "../web/ground-truth-tasks/gt_actions.js";
+const readHistory = (h) => readLines(h, { columns: COLUMNS });
+import { parseModel } from "../../../web/shared/model_file.js";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..", "..", ".."), [studies, part] = process.argv.slice(2);
@@ -140,7 +144,7 @@ async function open(role, seed = {}, finder = {}, drafts = [], first = null, { b
   } else await fromScratch(page, "#run", { edit });
   return page;
 }
-const saved = async (page, click) => { const [d] = await Promise.all([page.waitForEvent("download"), page.click(click)]); return { name: d.suggestedFilename(), doc: JSON.parse(fs.readFileSync(await d.path(), "utf8")) }; };
+const saved = async (page, click) => { const [d] = await Promise.all([page.waitForEvent("download"), page.click(click)]); const text = fs.readFileSync(await d.path(), "utf8"); return { name: d.suggestedFilename(), doc: parseModel(text), text }; };
 const books = (page) => page.$$eval('#overlay g[data-layer="bs"] g.bs-book', (gs) => gs.map((g) => g.getAttribute("class")));
 const KEPT = seed;
 
@@ -553,24 +557,36 @@ try {
     check((await rows()).join() === "4/4 Books" && !(await page.evaluate(() => $("#gt-submit").disabled)), "None missed ends the task, and Submit opens", await rows());
     const gt = await saved(page, "#analysis-dl");
     const [b1, b2, b3, b4] = gt.doc.books;
-    check(gt.name === "shelf_analysis.json" && gt.doc.format === "shelves-model/1" && gt.doc.books.length === 4 && !("view" in b1) && b1.text === "הארי פוטר" && b1.turn === 3
-      && b2.checked === true && b3.corners[0][0] === dragged[0][0] && Math.abs(b4.corners[0][0] - 330) < 1 && Math.abs(b4.corners[0][1] - 60) < 1
-      && gt.doc.books.every((b) => !("proposed" in b) && !("verdict" in b) && !("source" in b)),
-    "Submit's file is a model: each book in the order they stand, checked, its corners (past the photo's edge where dragged there), turn and text, and nothing the finder proposed", gt.doc);
-    check(gt.doc.books.map((b) => b.id).join() === "b2,b1,b3,u2" && gt.doc.none_missed === true && gt.doc.books.every((b) => b.checked === true),
-      "each book carries its id, the finder's b1, b2, b3 and the tagger's own kind, u1 taken by the book added and deleted again; none missed is in the file", gt.doc.books.map((b) => b.id));
+    check(gt.name === "shelf_analysis.json" && !("format" in gt.doc) && canonical(gt.doc.image.size) === canonical([W, H]) && gt.doc.books.length === 4 && !("view" in b2) && b2.text === "הארי פוטר"
+      // the second book, flipped: its corners from the one at its text's top left, the photo's top right; the added one's, read bottom to top, from its bottom left
+      && gt.doc.books.every((b) => !("turn" in b)) && canonical(b2.corners) === canonical([[50, 20], [50, 280], [10, 280], [10, 20]])
+      && b3.corners[0][0] === dragged[0][0] && Math.abs(b4.corners[1][0] - 330) < 1 && Math.abs(b4.corners[1][1] - 60) < 1 && Math.abs(b4.corners[0][1] - 280) < 1
+      && gt.doc.books.every((b) => !("proposed" in b) && !("verdict" in b) && !("source" in b) && !("checked" in b)) && !("none_missed" in gt.doc),
+    "Submit's file is the model alone: the photo's size and each book, its corners from the one at its text's top left (past the photo's edge where dragged there) and its text, no turn, and nothing the finder proposed or the tagger decided", gt.doc);
+    check(gt.doc.books.map((b) => b.id).join() === "1,2,3,5",
+      "each book carries its id and keeps its place: the finder's 1, 2, 3 in the order found, then the tagger's own, 4 taken by the book added and deleted again", gt.doc.books.map((b) => b.id));
     const logged = await readHistory(gt.doc.history), kinds = logged.map((a) => a.type);
-    check(gt.doc.history.replay === "verified" && kinds[0] === "open" && kinds[1] === "run" && kinds.includes("move-corners") && kinds.includes("flip") && kinds.includes("add") && kinds.includes("delete")
-      && kinds.includes("none-missed") && kinds.includes("read") && !kinds.includes("set-text-per-key"), "the file's history replays to it, every GT action in order", kinds);
+    check(gt.doc.study === "shelves/2" && kinds[0] === "run" && kinds.includes("move-corners") && kinds.includes("flip") && kinds.includes("add") && kinds.includes("delete")
+      && kinds.includes("read") && !kinds.includes("set-text-per-key"), "the file's history holds every GT action in order, from the run", kinds);
+    // the run's own books, as the finder and the reader gave them: the first spine, read bottom to top, from its bottom left
+    const ranBooks = logged[0].output.books;
+    check(ranBooks.length === 3 && ranBooks.every((b) => !("turn" in b)) && canonical(ranBooks[0].corners) === canonical([[60, 280], [60, 40], [95, 40], [95, 280]]),
+      "the run's books in the history say no turn: each one's corners are listed from the one at its text's top left", ranBooks.map((b) => b.corners));
+    const approvals = logged.filter((a) => a.type === "approve").map((a) => a.id), none = logged.filter((a) => a.type === "checked");
+    check(canonical([...new Set(approvals)].sort((p, q) => p - q)) === canonical([1, 2, 3, 5]) && none.length === 1 && none[0].kind === "missed" && canonical(none[0].box) === canonical([0, 0, W, H])
+      && gt.doc.history.lines.some((l) => l[1] === "approve" && typeof l[2] === "number") && gt.doc.history.lines.some((l) => l[1] === "delete" && l.length === 3 && l[2] === 4)
+      && gt.doc.history.lines.filter((l) => l[1] === "add").length === 2 && gt.doc.history.lines.filter((l) => l[1] === "add").every((l) => l[3].flat().every((v) => Math.round(v * 10) / 10 === v)),
+    "Right and None missed are the history's alone: the shell's approve of each book's id and its check of the whole photo for a missed book, each action written by position, a book added with its corners to a tenth of a pixel",
+    gt.doc.history.lines.filter((l) => typeof l[0] === "number" && l[1] !== "run" && l[1] !== "read"));
     const typedOnce = logged.filter((a) => (a.text ?? a.fields?.title)?.startsWith("הארי"));
     check(typedOnce.length === 1 && typedOnce[0].type === "approve", "the Hebrew title filled in and marked right is one GT action, whatever the keys it took", typedOnce);
     check(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("gt-draft|")).length) === 0, "the study keeps no draft of its own in the browser's storage: the log is the shell's");
     // the photo's draft keeps itself on the device; a page opened with it there, the photo opened: Continue brings every book
     // back, without finding again
     await idle(page);
-    const drafts = await storedDrafts(page), { history: filed, ...doc } = gt.doc;
-    check(drafts.length === 1 && drafts[0].study === "shelves" && drafts[0].name === "shelf.png" && JSON.stringify(drafts[0].model) === JSON.stringify(doc)
-      && JSON.stringify(await readHistory(drafts[0].log)) === JSON.stringify(logged),
+    const drafts = await storedDrafts(page), { history: filed, study: _study, ...doc } = gt.doc;
+    check(drafts.length === 1 && drafts[0].study === "shelves" && drafts[0].name === "shelf.png" && canonical(drafts[0].model) === canonical(doc)
+      && canonical(await readHistory(drafts[0].log)) === canonical(logged),
       "the photo's draft is on the device by itself: the books and the log of the file Submit made", drafts.map((d) => [d.study, d.name, d.count]));
     await page.context().close();
     page = await open("tagger", KEPT, {}, drafts, null, { start: false });
@@ -581,7 +597,7 @@ try {
     check((await rows()).join() === "4/4 Books" && (await books(page)).length === 4 && await page.evaluate(() => !$("#gt-submit").disabled) && (await page.evaluate(() => pyCalls)).length === 0,
       "Continue brings back every book, verdict and title, with no run", await rows());
     const back = await saved(page, "#analysis-dl");
-    check(JSON.stringify(back.doc.books) === JSON.stringify(gt.doc.books) && back.doc.history.replay === "verified" && (await readHistory(back.doc.history)).length === logged.length,
+    check(JSON.stringify(back.doc.books) === JSON.stringify(gt.doc.books) && (await readHistory(back.doc.history)).length === logged.length,
       "the file made from the loaded draft is the file made before, books and log", back.doc.books);
     await page.click("#user-menu summary"); await page.click("#manage-storage");
     check(await page.evaluate(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent)), "Manage storage opens, its listing read");
@@ -593,6 +609,25 @@ try {
     check(await page.evaluate(() => st.fileName === "other.png" && !document.querySelector("#overlay g.bs-book")), "the other photo opens, no book on it");
     check(await page.evaluate(() => document.documentElement.dataset.gtLookup === "done"), "its drafts looked up");
     check(await page.evaluate(() => !$("#annotate-local").checkVisibility()), "another photo has no draft to continue");
+    await page.context().close();
+
+    // the file opened read-only (req/shell/ground-truth/view): the books a person approved are those its history says, the file
+    // itself holding none of that
+    page = await open("tagger", KEPT, {}, [], null, { start: false });
+    const asFile = (name, text) => ({ name, mimeType: "application/json", buffer: Buffer.from(text) });
+    const viewed = async () => { await page.waitForFunction(() => shellForTests.page.get("analysis") === "view"); await idle(page); return [(await books(page)).length, await page.textContent("#annotate-say")]; };
+    await page.setInputFiles("#annotate-file-input", asFile("whole_analysis.json", gt.text));
+    const whole = await viewed();
+    check(whole[0] === 4 && /4 books, 4 with a title/.test(whole[1]) && (await edgeColours(page))[1] === "green",
+      "a file shown read-only draws the books its history says were approved, and is final where that says every book was and none was missed", [whole, await edgeColours(page)]);
+    await page.click("#annotate-clear");
+    await page.waitForFunction(() => shellForTests.page.get("analysis") === "none");
+    const less = JSON.parse(gt.text);
+    less.history = less.history.filter((l) => !(l[1] === "approve" && l[2] === 5));
+    await page.setInputFiles("#annotate-file-input", asFile("less_analysis.json", JSON.stringify(less)));
+    const fewer = await viewed();
+    check(less.history.length === JSON.parse(gt.text).history.length - 1 && fewer[0] === 3 && /3 books, 3 with a title/.test(fewer[1]) && (await edgeColours(page))[1] === "orange",
+      "the same model with one approval less in its history shows one book less, and is not final", [fewer, await edgeColours(page)]);
     await page.context().close();
 
     // a book added before Find books has answered: the log starts from the photo alone, and Find books carries the book over

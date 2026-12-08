@@ -15,7 +15,9 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `created` and `base`, any `tagger` or `email` key and the image's Drive id, and keeps the rest; the lab scores that
   form too, so what it scores is what the freeze commits. Two GT files differing only in what the form drops give the
   same dataset SHA; a changed label gives another. Decided by the owner on 2026-11-26 (issue 1100): a scorer compares the model with the results alone, so the form
-  carries nothing read from the history (the rejected candidates it kept from 2026-11-23 are gone). Test: `lab/tests/test_lab.py`.
+  carries nothing read from the history (the rejected candidates it kept from 2026-11-23 are gone). Since 2026-12-08 the page writes
+  a file as the shell's envelope (`req/shell/extractions/file`): the form of one is its `model` with its `image` beside it, as
+  `lab/model_file.py` reads it, so the same model has the same SHA whichever way its file is written. Test: `lab/tests/test_lab.py`.
   </details>
 
 - `req/lab/freeze` One lab command commits the study's GT, model-only, to `studies/<id>/gt/<freeze date>/` and writes the official scores with their stamp.
@@ -56,10 +58,15 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   Changed by the owner on 2026-12-08 (`req/lab/gt-marks`): the owner's lock says a model is right to use, so a locked
   model is scored with tasks undone; the check stays for the study's own `lab/truth/` files, which nobody locks.
 
+  Changed on 2026-12-08 (the model's file, phase 3): a model holds no verdict and no check, so the tasks done are read
+  from the file's history. The lab reads the history's `approve`, `unapprove`, `checked` and `unchecked` lines, from the
+  last base on (`lab/model_file.py`, `work`), and hands them to a study whose module asks for them (`undone(doc, work)`)
+  beside the model alone; the scorer never sees them. A file with no history has no task done.
+
   Set by the owner on 2026-11-26 (issue 1100): scoring is model to model, the expected set against the answer's, so a
   file whose tagging is not finished is not ground truth yet. A study's module words the task a file left undone
-  (its `undone(doc)`, NoR's in `studies/nor/algorithm/truth.py`); the lab leaves such a file out, from the locked models
-  and from the study's own `lab/truth/` alike, and prints the task. Test: `lab/tests/test_lab.py`.
+  (its `undone`, NoR's in `studies/nor/algorithm/truth.py`); the lab leaves such a file out and prints the task. Test:
+  `lab/tests/test_lab.py`.
   </details>
 
 - `req/lab/pair-scores` The metrics keep each image and ground-truth pair's own precision and recall, beside the totals.

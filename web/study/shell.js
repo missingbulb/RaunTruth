@@ -1614,7 +1614,7 @@ const batchRunner = {
     });
     button.click();
     try { await ended; } finally { stop.abort(); runFailed = null; }
-    return { ...(await gtSession.fileDoc({ named: false })), created: new Date().toISOString(), image: { name, sha256: st.sha, ...remote.cite(source) } };
+    return { ...(await gtSession.fileDoc({ named: false })), image: { name, sha256: st.sha, ...remote.cite(source) } };
   },
 };
 // Batch run (req/shell/batch), on the study's own page

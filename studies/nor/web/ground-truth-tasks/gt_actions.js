@@ -1,17 +1,25 @@
 // The NoR Finder's GT actions: pure functions the shell's action log replays, with no page and no clock (the time an action
-// carries is its own, `at`). A candidate is named by its id, which the model and the file keep: the finder's are c1, c2, …
-// and a candidate that stands at the same place when the finder runs again keeps its id; a NoR the tagger adds has an id of
-// its own kind, u1, u2, …, that no later one reuses. So an action means the same candidate after the file is read again or
-// the finder runs again.
+// carries is its own, `at`). In the page a candidate is named c1, c2, … as the finder listed it and a NoR the tagger adds
+// u1, u2, …; in the file and in the history each is a whole number, its own for good: the finder's are 1, 2, … and one
+// added comes after them, one more than the largest the model has had (`num`, `named`). A NoR added on the image alone,
+// before the finder answered, keeps its number, and the finder's are numbered after it.
 //
 // A run's output is {image: {name, sha256, width, height, um_per_px, location}, finder, finder_settings, filters, numbered, cands: [{id, i, n, x, y, bb, lines, m, fail}]}:
 // the candidates the page numbers, with no pixel masks. The model is
 // {meta, cands, deleted, added: [{id, lines, approved?}], checked: [box], nextC, nextU}; a candidate carries `approved` once
 // approved and `edited` ({length, red, width}, those the tagger moved); a rejected one is in `deleted`. A box is
 // [x0, y0, x1, y1] in whole image pixels, x1 and y1 not in it; `checked` covers the pixels checked for missed NoRs.
-// The file is a model of the study's schema (model.schema.json), the NoRs there: what the finder was unsure of and a
-// person has not approved is the review's hint, and a person's no is the history's, neither in the file.
+// The file is a model of the study's schema (model.schema.json), the nodes there, each its whole-length line and its red
+// rectangle (`toShape`): what the finder was unsure of and a person has not approved is the review's hint, and a
+// person's no, their approvals and the areas they checked are the history's, none of them in the file (`work`).
 
+// the columns the common actions are written by in a history
+export const COLUMNS = { add: ["node", "shape"], move: ["node", "shape"], reset: ["node"], delete: ["node"] };
+// the version of the model's file
+export const VERSION = 2;
+// the kind of omission the tagger checks an area for
+const MISSED = "missed";
+// the model's file of before the nodes
 export const FORMAT = "nor-model/1";
 const OLD_FORMAT = "norfinder-ground-truth/2", AREAS_FORMAT = "norfinder-ground-truth/3";
 // the areas each way a /3 file's `grid` names when it names none, an action checking an area before checks named their box,
@@ -28,6 +36,38 @@ const place = (c) => `${Math.round(c.x)},${Math.round(c.y)}`;
 const copyLines = (L) => (L ? Object.fromEntries(Object.entries(L).map(([k, seg]) => [k, seg.map((p) => [...p])])) : L);
 const byRun = (a, b) => a.i - b.i;
 
+// ---------- a node ----------
+// the nearest tenth of a pixel, as a file and an action keep a place
+export const tenth = (v) => Math.round(v * 10) / 10 + 0;
+const axes = ([[x1, y1], [x2, y2]]) => { const d = Math.hypot(x2 - x1, y2 - y1), u = d > 0 ? [(x2 - x1) / d, (y2 - y1) / d] : [1, 0]; return { o: [x1, y1], u, v: [-u[1], u[0]] }; };
+// A node as its file says it, [x1, y1, x2, y2, rx1, ry1, rx2, ry2]: its whole-length line, and two opposite corners of
+// its red rectangle, which lies along that line. Of three lines drawn freely the rectangle is centred on the red line's
+// middle, as long as the red line and as wide as the width line.
+export function toShape(lines) {
+  const line = lines.length.map((p) => p.map(tenth)), { u, v } = axes(line);
+  const [[a, b], [c, d]] = lines.red, mid = [(a + c) / 2, (b + d) / 2], h = Math.hypot(c - a, d - b) / 2, [[e, f], [g, k]] = lines.width, w = Math.hypot(g - e, k - f) / 2;
+  const corner = (s) => [mid[0] + s * (h * u[0] + w * v[0]), mid[1] + s * (h * u[1] + w * v[1])].map(tenth);
+  return [...line[0], ...line[1], ...corner(-1), ...corner(1)];
+}
+// a place alone, with no lines: a line of no length there
+const pointShape = (x, y) => [x, y, x, y, x, y, x, y].map(tenth);
+// the three lines a node's shape draws, the red and the width through the rectangle's middle; null for a place alone
+export function fromShape(shape) {
+  const [x1, y1, x2, y2, rx1, ry1, rx2, ry2] = shape;
+  if (x1 === x2 && y1 === y2 && rx1 === rx2 && ry1 === ry2) return null;
+  const { u, v } = axes([[x1, y1], [x2, y2]]), mid = [(rx1 + rx2) / 2, (ry1 + ry2) / 2];
+  const h = ((rx2 - rx1) * u[0] + (ry2 - ry1) * u[1]) / 2, w = ((rx2 - rx1) * v[0] + (ry2 - ry1) * v[1]) / 2;
+  const at = (s, t) => [mid[0] + s * u[0] + t * v[0], mid[1] + s * u[1] + t * v[1]];
+  return { length: [[x1, y1], [x2, y2]], red: [at(-h, 0), at(h, 0)], width: [at(0, -w), at(0, w)] };
+}
+const snapped = (lines) => fromShape(toShape(lines));
+const middleOf = (shape) => [(shape[4] + shape[6]) / 2, (shape[5] + shape[7]) / 2];
+
+// ---------- a candidate's number ----------
+// m.pre: the NoRs added before the finder answered; m.found: the finder's candidates
+const num = (m, id) => { if (typeof id !== "string") return id; const k = number(id); return id[0] === "c" ? m.pre + k : k <= m.pre ? k : m.found + k; };
+const named = (m, n) => (typeof n !== "number" ? n : n <= m.pre ? `u${n}` : n <= m.pre + m.found ? `c${n - m.pre}` : `u${n - m.found}`);
+
 // ---------- a run's model ----------
 // The output with an id on every candidate, c1, c2, … in the finder's order.
 export function identify(output) {
@@ -35,14 +75,18 @@ export function identify(output) {
 }
 
 // The algorithm's output as a model. An output whose candidates have ids keeps them (the page stamps them as the run is
-// recorded, so that the history the lab reads has them); one without is given them.
-export function start(output) {
+// recorded, so that the history the lab reads has them); one without is given them. A candidate's lines are a node's:
+// to the tenth of a pixel, the red and the width along and across its length. carried: the actions the log replays on
+// this model, whose NoRs added on the image alone keep the numbers they had.
+export function start(output, carried = []) {
   const given = output.cands.length > 0 && output.cands.every((c) => c.id != null);
   const { cands } = given ? output : identify(output);
   const { cands: _, ...rest } = output;
   const meta = { ...rest, size: [rest.image.width, rest.image.height] };
-  const fresh = cands.map(({ id, i, n, x, y, bb, lines, m, fail }) => ({ id, i, n, x, y, bb: [...bb], ...(lines ? { lines: copyLines(lines), m: { ...m } } : {}), fail: fail ?? null }));
-  return { meta, cands: fresh, deleted: [], added: [], checked: [], nextU: 1, nextC: largest(cands, "c") + 1 };
+  const fresh = cands.map(({ id, i, n, x, y, bb, lines, m, fail }) => ({ id, i, n, x, y, bb: [...bb], ...(lines ? { lines: snapped(lines), m: { ...m } } : {}), fail: fail ?? null }));
+  const adds = carried.filter((a) => a.type === "add" && typeof a.node === "number").map((a) => a.node);
+  const pre = adds.every((n, k) => n === k + 1) ? adds.length : 0;
+  return { meta, cands: fresh, deleted: [], added: [], checked: [], nextU: 1, nextC: largest(cands, "c") + 1, pre, found: largest(cands, "c") };
 }
 
 // the file of an image on which no finder has run, with no NoR: what the log starts from when a NoR is added before Find Candidates
@@ -50,17 +94,19 @@ export const blank = (image) => document(start({ image, finder: null, finder_set
 
 // ---------- the model and its file ----------
 const isNoR = (c) => c.fail == null || !!c.approved;
-const nor = (id, x, y, lines, approved) => ({ id, ...(x != null && y != null ? { x, y } : {}), ...(lines ? { lines } : {}), checked: !!approved });
+const node = (m, id, x, y, lines) => [num(m, id), ...(lines ? toShape(lines) : pointShape(x, y))];
+const linesNow = (c) => (c.lines || c.edited ? { ...c.lines, ...c.edited } : null);
 
-// the file: the NoRs there and the boxes checked, with the image the shell keeps beside them, no clock in it
+// the file: the nodes there, the finder's in its order and then those added, with the image the shell keeps beside
+// them; no clock in it, and none of what a person did on it
 export function document(model) {
-  return {
-    format: FORMAT, image: model.meta.image,
-    nors: [...model.cands.filter(isNoR).map((c) => nor(c.id, c.x, c.y, c.lines || c.edited ? { ...copyLines(c.lines), ...copyLines(c.edited) } : null, c.approved)),
-      ...model.added.map((a) => nor(a.id, a.x, a.y, copyLines(a.lines), a.approved))],
-    checked_areas: model.checked.map((b) => [...b]),
-  };
+  return { image: model.meta.image,
+    nodes: [...model.cands.filter(isNoR).map((c) => node(model, c.id, c.x, c.y, linesNow(c))), ...model.added.map((a) => node(model, a.id, a.x, a.y, a.lines))] };
 }
+
+// what a person did on the model that its file does not hold: the nodes approved, and the boxes checked for a missed NoR
+export const work = (model) => ({ approved: [...model.cands.filter((c) => c.approved), ...model.added.filter((a) => a.approved)].map((c) => num(model, c.id)),
+  checked: model.checked.map((b) => ({ kind: MISSED, box: [...b] })) });
 
 const dist = ([[a, b], [c, d]]) => Math.hypot(c - a, d - b);
 const boxOf = (lines) => { const pts = Object.values(lines).flat(); return [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))]; };
@@ -82,12 +128,29 @@ function loadModel(doc) {
   const cands = found.map((c) => ({ ...c, n: rank.get(c.i) }));
   const added = (doc.nors ?? []).filter(mine).map((n) => ({ id: n.id, ...(n.lines ? { lines: copyLines(n.lines) } : { x: n.x, y: n.y }), ...(n.checked ? { approved: true } : {}) }));
   return { meta: { image: doc.image, size: [width, height], finder: null, finder_settings: {}, filters: {}, numbered: cands.length },
-    cands, deleted: [], added, checked: (doc.checked_areas ?? []).map((b) => [...b]), nextC: largest(cands, "c") + 1, nextU: largest(added, "u") + 1 };
+    cands, deleted: [], added, checked: (doc.checked_areas ?? []).map((b) => [...b]), nextC: largest(cands, "c") + 1, nextU: largest(added, "u") + 1, pre: 0, found: largest(cands, "c") };
+}
+
+// a file of nodes read as the model, with the work done on it where the shell hands that (`work`): each node a
+// candidate under its number, in the file's order, numbered top to bottom for the tagger; who made a node the file
+// does not say, and the next added comes after the largest it holds
+function loadNodes(doc) {
+  const { width, height } = doc.image ?? {}, approved = new Set(doc.work?.approved ?? []);
+  const found = doc.nodes.map(([n, ...shape], i) => {
+    const lines = fromShape(shape), [x, y] = middleOf(shape);
+    return { id: `c${n}`, i, x, y, bb: lines ? boxOf(lines).map(Math.round) : [x - 8, y - 8, x + 8, y + 8].map(Math.round), ...(lines ? { lines, m: measuresOf(lines) } : {}), fail: null, ...(approved.has(n) ? { approved: true } : {}) };
+  });
+  const rank = new Map([...found].sort((a, b) => a.y - b.y || a.x - b.x).map((c, k) => [c.i, k + 1]));
+  const last = largest(found, "c");
+  return { meta: { image: doc.image, size: [width, height], finder: null, finder_settings: {}, filters: {}, numbered: found.length },
+    cands: found.map((c) => ({ ...c, n: rank.get(c.i) })), deleted: [], added: [],
+    checked: (doc.work?.checked ?? []).filter((c) => c.kind === MISSED).map((c) => [...c.box]), nextC: last + 1, nextU: 1, pre: 0, found: last };
 }
 
 // the file read again: a model file, or one the page saved before the schema. A /2 file lists its marked candidates as
 // labels: those marked right are the model's approved candidates and added NoRs, and the model has no more of them.
 export function load(doc) {
+  if (Array.isArray(doc.nodes)) return loadNodes(doc);
   if (doc.format === FORMAT) return loadModel(doc);
   if (doc.format === OLD_FORMAT) {
     let c = 0, u = 0;
@@ -104,14 +167,14 @@ export function load(doc) {
     }
     const { name, sha256, width, height, um_per_px, location } = doc.image ?? {};
     return { meta: { image: { name, sha256, width, height, um_per_px, location }, size: [width, height], finder: doc.finder ?? null, finder_settings: doc.finder_settings ?? {}, filters: doc.filters ?? {},
-      numbered: cands.length + deleted.length }, cands, deleted, added, checked: [], nextC: c + 1, nextU: u + 1 };
+      numbered: cands.length + deleted.length }, cands, deleted, added, checked: [], nextC: c + 1, nextU: u + 1, pre: 0, found: c };
   }
   const { format, candidates, added, areas, grid, checked, next, ...meta } = doc;
   const cands = candidates.map((c) => ({ ...c, bb: [...c.bb], ...(c.lines ? { lines: copyLines(c.lines) } : {}) })).sort(byRun);
   // a /3 file's checked areas, each an area of its grid
   const boxes = format === AREAS_FORMAT ? (areas ?? []).map((a) => areaPixels(a, meta.image?.width ?? meta.size[0], meta.image?.height ?? meta.size[1], grid ?? OLD_GRID)) : checked ?? [];
   return { meta, cands, deleted: [], added: (added ?? []).map((a) => ({ ...a, lines: copyLines(a.lines) })), checked: boxes.map((b) => [...b]),
-    nextC: Math.max(next?.c ?? 1, largest(cands, "c") + 1), nextU: Math.max(next?.u ?? 1, largest(added ?? [], "u") + 1) };
+    nextC: Math.max(next?.c ?? 1, largest(cands, "c") + 1), nextU: Math.max(next?.u ?? 1, largest(added ?? [], "u") + 1), pre: 0, found: Math.max(next?.c ?? 1, largest(cands, "c") + 1) - 1 };
 }
 
 // ---------- what is checked ----------
@@ -121,7 +184,6 @@ function areaPixels(area, W, H, grid) {
   const r = Math.floor(area / grid), k = r % 2 ? grid - 1 - (area % grid) : area % grid, e = (v, L) => Math.ceil((v * L) / grid);
   return [e(k, W), e(r, H), e(k + 1, W), e(r + 1, H)];
 }
-const boxOfCheck = (a, m) => a.box ?? areaPixels(a.area, ...m.meta.size, m.meta.grid ?? OLD_GRID);
 // the boxes cut along every edge any of them has, the pieces each [x0, y0, x1, y1]: f(piece) for each, until one says true
 function pieces(boxes, b, f) {
   const xs = [...new Set([b[0], b[2], ...boxes.flatMap((q) => [q[0], q[2]]).filter((v) => v > b[0] && v < b[2])])].sort((p, q) => p - q);
@@ -164,53 +226,96 @@ function restored(m, id, change) {
   return { ...m, deleted: m.deleted.filter((c) => c.id !== id), cands: [...m.cands, change(f.cand)].sort(byRun) };
 }
 
+// ---------- an action as it is recorded ----------
+// The page hands an action by the candidate's name and its lines; the history keeps it as the file would: the node's
+// number, its shape to the tenth of a pixel, an approval the shell's own `approve` and `unapprove`, an area looked over
+// for missed NoRs the shell's `checked` of its box. Lines moved are the node's whole shape after the move. An action
+// recorded already is returned as it is, and so is one whose candidate is gone.
+const fullLines = (m, id) => {
+  const k = addedAt(m, id);
+  if (k >= 0) return m.added[k].lines;
+  const f = finder(m, id);
+  return f ? linesNow(f.cand) : null;
+};
+export function recorded(m, a) {
+  const { cand, lines, to: _to, area, grid: _grid, on, box, ...rest } = a;
+  switch (a.type) {
+    case "approve": return cand == null ? a : { ...rest, id: num(m, cand) };
+    case "undecide": return { ...rest, type: "unapprove", id: num(m, cand) };
+    case "delete": return cand == null ? a : { ...rest, node: num(m, cand) };
+    case "set-lines": {
+      if (!lines) return { ...rest, type: "reset", node: num(m, cand) };
+      const all = { ...fullLines(m, cand), ...lines };
+      // which line the tagger took hold of, where it was one, is said beside the shape: the history reads by it
+      const keys = Object.keys(lines);
+      return all.length && all.red && all.width ? { ...rest, type: "move", node: num(m, cand), shape: toShape(all), ...(keys.length === 1 && { line: keys[0] }) } : a;
+    }
+    case "add": return cand == null || !lines ? a : { ...rest, node: num(m, cand), shape: toShape(lines) };
+    case "check-area": return { ...rest, type: on ? "checked" : "unchecked", kind: MISSED, box: box ?? areaPixels(area, ...m.meta.size, m.meta.grid ?? OLD_GRID), ...(area != null && { area }) };
+    default: return a;
+  }
+}
+
 function apply(m, a) {
   switch (a.type) {
     case "approve": {
-      const k = addedAt(m, a.cand);
+      const id = named(m, a.id), k = addedAt(m, id);
       if (k >= 0) return m.added[k].approved ? SAME : { ...m, added: swap(m.added, k, { ...m.added[k], approved: true }) };
-      const f = finder(m, a.cand);
+      const f = finder(m, id);
       if (!f) return GONE;
-      return f.where === "cands" && f.cand.approved ? SAME : restored(m, a.cand, (c) => ({ ...c, approved: true }));
+      return f.where === "cands" && f.cand.approved ? SAME : restored(m, id, (c) => ({ ...c, approved: true }));
     }
-    case "undecide": {
-      const k = addedAt(m, a.cand);
+    case "unapprove": {
+      const id = named(m, a.id), k = addedAt(m, id);
       if (k >= 0) return m.added[k].approved ? { ...m, added: swap(m.added, k, without(m.added[k])) } : SAME;
-      const f = finder(m, a.cand);
+      const f = finder(m, id);
       if (!f) return GONE;
-      return f.where === "cands" && !f.cand.approved ? SAME : restored(m, a.cand, without);
+      return f.where === "cands" && !f.cand.approved ? SAME : restored(m, id, without);
     }
     case "delete": {
-      const k = addedAt(m, a.cand);
-      if (k >= 0) return { ...m, added: m.added.filter((x) => x.id !== a.cand) };
-      const f = finder(m, a.cand);
+      const id = named(m, a.node), k = addedAt(m, id);
+      if (k >= 0) return { ...m, added: m.added.filter((x) => x.id !== id) };
+      const f = finder(m, id);
       if (!f) return GONE;
       if (f.where === "deleted") return SAME;
-      return { ...m, cands: m.cands.filter((c) => c.id !== a.cand), deleted: [...m.deleted, without(f.cand)].sort(byRun) };
+      return { ...m, cands: m.cands.filter((c) => c.id !== id), deleted: [...m.deleted, without(f.cand)].sort(byRun) };
     }
-    case "set-lines": {
-      const k = addedAt(m, a.cand);
-      if (k >= 0) {
-        if (!a.lines) return NO_LINES;
-        const lines = { ...m.added[k].lines, ...copyLines(a.lines) };
-        return JSON.stringify(lines) === JSON.stringify(m.added[k].lines) ? SAME : { ...m, added: swap(m.added, k, { ...m.added[k], lines }) };
-      }
-      const f = finder(m, a.cand);
+    case "reset": {
+      const id = named(m, a.node);
+      if (addedAt(m, id) >= 0) return NO_LINES;
+      const f = finder(m, id);
       if (!f) return GONE;
       if (!f.cand.lines) return NO_LINES;
-      const { edited, ...rest } = f.cand;
-      const now = a.lines ? { ...rest, edited: { ...edited, ...copyLines(a.lines) } } : rest;
+      if (!f.cand.edited) return SAME;
+      const { edited: _e, ...rest } = f.cand;
+      return { ...m, [f.where]: swap(m[f.where], f.k, rest) };
+    }
+    case "move": {
+      const id = named(m, a.node), k = addedAt(m, id), lines = a.shape ? fromShape(a.shape) : null;
+      if (k >= 0) {
+        if (!lines) return NO_LINES;
+        return JSON.stringify(lines) === JSON.stringify(m.added[k].lines) ? SAME : { ...m, added: swap(m.added, k, { ...m.added[k], lines }) };
+      }
+      const f = finder(m, id);
+      if (!f) return GONE;
+      if (!f.cand.lines || !lines) return NO_LINES;
+      // the lines the tagger's shape draws otherwise than the finder's
+      const moved = Object.fromEntries(Object.entries(lines).filter(([key, seg]) => JSON.stringify(seg) !== JSON.stringify(f.cand.lines[key])));
+      const { edited: _e, ...rest } = f.cand;
+      const now = Object.keys(moved).length ? { ...rest, edited: moved } : rest;
       if (JSON.stringify(now) === JSON.stringify(f.cand)) return SAME;
       return { ...m, [f.where]: swap(m[f.where], f.k, now) };
     }
     case "add": {
-      if (a.cand !== `u${m.nextU}`) return TAKEN;
-      if (!a.lines) return NO_LINES;
-      return { ...m, added: [...m.added, { id: a.cand, lines: copyLines(a.lines) }], nextU: m.nextU + 1 };
+      if (named(m, a.node) !== `u${m.nextU}`) return TAKEN;
+      const lines = a.shape ? fromShape(a.shape) : null;
+      if (!lines) return NO_LINES;
+      return { ...m, added: [...m.added, { id: `u${m.nextU}`, lines }], nextU: m.nextU + 1 };
     }
-    case "check-area": {
-      const b = boxOfCheck(a, m);
-      if (a.on) return covered(m.checked, b) ? SAME : { ...m, checked: [...m.checked, [...b]] };
+    case "checked": case "unchecked": {
+      if (a.kind !== MISSED) return { skip: "not an action of this study" };
+      const b = a.box;
+      if (a.type === "checked") return covered(m.checked, b) ? SAME : { ...m, checked: [...m.checked, [...b]] };
       return m.checked.some((q) => meets(q, b)) ? { ...m, checked: takeOut(m.checked, b) } : SAME;
     }
     default: return { skip: "not an action of this study" };
@@ -218,7 +323,7 @@ function apply(m, a) {
 }
 
 export function run(model, action) {
-  const r = apply(model, action);
+  const r = apply(model, recorded(model, action));
   return r === model ? SAME : r;
 }
 
@@ -253,32 +358,38 @@ export function numberOf(m, id) {
   return finder(m, id)?.cand.n ?? null;
 }
 const LINE = { length: "length", red: "red length", width: "width" };
-export function describe(a, count = 1, model = null) {
-  const n = model && a.cand != null ? numberOf(model, a.cand) : null, who = n != null ? `#${n}` : String(a.cand ?? "")[0] === "u" ? "an added NoR" : "a candidate";
+export function describe(given, count = 1, model = null) {
+  const a = model ? recorded(model, given) : given, id = a.id ?? a.node ?? a.cand, name = typeof given.cand === "string" ? given.cand : model && typeof id === "number" ? named(model, id) : id;
+  const n = model && name != null ? numberOf(model, name) : null, who = n != null ? `#${n}` : String(name ?? "")[0] === "u" ? "an added NoR" : "a candidate";
   const many = (one, more) => (count > 1 ? more : one);
   switch (a.type) {
     case "run": return `${a.output?.cands?.length ?? 0} candidates`;
     case "approve": return many(`Approved ${who}`, `Approved ${count} candidates`);
-    case "undecide": return many(`Took back the verdict on ${who}`, `Took back ${count} verdicts`);
+    case "unapprove": case "undecide": return many(`Took back the verdict on ${who}`, `Took back ${count} verdicts`);
     case "delete": return many(`Deleted ${who}`, `Deleted ${count} candidates`);
-    case "set-lines": {
+    case "reset": return many(`Reset the lines of ${who}`, `Changed lines ${count} times`);
+    case "move": case "set-lines": {
       // the rows folded may be of one candidate
       if (count > 1) return `Changed lines ${count} times`;
-      if (!a.lines) return `Reset the lines of ${who}`;
-      const keys = Object.keys(a.lines);
+      const keys = a.line ? [a.line] : [];
       return keys.length === 1 ? `Moved the ${LINE[keys[0]]} line of ${who}` : `Moved the lines of ${who}`;
     }
-    case "add": return many(`Added a NoR at ${Math.round(a.to[0])}, ${Math.round(a.to[1])}`, `Added ${count} NoRs`);
-    case "check-area": return count > 1 ? `Judged ${count} areas` : a.on ? `No missed NoRs in area ${a.area + 1}` : `Took back no missed NoRs in area ${a.area + 1}`;
+    case "add": { const [x, y] = a.shape ? middleOf(a.shape) : a.to; return many(`Added a NoR at ${Math.round(x)}, ${Math.round(y)}`, `Added ${count} NoRs`); }
+    case "checked": case "unchecked": case "check-area": {
+      const on = a.type === "checked" || (a.type === "check-area" && a.on), where = a.area != null ? `area ${a.area + 1}` : "an area";
+      return count > 1 ? `Judged ${count} areas` : on ? `No missed NoRs in ${where}` : `Took back no missed NoRs in ${where}`;
+    }
     default: return a.type;
   }
 }
 
 // the item's box in image pixels, [x0, y0, x1, y1], from the model as it stands: null when what it names is not there
-export function where(a, m) {
-  if (a.type === "check-area") return boxOfCheck(a, m);
-  if (a.cand == null) return null;
-  const k = addedAt(m, a.cand);
+export function where(given, m) {
+  const a = recorded(m, given);
+  if (a.type === "checked" || a.type === "unchecked") return a.box;
+  const id = named(m, a.id ?? a.node ?? a.cand);
+  if (id == null) return null;
+  const k = addedAt(m, id);
   if (k >= 0) return boxOf(m.added[k].lines);
-  return finder(m, a.cand)?.cand.bb ?? null;
+  return finder(m, id)?.cand.bb ?? null;
 }

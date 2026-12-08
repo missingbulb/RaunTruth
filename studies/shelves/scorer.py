@@ -4,8 +4,9 @@ model schema (model.schema.json), and how it scores, in words.
     read(doc) -> model                                     any file the study has saved, as a model of the schema
     score(model, truth, damaged=()) -> {tp, fp, fn, ...}   SCORING: the same, as the page shows it
 
-A book of the truth is a person's when it is checked; one not checked is undecided. A book's corners and its fields
-are all that is read of it; a book without fields has its text as its title field. Neither reads the shell's fields.
+Every book of a model is there: the truth is all of its books. Only a file of before the model's second version says
+of a book whether a person checked it, and one it says was not is undecided. A book's corners and its fields are all
+that is read of it; a book without fields has its text as its title field. Neither reads the shell's fields.
 """
 import unicodedata
 from collections import Counter
@@ -110,19 +111,34 @@ def inside(poly, x, y):
     return k
 
 
-FORMAT = 'shelves-model/1'
+def turned(box, k):
+    """A share of a book's picture, (x0, y0, x1, y1), as the same share of it turned k quarter turns clockwise."""
+    to = [lambda x, y: (x, y), lambda x, y: (1 - y, x), lambda x, y: (1 - x, 1 - y), lambda x, y: (y, 1 - x)][k % 4]
+    (xa, ya), (xb, yb) = to(box[0], box[1]), to(box[2], box[3])
+    return [min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb)]
+
+
+def as_read(book):
+    """A book of a file of before, which says its `turn` (the quarter turns clockwise that set its picture upright), as a
+    model says it: its corners from the one at its text's top left, its regions shares of it as it reads, no turn."""
+    if book.get('turn') is None:
+        return {k: v for k, v in book.items() if k != 'turn'}
+    k = book['turn'] % 4
+    out = dict(book, corners=[book['corners'][(i - k) % 4] for i in range(4)])
+    del out['turn']
+    if 'regions' in out:
+        out['regions'] = {f: turned(r, k) for f, r in out['regions'].items()}
+    return out
 
 
 def read(doc):
-    """A saved file as a model of the schema. A file from before it marked each book right, wrong or undecided (null):
-    a wrong book is no book, and a right one is checked."""
-    if doc.get('format') == FORMAT:
-        return doc
-    keep = ('id', 'corners', 'turn', 'text', 'fields', 'regions')
-    books = [dict({k: b[k] for k in keep if k in b}, checked=b.get('verdict') == 'right')
+    """A saved file as a model: its books alone. A file of the model's first version says of each book whether it was
+    `checked`, which is kept, and its turn, which its corners' order says now; one from before that marked each book
+    right, wrong or undecided (null): a wrong book is no book, and a right one is checked."""
+    keep = ('id', 'corners', 'turn', 'text', 'fields', 'regions', 'checked')
+    books = [as_read(dict({k: b[k] for k in keep if k in b}, **({'checked': b['verdict'] == 'right'} if 'verdict' in b else {})))
              for b in doc.get('books') or [] if b.get('verdict') != 'wrong']
-    return dict(format=FORMAT, W=doc.get('W'), H=doc.get('H'), reader=doc.get('reader'), books=books,
-                none_missed=bool(doc.get('none_missed')), next=doc.get('next'))
+    return dict(books=books)
 
 
 def score(model, truth, damaged=()):
@@ -134,8 +150,8 @@ def score(model, truth, damaged=()):
         x, y = np.asarray(b['corners'], float).mean(axis=0)
         return not any(inside(p, x, y) for p in damaged or ())
     books = [b for b in truth['books'] if kept(b)]
-    right = [b for b in books if b.get('checked')]
-    undecided = [b['corners'] for b in books if not b.get('checked')]
+    right = [b for b in books if b.get('checked', True)]
+    undecided = [b['corners'] for b in books if not b.get('checked', True)]
     found = [b for b in model['books'] if kept(b)]
     T, A = [b['corners'] for b in right], [b['corners'] for b in found]
     t_area, a_area = [area(c) for c in T], [area(c) for c in A]

@@ -23,6 +23,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch
+import model_file
 from study import Study
 
 
@@ -61,7 +62,7 @@ def committed_truth(study):
         if why:
             print(f'ground truth {os.path.relpath(path, study.dir)} left out: a tagging task undone: {why}', file=sys.stderr)
             continue
-        out.append(dict(subfolder=os.path.relpath(path, study.dir), path=path, doc=doc, sha256=fetch.sha256_of(path)))
+        out.append(dict(subfolder=os.path.relpath(path, study.dir), path=path, doc=model_file.flat(doc), sha256=fetch.sha256_of(path)))
     return out
 
 

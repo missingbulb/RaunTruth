@@ -128,7 +128,7 @@ function pickStep(step) {
 // whether an answer is the one the model already holds
 function same(m, a) {
   const at = (id) => m.segments.find((x) => x.id === id);
-  if (a.type === 'set-width') return !!a.points && a.points.every(({ point, width }) => { const w = Mo.widthAt(m, point); return width ? !!w && w.how === width.how && (w.um ?? null) === (width.um ?? null) : !w; });
+  if (a.type === 'set-width') return !!a.points && a.points.every(({ point, width }) => { const w = Mo.widthAt(m, point); const px = (um) => (um == null ? null : Mo.milli(um / m.um_per_px)); return width ? !!w && w.how === width.how && px(w.um) === px(width.um) : !w; });
   if (a.type === 'decide') return a.segments.every((id) => at(id)?.state === a.verdict);
   if (a.type === 'check-junction') return Mo.checkedJunction(m, a.node) === a.on;
   if (a.type === 'unclear-junction') return Mo.unclearJunction(m, a.node) === a.on;

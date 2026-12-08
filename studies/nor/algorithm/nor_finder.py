@@ -178,21 +178,15 @@ SETTINGS = {f: dict({p: dict(values=controls.preset_values(f, p), off=[]) for p 
 NOTES = {f: 'with one filter on, not stick-like' for f in FINDERS}
 
 def model(answer):
-    """An answer as the model the page saves of it (model.schema.json): the candidates its filters pass, each a NoR
-    none has checked, measured by its lines or, where it has none, by its lengths; a candidate that failed is the
-    finder's doubt, not a NoR."""
-    nors = []
+    """An answer as the model the page saves of it (model.schema.json): the candidates its filters pass, each a node
+    under its number among all the candidates, its lines as the node's line and rectangle or, where it has none, its
+    place alone; a candidate that failed is the finder's doubt, not a NoR."""
+    nodes = []
     for n, c in enumerate(answer['cands']):
         if c.get('fail') is not None:
             continue
-        m = c.get('m') or {}
-        nor = dict(id=c.get('id') or f'c{n + 1}', x=c['cx'], y=c['cy'], checked=False)
-        if c.get('lines'):
-            nor['lines'] = c['lines']
-        else:
-            nor.update({k: v for k, v in (('length', m.get('length')), ('red', m.get('red_length')), ('width', m.get('width'))) if v is not None})
-        nors.append(nor)
-    return dict(format='nor-model/1', nors=nors, checked_areas=[])
+        nodes.append([n + 1] + (truth.to_shape(c['lines']) if c.get('lines') else truth.point_shape(c['cx'], c['cy'])))
+    return dict(nodes=nodes)
 
 
 refused_items = truth.refused_items

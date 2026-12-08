@@ -137,7 +137,7 @@ const tests = {
       m = frozen(run(m, a));
     }
   },
-  'the document is the NoRs there, each checked once approved, and the checked areas, and the same twice'() {
+  'the document is the nodes there, each its number, its line and its red rectangle, and nothing a person did; the same twice'() {
     let m = start();
     m = run(m, { type: 'approve', cand: 'c1' });
     m = run(m, { type: 'delete', cand: 'c3' });
@@ -145,32 +145,93 @@ const tests = {
     m = run(m, { type: 'add', cand: 'u1', to: [200, 100], lines: linesAt(200, 100) });
     m = run(m, { type: 'check-area', area: 4, grid: 10, box: [160, 0, 200, 30], on: true });
     const d = doc(m);
-    assert.equal(d.format, 'nor-model/1');
-    assert.deepEqual(Object.keys(d).sort(), ['checked_areas', 'format', 'image', 'nors']);
-    assert.deepEqual(ids(d.nors), ['c1', 'c4', 'u1'], 'a rejected candidate and one a filter failed are absent');
-    assert.deepEqual(d.nors.map((n) => n.checked), [true, false, false]);
-    assert.deepEqual(d.nors[1].lines, { ...linesAt(30, 70), length: seg(30, 70, 14) }, 'the tagger\'s lines over the finder\'s');
-    assert.deepEqual([d.checked_areas, d.image.name], [[[160, 0, 200, 30]], 'slide.tif']);
+    assert.deepEqual(Object.keys(d).sort(), ['image', 'nodes']);
+    // a rejected candidate and one a filter failed are absent; the added NoR comes after the finder's four
+    assert.deepEqual(d.nodes, [[1, 5, 10, 15, 10, 8, 8, 12, 12], [4, 23, 70, 37, 70, 28, 68, 32, 72], [5, 195, 100, 205, 100, 198, 98, 202, 102]]);
+    assert.equal(d.image.name, 'slide.tif');
+    assert.deepEqual(N.work(m), { approved: [1], checked: [{ kind: 'missed', box: [160, 0, 200, 30] }] });
     assert.equal(canonical(doc(m)), canonical(d));
-    assert.equal(canonical(doc(N.load(JSON.parse(JSON.stringify(d))))), canonical(d), 'read again, it is the same file');
+    const again = N.load({ ...JSON.parse(JSON.stringify(d)), work: N.work(m) });
+    assert.equal(canonical(doc(again)), canonical(d), 'read again, it is the same file');
+    assert.deepEqual(N.work(again), N.work(m), 'and the work handed with it the same work');
+    assert.deepEqual(N.work(N.load(JSON.parse(JSON.stringify(d)))), { approved: [], checked: [] }, 'a file alone says nothing a person did');
+  },
+  'a node is its whole-length line and the rectangle along it, to the tenth of a pixel, however its lines were drawn'() {
+    // a red line drawn askew keeps its middle and its length, a width line its length: both lie along and across the length line
+    const drawn = { length: [[10, 10], [30, 25.37]], red: [[15, 13], [22.2, 19]], width: [[18, 20], [21, 15.5]] };
+    const shape = N.toShape(drawn), L = N.fromShape(shape), len = ([[a, b], [c, d]]) => Math.hypot(c - a, d - b);
+    assert.deepEqual(shape, [10, 10, 30, 25.4, 16.5, 11, 20.7, 21]);
+    assert.ok(Math.abs(len(L.red) - len(drawn.red)) < .15 && Math.abs(len(L.width) - len(drawn.width)) < .15, 'the red length and the width are the lines\' own');
+    const along = (seg) => Math.abs((seg[1][0] - seg[0][0]) * (L.length[1][1] - L.length[0][1]) - (seg[1][1] - seg[0][1]) * (L.length[1][0] - L.length[0][0]));
+    assert.ok(along(L.red) < 1e-9, 'the red line runs along the length line');
+    assert.deepEqual(N.toShape(L), shape, 'and its shape read again is the same shape');
+    // 0.25 is a tenth up, never cut
+    assert.deepEqual(N.toShape({ length: [[0.25, 0.04], [9.96, 0.04]], red: seg(5, 0, 2), width: [[5, -1], [5, 1]] }).slice(0, 4), [0.3, 0, 10, 0]);
+    assert.equal(N.fromShape([7, 7, 7, 7, 7, 7, 7, 7]), null, 'a place alone has no lines');
+  },
+  'an action is recorded as the file would say it: the node\'s number and shape, the shell\'s own approval and check'() {
+    const l = log(), said = () => { const { at: _a, session: _s, ...a } = l.actions.at(-1); return a; };
+    l.act(act({ type: 'approve', cand: 'c3' }));
+    assert.deepEqual(said(), { type: 'approve', id: 3 });
+    l.act(act({ type: 'undecide', cand: 'c3' }));
+    assert.deepEqual(said(), { type: 'unapprove', id: 3 });
+    l.act(act({ type: 'set-lines', cand: 'c4', lines: { red: seg(30, 70, 6) } }));
+    assert.deepEqual(said(), { type: 'move', node: 4, shape: [25, 70, 35, 70, 27, 68, 33, 72], line: 'red' });
+    l.act(act({ type: 'set-lines', cand: 'c4', lines: null }));
+    assert.deepEqual(said(), { type: 'reset', node: 4 });
+    l.act(act({ type: 'add', cand: 'u1', to: [200.04, 100], lines: linesAt(200.04, 100) }));
+    assert.deepEqual(said(), { type: 'add', node: 5, shape: [195, 100, 205, 100, 198, 98, 202, 102] });
+    l.act(act({ type: 'delete', cand: 'u1' }));
+    assert.deepEqual(said(), { type: 'delete', node: 5 });
+    l.act(act({ type: 'check-area', area: 4, grid: 10, box: [160, 0, 200, 30], on: true }));
+    assert.deepEqual(said(), { type: 'checked', kind: 'missed', box: [160, 0, 200, 30], area: 4 });
+    l.act(act({ type: 'check-area', area: 4, grid: 10, box: [160, 0, 200, 30], on: false }));
+    assert.deepEqual(said(), { type: 'unchecked', kind: 'missed', box: [160, 0, 200, 30], area: 4 });
+    // said again as recorded, an action is the same action
+    const m = start();
+    for (const a of l.actions.slice(2)) assert.deepEqual(N.recorded(m, a), a);
+  },
+  'a number is a node\'s for good: one added after a delete takes the next, and one added before the finder answered keeps its own'() {
+    const l = log();
+    l.act(act({ type: 'add', cand: 'u1', to: [1, 1], lines: linesAt(1, 1) }));
+    l.act(act({ type: 'delete', cand: 'u1' }));
+    l.act(act({ type: 'add', cand: 'u2', to: [2, 2], lines: linesAt(2, 2) }));
+    assert.deepEqual(doc(l.model).nodes.map((n) => n[0]), [1, 3, 4, 6], 'the 5 a deleted NoR had is not given again');
+    // on the image alone: the first NoR is 1, and the finder's four are 2 to 5 when it answers
+    const alone = actionLog(N);
+    alone.load([{ type: 'open', at: DAY }, { type: 'base', at: DAY, model: N.blank(IMAGE), from: { note: 'the image alone', blank: true } }]);
+    alone.act(act({ type: 'add', cand: 'u1', to: [200, 100], lines: linesAt(200, 100) }));
+    alone.act(act({ type: 'approve', cand: 'u1' }));
+    assert.deepEqual([doc(alone.model).nodes.map((n) => n[0]), N.work(alone.model).approved], [[1], [1]]);
+    alone.ran({ algorithm: { key: 'tl' }, output: N.identify(output()) });
+    assert.deepEqual(doc(alone.model).nodes.map((n) => n[0]), [2, 4, 5, 1], 'the finder\'s in its order, then the one added');
+    assert.deepEqual([N.work(alone.model).approved, ids(alone.model.added), alone.skipped.size], [[1], ['u1'], 0]);
+    alone.act(act({ type: 'add', cand: N.nextAdded(alone.model), to: [300, 100], lines: linesAt(300, 100) }));
+    assert.equal(doc(alone.model).nodes.at(-1)[0], 6);
   },
   'a candidate a filter failed is in the document once approved'() {
-    assert.deepEqual(ids(doc(run(start(), { type: 'approve', cand: 'c2' })).nors), ['c1', 'c2', 'c3', 'c4']);
+    assert.deepEqual(doc(run(start(), { type: 'approve', cand: 'c2' })).nodes.map((n) => n[0]), [1, 2, 3, 4]);
   },
-  'a model file read again has its NoRs, numbered top to bottom, and counts ids on from the largest'() {
+  'a file of nodes read again has them as candidates under their numbers, numbered top to bottom, and counts on from the largest'() {
     const d = doc(run(run(start(), { type: 'add', cand: 'u1', to: [1, 1], lines: linesAt(1, 1) }), { type: 'delete', cand: 'c1' }));
     const m = N.load(JSON.parse(JSON.stringify(d)));
-    assert.deepEqual([ids(m.cands), m.deleted, ids(m.added), m.nextC, m.nextU], [['c3', 'c4'], [], ['u1'], 5, 2]);
-    assert.deepEqual(m.cands.map((c) => c.n), [2, 1], 'c4 stands above c3');
-    assert.deepEqual([m.meta.size, m.meta.numbered, N.numberOf(m, 'u1')], [[400, 300], 2, 3]);
+    assert.deepEqual([ids(m.cands), m.deleted, ids(m.added), N.nextAdded(m)], [['c3', 'c4', 'c5'], [], [], 'u1']);
+    assert.equal(doc(run(m, { type: 'add', cand: 'u1', to: [9, 9], lines: linesAt(9, 9) })).nodes.at(-1)[0], 6, 'who made a node the file does not say; the next is one more than its largest');
+    assert.deepEqual(m.cands.map((c) => c.n), [3, 2, 1], 'the one added stands at the top, then c4 above c3');
+    assert.deepEqual([m.meta.size, m.meta.numbered], [[400, 300], 3]);
     assert.deepEqual(N.where(act({ type: 'approve', cand: 'c3' }), m), [75, 78, 85, 82]);
-    const placed = N.load({ format: 'nor-model/1', image: IMAGE, nors: [{ id: 'c2', lines: linesAt(60, 40), checked: true }] });
-    assert.deepEqual([placed.cands[0].x, placed.cands[0].y, placed.cands[0].approved], [60, 40, true], 'a NoR with no point of its own is at the middle of its red line');
+    assert.deepEqual([m.cands[0].x, m.cands[0].y], [80, 80], 'a node is at the middle of its red rectangle');
+    const point = N.load({ image: IMAGE, nodes: [[2, 60, 40, 60, 40, 60, 40, 60, 40]], work: { approved: [2], checked: [] } });
+    assert.deepEqual([point.cands[0].x, point.cands[0].y, point.cands[0].approved, 'lines' in point.cands[0]], [60, 40, true, false], 'a place alone is a candidate with no lines');
+    // a file of the model's first version still reads
+    const placed = N.load({ format: 'nor-model/1', image: IMAGE, nors: [{ id: 'c2', lines: linesAt(60, 40), checked: true }, { id: 'u1', lines: linesAt(90, 40), checked: false }], checked_areas: [[0, 0, 40, 30]] });
+    assert.deepEqual([placed.cands[0].x, placed.cands[0].y, placed.cands[0].approved], [60, 40, true]);
+    assert.deepEqual([doc(placed).nodes.map((n) => n[0]), N.work(placed)], [[2, 3], { approved: [2], checked: [{ kind: 'missed', box: [0, 0, 40, 30] }] }], 'its u1 is the number after its largest c');
   },
   'a /4 file read again has the model\'s candidates, and counts ids on from them'() {
     const m = N.load(before(run(run(start(), { type: 'add', cand: 'u1', to: [1, 1], lines: linesAt(1, 1) }), { type: 'delete', cand: 'c1' })));
     assert.deepEqual([ids(m.cands), m.deleted, ids(m.added), m.nextC, m.nextU], [['c2', 'c3', 'c4'], [], ['u1'], 5, 2]);
-    assert.deepEqual(ids(doc(m).nors), ['c3', 'c4', 'u1'], 'a candidate a filter failed, read from it, is not written back');
+    assert.deepEqual(doc(m).nodes.map((n) => n[0]), [3, 4, 5], 'a candidate a filter failed, read from it, is not written back');
   },
   'a /2 file is read: what was marked right is approved, an added NoR is added, what was marked wrong is a rejected candidate'() {
     const labels = [
@@ -182,8 +243,7 @@ const tests = {
     assert.deepEqual([ids(m.cands), m.cands[0].approved, m.cands[0].n, ids(m.deleted), m.deleted[0].approved, m.deleted[0].n, ids(m.added), m.added[0].approved], [['c1'], true, 3, ['c2'], undefined, 2, ['u1'], true]);
     assert.deepEqual(m.meta.size, [400, 300]);
     assert.deepEqual([m.nextC, m.nextU], [3, 2], 'a rejected candidate\'s id is taken; an added NoR marked wrong is not kept');
-    assert.deepEqual(N.document(m).nors.map((c) => [c.id, c.checked]), [['c1', true], ['u1', true]], 'its file keeps what remains');
-    assert.equal(N.document(m).format, 'nor-model/1');
+    assert.deepEqual([N.document(m).nodes.map((n) => n[0]), N.work(m).approved], [[1, 3], [1, 3]], 'its file keeps what remains, the added NoR numbered after the two candidates');
   },
   'a /4 file\'s next ids are kept, so an id given up before it was written is not given again after it is read'() {
     let m = start();

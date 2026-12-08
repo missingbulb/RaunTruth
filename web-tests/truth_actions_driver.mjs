@@ -179,7 +179,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 {
   const d = { labels: [{ threshold: 5, count: 2 }], marks: [{ id: "m1", x: 1, y: 2 }], checked: false };
   const h = await ta.sha256(d);
-  const dressed = { checked: false, tagger: "a@b.c", marks: [{ y: 2, x: 1, id: "m1" }], history: [1], created: "x", image: {}, accepted: true, labels: [{ count: 2, threshold: 5 }] };
+  const dressed = { checked: false, tagger: "a@b.c", marks: [{ y: 2, x: 1, id: "m1" }], history: [1], created: "x", image: {}, accepted: true, study: "teststudy/1", labels: [{ count: 2, threshold: 5 }] };
   const other = await ta.sha256({ ...d, checked: true });
   out.hash = { equal: h === await ta.sha256(dressed), differs: h !== other, hex: /^[0-9a-f]{64}$/.test(h),
     canonical: ta.canonical({ b: 1, a: { d: undefined, c: [2, { z: 1, y: 0 }] } }), bare: ta.bare(dressed) };
@@ -256,44 +256,59 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     oldLoads: (await ta.check(fx, old.actions, stored)).replay };
 }
 
-// 19. a history of version 2 (req/shell/ground-truth/history-file): each author once, the actions in sessions, timed from
-// each session's start, the whole deflated; read back to the same actions, and a version-1 history read too
+// 19. the plain history (req/shell/ground-truth/history-file): a session line names when and who, each action the whole
+// seconds since the line before, a run's output and a base's model kept once as snapshots; the histories of versions 1
+// and 2 are still read
 {
-  const inflate = async (h) => JSON.parse(new TextDecoder().decode(await new Response(new Blob([Uint8Array.from(atob(h.deflate), (c) => c.charCodeAt(0))]).stream()
+  const inflate = async (text) => JSON.parse(new TextDecoder().decode(await new Response(new Blob([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))]).stream()
     .pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()));
+  const deflate = async (value) => { const b = new Uint8Array(await new Response(new Blob([JSON.stringify(value)]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer()); return btoa(String.fromCharCode(...b)); };
+  const run = { algorithm: { key: "count", params: { threshold: 5 } }, output: { threshold: 5, count: 2, spots: TWO }, version: { site: "0.11208.1", code: "c0de".repeat(16) } };
   let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "a@x.org";
   const now = () => new Date(t += 1400).toISOString(), author = () => who;
-  const first = ta.actionLog(fx, { now, author }); first.open({ name: "a.png" }, "teststudy"); first.ran(runOf(TWO));
+  const first = ta.actionLog(fx, { now, author }); first.open({ name: "a.png" }, "teststudy"); first.ran(run);
   first.act({ type: "check", on: true });
-  const h1 = await ta.writeHistory(first.actions), p1 = await inflate(h1);
+  first.act({ type: "delete-mark", mark: "m2" });
+  const h1 = await ta.writeHistory(first.actions), key = Object.keys(h1.snapshots)[0];
   const back = await ta.readHistory(h1);
   // another person, the next day, goes on from what was saved
   t += 86400000; who = "b@y.org";
   const second = ta.actionLog(fx, { now, author }); second.load(back);
   second.act({ type: "move-mark", mark: "m1", to: [11, 11] });
-  const h2 = await ta.writeHistory(second.actions), p2 = await inflate(h2), back2 = await ta.readHistory(h2);
-  // signed out: the stable unknown, never an email made up
+  const h2 = await ta.writeHistory(second.actions), back2 = await ta.readHistory(h2);
   who = null;
   const third = ta.actionLog(fx, { now, author }); third.load(back2); third.act({ type: "check", on: false });
-  const p3 = await inflate(await ta.writeHistory(third.actions));
-  const anon = await inflate(await ta.writeHistory(second.actions, { named: false }));
-  // version 1, as a file and as a draft's log kept it, is read; an odd time is kept as it was
-  const v1 = { format: "rauntruth-gt-history/1", replay: "verified", actions: await ta.pack(first.actions.map(({ by, session, ...a }) => a)) };
-  const odd = await ta.readHistory(await ta.writeHistory([{ type: "open", at: "then" }, { type: "check", at: "2026-11-17T10:00:00Z", on: true }]));
-  out.v2 = {
-    format: h1.format, keys: Object.keys(h1).sort(), people: p1.people, sessions: p1.sessions.map((s) => ({ by: s.by, from: s.from, parent: s.parent, actions: s.actions.map(([sec, type]) => [sec, type]) })),
-    fields: p1.sessions[0].actions[2][2], runPlain: Array.isArray(p1.sessions[0].actions[1][2].output.spots),
-    same: same(back, first.actions), byKept: back.every((a) => a.by === "a@x.org"),
-    people2: p2.people, sessions2: p2.sessions.map((s) => ({ by: s.by, n: s.actions.length, parent: s.parent })),
-    parentHex: /^[0-9a-f]{64}$/.test(p2.sessions[1].parent ?? ""), firstUnchanged: same(p2.sessions[0], p1.sessions[0]),
-    replays: same(ta.replay(fx, back2).model, second.model), by2: back2.map((a) => a.by ?? null),
-    people3: p3.people, sessions3: p3.sessions.map((s) => s.by), parentsChain: p3.sessions[1].parent === p2.sessions[1].parent,
-    unknownRead: (await ta.readHistory(await ta.writeHistory(third.actions))).at(-1).by ?? null,
-    anon: anon.people,
-    v1: same((await ta.readHistory(v1)).map(({ by, session, ...a }) => a), first.actions.map(({ by, session, ...a }) => a)),
-    v1Draft: (await ta.readHistory(v1.actions)).length, v1Rewritten: (await ta.writeHistory(await ta.readHistory(v1))).format,
-    v1Check: (await ta.check(fx, v1, fx.document(first.model))).replay, v2Check: (await ta.check(fx, h2, fx.document(second.model))).replay,
-    odd: odd.map((a) => a.at), none: (await ta.readHistory({ format: "something/9", actions: [] })).length,
+  const h3 = await ta.writeHistory(third.actions);
+  const anon = await ta.writeHistory(second.actions, { named: false });
+  // a base: the model it stands for is a snapshot too
+  const based = ta.actionLog(fx, { now, author: () => "a@x.org" });
+  based.load([{ type: "base", at: "2026-11-30T08:00:00.000Z", model: fx.document(first.model), from: { note: "an old file" } }]);
+  based.act({ type: "check", on: false });
+  const hb = await ta.writeHistory(based.actions), backB = await ta.readHistory(hb);
+  // the versions before: 1 as a file and as a draft's log kept it, 2 deflated whole
+  const bare = first.actions.map(({ by, session, ...a }) => a);
+  const v1 = { format: "rauntruth-gt-history/1", replay: "verified", actions: await ta.pack(bare) };
+  const v2 = { format: "rauntruth-gt-history/2", replay: "verified", deflate: await deflate({ people: ["a@x.org"], sessions: [{ by: 0, from: "2026-11-29T10:00:01.400Z", parent: null,
+    actions: [[0, "open", { image: { name: "a.png" }, study: "teststudy" }], [1.4, "run", run], [2.8, "check", { on: true }], [4.2, "delete-mark", { mark: "m2" }]] }] }) };
+  const fromV2 = await ta.readHistory(v2);
+  const odd = await ta.readHistory(await ta.writeHistory([{ type: "check", at: "then", on: true }, { type: "check", at: "2026-11-17T10:00:00Z", on: false }]));
+  const strange = await ta.readHistory(await ta.writeHistory([{ type: "run", at: "2026-11-17T10:00:00.000Z", ...runOf(TWO), extra: 1 }]));
+  out.plain = {
+    keys: Object.keys(h1).sort(), lines: h1.lines, key, snapshot: await inflate(h1.snapshots[key]),
+    ats: first.actions.map((a) => a.at), read: back.map((a) => [a.type, a.at, a.by, a.session]), runBack: same(back[0], first.actions[1]),
+    same: same(back, first.actions.slice(1)), replays: same(ta.replay(fx, back2).model, second.model),
+    lines2: h2.lines.slice(h1.lines.length), firstKept: same(h2.lines.slice(0, h1.lines.length), h1.lines), snapshotKept: h2.snapshots[key] === h1.snapshots[key],
+    lines3: h3.lines.slice(h2.lines.length), unknownRead: (await ta.readHistory(h3)).at(-1).by ?? null,
+    anon: anon.lines.filter((l) => typeof l[0] === "string"),
+    base: hb.lines.map((l) => (l[1] === "base" ? [l[0], l[1], typeof l[2], l[3]] : l)), baseSnapshots: Object.keys(hb.snapshots).length,
+    baseBack: same(backB.map(({ session, ...x }) => x), based.actions.map(({ session, ...x }) => x)),
+    v1: same((await ta.readHistory(v1)).map(({ by, session, ...a }) => a), bare), v1Draft: (await ta.readHistory(v1.actions)).length,
+    v1Rewritten: (await ta.writeHistory(await ta.readHistory(v1))).lines.map((l) => l[1]),
+    v2Types: fromV2.map((a) => a.type), v2By: fromV2.map((a) => a.by), v2Rewritten: (await ta.writeHistory(fromV2)).lines,
+    v1Check: (await ta.check(fx, v1, fx.document(first.model))).replay, v2Check: (await ta.check(fx, v2, fx.document(first.model))).replay,
+    plainCheck: (await ta.check(fx, h2, fx.document(second.model))).replay,
+    odd: odd.map((a) => a.at), strange: same(strange[0].algorithm, runOf(TWO).algorithm) && strange[0].extra === 1,
+    none: (await ta.readHistory({ format: "something/9", actions: [] })).length,
   };
 }
 
@@ -305,7 +320,7 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
 }
 
 // 21. a save adds to the model and never replaces newer work (req/shell/extractions/save-safe): whether the history on the store
-// is held by the one being saved, by its sessions' hashes; what of ours it lacks, to replay on it; who saved last
+// is held by the one being saved, its lines the first of ours; what of ours it lacks, to replay on it; who saved last
 {
   let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "a@x.org";
   const now = () => new Date(t += 1000).toISOString(), author = () => who;
@@ -331,6 +346,73 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     replayed: ta.replay(fx, [...await ta.readHistory(theirs), ...tail]).model.marks.map((m) => [m.id, m.x]),
     last: await ta.lastBy(theirs), nobody: await ta.lastBy(await ta.writeHistory(a.actions, { named: false })), blank: await ta.lastBy(null),
   };
+}
+
+// 22. an action whose type has columns is written by position (req/shell/ground-truth/history-file): the study's own, and
+// the shell's approve and checked; a reader without the columns keeps the values as they are written
+{
+  const columns = { "move-mark": ["mark", "to"], "delete-mark": ["mark"] };
+  const at = (k) => new Date(Date.parse("2026-12-08T09:00:00.000Z") + k * 1000).toISOString();
+  const made = [
+    { type: "move-mark", mark: "m1", to: [11, 11] }, { type: "delete-mark", mark: "m2" }, { type: "move-mark", mark: "m1" },
+    { type: "move-mark", mark: "m1", to: [1, 2], note: "by eye" }, { type: "move-mark", mark: "m1", note: "nowhere" },
+    { type: "check", on: true },
+    { type: "approve", id: "m1" }, { type: "approve", id: "m1", fields: { title: "T" } }, { type: "unapprove", id: "m1" },
+    { type: "checked", kind: "missed", box: [0, 0, 640, 480] }, { type: "unchecked", kind: "missed", box: [0, 0, 5, 640, 480, 9] },
+    { type: "approve", book: "b1", text: "of before" },
+  ].map((a, k) => ({ ...a, at: at(k), by: "a@x.org", session: at(0) }));
+  const h = await ta.writeHistory(made, { columns });
+  const known = await ta.readHistory(h, { columns }), unknown = await ta.readHistory(h);
+  const before = { lines: [["2026-12-08T09:00:00Z", "a@x.org"], [0, "move-mark", { mark: "m1", to: [11, 11] }], [1, "approve", { id: "m1" }], [1, "checked", { kind: "missed", box: [0, 0, 4, 4] }]], snapshots: {} };
+  const tupled = { ...fx, COLUMNS: columns };
+  const log = ta.actionLog(tupled, { now: () => at(20), author: () => "a@x.org" }); log.open({ name: "a.png" }, "teststudy"); log.ran(runOf(TWO));
+  log.act({ type: "move-mark", mark: "m1", to: [12, 13] });
+  const saved = await ta.writeHistory(log.actions, { columns }), stored = fx.document(log.model);
+  log.act({ type: "delete-mark", mark: "m2" });
+  const grown = await ta.writeHistory(log.actions, { columns });
+  // the same saved history as a file of before held it, its fields objects
+  const asBefore = await ta.writeHistory(await ta.readHistory(saved, { columns }));
+  out.tuples = {
+    lines: h.lines.slice(1), back: same(known, made), unknown: unknown.slice(0, 2).map(({ type, args }) => [type, args]),
+    rewritten: same((await ta.writeHistory(unknown)).lines, h.lines), standardUnknown: same(unknown.slice(6, 11), made.slice(6, 11)),
+    before: (await ta.readHistory(before, { columns })).map(({ at: _a, by: _b, session: _s, ...a }) => a),
+    check: (await ta.check(tupled, saved, stored)).replay, checkBefore: (await ta.check(tupled, asBefore, stored)).replay,
+    differ: !same(asBefore.lines, saved.lines),
+    extends: await ta.extendsHistory(saved, grown), extendsBefore: await ta.extendsHistory(asBefore, grown, { columns }),
+    tail: (await ta.unsavedOver(asBefore, grown, { columns })).map((a) => [a.type, a.mark]),
+    last: (await ta.lastBy(h)).at,
+  };
+}
+
+// 23. what a person approved and checked is the history's, never the model's file (req/shell/study/model-schema): the
+// study says what of it its model holds, and the shell hands it with a stored model whose history replays to it
+{
+  const mf = await import(path.join(repo, "web", "shared", "model_file.js"));
+  const working = { ...fx, work: (m) => ({ approved: m.edited ?? [], checked: [] }) };
+  const log = fresh(); log.act({ type: "move-mark", mark: "m1", to: [12, 13] });
+  const doc = { ...fx.document(log.model), history: await ta.writeHistory(log.actions) };
+  const given = await ta.withWork(working, doc);
+  const other = await ta.withWork(working, { ...doc, marks: [] });
+  const text = await mf.modelText({ ...given, study: "teststudy/1" });
+  const based = await ta.check(working, doc.history, { ...doc, marks: [] });
+  out.work = {
+    given: given.work, rest: same({ ...given, work: undefined }, doc), mismatch: "work" in other, noWork: (await ta.withWork(fx, doc)) === doc,
+    noHistory: "work" in (await ta.withWork(working, fx.document(log.model))),
+    written: Object.keys(JSON.parse(text).model).includes("work"), bare: "work" in ta.bare(given), base: ta.modelOf(given).work,
+    sameSha: await ta.sha256(given) === await ta.sha256(doc),
+    mismatchBase: [based.replay, based.actions.at(-1).type, based.actions.at(-1).model.work],
+  };
+}
+
+// 24. an action is kept as its study says it (req/shell/ground-truth/history-file): the page may hand one in its own
+// units, and the log holds, replays and writes the study's recorded form
+{
+  const rounding = { ...fx, recorded: (m, a) => (a.type === "move-mark" ? { ...a, to: a.to.map(Math.round) } : a) };
+  const log = fresh(TWO, rounding);
+  log.act({ type: "move-mark", mark: "m1", to: [12.4, 13.6] });
+  const plain = fresh(); plain.act({ type: "move-mark", mark: "m1", to: [12.4, 13.6] });
+  out.recorded = { kept: log.actions.at(-1).to,
+    replayed: same(ta.replay(rounding, log.actions).model, log.model), asHanded: plain.actions.at(-1).to };
 }
 
 console.log(JSON.stringify(out));

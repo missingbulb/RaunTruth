@@ -17,6 +17,7 @@ import { unsettled } from "./page_acts.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { personFile } from "../web/shared/truth_folders.js";
 import * as ta from "../web/shared/truth_actions.js";
+import { modelText, parseModel } from "../web/shared/model_file.js";
 import * as fx from "./studies/teststudy/web/ground-truth-tasks/gt_actions.js";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
@@ -64,7 +65,7 @@ const saved = async (page) => {
   await page.click("#gt-close");
   return msg;
 };
-const bodyOf = (f) => JSON.parse(f.bytes.toString());
+const bodyOf = (f) => parseModel(f.bytes.toString());
 
 // ---- an image whose store holds only files of before, no model: Load Common Model is not offered; Start New and Save write the
 // image's model, the files of before left alone; then the model is offered
@@ -79,7 +80,7 @@ await page.click("#fx-add");
 const w0 = writes.length;
 await check(/^Uploaded/.test(await saved(page)), "Save on it lands");
 const model = () => drive.files.find((f) => f.parent === GT.extractions && f.name === `${subName(image)}.json`);
-await check(!!model() && bodyOf(model()).tagger === ME,
+await check(!!model() && (await ta.lastBy(bodyOf(model()).history)).by === ME,
   "it is written as the image's model", model() && bodyOf(model()));
 await check(Buffer.compare(yael.bytes, yaelBytes) === 0 && JSON.stringify(writes.slice(w0)) === JSON.stringify([["create", `${subName(image)}.json`]]) && Buffer.compare(batch.bytes, Buffer.from(doc(null, [[30, 30]]))) === 0
   && bodyOf(mine).marks.length === 1, "the other's file, the user's own of before and the run's are unchanged, and the model alone was written", writes.slice(w0));
@@ -118,7 +119,7 @@ await page.click("#fx-add");
 const was = bodyOf(theModel), at = new Date().toISOString();
 const theirs = [...await ta.readHistory(was.history), { type: "check", on: true, at, by: YAEL, session: at }];
 const yaelsModel = ta.replay(fx, theirs).model;
-w.rewriteFile(theModel, JSON.stringify({ ...fx.document(yaelsModel), created: at, tagger: YAEL, image: was.image, history: { ...await ta.writeHistory(theirs), replay: "verified" } }));
+w.rewriteFile(theModel, await modelText({ ...fx.document(yaelsModel), study: was.study, image: was.image, history: await ta.writeHistory(theirs) }));
 const yaels = Buffer.from(theModel.bytes), w1 = writes.length;
 const said = await saved(page);
 await check(/^Someone saved this model after you loaded it/.test(said) && /your 1 edit replayed on it/.test(said) && Buffer.compare(theModel.bytes, yaels) === 0 && writes.length === w1,
@@ -134,7 +135,7 @@ await page.context().close();
 // ---- someone else's model (req/shell/analysis/others-model): yael saves last; entering edit mode on it says so once, the user
 // may stay in view, and in edit mode the Analysis box's edge is red until the user's own upload
 const later = new Date().toISOString(), hers = [...mergedActs, { type: "check", on: false, at: later, by: YAEL, session: later }];
-w.rewriteFile(theModel, JSON.stringify({ ...fx.document(ta.replay(fx, hers).model), created: later, tagger: YAEL, image: merged.image, history: { ...await ta.writeHistory(hers), replay: "verified" } }));
+w.rewriteFile(theModel, await modelText({ ...fx.document(ta.replay(fx, hers).model), study: merged.study, image: merged.image, history: await ta.writeHistory(hers) }));
 page = await open(true, { email: ME });
 await opened(page, second);
 await loadCommon(page);

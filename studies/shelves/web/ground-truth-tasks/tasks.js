@@ -1,7 +1,7 @@
 // The Bookshelf Reader's ground-truth controls: one task, every book in the order they stand, then the missed ones,
 // then Submit. The book open shows its picture, Flip, its fields and the verdict; with none open, the tools for the
 // missed books. What it needs of the page, and what it adds for the others, is the page module's shared.
-import { FIELDS, final } from "./gt_actions.js";
+import { FIELDS, final, turned } from "./gt_actions.js";
 import { homography } from "./straighten.js";
 import { rotate } from "../services/reading.js";
 
@@ -10,12 +10,6 @@ import { rotate } from "../services/reading.js";
 export const panels = "tasks.html", style = "tasks.css";
 const PICTURE = 640;
 const ALWAYS = ["title", "author"];
-// a share of the book's crop at its first turn, (x0, y0, x1, y1), as the same share of it turned k quarter turns clockwise
-function turned([x0, y0, x1, y1], k) {
-  const to = [(x, y) => [x, y], (x, y) => [1 - y, x], (x, y) => [1 - x, 1 - y], (x, y) => [y, 1 - x]][((k % 4) + 4) % 4];
-  const pts = [to(x0, y0), to(x1, y1)];
-  return [Math.min(pts[0][0], pts[1][0]), Math.min(pts[0][1], pts[1][1]), Math.max(pts[0][0], pts[1][0]), Math.max(pts[0][1], pts[1][1])];
-}
 
 // the photo as the viewer shows it (a canvas of the image's size), through a book's corners into an upright picture
 // as wide as its top and bottom edges and as tall as its sides, on average, at most PICTURE long; black off the photo
@@ -198,7 +192,7 @@ export function mount(shell, bs) {
     box.innerHTML = `<p class="hint">Right-click the photo where a book was missed: Add a book here.</p>
       <div class="bs-verdicts"><button type="button" data-do="draw">Draw a book</button><button type="button" data-do="none">${noneMissed() ? "Done" : "None missed"}</button></div>`;
     box.querySelector('[data-do="draw"]').onclick = () => bs.startDrawing();
-    box.querySelector('[data-do="none"]').onclick = () => { commitTitle(); act({ type: "none-missed", on: true }); };
+    box.querySelector('[data-do="none"]').onclick = () => { commitTitle(); act({ type: "checked", kind: "missed", box: [0, 0, st.W, st.H] }); };
     return box;
   }
   function submit() {

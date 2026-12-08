@@ -185,10 +185,60 @@ def test_one_unit_split_in_two_and_two_merged_into_one(doc):
     assert F(both, d) == pytest.approx(1.0)
 
 
-@pytest.mark.parametrize('unmarked', [three(undecided=[(100.0, 100.0)]), two(unsure=[(100.0, 100.0)]), two(nots=[(100.0, 100.0)])])
-def test_an_element_not_marked_a_nor_is_not_in_the_expected_set(unmarked):
+@pytest.mark.parametrize('unmarked', [two(unsure=[(100.0, 100.0)]), two(nots=[(100.0, 100.0)])])
+def test_a_label_not_marked_a_nor_is_not_in_the_expected_set(unmarked):
     assert F(right(), unmarked) == pytest.approx(1.0)
     assert F(right() + [cand(100.0, 100.0)], unmarked) == pytest.approx(F(right() + [cand(100.0, 100.0)], three()))
+
+
+def test_a_node_nobody_approved_is_a_nor_of_its_model_all_the_same():
+    """The owner, 2026-12-08: a scorer matches a model to a model, and an approval says only whether the tagging was
+    finished. A finalist with no verdict is a node its file lists."""
+    listed = three(undecided=[(100.0, 100.0)])
+    assert F(right(), listed) < 1.0
+    assert F(right() + [cand(100.0, 100.0)], listed) == pytest.approx(1.0)
+
+
+def nodes(places=PLACES):
+    """A model's file over a 400 x 400 image: a node at each place."""
+    return {'image': {'width': 400, 'height': 400}, 'nodes': [[n + 1] + S.to_shape(lines_at(x, y)) for n, (x, y) in enumerate(places)]}
+
+
+def test_a_node_is_its_line_and_the_rectangle_along_it_to_the_tenth():
+    assert S.to_shape(lines_at(60.0, 60.0)) == [47.0, 60.0, 73.0, 60.0, 55.0, 57.5, 65.0, 62.5]
+    # lines drawn askew: the rectangle is centred on the red line's middle, as long as it and as wide as the width line
+    drawn = {'length': [[10, 10], [30, 25.37]], 'red': [[15, 13], [22.2, 19]], 'width': [[18, 20], [21, 15.5]]}
+    assert S.to_shape(drawn) == [10.0, 10.0, 30.0, 25.4, 16.5, 11.0, 20.7, 21.0]
+    e = S.node_element([7] + S.to_shape(drawn))
+    assert (e['id'], round(e['x'], 2), round(e['y'], 2)) == (7, 18.6, 16.0)
+    assert e['length'] == pytest.approx(25.24, abs=.01) and e['red'] == pytest.approx(9.37, abs=.1) and e['width'] == pytest.approx(5.41, abs=.1)
+    # a half is a tenth up, never cut; a place alone carries no lengths
+    assert S.tenth(0.25) == 0.3 and S.tenth(9.96) == 10.0 and S.tenth(0.04) == 0.0
+    alone = S.node_element([1] + S.point_shape(12.34, 5.0))
+    assert (alone['x'], alone['y'], alone['length'], alone['red'], alone['width']) == (12.3, 5.0, None, None, None)
+
+
+def test_a_model_s_file_scores_as_the_file_of_before_holding_the_same_nors():
+    cands = right()[:17] + [cand(PLACES[18][0] + 4, PLACES[18][1]), cand(300.0, 20.0), cand(*PLACES[19], red=RED * 1.2)]
+    new, old = score(cands, nodes()), score(cands, three())
+    assert all(new[k] == pytest.approx(old[k]) for k in ('tp', 'fp', 'fn', 'measured', 'red_err', 'length_err'))
+    assert F(right(), nodes()) == pytest.approx(1.0)
+    assert nor_finder.model(dict(cands=right(PLACES[:2]) + [cand(100.0, 100.0, fail='dim'), cand(140.0, 140.0)])) == {
+        'nodes': [[1] + S.to_shape(lines_at(*PLACES[0])), [2] + S.to_shape(lines_at(*PLACES[1])), [4] + S.to_shape(lines_at(140.0, 140.0))]}
+
+
+def test_a_model_s_tagging_tasks_are_read_from_what_its_history_says_was_done():
+    """req/lab/gt-tasks-done: the file holds no verdict and no check; the lab hands what the history says, in order."""
+    doc = nodes(PLACES[:2])
+    approve = [dict(type='approve', id=1), dict(type='approve', id=2)]
+    whole = [dict(type='checked', kind='missed', box=[0, 0, 200, 400]), dict(type='checked', kind='missed', box=[190, 0, 400, 400])]
+    assert S.undone(doc, approve + whole) is None
+    assert S.undone(doc) == S.undone(doc, whole) == 'a node has no verdict'
+    assert S.undone(doc, approve + whole + [dict(type='unapprove', id=2)]) == 'a node has no verdict'
+    assert S.undone(doc, approve + whole[:1]) == 'part of the image is not checked for missed NoRs'
+    assert S.undone(doc, approve + whole + [dict(type='unchecked', kind='missed', box=[10, 10, 20, 20])]) == 'part of the image is not checked for missed NoRs'
+    assert S.undone(doc, approve + [dict(type='checked', kind='other', box=[0, 0, 400, 400])]), 'a check of another kind is not this one'
+    assert S.undone(doc, [dict(type='approve', id=[1, 2])] + whole) is None
 
 
 def test_where_an_element_came_from_changes_nothing():
@@ -204,7 +254,7 @@ def test_where_an_element_came_from_changes_nothing():
 
 def test_a_failed_candidate_is_no_nor_of_the_model():
     cands = right()[2:] + [cand(*PLACES[0], fail='dim')]
-    assert len(nor_finder.model(dict(cands=cands))['nors']) == len(cands) - 1
+    assert len(nor_finder.model(dict(cands=cands))['nodes']) == len(cands) - 1
     c = score(cands, three())
     assert c['fn'] == pytest.approx(2.0) and c['fp'] == 0
     # ...and told apart: the one true NoR it lies on is one the finder proposed and its filters lost

@@ -124,22 +124,12 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Download Summary gives the summary (owner, 2026-11-16: the shell's one CSV, `req/shell/summary/download`): the
   NoRs, their density and the area counted, and each measurement's statistics. Upload, the last of the Analysis Tasks (`req/nor/truth/tasks`, moved there by the owner on
   2026-11-03, and shown only while annotating is open, `req/shell/study/stage`), gives the ground truth
-  (`nor-model/1`, the study's model, `req/shell/study/model-schema`, made by the owner the page's file on 2026-12-07 in
-  place of `norfinder-ground-truth/4`): a JSON file naming the image (its SHA-256, and where it was loaded from: its
-  Google Drive id and link, or "local") with `nors`, the NoRs there: each finalist of the finder the tagger did not
-  reject and each NoR the tagger added, each with its id, its place, its length lines (the tagger's over the finder's)
-  and `checked` once the tagger approved it; and `checked_areas`, the parts of the image checked for missed NoRs, each a
-  box `[x0, y0, x1, y1]` in whole pixels, `x0` to `x1` not included (changed by the owner on 2026-11-19: a check covers
-  pixels, whatever count of areas it was made under, `req/shell/ground-truth/areas`). A candidate the finder's filters
-  failed is a hint for the review, in the file only once the tagger approved it; one the tagger rejected is absent, and
-  is read from the file's `history`. The next ids count on from the largest the file holds. Files saved before
-  (`norfinder-ground-truth/4`, `/3` and `/2`) still open, a `/3` file's `areas`, each an area of its `grid`, read as
-  their boxes. The lab's scorer (`scorer.py`, through `algorithm/truth.py`) reads every one of them as a model, and the
-  `/2` files already curated, which list `labels` (every candidate voted up or down, and every added NoR approved). The
-  scorer reads each NoR's state alone (checked or undecided), never where it came from, and scores an answer's place
-  and, where the NoR carries lengths, its lengths ([`docs/scoring.md`](docs/scoring.md),
-  `studies/nor/algorithm-tests/test_truth.py`, `studies/nor/web-tests/test_nor_model.py`). A NoR nobody voted on is
-  undecided: in `nors` unchecked, and neither a miss nor an invention.
+  (`nor/2`, the study's model, `req/nor/model/nodes`): the image (its SHA-256, and where it was loaded from: its
+  Google Drive id and link, or "local"), the model's `nodes`, and the history that says what the tagger did. A candidate
+  the finder's filters failed is a hint for the review, a node only once the tagger approved it; one the tagger rejected
+  is absent, and is read from the file's history. Files saved before (`nor-model/1`, `norfinder-ground-truth/4`, `/3`
+  and `/2`) still open, a `/3` file's `areas`, each an area of its `grid`, read as their boxes
+  (`studies/nor/web-tests/test_nor_model.py`).
   </details>
 
 - `req/nor/find/blue-mask` The blue mask is only a filter: no finder blanks nuclei before finding.
@@ -223,6 +213,36 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   (`studies/nor/web/`), like everything else the page fetches. Test:
   `web-tests/test_published_site.py`, which checks that every file a study's page module fetches is
   published.
+  </details>
+
+- `req/nor/model/nodes` A NoR model is its `nodes` alone: each a number, the line of its whole length and its red rectangle, to a tenth of a pixel.
+  <details>
+
+  Set by the owner on 2026-12-08 (the model's file, call 12 of
+  [`docs/future-directions/model-format/README.md`](../../docs/future-directions/model-format/README.md)), in place of
+  `nor-model/1`, with "this does not change the UI controls the user has to set the GT, just the model". A node is
+  `[id, x1, y1, x2, y2, rx1, ry1, rx2, ry2]` (`model.schema.json`): the line of its length, and its red rectangle by
+  two opposite corners, lying along that line; the rectangle's side along the line is the red length, its side across
+  the width, its middle the node's place. Every number is rounded to the nearest 0.1 pixel where the node is made
+  (never cut). A node known by its place alone has all four points there. An id is a number never given to another
+  node: a run's candidate keeps its run number after the nodes a person carried over the run, a node a person adds
+  takes the largest plus one, and the list is never renumbered or reordered. The finder's output
+  (`nor_finder.model`), the page's file and the scorer's two sides are all of this form, and the model says nothing of
+  who made a node, how sure a finder was (an optional `confidence` by id apart) or what a person did with it.
+
+  The controls still draw three lines, and a node's three lines are read back from its shape: the red and the width
+  lines cross at the rectangle's middle. A line a person drags is kept as drawn while the session lasts and saved as
+  the shape: the red line's middle and length and the width line's length are kept, the width line's own place is not.
+
+  What a person did is the file's history, in the shell's actions (`req/shell/ground-truth/history-file`): `approve`
+  and `unapprove` of a node's id; `checked` and `unchecked` of kind `missed` with the box checked for a missed NoR;
+  and the study's own `add` and `move` (a node's id and its shape), `reset` and `delete` (its id). Whether every node
+  has a verdict and the whole image was checked is asked of the history, never of the model
+  (`req/lab/gt-tasks-done`, `undone` in `algorithm/truth.py`), and the scorer compares model with model
+  ([`docs/scoring.md`](docs/scoring.md)). A file of before is written as one of now by
+  `dev/tools/model-migration/nor.mjs`; the store held none on 2026-12-08. Tests:
+  `studies/nor/web-tests/test_gt_actions.mjs`, `test_nor_model.py`, `test_nor_migration.py`,
+  `studies/nor/algorithm-tests/test_truth.py`.
   </details>
 
 - `req/nor/show-menu` The Show menu switches each kind of marking on and off (remembered).

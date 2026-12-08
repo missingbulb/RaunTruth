@@ -22,7 +22,8 @@ to be sure of. Those are kept as low-confidence "candidate" segments that the ow
 declines in the viewer, instead of being dropped unseen. Junctions are never stored: they are the
 points where three or more confirmed segments meet.
 """
-import contextlib, heapq
+import contextlib
+import math, heapq
 import numpy as np
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
@@ -91,58 +92,128 @@ def excluded(damaged, um):
     return [dict(polygon=[[float(x) * um, float(y) * um] for x, y in p], reason='damaged') for p in damaged or ()]
 
 
-# the model as the page saves it (model.schema.json)
-MODEL_FORMAT = 'vessel-model/3'
-# what of the stack and its vessels a model keeps; the rest of the extractor's output is its own
-MODEL_KEYS = ('source', 'slices', 'size_px', 'um_per_px', 'z_step_um', 'checked_junctions')
-EDGE_KEYS = ('vessel', 'flow')
-# a person's word on a width, the kinds a model keeps (point_widths.SAID)
+# a person's word on a width, the kinds that give one (point_widths.SAID)
 WIDTH_HOWS = ('walls', 'nudge', 'measured')
-# an area the page's tasks found done; a file from the earlier three steps did an area with all of these
-AREA_STEP, STEPS_BEFORE = 'area', ('lines', 'missed', 'junctions')
+CONFIRMED = ('vessel', 'accepted')
 
 
-def _point(p, own_id=False):
-    out = {k: p[k] for k in ('x', 'y', 'z')}
-    if own_id:
-        out = dict(id=p['id'], **out)
-    if isinstance(p.get('r'), (int, float)) and np.isfinite(p['r']):
-        out['r'] = p['r']
+def _number(v):
+    return int(v) if v == int(v) else v
+
+
+def milli(v):
+    """v to the nearest thousandth, a half upward, as the page rounds what a model keeps."""
+    x = v * 1000
+    f = math.floor(x)
+    return _number((f + 1 if x - f >= .5 else f) / 1000)
+
+
+def is_graph(doc):
+    return 'format' not in doc and isinstance(doc.get('nodes'), list) and isinstance(doc.get('links'), list)
+
+
+def _diameter(p):
     w = p.get('width') or {}
     if w.get('how') in WIDTH_HOWS and (w.get('um') or 0) > 0:
-        out['width'] = {'um': w['um'], 'how': w['how']}
-    return out
-
-
-def _areas_done(boxes):
-    """The boxes of the areas a person did whole: one of the last step, or one of the earlier steps' missed boxes that
-    the other two earlier steps' boxes cover the middle of."""
-    boxes = [g for g in boxes or () if len(g.get('x') or ()) == 2 and len(g.get('y') or ()) == 2]
-    step = lambda g: g.get('step') or 'missed'
-    def within(s, x, y):
-        return any(step(g) == s and g['x'][0] <= x <= g['x'][1] and g['y'][0] <= y <= g['y'][1] for g in boxes)
-    done = [g for g in boxes if step(g) == AREA_STEP or (step(g) == 'missed' and all(
-        within(s, sum(g['x']) / 2, sum(g['y']) / 2) for s in STEPS_BEFORE))]
-    return [{k: g[k] for k in ('x', 'y', 'z', 'on') if k in g} for g in done]
+        return w['um']
+    r = p.get('r')
+    return 2 * r if isinstance(r, (int, float)) and np.isfinite(r) else None
 
 
 def as_model(doc):
-    """The extractor's output, or a saved file before vessel-model/3, as the model the page saves: the edges that are
-    vessels (traced with confidence, accepted, or drawn by a person), each checked where a person accepted or drew it,
-    and the nodes they meet at; the areas a person did whole; the widths a person gave. A faint edge waiting for review
-    is the extractor's doubt, and a rejected one, a junction or a width nobody could tell, a person's no or doubt: none
-    is in it."""
-    if doc.get('format') == MODEL_FORMAT:
+    """The extractor's output, or a file saved before the graph, as the model the page saves (model.schema.json): the
+    graph of its vessels (those traced with confidence, accepted, or drawn by a person) in pixels and slices to the
+    thousandth, each point [id, x, y, z, width] and each link [a, b], with the confidence third where it is below 1.
+    A curve point takes the id the page gives it: its own where it has one, else the next above every point's. A faint
+    edge waiting for review is the extractor's doubt and a rejected one a person's no: neither is in it, nor is anything
+    else a person did on the model, which is its history's."""
+    if is_graph(doc):
         return doc
-    kept = [e for e in doc['edges'] if e.get('state', 'vessel') in ('vessel', 'accepted')]
-    edges = [dict({k: e[k] for k in EDGE_KEYS if e.get(k) is not None}, id=i + 1, a=e['a'], b=e['b'],
-                  via=[_point(p) for p in e.get('via') or ()], checked=e.get('state') == 'accepted' or bool(e.get('drawn')))
-             for i, e in enumerate(kept)]
-    met = {e[k] for e in edges for k in 'ab'}
-    return dict({k: doc[k] for k in MODEL_KEYS if k in doc}, format=MODEL_FORMAT,
-                nodes=[_point(n, own_id=True) for n in doc['nodes'] if n['id'] in met], edges=edges,
-                reviewed_regions=_areas_done(doc.get('reviewed_regions')),
-                excluded_regions=[{k: r[k] for k in ('polygon', 'reason') if k in r} for r in doc.get('excluded_regions') or ()])
+    um, v3 = doc['um_per_px'], doc.get('format') == 'vessel-model/3'
+    px = lambda v: milli(v / um)
+    points = {n['id']: n for n in doc['nodes']}
+    reserved = set()
+    for e in doc['edges']:
+        for p in e.get('via') or ():
+            if isinstance(p.get('id'), int) and p['id'] not in points:
+                reserved.add(p['id'])
+    nxt, taken, seen, links = max(points, default=0) + 1, set(), set(), []
+    for e in doc['edges']:
+        state = ('accepted' if e.get('checked') else 'vessel') if v3 else e.get('state', 'vessel')
+        ids = [e['a']]
+        for p in e.get('via') or ():
+            pid = p.get('id')
+            if not (isinstance(pid, int) and pid in reserved and pid not in taken):
+                while nxt in points or nxt in reserved:
+                    nxt += 1
+                pid = nxt
+                nxt += 1
+            taken.add(pid)
+            points[pid] = p
+            ids.append(pid)
+        ids.append(e['b'])
+        for a, b in zip(ids, ids[1:]):
+            k = (min(a, b), max(a, b))
+            if a != b and k not in seen:
+                seen.add(k)
+                c = e.get('confidence')
+                if state in CONFIRMED:
+                    links.append([a, b] + ([c] if isinstance(c, (int, float)) and np.isfinite(c) and c < 1 else []))
+    met = {k for l in links for k in l[:2]}
+    nodes = []
+    for pid, p in points.items():
+        if pid in met:
+            d = _diameter(p)
+            nodes.append([pid, px(p['x']), px(p['y']), milli(p['z'])] + ([px(d)] if d is not None else []))
+    image = dict(um_per_px=um)
+    if doc.get('size_px') and doc.get('slices'):
+        image = dict(size=list(doc['size_px']) + [doc['slices']], **image)
+    if doc.get('z_step_um') is not None:
+        image['z_step_um'] = doc['z_step_um']
+    out = dict(image=image, nodes=nodes, links=links)
+    areas = [dict(polygon=[[px(x), px(y)] for x, y in r['polygon']], **({'reason': r['reason']} if r.get('reason') is not None else {}))
+             for r in doc.get('excluded_regions') or ()]
+    if areas:
+        out['excluded'] = areas
+    return out
+
+
+def as_edges(model):
+    """A model's graph as its vessels in µm, for what reads a vessel whole: (nodes, edges), nodes {id: {id, x, y, z, r}}
+    and each edge {a, b, via} a run of links from one point where the vessels do not simply pass (a tip, a junction) to
+    the next, its points between as via; a ring no such point is on starts at its first point."""
+    um = model['image']['um_per_px']
+    nodes = {}
+    for n in model['nodes']:
+        pid, x, y, z = n[:4]
+        nodes[pid] = dict(id=pid, x=x * um, y=y * um, z=z, **({'r': n[4] * um / 2} if len(n) > 4 and n[4] is not None else {}))
+    at = {}
+    for i, l in enumerate(model['links']):
+        for k in l[:2]:
+            at.setdefault(k, []).append(i)
+    used, edges = set(), []
+
+    def walk(start, i):
+        ids, here = [start], start
+        while True:
+            used.add(i)
+            a, b = model['links'][i][:2]
+            here = b if a == here else a
+            ids.append(here)
+            onward = [j for j in at[here] if j not in used]
+            if len(at[here]) != 2 or not onward or here == start:
+                break
+            i = onward[0]
+        edges.append(dict(a=ids[0], b=ids[-1], via=[nodes[k] for k in ids[1:-1]]))
+    for pid in nodes:
+        if pid in at and len(at[pid]) != 2:
+            for i in at[pid]:
+                if i not in used:
+                    walk(pid, i)
+    for i, l in enumerate(model['links']):
+        if i not in used:
+            walk(l[0], i)
+    return nodes, edges
 
 _shared = None
 

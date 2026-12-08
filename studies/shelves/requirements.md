@@ -215,7 +215,7 @@ read for a title matcher; matching the titles is not part of it.
   Alt+↑ (`req/shelves/truth/keys`) do the same or move only the selected text. Leaving a box commits its text as
   one action, Right carries the boxes not yet committed, and approves every field as it stands. The file keeps,
   per book, `fields` (only the fields that hold text), `text` (every field joined, as before) and `regions` (the
-  reader's outlines, as shares of the straightened book at its first turn), and for a found book what the reader
+  reader's outlines, as shares of the straightened book as its text reads), and for a found book what the reader
   proposed for each field. A file from before the fields reads its text as the title. The reasoning behind the
   panel: `docs/fields/GT-UI.md`. Test: `studies/shelves/web-tests/test_gt_actions.mjs`,
   `studies/shelves/web-tests/test_shelves_page.py`.
@@ -282,8 +282,8 @@ read for a title matcher; matching the titles is not part of it.
   - The picture is shown upright at the turn the reader read it at, and Flip (half a turn) and Turn 90° set it
     right; the book is then read again at that turn alone. Hebrew, English and Both say which language the title
     is in, Both at first, and read it again in that language alone (PP-OCR reads English whatever is chosen). The
-    file keeps the turn (quarter turns clockwise from the picture's first corner at its top left), not the
-    language.
+    file keeps no turn and no language: the order of the book's corners says the turn, the first being the one at the
+    text's top left (the owner, 2026-12-08).
   - The task asks no spine or cover: the box's shape and the finder's search already tell them apart, and
     nothing reads the label; the matcher's file keeps the finder's own (`req/shelves/matcher/export`).
   - Right-clicking the photo opens the shell's menu (`req/shell/image/menu`): off every book, Add a book here, which boxes an upright book centred
@@ -311,8 +311,23 @@ read for a title matcher; matching the titles is not part of it.
     typed; a book read again is read in Hebrew and English.
   - Removed by the owner on 2026-11-29: approved books are no longer cut out of the photo while tagging; each book's text on
     its backing (`req/shelves/books/text`) keeps it legible.
-  - Each book has an id, kept in the model and in the file and never shown; a book the tagger adds has an id of its
-    own kind, so that finding again never gives two books one id. The tagger's work is the shell's GT actions
+  - The model's file since 2026-12-08 (`shelves/2`, the owner's calls in
+    `docs/future-directions/model-format/README.md`): the books in the model's own order, the finder's and then each
+    added one where it was added, none moved when another goes; each its `id`, its four
+    `corners` to a tenth of a pixel, clockwise from the one at the top left of its text as it reads, and its text: `fields` where the text is set field by field, `text`
+    where it is the spine's text whole, never both. The photo's size is the file's `image.size`. Nothing of the
+    tagger's work is in it: Right is the shell's `approve` of the book's id, the typed fields going with it, and None
+    missed the shell's `checked` of the whole photo for `missed`; the reader's name is the run's. The file has
+    no `turn`: Flip lists the corners from the opposite one, a region is a share of the book as it reads, and the
+    finder's and the reader's output say a book the same way. A file of before
+    (`shelves-model/1`, and those before the schema), which says a `turn` beside corners listed from the photo's top
+    left, is still read, and
+    `dev/tools/model-migration/` makes the new file of one, its approvals as actions.
+  - Each book has an id, a whole number kept in the model and in the file and never shown, never given to another
+    book and never changed: one more than the largest the model has had, so the finder's books are 1, 2, … and
+    a book the tagger adds comes after them; where one was added on the photo alone before the finder answered, the
+    finder's books are numbered after it. A file or a log of before names them `b3` and `u2`, read as the finder's
+    third and the second id after the finder's last. The tagger's work is the shell's GT actions
     (`req/shell/ground-truth/history`): a corner's drop (one action, none while it is dragged or when Escape cancels
     it), Flip, a title committed (another book opened or the field left: one action, not one a key), Right, Not a
     book or Delete this book, a book added, None missed, and each answer of the reader landing on a book, which

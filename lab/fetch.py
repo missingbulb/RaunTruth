@@ -10,6 +10,7 @@ downloads the files the study file names by id. The ground truth is the model fi
 content (lab/gt-marks), kept in its model-only form (lab/dataset-sha). Reading needs the study file and the files it
 names shared as "Anyone with the link"; nothing here signs in.
 """
+import inspect
 import argparse
 import hashlib
 import json
@@ -19,6 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from study import STUDIES
+import model_file
 
 # the stages from which a study's ground truth and scores are frozen
 FROZEN_STAGES = ('review', 'public')
@@ -66,7 +68,7 @@ def _without_emails(x):
 def model_only(doc):
     """An extraction file as the model alone: without its action history, tagger, creation time and base, any email, and
     the image's Drive id. The one definition of what the scorer, the dataset SHA and the freeze keep."""
-    out = _without_emails({k: v for k, v in doc.items() if k not in NOT_MODEL})
+    out = _without_emails({k: v for k, v in model_file.flat(doc).items() if k not in NOT_MODEL})
     if isinstance(out.get('image'), dict):
         out['image'] = {k: v for k, v in out['image'].items() if k not in NOT_MODEL_IN_IMAGE}
     return out
@@ -76,7 +78,12 @@ def undone(module, doc):
     """The tagging task a ground-truth file left undone, as the study's module words it (its `undone`), or None. Of the
     study's own lab/truth/ files, only those with every task done are scored; a locked model is scored whatever it left undone."""
     said = getattr(module, 'undone', None)
-    return said(doc) if said else None
+    if not said:
+        return None
+    # a model's file holds none of the work done on it: a study that asks is handed what the history says (`work`)
+    if 'work' in inspect.signature(said).parameters:
+        return said(model_file.flat(doc), work=model_file.work(doc))
+    return said(doc)
 
 
 def model_sha256(doc):

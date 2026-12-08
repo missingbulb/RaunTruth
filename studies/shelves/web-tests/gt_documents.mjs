@@ -1,5 +1,6 @@
 // The Bookshelf Reader's files as the page writes them, printed as JSON for test_gt_actions.py to hold to the study's model
-// schema and scorer: {output, runs: {name: {doc, again}}, old: [{file, doc}]}, `again` being the document of the file read back.
+// schema and scorer: {output, runs: {name: {doc, again, work}}, old: [{file, doc, work}]}, `again` being the document of the file
+// read back and `work` what the tagger did on the model, which no file holds.
 import * as S from '../web/ground-truth-tasks/gt_actions.js';
 
 const at = '2026-11-17T10:00:00.000Z';
@@ -12,13 +13,13 @@ const after = (...acts) => acts.reduce((m, a) => { const r = S.run(m, { at, ...a
 
 const runs = {
   run: after(),
-  right: after({ type: 'approve', book: 'b2' }, { type: 'approve', book: 'b3', fields: { title: 'Dune', author: 'Frank Herbert', volume: 'I' } }),
-  wrong: after({ type: 'delete', book: 'b1' }),
-  edited: after({ type: 'move-corners', book: 'b1', corners: rect(58, 41, 96, 279) }, { type: 'flip', book: 'b1' }, { type: 'set-fields', book: 'b1', fields: { title: 'Emma', author: 'Austen' } },
-    { type: 'swap-fields', book: 'b3', a: 'title', b: 'author' }, { type: 'read', book: 'b2', text: 'Again', fields: { title: 'Again' }, regions: { title: [12, 30, 48, 270] }, confidence: .5, reader: 'lines', turn: 1 }),
-  added: after({ type: 'add', book: 'u1', corners: rect(330, 60, 380, 280) }, { type: 'set-fields', book: 'u1', fields: { title: 'Added' } }, { type: 'approve', book: 'u1' }),
-  done: after({ type: 'approve', book: 'b1' }, { type: 'approve', book: 'b2' }, { type: 'delete', book: 'b3' }, { type: 'add', book: 'u1', corners: rect(330, 60, 380, 280) },
-    { type: 'add', book: 'u2', corners: rect(1, 1, 9, 90) }, { type: 'delete', book: 'u2' }, { type: 'approve', book: 'u1' }, { type: 'none-missed', on: true }),
+  right: after({ type: 'approve', book: 2 }, { type: 'approve', book: 3, fields: { title: 'Dune', author: 'Frank Herbert', volume: 'I' } }),
+  wrong: after({ type: 'delete', book: 1 }),
+  edited: after({ type: 'move-corners', book: 1, corners: rect(58, 41, 96, 279) }, { type: 'flip', book: 1 }, { type: 'set-fields', book: 1, fields: { title: 'Emma', author: 'Austen' } },
+    { type: 'swap-fields', book: 3, a: 'title', b: 'author' }, { type: 'read', book: 2, text: 'Again', fields: { title: 'Again' }, regions: { title: [12, 30, 48, 270] }, confidence: .5, reader: 'lines', turn: 1 }),
+  added: after({ type: 'add', book: 4, corners: rect(330, 60, 380, 280) }, { type: 'set-fields', book: 4, fields: { title: 'Added' } }, { type: 'approve', book: 4 }),
+  done: after({ type: 'approve', book: 1 }, { type: 'approve', book: 2 }, { type: 'delete', book: 3 }, { type: 'add', book: 4, corners: rect(330, 60, 380, 280) },
+    { type: 'add', book: 5, corners: rect(1, 1, 9, 90) }, { type: 'delete', book: 5 }, { type: 'approve', id: 4 }, { type: 'checked', kind: 'missed', box: [0, 0, 400, 300] }),
   blank: S.load(S.blank({ image: 'shelf.png', W: 400, H: 300, reader: 'lines' })),
 };
 
@@ -38,6 +39,6 @@ const old = [
 const again = (d) => S.document(S.load(JSON.parse(JSON.stringify(d))));
 console.log(JSON.stringify({
   output,
-  runs: Object.fromEntries(Object.entries(runs).map(([k, m]) => [k, { doc: S.document(m), again: again(S.document(m)) }])),
-  old: old.map((file) => ({ file, doc: S.document(S.load(file)) })),
+  runs: Object.fromEntries(Object.entries(runs).map(([k, m]) => [k, { doc: S.document(m), again: again(S.document(m)), work: S.work(m) }])),
+  old: old.map((file) => ({ file, doc: S.document(S.load(file)), work: S.work(S.load(file)) })),
 }));

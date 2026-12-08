@@ -1,54 +1,77 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "NoR model",
-  "description": "The nodes of Ranvier on one image: each NoR's place and, where it was measured, its three lengths. A finder's output, a ground truth and an analysis are all models of this one format. Places and lengths are in image pixels.",
+  "description": "The nodes of Ranvier on one image. A finder's output, a ground truth and an analysis are all models of this one format, and nothing in one says who made a node, how sure a finder was or what a person did with it. Places are in image pixels, to a tenth of one.",
   "type": "object",
-  "required": ["format", "nors"],
-  "$defs": {
-    "segment": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } }
-  },
+  "required": [
+    "nodes"
+  ],
   "properties": {
-    "format": { "const": "nor-model/1" },
-    "nors": {
-      "description": "The NoRs there.",
+    "nodes": {
+      "description": "Each node as [id, x1, y1, x2, y2, rx1, ry1, rx2, ry2]: its number, which is never given to another node; the line of its whole length, (x1, y1) to (x2, y2); and its red rectangle, which lies along that line, by two opposite corners (rx1, ry1) and (rx2, ry2). The rectangle's side along the line is the red length, its side across the node's width, and its middle the node's place. A node known by its place alone has all four points there. A new node takes the largest number plus one, and the list is never reordered.",
       "type": "array",
       "items": {
-        "type": "object",
-        "required": ["checked"],
-        "anyOf": [{ "required": ["x", "y"] }, { "required": ["lines"] }],
-        "properties": {
-          "id": { "description": "c1, c2, … for a NoR a finder found; u1, u2, … for one a person added.", "type": ["string", "integer"] },
-          "x": { "description": "Its point, across.", "type": "number" },
-          "y": { "description": "Its point, down.", "type": "number" },
-          "lines": {
-            "description": "Its three measures as segments: the whole node's length, its red (the node itself) and its width. A NoR without its own point is placed at the middle of its red line.",
-            "type": "object",
-            "required": ["length", "red", "width"],
-            "properties": { "length": { "$ref": "#/$defs/segment" }, "red": { "$ref": "#/$defs/segment" }, "width": { "$ref": "#/$defs/segment" } }
-          },
-          "length": { "description": "The node's length, where it has no lines.", "type": "number" },
-          "red": { "description": "The red part's length, where it has no lines.", "type": "number" },
-          "width": { "description": "The node's width, where it has no lines.", "type": "number" },
-          "checked": { "description": "Whether a person approved the NoR. In a ground truth a NoR not checked is undecided, and is scored neither for nor against.", "type": "boolean" }
+        "type": "array",
+        "minItems": 9,
+        "maxItems": 9,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 1
+          }
+        ],
+        "items": {
+          "type": "number"
         }
       }
     },
-    "checked_areas": {
-      "description": "Boxes [x0, y0, x1, y1] a person checked for missed NoRs; outside them a missing NoR is not annotated, not absent.",
-      "type": "array",
-      "items": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } }
+    "confidence": {
+      "description": "Optional: how sure a finder is of each node, 0 to 1, by the node's number.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
     }
   },
   "examples": [
     {
-      "format": "nor-model/1",
-      "nors": [
-        { "id": "c1", "x": 60, "y": 60, "checked": true,
-          "lines": { "length": [[47, 60], [73, 60]], "red": [[55, 60], [65, 60]], "width": [[60, 57.5], [60, 62.5]] } },
-        { "id": "u1", "checked": true,
-          "lines": { "length": [[127, 140], [153, 140]], "red": [[135, 140], [145, 140]], "width": [[140, 137.5], [140, 142.5]] } }
-      ],
-      "checked_areas": [[0, 0, 400, 400]]
+      "nodes": [
+        [
+          1,
+          47,
+          60,
+          73,
+          60,
+          55,
+          57.5,
+          65,
+          62.5
+        ],
+        [
+          2,
+          127,
+          140,
+          153,
+          140,
+          135,
+          137.5,
+          145,
+          142.5
+        ],
+        [
+          5,
+          300,
+          200,
+          300,
+          200,
+          300,
+          200,
+          300,
+          200
+        ]
+      ]
     }
   ]
 }

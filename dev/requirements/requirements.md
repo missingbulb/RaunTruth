@@ -192,7 +192,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-29 (phase E of `docs/future-directions/analysis-modes/README.md`, its section 3, Someone
   else's model). Who saved the model last is the author of its history's last action
-  (`req/shell/ground-truth/history-file`), else its `tagger`; when, its `created`. Enter Edit Mode on the model of the
+  (`req/shell/ground-truth/history-file`), else its `tagger`; when, that action's time, else its `created` (a file of
+  before 2026-12-08 has both keys, one since has neither). Enter Edit Mode on the model of the
   store shown read-only (`req/shell/extractions/model`), where that author is not the signed-in user (anyone, while nobody
   is signed in), first asks, in the page's confirm box: "yael@lab.org saved this model last, on 29/11/2026. Make sure you
   are not working over their edits." OK goes on into edit mode; Cancel stays in view mode. It asks once per model loaded:
@@ -979,7 +980,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `history` (`req/shell/ground-truth/history-file`), holding the actions in force, and `tagger`, `created` and `image`.
   `image` is the study's block about the image, to which save adds its name, SHA-256 and source; the hash that checks a
   file against its history leaves it out, and a stored file the log starts from keeps it, so a study's calibration
-  there survives (set by the owner on 2026-11-30, #1208). A `run` action records `version`, `{site, code}`: the site's version string and a hash of the
+  there survives (set by the owner on 2026-11-30, #1208). Changed by the owner on 2026-12-08
+  (`docs/future-directions/model-format/README.md`): the file is one envelope, the shell's, its keys in this order:
+  `format` (`rauntruth-model/2`), `study` (the study's id and its model's version, `<id>/<n>`), `image`, `model` (the
+  study's document, and nothing of the shell's), `history` and `snapshots` (`req/shell/ground-truth/history-file`).
+  `tagger` and `created` are no longer written: who saved a model and when is its history's last action. One function
+  writes every file, each item of the model and each action on a line of its own, so a file nobody changed is written
+  as the same bytes and one edit changes the lines it is about. A file of before the envelope, the study's keys and the
+  shell's side by side, is still read, and written as the envelope at its next save; a file whose `format` is an
+  envelope of a later major is refused, never written over. A `run` action records `version`, `{site, code}`: the site's version string and a hash of the
   study's Python as the release's offline list names its files (the worker reads it from the list it already fetches, so no
   call is added; where the page has no list the hash is null). A file written before has no `version`: it loads
   as before, its run's version is unknown, and none is guessed. Tests: `web-tests/test_truth_actions.py`,
@@ -1241,7 +1250,8 @@ nobody has decided: what the page does there is not a requirement yet.
   model by its name (`req/shell/extractions/layout`) and reads it, if any, with the time Drive last changed it (`modifiedTime`, which the listing already asks for). It writes only
   where that model's history is the one this page last loaded or saved for the image, or where the history being saved holds
   every session of it: its last session has the same parent hash, author and start, and its actions begin ours (by the
-  session hashes of `req/shell/ground-truth/history-file`). It then asks for the model again just before the write: a
+  session hashes of `req/shell/ground-truth/history-file`; since 2026-12-08, with the plain history: the store's lines
+  are the first lines of ours). It then asks for the model again just before the write: a
   model that changed meanwhile is read and judged again. Drive offers no write conditional on a file's content, so this
   narrows the race and does not close it. Where Drive moved ahead, nothing is written: the newer model is taken as the
   image's, the edits of this session that it lacks replayed on top of it in order (the image's opening and any base set
@@ -1459,8 +1469,29 @@ nobody has decided: what the page does there is not a requirement yet.
   file or a draft, is still read, and written as version 2 at its next save; a draft keeps its log in the same form as
   the file. Tentative: `format` and `replay` stay outside the deflated part, so a reader tells the format before it
   inflates anything; an action whose time is not a whole ISO time keeps it as the string it was, in place of the
-  seconds; Edit History names who made an action in the tooltip on its time. Tests: `web-tests/test_truth_actions.py`,
-  `web-tests/test_gt_history_page.py`.
+  seconds; Edit History names who made an action in the tooltip on its time. Changed by the owner on 2026-12-08
+  (`docs/future-directions/model-format/README.md`): the history is plain text in the file, `history` a list of lines
+  appended to. A session line is `[when it began, who]`, the only absolute time and the only place an author is named
+  (`[when]` alone where nobody is: signed out, or a batch run's file). An action is
+  `[whole seconds since the line before, type, fields]`, the fields left out where it has none; a time is whole seconds,
+  made so when the action is recorded. A run is `[seconds, "run", algorithm, params, version, snapshot]` and a base
+  `[seconds, "base", snapshot, fields]`: what a run output, or the model a base stands for, is kept once under
+  `snapshots`, a key of the file beside `history`, deflated and in base64, by the first 8 hex digits of its SHA-256,
+  and never rewritten. The image's opening is not written, nor `replay`, `people` or a session's `parent`. The
+  histories of versions 1 and 2 are still read, in a file or a draft, and written plain at the next save; a draft
+  keeps its log in the same form as the file. A study names the columns of its common actions (`COLUMNS` of its GT
+  actions, by type), and such an action is written by position, `[seconds, type, value, value, ...]`: values left off
+  from the end where it has none, and any field that is no column in one object after the columns, all of them written
+  then. Four types are the shell's, the same in every study, and a study defines none of its own for either: `approve`
+  and `unapprove`, `[seconds, "approve", id]`, a person saying this item is right or taking that back; `checked` and
+  `unchecked`, `[seconds, "checked", kind, x0, y0, x1, y1]` (`x0, y0, z0, x1, y1, z1` in a stack), a person saying
+  they looked through this area for that kind of omission or error. An action whose type has no columns keeps its
+  fields as one object, and a reader that does not know a type's columns keeps the values as they are written and
+  writes them back so. An action is kept as its study says it (`recorded(model, action)` of its GT actions, where it
+  names one): the page may hand an action in its own units, and the log holds, replays and writes the study's form, its
+  values rounded there. Tentative: an action whose time is not a whole ISO time keeps it as an
+  `at` among its fields; an algorithm that is not `{key, params}` is kept whole among a run's fields. Tests:
+  `web-tests/test_truth_actions.py`, `web-tests/test_model_envelope.py`, `web-tests/test_gt_history_page.py`.
   </details>
 
 - `req/shell/ground-truth/history-replay` The model and its log are both kept; replaying the log must give the stored model, and where it does not the stored model wins.
@@ -3056,6 +3087,20 @@ nobody has decided: what the page does there is not a requirement yet.
   schema repeats them. A model holds what is there and nothing else: a NoR model lists NoRs, not candidates. What an
   algorithm was unsure of (a filter's near miss, a faint vessel) it hands the review task as hints beside the model,
   never saved in it and never scored; a person's no (not a NoR, a rejected vessel) is kept in the history alone.
+  Changed by the owner on 2026-12-08 (`docs/future-directions/model-format/README.md`, its calls 4 and 8), study by
+  study as each takes its new model (Shelves the first): a person's yes is the history's too. A model's file says
+  nothing of who approved an item or which area was looked through: those are the shell's `approve` and `checked`
+  actions (`req/shell/ground-truth/history-file`). The study's GT actions say what of that work its model holds in the
+  page (`work(model)`: the ids approved, the areas checked by kind), and take it back when a stored model is read
+  (`load` of a document carrying `work`); the shell replays a file's history to hand a study that work with the model
+  it shows read-only, judges final or starts from as a base, and never writes `work` in the model. A study that has
+  taken its new model names its version itself (`VERSION`, the `<n>` of the file's `study`), and its model carries no
+  `format` of its own. In such a model an item's id is a whole number, the item's for good: never given to another, never
+  changed, one more than the largest the model has had; a run that follows a person's own items (added on the study's
+  empty model, or while it was under way) numbers its own after theirs, the shell handing the study's `start` the
+  actions it carries over the run. An item keeps its place in its list: a new one goes at the end, a
+  deleted one's line goes, and no other moves (the owner, 2026-12-08). Test: `web-tests/test_truth_actions.py`, and
+  each such study's own (`studies/shelves/web-tests/test_gt_actions.py`).
   Test: `web-tests/test_study_models.py`.
   </details>
 

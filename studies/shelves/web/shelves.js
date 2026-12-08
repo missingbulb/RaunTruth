@@ -6,7 +6,7 @@
 // algorithm and the readers, and holds what the parts share: the books and the page's state over them, and the steps
 // of the walk more than one part takes.
 import { engineSet, reader, services, READERS, MODELS, WORDS } from "./services/reading.js";
-import { clockwise, inPlace, nextAdded, blank, run as change } from "./ground-truth-tasks/gt_actions.js";
+import { clockwise, inPlace, nextAdded, blank, reading, run as change } from "./ground-truth-tasks/gt_actions.js";
 import { oldDraft } from "./ground-truth-tasks/old_draft.js";
 import { straighten as cut } from "./ground-truth-tasks/straighten.js";
 import { label as fieldsOf } from "./ground-truth-tasks/fields.js";
@@ -107,7 +107,7 @@ export function mount(shell) {
     try { act({ type: "set-fields", book: id, fields: now }); } finally { quiet = false; }
   }
   // the photo alone, with no book
-  const blankDoc = () => blank({ image: st.fileName, W: st.W, H: st.H, reader: READER });
+  const blankDoc = () => blank({ W: st.W, H: st.H });
   // the log's first entry where no finder has run
   function rooted() {
     if (shell.gt.model()) return true;
@@ -180,7 +180,7 @@ export function mount(shell) {
     shell.status(`Titles read. ${shell.algorithm.title}: ${S.books.length} books found` + (textless ? `, without the text finder (${textless})` : "")
       + `; ${raw.filter((b) => b.text).length} of ${raw.length} titles read with ${READERS[meta.reader] ?? meta.reader}.`);
     shell.gt.ran({ algorithm: { key: shell.algorithm.key }, output: { image: st.fileName, W: st.W, H: st.H, reader: meta.reader,
-      books: raw.map((b) => ({ corners: b.corners, view: b.view, turn: b.turn, text: b.text, ...(b.fields ? { fields: b.fields, regions: b.regions } : {}), confidence: b.confidence, reader: b.reader })) } });
+      books: raw.map((b) => { const as = reading(b); return { corners: as.corners, view: b.view, text: b.text, ...(b.fields ? { fields: b.fields, regions: as.regions } : {}), confidence: b.confidence, reader: b.reader }; }) } });
     legacy();
     if (tagging() && S.curId === null) next();
     draw();
@@ -233,7 +233,7 @@ export function mount(shell) {
     // the fields typed and not yet committed go with the approval
     const b = byId(S.curId), now = S.pending?.id === S.curId ? changed(b, S.pending.fields) : null;
     S.pending = null;
-    act({ type: "approve", book: S.curId, ...(now ? { fields: now } : {}) });
+    act({ type: "approve", id: S.curId, ...(now ? { fields: now } : {}) });
     next();
   }
   function flip(id) { commitTitle(); if (act({ type: "flip", book: id })) reread(id); }
@@ -242,7 +242,7 @@ export function mount(shell) {
     if (!rooted()) return;
     commitTitle();
     const id = nextAdded(shell.gt.model());
-    if (!act({ type: "add", book: id, corners })) return;
+    if (!act({ type: "add", book: id, corners: clockwise(corners) })) return;
     show(id); reread(id);
   }
   // a book added at a point of the photo: upright, as wide and as tall as the books kept so far, in the middle
@@ -265,7 +265,7 @@ export function mount(shell) {
   function approve(id) {
     if (id === S.curId) return verdict("right");
     commitTitle();
-    act({ type: "approve", book: id });
+    act({ type: "approve", id });
   }
 
   Object.assign(bs, { draw, drawBoxes, act, changed, commitTitle, blankDoc, legacy, reread, walk, show, next, verdict, flip, added, addAt, remove, approve });

@@ -98,7 +98,7 @@ let result = await came(page);
 await check(/^Done: 1 model saved, 1 already had one\.$/.test(await said(page)) && result["img1.png"] === "already has a model" && result["img2.png"] === "model saved" && result["img3.png"] === "",
   "Run saves a model for the picked image with none and says the other already has one", { said: await said(page), result });
 const saved = modelOf("img2.png");
-await check(!!saved && JSON.parse(saved.bytes.toString()).image?.sha256 === shaOf("img2.png") && !JSON.parse(saved.bytes.toString()).tagger,
+await check(!!saved && JSON.parse(saved.bytes.toString()).image?.sha256 === shaOf("img2.png") && JSON.parse(saved.bytes.toString()).history[0].length === 1,
   "img2's model is in the Analysis folder, for its image, naming no one", saved && JSON.parse(saved.bytes.toString()));
 const downloaded = (n) => drive.calls.slice(calls0).some((c) => c.kind === "download" && c.id === fileOf(n).id);
 await check(!downloaded("img1.png") && downloaded("img2.png"), "img1, which has a model, is not run: only img2 is read to run it", drive.calls.slice(calls0).filter((c) => c.kind === "download").map((c) => c.id));

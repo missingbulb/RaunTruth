@@ -1,35 +1,42 @@
-// The Vascular study's GT actions: pure functions the shell's action log replays, with no page and no clock (the day an
-// action carries is its own, `at`). The model is model.js's; an action names a segment by its id and a point by its
-// number, so it means the same item after the model is saved and read again.
+// The Vascular study's GT actions: pure functions the shell's action log replays, with no page and no clock. The model is
+// model.js's; an action names a point and a segment by its id, a whole number that stays its own through every edit, so it
+// means the same item after the model is saved and read again. An action is recorded in the image's own units, pixels
+// and slices to the thousandth, as its file is (`recorded`); the page hands one in µm, as the model is in the page.
 import * as Mo from '../model/model.js';
-import { build, inBox, region } from '../model/model_items.js';
+import { build, inBox } from '../model/model_items.js';
+
+// the columns the common actions are written by in a history
+export const COLUMNS = { move: ['node', 'x', 'y', 'z'], attach: ['node', 'x', 'y', 'z', 'onto'], connect: ['from', 'to'], draw: ['from', 'to'],
+  split: ['segment', 't'], cut: ['segment', 'ta', 'tb'], 'remove-bend': ['node'], 'delete-node': ['node'], 'delete-segment': ['segments'],
+  'split-junction': ['node', 'zScale'], review: ['segment', 'verdict'], decline: ['segments'], undecide: ['segments'], unclear: ['node', 'on'],
+  width: ['points'], 'vessel-width': ['segments', 'width', 'how'] };
+// the version of the model's file
+export const VERSION = 4;
 
 const GONE_VESSEL = { skip: 'its vessel is gone' }, GONE_POINT = { skip: 'its point is gone' }, SAME = { skip: 'nothing to change' };
 const isSkip = (r) => !!r && typeof r === 'object' && 'skip' in r;
+const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // ---------- a run's model ----------
-// The algorithm's output as a model.
-export const start = (output) => Mo.identify(Mo.parse(output));
+// the stack of an output with no vessel on it
+const bare = (output) => (Array.isArray(output.links) ? { image: output.image, nodes: [], links: [] }
+  : { format: Mo.FORMAT, slices: output.slices, size_px: output.size_px, um_per_px: output.um_per_px, z_step_um: output.z_step_um, nodes: [], edges: [] });
+// The algorithm's output as a model, its points and segments numbered in the order it lists them: from 1, or after the
+// ids of what a person made before the run answered (carried, the actions the log replays on this model)
+export function start(output, carried = []) {
+  const m = Mo.identify(Mo.parse(output));
+  if (!carried.length) return m;
+  let own = Mo.parse(bare(output));
+  for (const a of carried) { const r = run(own, a); if (!isSkip(r)) own = r; }
+  return Mo.after(m, own.last ?? 0, own.lastSeg ?? 0);
+}
 
 // ---------- the model and its file ----------
-// the file: the model of the study's schema (model.schema.json), the shell's image block beside it. It holds the vessels
-// there, each checked where a person accepted or drew it, the areas done and the widths a person gave; what the
-// algorithm was unsure of, and a person's no or can't tell, are the model's being tagged and the history's alone
-const MODEL_KEYS = ['source', 'slices', 'size_px', 'um_per_px', 'z_step_um', 'checked_junctions'];
-const SAID = ['walls', 'nudge', 'measured'];
-const point = ({ id, x, y, z, r, width }, own = false) => ({ ...(own && { id }), x, y, z, ...(Number.isFinite(r) && { r }),
-  ...(SAID.includes(width?.how) && width.um > 0 && { width: { um: width.um, how: width.how } }) });
-const keys = (o, ks) => Object.fromEntries(ks.filter((k) => k in o && o[k] !== undefined).map((k) => [k, o[k]]));
-export function document(model) {
-  const whole = Mo.toJSON(model);
-  const edges = whole.edges.filter(Mo.confirmed).map((e, k) => ({ id: k + 1, a: e.a, b: e.b, ...keys(e, ['vessel', 'flow']),
-    via: e.via.map((p) => point(p)), checked: e.state === 'accepted' || !!e.drawn }));
-  const met = new Set(edges.flatMap((e) => [e.a, e.b]));
-  return { ...keys(model, [...MODEL_KEYS, 'image']), format: Mo.MODEL_FORMAT,
-    nodes: whole.nodes.filter((n) => met.has(n.id)).map((n) => point(n, true)), edges,
-    reviewed_regions: areasDone(model).map((g) => keys(g, ['x', 'y', 'z', 'on'])),
-    excluded_regions: (model.excluded_regions || []).map((r) => keys(r, ['polygon', 'reason'])) };
-}
+// the file is a model of the study's schema (model.schema.json): the graph of the vessels there, and nothing a person did
+// on it, which work() says and the history keeps; what the algorithm was unsure of, and a person's no or can't tell, are
+// the model's being tagged and the history's alone
+export const document = (model) => Mo.graph(model);
+export const work = (model) => Mo.work(model);
 export const load = (doc) => Mo.identify(Mo.parse(doc));
 
 // ---------- how far the tagger's work has got ----------
@@ -38,13 +45,10 @@ export const STEP = 'area', STEPS_BEFORE = ['lines', 'missed', 'junctions'];
 // a box kept before the steps had names was an area checked for missed vessels
 const stepOf = (g) => g.step || 'missed';
 // a length in µm as an area's box keeps it
-export const hundredths = (v) => Math.round(v * 100) / 100;
+export const hundredths = Mo.hundredth;
 const boxesOf = (m, step) => (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2 && stepOf(g) === step);
 // whether the point (x, y), in µm, lies in a box kept for the step
 export const within = (m, step, x, y) => boxesOf(m, step).some((g) => x >= g.x[0] && x <= g.x[1] && y >= g.y[0] && y <= g.y[1]);
-// the boxes of the areas done whole: one of the last step, or a missed box whose middle the earlier steps' boxes all cover
-const areasDone = (m) => (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2
-  && (stepOf(g) === STEP || (stepOf(g) === 'missed' && STEPS_BEFORE.every((s) => within(m, s, (g.x[0] + g.x[1]) / 2, (g.y[0] + g.y[1]) / 2)))));
 // whether the model is final (req/shell/ground-truth/final): every area of the field done, whatever the areas it was walked
 // in. The field is cut along every edge a kept box has, and each piece is done where its middle is: in a box of the last
 // step, or in a box of each of the three before it
@@ -58,32 +62,76 @@ export function final(m) {
   return true;
 }
 
+// ---------- an action as it is recorded ----------
+// a share of a segment's length, to the millionth
+const share = (t) => Math.round(t * 1e6) / 1e6;
+// a segment's id; one of before the numbers was s and the number
+const segId = (id) => { const old = typeof id === 'string' && /^s(\d+)$/.exec(id); return old ? +old[1] : id; };
+// The action the page hands, in µm, as a history keeps it: places and widths in pixels, depths in slices, to the
+// thousandth; an end of a connection a point's id, [segment, share of its length] or [x, y, z]; a junction found right
+// and vessels accepted the shell's approve, of the junction's id or of the list of the vessels' segments; an area done or
+// looked over for missed vessels the shell's checked, of the box [x0, y0, z0, x1, y1, z1]. An action recorded already is
+// itself.
+export function recorded(m, a) {
+  if (!m || !a || typeof a !== 'object') return a;
+  const um = m.um_per_px, px = (v) => Mo.milli(v / um);
+  const end = (t) => (!plain(t) ? t : t.node != null ? t.node : t.segment != null ? [segId(t.segment), share(t.t)] : [px(t.point.x), px(t.point.y), Mo.milli(t.point.z)]);
+  const width = (w) => (!w ? [] : Mo.measured(w) ? [px(w.um), ...(w.how === 'measured' ? [] : [w.how])] : [null, 'unclear']);
+  const area = (kind) => { const { box, slices, type: _t, ...rest } = a; return { ...rest, type: 'checked', kind, box: [px(box.x0), px(box.y0), slices[0], px(box.x1), px(box.y1), slices[1]] }; };
+  switch (a.type) {
+    case 'move-node': { const { to, type: _t, ...rest } = a; return { ...rest, type: 'move', x: px(to.x), y: px(to.y), z: Mo.milli(to.z) }; }
+    case 'attach': { if (!a.to) return a; const { to, ...rest } = a; return { ...rest, x: px(to.x), y: px(to.y), z: Mo.milli(to.z), onto: end(a.onto) }; }
+    case 'connect': case 'draw': return { ...a, from: end(a.from), to: end(a.to) };
+    case 'split': return { ...a, segment: segId(a.segment), t: share(a.t) };
+    case 'cut': return { ...a, segment: segId(a.segment), ta: share(a.ta), tb: share(a.tb) };
+    case 'review': return { ...a, segment: segId(a.segment) };
+    case 'delete-segment': return { ...a, segments: a.segments.map(segId) };
+    case 'decide': {
+      const { segments, verdict, type: _t, ...rest } = a, ids = segments.map(segId);
+      return verdict === 'accepted' ? { ...rest, type: 'approve', id: ids } : { ...rest, type: verdict === 'rejected' ? 'decline' : 'undecide', segments: ids };
+    }
+    case 'check-junction': { const { node, on, type: _t, ...rest } = a; return { ...rest, type: on ? 'approve' : 'unapprove', id: node }; }
+    case 'unclear-junction': { const { on, ...rest } = a; return { ...rest, type: 'unclear', ...(on ? {} : { on: false }) }; }
+    case 'set-width': {
+      const { points, segments, width: w, type: _t, ...rest } = a;
+      if (points) return { ...rest, type: 'width', points: points.map((p) => [p.point, ...width(p.width)]) };
+      const [said, how] = width(w);
+      return { ...rest, type: 'vessel-width', segments: segments.map(segId), ...(said != null && { width: said }), ...(how && { how }) };
+    }
+    case 'missed-checked': return area('missed');
+    case 'area-done': return area(STEP);
+    default: return a;
+  }
+}
+
 // ---------- an action done ----------
 const indices = (m, ids) => { const k = ids.map((id) => m.segments.findIndex((s) => s.id === id)); return k.includes(-1) ? null : k; };
-// an end of a connection or a drawn vessel, its segment named by index; null when what it names is not there
+// an end of a connection or a drawn vessel as the model's edits take it, its segment named by index; null when what it
+// names is not there
 function end(m, t) {
-  if (t.node != null) return m.nodes.has(t.node) ? t : null;
-  if (t.segment != null) { const i = m.segments.findIndex((s) => s.id === t.segment); return i < 0 ? null : { segment: i, t: t.t }; }
-  return t.point ? t : null;
+  if (typeof t === 'number') return m.nodes.has(t) ? { node: t } : null;
+  if (t.length === 2) { const i = m.segments.findIndex((s) => s.id === t[0]); return i < 0 ? null : { segment: i, t: t[1] }; }
+  return { point: { x: t[0] * m.um_per_px, y: t[1] * m.um_per_px, z: t[2] } };
 }
 const sameWidth = (m, o, ids) => ids.every((id) => JSON.stringify(Mo.widthAt(m, id)) === JSON.stringify(Mo.widthAt(o, id)));
-// the points a set-width names, each with its width: [{point, width}]; or one width for the vessel its segments are, on a
-// point at its middle when it runs from a junction to a junction with none of its own (req/vascular/model/point-widths),
-// else on every one of its points: [model, pairs]
-function widthPairs(m, a) {
-  if (a.points) return a.points.every((p) => m.nodes.has(p.point)) ? [m, a.points.map((p) => [p.point, p.width])] : null;
-  const idx = indices(m, a.segments);
-  if (!idx) return null;
-  const [o, mid] = Mo.midpoint(m, idx);
-  return [o, mid != null ? [[mid, a.width]] : Mo.widthPoints(m, idx).map((id) => [id, a.width])];
-}
+// a width as the model keeps a person's word: a diameter in µm with how it was got, a can't tell, or none (the
+// algorithm's again, which a history of before the page stopped offering it may hold)
+const said = (m, w, how) => (how === 'unclear' ? { how } : w > 0 ? { um: w * m.um_per_px, how: how ?? 'measured' } : null);
+// a box of an action, in µm, as the model's areas keep one, with the slices it runs through
+const boxOf = (m, [x0, y0, z0, x1, y1, z1]) => {
+  const um = (v) => hundredths(v * m.um_per_px);
+  return { box: { x0: um(x0), y0: um(y0), x1: um(x1), y1: um(y1) }, slices: [z0, z1] };
+};
+const region = ({ box, slices }, step, a) => ({ x: [box.x0, box.x1], y: [box.y0, box.y1], z: slices, step, ...(a.area != null && { area: a.area }),
+  // an older file's answer came once every slice was seen, and says how many and how long it took
+  ...(a.seen != null && { slices_seen: a.seen }), ...(a.seconds != null && { seconds: a.seconds }) });
 
 // an area done in its four steps: its box kept, its vessels left as the algorithm drew them accepted, its faint ones
 // nobody kept declined; a width nobody said stays unsaid
-function areaDone(m, a) {
-  let o = { ...m, reviewed_regions: [...(m.reviewed_regions || []), { ...region(a.box, a.slices, a.at.slice(0, 10)), area: a.area }] };
+function areaDone(m, at, a) {
+  let o = { ...m, reviewed_regions: [...(m.reviewed_regions || []), region(at, STEP, a)] };
   for (const v of build(m, 1).vessels) {
-    if (!inBox(m, a.box, v.path[v.path.length >> 1]) || !v.proposed) continue;
+    if (!inBox(m, at.box, v.path[v.path.length >> 1]) || !v.proposed) continue;
     const open = v.segments.filter((i) => o.segments[i].state === v.proposed);
     if (open.length) o = Mo.decide(o, open, v.proposed === 'vessel' ? 'accepted' : 'rejected');
   }
@@ -92,23 +140,24 @@ function areaDone(m, a) {
 
 function apply(m, a) {
   const vessel = () => indices(m, [a.segment]);
+  const decided = (ids, verdict) => { const idx = indices(m, ids); return idx ? Mo.decide(m, idx, verdict) : GONE_VESSEL; };
   switch (a.type) {
-    case 'move-node': {
-      const n = m.nodes.get(a.node);
+    case 'move': {
+      const n = m.nodes.get(a.node), to = { x: a.x * m.um_per_px, y: a.y * m.um_per_px, z: a.z };
       if (!n) return GONE_POINT;
-      return n.x === a.to.x && n.y === a.to.y && n.z === a.to.z ? m : Mo.moveNode(m, a.node, a.to);
+      return n.x === to.x && n.y === to.y && n.z === to.z ? m : Mo.moveNode(m, a.node, to);
     }
     case 'attach': {
       if (!m.nodes.has(a.node)) return GONE_POINT;
-      const onto = end(m, a.onto);
-      if (!onto) return a.onto.node != null ? GONE_POINT : GONE_VESSEL;
-      const moved = Mo.moveNode(m, a.node, a.to), joined = Mo.attach(moved, a.node, onto), at = m.nodes.get(a.node);
+      const onto = end(m, a.onto), to = { x: a.x * m.um_per_px, y: a.y * m.um_per_px, z: a.z };
+      if (!onto) return typeof a.onto === 'number' ? GONE_POINT : GONE_VESSEL;
+      const moved = Mo.moveNode(m, a.node, to), joined = Mo.attach(moved, a.node, onto), at = m.nodes.get(a.node);
       // a tip dropped where it cannot attach has only moved
-      return joined === moved && at.x === a.to.x && at.y === a.to.y && at.z === a.to.z ? m : joined;
+      return joined === moved && at.x === to.x && at.y === to.y && at.z === to.z ? m : joined;
     }
     case 'connect': case 'draw': {
       const [from, to] = [a.from, a.to].map((t) => end(m, t));
-      if (!from || !to) return [a.from, a.to].some((t) => t.segment != null && !end(m, t)) ? GONE_VESSEL : GONE_POINT;
+      if (!from || !to) return [a.from, a.to].some((t) => Array.isArray(t) && t.length === 2 && !end(m, t)) ? GONE_VESSEL : GONE_POINT;
       return a.type === 'connect' ? Mo.connect(m, from, to) : Mo.drawSegment(m, from, to)[0];
     }
     case 'split': { const [i] = vessel() ?? []; return i == null ? GONE_VESSEL : Mo.splitSegment(m, i, a.t)[0]; }
@@ -124,36 +173,55 @@ function apply(m, a) {
     }
     case 'split-junction': return m.nodes.has(a.node) ? Mo.splitJunction(m, a.node, a.zScale) : GONE_POINT;
     case 'review': { const [i] = vessel() ?? []; return i == null ? GONE_VESSEL : Mo.review(m, i, a.verdict); }
-    case 'decide': { const idx = indices(m, a.segments); return idx ? Mo.decide(m, idx, a.verdict) : GONE_VESSEL; }
-    case 'check-junction': return m.nodes.has(a.node) ? Mo.checkJunction(m, a.node, a.on) : GONE_POINT;
-    case 'set-width': {
-      const got = widthPairs(m, a);
-      if (!got) return a.points ? GONE_POINT : GONE_VESSEL;
-      const [base, pairs] = got, o = Mo.setWidths(base, pairs.map(([id, w]) => [id, w ? { ...w, on: a.at.slice(0, 10) } : null]));
-      return base === m && sameWidth(m, o, pairs.map(([id]) => id)) ? m : o;
+    // the shell's approve: of vessels, by the list of their segments, or of a junction, by its id
+    case 'approve': return Array.isArray(a.id) ? decided(a.id, 'accepted') : m.nodes.has(a.id) ? Mo.checkJunction(m, a.id, true) : GONE_POINT;
+    case 'unapprove': return Array.isArray(a.id) ? decided(a.id, null) : m.nodes.has(a.id) ? Mo.checkJunction(m, a.id, false) : GONE_POINT;
+    case 'decline': return decided(a.segments, 'rejected');
+    case 'undecide': return decided(a.segments, null);
+    case 'unclear': return m.nodes.has(a.node) ? Mo.markUnclear(m, a.node, a.on !== false) : GONE_POINT;
+    case 'width': {
+      if (!a.points.every(([id]) => m.nodes.has(id))) return GONE_POINT;
+      const o = Mo.setWidths(m, a.points.map(([id, w, how]) => [id, said(m, w, how)]));
+      return sameWidth(m, o, a.points.map(([id]) => id)) ? m : o;
     }
-    case 'unclear-junction': return m.nodes.has(a.node) ? Mo.markUnclear(m, a.node, a.on) : GONE_POINT;
-    case 'missed-checked': return { ...m, reviewed_regions: [...(m.reviewed_regions || []),
-      { ...region(a.box, a.slices, a.at.slice(0, 10)), step: 'missed', area: a.area,
-        // an older file's answer came once every slice was seen, and says how many and how long it took
-        ...(a.seen != null ? { slices_seen: a.seen } : {}), ...(a.seconds != null ? { seconds: a.seconds } : {}) }] };
-    case 'area-done': return areaDone(m, a);
+    // one width for the vessel its segments are, on a point at its middle when it runs from a junction to a junction
+    // with none of its own (req/vascular/model/point-widths), else on every one of its points
+    case 'vessel-width': {
+      const idx = indices(m, a.segments);
+      if (!idx) return GONE_VESSEL;
+      const [base, mid] = Mo.midpoint(m, idx), w = said(m, a.width, a.how), ids = mid != null ? [mid] : Mo.widthPoints(m, idx);
+      const o = Mo.setWidths(base, ids.map((id) => [id, w]));
+      return base === m && sameWidth(m, o, ids) ? m : o;
+    }
+    case 'checked': {
+      if (!Array.isArray(a.box) || a.box.length !== 6) return { skip: 'it names no box' };
+      const at = boxOf(m, a.box);
+      return a.kind === STEP ? areaDone(m, at, a) : { ...m, reviewed_regions: [...(m.reviewed_regions || []), region(at, a.kind, a)] };
+    }
+    case 'unchecked': {
+      if (!Array.isArray(a.box) || a.box.length !== 6) return { skip: 'it names no box' };
+      const at = region(boxOf(m, a.box), a.kind, {}), same = (g) => stepOf(g) === a.kind && JSON.stringify([g.x, g.y, g.z]) === JSON.stringify([at.x, at.y, at.z]);
+      const k = (m.reviewed_regions || []).findLastIndex(same);
+      return k < 0 ? m : { ...m, reviewed_regions: m.reviewed_regions.filter((_, i) => i !== k) };
+    }
     default: return { skip: 'not an action of this study' };
   }
 }
 
 export function run(model, action) {
-  const r = apply(model, action);
+  const r = apply(model, recorded(model, action));
   if (isSkip(r)) return r;
   return r === model ? SAME : Mo.identify(r);
 }
 
 // ---------- how an action reads, and where it is ----------
 const plural = (n, one, many) => (n === 1 ? one : `${n} ${many}`);
-export function describe(a, count = 1) {
+// m: the model as it stands, whose µm per pixel a width is told in
+export function describe(given, count = 1, m = null) {
+  const a = recorded(m, given), verdict = (said, n) => (count > 1 ? `${said} ${count} vessels` : `${said} ${plural(n, 'a vessel', 'vessels')}`);
   switch (a.type) {
-    case 'run': return `${a.output?.edges?.length ?? 0} vessels`;
-    case 'move-node': return count > 1 ? `Moved ${count} points` : 'Moved a point';
+    case 'run': return `${a.output?.edges?.length ?? a.output?.links?.length ?? 0} vessels`;
+    case 'move': case 'move-node': return count > 1 ? `Moved ${count} points` : 'Moved a point';
     case 'attach': return count > 1 ? `Attached ${count} tips to vessels` : 'Attached a tip to a vessel';
     case 'connect': return count > 1 ? `Joined ${count} pairs of vessels` : 'Joined two vessels';
     case 'draw': return count > 1 ? `Drew ${count} vessel segments` : 'Drew a vessel segment';
@@ -164,49 +232,51 @@ export function describe(a, count = 1) {
     case 'delete-segment': return count > 1 ? `Deleted segments ${count} times` : `Deleted ${plural(a.segments.length, 'a segment', 'segments')}`;
     case 'split-junction': return count > 1 ? `Split ${count} junctions into crossing vessels` : 'Split a junction into crossing vessels';
     case 'review': return count > 1 ? `${a.verdict === 'accepted' ? 'Approved' : 'Declined'} ${count} vessels` : `${a.verdict === 'accepted' ? 'Approved' : 'Declined'} a vessel`;
-    case 'decide': {
-      const word = a.verdict === 'accepted' ? 'Approved' : a.verdict === 'rejected' ? 'Declined' : 'Took back the verdict on';
-      return count > 1 ? `${word} ${count} vessels` : `${word} ${plural(a.segments.length, 'a vessel', 'vessels')}`;
+    case 'decide': return verdict(a.verdict === 'accepted' ? 'Approved' : a.verdict === 'rejected' ? 'Declined' : 'Took back the verdict on', a.segments.length);
+    case 'decline': return verdict('Declined', a.segments.length);
+    case 'undecide': return verdict('Took back the verdict on', a.segments.length);
+    case 'approve': case 'unapprove': case 'check-junction': {
+      const on = a.type === 'check-junction' ? a.on : a.type === 'approve';
+      if (Array.isArray(a.id)) return verdict(on ? 'Approved' : 'Took back the verdict on', a.id.length);
+      return count > 1 ? `Judged ${count} junctions` : on ? 'Found a junction right' : 'Took back a junction verdict';
     }
-    case 'check-junction': return count > 1 ? `Judged ${count} junctions` : a.on ? 'Found a junction right' : 'Took back a junction verdict';
-    case 'set-width': {
+    case 'width': case 'vessel-width': case 'set-width': {
       if (count > 1) return `Set ${count} widths`;
-      const ws = a.points ? a.points.map((p) => p.width) : [a.width], w = ws[0];
-      if (!w) return 'Went back to the estimated width';
-      if (['cannot', 'unclear'].includes(w.how)) return 'Said can\'t tell of a width';
-      const ums = [...new Set(ws.map((x) => x?.um))];
-      return ums.length === 1 ? `Set a width: ${(+w.um).toFixed(2)} µm` : `Set the widths at ${plural(ws.length, "a point", "points")}`;
+      const ws = a.type === 'width' ? a.points.map(([, w, how]) => ({ w, how })) : a.type === 'vessel-width' ? [{ w: a.width, how: a.how }] : [];
+      if (!ws.length) return 'Set a width';
+      if (ws[0].how === 'unclear') return 'Said can\'t tell of a width';
+      if (ws[0].w == null) return 'Went back to the estimated width';
+      return new Set(ws.map((x) => x.w)).size === 1 && m ? `Set a width: ${(ws[0].w * m.um_per_px).toFixed(2)} µm` : ws.length === 1 ? 'Set a width' : `Set the widths at ${plural(ws.length, 'a point', 'points')}`;
     }
-    case 'unclear-junction': return count > 1 ? `Said ${count} junctions can't be told` : a.on ? 'Said a junction can\'t be told' : 'Took back can\'t tell on a junction';
-    case 'missed-checked': return count > 1 ? `Nothing else missing in ${count} areas` : `Nothing else missing in area ${a.area + 1}`;
-    case 'area-done': return count > 1 ? `${count} areas done` : `Area ${a.area + 1} done`;
+    case 'unclear': case 'unclear-junction': return count > 1 ? `Said ${count} junctions can't be told` : a.on !== false ? 'Said a junction can\'t be told' : 'Took back can\'t tell on a junction';
+    case 'checked': case 'missed-checked': case 'area-done': {
+      if (a.type === 'area-done' || a.kind === STEP) return count > 1 ? `${count} areas done` : `Area ${a.area + 1} done`;
+      return count > 1 ? `Nothing else missing in ${count} areas` : `Nothing else missing in area ${a.area + 1}`;
+    }
     default: return a.type;
   }
 }
 
 const PAD_PX = 5;
 // the item's box in image pixels, [x0, y0, x1, y1, z], z in slices: from the model as it stands, null when it is not there
-export function where(a, m) {
-  const px = m.um_per_px;
-  const point = (id) => m.nodes.get(id) ?? null;
+export function where(given, m) {
+  const a = recorded(m, given), um = m.um_per_px;
+  const point = (id) => { const n = m.nodes.get(id); return n ? { x: n.x / um, y: n.y / um, z: n.z } : null; };
   const segmentPoints = (ids) => { const k = indices(m, ids); return k && k.flatMap((i) => [point(m.segments[i].a), point(m.segments[i].b)]); };
-  let ps = null, at = null;
+  const at = (t) => (typeof t === 'number' ? point(t) : t.length === 2 ? segmentPoints([t[0]])?.[0] : { x: t[0], y: t[1], z: t[2] });
+  let ps = null;
   switch (a.type) {
-    case 'move-node': case 'attach': { const n = point(a.node); ps = n ? [{ x: a.to.x, y: a.to.y, z: a.to.z }] : null; break; }
-    case 'remove-bend': case 'delete-node': case 'split-junction': case 'check-junction': case 'unclear-junction': { const n = point(a.node); ps = n && [n]; break; }
+    case 'move': case 'attach': ps = point(a.node) ? [{ x: a.x, y: a.y, z: a.z }] : null; break;
+    case 'remove-bend': case 'delete-node': case 'split-junction': case 'unclear': ps = [point(a.node)]; break;
     case 'split': case 'cut': case 'review': ps = segmentPoints([a.segment]); break;
-    case 'delete-segment': case 'decide': ps = segmentPoints(a.segments); break;
-    case 'set-width': ps = a.points ? a.points.map((p) => point(p.point)) : segmentPoints(a.segments); break;
-    case 'connect': case 'draw': {
-      ps = [a.from, a.to].map((t) => (t.point ?? (t.node != null ? point(t.node) : segmentPoints([t.segment])?.[0])));
-      if (ps.some((p) => !p)) ps = null;
-      break;
-    }
-    case 'missed-checked': case 'area-done': at = [a.box.x0 / px, a.box.y0 / px, a.box.x1 / px, a.box.y1 / px, (a.slices[0] + a.slices[1]) / 2]; break;
+    case 'delete-segment': case 'decline': case 'undecide': case 'vessel-width': ps = segmentPoints(a.segments); break;
+    case 'approve': case 'unapprove': ps = Array.isArray(a.id) ? segmentPoints(a.id) : [point(a.id)]; break;
+    case 'width': ps = a.points.map(([id]) => point(id)); break;
+    case 'connect': case 'draw': ps = [a.from, a.to].map(at); break;
+    case 'checked': case 'unchecked': return a.box?.length === 6 ? [a.box[0], a.box[1], a.box[3], a.box[4], (a.box[2] + a.box[5]) / 2] : null;
     default: return null;
   }
-  if (at) return at;
   if (!ps?.length || ps.some((p) => !p)) return null;
-  const xs = ps.map((p) => p.x / px), ys = ps.map((p) => p.y / px);
+  const xs = ps.map((p) => p.x), ys = ps.map((p) => p.y);
   return [Math.min(...xs) - PAD_PX, Math.min(...ys) - PAD_PX, Math.max(...xs) + PAD_PX, Math.max(...ys) + PAD_PX, ps.reduce((t, p) => t + p.z, 0) / ps.length];
 }

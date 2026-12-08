@@ -412,9 +412,14 @@ try {
   // the rings let go, the file's model the session's, the study's panel the same node, Python and the view transitions
   // asked nothing
   const fileDoc = await page.evaluate(() => { nor.decide(st.order.find((c) => !st.forced.has(c.i)).i, "approve"); return nor.document(); });
+  const approvedThen = await page.evaluate(() => nor.model().cands.filter((c) => c.approved).length);
+  // the file a person downloads, which holds the history that says what they approved; the model alone says none of it
+  await page.click("#analysis-dl");
+  const [savedFile] = await Promise.all([page.waitForEvent("download"), page.click(`#analysis-dl-menu [data-key="analysis"]`)]);
+  const savedText = fs.readFileSync(await savedFile.path(), "utf8");
   await dev4.close();
   const filePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "nor-analysis-")), "mine_analysis.json");
-  fs.writeFileSync(filePath, JSON.stringify(fileDoc));
+  fs.writeFileSync(filePath, savedText);
   const dev5 = newDevice();
   await (await dev5.context()).addInitScript(() => {
     const W = window.Worker; window.pySent = []; window.transitions = 0;
@@ -426,14 +431,14 @@ try {
   await page.setInputFiles("#annotate-file-input", filePath);
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
   const ringed = await page.$$eval("#overlay .truth-marks circle", (c) => c.length);
-  mustHold(ringed === fileDoc.nors.filter((c) => c.checked).length && ringed > 0, "the file's NoRs are ringed read-only", ringed);
+  mustHold(ringed === approvedThen && ringed > 0 && ringed < fileDoc.nodes.length, "the NoRs the file's history says a person approved are ringed read-only", ringed);
   await page.evaluate(() => { window.sentBefore = pySent.length; window.panelBefore = $("#summary"); });
   await page.click("#edit-mode");
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && !!nor.model());
   await settle(page);
   const entered = await page.evaluate(() => ({ rings: document.querySelectorAll("#overlay .truth-marks").length, same: $("#summary") === window.panelBefore,
     sent: pySent.slice(window.sentBefore), transitions, approved: nor.model().cands.filter((c) => c.approved).length }));
-  mustHold(!entered.rings && entered.same && !entered.sent.length && !entered.transitions && entered.approved === fileDoc.nors.filter((c) => c.checked && c.id[0] === "c").length,
+  mustHold(!entered.rings && entered.same && !entered.sent.length && !entered.transitions && entered.approved === approvedThen,
     "Enter Edit Mode on it is in place: the read-only rings gone, the file's verdicts in the session, the study's panel the same, nothing asked of Python, no view transition", entered);
   await dev5.close();
   await done(0);

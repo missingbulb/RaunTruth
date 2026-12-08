@@ -1,7 +1,7 @@
 // The widths view (req/vascular/truth/widths): a layer of the 2D viewer, over the stack's flattened planes, each vessel of
 // a box of the stack drawn with its width as two rims through its points' widths and written in µm, or nothing. In an
 // area's widths step a click selects a vessel, and the person's word on it is a step narrower or wider at each of its
-// points or the estimate put back.
+// points.
 import * as Mo from '../model/model.js';
 
 // magenta: the algorithm's estimate, apart from the channels' red and blue; amber: set by the person; grey dotted: it cannot
@@ -21,7 +21,7 @@ export const umText = (um) => `${um.toFixed(2).replace(/0$/, '')} µm`;
 // ctx: {model(), act(action): the model, or null when nothing changed, layer(make): the 2D viewer's group it draws in, made
 // when asked to, else null until it is, el(tag, attrs): an SVG element, pxPerUm(): the image's pixels per µm of the model,
 // zoom(): screen pixels per image pixel,
-// toImage(event): [x, y] in the image's pixels, msg(text), chose(): a vessel selected, selecting(): a click selects}
+// toImage(event): [x, y] in the image's pixels, chose(): a vessel selected, selecting(): a click selects}
 export function widthsLook(ctx) {
   // box: the part of the stack, kept while shown or while the step is on it; shown: drawn now; chosen: the selected
   // vessel's number
@@ -118,11 +118,9 @@ export function widthsLook(ctx) {
     return best;
   }
   const selected = () => list().find((v) => v.n === chosen) ?? null;
-  // the person's word on the widths at points, [id, width object or none (the estimate again)] each, one GT action; the
-  // day it carries is its own
-  function word(pairs, said) {
-    if (!pairs.length || !ctx.act({ type: 'set-width', points: pairs.map(([point, width]) => ({ point, width })) })) return;
-    if (said) ctx.msg(said);
+  // the person's word on the widths at points, [id, width object] each, one GT action
+  function word(pairs) {
+    if (pairs.length) ctx.act({ type: 'set-width', points: pairs.map(([point, width]) => ({ point, width })) });
   }
   function move(e) {
     const h = under(ctx.toImage(e));
@@ -136,18 +134,13 @@ export function widthsLook(ctx) {
     draw();
   }
   // each point of the selected vessel a step narrower (-1) or wider (1), from its width, else, where it has none, the
-  // median of the area's other widths; or its estimate again
+  // median of the area's other widths
   function nudge(dir) {
     const v = selected(); if (!v) return;
     const others = list().filter((x) => x !== v).map((x) => shape(x).um).filter((u) => u > 0).sort((a, b) => a - b);
     const mid = others.length ? (others[(others.length - 1) >> 1] + others[others.length >> 1]) / 2 : null, m = ctx.model();
     word(v.points.flatMap((id) => { const r = Mo.radius(m, id), from = r != null ? 2 * r : mid; return from > 0 ? [[id, { um: Math.max(STEP_UM, from + dir * STEP_UM), how: 'nudge' }]] : []; }));
   }
-  function reset() {
-    const v = selected(), m = ctx.model();
-    if (v) word(v.points.filter((id) => Mo.widthAt(m, id)).map((id) => [id, null]), `Vessel ${v.n}'s width is the estimate again.`);
-  }
-
   return {
     // on: the view is drawn now
     get on() { return !!box && shown; },
@@ -161,7 +154,7 @@ export function widthsLook(ctx) {
     display(on, alone = false) { shown = !!on && !!box; bare = alone; if (!shown) hover = null; draw(); },
     // the selected vessel: its number, segments, width in µm and what that width is
     selected() { const v = box && selected(); if (!v) return null; const s = shape(v); return { n: v.n, segs: v.segs, um: s.um, kind: s.kind, drawn: v.drawn }; },
-    draw, click, move, nudge, reset,
+    draw, click, move, nudge,
     leave() { if (hover) { hover = null; draw(); } },
     // where each vessel's rims and label are, in the image's pixels
     inspect() {

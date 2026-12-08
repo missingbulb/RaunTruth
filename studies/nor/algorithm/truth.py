@@ -1,5 +1,9 @@
-"""A ground-truth file read as its elements, whether its tagging tasks are done, and how close two NoRs are: what the
-study's scorer (scorer.py) pairs NoRs by, and what the lab grades an answer's items on.
+"""A node as a model says it, a ground-truth file of before read as its elements, whether a file's tagging tasks are
+done, and how close two NoRs are: what the study's scorer (scorer.py) pairs NoRs by, and what the lab grades an answer's
+items on.
+
+A node of a model (model.schema.json) is [id, x1, y1, x2, y2, rx1, ry1, rx2, ry2]: its whole-length line and two
+opposite corners of its red rectangle, which lies along that line; pixels, to the nearest tenth.
 
 A file is the page's (norfinder-ground-truth/4: the candidates that remain, the NoRs added and the boxes checked for
 missed NoRs; /3: the same with the areas checked of its `grid`; /2: its `labels`) or the lab's own
@@ -39,6 +43,44 @@ def _len(seg):
 def _mid(seg):
     (a, b), (c, d) = seg
     return (a + c) / 2, (b + d) / 2
+
+
+def tenth(v):
+    """v to the nearest tenth, a half upward, as the page rounds what a model keeps."""
+    return math.floor(v * 10 + .5) / 10 + 0.0
+
+
+def _axes(x1, y1, x2, y2):
+    d = math.hypot(x2 - x1, y2 - y1)
+    u = ((x2 - x1) / d, (y2 - y1) / d) if d > 0 else (1.0, 0.0)
+    return u, (-u[1], u[0])
+
+
+def to_shape(lines):
+    """Three lines as a node's shape, [x1, y1, x2, y2, rx1, ry1, rx2, ry2]: the length line, and the rectangle along it
+    centred on the red line's middle, as long as the red line and as wide as the width line."""
+    (x1, y1), (x2, y2) = [[tenth(v) for v in p] for p in lines['length']]
+    u, v = _axes(x1, y1, x2, y2)
+    mx, my = _mid(lines['red'])
+    h, w = _len(lines['red']) / 2, _len(lines['width']) / 2
+    corner = lambda s: [tenth(mx + s * (h * u[0] + w * v[0])), tenth(my + s * (h * u[1] + w * v[1]))]
+    return [x1, y1, x2, y2] + corner(-1) + corner(1)
+
+
+def point_shape(x, y):
+    """A place alone, with no lines: a line of no length there."""
+    return [tenth(x), tenth(y)] * 4
+
+
+def node_element(node, state='nor'):
+    """One node of a model as an element: at the middle of its red rectangle, its length the line's, its red length the
+    rectangle's extent along the line and its width the extent across; a place alone carries no lengths."""
+    eid, x1, y1, x2, y2, rx1, ry1, rx2, ry2 = node[:9]
+    u, v = _axes(x1, y1, x2, y2)
+    dx, dy = rx2 - rx1, ry2 - ry1
+    sizes = dict(length=math.hypot(x2 - x1, y2 - y1), red=abs(dx * u[0] + dy * u[1]), width=abs(dx * v[0] + dy * v[1]))
+    x, y = (rx1 + rx2) / 2, (ry1 + ry2) / 2
+    return dict(id=eid, state=state, x=float(x), y=float(y), own=True, rx=None, ry=None, **{k: sizes[k] or None for k in LINES})
 
 
 def _element(state, eid=None, x=None, y=None, lines=None, sizes=None):
@@ -85,10 +127,39 @@ def _covered(boxes, W, H):
     return True
 
 
-def undone(doc):
-    """The tagging task a ground-truth file left undone, in words, or None when every one is done: each finalist and
-    each added NoR has a verdict, and the whole image is checked for missed NoRs. Only a file with none undone is
-    scored (the owner's call, 2026-11-26). A /2 file and the lab's labels never had the check."""
+def _take_out(boxes, b):
+    """The boxes with box b's pixels taken out of them."""
+    out = []
+    for x0, y0, x1, y1 in boxes:
+        if not (x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1):
+            out.append([x0, y0, x1, y1])
+            continue
+        cx0, cx1, cy0, cy1 = max(x0, b[0]), min(x1, b[2]), max(y0, b[1]), min(y1, b[3])
+        out += [p for p in ([x0, y0, x1, cy0], [x0, cy1, x1, y1], [x0, cy0, cx0, cy1], [cx1, cy0, x1, cy1]) if p[2] > p[0] and p[3] > p[1]]
+    return out
+
+
+def undone(doc, work=()):
+    """The tagging task a ground-truth file left undone, in words, or None when every one is done: each node has a
+    verdict, and the whole image is checked for missed NoRs. Only a file with none undone is scored (the owner's call,
+    2026-11-26). A model's file says none of it: `work` is what its history says a person did, in order, each
+    {'type': 'approve' | 'unapprove', 'id'} or {'type': 'checked' | 'unchecked', 'kind', 'box'}. A file of before held
+    its verdicts and checks itself; a /2 file and the lab's labels never had the check."""
+    if 'nodes' in doc:
+        approved, boxes = set(), []
+        for a in work or ():
+            if a['type'] in ('approve', 'unapprove'):
+                for i in a['id'] if isinstance(a['id'], list) else [a['id']]:
+                    (approved.add if a['type'] == 'approve' else approved.discard)(i)
+            elif a.get('kind') == 'missed' and len(a.get('box') or ()) == 4:
+                boxes = boxes + [list(a['box'])] if a['type'] == 'checked' else _take_out(boxes, a['box'])
+        if any(n[0] not in approved for n in doc['nodes']):
+            return 'a node has no verdict'
+        image = doc.get('image') or {}
+        W, H = image.get('width'), image.get('height')
+        if not (W and H):
+            return 'the image has no size to check it against'
+        return None if _covered(boxes, W, H) else 'part of the image is not checked for missed NoRs'
     if doc.get('format') not in FORMATS[1:]:
         return 'its labels were never checked for missed NoRs'
     if any(not c.get('approved') and c.get('fail') is None for c in doc.get('candidates') or []):
@@ -104,12 +175,6 @@ def undone(doc):
         return None if _covered(boxes, W, H) else 'part of the image is not checked for missed NoRs'
     grid = doc.get('grid') or GRID
     return None if set(range(grid * grid)) <= set(doc.get('areas') or []) else 'an area is not checked for missed NoRs'
-
-
-def model_element(n, state):
-    """One NoR of a model (model.schema.json) as an element."""
-    return _element(state, n.get('id'), n.get('x'), n.get('y'), n.get('lines'),
-                    dict(length=n.get('length'), red=n.get('red'), width=n.get('width')))
 
 
 def answer_of(cands):
@@ -178,7 +243,7 @@ def refused_items(model, doc, damaged=()):
     {id, x, y, label 0, hit, tp 0}: hit where a NoR of the model lies on one, as the scorer pairs them."""
     damaged = [[list(q) for q in p] for p in damaged or ()]
     nots = [e for e in truth_of(doc) if e['state'] == 'not' and not _in_any(damaged, e['x'], e['y'])]
-    mine = [model_element(n, 'nor') for n in model['nors']]
+    mine = [node_element(n) for n in model['nodes']]
     mine = [e for e in mine if not _in_any(damaged, e['x'], e['y'])]
     reds = [e['red'] for e in mine if e['red']] or [e['red'] for e in truth_of(doc) if e['red']]
     N = closeness(mine, nots, float(np.median(reds)) if reds else None)[0]
