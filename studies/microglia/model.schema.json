@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Microglia model",
+  "description": "The microglia on one image (one focal plane): each cell's soma centre and, where known, its soma radius. A finder's output, a ground truth and an analysis are all models of this one format. Places and radii are in image pixels.",
+  "type": "object",
+  "required": ["format", "cells"],
+  "properties": {
+    "format": { "const": "microglia-model/1" },
+    "cells": {
+      "description": "The microglia there, one per soma.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["x", "y", "checked"],
+        "properties": {
+          "id": { "description": "c1, c2, … for a cell a finder found; u1, u2, … for one a person added.", "type": ["string", "integer"] },
+          "x": { "description": "Its soma's centre, across.", "type": "number" },
+          "y": { "description": "Its soma's centre, down.", "type": "number" },
+          "r": { "description": "Its soma's radius, where measured.", "type": "number" },
+          "checked": { "description": "Whether a person approved the cell. In a ground truth a cell not checked is undecided, and is scored neither for nor against.", "type": "boolean" }
+        }
+      }
+    },
+    "checked_areas": {
+      "description": "Boxes [x0, y0, x1, y1] a person checked for missed cells; outside them a missing cell is not annotated, not absent.",
+      "type": "array",
+      "items": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } }
+    }
+  },
+  "examples": [
+    {
+      "format": "microglia-model/1",
+      "cells": [
+        { "id": "c1", "x": 120, "y": 88, "r": 9, "checked": true },
+        { "id": "u1", "x": 300, "y": 412, "checked": true }
+      ],
+      "checked_areas": [[0, 0, 512, 512]]
+    }
+  ]
+}

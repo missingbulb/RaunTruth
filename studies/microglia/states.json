@@ -1,0 +1,10 @@
+{
+  "about": "The Microglia Finder in the shell's states (req/checks/shell-states, req/checks/spec-layout): its own elements grafted into the shell's tree, its roots and paths opening this study.",
+  "roots": {
+    "signed out": {"stage": "Develop", "signedIn": false},
+    "signed in": {"stage": "Develop", "signedIn": true}
+  },
+  "paths": [
+    {"root": "signed in", "actions": ["load"]}
+  ]
+}

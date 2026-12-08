@@ -1,0 +1,19 @@
+{
+  "title": "Microglia Finder",
+  "description": "Microglia found in Iba1 fluorescence sections of the hippocampus, each cell's soma marked, counted and reviewed one by one.",
+  "stage": "Develop",
+  "phases": [],
+  "root": "https://drive.google.com/drive/folders/1XCcmpzU8D1JBoIZvpITMS7sik-zZrASn",
+  "files": {
+    "from": ["drive", "local"],
+    "accept": ".vsi"
+  },
+  "channels": [
+    {"name": "DAPI", "colour": "#0000ff", "shown": false},
+    {"name": "Iba1", "colour": "#00ff00", "shown": true},
+    {"name": "CD68", "colour": "#ff0000", "shown": true}
+  ],
+  "progress": {
+    "open": "Reading the image…"
+  }
+}
