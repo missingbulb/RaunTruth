@@ -1,5 +1,5 @@
 """req/shell/extractions/file, req/shell/ground-truth/history-file: the model file's envelope (web/model_file.js, under Node by
-model_file_driver.mjs against the fixture study): its keys, its text a line per item and per action, a file of before
+model_envelope_driver.mjs against the fixture study): its keys, its text a line per item and per action, a file of before
 it read and rewritten, and a later major refused."""
 import json
 import os
@@ -13,7 +13,7 @@ from drivers import run_driver
 
 @pytest.fixture(scope='module')
 def out():
-    r = run_driver(os.path.join(HERE, 'model_file_driver.mjs'), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, 'model_envelope_driver.mjs'), timeout=120, check=False)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

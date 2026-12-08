@@ -25,7 +25,7 @@ import { pw, launch, expecting, check } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
-import { readHistory } from "../../../web/truth_actions.js";
+import { readHistory, canonical } from "../../../web/truth_actions.js";
 import { parseModel } from "../../../web/model_file.js";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
 
@@ -570,8 +570,8 @@ try {
     // back, without finding again
     await idle(page);
     const drafts = await storedDrafts(page), { history: filed, study: _study, ...doc } = gt.doc;
-    check(drafts.length === 1 && drafts[0].study === "shelves" && drafts[0].name === "shelf.png" && JSON.stringify(drafts[0].model) === JSON.stringify(doc)
-      && JSON.stringify(await readHistory(drafts[0].log)) === JSON.stringify(logged),
+    check(drafts.length === 1 && drafts[0].study === "shelves" && drafts[0].name === "shelf.png" && canonical(drafts[0].model) === canonical(doc)
+      && canonical(await readHistory(drafts[0].log)) === canonical(logged),
       "the photo's draft is on the device by itself: the books and the log of the file Submit made", drafts.map((d) => [d.study, d.name, d.count]));
     await page.context().close();
     page = await open("tagger", KEPT, {}, drafts, null, { start: false });

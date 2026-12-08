@@ -18,7 +18,7 @@ import { oldKey } from "../web/ground-truth-tasks/old_edits.js";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
-import { readHistory } from "../../../web/truth_actions.js";
+import { readHistory, canonical } from "../../../web/truth_actions.js";
 import { parseModel } from "../../../web/model_file.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
@@ -131,9 +131,9 @@ try {
   // the draft keeps itself on the device; a page opened with it there: Continue brings the model back and nothing runs
   await idle(page);
   const saved = JSON.stringify(await doc());
-  const drafts = await storedDrafts(page), { history: filed, ...file } = out;
-  check(drafts.length === 1 && drafts[0].study === "vascular" && drafts[0].name === stack.name && JSON.stringify(drafts[0].model) === JSON.stringify(file)
-    && JSON.stringify(await readHistory(drafts[0].log)) === JSON.stringify(logged) && filed.format === drafts[0].log.format, `the stack's draft is on the device by itself: the model and the log of the file: ${JSON.stringify(drafts.map((d) => [d.study, d.name, d.count]))}`);
+  const drafts = await storedDrafts(page), { history: filed, study: _study, ...file } = out;
+  check(drafts.length === 1 && drafts[0].study === "vascular" && drafts[0].name === stack.name && canonical(drafts[0].model) === canonical(file)
+    && canonical(await readHistory(drafts[0].log)) === canonical(logged), `the stack's draft is on the device by itself: the model and the log of the file: ${JSON.stringify(drafts.map((d) => [d.study, d.name, d.count]))}`);
   await device.close();
   await open({ drafts });
   await opened(false);

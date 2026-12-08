@@ -1447,7 +1447,7 @@ nobody has decided: what the page does there is not a requirement yet.
   histories of versions 1 and 2 are still read, in a file or a draft, and written plain at the next save; a draft
   keeps its log in the same form as the file. Tentative: an action whose time is not a whole ISO time keeps it as an
   `at` among its fields; an algorithm that is not `{key, params}` is kept whole among a run's fields. Tests:
-  `web-tests/test_truth_actions.py`, `web-tests/test_model_file.py`, `web-tests/test_gt_history_page.py`.
+  `web-tests/test_truth_actions.py`, `web-tests/test_model_envelope.py`, `web-tests/test_gt_history_page.py`.
   </details>
 
 - `req/shell/ground-truth/history-replay` The model and its log are both kept; replaying the log must give the stored model, and where it does not the stored model wins.

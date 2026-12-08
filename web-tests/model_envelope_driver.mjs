@@ -1,6 +1,6 @@
 // Runs the model file's envelope (web/model_file.js) under Node, case by case, and prints each case's outcome as one
-// JSON object for test_model_file.py to judge.
-//   node web-tests/model_file_driver.mjs
+// JSON object for test_model_envelope.py to judge.
+//   node web-tests/model_envelope_driver.mjs
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { studyDir } from "./repo_file.mjs";
