@@ -6,7 +6,8 @@ Approved by the owner on 2026-12-08 and being built in phases; a part is a requi
 | Phase | What | State |
 |---|---|---|
 | 1 | The shell: the envelope, the plain history with its snapshots, the one writer; the lab reads it | Built (`req/shell/extractions/file`, `req/shell/ground-truth/history-file`). Each study's model inside it is still its own of before |
-| 2 | Shelves, then Vascular: the model of part 2, the standard `approve` and `checked` actions, tuple actions, and their stored files migrated | Not started |
+| 2a | The shell's actions by position and its standard `approve` and `checked`, the work handed with a stored model (`req/shell/ground-truth/history-file`, `req/shell/study/model-schema`); Shelves on them: `shelves/2`, numeric ids, its six stored files migrated (`dev/tools/model-migration/`), to be uploaded by the owner | Built |
+| 2b | Vascular: the model of part 2 on the same actions, and its stored files migrated | Not started |
 | 3 | NoR: `nodes`, the line and its rectangle; the scorers compare a model with a model | Not started |
 
 Until phase 2 a file of Vascular is larger than before, not smaller: the history is plain, and the model inside is
@@ -224,14 +225,28 @@ The owner approved the picture of it that day. An id is a number; whether a pers
 
 **Microglia**: in flux; not designed here.
 
-**Shelves** (`shelves/2`): objects, not tuples, as the text is most of a book. `text`, `W`, `H`, `checked`,
-`none_missed` and `next` go.
+**Shelves** (`shelves/2`, built): objects, not tuples, as the text is most of a book. `W` and `H` (now the file's
+`image.size`), `checked`, `none_missed`, `next`, `reader` and the model's own `format` go. A book's id is one more
+than the largest the model has had: the finder's are 1, 2, …, and one a person adds comes after them. Where a book
+was added on the photo alone before the finder answered, the finder's books are numbered after it. The books are
+written in the model's own order, the finder's and then each added one, and the page derives the order along the
+shelf where it shows it. An old `b3` is 3, and an old `u2` the second id after the finder's last. `turn` goes too
+(the owner, 2026-12-08): a book's `corners` are listed clockwise from the one at the top left of its text as it reads,
+so their order says the reading direction, and `regions` are shares of the book as it reads. The finder's and the
+reader's output say a book the same way; Flip lists the corners from the opposite one. In the history a `read` still
+says the `turn` it read the book at, and a `move-corners` gives four points whose order says nothing: the book keeps
+the turn it had from the photo's top left.
 
 ```json
-"model": {"reader": "lines", "books": [
- {"id": 1, "corners": [[170, 60], [230, 60], [230, 610], [170, 610]], "turn": 1, "fields": {"title": "Dune Messiah", "author": "Frank Herbert"}}
+"model": {"books": [
+ {"id": 1, "corners": [[100, 600], [100, 50], [160, 50], [160, 600]], "text": "Dune"},
+ {"id": 2, "corners": [[170, 610], [170, 60], [230, 60], [230, 610]], "fields": {"title": "Dune Messiah", "author": "Frank Herbert"}}
 ]}
 ```
+
+Open, for the owner: a book whose text is a title alone still writes `text` and no `fields`, never both. The scorer
+reads that as "one box held every field", and a book with `fields` as "only the fields shown or filled are known";
+writing `fields: {title}` for every book would change what those books are scored on, so it waits for a re-measure.
 
 **Vascular** (`vascular/4`): a plain graph in pixels and slices. Every point is a node, `id, x, y, z, width`; a link
 is `a, b`, with the algorithm's `confidence` third where it is below 1. A vessel's curve runs through its chain of
@@ -306,9 +321,12 @@ Each is checkable, by the schema or by `web-tests/test_study_models.py`.
 3. **Geometry is in image pixels, depth in slices.** Physical units are computed at read time from `image`.
 4. **A common item is a tuple, one per line, its columns named in the schema** (`prefixItems`). An item that is
    mostly text stays an object.
-5. **Every item has an `id`, a whole number, stable across saves, never reused, never renumbered.** The next is one
-   more than the largest in the model and the history.
-6. **Items are written in id order.**
+5. **Every item has an `id`, a whole number, stable, never reused, never renumbered: one more than the largest the
+   model has had.** No ranges and no prefixes. An id is an identifier, not an index: deleting 2 leaves 3 as 3. The
+   algorithm runs once, on a clean model; where a person's items came first (added on the empty model, or while the
+   run was under way), the run's items are numbered after them.
+6. **An item keeps its place; a new one is appended; nothing is moved or renumbered.** A deleted item's line goes, and
+   no other line changes. Items are not ordered by id.
 7. **Nothing derived is stored.**
 8. **Unknown is absent** in an object; a tuple's column that can be unknown is its last, left off.
 9. **Numbers are rounded where they are made,** to the schema's step, to the nearest.
@@ -351,6 +369,13 @@ Made on 2026-12-08:
 10. Claude makes the migrated files; the owner uploads them.
 
 11. **A rounding step per study:** 0.001 pixel for Vascular, 0.1 pixel for NoR.
+12. **Ids are plain numbers in every study, Shelves included,** in the file and in the history; identifiers, never
+    indexes, so never renumbered; no range apart for a person's, as the algorithm runs only at the start of work on a
+    clean model (hard rule 5).
+13. **Items are not ordered by id and lines are never shuffled:** an item keeps its place in the list, a new one goes
+    at the end, a deleted one's line goes (hard rule 6).
+14. **Shelves keeps no `turn`:** the order of a book's `corners` carries the reading direction, clockwise from the
+    one at the text's top left.
 
 ## 6. Pixels or real-world units: what others do
 
