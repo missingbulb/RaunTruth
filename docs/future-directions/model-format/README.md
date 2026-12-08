@@ -10,6 +10,9 @@ Approved by the owner on 2026-12-08 and being built in phases; a part is a requi
 | 2b | Vascular: the model of part 2 on the same actions, `vascular/4` (`req/vascular/model/graph`); an action kept as its study records it (`req/shell/ground-truth/history-file`); its four stored files migrated, to be uploaded by the owner | Built; as built, below |
 | 3 | NoR: `nodes`, the line and its rectangle, `nor/2` (`req/nor/model/nodes`); its scorer compares a model with a model, the tasks done read from the history (`req/lab/gt-tasks-done`); Microglia as it was | Built; as built, below |
 
+The files stored in Drive are written anew outside the page (`dev/tools/model-migration/`), once the page that reads
+them is released, and the owner puts them in place; until then a stored file opens as a file of before.
+
 The stored file of part 2, 287 KB before, is 120 KB as phase 2b writes it: 38 KB of model, 40 KB of history (951
 lines), 22 KB of the run's snapshot, the rest the lines' own indentation; part 2 guessed about 90 KB without the
 snapshot measured.
