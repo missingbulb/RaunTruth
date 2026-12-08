@@ -489,6 +489,10 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/truth/tasks` Analysis Tasks, in the shell's box under Processing: the open area's row, then Submit.
   <details>
 
+  Changed by the owner on 2026-12-08: no area open is a place of its own while annotating, as a finished model opens:
+  the whole stack in view, the model edited there as anywhere. A click on the current area in the minimap leaves it for
+  there, another click on any area opens that one. Test: `studies/vascular/web-tests/test_vessel_tasks_page.py`.
+
   Changed by the owner on 2026-11-30, as the shell's areas read (`req/shell/ground-truth/tasks`): only the open area's
   row is listed, the bar keeping a part per area, and the area's four tasks at its head are the shell's steps. Where
   what follows speaks of a row per area, this holds.
