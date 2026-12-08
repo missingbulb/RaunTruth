@@ -12,6 +12,22 @@
  ],
  "scoring": "- Each model is its vessels as tubes: the centerline with its radius, in µm, depth in slices; how the vessels are cut into edges does not count\n- Both are walked in 0.5 µm steps; counts are µm of centerline\n- A step of the ground truth is *found*, and a step of the answer *right*, by how near it lies to the other model's nearest centerline: in full within one pixel across and one slice in depth, then less, evenly, to none two of the truth's radii further across, or three slices further in depth\n- Widths are scored apart, on the truth's steps found at least half: the share of that length whose diameter is in the truth's caliber class (under 5, 5 to 10, over 10 µm), and the mean of |log(answer's radius / truth's)| over it\n- tp: the ground truth's µm, each by how much it is found; fn: the rest of its length\n- fp: the answer's µm, each by how much it is not right\n- A vessel traced twice counts once: tracings on one ground-truth vessel share what was found of it\n- A model's vessels are all its edges, anywhere in the stack; excluded areas and the image's damaged areas are left out, on both sides\n- Widths are on the points: a curve point, a tip or a node where two vessels meet carries one (a person's width where they set one, else its r); between two the radius runs straight, and from a junction to the nearest point it is that point's\n- Every vessel has a width: one that carries none takes that of the vessels it joins, else the model's mean\n- Against the lab's provisional labels: inside the judged tiles only, the vessels are the curves judged vessel and the lines drawn as missed, at a capillary's 2.5 µm radius and without depth",
  "versions": {
+  "v6": {
+   "precision": 0.8708,
+   "recall": 0.8178,
+   "tp": 8067.75,
+   "fp": 1196.96,
+   "fn": 1797.08,
+   "truths": {
+    "f6ac1455dd5f1b9ec2ae0a9f896957bc79c8e36db52ec563e3b6cf81cde8c7fc": {
+     "tp": 8067.75,
+     "fp": 1196.96,
+     "fn": 1797.08,
+     "precision": 0.8708,
+     "recall": 0.8178
+    }
+   }
+  },
   "v5": {
    "precision": 0.8713,
    "recall": 0.8176,
@@ -22,7 +38,9 @@
     "f6ac1455dd5f1b9ec2ae0a9f896957bc79c8e36db52ec563e3b6cf81cde8c7fc": {
      "tp": 8065.34,
      "fp": 1190.84,
-     "fn": 1799.49
+     "fn": 1799.49,
+     "precision": 0.8713,
+     "recall": 0.8176
     }
    }
   },
@@ -36,7 +54,9 @@
     "f6ac1455dd5f1b9ec2ae0a9f896957bc79c8e36db52ec563e3b6cf81cde8c7fc": {
      "tp": 8213.17,
      "fp": 1338.6,
-     "fn": 1651.66
+     "fn": 1651.66,
+     "precision": 0.8599,
+     "recall": 0.8326
     }
    }
   },
@@ -50,7 +70,9 @@
     "f6ac1455dd5f1b9ec2ae0a9f896957bc79c8e36db52ec563e3b6cf81cde8c7fc": {
      "tp": 8213.62,
      "fp": 1365.26,
-     "fn": 1651.21
+     "fn": 1651.21,
+     "precision": 0.8575,
+     "recall": 0.8326
     }
    }
   },
@@ -64,7 +86,9 @@
     "f6ac1455dd5f1b9ec2ae0a9f896957bc79c8e36db52ec563e3b6cf81cde8c7fc": {
      "tp": 8136.02,
      "fp": 1274.32,
-     "fn": 1728.81
+     "fn": 1728.81,
+     "precision": 0.8646,
+     "recall": 0.8248
     }
    }
   }

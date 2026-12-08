@@ -13,7 +13,8 @@ model, **not the owner**: 111 curves called vessels, 74 called not, 9 vessels no
 | V2 | v2-scored-repair | lumen fill, ridge snap, speck test, weak short loops broken, straight gap bridges, crossing split | 103/111 | 17/74 | 2/9 | 0.892 | 0.86 / 0.72 / 0.72 / 0.50 | kept |
 | V3 | v3-geodesic-bridges | open ends follow the ridge map to a landing point (minimal path) | 103/111 | 17/74 | 2/9 | 0.892 | 0.85 / 0.72 / 0.74 / 0.51 | kept, no measured gain: the labels hold few gaps (see L6) |
 | V4 | v4-line-evidence | short confirmed dead ends must pass the quarter-turn and ridge tests | 102/111 | 14/74 | 2/9 | 0.899 | 0.84 / 0.70 / 0.78 / 0.49 | kept |
-| V5 | v5-no-short-islands | owner rule: lone vessels under 45 µm dropped | 102/111 | 13/74 | 2/9 | 0.903 | 0.83 / 0.70 / 0.78 / 0.49 | **default** |
+| V5 | v5-no-short-islands | owner rule: lone vessels under 45 µm dropped | 102/111 | 13/74 | 2/9 | 0.903 | 0.83 / 0.70 / 0.78 / 0.49 | kept |
+| V6 | v6-close-small-gaps | owner rule: an open end joined to what lies within 1.5 widths ahead, the straightest first, no signal asked (L28) | not graded on the Fable labels | | | | | **default** |
 
 Plausibility is not monotone with the grade: bridges and kept strong loops lower it while finding
 more. Rank versions by the grade; read plausibility for *which* biological rule a version breaks.
@@ -172,3 +173,14 @@ the rest is partial placement and depth. fp 1,095 (the scorer's twice-traced rul
 The figure of L23's additions (v4 in pass 2, ×2.5, ±2 slices): they are winding paths through bright speckle, plus
 stretches along the rim of a hidden vessel, which the fill does not fully remove (these count as true, on the
 hidden vessel's own truth). Whether any addition is a faint vessel the ground truth leaves unmarked was not checked.
+
+## Small gaps and funnels (owner, 2026-12-08)
+
+The owner's two directions: small gaps between vessels, and between a junction and an open end, are connections,
+most surely where the join runs straight on; and a vessel's width must not grow dramatically, a funnel at a tip
+least of all. Frontal r1, §9 scorer: v5 P .871 R .818 F .844, caliber .889, mean |log r ratio| .184.
+
+| id | idea (source) | mechanism | result | verdict / revisit if |
+|---|---|---|---|---|
+| L28 | Close small gaps (owner) | the truth walked on from each of v5's 99 open ends inside the frame: 76 end there too, 16 cross a gap back onto v5 (14 onto a vessel's side; 0.4-15 µm, mostly within 40° of straight), 7 run on into vessels v5 missed. Joining each end to the nearest piece of another vessel ahead, no signal asked, cost = gap in widths × (1 + angle / 30°), loops under v2's short-loop rule refused | within 1.5 widths: every join the truth checks is right (2 made; 3 more refused as loops, each an end beside its own network: one vessel traced twice, or a spur past its own junction); 2 widths adds 2 joins of false spurs onto vessels; 3 widths 3 joins where the truth ends, 4 widths 6. F .8435 (±0: each join is a few µm) | kept at 1.5 widths as v6, the default. Scored by length, a join is invisible; what it changes is the count of segments and ends (interior ends per junction 1.75 → 1.68). The longer gaps (most of the 16) need evidence the gap does not hold: revisit with the side-by-side duplicate merge (the loops refused here) and with a second stack |
+| L29 | Limit width growth (owner) | each edge's width points cut, from either end, to the one before plus c µm of radius per µm (`evidence.WIDTH_GROWTH`, every version); a tip like any point. A growth ratio per width was tried first: it compounds, ×2 per width still allows ×12 over 10 µm, and left the worst funnel | c 0.2 / 0.3 / 0.5 / 0.75: caliber .890 / .888 / .888 / .888, |log| .185 / .185 / .184 / .184 (noise: L22). At 0.5 the worst tip falls from 8.7 to 5.0 times its vessel's median width (99th percentile 6.8 → 3.1), no step over the limit | kept at 0.5: the widths a person set break it between under 1% of neighbouring points. A stricter cap at tips (none wider than the point before) was dropped: the person's own interior tips are over 1.5× the point before in 12% of cases, so it would contradict the truth. The truth inherits v5's widths wherever the person agreed them, so it cannot score a width limit fairly; judge it by eye (`docs/v6-gaps-and-funnels.png`) |
