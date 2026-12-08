@@ -1100,6 +1100,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/marks-shown` Load study images shows, per image, a lock where its model is locked, else whether you saved its model from this device, else whether ground truth is wanted.
   <details>
 
+  Changed by the owner on 2026-12-08: the lock is gold, wherever it shows (`req/shell/extractions/lock`), and the image
+  selector's recents draw each one's tag at once, as this device last read it, the study file then read again to
+  correct it. Test: `web-tests/test_model_lock_page.py`.
+
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): GT and official marks are gone, so an image's tag
   is the lock icon where its model is locked, its tooltip "Its model is locked by the study's owner"; else "yours:
   saved" where this device saved its model; else "GT wanted" where its Needs GT marker is. **Tentative**: the dialog's

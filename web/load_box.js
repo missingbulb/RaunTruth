@@ -12,6 +12,8 @@ import { work } from "./pending.js";
 // [{id, name, path, study, at}], newest first: images opened from the remote store, path their folders under the link, study the one it was opened in, at when it was last opened (ms; absent for one kept before that was)
 export const RECENT = "nor-drive-recent";
 export const LOCAL_RECENT = "nor-local-recent"; // [{id, name, study, at}], newest first: files opened from this computer, each the browser's reference to it kept in FILE_HANDLES under id; on this device only
+// {study: {id: standing}}: each recent's extraction tag as last read from the study file, drawn at once the next time
+export const RECENT_TAGS = "nor-recent-tags";
 const FILE_HANDLES = "nor-file-handles-v1"; // the IndexedDB database of those references
 
 export function loadBox(shell) {
@@ -128,16 +130,25 @@ export function loadBox(shell) {
   }
   // the recents' extraction tags, as the remote files dialog's (req/shell/extractions/marks-shown); an image whose SHA-256
   // this device never learned carries none
+  // A row's tag is drawn at once from what was last read, and again once the study file is read.
+  function tagRow(id, g) {
+    const tag = $("#recent").querySelector(`.recent[data-id="${id}"]:not([data-local]) .gt-tag`);
+    if (!tag) return;
+    tag.replaceChildren(); tag.removeAttribute("role"); tag.removeAttribute("aria-label"); delete tag.dataset.help; delete tag.dataset.state;
+    shell.putTruthTag(tag, g);
+  }
   async function markRecentTruth() {
     if (shell.offlineCopy.offline() || !fromRemote()) return;
     const shas = Object.fromEntries(Object.values(readJSON(LISTINGS)).flatMap((l) => l.items || []).filter((f) => f.sha).map((f) => [f.id, f.sha]));
     for (const r of recentHere(readJSON(RECENT, []))) if (r.sha) shas[r.id] = r.sha;
     let map, marks;
     try { [map, marks] = await Promise.all([truth.status(), truth.marks()]); } catch (e) { console.warn("extractions not read:", e); return; }
+    const study = shell.manifest.id, read = {};
     for (const r of recentAll()) {
       if (r.local || !shas[r.id]) continue;
-      shell.putTruthTag($("#recent").querySelector(`.recent[data-id="${r.id}"]:not([data-local]) .gt-tag`), standing(map, marks, r.name, shas[r.id]));
+      tagRow(r.id, (read[r.id] = standing(map, marks, r.name, shas[r.id])));
     }
+    writeJSON(RECENT_TAGS, { ...readJSON(RECENT_TAGS, {}), [study]: read });
   }
   // the browser's references to files from this computer, by id, in IndexedDB: what a page cannot keep anywhere else
   function handles(mode, act) {
@@ -205,6 +216,8 @@ export function loadBox(shell) {
       b.onclick = () => { $("#image-menu").open = false; r.local ? openLocalRecent(r) : shell.openRecent(r); };
       return b;
     }));
+    const tags = (shell.manifest && readJSON(RECENT_TAGS, {})[shell.manifest.id]) || {};
+    for (const r of list) if (!r.local && tags[r.id]) tagRow(r.id, tags[r.id]);
     const how = fromLocal() ? "the buttons at the right open one" : `${remote.short}'s button, at the right, opens one`;
     if ($("#image-menu").open) keptRecents();
     if (!list.length) box.append(Object.assign(document.createElement("p"), { className: "hint", textContent: `No image opened here yet: ${how}.` }));
