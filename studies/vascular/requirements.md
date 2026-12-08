@@ -335,6 +335,10 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/summary/levels` Summary shows the model at three levels, as pictures: the whole image, each sub-network and each branch.
   <details>
 
+  Changed by the owner on 2026-12-08: nothing under the sub-networks' map changes as the pointer moves. A sub-network's
+  figures are its tooltip on the map, and the line under the map is gone. Test:
+  `studies/vascular/web-tests/test_model_page.py`.
+
   Changed by the owner on 2026-11-30: Summary shows the model on the image in edit mode as in view mode; it no longer
   empties while the owner tags. Test: `studies/vascular/web-tests/test_vessel_keys_page.py`.
 

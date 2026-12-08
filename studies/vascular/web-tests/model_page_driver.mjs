@@ -85,7 +85,12 @@ try {
     heat: document.querySelectorAll("#vm-summary .vm-heat rect").length }));
   check(levels.n > 1 && levels.groups === levels.n && levels.rows === levels.n && levels.heat > 0,
     `Summary maps and tables every sub-network: ${levels.n} sub-networks, ${levels.groups} on the map, ${levels.rows} rows, ${levels.heat} squares`);
+  const tableTop = () => page.evaluate(() => Math.round($("#vm-net-table").getBoundingClientRect().top + $("#vm-summary").closest(".box, section, div").scrollTop));
+  const top0 = await tableTop();
   await page.dispatchEvent('#vm-net-table tr[data-c="1"]', "pointerover");
+  // what pointing says is a tooltip, so nothing under the map moves (owner, 2026-12-08)
+  check(await tableTop() === top0 && await page.evaluate(() => !!$('#vm-net-map g[data-c="1"]').dataset.help),
+    `pointing at a sub-network moves nothing under the map, its figures its tooltip on the map: ${top0} → ${await tableTop()}`);
   check(await page.evaluate(() => $("#vm-net-map .route").getAttribute("d").length > 10 && $("#vm-net-map").classList.contains("focus")),
     "pointing at a sub-network's row brings it forward on the map, its longest shortest path drawn");
   const [nets] = await Promise.all([page.waitForEvent("download"), page.click('#vm-summary [data-dl="networks"]')]);
