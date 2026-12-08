@@ -8,11 +8,25 @@ Approved by the owner on 2026-12-08 and being built in phases; a part is a requi
 | 1 | The shell: the envelope, the plain history with its snapshots, the one writer; the lab reads it | Built (`req/shell/extractions/file`, `req/shell/ground-truth/history-file`). Each study's model inside it is still its own of before |
 | 2a | The shell's actions by position and its standard `approve` and `checked`, the work handed with a stored model (`req/shell/ground-truth/history-file`, `req/shell/study/model-schema`); Shelves on them: `shelves/2`, numeric ids, its six stored files migrated (`dev/tools/model-migration/`), to be uploaded by the owner | Built |
 | 2b | Vascular: the model of part 2 on the same actions, `vascular/4` (`req/vascular/model/graph`); an action kept as its study records it (`req/shell/ground-truth/history-file`); its four stored files migrated, to be uploaded by the owner | Built; as built, below |
-| 3 | NoR: `nodes`, the line and its rectangle; the scorers compare a model with a model | Not started |
+| 3 | NoR: `nodes`, the line and its rectangle, `nor/2` (`req/nor/model/nodes`); its scorer compares a model with a model, the tasks done read from the history (`req/lab/gt-tasks-done`); Microglia as it was | Built; as built, below |
 
 The stored file of part 2, 287 KB before, is 120 KB as phase 2b writes it: 38 KB of model, 40 KB of history (951
 lines), 22 KB of the run's snapshot, the rest the lines' own indentation; part 2 guessed about 90 KB without the
 snapshot measured.
+
+**Phase 3 as built**, where it parts from part 2 below:
+
+- The page's controls are the same, three lines a person drags, so the page keeps its own ids (`c…`, `u…`) and lines
+  while a session lasts and says numbers and shapes to the file and the history (`recorded`).
+- A freely drawn set of lines has no exact rectangle: the shape keeps the red line's middle and length and the width
+  line's length, laid along the length line; where the width line stood is not kept.
+- A move is recorded as the node's whole new shape, with the line dragged beside it (`line`); a reset as the id alone.
+- A candidate the filters failed and a person approved takes its run number, so it stands in the list by number, not
+  at the end.
+- Every node a model lists is scored as a NoR; before, one nobody approved was left out of the expected set
+  (`studies/nor/docs/scoring.md` lists the four ways the scoring moved). No NoR score was on record to re-measure.
+- No NoR file was in the store; the migration (`dev/tools/model-migration/nor.mjs`) is tested on files made in its
+  test.
 
 **Phase 2b as built** **[measured]**, where it parts from part 2 below:
 
