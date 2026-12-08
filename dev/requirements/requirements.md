@@ -2072,6 +2072,14 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone and key 3 the picture alone beside the picture with the model, and on a stack key 5 switches between the 3D viewer and the 2D viewer; all the shell's, in every study.
   <details>
 
+  Changed by the owner on 2026-12-08: the two viewers look at one place. Switching to 2D puts the image point the 3D
+  view turns about at the 2D view's middle, at the 3D view's scale there, whatever the 3D view's tilt. Switching back
+  with the 2D view unmoved puts the 3D view back as it was, tilt included, so a held 5 changes neither view; with it
+  panned or zoomed, the 3D view looks straight down on what the 2D view showed, at its scale, keeping the area cut
+  away in edit mode (`req/shell/analysis/area-key`). A 3D view a study aimed while the stack was flat stays as aimed.
+  Side by side, each viewer's own half is the one matched. No study frames either viewer on a switch; the switch is
+  instant, never animated. Test: `web-tests/test_viewer3d_page.py`.
+
   Changed by the owner on 2026-12-07: a stack's 2D view is the real 2D viewer, its flattened planes in their channels'
   colours with the study's 2D layers over them, in the place of the grey picture from straight above. Key 5 and the Show
   menu's 3D or 2D switch a stack between the two viewers, in any study, with a model or without; a flat image has no
