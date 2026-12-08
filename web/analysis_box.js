@@ -111,6 +111,7 @@ export function analysisBox(shell) {
     const counts = shell.study.showTruth ? shell.study.showTruth(withoutHistory(doc)) : "";
     shell.viewing = { label, doc, id, counts, from };
     showBoxes(); drawAnnotate();
+    status(`Loaded ${label}, read-only.`);
     log.add(`Loaded ${label}, read-only`);
   }
   // Open file (req/shell/analysis/from-file): an analysis file from this computer, read-only, refused where it names another image
