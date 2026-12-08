@@ -388,7 +388,7 @@ const chip = (sel) => page.$eval(sel, (b) => b.offsetParent ? b.querySelector(":
 // the legend's rows while tagging: the one view of the whole image, the NoRs over it shown or not, on 2; the Show menu's other rows
 // have no row and no key; the buttons' keys on the buttons
 const shownOn = (sel) => page.evaluate((s) => { const b = document.querySelector(s); return !!b && !b.disabled && b.checkVisibility(); }, sel);
-const expectRows = async () => "Model 1, Markings 2, Both 3, Area 4";
+const expectRows = async () => "Model 1, Markings 2, Area 4";
 const KEYS = ["KeyF", "KeyJ", "Space", "Backspace", "KeyS", "KeyR", "Digit1", "Digit2", "Digit3", "Digit4"].map((code) => ({ code }));
 const verdictNow = (i) => page.evaluate((i) => st.forced.get(i) || null, i);
 let took;

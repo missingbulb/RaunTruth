@@ -61,7 +61,7 @@ import { imageKeeping, HOLDS, THUMBS_CACHE } from "./image_keeping.js";
 import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../shared/kept_images.js";
 import { imageDialog, STUDY_INDEX, LISTINGS } from "./image_dialog.js";
 import { THROTTLE } from "../shared/drive_throttle.js";
-import { loadBox, LOCAL_RECENT } from "./load_box.js";
+import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./load_box.js";
 import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, MOTION, RESOURCES, REMOTE_LINK, REMOTE_LINKS, THUMBS, RECENT } from "../shared/follows.js";
 import { motionOn, showMotion, still, pauseOffscreen } from "../shared/motion.js";
 import { tips } from "../shared/tips.js";
@@ -197,7 +197,7 @@ const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: nu
 // What the shell's controls are drawn from (page_state.js): image, the image open ({name, source, W, H, um, umY,
 // info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
 // modelShown, whether the user has the model drawn over the image (req/shell/image/layers); imageView, the 2D viewer's view
-// over it, null, "alone" (the model alone) or "side" (side by side, req/shell/image/views-2d); and the viewer's own fields.
+// over it, null or "alone" (the model alone, req/shell/image/views-2d); and the viewer's own fields.
 const page = pageState({ image: null, opening: null, modelShown: true, imageView: null, flat: false });
 // what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
 // what it measures, which stay
@@ -809,7 +809,7 @@ const bytesOf = (k) => 2 * (k.length + (localStorage.getItem(k) || "").length); 
 // what each of the shell's own setting keys holds, in the user's words
 const OWN_SETTINGS = {
   [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`, [REMOTE_LINKS]: `Last ${remote.label} link in each study`,
-  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [LISTINGS]: `${remote.label} folders as last listed, for working offline`, [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [HOLDS]: `What each ${remote.short} image holds (2D or 3D)`, [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [ACTIONS]: "Your last actions here, for a problem report",
+  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [LISTINGS]: `${remote.label} folders as last listed, for working offline`, [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [HOLDS]: `What each ${remote.short} image holds (2D or 3D)`, [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [ACTIONS]: "Your last actions here, for a problem report",
 };
 // What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
 // apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
@@ -1478,20 +1478,18 @@ keys.add({ id: "markings-key", label: "Markings", title: "Hold 2 to see the imag
   kind: "hold", legend: true, active: () => imageOpen() && hasModel(), on: () => !!page.get("modelShown"),
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
-// keys 1 and 3, the shell's in either viewer with a model: the model alone and side by side (req/shell/image/views-2d,
-// req/vascular/model/view), and in the 3D viewer key 5, the stack in 3D or flat from straight above; the Show menu's Views and
-// 3D or 2D the same; each image opens with none. The page's imageView and flat are the view on show, which the viewers draw.
+// key 1, the shell's in either viewer with a model: the model alone (req/shell/image/views-2d, req/vascular/model/view),
+// and on a stack key 3, the stack in 3D or in the 2D viewer; the Show menu's Views and 3D or 2D the same; each image opens
+// with neither. The page's imageView and flat are the view on show, which the viewers draw.
 const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
 const withModel = () => imageOpen() && hasModel();
 const in3d = () => withModel() && !!view?.can3d;
-for (const [id, label, digit, name, what] of [["alone-key", "Model", 1, "alone", "the model alone"], ["side-key", "Both", 3, "side", "the picture alone beside the picture with the model"]]) {
-  keys.add({ id, label, title: `Hold ${digit} to see ${what} while held; click to keep it`, keys: [`Digit${digit}`, `Numpad${digit}`],
-    kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === name, handler: (phase) => views.act(name, phase) });
-}
-// key 5's tile names and shows the view a click turns to, 2D while the stack is in 3D and 3D while it is flat, and so is
+keys.add({ id: "alone-key", label: "Model", title: "Hold 1 to see the model alone while held; click to keep it", keys: ["Digit1", "Numpad1"],
+  kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === "alone", handler: (phase) => views.act("alone", phase) });
+// key 3's tile names and shows the view a click turns to, 2D while the stack is in 3D and 3D while it is flat, and so is
 // never filled as on (req/shell/image/keys)
-keys.add({ id: "swap-key", label: "2D", title: "Hold 5 to flip 3D | 2D while held: the stack in colour in 3D, or flat from straight above; click to keep it",
-  keys: ["Digit5", "Numpad5"], kind: "hold", legend: true, active: in3d,
+keys.add({ id: "swap-key", label: "2D", title: "Hold 3 to flip 3D | 2D while held: the stack in colour in 3D, or flat in the 2D viewer; click to keep it",
+  keys: ["Digit3", "Numpad3"], kind: "hold", legend: true, active: in3d,
   on: () => false, handler: (phase) => views.act("swap", phase) });
 function drawViews() {
   for (const b of document.querySelectorAll("#show-pop #model-mode button")) { b.disabled = !withModel(); b.setAttribute("aria-pressed", String(withModel() && page.get("imageView") === b.dataset.v)); }
@@ -1514,7 +1512,7 @@ const area = (() => {
     get framed() { return framed; },
   };
 })();
-for (const id of ["alone-key", "markings-key", "side-key", "area-key", "swap-key"]) drawViewIcon(id);
+for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawViewIcon(id);
 // the tagger's GT actions on the image open, their Undo, Redo, Save Draft and Load draft (req/shell/ground-truth/history)
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, remoteLabel: () => remote.label, readJSON, writeJSON,

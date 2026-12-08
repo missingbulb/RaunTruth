@@ -1,4 +1,2 @@
 #mcv { cursor: grab; touch-action: none; }
 #mcv.over-point { cursor: move; }
-#v3-stage.split #mcv { background: #000; }
-#v3-stage:not(.split) #mcv { background: transparent; }

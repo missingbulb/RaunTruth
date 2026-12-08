@@ -117,9 +117,11 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     const { replay, actions, error } = await check(module, record.log, record.model);
     try { log.load(actions); } catch (e) { notice(`${what} could not be loaded: ${e?.message || e}`); return false; }
     replayState = replay; markSaved(record.saved); oldTaken = false;
+    // a history that does not replay is no error: the model saved is the one taken, only its edits are not undone one by one
     status(replay === "verified" ? `${what} loaded: replay verified, ${nameOfCount(userCount(actions))}.`
-      : replay === "none" ? `${what} loaded as a base: it held no history.`
-        : `${what} loaded as a base: its history did not replay to what was saved${error ? ` (${error})` : ""}.`, replay === "mismatch");
+      : replay === "none" ? `${what} loaded.`
+        : `${what} loaded. Its earlier edits can't be undone one by one: they were made by an earlier version of the study.`);
+    if (error) console.info(`${what}: its history did not replay (${error})`);
     mutated("load");
     return true;
   });

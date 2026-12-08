@@ -48,8 +48,8 @@ const HANDLES_ZOOM = 2;
 const FADED = .15;
 
 export let model = null;
-// mode: what the main view shows, in 3D "image" (the stack alone), "model" (the model alone), "overlay" or "side", or in the
-// 2D viewer "widths", "wbare" (the picture alone), "wside" (the picture alone beside the widths) or "wmodel" (the widths alone)
+// mode: what the main view shows, in 3D "image" (the stack alone), "model" (the model alone) or "overlay", or in the
+// 2D viewer "widths", "wbare" (the picture alone) or "wmodel" (the widths alone)
 export let mode = 'image', hover = null, showWidths = true;
 let review = 'all', reach = .5, maskKey = null, maskTimer = null;
 // makingTruth(): whether the study makes ground truth now; tagOn: the owner tags it now; task: the task's item, {segments} or
@@ -66,7 +66,7 @@ let outside = null;
 // widths step, on once its junctions are done; widthPicked hears a vessel selected there
 export let look = null, widthStep = false;
 let widthPicked = () => {};
-const FLAT = new Set(['widths', 'wbare', 'wside', 'wmodel']);
+const FLAT = new Set(['widths', 'wbare', 'wmodel']);
 // the shell's 2D viewer, as the widths view draws on it: in2d() while it shows, frame(box) and fit() in the image's pixels
 let two = { in2d: () => false, frame() {}, fit() {}, size: () => [1, 1] };
 
@@ -92,7 +92,8 @@ function project() {
   const curves = new Map(), widths = new Map();
   model.segments.forEach((s, i) => {
     if (!pts.has(s.a) || !pts.has(s.b)) return;
-    const q = samples(i), c = q.map(at);
+    // each point on screen carries its depth in slices last, which the model alone is coloured by
+    const q = samples(i), c = q.map((p) => { const v = at(p); return v && [...v, p.z]; });
     if (!c.every(Boolean)) return;
     curves.set(i, c);
     // a vessel's radius on screen: µm to pixels where the segment is, the larger of the two in-plane
@@ -164,36 +165,57 @@ function runs(drawn) {
   }
   for (const run of out) {
     run.depth = run.line.reduce((t, q) => t + q[2], 0) / run.line.length;
-    const zs = run.segs.flatMap((i) => [model.nodes.get(model.segments[i].a).z, model.nodes.get(model.segments[i].b).z]);
-    run.z = zs.reduce((t, z) => t + z, 0) / zs.length;
   }
   return out.sort((p, q) => q.depth - p.depth);
 }
 
 // A run, opaque: a shaded tube as wide as the vessel where the model gives its width, so it
-// narrows as the vessel does, and a plain line where it does not or widths are hidden.
+// narrows as the vessel does, and a plain line where it does not or widths are hidden. tint: one colour, or a
+// colour for each depth in slices, the run then drawn in pieces of one colour each as its depth changes.
 function vessel(c, { line, r }, tint) {
   r = showWidths && r;
+  const parts = pieces(line, r, tint);
   if (!r) {
-    c.strokeStyle = tint; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(line[0][0], line[0][1]); for (const q of line) c.lineTo(q[0], q[1]); c.stroke();
+    c.lineWidth = 1.5;
+    for (const p of parts) { c.strokeStyle = p.tint; c.beginPath(); c.moveTo(p.line[0][0], p.line[0][1]); for (const q of p.line) c.lineTo(q[0], q[1]); c.stroke(); }
     return;
   }
-  // rings of the tube from its wall inwards, each brighter, so it reads round rather than flat
+  // rings of the tube from its wall inwards, each brighter, so it reads round rather than flat; each ring along the
+  // whole run before the next, so where two pieces meet the inner ring covers the join
   for (let k = 0; k < TUBE_SHADES.length; k++) {
-    const f = 1 - k / TUBE_SHADES.length, rr = r.map((v) => Math.max(v, TUBE_MIN_PX) * f);
-    c.fillStyle = shade(tint, TUBE_SHADES[k]);
-    const left = rim(line, rr, 1), right = rim(line, rr, -1).reverse();
-    c.beginPath(); [...left, ...right].forEach(([x, y], j) => (j ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill();
-    for (const j of [0, line.length - 1]) { c.beginPath(); c.arc(line[j][0], line[j][1], rr[j], 0, 2 * Math.PI); c.fill(); }
+    const f = 1 - k / TUBE_SHADES.length;
+    for (const p of parts) {
+      const rr = p.r.map((v) => Math.max(v, TUBE_MIN_PX) * f);
+      c.fillStyle = shade(p.tint, TUBE_SHADES[k]);
+      const left = rim(p.line, rr, 1), right = rim(p.line, rr, -1).reverse();
+      c.beginPath(); [...left, ...right].forEach(([x, y], j) => (j ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill();
+      for (const j of [0, p.line.length - 1]) { c.beginPath(); c.arc(p.line[j][0], p.line[j][1], rr[j], 0, 2 * Math.PI); c.fill(); }
+    }
   }
 }
-// a depth in slices in the depth colour the stack shows it in: the palette of the channel coloured by depth
+// a run cut where its colour changes, each piece sharing its first point with the last of the piece before
+function pieces(line, r, tint) {
+  if (typeof tint === 'string') return [{ line, r: r || [], tint }];
+  const out = [];
+  line.forEach((q, j) => {
+    const t = tint(q[4]), last = out[out.length - 1];
+    if (last && last.tint === t) { last.line.push(q); if (r) last.r.push(r[j]); return; }
+    if (last) { last.line.push(q); if (r) last.r.push(r[j]); }
+    if (j < line.length - 1 || !last) out.push({ line: [q], r: r ? [r[j]] : [], tint: t });
+  });
+  return out.filter((p) => p.line.length > 1 || out.length === 1);
+}
+// a depth in slices in the depth colour the stack shows it in: the palette of the channel coloured by depth, across
+// the slices shown as the stack spreads it, in DEPTH_STEPS colours
+const DEPTH_STEPS = 32;
 const hex = (rgb) => '#' + rgb.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
-const depthTint = (palette, z) => hex(palette((z - V.S.z0) / Math.max(V.S.z1 - V.S.z0, 1)));
+const depthTint = (palette) => (z) => {
+  const x = Math.min(Math.max((z + .5 - V.S.z0) / Math.max(V.S.z1 + 1 - V.S.z0, 1), 0), 1);
+  return hex(palette(Math.round(x * DEPTH_STEPS) / DEPTH_STEPS));
+};
 const shade = (hex, f) => `rgb(${[1, 3, 5].map((k) => Math.round(parseInt(hex.slice(k, k + 2), 16) * f)).join(',')})`;
 
-export const alone = () => mode === 'side' || mode === 'model';
+export const alone = () => mode === 'model';
 // The canvas is painted in the shell's layers (req/shell/image/layers): draw() sets the frame, and the shell then calls
 // each pass whose kind it shows, tools, model and edit in that order. pen: the frame's canvas, null where it paints none
 export let pen = null;
@@ -235,7 +257,7 @@ function drawModel(c) {
     for (const [which, tint, alpha] of [[true, UNSURE, UNSURE_ALPHA], [false, SURE, SURE_ALPHA]]) {
       const layer = document.createElement('canvas'); layer.width = cv.width; layer.height = cv.height;
       const l = layer.getContext('2d'); l.scale(dpr, dpr); l.lineCap = 'round'; l.lineJoin = 'round';
-      for (const run of rs) if (unsure(run.segs[0]) === which && !lit(run)) { l.globalAlpha = nearness(run.line) * damageFade(run.segs); vessel(l, run, palette ? depthTint(palette, run.z) : tint); }
+      for (const run of rs) if (unsure(run.segs[0]) === which && !lit(run)) { l.globalAlpha = nearness(run.line) * damageFade(run.segs); vessel(l, run, palette ? depthTint(palette) : tint); }
       c.globalAlpha = alpha; c.drawImage(layer, 0, 0, cv.clientWidth, cv.clientHeight);
     }
     c.globalAlpha = 1;
@@ -493,20 +515,19 @@ export function tagging(on) {
   if (!tagOn && widthStep) { widthStep = false; look.setBox(null); if (FLAT.has(mode)) keep(base()); }
   refreshMask(true); V?.redraw(); tellKeys();
 }
-// The view on show is the shell's (req/shell/image/views-2d): Model (the model alone) or Side by side over what the view's
-// content is, and 3D | 2D, the 2D viewer with the widths as its layer, on its keys 1, 3 and 5 and in its Show menu. The
-// shell's No markings, on 2 (req/shell/image/markings-key), shows the picture without the lines or widths, whichever is
-// on, and leaves Side by side as it is. Each step's view opens with none on: 2D in an area's widths step, else 3D, which
+// The view on show is the shell's (req/shell/image/views-2d): Model (the model alone) over what the view's content is,
+// and 3D | 2D, the 2D viewer with the widths as its layer, on its keys 1 and 3 and in its Show menu. The shell's No
+// markings, on 2 (req/shell/image/markings-key), shows the picture without the lines or widths, whichever is on. Each step's view opens with none on: 2D in an area's widths step, else 3D, which
 // the study tells the shell as what is kept; keys held then still apply over it. A flat image shows in 2D alone.
 export const BASE3D = { content: null, flat: false };
 const base = () => ({ content: null, flat: widthStep });
-const MODES = { false: { overlay: 'overlay', model: 'model', bare: 'image', side: 'side' },
-  true: { overlay: 'widths', model: 'wmodel', bare: 'wbare', side: 'wside' } };
+const MODES = { false: { overlay: 'overlay', model: 'model', bare: 'image' },
+  true: { overlay: 'widths', model: 'wmodel', bare: 'wbare' } };
 // the shell's views: get() what is kept, set(v) a step's own, now() the view on show
 let views = { get: () => ({ ...BASE3D }), set() {}, now: () => ({ ...BASE3D }) };
 const show = () => {
-  const v = views.now(), content = { alone: 'model', side: 'side' }[v.content] ?? 'overlay';
-  setMode(MODES[two.in2d()][markings() || content === 'side' ? content : 'bare']);
+  const content = views.now().content === 'alone' ? 'model' : 'overlay';
+  setMode(MODES[two.in2d()][markings() ? content : 'bare']);
 };
 // whether the shell shows the markings now; told again each time it or the view changes
 let markings = () => true;
