@@ -1,0 +1,159 @@
+// What the study keeps of the image open from its store, in the Image box (req/shell/data/annotations): its tags
+// (req/shell/data/tags), shown to all, and its Annotations, the study owner's damaged areas (req/shell/data/damaged) and area
+// of interest (req/shell/data/area-of-interest), each counted and shown or hidden on the image by whoever views it. The
+// study's owner, while the stage lets the study's data change, also adds and removes the image's own tags and marks and clears
+// its areas, these on the image itself, never on its preview; every removal is asked first.
+// shell: $, st, page, remote, place, account, owner() (the store lets the signed-in user write the study's root), editable()
+// (the stage lets the study's data change), mask (the summary's mask, which draws the areas), calls, work, status, log, ask(text)
+// (whether the user agrees).
+"use strict";
+import { writeImage } from "./study_root.js";
+import { parseTag, addTag, effective } from "./tags.js";
+
+const KINDS = ["damaged", "interest"];
+const SAVED = { damaged: "Saved the damaged area to the study.", interest: "Saved the area of interest to the study." };
+const MARKED = { damaged: "Damaged area marked.", interest: "Area of interest marked." };
+const REMOVED = { damaged: "Removed the damaged areas from the study.", interest: "Removed the area of interest from the study." };
+const ASK = { damaged: "Remove the damaged areas of this image?", interest: "Remove the area of interest of this image?" };
+const LASSO = { damaged: "Drag around the damaged area", interest: "Drag around the area of interest" };
+const ONE = { damaged: "damaged area", interest: "area" };
+const NAMED = { damaged: "damaged areas", interest: "area of interest" };
+
+export function imageStudyData({ $, st, page, remote, place, account, owner, editable, mask, calls, work, status, log, ask = (t) => confirm(t) }) {
+  // the image the study's data is of, by its store id; its areas as the study index gave them; its own tags as the study file
+  // holds them, null until read (and for one who may not change them)
+  let of = null, areas = { damaged: [], interest: [] }, own = null;
+  const sd = remote.writer(account);
+  const stored = () => !!st.source?.id && remote.owns(st.source) && !!page.get("image") && st.source.id === of;
+  const open = () => stored() && st.source.kind !== "preview";
+  const may = () => stored() && owner() && editable();
+  // what Mark says once the image itself is open, as the page has it
+  const HELP = Object.fromEntries(KINDS.map((k) => [k, $(`#areas-${k}-mark`).dataset.help]));
+
+  // the image's tags in the study: all of them; for its owner, its own with a way to remove each, those its folders give it dimmed
+  function drawTags() {
+    const opening = page.get("opening"), im = page.get("image"), tagged = page.get("tags");
+    const tags = !opening && im && tagged && tagged.of === st.source?.id ? tagged.tags : [];
+    const edits = may() && own != null;
+    $("#file-tags").replaceChildren(...tags.map((t) => {
+      const c = Object.assign(document.createElement("span"), { className: "tag-chip", textContent: t });
+      if (!edits) return c;
+      if (!own.includes(t)) { c.classList.add("inherited"); return c; }
+      const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", textContent: "×" });
+      x.dataset.help = `Remove the tag ${t}`; x.setAttribute("aria-label", `Remove the tag ${t}`); x.dataset.needsNetwork = "";
+      x.onclick = () => untag(t);
+      c.append(x);
+      return c;
+    }));
+    $("#file-tags").hidden = !tags.length;
+    $("#file-tags-add-row").hidden = !edits;
+  }
+  function drawAreas() {
+    $("#areas").hidden = !stored();
+    if (!stored()) return;
+    const ours = may(), orig = open();
+    for (const k of KINDS) {
+      const n = areas[k].length;
+      $(`#areas-${k}-count`).textContent = !n ? "none" : n === 1 ? `1 ${ONE[k]}` : `${n} ${ONE[k]}s`;
+      $(`#areas-${k}-show`).disabled = !n;
+      const mark = $(`#areas-${k}-mark`);
+      mark.hidden = !ours; mark.disabled = !orig;
+      mark.dataset.help = orig ? HELP[k] : "Load Original first: areas are marked on the image itself, not its preview";
+      $(`#areas-${k}-clear`).hidden = !ours || !n;
+    }
+    $("#areas-hint").hidden = !ours || orig;
+  }
+  function draw() { drawTags(); drawAreas(); }
+  page.watch("image", draw); page.watch("opening", draw); page.watch("tags", draw);
+  for (const k of KINDS) $(`#areas-${k}-show`).onchange = (e) => { mask.show(k, e.target.checked); log.add(`${e.target.checked ? "Showed" : "Hid"} the ${NAMED[k]}`); };
+
+  // one change of the image's record written to the study file and its index: change(record) as it is to be, entry(entry, was,
+  // now) its index entry; shown at once, put back where the write fails
+  const save = work.counting("the image's study data saved", async ({ id, change, entry, show, undo, line, said }) => {
+    show();
+    try {
+      await calls.saving("store", line, () => writeImage({ reader: place.reader, writer: sd, root: place.root(), id, own: change, entry }));
+      place.forgetIndex();
+    } catch (e) {
+      if (of === id) undo();
+      return status(e.message || String(e), true);
+    }
+    if (said) status(said);
+  });
+
+  // ---------- the areas ----------
+  function setAreas(next) { areas = next; if (open()) mask.areas(next); drawAreas(); }
+  function writeAreas(id, next, line, said) {
+    const was = areas;
+    save({ id, line, said, show: () => setAreas(next), undo: () => setAreas(was),
+      change: (r) => ({ ...r, damaged: next.damaged, interest: next.interest }),
+      entry: (e, _, now) => { for (const k of KINDS) if (now[k]) e[k] = now[k]; else delete e[k]; return e; } });
+  }
+  function markArea(k) {
+    const id = of;
+    if (!open() || !may()) return;
+    mask.lassoFor((pts) => {
+      if (of !== id) return;
+      log.add(MARKED[k]);
+      writeAreas(id, { ...areas, [k]: [...areas[k], pts] }, SAVED[k], MARKED[k]);
+    }, LASSO[k]);
+  }
+  function clearAreas(k) {
+    if (!may() || !areas[k].length || !ask(ASK[k])) return;
+    log.add(REMOVED[k]);
+    writeAreas(of, { ...areas, [k]: [] }, REMOVED[k]);
+  }
+  for (const k of KINDS) {
+    $(`#areas-${k}-mark`).onclick = () => markArea(k);
+    $(`#areas-${k}-clear`).onclick = () => clearAreas(k);
+  }
+
+  // ---------- the tags ----------
+  // the image's tags in the study once its own are next: those its folders give it kept, its own over them
+  const retag = (tags, was, now) => effective(now, [tags.filter((t) => !was.includes(t))]);
+  function writeTags(next, line) {
+    const id = of, was = own, shown = page.get("tags"), before = shown?.of === id ? shown.tags : [];
+    save({ id, line,
+      show: () => { own = next; page.set({ tags: { of: id, tags: retag(before, was, next) } }); },
+      undo: () => { own = was; page.set({ tags: { of: id, tags: before } }); },
+      change: (r) => ({ ...r, tags: next }),
+      entry: (e, w, now) => ({ ...e, tags: retag(e.tags || [], w.tags || [], now.tags || []) }) });
+  }
+  function tag() {
+    if (!may() || own == null) return;
+    const got = parseTag($("#file-tags-add").value);
+    if (got.error) return status(got.error, true);
+    $("#file-tags-add").value = "";
+    log.add(`Tagged the image ${got.tag}`);
+    writeTags(addTag(own, got.tag), `Saved the tag ${got.tag} to the study.`);
+  }
+  function untag(t) {
+    if (!may() || !own?.includes(t) || !ask(`Remove the tag ${t} from this image?`)) return;
+    log.add(`Removed the tag ${t} from the image`);
+    writeTags(own.filter((x) => x !== t), "Removed the tag from the study.");
+  }
+  $("#file-tags-go").onclick = tag;
+  $("#file-tags-add").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); tag(); } };
+
+  // the image's own tags, read from the study file for one who may change them
+  const readOwn = work.counting("the image's own tags read", async (id) => {
+    if (!owner()) return;
+    const s = await place.settings().catch(() => null);
+    if (of !== id || !s) return;
+    own = s.tags.images[id]?.tags || []; drawTags();
+  });
+
+  return {
+    // the image open's study data, as the study index gives it ({tags, damaged, interest}): none for an image it does not hold
+    of(id, { damaged = [], interest = [] } = {}) {
+      const again = id === of;
+      of = id; areas = { damaged, interest };
+      if (!again) own = null;
+      draw();
+      if (own == null) readOwn(id);
+    },
+    // whoever is signed in, or the stage, changed
+    draw() { if (of && own == null) readOwn(of); draw(); },
+    left() { of = null; own = null; areas = { damaged: [], interest: [] }; draw(); },
+  };
+}

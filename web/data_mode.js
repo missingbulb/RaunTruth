@@ -1,9 +1,9 @@
-// Data Management (req/shell/data/damaged, req/shell/data/area-of-interest, req/shell/data/mode, req/shell/data/drive-access, req/shell/data/folder,
+// Data Management (req/shell/data/mode, req/shell/data/drive-access, req/shell/data/folder,
 // req/shell/data/update-previews, req/shell/data/preview-images, req/shell/ground-truth/setup): Study Setup's
 // folders and images (setup.js, req/setup/aspects), for a signed-in user the store lets write to the study's root: its listed folders
 // (req/shell/data/folders) as a tree, the root's other folders under it to add, and the study index written from them
 // (req/shell/data/index); a folder chosen fills the grid with its images and the side with their sums, and its actions; an image
-// chosen is read from its preview, its folder staying chosen. The tree's head asks for the folders' access, and it writes only
+// chosen links to the study page opening it, its folder staying chosen. The tree's head asks for the folders' access, and it writes only
 // files it creates.
 "use strict";
 import { PREVIEWS } from "./previews.js";
@@ -216,7 +216,7 @@ export function dataMode(ctx) {
     const box = $("#tags-box"), c = chosen;
     box.hidden = !on();
     $("#tags-for").classList.toggle("none-chosen", !c); $("#tags-add").disabled = $("#tags-add-go").disabled = !c;
-    if (!c) { $("#tags-for").textContent = "No folder or image chosen"; $("#tags-list").replaceChildren(); $("#tags-desc-row").hidden = true; drawAreas(); return; }
+    if (!c) { $("#tags-for").textContent = "No folder or image chosen"; $("#tags-list").replaceChildren(); $("#tags-desc-row").hidden = true; return; }
     if (box.hidden) return;
     const image = c.kind === "image", own = (image ? tagsDoc.images[c.id]?.tags : folderTags(c.id)) || [];
     const n = nodes.get(image ? c.folder : c.id), name = image ? (n?.files.find((f) => f.id === c.id)?.name || "This image") : n?.name || "This folder";
@@ -235,44 +235,7 @@ export function dataMode(ctx) {
     $("#tags-list").replaceChildren(...own.map((t) => chip(t)), ...given);
     $("#tags-desc-row").hidden = !image;
     if (image && document.activeElement !== $("#tags-desc")) $("#tags-desc").value = tagsDoc.images[c.id]?.description || "";
-    drawAreas();
   }
-  // the image's damaged areas and area of interest, marked on the image itself, never on its preview
-  function drawAreas() {
-    const c = chosen, image = c?.kind === "image", open = image && ctx.originalOpen(c.id), own = image ? tagsDoc.images[c.id] || {} : {};
-    $("#areas").hidden = !image;
-    if (!image) return;
-    const n = (k, one) => (own[k]?.length ? (own[k].length === 1 ? `1 ${one}` : `${own[k].length} ${one}s`) : "none");
-    $("#areas-damaged-count").textContent = n("damaged", "damaged area");
-    $("#areas-interest-count").textContent = n("interest", "area");
-    for (const [k, b] of [["damaged", "#areas-damaged-mark"], ["interest", "#areas-interest-mark"]]) {
-      $(b).disabled = !open; $(b).dataset.help = open ? "" : "Load Original first: areas are marked on the image itself, not its preview";
-      $(b.replace("mark", "clear")).hidden = !own[k]?.length;
-    }
-    $("#areas-hint").hidden = open;
-  }
-  const areasOf = (id) => ({ damaged: tagsDoc.images[id]?.damaged || [], interest: tagsDoc.images[id]?.interest || [] });
-  function markArea(k) {
-    const c = chosen;
-    if (c?.kind !== "image" || !ctx.originalOpen(c.id) || !editable()) return;
-    ctx.lasso((pts) => {
-      if (chosen?.id !== c.id) return;
-      const next = withImage(tagsDoc, c.id, { [k]: [...(tagsDoc.images[c.id]?.[k] || []), pts] });
-      ctx.areasOf(c.id, { damaged: next.images[c.id]?.damaged || [], interest: next.images[c.id]?.interest || [] });
-      saveTags(next, k === "damaged" ? "Saved the damaged area to the study." : "Saved the area of interest to the study.", k === "damaged" ? "Damaged area marked." : "Area of interest marked.");
-    }, k === "damaged" ? "Drag around the damaged area" : "Drag around the area of interest");
-  }
-  function clearAreas(k) {
-    const c = chosen;
-    if (c?.kind !== "image" || !editable()) return;
-    const next = withImage(tagsDoc, c.id, { [k]: [] });
-    ctx.areasOf(c.id, { damaged: next.images[c.id]?.damaged || [], interest: next.images[c.id]?.interest || [] });
-    saveTags(next, k === "damaged" ? "Removed the damaged areas from the study." : "Removed the area of interest from the study.");
-  }
-  $("#areas-damaged-mark").onclick = () => markArea("damaged");
-  $("#areas-interest-mark").onclick = () => markArea("interest");
-  $("#areas-damaged-clear").onclick = () => clearAreas("damaged");
-  $("#areas-interest-clear").onclick = () => clearAreas("interest");
   const withImage = (doc, id, change) => {
     const was = doc.images[id] || {}, next = { ...was, ...change };
     for (const k of ["tags", "damaged", "interest"]) if (!next[k]?.length) delete next[k];
@@ -523,7 +486,7 @@ export function dataMode(ctx) {
     ctx.setup?.folderGone();
     if (!keep) ctx.setup?.chose(null);
     chosen = keep || { kind: "folder", id: n.id }; root.dataset.sel = keep ? "image" : "folder"; ctx.relabel();
-    drawTree(); ctx.showFolder(); drawImagePanel();
+    drawTree(); drawImagePanel();
     $("#folder-name").textContent = n.name; $("#folder-title").textContent = n.name;
     for (const s of ["#folder-name", "#folder-title"]) $(s).classList.remove("none-chosen");
     msg($("#folder-msg"), "");
@@ -675,14 +638,14 @@ export function dataMode(ctx) {
     }
   });
 
-  // ---------- an image: its preview first ----------
-  // the image chosen, beside the grid: its name, its cell outlined, and Open image… once it is read (req/setup/image)
+  // ---------- an image ----------
+  // the image chosen, beside the grid: its name, its cell outlined, and Open image…, its link to the study page (req/setup/image)
   function drawImagePanel(name) {
     const image = chosen?.kind === "image";
     $("#image-panel-name").classList.toggle("none-chosen", !image);
     if (!image) $("#image-panel-name").textContent = "No image chosen"; else if (name != null) $("#image-panel-name").textContent = name;
-    $("#image-open").disabled = !image || ctx.imageOpen()?.id !== chosen.id;
-    $("#image-open").dataset.help = !image ? "Choose one image to open it" : $("#image-open").disabled ? "The image is still being read" : "";
+    $("#image-open").hidden = !image;
+    if (image) $("#image-open").href = ctx.imageAddress(chosen.id); else $("#image-open").removeAttribute("href");
     for (const c of $("#folder-items").querySelectorAll(".cell")) c.classList.toggle("chosen", image && c.dataset.id === chosen.id);
   }
   // an image chosen, in the grid or in the tree: its folder stays the one chosen and on show, read first where another's was
@@ -693,17 +656,8 @@ export function dataMode(ctx) {
     }
     ctx.setup?.chose("image", { id: f.id, name: f.name, sha: f.sha, folder: n.id });
     chosen = { kind: "image", id: f.id, folder: n.id }; root.dataset.sel = "image"; ctx.relabel();
-    drawTree(); ctx.showFolder(); drawImagePanel(f.name);
-    const pv = await previewsOf(n), e = pv?.entry(f.name, f.sha), source = remote.source(f.id, { name: f.name, folder: n.id });
-    if (!e) { ctx.status(isTiff(f.name) ? `${f.name} has no preview yet: opening the image itself.` : `Opening ${f.name} itself.`); return ctx.loadOriginal(source); }
-    let pages;
-    try { pages = await pv.pages(e); } catch (err) {
-      console.warn(`${f.name}'s preview could not be read:`, err);
-      ctx.status(`${f.name}'s preview could not be read: opening the image itself.`); return ctx.loadOriginal(source);
-    }
-    ctx.openPreview(f.name.replace(/\.[^.]*$/, "") + ".preview.tif", previewTiff(e, pages), { ...source, kind: "preview" });
+    drawTree(); drawImagePanel(f.name);
   }
-
 
   // no folder chosen: the folder's place and its box stand empty
   function noFolder() {
@@ -717,7 +671,7 @@ export function dataMode(ctx) {
   function enter(open) {
     if (open === on()) return;
     const go = () => {
-      if (open) root.dataset.mode = "data"; else { delete root.dataset.mode; delete root.dataset.sel; chosen = null; gridOf = null; ctx.showFolder(); noFolder(); drawImagePanel(); }
+      if (open) root.dataset.mode = "data"; else { delete root.dataset.mode; delete root.dataset.sel; chosen = null; gridOf = null; noFolder(); drawImagePanel(); }
       ctx.modeChanged(open);
     };
     poof(open);
@@ -742,12 +696,10 @@ export function dataMode(ctx) {
   });
 
   return {
-    // an image opened: whether the Tags box may mark its areas
-    opened() { if (on()) { drawTags(); drawImagePanel(); } },
     // a study comes in (or the user signs in or out): who may do what in it
     mount(m) {
       // the same study again, for the same person (Unload): the mode and the tree stay as they were
-      if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; ctx.showFolder(); return; }
+      if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
       epoch++; manifest = m; who = account.email(); nodes = new Map(); loaded = null; chosen = null; gridOf = null;
       showFrozen();
       ctx.setup?.leave();
