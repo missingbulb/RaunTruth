@@ -21,9 +21,9 @@ from scipy.spatial import cKDTree
 
 STUDY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path[:0] = [STUDY, os.path.join(STUDY, 'algorithm')]
-import scorer  # noqa: E402
-import vascular  # noqa: E402
-import vessel_model as vm  # noqa: E402
+import scorer
+import vascular
+import vessel_model as vm
 
 MOVED_UM = 1.0        # a step of one model further than this from the other's centerline is a vessel added or removed
 WIDTH_RATIO = 1.15    # a matched step whose radius differs by more than this factor is a width change
