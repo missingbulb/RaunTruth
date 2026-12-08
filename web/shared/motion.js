@@ -1,0 +1,18 @@
+// The page's animations, on both pages: on unless the user turned them off, or asks the system for reduced motion. Off, the stylesheet
+// stops every animation and transition but the spinners'; motion the page starts itself asks still().
+"use strict";
+import { MOTION } from "./follows.js";
+
+export function motionOn() {
+  try { return localStorage.getItem(MOTION) !== "false"; } catch { return true; }
+}
+// the stylesheet told, as the setting now stands
+export function showMotion() { document.documentElement.dataset.motion = motionOn() ? "on" : "off"; }
+export function still() { return !motionOn() || matchMedia("(prefers-reduced-motion: reduce)").matches; }
+// an animation out of view is paused: Chrome keeps drawing every frame for one scrolled out of sight. Returns the watch, which a page
+// putting a class back asks again
+export function pauseOffscreen() {
+  const inView = new IntersectionObserver((seen) => { for (const e of seen) e.target.classList.toggle("offscreen", !e.isIntersecting); });
+  document.addEventListener("animationstart", (e) => inView.observe(e.target));
+  return inView;
+}

@@ -22,7 +22,7 @@ import vessel_model  # noqa: E402  (found once its folder is on the path)
 
 with open(os.path.join(STUDY, 'model.schema.json'), encoding='utf-8') as f:
     SCHEMA = json.load(f)
-with open(os.path.join(STUDY, '..', '..', 'web', 'study', 'truth_actions.js'), encoding='utf-8') as f:
+with open(os.path.join(STUDY, '..', '..', 'web', 'shared', 'truth_actions.js'), encoding='utf-8') as f:
     SHELL_KEYS = json.loads(re.search(r'export const SHELL_KEYS = (\[[^\]]*\])', f.read()).group(1))
 
 

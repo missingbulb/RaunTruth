@@ -3,9 +3,7 @@
 // computer or the remote store), Python (the study's own, run in worker.js), the viewer the study asks for,
 // the page's state its controls are drawn from (page: get, set, watch(key, fn, {signal})), the status line and the busy screen, the steps whose button shines (step(key, done) for the study's own), the algorithm chosen among the study's own (algorithm: ready, key, title, on(fn)), the ground-truth tasks listed in the left bar (tasks), the keys of the actions its study.json declares (actions: handle, report) and the boxes' titles (boxDone(box, summary) once a box's task is done), a Markdown outline as HTML (outline(text)), an SVG element to draw over the image with (svg(tag, attrs)), every drag the study makes (drag, so Escape cancels it: req/shell/drag/escape), notices, the user's saved settings, downloads and ground-truth
 // submission; and around them the theme, the left bar, foldable boxes, the resources dialog (storage, memory,
-// network and CPU) and the version history. The page is the shell of two addresses: the study's own, and Study Setup
-// (setup.html, which loads setup.js, which attaches Data Management, data_mode.js, to the shell); the shell lends setup.js
-// what that needs in `lent`, and calls what it attached back.
+// network and CPU) and the version history.
 //
 // The study's hooks, all optional, returned from mount: ready(info) once its Python is loaded;
 // opening(name, source) when an image starts to load; opened(meta) once it is shown; result(action,
@@ -19,68 +17,66 @@
 "use strict";
 import { drag, dragging } from "./drag.js";
 import { svgEl } from "./svg.js";
-import { viewer as viewer2d, closesOnLeave } from "./viewer2d.js";
-import { every, within, after, settle as debounce } from "../shared/pacing.js";
+import { viewer as viewer2d } from "./viewer2d.js";
+import { within, after } from "../shared/pacing.js";
 import { work } from "../shared/pending.js";
 import { complete } from "../shared/study_layout.js";
-import { popup, menusIn } from "./placement.js";
+import { popup, menusIn } from "../shared/placement.js";
 import { screenLayers } from "./screen_layers.js";
 import { imageMenus } from "./image_menus.js";
 import { viewer3d } from "./viewer3d.js";
 import { pageState } from "./page_state.js";
 import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shared/account.js";
 import { remote } from "../shared/drive.js";
-import { networkCalls } from "./network_calls.js";
+import { networkCalls } from "../shared/network_calls.js";
 import { studyMenu } from "../shared/study_menu.js";
-import { STAGES, LIGHT, WHAT, NEXT, stageAllows as allows, stageOf, gates, lines as stageLines } from "../shared/stages.js";
+import { STAGES, stageAllows as allows } from "../shared/stages.js";
+import { readStage as readStageOf, stageTag, showStage as showStageOf, stagePopup } from "../shared/study_stage.js";
+import { helps } from "../shared/help.js";
 import { settingsDialog } from "./settings_dialog.js";
-import { offline, APP_ASKED, markOffline, CONNECTION, holdOwns, SAYS } from "./offline.js";
+import { offline, APP_ASKED, markOffline, SAYS } from "./offline.js";
+import { CONNECTION, holdOwns } from "../shared/connection.js";
 import { welcome, WELCOME } from "../shared/welcome.js";
-import { guide } from "./guide.js";
-import { actionLog, ACTIONS } from "./action_log.js";
-import { identify, verdict } from "./browsers.js";
-import { problemUrl, ACTIONS_QUOTED, ERRORS_QUOTED } from "./problem_report.js";
-import { dialogMotion } from "./dialog_motion.js";
-import { foldMotion } from "./fold_motion.js";
-import { focusReturn } from "./focus_return.js";
+import { guide } from "../shared/guide.js";
+import { actionLog, ACTIONS } from "../shared/action_log.js";
+import { problemReport } from "../shared/problem_report.js";
+import { dialogMotion } from "../shared/dialog_motion.js";
+import { foldMotion } from "../shared/fold_motion.js";
+import { focusReturn } from "../shared/focus_return.js";
 import { truthTagger, LOCAL_GT } from "./truth_tagger.js";
 import { truthHistory } from "./truth_history.js";
 import { truthDrafts } from "./truth_drafts.js";
-import { isHidden } from "../shared/tags.js";
 import { analysisName, marksOf } from "../shared/truth_folders.js";
 import { lockedFile, lockIcon } from "../shared/lock.js";
 import { studyPlace } from "../shared/study_root.js";
 import { imageStudyData } from "./image_study_data.js";
-import { openImage, inOrder } from "./image_open.js";
+import { openImage, inOrder } from "../shared/image_open.js";
 import { CORE, PYODIDE, NOT_HERE, packagesOf } from "./python_files.js";
 import { asLoaded } from "../shared/as_loaded.js";
 import { actions } from "./actions.js";
 import { viewToggles } from "./image_layers.js";
 import { drawViewIcon } from "./view_key_icons.js";
 import { summaryBox } from "./summary_box.js";
-import { imageKeeping, IMAGES, IMAGE_NAME, IMAGE_STUDY, HOLDS, THUMBS_CACHE, FOLDER_PREVIEWS, IMAGE_AT } from "./image_keeping.js";
-import { imageDialog, REMOTE_LINK, REMOTE_LINKS, THUMBS, STUDY_INDEX, LISTINGS, THROTTLE } from "./image_dialog.js";
-import { loadBox, RECENT, LOCAL_RECENT } from "./load_box.js";
+import { imageKeeping, HOLDS, THUMBS_CACHE } from "./image_keeping.js";
+import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../shared/kept_images.js";
+import { imageDialog, STUDY_INDEX, LISTINGS } from "./image_dialog.js";
+import { THROTTLE } from "../shared/drive_throttle.js";
+import { loadBox, LOCAL_RECENT } from "./load_box.js";
+import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, MOTION, RESOURCES, REMOTE_LINK, REMOTE_LINKS, THUMBS, RECENT } from "../shared/follows.js";
+import { motionOn, showMotion, still, pauseOffscreen } from "../shared/motion.js";
+import { tips } from "../shared/tips.js";
+import { siteVersion } from "../shared/site_version.js";
+import { header, headerPopups } from "../shared/header.js";
+import { esc, sizeText } from "../shared/text.js";
 import { analysisBox, OUTBOX } from "./analysis_box.js";
 import { batchRun } from "./batch_run.js";
 import { statusResources } from "./status_resources.js";
 
 const $ = (s) => document.querySelector(s);
-// whether this is Study Setup's page (req/setup/page), which shows the study as the one whose root its owner may write, online only
-const SETUP = document.documentElement.dataset.page === "setup";
 // what an address's hash names an image by, the image's id after it
 const IMAGE_HASH = "image=";
-// the status line with nothing under way: Study Setup has no Load to ask for
-const READY = SETUP ? "Ready." : "Ready. Load an image.";
-// what Study Setup's own script (setup.js) attached: the study's folders and what is set on them; the study's own page has none
-const attached = [];
-const data = {
-  signedIn: () => attached.forEach((d) => d.signedIn?.()), open: (on) => attached.forEach((d) => d.open?.(on)),
-  opened: () => attached.forEach((d) => d.opened?.()), mount: (m) => attached.forEach((d) => d.mount?.(m)),
-  stageChanged: () => attached.forEach((d) => d.stageChanged?.()),
-  get on() { return attached.some((d) => d.on); },
-};
-export const attach = (d) => { attached.push(d); };
+// the status line with nothing under way
+const READY = "Ready. Load an image.";
 // Batch run on the study's own page (req/shell/batch), once the page is built
 let batch = null;
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
@@ -88,7 +84,6 @@ const log = actionLog();
 log.watch();
 const DEFAULT_STUDY = "viewer";
 // the browser keys the shell saves under; their names predate studies, and a user's saved state lives in them
-const THEME = "nor-theme"; // "dark" | "light"; absent = follow the system
 const BARS = "nor-bars-v1"; // {left}: the left bar's width in pixels (a right bar's, or whether it was collapsed, from before they went, is ignored)
 // "on" | "off": whether an image downloaded from the remote store is kept on this device
 const AUTO_SAVE = "nor-drive-autosave";
@@ -98,12 +93,7 @@ const autoSave = () => readJSON(AUTO_SAVE, "on") !== "off";
 const GT_DRAFT = "gt-draft|";
 // the images this device saved an extraction of, {study: [SHA-256]}, for the Load dialog to say which are yours (req/shell/extractions/marks-shown)
 const GT_SAVED = "nor-gt-saved";
-const TIPS = "nor-tips-closed"; // [tip id]: the tips the user closed, never shown again
-const MOTION = "nor-motion"; // false: the user turned the page's animations off
 const UNLOAD_PYTHON = "nor-unload-python"; // true: Python is shut down as each of a study's runs ends
-const RESOURCES = "nor-resources"; // the status bar's disk, memory, network and CPU: "auto" | "open"; anything else = "auto"
-const SEEN_VERSION = "nor-seen-version"; // the site version the user last saw, to tell them what changed since
-const MEMORY_TIP = "nor-memory-tip-off"; // true: the user asked never to see the low-memory popup again
 // the page's memory with a study's Python loaded (studies/nor/lab/browser/MEMORY.md), and the device
 // memory below which it asks the user to free some: browsers say only how much a computer has in all, never
 // how much is free
@@ -122,7 +112,6 @@ const calls = networkCalls({ bar: $("#sb-calls"), servers: {
   site: { name: "rauntruth.com", logo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>' },
 }, say: (text, err) => status(text, err) });
 // signing in (req/shell/account/sign-in): these settings follow the user to every device, in their own account's storage; the rest stay with this one
-const FOLLOWS = [THEME, TIPS, SEEN_VERSION, MEMORY_TIP, REMOTE_LINK, REMOTE_LINKS, THUMBS, RECENT, MOTION, RESOURCES];
 const signIn = account({
   keys: FOLLOWS,
   watched: (sending) => calls.begin("store", "your settings", { sending }),
@@ -133,7 +122,7 @@ const signIn = account({
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
     if (!signIn.signedIn()) forgetReadSignedIn();
-    data.signedIn(); if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
+    if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
     showAccess(); selector.readMembers().then(selector.draw); remoteHint();
   }),
 });
@@ -161,23 +150,16 @@ const place = studyPlace(remote, () => manifest);
 // what the store lets the signed-in user write in the study on show (req/shell/data/roles), read as the study comes in
 let storeRoles = { manager: false, tagger: false };
 // While the sign-in's token has run out, or the store does not answer, they are the ones it last gave this user here,
-// marked as such: stale until the next renewal reads them again, failed when it was asked and did not say. While Study Setup
-// waits for them in place of its folders, its note is the page's waiting control, saying what is checked
+// marked as such: stale until the next renewal reads them again, failed when it was asked and did not say
 async function readRoles() {
-  if (setupOffline()) return { manager: false, tagger: false };
   const name = "roles:" + manifest.id, last = () => signIn.learned(name) || { manager: false, tagger: false };
   if (signIn.signedIn() && !signIn.token()) return { ...last(), stale: true };
-  const slot = SETUP && !setupLive && signIn.signedIn()
-    ? calls.fill($("#setup-note"), "store", "", { says: `Checking with ${remote.label} whether this account may write this study's folder…` }) : null;
-  if (slot) $("#setup-note").hidden = false;
   try {
     const got = await place.roles();
     signIn.learn(name, got);
-    slot?.done();
     return got;
   } catch (e) {
     console.warn("roles not read:", e);
-    slot?.failed(e);
     return { ...last(), failed: true };
   }
 }
@@ -208,8 +190,6 @@ function forgetReadSignedIn() {
     if (Object.keys(left).length !== Object.keys(kept).length) writeJSON(key, left);
   }
 }
-const sizeText = (n) => (!n ? "0 KB" : n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : n < 2 ** 30 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 2 ** 30).toFixed(1)} GB`);
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // the page's state: the shell's fields below, and whatever the study keeps beside them
 const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: null, zoom: 2, fileName: "", sha: "", source: null, heap: 0, files: 0,
@@ -222,23 +202,11 @@ const page = pageState({ image: null, opening: null, modelShown: true, imageView
 // what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
 // what it measures, which stay
 const SHELL_STATE = new Set(Object.keys(st)), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
-// the shell's own popups, placed as every popup is (req/shell/popups/placement): the switcher's list from its caret, the
-// avatar's menu over the avatar, the list of recent images as wide as its selector, the tip by the pointer, and every
-// other menu under its button, before the page as it loaded is taken
-{
-  const study = $("#study-menu"), user = $("#user-menu"), card = $("#user-menu > .pop");
-  popup($("#study-menu > .pop"), { gap: 8, anchor: () => {
-    const c = study.querySelector(".caret").getBoundingClientRect(), s = study.querySelector("summary").getBoundingClientRect();
-    return { left: c.left, right: c.right, top: s.top, bottom: s.bottom };
-  } });
-  popup(card, { side: "over", align: "end", anchor: () => {
-    const d = user.getBoundingClientRect(), p = getComputedStyle(card), x = parseFloat(p.paddingRight) + 1, y = parseFloat(p.paddingTop) + 1;
-    return { left: d.left - x, right: d.right + x, top: d.top - y, bottom: d.bottom + y };
-  } });
-  popup($("#image-menu > .pop"), { anchor: $("#image-menu"), width: true, gap: 6 });
-  popup($("#tip"), { gap: 14 });
-  menusIn(document);
-}
+// the shell's own popups, placed as every popup is (req/shell/popups/placement): the header's (header.js), the list of recent images as
+// wide as its selector, and every other menu under its button, before the page as it loaded is taken
+headerPopups($);
+popup($("#image-menu > .pop"), { anchor: $("#image-menu"), width: true, gap: 6 });
+menusIn(document);
 // what a study leaving puts back as the page loaded: the parts of the page an image or a study changes, the holds
 // offline puts on a control kept
 const asStarted = asLoaded(["#busy", "#notice", "#load"].map((s) => $(s)), holdOwns);
@@ -333,18 +301,11 @@ const showDisk = (n) => showNumber($("#sb-disk"), sizeText(n));
 $("#sb-disk").onclick = () => usage("storage");
 
 const { showNumber, tabOn, usage, cpu, net, showResources } = statusResources({ $, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry });
-// ---------- animations: on unless the user turned them off in the CPU tab, or asks the system for reduced motion ----------
-// Off, the stylesheet stops every animation and transition but the spinners'; motion the page starts itself asks still()
+// ---------- animations: on unless the user turned them off in the CPU tab (motion.js) ----------
 const motion = $("#motion");
-const showMotion = () => {
-  let kept = null;
-  try { kept = localStorage.getItem(MOTION); } catch { /* no storage */ }
-  motion.checked = kept !== "false";
-  document.documentElement.dataset.motion = motion.checked ? "on" : "off";
-};
-showMotion();
+const drawMotion = () => { motion.checked = motionOn(); showMotion(); };
+drawMotion();
 motion.onchange = () => { writeJSON(MOTION, motion.checked); showMotion(); };
-function still() { return !motion.checked || matchMedia("(prefers-reduced-motion: reduce)").matches; }
 // ---------- Python after a run: kept loaded for the next, unless the user trades the speed for the memory ----------
 const unloading = $("#unload-python");
 const showUnloading = () => { unloading.checked = readJSON(UNLOAD_PYTHON, false) === true; };
@@ -361,175 +322,18 @@ $("#sb-cpu").onclick = () => usage("cpu");
 // What the stage opens (req/shell/study/stage): the one table of stages.js read for the study on show, whose stage is its study file's
 // once that is read (readStage), its study.json's until then, and none for a study outside the model.
 const stageAllows = (action) => !!manifest && allows(manifest.stage, action);
-// the stage read from the study file, which the study.json's stage stands in for where the file names none or cannot be read: from the
-// minute's copy, or fresh; the one the account last read stands in while the store does not answer. A visitor who never signs in reads
-// it too, by the site's key, since the file is shared by link. A study with no stage keeps none.
-async function readStage({ fresh = false } = {}) {
-  if (!manifest || manifest.stage == null) return manifest?.stage ?? null;
-  const name = "stage:" + manifest.id;
-  let file = null;
-  if (remote.ready && (!signIn.signedIn() || signIn.token()) && place.root() && !setupOffline() && !document.documentElement.classList.contains("offline")) {
-    try {
-      file = await place.settings({ fresh });
-      if (file && STAGES.includes(file.stage) && signIn.signedIn()) signIn.learn(name, file.stage);
-      // the z-step the study states (req/setup/z-step), for a stack whose file does not record it
-      if (file) manifest.spacing = file.spacing;
-    } catch (e) { if (!e?.noAccess) console.warn("the study's stage was not read:", e); }
-  }
-  const last = signIn.learned(name);
-  return stageOf(file || (STAGES.includes(last) ? { stage: last } : null), manifest);
-}
+const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh,
+  offline: () => document.documentElement.classList.contains("offline") });
 // the study's stage changed, by Study Setup's promotion or a read: what follows from it is drawn again
 function setStage(stage) {
   if (!manifest || manifest.stage == null || manifest.stage === stage || !STAGES.includes(stage)) return;
   manifest.stage = stage;
-  showStage(); showBoxes(); drawAnnotate(); data.stageChanged(); imageData?.draw();
+  showStage(); showBoxes(); drawAnnotate(); imageData?.draw();
 }
-function showStage() {
-  if (manifest.stage) document.documentElement.dataset.stage = manifest.stage; else delete document.documentElement.dataset.stage;
-  const tag = $(`#study-list a[data-id="${manifest.id}"] .stage-tag`);
-  if (tag) stageTag(tag, manifest.stage);
-}
-// a study's stage in the switcher: a small label bordered in the stage's colour; a study with none leaves it empty
-function stageTag(tag, stage) {
-  tag.textContent = stage || ""; tag.dataset.stage = stage || ""; tag.dataset.light = LIGHT[stage] || "";
-}
-// the stages, the given one highlighted and those before it crossed out, with what moves a study on from it; for the study on show also
-// what the page measures of the gate and a line for each action open to this user (shell/study/stage-popup)
-function fillStages(stage, id) {
-  const now = STAGES.indexOf(stage);
-  $("#stage-list").replaceChildren(...STAGES.map((name, k) => {
-    const li = document.createElement("li"); li.className = k < now ? "past" : k === now ? "now" : "";
-    li.innerHTML = `<span class="dot" data-light="${LIGHT[name]}"></span><span class="name">${name}</span><span class="what">${esc(WHAT[name])}</span>`;
-    return li;
-  }));
-  $("#stage-next").textContent = NEXT[stage] || "";
-  $("#stage-gates").replaceChildren(); $("#stage-actions").replaceChildren();
-  if (manifest?.id === id) fillStageLines(stage, id);
-}
-// what the page measures of the study's gate: how many images its index lists for this user, and how many of them have a locked
-// model; null where the study file or its index cannot be read
-async function stageFacts() {
-  try {
-    const s = await place.settings();
-    if (!s?.index) return null;
-    const images = s.index.images.filter((im) => storeRoles.manager || !isHidden(im.tags || [], s.hide));
-    return { images: images.length, locked: images.filter((im) => !!lockedFile(marksOf(s.marks, im.sha))).length };
-  } catch (e) { console.warn("the study's gate was not measured:", e); return null; }
-}
-async function fillStageLines(stage, id) {
-  const facts = await stageFacts();
-  if (manifest?.id !== id || manifest.stage !== stage) return;
-  const item = (text, action) => {
-    const li = Object.assign(document.createElement("li"), { textContent: text });
-    if (action) li.dataset.action = action;
-    return li;
-  };
-  $("#stage-gates").replaceChildren(...gates(stage, facts).map((t) => item(t)));
-  $("#stage-actions").replaceChildren(...stageLines(stage, { save: maySave(), manage: mayManage() }, facts).map(([action, text]) => item(text, action)));
-}
-// the page's one way to explain a control (req/shell/help): a [data-help] element's help, while it is hovered, has the
-// keyboard's focus or was tapped, in the tip box beside it, or above it in the status bar; a hover shows it once the
-// pointer has rested a moment, or at once while another help shows. The pointer may move onto the
-// box and rest there, the box taking no clicks from what it covers; a press or Escape closes it, and a screen reader
-// reads the help as the element's description, after its name
-{
-  const box = $("#tip"), helped = (e) => e.target.closest?.("[data-help]");
-  box.setAttribute("role", "tooltip");
-  let owner = null, resting = false;
-  const later = debounce(300, () => close());
-  const stay = () => later.cancel();
-  const rested = debounce(400, (el) => { if (el.isConnected && el.matches(":hover")) open(el); });
-  const close = () => { stay(); owner = null; resting = false; box.hidden = true; };
-  const open = (el) => {
-    stay(); owner = el; resting = false; box.textContent = el.dataset.help; box.hidden = false;
-    popup(box, el.closest("#statusbar") ? { anchor: el, side: "top", gap: 6 } : { anchor: el, side: "right", gap: 8 }).place();
-  };
-  // over the box, or the gap between it and its element
-  const onBox = (e) => {
-    if (box.hidden) return false;
-    const r = box.getBoundingClientRect();
-    return e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8;
-  };
-  const show = (e) => {
-    const el = helped(e);
-    if (!el || !el.dataset.help || (e.type === "focusin" && !el.matches(":focus-visible"))) return;
-    if (e.type === "pointerover" && (e.pointerType === "touch" || (owner && el !== owner && resting && onBox(e)))) return;
-    if (el === owner) { resting = false; return stay(); }
-    if (e.type === "pointerover" && !owner) return rested(el);
-    open(el);
-  };
-  // the pointer leaving the element for the box keeps it; leaving for anywhere else goes on showing it a moment
-  const hide = (e) => {
-    if (e.type === "pointerout" && !helped({ target: e.relatedTarget ?? document })) rested.cancel();
-    if (!owner || !owner.contains(e.target) || (e.relatedTarget instanceof Node && owner.contains(e.relatedTarget))) return;
-    if (e.type === "focusout") return close();
-    if (onBox(e)) { resting = true; return; }
-    later();
-  };
-  document.addEventListener("pointerover", show); document.addEventListener("focusin", show);
-  document.addEventListener("pointerout", hide); document.addEventListener("focusout", hide);
-  document.addEventListener("pointermove", (e) => {
-    if (!owner || e.pointerType === "touch") return;
-    if (onBox(e) && !owner.contains(e.target)) { resting = true; stay(); }
-    else if (resting && !owner.contains(e.target)) close();
-  });
-  document.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") return; rested.cancel(); if (owner) close(); }, true);
-  // a tap shows an element's help, and the next tap anywhere else closes it
-  document.addEventListener("pointerup", (e) => {
-    if (e.pointerType !== "touch") return;
-    const el = helped(e);
-    if (el?.dataset.help && el !== owner) open(el); else close();
-  });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { rested.cancel(); if (owner) close(); } }, true);
-  // each help's text, kept apart for the element's aria-describedby
-  const kept = Object.assign(document.createElement("div"), { id: "helps", hidden: true });
-  document.body.append(kept);
-  let n = 0;
-  const describe = (el) => {
-    let id = el.dataset.helpId;
-    const text = el.dataset.help;
-    if (!text) {
-      if (id) { document.getElementById(id)?.remove(); delete el.dataset.helpId; el.removeAttribute("aria-describedby"); }
-      return;
-    }
-    if (!id) id = el.dataset.helpId = `help-${++n}`;
-    // put back where what restores a control as it loaded took it off
-    if (el.getAttribute("aria-describedby") !== id) el.setAttribute("aria-describedby", id);
-    let s = document.getElementById(id);
-    if (!s) { s = Object.assign(document.createElement("span"), { id }); kept.append(s); }
-    // written only when it changed: a write is itself a change others watching the page answer
-    if (s.textContent !== text) s.textContent = text;
-    if (owner === el && box.textContent !== text) box.textContent = text;
-  };
-  document.querySelectorAll("[data-help]").forEach(describe);
-  new MutationObserver((records) => {
-    for (const r of records) {
-      if (r.type === "attributes") describe(r.target);
-      else {
-        for (const a of r.addedNodes) if (a.nodeType === 1) { if (a.matches("[data-help]")) describe(a); a.querySelectorAll("[data-help]").forEach(describe); }
-        for (const a of r.removedNodes) if (a.nodeType === 1 && !a.isConnected) for (const el of [a, ...a.querySelectorAll("[data-help-id]")]) if (el.dataset.helpId) document.getElementById(el.dataset.helpId)?.remove();
-      }
-    }
-    if (owner && !owner.isConnected) close();
-  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-help", "data-help-id", "aria-describedby"] });
-}
+const showStage = () => showStageOf($, manifest);
+helps($);
 // the stages pop up beside the switcher while a study's stage label is hovered, about that study
-const stagePop = $("#stage-pop"), stageClose = closesOnLeave(stagePop, () => stagePop.matches(":hover"));
-const stageAt = popup(stagePop, { side: "right", gap: 8 });
-function stageHover(tag) {
-  tag.addEventListener("mouseenter", () => {
-    if (!tag.dataset.stage) return;
-    stageClose.stay();
-    fillStages(tag.dataset.stage, tag.closest("a").dataset.id);
-    const menu = $("#study-menu .pop").getBoundingClientRect(), row = tag.closest("a").getBoundingClientRect();
-    if (!stagePop.matches(":popover-open")) stagePop.showPopover();
-    stageAt.at({ left: menu.left, right: menu.right, top: row.top - 12, bottom: row.bottom });
-  });
-  tag.addEventListener("mouseleave", stageClose.leave);
-}
-stagePop.addEventListener("mouseenter", stageClose.stay);
-stagePop.addEventListener("mouseleave", stageClose.leave);
+const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => ({ manager: !!storeRoles.manager, save: maySave(), manage: mayManage() }) });
 
 // ---------- annotating (req/shell/annotate/choice) ----------
 // After an image loads the user chooses how to get annotations on it. Annotation mode is on from the choice that enters it,
@@ -563,7 +367,7 @@ function editing(on) {
 }
 page.watch("analysis", (a) => {
   const b = $("#edit-mode");
-  b.hidden = !a || a === "none" || !manifest || !stageAllows("annotate") || !gtSession.on() || data.on;
+  b.hidden = !a || a === "none" || !manifest || !stageAllows("annotate") || !gtSession.on();
   b.textContent = a === "edit" ? "Back to View Mode" : "Enter Edit Mode";
   b.classList.toggle("on", a === "edit");
 });
@@ -575,52 +379,18 @@ let imageData = null;
 // the user's access, or the study's roots, changed: what they may do shows again, the annotation mode kept
 function showAccess() {
   if (!manifest) return;
-  // Study Setup shows its folders on the store's answer alone, never on one kept from before the sign-in ran out
-  const manage = mayManage() && !setupOffline() && (!SETUP || setupLive || !storeRoles.stale);
+  // Study Setup, for those the store lets write the study's root (req/setup/page), opens in a page of its own, and says so
   const link = $("#open-setup");
-  link.hidden = !manage;
-  // Study Setup opens in a page of its own, and says so; leaving it stays in this one
-  link.querySelector(".word").textContent = SETUP ? "Leave Study Setup…" : "Study Setup…";
-  link.querySelector(".new-page").toggleAttribute("hidden", SETUP);
-  if (SETUP) { link.removeAttribute("target"); link.removeAttribute("rel"); } else { link.target = "_blank"; link.rel = "noopener"; }
-  link.setAttribute("href", SETUP ? studyAddress(manifest.id) : `setup?study=${encodeURIComponent(manifest.id)}`);
-  if (SETUP) { setupLive ||= manage; data.open(manage); setupNote(manage); }
+  link.hidden = !(mayManage() && !storeRoles.stale);
+  link.setAttribute("href", `setup?study=${encodeURIComponent(manifest.id)}`);
   $("#gt-submit").hidden = !maySave();
   imageData?.draw();
   truth.draw();
   wantList();
   drawAnnotate();
 }
-// Study Setup, entered from the avatar's menu by those the store lets write the study's root (req/setup/page), opens in a page of its
-// own, the link's own doing: a click may open one window, so a sign-in run out is renewed there, by its Renew sign-in. Leaving it
-// waits for the sign-in's answer
-$("#open-setup").onclick = (e) => {
-  if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  $("#user-menu").open = false;
-  if (!SETUP) return;
-  e.preventDefault();
-  const go = () => location.assign($("#open-setup").href);
-  signIn.forRead().then(go, go);
-};
-// Study Setup works online only: opened offline it says so and asks the store nothing; once its folders were on show, the network
-// going leaves them as they are, their controls waiting for it as the page's do everywhere
-let setupLive = false;
-const setupOffline = () => SETUP && !setupLive && document.documentElement.classList.contains("offline");
-// what Study Setup says in place of its folders, to whom it is not for or while it cannot reach the store
-function setupNote(manage) {
-  const note = $("#setup-note");
-  // no verdict on the account but the store's: with the sign-in run out it is asked once the person renews it, in their click
-  if (!manage && !setupOffline() && signIn.signedIn() && storeRoles.stale) {
-    note.hidden = false;
-    return calls.awaiting(note, `Checking whether this account may write this study's folder in ${remote.short} waits for your sign-in, which has run out, to be renewed.`,
-      { label: "Renew sign-in", run: renewSignIn });
-  }
-  const says = setupOffline() ? "Study Setup needs the internet: you are offline."
-    : manage ? "" : !signIn.signedIn() ? `Study Setup is for those who may write this study's folder in ${remote.short}: sign in with an account that may.`
-    : storeRoles.failed ? `${remote.label} did not answer whether this account may write this study's folder. Reload the page to ask again.`
-    : `Study Setup is for those who may write this study's folder in ${remote.short}, and this account may not.`;
-  note.textContent = says; note.hidden = !says;
-}
+// the link's own doing: a click may open one window, so a sign-in run out is renewed there, by its Renew sign-in
+$("#open-setup").onclick = (e) => { if (!(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) $("#user-menu").open = false; };
 
 // The study's steps, in order, in one state that the shining button is drawn from (req/shell/steps):
 // [{key, name, button, done}]. Load image and Save are the shell's, the study's own come from its
@@ -895,7 +665,7 @@ function imageOpened(m) {
   const from = remote.owns(st.source) ? remote.label : st.source?.kind === "preview" ? `its preview in ${remote.label}` : "this computer";
   step("load", true);
   log.add(`Opened an image from ${from}, ${m.meta.W} × ${m.meta.H} px, ${m.meta.Z || 1} slice(s)`);
-  status(SETUP ? READY : "Image loaded."); // the study's opened hook says what comes next, if anything
+  status("Image loaded."); // the study's opened hook says what comes next, if anything
   summaryMasks.opened(); studyAreas(st.source);
   study.opened?.(m.meta);
   // annotation mode lasts as long as the image: this one is in it only when the choice that entered it brought it here
@@ -916,6 +686,8 @@ function imageOpened(m) {
   if (st.source && st.source.kind === "local" && makesTruth()) notice(LOCAL_GT(remote));
   if (remote.owns(st.source) && st.pictured !== st.source.id) saveThumb(st.source.id, st.fileName);
 }
+
+const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
 const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds,
@@ -1000,25 +772,6 @@ function restudyHeld(again = true) {
   return t.updateCallbackDone.then(() => mounted, () => mounted);
 }
 
-// a tip: a bubble below its anchor, pointing at it, until the user closes it, after which it never shows again
-function tip(id, anchor, text) {
-  if (readJSON(TIPS, []).includes(id)) return;
-  let t = document.querySelector(`.tip-bubble[data-tip="${id}"]`);
-  if (!t) {
-    t = Object.assign(document.createElement("div"), { className: "tip-bubble" });
-    t.dataset.tip = id; t.dataset.screen = "menu"; t.setAttribute("role", "status");
-    t.innerHTML = `<span></span><button type="button" class="x" aria-label="Close">×</button>`;
-    t.querySelector(".x").onclick = () => closeTip(id);
-    document.body.append(t);
-  }
-  t.querySelector("span").textContent = text;
-  popup(t, { anchor, gap: 10 });
-}
-function closeTip(id) {
-  const t = document.querySelector(`.tip-bubble[data-tip="${id}"]`);
-  if (!t) return;
-  t.remove(); writeJSON(TIPS, [...new Set([...readJSON(TIPS, []), id])]);
-}
 
 // what the study's extractions say of an image, {needed, locked, saved}, or null where they say nothing: from the
 // extractions folder's listing, the study file's marks and this device's record of what it saved
@@ -1046,7 +799,7 @@ const putTruthTag = (tag, g) => {
 };
 
 const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog } = imageDialog({ $, readJSON, writeJSON, savedImage, sha256, peek, remember, picture, tip, openBytes, busy, autoSave, saveImage, page, showImage, idOf, sizeText, esc,
-  thumbUrl, keptIds, recentHere, RECENT, place, keptPreviews, folderPreviews, agoTag, data, truth, standing, putTruthTag, signIn, say, know, turning,
+  thumbUrl, keptIds, recentHere, RECENT, place, keptPreviews, folderPreviews, agoTag, truth, standing, putTruthTag, signIn, say, know, turning,
   get manifest() { return manifest; }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
   set loading(v) { loading = v; }, get base() { return base; } });
 
@@ -1286,7 +1039,7 @@ function reapply() {
   let t = null;
   try { t = localStorage.getItem(THEME); } catch { /* no storage */ }
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
-  showMotion(); showUnloading(); showResources(); showRecent(); showAccess();
+  drawMotion(); showUnloading(); showResources(); showRecent(); showAccess();
 }
 $("#open-settings").onclick = () => { $("#user-menu").open = false; settings.open(); };
 $("#storage-reload").onclick = () => location.reload();
@@ -1304,7 +1057,7 @@ const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hid
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; locked, whether its owner locked its model; a save, or another opening, lets it go
 let listing = 0, listedFor = null;
-const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, data, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
   holdView: (on, text) => busy(on, text), get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return selector.memberIds; },
@@ -1319,26 +1072,7 @@ const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawD
 // the tables a study offers beside the analysis (req/shell/extractions/save): [{key, label, suffix, head(), rows()}], read as one is saved
 let studyTables = [];
 
-// ---------- problems: a report of what went wrong, from the status bar's icon or the avatar's menu, and whether the
-// page supports this browser (req/shell/report/bug, req/shell/browsers/supported). The verdict is null until browsers.json
-// is read: unknown, and the icon stays the plain one.
-const thisBrowser = identify(navigator.userAgent, navigator.maxTouchPoints);
-let browserVerdict = null, fullVersion = null;
-calls.during("site", "the supported browsers", () => fetch(new URL("../browsers.json", import.meta.url))).then((r) => r.json()).then(({ supported }) => {
-  browserVerdict = verdict(thisBrowser, supported);
-  if (browserVerdict.ok) return;
-  const b = $("#sb-report");
-  b.classList.add("unsupported"); b.setAttribute("aria-label", "Unsupported browser");
-  b.dataset.help = `${browserVerdict.why} Click to report a problem.`;
-}).catch((e) => console.warn("the list of supported browsers could not be read:", e));
-// Chromium browsers give their full version only when asked, and the report is opened within the click, so asked now
-const BRANDS = { Chrome: "Google Chrome", Edge: "Microsoft Edge", Opera: "Opera" };
-navigator.userAgentData?.getHighEntropyValues(["fullVersionList"])
-  .then((v) => { fullVersion = v.fullVersionList?.find((b) => b.brand === BRANDS[thisBrowser.name])?.version || null; }, () => {});
-function browserText() {
-  const name = thisBrowser.name || "An unknown browser", unsupported = browserVerdict && !browserVerdict.ok ? ", not supported" : "";
-  return `${name} ${fullVersion || thisBrowser.version || ""} on ${thisBrowser.os}${unsupported} (${navigator.userAgent})`;
-}
+// ---------- problems: a report of what went wrong (problem_report.js) ----------
 // the page's state as a report quotes it: never the image's name
 function pageNow() {
   const im = page.get("image"), from = (s) => (remote.owns(s) ? remote.label : "this computer");
@@ -1349,25 +1083,9 @@ function pageNow() {
     ["Steps", steps.map((p) => p.name + (p.done ? " (done)" : "")).join(" → ") || "none"],
     ["Image", im ? `from ${from(im.source)}, ${im.W} × ${im.H} px, ${im.channels?.length ?? "?"} channel(s), ${im.Z} slice(s)` : page.get("opening") ? "opening" : "none open"],
     ["View", page.get("image") ? (page.get("flat") || !view?.can3d ? "2D" : "3D") : "no image"],
-    ["Online", navigator.onLine ? "yes" : "no"],
-    ["Signed in", $("#sign-out").hidden ? "no" : "yes"],
-    ["Window", `${innerWidth} × ${innerHeight}, pixel ratio ${devicePixelRatio}`],
-    ["Memory", navigator.deviceMemory ? `about ${navigator.deviceMemory} GB` : "not said by this browser"],
   ];
 }
-// the report says first where it goes: a public issue on GitHub, which needs an account there (req/shell/report/bug). It is
-// made as it is asked for, so the actions it quotes end with the asking
-let reporting = null;
-function reportProblem() {
-  $("#user-menu").open = false;
-  reporting = problemUrl({ repo: REPO, browser: { text: browserText(), supported: browserVerdict?.ok !== false }, state: pageNow(),
-    actions: log.last(ACTIONS_QUOTED, "action"), errors: log.last(ERRORS_QUOTED, "error") });
-  $("#report-dlg").showModal();
-}
-$("#report-cancel").onclick = () => $("#report-dlg").close();
-$("#report-go").onclick = () => { $("#report-dlg").close(); window.open(reporting, "_blank", "noopener"); };
-$("#sb-report").onclick = reportProblem;
-$("#report-problem").onclick = reportProblem;
+problemReport({ $, calls, log, repo: REPO, page: "Study page", state: pageNow });
 
 // ---------- notices: a short message, at the top of the view ----------
 function notice(text, { signOut = false } = {}) {
@@ -1427,7 +1145,7 @@ function drawEdges() {
 function unfoldFirst() { boxes().forEach((b) => b.classList.toggle("folded", waits(b))); drawBoxes(); }
 // an image just in: the Load box folds, but for a preview, Load Original being what comes next, and a study with no step after it
 function foldLoad() {
-  if (!SETUP && st.source?.kind !== "preview" && steps.length > 1) $("#image-box").classList.add("folded");
+  if (st.source?.kind !== "preview" && steps.length > 1) $("#image-box").classList.add("folded");
 }
 // a Markdown outline drawn as HTML: paragraphs split by blank lines, "- " or "1. " items nested by their indent
 function outline(text) {
@@ -1528,110 +1246,27 @@ function showImage() { view.minimapView(); }
   g.addEventListener("dblclick", () => { delete saved.left; set(null); writeJSON(BARS, saved); view?.minimapView(); });
 }
 
-function theme() {
-  const set = document.documentElement.dataset.theme;
-  return set || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-}
-$("#theme").onclick = () => {
-  const t = theme() === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = t;
-  try { localStorage.setItem(THEME, t); } catch { /* private mode: lasts for this page only */ }
-  signIn.changed(THEME);
-};
-// a dropdown closes when the user clicks anywhere else
-document.addEventListener("click", (e) => { document.querySelectorAll("details.menu[open]").forEach((m) => { if (!m.contains(e.target)) m.open = false; }); });
+header({ $, signIn });
 
-// ---------- the version ----------
-// the release stamps the version into the page's <meta name="version">; the status bar shows it
-const VERSION = $("#site-version").title.replace(/^version /, "");
-$("#sb-version").textContent = "v" + VERSION;
-// every 5 minutes while the tab is shown, compare this page's version with the one now published; a newer one
-// lights up the version box, which then reloads the page when clicked
-{
-  const v = $("#sb-version");
-  const check = async () => {
-    try {
-      const html = await (await fetch(location.pathname, { cache: "no-store" })).text();
-      const live = ((html.match(/id="site-version" title="version ([^"]*)"/) || [])[1]);
-      if (!live || live === VERSION || v.classList.contains("stale")) return;
-      v.classList.add("stale"); v.textContent = "Refresh for v" + live;
-      v.dataset.help = `This page is v${VERSION}; v${live} is out. Click to refresh.`;
-    } catch { /* offline: try again next time */ }
-  };
-  every(5 * 60 * 1000, check);
-  addEventListener(CONNECTION, (e) => { if (e.detail.online) check(); });
-}
+// ---------- the version (site_version.js) ----------
+const VERSION = siteVersion({ $, calls, readJSON, writeJSON });
 
-// Version history: the version box opens it; after an update, a bubble points at the box
-const build = (version) => Number(String(version).split(".").pop());
-const releaseDay = (version) => { // the middle part is years since 2025, then month and day
-  const m = String(version).split(".")[1]?.match(/^(\d+)(\d\d)(\d\d)$/);
-  return m ? new Date(Date.UTC(2025 + Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
-};
-let historyLoad = null;
-const loadHistory = () => historyLoad ||= calls.during("site", "the version history", () => fetch("version_history.json", { cache: "no-cache" }))
-  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
-async function showHistory(since) {
-  const list = $("#history-list");
-  list.textContent = "Loading…";
-  $("#history-dlg").showModal();
-  let releases;
-  try { releases = await loadHistory(); } catch { historyLoad = null; list.textContent = "The version history could not be loaded. Please try again later."; return; }
-  list.replaceChildren();
-  if (since) list.append(Object.assign(document.createElement("p"), { className: "since", textContent: `New since v${since}, the version you saw last:` }));
-  for (const r of releases) {
-    const sec = document.createElement("section"), h = document.createElement("h3"), ul = document.createElement("ul");
-    h.append("v" + r.version);
-    const day = releaseDay(r.version);
-    if (day) h.append(Object.assign(document.createElement("span"), { className: "date", textContent: day.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) }));
-    if (since && build(r.version) > build(since)) h.append(Object.assign(document.createElement("span"), { className: "tag", textContent: "New" }));
-    for (const c of r.changes) ul.append(Object.assign(document.createElement("li"), { textContent: c }));
-    sec.append(h, ul); list.append(sec);
-  }
-}
-{
-  const v = $("#sb-version"), bubble = $("#whats-new");
-  popup(bubble, { anchor: v, side: "top", align: "end", gap: 10 });
-  const seen = readJSON(SEEN_VERSION, null);
-  const dismiss = () => { bubble.hidden = true; writeJSON(SEEN_VERSION, VERSION); };
-  v.onclick = () => {
-    if (v.classList.contains("stale")) return location.reload();
-    const since = bubble.hidden ? null : seen;
-    if (!bubble.hidden) dismiss();
-    showHistory(since);
-  };
-  $("#whats-new-open").onclick = () => { dismiss(); showHistory(seen); };
-  $("#whats-new-x").onclick = dismiss;
-  if (!seen) writeJSON(SEEN_VERSION, VERSION); // a first visit has nothing to compare with
-  else if (seen !== VERSION && build(VERSION) > build(seen)) {
-    // only an update that changed something the history names earns the bubble
-    loadHistory().then((releases) => {
-      if (!releases.some((r) => build(r.version) > build(seen))) return writeJSON(SEEN_VERSION, VERSION);
-      $("#whats-new-open").textContent = `Click here to see what was updated since v${seen}.`;
-      bubble.hidden = false;
-    }).catch(() => { historyLoad = null; /* no history to point at: ask again on the next visit */ });
-  }
-}
-
-// an animation out of view is paused: Chrome keeps drawing every frame for one scrolled out of sight
-const inView = new IntersectionObserver((seen) => { for (const e of seen) e.target.classList.toggle("offscreen", !e.isIntersecting); });
-document.addEventListener("animationstart", (e) => inView.observe(e.target));
+const inView = pauseOffscreen();
 
 // ---------- the study ----------
 // The page's own folder: a study's address is its id there, the default study's the folder itself. An
 // address from before paths, ?study=<id>, names the same study.
 const HOME = new URL("../", import.meta.url).pathname;
 function studyOf(loc) {
-  if (SETUP) return new URLSearchParams(loc.search).get("study") || DEFAULT_STUDY;
   const rest = decodeURIComponent(loc.pathname.startsWith(HOME) ? loc.pathname.slice(HOME.length) : "").replace(/\.html$/, "");
   return (rest && rest !== "index" ? rest : new URLSearchParams(loc.search).get("study")) || DEFAULT_STUDY;
 }
 const studyAddress = (id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComponent(id));
-// where a study is switched to: its own page, or on Study Setup's page its setup
-const addressOf = (id) => (SETUP ? `${HOME}setup?study=${encodeURIComponent(id)}` : studyAddress(id));
+// where a study is switched to
+const addressOf = studyAddress;
 
-const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, setupOffline, stageTag, stageHover,
-  showStage, stagePop, offlineCopy: () => offlineCopy, markOffline, markOf, REPO, STUDY_REQUEST });
+const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, storeUnasked: () => false, stageTag, stageHover: stages.hover,
+  showStage, stagePop: stages.pop, offlineCopy: () => offlineCopy, markOffline, markOf, REPO, STUDY_REQUEST });
 
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in
 // place; Back and Forward swap too. Swaps run one after another, each to wherever the address is by then.
@@ -1647,7 +1282,6 @@ addEventListener("popstate", () => swap());
 // keeps a module it failed to download failed; and the storage it then kept shows
 addEventListener(CONNECTION, (e) => {
   // the page's offline class follows this event, so what is asked of the store waits for it
-  if (SETUP && e.detail.online && manifest) queueMicrotask(() => { readRoles().then((r) => { storeRoles = r; showAccess(); }); selector.readMembers().then(selector.draw); });
   // the network gone: a file of Python's that failed before the page was told so failed for that, and the study says it
   if (!e.detail.online) { if (st.unkept && !st.worker) notHere(); return; }
   offlineCopy.keepSite().then(diskBar, () => {});
@@ -1704,11 +1338,10 @@ async function mountNow(id, read) {
     await mountNow(DEFAULT_STUDY);
     return notice(no, { signOut: signIn.signedIn() });
   }
-  data.mount(manifest);
   storeRoles = await readRoles();
-  manifest.stage = await readStage(); data.stageChanged(); imageData?.draw();
+  manifest.stage = await readStage(); imageData?.draw();
   if (selector.listed.find((s) => s.id === manifest.id)?.stage !== manifest.stage) selector.draw();
-  document.title = SETUP ? `Study Setup · ${manifest.title}` : manifest.title; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...selector.studyIcon(id, manifest.icon)); selector.markCurrent();
+  document.title = manifest.title; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...selector.studyIcon(id, manifest.icon)); selector.markCurrent();
   // the study's article (req/shell/study/article)
   $("#article-link").hidden = !manifest.article; if (manifest.article) $("#article-link").href = manifest.article; else $("#article-link").removeAttribute("href");
   log.add(`Opened the study “${manifest.title}”`);
@@ -1924,8 +1557,6 @@ const shell = {
   popup,
   // the study's own work that nothing awaits, counted as the page's: work.during(promise, what), work.counting(what, fn)
   work: { during: work.during, counting: work.counting },
-  // a stack shows as its slices flattened, with no 3D view (req/setup/image)
-  flatOnly: SETUP,
   tasks, algorithm: algorithms.api,
   // the views over the image, the shell's (req/shell/image/views-2d): get() what is kept, {content, flat}; set(v) what a study's
   // step opens with, the keys held still applying over it; the view on show is the page's imageView and flat
@@ -1989,21 +1620,8 @@ const batchRunner = {
   },
 };
 // Batch run (req/shell/batch), on the study's own page
-batch = SETUP ? null : batchRun({ $, esc, runner: batchRunner, remote, account: signIn, place, calls, status,
+batch = batchRun({ $, esc, runner: batchRunner, remote, account: signIn, place, calls, status,
   may: () => !!manifest && maySave() && stageAllows("batch") && batchRunner.able, manager: () => !!storeRoles.manager });
-// what Study Setup's script (setup.js) builds Data Management from (req/setup/data): the shell's sign-in, store, place, viewer
-// and left bar, lent as they are
-export const lent = {
-  stageAllows, setStage, readStage, saveFile, calls,
-  $, esc, sizeText, still, status, remote, account: signIn, place, working, sha256, savedImage, folderPreviews, throttle,
-  page, summaryMasks, st, drawBoxes, loadOriginal, minimapView: () => view?.minimapView(),
-  studyId: () => manifest?.id ?? null,
-  // the study page's address opening an image of the study's store, by its id (req/setup/image)
-  imageAddress: (id) => `${studyAddress(manifest.id)}#${IMAGE_HASH}${encodeURIComponent(id)}`,
-  // the image itself, by its id, is open
-  originalOpen: (id) => !!st.source && st.source.id === id && st.source.kind !== "preview" && !!page.get("image"),
-  openBytes: (name, bytes, source) => openBytes(name, bytes, source),
-};
 // the image itself, for the preview on show: the copy kept on this device, else downloaded from the remote store
 function loadOriginal(source) { return work.during(loadOriginalNow(source), "the original image's opening"); }
 async function loadOriginalNow(source) {
@@ -2040,14 +1658,14 @@ window.st = st; window.$ = $; window.shellForTests = { saveThumb, page, work, ca
 // an address naming an image of the study's store, #image=<id> (req/setup/image), opens it once the study is in, and the address
 // names it no more
 function openLinked() {
-  if (SETUP || !location.hash.startsWith("#" + IMAGE_HASH)) return;
+  if (!location.hash.startsWith("#" + IMAGE_HASH)) return;
   const id = decodeURIComponent(location.hash.slice(1 + IMAGE_HASH.length));
   history.replaceState(null, "", location.pathname + location.search);
   if (!id || !manifest) return;
   return place.index().catch(() => null).then((ix) => openStored(id, ix?.images?.find((i) => i.id === id)?.path));
 }
 // an old address, ?study=<id> or index.html, becomes the study's own
-if (!SETUP && (new URLSearchParams(location.search).has("study") || location.pathname.endsWith("/index.html"))) history.replaceState(null, "", addressOf(studyOf(location)) + location.hash);
+if ((new URLSearchParams(location.search).has("study") || location.pathname.endsWith("/index.html"))) history.replaceState(null, "", addressOf(studyOf(location)) + location.hash);
 selector.load();
 remoteDialog();
 // the study the address names comes in as the first of the swaps: one asked for meanwhile waits until it is in

@@ -4,7 +4,7 @@
 import * as tf from "../shared/truth_folders.js";
 import { work } from "../shared/pending.js";
 import { asLoaded } from "../shared/as_loaded.js";
-import { holdOwns } from "../study/offline.js";
+import { holdOwns } from "../shared/connection.js";
 import { lockIcon } from "../shared/lock.js";
 
 // $: the page's selector; reader, place: the store's reads and the study's place in it; calls: the page's network calls, which the list

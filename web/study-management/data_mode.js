@@ -6,11 +6,11 @@
 // chosen links to the study page opening it, its folder staying chosen. The tree's head asks for the folders' access, and it writes only
 // files it creates.
 "use strict";
-import { PREVIEWS } from "../study/previews.js";
+import { PREVIEWS } from "../shared/previews.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
-import { writeTiff } from "../study/tiff_file.js";
-import { readImage } from "../study/image_open.js";
-import { CONNECTION, holdOwns } from "../study/offline.js";
+import { writeTiff } from "../shared/tiff_file.js";
+import { readImage } from "../shared/image_open.js";
+import { CONNECTION, holdOwns } from "../shared/connection.js";
 import { asLoaded } from "../shared/as_loaded.js";
 import { work } from "../shared/pending.js";
 import { accepts, isTiff } from "../shared/accepts.js";
@@ -76,7 +76,7 @@ export function dataMode(ctx) {
   const offline = () => root.classList.contains("offline");
   const msg = (el, text, err) => { el.textContent = text; el.classList.toggle("err", !!err); };
   // what a study's folders change on the page, as it loaded: put back when another study comes in
-  const asStarted = asLoaded(["#data-body", "#folder-box", "#folder-view", "#tags-box", "#areas", "#image-panel", "#truth-panel", "#sharing-box"].map((s) => $(s)), holdOwns);
+  const asStarted = asLoaded(["#data-body", "#folder-box", "#folder-view", "#tags-box", "#image-panel", "#truth-panel", "#sharing-box"].map((s) => $(s)), holdOwns);
 
   // ---------- the folders and their access ----------
   // every folder under the study's own, listed with every file in it; once per study
@@ -674,20 +674,8 @@ export function dataMode(ctx) {
       if (open) root.dataset.mode = "data"; else { delete root.dataset.mode; delete root.dataset.sel; chosen = null; gridOf = null; noFolder(); drawImagePanel(); }
       ctx.modeChanged(open);
     };
-    poof(open);
     go();
     if (open) { drawTree(); load(); }
-  }
-  // Load vanishes in a puff on the way in, and comes back on the way out
-  function poof(open) {
-    const l = $("#load");
-    l.classList.remove("poof", "unpoof");
-    if (!open) { if (l.classList.contains("gone") && !ctx.still()) { void l.offsetWidth; l.classList.add("unpoof"); } l.classList.remove("gone"); return; }
-    if (ctx.still()) return l.classList.add("gone");
-    void l.offsetWidth;
-    l.classList.add("poof");
-    // gone once the puff is over, whether it ran out, was cut short or (WebKit, at times) never started
-    Promise.all(l.getAnimations().map((x) => x.finished.catch(() => {}))).then(() => { l.classList.remove("poof"); if (on()) l.classList.add("gone"); });
   }
   // the network back: the folders read afresh, if they could not be read before
   addEventListener(CONNECTION, (e) => {

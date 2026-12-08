@@ -191,16 +191,12 @@ await check(studyFile().spacing?.um === 1.5 && typeof studyFile().spacing?.by ==
   "Study images writes the z-step into the study file, with who set it, the rest kept", studyFile().spacing);
 await page.fill("#study-zstep", "0"); await page.press("#study-zstep", "Enter"); await idle(page);
 await check(studyFile().spacing?.um === 1.5 && !!(await page.textContent("#study-msg")), "a z-step that is not above 0 is refused, saying why", await page.textContent("#study-msg"));
-// the Study Manager's Load: grouped by the tag, the hidden image there, marked
-await page.evaluate(() => document.querySelector("#load-remote").click());
-await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 3, null, { timeout: 10000 }));
+// Study Setup still shows the hidden image, chosen, its tags saying why it is hidden (req/shell/data/hidden)
+const listsHidden = await page.textContent("#tags-for");
+await check(listsHidden === "Image delta.png" && JSON.stringify(await shownTags()) === JSON.stringify(["damaged-slide"]), "Study Setup still shows the hidden image, with the tag that hides it", [listsHidden, await shownTags()]);
 const rows = () => page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent
   : [e.querySelector(".name").textContent, e.querySelector(".desc")?.textContent, [...e.querySelectorAll(".tags .tag-chip")].map((c) => c.textContent).join(" ")].filter(Boolean).join(" | "))));
 await shoot("#study-set", "study-images.png");
-const managerRows = await rows();
-await shoot("#remote-dlg", "load-by-tag.png");
-await check(JSON.stringify(managerRows) === JSON.stringify(["# group: sick", "beta.png | group:sick", "# group: wild-type", "acme.png | First slide | group:wild-type", "# No group", "delta.png | hidden damaged-slide"]),
-  "a Study Manager's Load groups by the tag, the untagged last, a hidden image there and marked", managerRows);
 await page.context().close();
 
 // a viewer's: the hidden image left out

@@ -15,7 +15,7 @@ export function mount(shell, v) {
   // the view on show is the shell's, its imageView and flat (req/shell/image/views-2d)
   const views = { ...shell.views, now: () => ({ content: shell.page.get("imageView"), flat: !!shell.page.get("flat") }) };
   // the 2D viewer: shown for a flat image, and for a stack while the page's flat is on or where it cannot show in 3D
-  const flat = { in2d: () => !!shell.page.get("flat") || !viewer.can3d || !!shell.flatOnly,
+  const flat = { in2d: () => !!shell.page.get("flat") || !viewer.can3d,
     frame: (box, fill) => viewer.frame(box, fill), fit: () => viewer.fit(), size: () => [shell.state.W, shell.state.H], layer: (make) => (make ? viewer.layer(LAYER, "model") : viewer.overlay.querySelector(`g[data-layer="${LAYER}"]`)), el: shell.svg,
     zoom: () => shell.state.zoom || 1, toImage: (e) => viewer.toImage(e), scroller: viewer.scroller };
   MV.init(V, shell.signal, truth, shell.actions, shell.gt, (t, err) => shell.status(t, err), () => shell.page.get("modelShown"), views, v, flat);

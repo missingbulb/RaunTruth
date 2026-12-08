@@ -1,8 +1,7 @@
 // Working without the internet. Offline by default (req/shell/offline/default): the service worker keeps the site's copy,
-// which keepSite() brings up to the release now published; with no network the page says Offline in the status
-// bar's network, a red mark on its icon, and each control marked data-needs-network says so and does nothing. No
-// network is the browser saying so, or the site not answering, asked all session long: a plane's Wi-Fi with no
-// internet beyond it leaves the browser saying it is online.
+// which keepSite() brings up to the release now published, and asks all session long whether the site answers: a plane's
+// Wi-Fi with no internet beyond it leaves the browser saying it is online. What the page does with no network is the
+// connection's (connection.js).
 // Making a study available offline (req/shell/offline/per-study), from the Storage tab: a popup of what the study's Python and the images
 // in its remote folder take, then the download; and Install as an app, at the top of the tab.
 // deps: $, esc, sizeText; remote, the remote store; kept(id), whether an image is kept on this device;
@@ -10,13 +9,10 @@
 // once something is kept.
 import { CORE, packagesOf } from "./python_files.js";
 import { complete } from "../shared/study_layout.js";
-import { PREVIEWS } from "./previews.js";
+import { PREVIEWS } from "../shared/previews.js";
 import { every, within } from "../shared/pacing.js";
 import { studyPlace } from "../shared/study_root.js";
-
-// the event each part of the page follows the network by, fired on window as it goes or comes back:
-// detail {online}
-export const CONNECTION = "nor-connection";
+import { connection, CONNECTION } from "../shared/connection.js";
 
 // the browser key that says the user asked for the app, so the page names its manifest from then on
 export const APP_ASKED = "nor-app-asked";
@@ -45,52 +41,16 @@ export function markOffline(el, what, on) {
 // a ticked study's remote folder is read this deep and this far at most
 const MAX_FOLDERS = 200, MAX_FILES = 2000;
 
-// an attribute offline's hold on a control owns while it lasts, for what puts the page back to leave as it is
-const HOLD = new Set(["data-help", "aria-disabled", "data-online-title"]);
-export const holdOwns = (el, name) => el.dataset.onlineTitle !== undefined && HOLD.has(name);
-
 export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttled, throttle, stored, calls }) {
   // ---------- offline by default ----------
-  const NEEDS = "[data-needs-network]", WHY = "Needs the internet: you are offline.", AGAIN_MS = 30000, AGAIN_OFF_MS = 5000;
-  const NET_OFF = "Offline: no internet. The page runs what is on this device. Click for more.";
-  let unreached = false;
-  const isOffline = () => !navigator.onLine || unreached;
-  const ONLINE = "Online. Click to set up working offline.", OFFLINE = "Offline: no internet. The page runs what is on this device. Click to set up working offline.";
-  const net = $("#sb-net"), netTitle = net.dataset.help, online = $("#sb-online");
-  let was = null;
-  const mark = () => {
-    const off = isOffline();
-    if (was !== null && off !== was) dispatchEvent(new CustomEvent(CONNECTION, { detail: { online: !off } }));
-    was = off;
-    document.documentElement.classList.toggle("offline", off);
-    net.dataset.help = off ? NET_OFF : netTitle;
-    online.dataset.help = off ? OFFLINE : ONLINE;
-    for (const el of document.querySelectorAll(NEEDS)) {
-      if (off && el.dataset.onlineTitle === undefined) { el.dataset.onlineTitle = el.dataset.help ?? ""; el.dataset.help = WHY; el.setAttribute("aria-disabled", "true"); }
-      if (!off && el.dataset.onlineTitle !== undefined) {
-        if (el.dataset.onlineTitle) el.dataset.help = el.dataset.onlineTitle; else delete el.dataset.help;
-        delete el.dataset.onlineTitle; el.removeAttribute("aria-disabled");
-      }
-      // in the avatar's menu a held action carries the status bar's offline icon
-      const badge = el.querySelector(":scope > .offline-mark");
-      if (off && !badge && el.closest("#user-menu")) { const b = online.querySelector(".off").cloneNode(true); b.setAttribute("class", "offline-mark"); el.prepend(b); }
-      if (!off && badge) badge.remove();
-    }
-  };
-  // what is drawn while offline says so too
-  new MutationObserver(() => { if (isOffline()) mark(); }).observe(document.body, { childList: true, subtree: true });
-  addEventListener("online", () => { mark(); keepSite(); });
-  addEventListener("offline", mark);
-  mark();
-  navigator.serviceWorker?.addEventListener("message", (e) => {
-    if (e.data?.type === "reach" && e.data.unreached !== unreached) { unreached = e.data.unreached; mark(); }
-  });
+  const AGAIN_MS = 30000, AGAIN_OFF_MS = 5000;
+  const { isOffline, unreached } = connection({ online: $("#sb-online"), net: $("#sb-net"),
+    says: { online: "Online. Click to set up working offline.", offline: "Offline: no internet. The page runs what is on this device. Click to set up working offline." },
+    netOffline: "Offline: no internet. The page runs what is on this device. Click for more." });
+  addEventListener("online", () => keepSite());
   // asked every AGAIN_MS, and every AGAIN_OFF_MS while offline, so coming back shows soon; a hidden tab asks once shown again
   let asked = 0;
   every(AGAIN_OFF_MS, () => { if (isOffline() || Date.now() - asked >= AGAIN_MS) keepSite(); });
-  document.addEventListener("click", (e) => {
-    if (isOffline() && e.target.closest?.(NEEDS)) { e.preventDefault(); e.stopImmediatePropagation(); }
-  }, true);
 
   // the site's copy, brought up to date by the service worker: {files, unreached, cache} once it answers
   let siteCache = null;
@@ -105,7 +65,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
     sw.postMessage({ type: "site" });
     const m = await answer;
     siteCache = m.cache;
-    if (!!m.unreached !== unreached) { unreached = !!m.unreached; mark(); }
+    unreached(m.unreached);
     if (m.error) console.warn("the site's copy for offline is not up to date:", m.error);
     return m;
   }

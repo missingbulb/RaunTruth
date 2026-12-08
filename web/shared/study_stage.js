@@ -1,0 +1,97 @@
+// The study's stage on both pages (req/shell/study/stage): read from the study file, its tag in the switcher, and the stages popping up
+// beside the switcher while a tag is hovered (shell/study/stage-popup). What it measures and the actions it lists are the stage table's
+// (stages.js); the page hands it the study on show and what this user may do there.
+"use strict";
+import { STAGES, LIGHT, WHAT, NEXT, stageOf, gates, lines } from "./stages.js";
+import { isHidden } from "./tags.js";
+import { marksOf } from "./truth_folders.js";
+import { lockedFile } from "./lock.js";
+import { popup, closesOnLeave } from "./placement.js";
+
+// the stage read from the study file, which the study.json's stage stands in for where the file names none or cannot be read: from the
+// minute's copy, or fresh; the one the account last read stands in while the store does not answer. A visitor who never signs in reads
+// it too, by the site's key, since the file is shared by link. A study with no stage keeps none. offline(): whether the store is out of
+// reach, so not asked.
+export async function readStage({ manifest, remote, signIn, place, offline, fresh = false }) {
+  if (!manifest || manifest.stage == null) return manifest?.stage ?? null;
+  const name = "stage:" + manifest.id;
+  let file = null;
+  if (remote.ready && (!signIn.signedIn() || signIn.token()) && place.root() && !offline()) {
+    try {
+      file = await place.settings({ fresh });
+      if (file && STAGES.includes(file.stage) && signIn.signedIn()) signIn.learn(name, file.stage);
+      // the z-step the study states (req/setup/z-step), for a stack whose file does not record it
+      if (file) manifest.spacing = file.spacing;
+    } catch (e) { if (!e?.noAccess) console.warn("the study's stage was not read:", e); }
+  }
+  const last = signIn.learned(name);
+  return stageOf(file || (STAGES.includes(last) ? { stage: last } : null), manifest);
+}
+
+// a study's stage in the switcher: a small label bordered in the stage's colour; a study with none leaves it empty
+export function stageTag(tag, stage) {
+  tag.textContent = stage || ""; tag.dataset.stage = stage || ""; tag.dataset.light = LIGHT[stage] || "";
+}
+
+// the page's stage drawn: on the page's root, and on the study's tag in the switcher
+export function showStage($, manifest) {
+  if (manifest.stage) document.documentElement.dataset.stage = manifest.stage; else delete document.documentElement.dataset.stage;
+  const tag = $(`#study-list a[data-id="${manifest.id}"] .stage-tag`);
+  if (tag) stageTag(tag, manifest.stage);
+}
+
+// The stages, the given one highlighted and those before it crossed out, with what moves a study on from it; for the study on show also
+// what the page measures of the gate and a line for each action open to this user. current(): the study on show; may(): {manager, save,
+// manage}, what the store lets this user do in it.
+export function stagePopup({ $, esc, place, current, may }) {
+  const pop = $("#stage-pop"), close = closesOnLeave(pop, () => pop.matches(":hover"));
+  const at = popup(pop, { side: "right", gap: 8 });
+  function fill(stage, id) {
+    const now = STAGES.indexOf(stage);
+    $("#stage-list").replaceChildren(...STAGES.map((name, k) => {
+      const li = document.createElement("li"); li.className = k < now ? "past" : k === now ? "now" : "";
+      li.innerHTML = `<span class="dot" data-light="${LIGHT[name]}"></span><span class="name">${name}</span><span class="what">${esc(WHAT[name])}</span>`;
+      return li;
+    }));
+    $("#stage-next").textContent = NEXT[stage] || "";
+    $("#stage-gates").replaceChildren(); $("#stage-actions").replaceChildren();
+    if (current()?.id === id) fillLines(stage, id);
+  }
+  // what the page measures of the study's gate: how many images its index lists for this user, and how many of them have a locked
+  // model; null where the study file or its index cannot be read
+  async function facts() {
+    try {
+      const s = await place.settings();
+      if (!s?.index) return null;
+      const images = s.index.images.filter((im) => may().manager || !isHidden(im.tags || [], s.hide));
+      return { images: images.length, locked: images.filter((im) => !!lockedFile(marksOf(s.marks, im.sha))).length };
+    } catch (e) { console.warn("the study's gate was not measured:", e); return null; }
+  }
+  async function fillLines(stage, id) {
+    const f = await facts();
+    if (current()?.id !== id || current().stage !== stage) return;
+    const item = (text, action) => {
+      const li = Object.assign(document.createElement("li"), { textContent: text });
+      if (action) li.dataset.action = action;
+      return li;
+    };
+    const { save, manage } = may();
+    $("#stage-gates").replaceChildren(...gates(stage, f).map((t) => item(t)));
+    $("#stage-actions").replaceChildren(...lines(stage, { save, manage }, f).map(([action, text]) => item(text, action)));
+  }
+  // the stages pop up beside the switcher while a study's stage label is hovered, about that study
+  function hover(tag) {
+    tag.addEventListener("mouseenter", () => {
+      if (!tag.dataset.stage) return;
+      close.stay();
+      fill(tag.dataset.stage, tag.closest("a").dataset.id);
+      const menu = $("#study-menu .pop").getBoundingClientRect(), row = tag.closest("a").getBoundingClientRect();
+      if (!pop.matches(":popover-open")) pop.showPopover();
+      at.at({ left: menu.left, right: menu.right, top: row.top - 12, bottom: row.bottom });
+    });
+    tag.addEventListener("mouseleave", close.leave);
+  }
+  pop.addEventListener("mouseenter", close.stay);
+  pop.addEventListener("mouseleave", close.leave);
+  return { hover, pop };
+}

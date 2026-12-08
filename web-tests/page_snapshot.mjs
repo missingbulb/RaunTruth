@@ -56,8 +56,9 @@ export const snapshot = (page) => page.evaluate((VOLATILE) => {
   const plain = (v) => {
     try { return JSON.stringify(v, (k, x) => (x instanceof ArrayBuffer || ArrayBuffer.isView(x) ? `<${x.byteLength} bytes>` : x)); } catch { return String(v); }
   };
-  for (const k of Object.keys(window.st).sort()) if (!VOLATILE.state.includes(k)) lines.push(`st.${k} ${plain(window.st[k])}`);
-  for (const k of ["image", "opening"]) lines.push(`page.${k} ${plain(shellForTests.page.get(k))}`);
+  // the study page's own state; Study Setup keeps none
+  for (const k of Object.keys(window.st ?? {}).sort()) if (!VOLATILE.state.includes(k)) lines.push(`st.${k} ${plain(window.st[k])}`);
+  if (shellForTests.page) for (const k of ["image", "opening"]) lines.push(`page.${k} ${plain(shellForTests.page.get(k))}`);
   return lines;
 }, VOLATILE);
 

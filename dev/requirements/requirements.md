@@ -2406,7 +2406,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-29, after NoR's card options opened past the window's left edge: "solve this once and
-  for all, for all popups". One piece of the shell places them all (`web/study/placement.js`), the shell's and each
+  for all, for all popups". One piece of the shell places them all (`web/shared/placement.js`), the shell's and each
   study's, which a study reaches through the shell: a menu, a popover, a context menu at the point clicked, a hover
   popup, a tip's bubble, a help text and the floating editor over an image. Each opens on its own side of what opened
   it (under a menu's button, beside a help mark, at the point of a right-click); where that side has no room it opens
@@ -2589,6 +2589,10 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/shell/report/bug` A bug icon in the status bar, always there, says where a report goes and then opens a new GitHub issue filled in with the browser, the study, its state and the last five actions.
   <details>
+
+  Set by the owner on 2026-12-08 (#1320): Study Setup has the icon and the menu item too, and a report says first which
+  page it came from, Study page or Study Setup; Study Setup's then gives the site's version and its study with its stage.
+  Test: `web-tests/test_problem_report_page.py`.
 
   Set by the owner on 2026-11-26, after the walk: pressing the icon, or Report a problem in the avatar's menu, first
   shows a dialog saying the report opens a new issue on GitHub filled in for the person to read and send, that an issue
@@ -2787,7 +2791,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-24. Every call the page makes to Google Drive, the loading of Python and its packages, and the reading
-  of a study from this site goes through one helper (`web/study/network_calls.js`), which shows it beside the status line for as long as it
+  of a study from this site goes through one helper (`web/shared/network_calls.js`), which shows it beside the status line for as long as it
   is in flight: the server's small logo, turning, and "Loading from Google Drive: <what>" ("Saving to …" for a write; the bare
   server where the call names nothing). Calls to several servers show side by side; a server's calls share its one logo, which
   names the oldest of them, and goes when the last ends. A call that fails says so there, "Google Drive did not answer: <what>", until
@@ -3531,11 +3535,14 @@ nobody has decided: what the page does there is not a requirement yet.
   "opens in a new page" icon at its right edge (set by the owner on 2026-11-24), renewing a token run out in its click as Drive's
   reads do. The study's own page holds none of Data Management's elements (no `#data-*`, folder view, Tags or
   Selected Folder box). On Study Setup the same menu item reads Leave Study Setup… and goes back to the study. The
-  page has a layout of its own (`req/setup/aspects`), loaded with `setup.js`, which attaches Data Management to the shell; its study is the one `?study=`
+  page has a layout of its own (`req/setup/aspects`), loaded with `setup.js`, which loads none of the study page's code; its study is the one `?study=`
   names, its switcher lists the studies' setups. Someone Drive does not let write the root is told so in place of the
   folders; opened offline, it says it needs the internet and makes no Drive call, and shows the folders once the
   network is back. The page and what only it loads are left out of the list kept for working offline; no study may
-  be named `setup`. Test: `web-tests/test_setup_page.py`, `web-tests/test_published_site.py`.
+  be named `setup`. Set by the owner on 2026-12-08 (#1320): its status bar has the status line, the calls in flight, an
+  online icon that opens nothing, Report a problem (`req/shell/report/bug`) and the version; it has no resources meters,
+  Resource Usage, Manage storage, Settings or Prepare for Offline, which stay the study page's. Test:
+  `web-tests/test_setup_page.py`, `web-tests/test_published_site.py`.
   </details>
 
 - `req/setup/people` Study Setup lists each member and which of the three shares they hold, with a link to each item's Drive sharing dialog.

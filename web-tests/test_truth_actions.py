@@ -1,4 +1,4 @@
-"""req/shell/ground-truth/history, req/shell/ground-truth/history-replay (Needs GT): the GT action log (web/study/truth_actions.js,
+"""req/shell/ground-truth/history, req/shell/ground-truth/history-replay (Needs GT): the GT action log (web/shared/truth_actions.js,
 under Node by truth_actions_driver.mjs against TestStudy's pure GT actions): replay, undo, redo, the check of a stored
 model against its log, and the packing of a run's output. No page and no clock are involved."""
 import json

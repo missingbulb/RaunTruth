@@ -17,7 +17,7 @@ import { world } from "./world.mjs";
 import { githubIssues } from "./fakes/github_issues.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { identify, verdict } = await import(pathToFileURL(path.join(repo, "web", "study", "browsers.js")).href);
+const { identify, verdict } = await import(pathToFileURL(path.join(repo, "web", "shared", "browsers.js")).href);
 const { supported } = JSON.parse(fs.readFileSync(path.join(repo, "web", "browsers.json")));
 const SECRET = "SECRET-slide-42.tif";
 
@@ -131,7 +131,7 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   const q = await issue(page);
   await mustHold(q.template === "bug-report.yml" && q.title === "Unsupported browser: ", `the icon opens a new issue on the bug-report form: ${q.template}, "${q.title}"`);
   await mustHold(/^Opera 120 on Windows, not supported \(Mozilla/.test(q.browser), `it names the browser: ${q.browser}`);
-  await mustHold(/^- Site version: \d/.test(q.state) && /- Study: TestStudy \(teststudy\)/.test(q.state) && /- Image: none open/.test(q.state) && /- Online: yes/.test(q.state),
+  await mustHold(/^- Page: Study page\n- Site version: \d/.test(q.state) && /- Study: TestStudy \(teststudy\)/.test(q.state) && /- Image: none open/.test(q.state) && /- Online: yes/.test(q.state),
     `and the page's state:\n${q.state}`);
   const lines = q.actions.split("\n");
   await mustHold(lines.length === 5 && /^1\. .*Clicked “a recent image”$/.test(lines[0]) && /Clicked “Settings…”/.test(lines[2]) && /Clicked “Unsupported browser”$/.test(lines[4]),
@@ -170,6 +170,21 @@ const reportIcon = (page) => page.evaluate(() => { const b = $("#sb-report"); re
   await goOn(page);
   const q = await issue(page);
   await mustHold(q.title === "Problem: " && !/not supported/.test(q.browser), `in a supported browser the menu opens a report titled "${q.title}": ${q.browser}`);
+  await ctx.close();
+}
+
+// ---- Study Setup: its report says it came from there, and names the study it shows ----
+{
+  const device = w.device().with({ userAgent: UA.chrome });
+  const ctx = await device.context();
+  await ctx.addInitScript(() => { window.open = (url) => { window.opened = url; return null; }; });
+  const page = await device.opensSetup("teststudy", { until: "none" });
+  await page.waitForFunction(() => $("#sb-version").textContent && $("#title").textContent);
+  await page.click("#sb-report");
+  await goOn(page);
+  const q = await issue(page);
+  await mustHold(q.title === "Problem: " && /^- Page: Study Setup\n- Site version: \d/.test(q.state) && /- Study: TestStudy \(teststudy\)/.test(q.state),
+    `Study Setup's report says the page it came from and its study:\n${q.state}`);
   await ctx.close();
 }
 

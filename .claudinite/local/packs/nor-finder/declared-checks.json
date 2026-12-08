@@ -162,12 +162,12 @@
     "id": "popups-placed-in-one-file",
     "on_fail": "block",
     "failureMessage": "a popup placed by its own sums or by CSS anchor positioning misses the shell's placement, and opens past the window's edge where its sums did not foresee",
-    "fix": "register it with popup() from web/study/placement.js, a study's through shell.popup, and give it an anchor, a side and an alignment",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!study\\/placement\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
+    "fix": "register it with popup() from web/shared/placement.js, a study's through shell.popup, and give it an anchor, a side and an alignment",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!shared\\/placement\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
     "matchLines": [
       {
         "match": "/\\bstyle\\.(left|top|right|bottom)\\s*=.*\\b(innerWidth|innerHeight|clientX|clientY|getBoundingClientRect)\\b|\\bposition-(area|try|try-fallbacks|anchor)\\s*:/",
-        "what": "places a popup outside web/study/placement.js: {match}",
+        "what": "places a popup outside web/shared/placement.js: {match}",
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }
     ]

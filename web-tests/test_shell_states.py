@@ -246,14 +246,14 @@ def test_every_element_of_a_studys_panels_is_in_its_tree():
 
 
 class Tags(HTMLParser):
-    """Each id's tag and classes."""
+    """Each id's tag and classes, as the first file fed has it: an id on both pages is the study page's."""
     def __init__(self):
         super().__init__()
         self.of = {}
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if 'id' in a:
+        if 'id' in a and a['id'] not in self.of:
             self.of[a['id']] = (tag, (a.get('class') or '').split())
 
 

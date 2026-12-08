@@ -150,3 +150,16 @@ export function menusIn(root) {
     popup(pop, { anchor: pop.parentElement.querySelector(":scope > summary"), align: pop.classList.contains("right") ? "end" : "start" });
   }
 }
+
+// a hover popup closes the stylesheet's moment after the pointer and the focus leave it and what opened it: .leaving
+// waits on its transition, and the end of it closes the popup unless the user came back (keep())
+export function closesOnLeave(pop, keep = () => false) {
+  pop.classList.add("hover-pop");
+  pop.addEventListener("transitionend", (e) => { // ends with animations off: its grace keeps a rule there in style.css
+    if (e.target !== pop || e.propertyName !== "opacity" || !pop.classList.contains("leaving")) return;
+    pop.classList.remove("leaving");
+    if (!keep() && pop.matches(":popover-open")) pop.hidePopover();
+  });
+  pop.addEventListener("focusin", () => pop.classList.remove("leaving"));
+  return { stay: () => pop.classList.remove("leaving"), leave: () => pop.classList.add("leaving") };
+}

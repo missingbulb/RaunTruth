@@ -3,7 +3,7 @@
 // was there, marks as loading, and keeps for the latest call alone. What a person saved or downloaded is said on the status line once
 // it is in (req/shell/status-bar/saved). It makes no call itself: whoever calls tells it when one begins and when it ends.
 "use strict";
-import { after } from "../shared/pacing.js";
+import { after } from "./pacing.js";
 
 const RECORDED = 200;
 

@@ -6,7 +6,7 @@
 import { setStudy } from "../shared/study_root.js";
 import { work } from "../shared/pending.js";
 import { asLoaded } from "../shared/as_loaded.js";
-import { holdOwns } from "../study/offline.js";
+import { holdOwns } from "../shared/connection.js";
 import { STAGES, WHAT, NEXT, LIGHT, next, before, confirming } from "../shared/stages.js";
 
 // $: the page's selector; reader, writer, place: the store's reads and writes and the study's place in it; changed(stage): told once the

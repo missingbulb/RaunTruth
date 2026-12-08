@@ -9,7 +9,7 @@
 //     layout (the page's writeTiff) has them last
 //   image.bytes("x.vsi", n, mimeType)                     n bytes of nothing a reader could use
 import { noisePng, greyPng } from "./png_fixture.mjs";
-import { writeTiff } from "../web/study/tiff_file.js";
+import { writeTiff } from "../web/shared/tiff_file.js";
 
 const TYPES = { png: "image/png", tif: "image/tiff", tiff: "image/tiff", jpg: "image/jpeg", jpeg: "image/jpeg" };
 const typeOf = (name) => TYPES[name.split(".").pop().toLowerCase()] || "application/octet-stream";

@@ -2,7 +2,7 @@
 // Download Summary on the box's header, and whether the box shows its summary, which the mask is drawn by. It needs of the shell the
 // study and the image on show, the viewer, whether a box waits, the settings' storage and what saves a file.
 "use strict";
-import { summaryDownload } from "./summary_download.js";
+import { summaryDownload } from "../shared/summary_download.js";
 import { summaryMask } from "./summary_mask.js";
 
 export function summaryBox(shell) {

@@ -23,21 +23,8 @@ import { asLoaded } from "../shared/as_loaded.js";
 import { drag } from "./drag.js";
 import { areaMap } from "./gt_area_map.js";
 import { svgEl } from "./svg.js";
-import { popup } from "./placement.js";
+import { popup } from "../shared/placement.js";
 import { KINDS, kindOf, kindsShown } from "./image_layers.js";
-
-// a hover popup closes the stylesheet's moment after the pointer and the focus leave it and what opened it: .leaving
-// waits on its transition, and the end of it closes the popup unless the user came back (keep())
-export function closesOnLeave(pop, keep = () => false) {
-  pop.classList.add("hover-pop");
-  pop.addEventListener("transitionend", (e) => { // ends with animations off: its grace keeps a rule there in style.css
-    if (e.target !== pop || e.propertyName !== "opacity" || !pop.classList.contains("leaving")) return;
-    pop.classList.remove("leaving");
-    if (!keep() && pop.matches(":popover-open")) pop.hidePopover();
-  });
-  pop.addEventListener("focusin", () => pop.classList.remove("leaving"));
-  return { stay: () => pop.classList.remove("leaving"), leave: () => pop.classList.add("leaving") };
-}
 
 // the viewer's tools a study may hide, by the names its study.json's view.hide gives them; "channels" there hides the
 // channel rows

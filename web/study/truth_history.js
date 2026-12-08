@@ -3,7 +3,7 @@
 // image a few seconds after each edit (req/shell/ground-truth/save-draft). The study reaches it as shell.gt. The log itself, and what replays it, are
 // truth_actions.js; the drafts' storage is truth_drafts.js; the Edit History window is edit_history.js.
 "use strict";
-import { actionLog, check, writeHistory, modelOf } from "./truth_actions.js";
+import { actionLog, check, writeHistory, modelOf } from "../shared/truth_actions.js";
 import { editHistory } from "./edit_history.js";
 import { work } from "../shared/pending.js";
 import { settle } from "../shared/pacing.js";

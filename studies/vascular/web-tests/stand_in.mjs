@@ -4,7 +4,7 @@
 // slices deep as the given model (drawnStack), and answers
 // Execute with that model, the arguments it was asked with in its "asked" field; and the study at the stage asked
 // for (atStage).
-import { writeTiff } from "../../../web/study/tiff_file.js";
+import { writeTiff } from "../../../web/shared/tiff_file.js";
 import { EARLY } from "../../../web-tests/early_messages.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { siteOf } from "../../../web-tests/harness.mjs";
