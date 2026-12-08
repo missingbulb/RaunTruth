@@ -6,7 +6,7 @@ const HISTORY_V2 = "rauntruth-gt-history/2";
 const HISTORY_V1 = "rauntruth-gt-history/1";
 // whom an action is by when nobody was signed in, or the file names nobody
 export const UNKNOWN = "unknown";
-export const SHELL_KEYS = ["history", "created", "tagger", "image", "accepted", "base", "study"];
+export const SHELL_KEYS = ["history", "created", "tagger", "image", "accepted", "base", "study", "work"];
 
 // the version a run action records, {site, code}: the site's version and the study's algorithm code hash, either null where
 // the page could not tell. A run from a file written before has none: its label says so, and nothing is guessed.
@@ -18,8 +18,9 @@ export const versionLabel = (a) => {
 };
 export const bare = (doc) => Object.fromEntries(Object.entries(doc).filter(([k]) => !SHELL_KEYS.includes(k)));
 // the model a base action starts from: the stored file less the shell's keys, keeping the study's `image` block, which save
-// completes with the image's name, SHA-256 and source (req/shell/extractions/file)
-export const modelOf = (doc) => Object.fromEntries(Object.entries(doc).filter(([k]) => k === "image" || !SHELL_KEYS.includes(k)));
+// completes with the image's name, SHA-256 and source (req/shell/extractions/file), and the `work` done on the model,
+// which no file holds outside its history (req/shell/study/model-schema)
+export const modelOf = (doc) => Object.fromEntries(Object.entries(doc).filter(([k]) => k === "image" || k === "work" || !SHELL_KEYS.includes(k)));
 
 export function canonical(v) {
   const sort = (x) => {
@@ -53,7 +54,8 @@ export const unpack = (actions) => Promise.all(actions.map(async (a) => (a.type 
 // A history as it is written is {lines, snapshots} (req/shell/ground-truth/history-file). A session line is [when it
 // began, who], who left out where nobody is named; an action is [whole seconds since the line before, type, fields]; a
 // run is [seconds, "run", algorithm key, params, version, snapshot, other fields] and a base [seconds, "base",
-// snapshot, fields]. A snapshot is a run's output or a base's model, deflated, under the first 8 hex digits of its
+// snapshot, fields]. An action whose type has columns, the study's (`columns`, by type) or the shell's own, is
+// [seconds, type, value, ...], a field that is no column in one object after them. A snapshot is a run's output or a base's model, deflated, under the first 8 hex digits of its
 // SHA-256. In memory an action carries `at`, `by` (absent when unknown) and `session` (when its session began); named
 // false writes no author. The image's opening is not written.
 const OWN = new Set(["at", "type", "by", "session"]);
@@ -71,8 +73,47 @@ async function snapshot(value) {
 }
 const keyed = (algorithm) => algorithm && typeof algorithm === "object" && typeof algorithm.key === "string" && Object.keys(algorithm).every((k) => k === "key" || k === "params");
 const withFields = (line, fields) => (Object.keys(fields).length ? [...line, fields] : line);
+const plainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+// the shell's own actions, the same in every study: an item approved, by its id, and an area checked for a kind of
+// omission or error, [kind, ...box]
+const STANDARD = { approve: ["id"], unapprove: ["id"] };
+const AREA = new Set(["checked", "unchecked"]);
 
-export async function writeHistory(actions, { named = true } = {}) {
+// an action's line. A first value that is an object would read as the fields of a line of before, so such an action
+// keeps its fields as one object
+function lineOf(dt, type, fields, columns) {
+  if (AREA.has(type) && typeof fields.kind === "string" && Array.isArray(fields.box) && fields.box.every((v) => typeof v === "number")) {
+    const { kind, box, ...rest } = fields;
+    return withFields([dt, type, kind, ...box], rest);
+  }
+  const cols = STANDARD[type] ?? columns?.[type];
+  if (!cols) {
+    const { args, ...rest } = fields;
+    return Array.isArray(args) && args.length && !Object.keys(rest).length && !plainObject(args[0]) ? [dt, type, ...args] : withFields([dt, type], fields);
+  }
+  const args = cols.map((c) => fields[c] ?? null);
+  if (plainObject(args[0])) return withFields([dt, type], fields);
+  const rest = Object.fromEntries(Object.entries(fields).filter(([k]) => !cols.includes(k)));
+  if (Object.keys(rest).length) return [dt, type, ...args, rest];
+  while (args.length && args.at(-1) === null) args.pop();
+  return [dt, type, ...args];
+}
+// the fields of an action's line; where the type's columns are not known, its values as they are written, as `args`
+function fieldsOf(line, columns) {
+  const type = line[1], rest = line.slice(2);
+  if (!rest.length) return {};
+  if (rest.length === 1 && plainObject(rest[0])) return { ...rest[0] };
+  if (AREA.has(type)) {
+    const extras = plainObject(rest.at(-1)) ? rest.pop() : {};
+    return { kind: rest[0], box: rest.slice(1), ...extras };
+  }
+  const cols = STANDARD[type] ?? columns?.[type];
+  if (!cols) return { args: rest };
+  const extras = rest.length > cols.length && plainObject(rest.at(-1)) ? rest.pop() : {};
+  return { ...Object.fromEntries(cols.map((c, k) => [c, rest[k]]).filter(([, v]) => v !== null && v !== undefined)), ...extras };
+}
+
+export async function writeHistory(actions, { named = true, columns } = {}) {
   const lines = [], snapshots = {};
   const kept = async (value) => { if (value === undefined || value === null) return null; const { key, text } = await snapshot(value); snapshots[key] = text; return key; };
   let last = null, prev = null;
@@ -95,12 +136,12 @@ export async function writeHistory(actions, { named = true } = {}) {
     } else if (a.type === "base") {
       const { model, ...rest } = fields;
       lines.push(withFields([dt, "base", await kept(model)], rest));
-    } else lines.push(withFields([dt, a.type], fields));
+    } else lines.push(lineOf(dt, a.type, fields, columns));
   }
   return { lines, snapshots };
 }
 
-async function readLines({ lines, snapshots = {} }) {
+async function readLines({ lines, snapshots = {} }, columns) {
   const held = new Map();
   const value = async (key) => {
     if (key === null || key === undefined) return undefined;
@@ -130,7 +171,7 @@ async function readLines({ lines, snapshots = {} }) {
     } else if (type === "base") {
       const [, , snap, rest = {}] = line, model = await value(snap);
       fields = { ...(model !== undefined ? { model } : {}), ...rest };
-    } else fields = line[2] && typeof line[2] === "object" ? { ...line[2] } : {};
+    } else fields = fieldsOf(line, columns);
     if (t !== null) t += dt * 1000;
     const { at = t !== null ? new Date(t).toISOString() : from, ...others } = fields;
     out.push({ ...others, type, at, ...(who ? { by: who } : {}), ...(from !== null ? { session: from } : {}) });
@@ -141,9 +182,9 @@ async function readLines({ lines, snapshots = {} }) {
 // the actions a stored history holds, plain: one as it is written, one of version 2 ({format, deflate}: the deflated
 // {people, sessions}) or version 1 ({format, actions}), or a draft's log from before both (its packed actions); none
 // for anything else
-export async function readHistory(h) {
+export async function readHistory(h, { columns } = {}) {
   if (Array.isArray(h)) return unpack(h);
-  if (Array.isArray(h?.lines)) return readLines(h);
+  if (Array.isArray(h?.lines)) return readLines(h, columns);
   if (h?.format === HISTORY_V1 && Array.isArray(h.actions)) return unpack(h.actions);
   if (h?.format !== HISTORY_V2 || typeof h.deflate !== "string") return [];
   const { people, sessions } = await inflated(h.deflate);
@@ -153,18 +194,19 @@ export async function readHistory(h) {
 }
 
 // a stored history's lines as they are written now, whatever form it was stored in
-const linesOf = async (h) => (await writeHistory(await readHistory(h))).lines;
+const linesOf = async (h, columns) => (await writeHistory(await readHistory(h, { columns }), { columns })).lines;
 // Whether history `ours` holds all of history `theirs`, perhaps grown since (req/shell/extractions/save-safe): their
-// lines are the first of ours. A history of no line is held by none.
-export async function extendsHistory(theirs, ours) {
-  const a = await linesOf(theirs), b = await linesOf(ours);
+// lines are the first of ours. A history of no line is held by none. columns: the study's, which a history stored
+// before them needs to be the lines it is written as now.
+export async function extendsHistory(theirs, ours, { columns } = {}) {
+  const a = await linesOf(theirs, columns), b = await linesOf(ours, columns);
   return a.length > 0 && a.length <= b.length && a.every((line, k) => canonical(line) === canonical(b[k]));
 }
 // the actions of history `ours` that history `theirs` lacks, to replay on theirs: the image's opening and any base set aside,
 // for theirs holds the model they stood for
-export async function unsavedOver(theirs, ours) {
-  const held = new Set((await readHistory(theirs)).map(canonical));
-  return (await readHistory(ours)).filter((a) => a.type !== "open" && a.type !== "base" && !held.has(canonical(a)));
+export async function unsavedOver(theirs, ours, { columns } = {}) {
+  const held = new Set((await readHistory(theirs, { columns })).map(canonical));
+  return (await readHistory(ours, { columns })).filter((a) => a.type !== "open" && a.type !== "base" && !held.has(canonical(a)));
 }
 // who made the last action of a stored history, and when: {by, at}, by null where it names nobody
 export async function lastBy(h) {
@@ -184,8 +226,8 @@ function step(study, s, a, i, result) {
     s.model = study.load(a.model);
     s.carried = []; s.skipped = new Map(); s.dead = i;
   } else if (a.type === "run") {
-    // what the tagger did while the run was under way stands on its output
-    s.model = study.start(a.output);
+    // what the tagger did while the run was under way stands on its output, which the study numbers clear of it
+    s.model = study.start(a.output, s.carried.map((c) => c.a));
     for (const c of s.carried) {
       const r = study.run(s.model, c.a);
       if (isSkip(r)) s.skipped.set(c.i, r.skip);
@@ -210,16 +252,26 @@ export function replay(study, actions, upto = actions.length) {
 
 // history: a stored history as readHistory takes it, or the actions themselves
 export async function check(study, history, stored, { now = () => new Date().toISOString() } = {}) {
-  const asBase = () => ({ type: "base", at: now(), model: modelOf(stored), from: { tagger: stored.tagger, created: stored.created } });
-  let plain = [], error;
-  try { plain = await readHistory(history); } catch (e) { error = String(e); }
+  // work: what the history says was done on the model, where it replays at all: the stored model holds none of it
+  const asBase = (work) => ({ type: "base", at: now(), model: { ...modelOf(stored), ...(work ? { work } : {}) }, from: { tagger: stored.tagger, created: stored.created } });
+  let plain = [], error, work;
+  try { plain = await readHistory(history, { columns: study.COLUMNS }); } catch (e) { error = String(e); }
   if (!plain.length) return error ? { replay: "mismatch", actions: [asBase()], error } : { replay: "none", actions: [asBase()] };
   try {
     const { model } = replay(study, plain);
     // a file saved in a format before the study's model schema is the model its study reads it as
     if (model && await sha256(study.document(model)) === await sha256(study.document(study.load(modelOf(stored))))) return { replay: "verified", actions: plain };
+    if (model && study.work) work = study.work(model);
   } catch (e) { error = String(e); }
-  return { replay: "mismatch", actions: [...plain, asBase()], ...(error && { error }) };
+  return { replay: "mismatch", actions: [...plain, asBase(work)], ...(error && { error }) };
+}
+
+// a stored document with the work its history says was done on it (req/shell/study/model-schema), for a study that is
+// handed the document and not its replay; as it is where the study names no work or the history does not replay to it
+export async function withWork(study, doc) {
+  if (!study?.work || !doc || typeof doc !== "object" || doc.work) return doc;
+  const r = await check(study, doc.history, doc);
+  return r.replay === "verified" ? { ...doc, work: study.work(replay(study, r.actions).model) } : doc;
 }
 
 const EVERY = 25;

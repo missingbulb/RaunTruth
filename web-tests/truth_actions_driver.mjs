@@ -348,4 +348,60 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
   };
 }
 
+// 22. an action whose type has columns is written by position (req/shell/ground-truth/history-file): the study's own, and
+// the shell's approve and checked; a reader without the columns keeps the values as they are written
+{
+  const columns = { "move-mark": ["mark", "to"], "delete-mark": ["mark"] };
+  const at = (k) => new Date(Date.parse("2026-12-08T09:00:00.000Z") + k * 1000).toISOString();
+  const made = [
+    { type: "move-mark", mark: "m1", to: [11, 11] }, { type: "delete-mark", mark: "m2" }, { type: "move-mark", mark: "m1" },
+    { type: "move-mark", mark: "m1", to: [1, 2], note: "by eye" }, { type: "move-mark", mark: "m1", note: "nowhere" },
+    { type: "check", on: true },
+    { type: "approve", id: "m1" }, { type: "approve", id: "m1", fields: { title: "T" } }, { type: "unapprove", id: "m1" },
+    { type: "checked", kind: "missed", box: [0, 0, 640, 480] }, { type: "unchecked", kind: "missed", box: [0, 0, 5, 640, 480, 9] },
+    { type: "approve", book: "b1", text: "of before" },
+  ].map((a, k) => ({ ...a, at: at(k), by: "a@x.org", session: at(0) }));
+  const h = await ta.writeHistory(made, { columns });
+  const known = await ta.readHistory(h, { columns }), unknown = await ta.readHistory(h);
+  const before = { lines: [["2026-12-08T09:00:00Z", "a@x.org"], [0, "move-mark", { mark: "m1", to: [11, 11] }], [1, "approve", { id: "m1" }], [1, "checked", { kind: "missed", box: [0, 0, 4, 4] }]], snapshots: {} };
+  const tupled = { ...fx, COLUMNS: columns };
+  const log = ta.actionLog(tupled, { now: () => at(20), author: () => "a@x.org" }); log.open({ name: "a.png" }, "teststudy"); log.ran(runOf(TWO));
+  log.act({ type: "move-mark", mark: "m1", to: [12, 13] });
+  const saved = await ta.writeHistory(log.actions, { columns }), stored = fx.document(log.model);
+  log.act({ type: "delete-mark", mark: "m2" });
+  const grown = await ta.writeHistory(log.actions, { columns });
+  // the same saved history as a file of before held it, its fields objects
+  const asBefore = await ta.writeHistory(await ta.readHistory(saved, { columns }));
+  out.tuples = {
+    lines: h.lines.slice(1), back: same(known, made), unknown: unknown.slice(0, 2).map(({ type, args }) => [type, args]),
+    rewritten: same((await ta.writeHistory(unknown)).lines, h.lines), standardUnknown: same(unknown.slice(6, 11), made.slice(6, 11)),
+    before: (await ta.readHistory(before, { columns })).map(({ at: _a, by: _b, session: _s, ...a }) => a),
+    check: (await ta.check(tupled, saved, stored)).replay, checkBefore: (await ta.check(tupled, asBefore, stored)).replay,
+    differ: !same(asBefore.lines, saved.lines),
+    extends: await ta.extendsHistory(saved, grown), extendsBefore: await ta.extendsHistory(asBefore, grown, { columns }),
+    tail: (await ta.unsavedOver(asBefore, grown, { columns })).map((a) => [a.type, a.mark]),
+    last: (await ta.lastBy(h)).at,
+  };
+}
+
+// 23. what a person approved and checked is the history's, never the model's file (req/shell/study/model-schema): the
+// study says what of it its model holds, and the shell hands it with a stored model whose history replays to it
+{
+  const mf = await import(path.join(repo, "web", "model_file.js"));
+  const working = { ...fx, work: (m) => ({ approved: m.edited ?? [], checked: [] }) };
+  const log = fresh(); log.act({ type: "move-mark", mark: "m1", to: [12, 13] });
+  const doc = { ...fx.document(log.model), history: await ta.writeHistory(log.actions) };
+  const given = await ta.withWork(working, doc);
+  const other = await ta.withWork(working, { ...doc, marks: [] });
+  const text = await mf.modelText({ ...given, study: "teststudy/1" });
+  const based = await ta.check(working, doc.history, { ...doc, marks: [] });
+  out.work = {
+    given: given.work, rest: same({ ...given, work: undefined }, doc), mismatch: "work" in other, noWork: (await ta.withWork(fx, doc)) === doc,
+    noHistory: "work" in (await ta.withWork(working, fx.document(log.model))),
+    written: Object.keys(JSON.parse(text).model).includes("work"), bare: "work" in ta.bare(given), base: ta.modelOf(given).work,
+    sameSha: await ta.sha256(given) === await ta.sha256(doc),
+    mismatchBase: [based.replay, based.actions.at(-1).type, based.actions.at(-1).model.work],
+  };
+}
+
 console.log(JSON.stringify(out));

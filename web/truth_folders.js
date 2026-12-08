@@ -130,14 +130,14 @@ const TRIES = 3;
 // or where doc's history holds every session of its; it is asked for again just before the write, and a model that moved
 // meanwhile is judged again. The store offers no write conditional on a file's content, so this narrows the race and does not
 // close it. {id, key, sha} once written, key the historyKey of doc, sha the written file's SHA-256 where the store gave it, else
-// null; {moved: {doc, id, modified}}, the model there, where it is not.
-export async function saveModel({ reader, writer, folder, image, doc, known = null }) {
+// null; {moved: {doc, id, modified}}, the model there, where it is not. columns: those the study writes its actions by.
+export async function saveModel({ reader, writer, folder, image, doc, known = null, columns }) {
   const file = await json(doc);
   let there = await modelIn(reader, folder, image);
   for (let k = 0; ; k++) {
     if (there) {
       const theirs = parseModel(await reader.text(there.id));
-      if (historyKey(theirs) !== known && !(await extendsHistory(theirs?.history, doc.history))) return { moved: { doc: theirs, id: there.id, modified: there.modified } };
+      if (historyKey(theirs) !== known && !(await extendsHistory(theirs?.history, doc.history, { columns }))) return { moved: { doc: theirs, id: there.id, modified: there.modified } };
     }
     const now = await modelIn(reader, folder, image);
     if (now?.id === there?.id && now?.modified === there?.modified) break;

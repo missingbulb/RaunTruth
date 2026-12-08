@@ -7,8 +7,9 @@ import { bare, modelOf, readHistory, writeHistory } from "./truth_actions.js";
 export const MODEL_FORMAT = "rauntruth-model/2";
 const [FAMILY, MAJOR] = MODEL_FORMAT.split("/");
 
-// the envelope's `study`: the study's id and the version its model's own `format` ends with, 1 where it names none
-export const studyTag = (id, doc) => `${id}/${/\/(\d+)$/.exec(doc?.format ?? "")?.[1] ?? 1}`;
+// the envelope's `study`: the study's id and its model's version, as the study names it (`VERSION` of its GT actions),
+// else the one its model's own `format` ends with, 1 where it names none
+export const studyTag = (id, doc, version) => `${id}/${version ?? /\/(\d+)$/.exec(doc?.format ?? "")?.[1] ?? 1}`;
 
 // the document a parsed file holds
 export function fromFile(file) {

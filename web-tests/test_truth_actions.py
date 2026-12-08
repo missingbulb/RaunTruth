@@ -215,3 +215,40 @@ def test_a_save_holds_what_the_store_has_and_replays_the_rest_on_newer_work(out)
     assert ['m3', 70] in s['replayed'] and ['m1', 12] in s['replayed']
     assert s['last'] == {'by': 'b@y.org', 'at': '2026-11-29T10:00:05.000Z'}
     assert s['nobody']['by'] is None and s['blank'] == {'by': None, 'at': None}
+
+
+def test_an_action_with_columns_is_written_by_position(out):
+    # req/shell/ground-truth/history-file
+    t = out['tuples']
+    assert t['lines'] == [
+        [0, 'move-mark', 'm1', [11, 11]], [1, 'delete-mark', 'm2'],
+        # a value left off from the end where there is none; a field that is no column after every column
+        [1, 'move-mark', 'm1'], [1, 'move-mark', 'm1', [1, 2], {'note': 'by eye'}], [1, 'move-mark', 'm1', None, {'note': 'nowhere'}],
+        # a type with no columns keeps its fields as one object
+        [1, 'check', {'on': True}],
+        # the shell's own, whatever the study
+        [1, 'approve', 'm1'], [1, 'approve', 'm1', {'fields': {'title': 'T'}}], [1, 'unapprove', 'm1'],
+        [1, 'checked', 'missed', 0, 0, 640, 480], [1, 'unchecked', 'missed', 0, 0, 5, 640, 480, 9],
+        [1, 'approve', None, {'book': 'b1', 'text': 'of before'}]]
+    assert t['back'], 'read with the columns, every action is as it was made'
+    # without the study's columns the values stay as written, and are written back so; the shell's own are still read
+    assert t['unknown'] == [['move-mark', ['m1', [11, 11]]], ['delete-mark', ['m2']]] and t['rewritten'] and t['standardUnknown']
+    # a line of before, its fields one object, is still read
+    assert t['before'] == [{'type': 'move-mark', 'mark': 'm1', 'to': [11, 11]}, {'type': 'approve', 'id': 'm1'},
+                           {'type': 'checked', 'kind': 'missed', 'box': [0, 0, 4, 4]}]
+    assert t['check'] == 'verified' and t['checkBefore'] == 'verified'
+    # a history stored as before the columns is still held by the one that grew from it, and what it lacks is told
+    assert t['differ'] and t['extends'] and t['extendsBefore'] and t['tail'] == [['delete-mark', 'm2']]
+    assert t['last'] == '2026-12-08T09:00:11.000Z'
+
+
+def test_the_work_done_on_a_model_comes_from_its_history_and_is_never_written_in_it(out):
+    # req/shell/study/model-schema
+    w = out['work']
+    assert w['given'] == {'approved': ['m1'], 'checked': []} and w['rest']
+    # a history that does not replay to the model says nothing of it; nor does a study that names no work, or no history
+    assert not w['mismatch'] and w['noWork'] and not w['noHistory']
+    assert not w['written'] and not w['bare'] and w['sameSha']
+    # a base keeps it, so a model loaded as one holds the work its history made
+    assert w['base'] == {'approved': ['m1'], 'checked': []}
+    assert w['mismatchBase'] == ['mismatch', 'base', {'approved': ['m1'], 'checked': []}]

@@ -1473,7 +1473,15 @@ nobody has decided: what the page does there is not a requirement yet.
   `snapshots`, a key of the file beside `history`, deflated and in base64, by the first 8 hex digits of its SHA-256,
   and never rewritten. The image's opening is not written, nor `replay`, `people` or a session's `parent`. The
   histories of versions 1 and 2 are still read, in a file or a draft, and written plain at the next save; a draft
-  keeps its log in the same form as the file. Tentative: an action whose time is not a whole ISO time keeps it as an
+  keeps its log in the same form as the file. A study names the columns of its common actions (`COLUMNS` of its GT
+  actions, by type), and such an action is written by position, `[seconds, type, value, value, ...]`: values left off
+  from the end where it has none, and any field that is no column in one object after the columns, all of them written
+  then. Four types are the shell's, the same in every study, and a study defines none of its own for either: `approve`
+  and `unapprove`, `[seconds, "approve", id]`, a person saying this item is right or taking that back; `checked` and
+  `unchecked`, `[seconds, "checked", kind, x0, y0, x1, y1]` (`x0, y0, z0, x1, y1, z1` in a stack), a person saying
+  they looked through this area for that kind of omission or error. An action whose type has no columns keeps its
+  fields as one object, and a reader that does not know a type's columns keeps the values as they are written and
+  writes them back so. Tentative: an action whose time is not a whole ISO time keeps it as an
   `at` among its fields; an algorithm that is not `{key, params}` is kept whole among a run's fields. Tests:
   `web-tests/test_truth_actions.py`, `web-tests/test_model_envelope.py`, `web-tests/test_gt_history_page.py`.
   </details>
@@ -3049,6 +3057,20 @@ nobody has decided: what the page does there is not a requirement yet.
   schema repeats them. A model holds what is there and nothing else: a NoR model lists NoRs, not candidates. What an
   algorithm was unsure of (a filter's near miss, a faint vessel) it hands the review task as hints beside the model,
   never saved in it and never scored; a person's no (not a NoR, a rejected vessel) is kept in the history alone.
+  Changed by the owner on 2026-12-08 (`docs/future-directions/model-format/README.md`, its calls 4 and 8), study by
+  study as each takes its new model (Shelves the first): a person's yes is the history's too. A model's file says
+  nothing of who approved an item or which area was looked through: those are the shell's `approve` and `checked`
+  actions (`req/shell/ground-truth/history-file`). The study's GT actions say what of that work its model holds in the
+  page (`work(model)`: the ids approved, the areas checked by kind), and take it back when a stored model is read
+  (`load` of a document carrying `work`); the shell replays a file's history to hand a study that work with the model
+  it shows read-only, judges final or starts from as a base, and never writes `work` in the model. A study that has
+  taken its new model names its version itself (`VERSION`, the `<n>` of the file's `study`), and its model carries no
+  `format` of its own. In such a model an item's id is a whole number, the item's for good: never given to another, never
+  changed, one more than the largest the model has had; a run that follows a person's own items (added on the study's
+  empty model, or while it was under way) numbers its own after theirs, the shell handing the study's `start` the
+  actions it carries over the run. An item keeps its place in its list: a new one goes at the end, a
+  deleted one's line goes, and no other moves (the owner, 2026-12-08). Test: `web-tests/test_truth_actions.py`, and
+  each such study's own (`studies/shelves/web-tests/test_gt_actions.py`).
   Test: `web-tests/test_study_models.py`.
   </details>
 

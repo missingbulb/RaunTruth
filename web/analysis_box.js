@@ -102,6 +102,7 @@ export function analysisBox(shell) {
     let doc;
     holdView(true, `Loading the common model from ${remote.short}…`);
     try { doc = await calls.during("store", "the common model", () => readStored(c.id, true)); } catch (e) { return status(`The common model could not be read: ${e.message || e}`, true); } finally { holdView(false); }
+    doc = await shell.gtSession.withWork(doc);
     if (mine !== shell.listing || shell.annotating || !st.img) return;
     showRead(doc, `the common model${c.locked ? ", locked" : ""}`, c.id, "stored");
   }
@@ -122,6 +123,8 @@ export function analysisBox(shell) {
     if (!doc || typeof doc !== "object" || Array.isArray(doc)) return status(`${file.name} is not an analysis file.`, true);
     const of = doc.image?.sha256;
     if (of && of !== st.sha) return status(`${file.name} is the analysis of another image${doc.image.name ? `, ${doc.image.name}` : ""}: nothing was loaded.`, true);
+    doc = await shell.gtSession.withWork(doc);
+    if (!st.img || shell.annotating) return;
     showRead(doc, file.name, null, "file");
   }
   $("#annotate-file").onclick = () => $("#annotate-file-input").click();
@@ -295,7 +298,7 @@ export function analysisBox(shell) {
     try {
       for (const w of outbox().filter((x) => x.study === shell.manifest.id)) {
         let r;
-        try { r = await truth.save(w.doc, { name: w.name, sha256: w.sha256, source: w.source }, w.base, w.known ?? null); } catch (e) { console.warn("a waiting save did not go:", e); break; }
+        try { r = await truth.save(w.doc, { name: w.name, sha256: w.sha256, source: w.source }, w.base, w.known ?? null, { columns: shell.gtSession.columns() }); } catch (e) { console.warn("a waiting save did not go:", e); break; }
         writeJSON(OUTBOX, outbox().filter((x) => !(x.study === w.study && x.sha256 === w.sha256)));
         drawWaiting();
         shell.listedFor = null;
@@ -345,7 +348,7 @@ export function analysisBox(shell) {
       send.disabled = true; $("#gt-msg").textContent = "Uploading…";
       const doc = await docOf(), image = { name: st.fileName, sha256: st.sha, source: st.source };
       try {
-        const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256));
+        const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256), { columns: shell.gtSession.columns() });
         if (r.locked) { $("#gt-msg").textContent = LOCKED; return; }
         if (r.moved) return replayOver(r.moved, doc);
         noteSaved(image.sha256); stored(image.sha256, r); await knew(image.sha256, r.doc);
@@ -377,7 +380,7 @@ export function analysisBox(shell) {
     async function replayOver(moved, ours) {
       await knew(st.sha, moved.doc);
       shell.listedFor = null;
-      const tail = moved.doc && shell.gtSession.on() ? await unsavedOver(moved.doc.history, ours.history) : null;
+      const tail = moved.doc && shell.gtSession.on() ? await unsavedOver(moved.doc.history, ours.history, { columns: shell.gtSession.columns() }) : null;
       const r = tail && await shell.gtSession.replayOnto(moved.doc, tail);
       log.add(`The model on ${remote.short} had moved ahead: nothing was written over it`);
       $("#gt-msg").textContent = r

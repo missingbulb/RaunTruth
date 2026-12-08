@@ -3,7 +3,7 @@
 // image a few seconds after each edit (req/shell/ground-truth/save-draft). The study reaches it as shell.gt. The log itself, and what replays it, are
 // truth_actions.js; the drafts' storage is truth_drafts.js; the Edit History window is edit_history.js.
 "use strict";
-import { actionLog, check, writeHistory, modelOf, lastBy } from "./truth_actions.js";
+import { actionLog, check, writeHistory, modelOf, lastBy, withWork } from "./truth_actions.js";
 import { studyTag } from "./model_file.js";
 import { editHistory } from "./edit_history.js";
 import { work } from "./pending.js";
@@ -96,7 +96,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     const record = { study: studyId(), sha256: img.sha256, name: img.name, saved, count: userCount(actions), model: module.document(log.model), replay: replayState,
       common: !differsFromStore() ? storeSha : null };
     const fail = (e) => { notice(`The draft could not be saved: ${e?.message || e}`); return false; };
-    try { record.log = await writeHistory(actions); await drafts.put(record); } catch (e) { return fail(e); }
+    try { record.log = await writeHistory(actions, { columns: module.COLUMNS }); await drafts.put(record); } catch (e) { return fail(e); }
     if (image()?.sha256 !== img.sha256) return true;
     stored = record; lastSaved = saved; savedSigs = sigs;
     keepOld();
@@ -253,8 +253,12 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     // a batch run's file is, names no one as the author of an action
     async fileDoc({ named = true } = {}) {
       const doc = module.document(log.model);
-      return { ...doc, study: studyTag(studyId(), doc), history: await writeHistory(active(), { named }) };
+      return { ...doc, study: studyTag(studyId(), doc, module.VERSION), history: await writeHistory(active(), { named, columns: module.COLUMNS }) };
     },
+    // the columns the study's actions are written by, which reading a stored history as its actions needs
+    columns: () => module?.COLUMNS,
+    // a stored document with the work its history says was done on it, for the study to draw or judge it by
+    withWork: work.counting("the stored history's replay", async (doc) => (module ? withWork(module, doc) : doc)),
     api: {
       act(action) {
         if (!log) { console.warn("shell.gt.act: this study keeps no GT actions"); return null; }
