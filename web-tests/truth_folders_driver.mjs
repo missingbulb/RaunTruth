@@ -102,7 +102,7 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
 
 // one model per image (req/shell/extractions/model) and a save that never replaces newer work (req/shell/extractions/save-safe)
 {
-  const ta = await import(path.join(repo, "web", "truth_actions.js")), fx = await import(path.join(studyDir(repo, "fixture"), "web", "ground-truth-tasks", "gt_actions.js"));
+  const ta = await import(path.join(repo, "web", "truth_actions.js")), mf = await import(path.join(repo, "web", "model_file.js")), fx = await import(path.join(studyDir(repo, "fixture"), "web", "ground-truth-tasks", "gt_actions.js"));
   let t = Date.parse("2026-11-29T10:00:00.000Z"), who = "jane@lab.org";
   const log = ta.actionLog(fx, { now: () => new Date(t += 1000).toISOString(), author: () => who });
   log.open({ name: IMG.name }, "fixture"); log.ran({ algorithm: { key: "count" }, output: { threshold: 5, count: 1, spots: [[1, 1]] } });
@@ -119,7 +119,7 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
   // another person saves over it, from what they loaded
   who = "bob@lab.org";
   const theirs = ta.actionLog(fx, { now: () => new Date(t += 1000).toISOString(), author: () => who });
-  theirs.load(await ta.readHistory(JSON.parse(model().body).history)); theirs.act({ type: "add-mark", mark: "m2", to: [3, 3] });
+  theirs.load(await ta.readHistory(mf.parseModel(model().body).history)); theirs.act({ type: "add-mark", mark: "m2", to: [3, 3] });
   const bobs = await put({ ...fx.document(theirs.model), history: await ta.writeHistory(theirs.actions) }, null);
   // jane, still on what she saved, saves again: Drive moved ahead, so nothing is written
   who = "jane@lab.org"; log.act({ type: "check", on: false });
@@ -128,12 +128,12 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
   const raced = memoryDrive(); let asked = 0;
   const named = raced.reader.named;
   raced.reader.named = async (p, names) => {
-    if (++asked === 2) await raced.writer.create(p, tf.modelFile(IMG), new Blob([JSON.stringify({ history: await ta.writeHistory(theirs.actions) })]));
+    if (++asked === 2) await raced.writer.create(p, tf.modelFile(IMG), new Blob([await mf.modelText({ history: await ta.writeHistory(theirs.actions) })]));
     return named(p, names);
   };
   const race = await tf.saveModel({ reader: raced.reader, writer: raced.writer, folder: "EXT", image: IMG, doc: await docOf(), known: null });
   // a batch run's model: written where there is none, left alone where there is one, unless the owner overrides it
-  const b = memoryDrive(), runDoc = (n) => ({ count: n, history: { format: ta.HISTORY_FORMAT, deflate: "" } });
+  const b = memoryDrive(), runDoc = (n) => ({ count: n, history: { lines: [], snapshots: {} } });
   const putRun = (n, over) => tf.putModel({ reader: b.reader, writer: b.writer, folder: "EXT", image: IMG, doc: runDoc(n), over });
   const made = await putRun(1, false), kept = await putRun(2, false), over = await putRun(3, true);
   // an image not migrated yet: the model.json of its subfolder of before is its model, left alone unless the owner overrides it
@@ -152,9 +152,9 @@ out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD"
     bob: { wrote: d.writes.slice(w1), id: bobs.id === model().id },
     moved: { wrote: d.writes.slice(w2), by: moved.moved && (await ta.lastBy(moved.moved.doc.history)).by, id: moved.moved?.id === model().id, modified: moved.moved?.modified === model().modified },
     race: { moved: !!race.moved, writes: raced.writes.map(([w, n]) => [w, n]) },
-    batch: { made: made.kept, kept: kept.kept, over: over.kept, body: JSON.parse(b.files.find((f) => f.name === tf.modelFile(IMG)).body).count, writes: b.writes,
+    batch: { made: made.kept, kept: kept.kept, over: over.kept, body: mf.parseModel(b.files.find((f) => f.name === tf.modelFile(IMG)).body).count, writes: b.writes,
       old: { kept: [oldKept.kept, oldKept.id === oldModel.id], over: oldOver.kept, writes: o.writes, untouched: oldModel.body === "{}",
-        flat: JSON.parse(o.files.find((f) => f.name === tf.modelFile(IMG) && f.parent === "EXT")?.body ?? "null")?.count ?? null } },
+        flat: mf.parseModel(o.files.find((f) => f.name === tf.modelFile(IMG) && f.parent === "EXT")?.body ?? "null")?.count ?? null } },
     entry: files.find((f) => f.name === tf.modelFile(IMG))?.model ?? null,
     rows: view(tf.rows({ files, marks: { locked: { file: files.find((f) => f.name === JANE).id } }, key, member: true })),
     outsider: view(tf.rows({ files, marks: {}, key: null, member: false })),

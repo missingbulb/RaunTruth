@@ -10,7 +10,8 @@ import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
 import { orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
-import { readHistory } from "../web/truth_actions.js";
+import { readHistory, lastBy } from "../web/truth_actions.js";
+import { parseModel } from "../web/model_file.js";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -135,9 +136,9 @@ await check(/^Uploaded/.test(msg.status) && msg.status.includes(png.name), "once
 await check(!FILES.some((f) => f.folder && f.name === sub), "Save makes no subfolder of the image's", sub);
 const file = FILES.find((f) => f.parent === EXT && f.name === `${sub}.json`);
 await check(!!file, "the file is the image's model in the extractions folder, `<stem>__<sha8>.json`, named the same whoever saves it", FILES.filter((f) => f.parent === EXT).map((f) => f.name));
-const gtDoc = JSON.parse(file.bytes.toString());
-await check(gtDoc.tagger === "tester@example.com" && !Number.isNaN(Date.parse(gtDoc.created)) && gtDoc.image.sha256 === createHash("sha256").update(png.bytes).digest("hex") && gtDoc.labels.length === 1,
-  "the file names who made it, when it was made and the image's SHA-256, and holds the study's marks", gtDoc);
+const gtDoc = parseModel(file.bytes.toString()), gtLast = await lastBy(gtDoc.history);
+await check(gtLast.by === "tester@example.com" && !Number.isNaN(Date.parse(gtLast.at)) && !("tagger" in gtDoc) && !("created" in gtDoc) && gtDoc.image.sha256 === createHash("sha256").update(png.bytes).digest("hex") && gtDoc.labels.length === 1,
+  "the file's history names who made it and when, and the file the image's SHA-256, and holds the study's marks", gtDoc);
 const run = (await readHistory(gtDoc.history)).find((a) => a.type === "run");
 await check(run?.version?.site === (await page.evaluate(() => $("#site-version").title.replace(/^version /, ""))) && run.version.code === "standin0",
   "its run records the site's version and the code version the worker reported", run?.version);

@@ -21,6 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch
+import model_file
 import run
 from study import Study, ROOT
 
@@ -34,9 +35,8 @@ def gt_dir(study, date):
 def started_from(path):
     """The algorithm and code version a GT file's history begins with, {algorithm, code}, from the file as Drive holds it;
     None for one that records no run."""
-    history = json.load(open(path)).get('history')
-    for action in (history or {}).get('actions') or []:
-        if isinstance(action, dict) and action.get('type') == 'run' and action.get('algorithm'):
+    for action in model_file.actions(json.load(open(path))):
+        if action.get('type') == 'run' and action.get('algorithm'):
             version = action.get('version') if isinstance(action.get('version'), dict) else {}
             return dict(algorithm=action.get('algorithm'), code=version.get('code'))
     return None

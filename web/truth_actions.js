@@ -1,12 +1,12 @@
 // The GT action log: an image's ground truth as an ordered list of GT actions, replayed by the study's pure functions
 // (start, run, document, load), undone and redone one at a time. No page, no clock of its own.
 
-// a history as it is written (req/shell/ground-truth/history-file); one of the format before it is still read
-export const HISTORY_FORMAT = "rauntruth-gt-history/2";
+// the histories of before the plain one (req/shell/ground-truth/history-file), still read
+const HISTORY_V2 = "rauntruth-gt-history/2";
 const HISTORY_V1 = "rauntruth-gt-history/1";
 // whom an action is by when nobody was signed in, or the file names nobody
 export const UNKNOWN = "unknown";
-export const SHELL_KEYS = ["history", "created", "tagger", "image", "accepted", "base"];
+export const SHELL_KEYS = ["history", "created", "tagger", "image", "accepted", "base", "study"];
 
 // the version a run action records, {site, code}: the site's version and the study's algorithm code hash, either null where
 // the page could not tell. A run from a file written before has none: its label says so, and nothing is guessed.
@@ -50,57 +50,115 @@ export const pack = (actions) => Promise.all(actions.map(async (a) => (a.type !=
 export const unpack = (actions) => Promise.all(actions.map(async (a) => (a.type !== "run" || !isPacked(a.output) ? a
   : { ...a, output: JSON.parse(new TextDecoder().decode(await through(fromBase64(a.output.deflate), new DecompressionStream("deflate")))) })));
 
-// A history of version 2 is {format, deflate}, the deflated JSON of {people, sessions}. Each author is written once, in
-// `people`; a session is a run of actions by one of them, {by: their index, from: when it began, parent: the hash of the
-// sessions before it (null for the first), actions: [[seconds since from, type, fields]]}. An action's time that is not
-// a whole ISO time is kept as the string it was. In memory an action carries `by` (absent when unknown) and `session`
-// (when its session began); named false writes every author as unknown.
+// A history as it is written is {lines, snapshots} (req/shell/ground-truth/history-file). A session line is [when it
+// began, who], who left out where nobody is named; an action is [whole seconds since the line before, type, fields]; a
+// run is [seconds, "run", algorithm key, params, version, snapshot, other fields] and a base [seconds, "base",
+// snapshot, fields]. A snapshot is a run's output or a base's model, deflated, under the first 8 hex digits of its
+// SHA-256. In memory an action carries `at`, `by` (absent when unknown) and `session` (when its session began); named
+// false writes no author. The image's opening is not written.
 const OWN = new Set(["at", "type", "by", "session"]);
-const offset = (from, at) => {
-  const t0 = Date.parse(from), t = Date.parse(at);
-  return Number.isFinite(t0) && Number.isFinite(t) && new Date(t).toISOString() === at ? (t - t0) / 1000 : at;
-};
+const SNAPSHOT_HEX = 8;
+// the whole second of an ISO time as the page writes one, null for anything else
+const second = (at) => { const t = Date.parse(at); return Number.isFinite(t) && new Date(t).toISOString() === at ? Math.floor(t / 1000) : null; };
+const iso = (sec) => new Date(sec * 1000).toISOString();
+// an action's time as it is recorded: to the second
+export const wholeSecond = (at) => { const sec = second(at); return sec === null ? at : iso(sec); };
+// a snapshot as it was read or written last, by the value it holds, so one is deflated once and written as it was
+const snapshotOf = new WeakMap();
+async function snapshot(value) {
+  if (!snapshotOf.has(value)) snapshotOf.set(value, { key: (await hex(canonical(value))).slice(0, SNAPSHOT_HEX), text: await deflated(value) });
+  return snapshotOf.get(value);
+}
+const keyed = (algorithm) => algorithm && typeof algorithm === "object" && typeof algorithm.key === "string" && Object.keys(algorithm).every((k) => k === "key" || k === "params");
+const withFields = (line, fields) => (Object.keys(fields).length ? [...line, fields] : line);
+
 export async function writeHistory(actions, { named = true } = {}) {
-  const people = [], sessions = [];
-  let parent = null, last = null;
+  const lines = [], snapshots = {};
+  const kept = async (value) => { if (value === undefined || value === null) return null; const { key, text } = await snapshot(value); snapshots[key] = text; return key; };
+  let last = null, prev = null;
   for (const a of actions) {
-    const who = (named && a.by) || UNKNOWN, key = a.session ?? null;
+    if (a.type === "open") continue;
+    const who = (named && a.by) || null, key = a.session ?? null;
     if (!last || last.who !== who || last.key !== key) {
-      if (last) parent = await hex(canonical([parent, { by: last.who, from: last.s.from, actions: last.s.actions }]));
-      if (!people.includes(who)) people.push(who);
-      last = { who, key, s: { by: people.indexOf(who), from: key ?? a.at, parent, actions: [] } };
-      sessions.push(last.s);
+      const from = key ?? a.at, sec = second(from);
+      last = { who, key, from }; prev = sec;
+      lines.push([sec === null ? from : iso(sec).replace(".000Z", "Z"), ...(who ? [who] : [])]);
     }
     const fields = Object.fromEntries(Object.entries(a).filter(([k, v]) => !OWN.has(k) && v !== undefined));
-    last.s.actions.push([offset(last.s.from, a.at), a.type, fields]);
+    const sec = prev === null ? null : second(a.at);
+    let dt = 0;
+    if (sec === null) { if (a.at !== last.from) fields.at = a.at; } else { dt = sec - prev; prev = sec; }
+    if (a.type === "run") {
+      const { algorithm, output, version, ...rest } = fields, plain = keyed(algorithm);
+      lines.push(withFields([dt, "run", plain ? algorithm.key : null, plain ? algorithm.params ?? null : null, version ?? null, await kept(output)],
+        plain || algorithm === undefined ? rest : { algorithm, ...rest }));
+    } else if (a.type === "base") {
+      const { model, ...rest } = fields;
+      lines.push(withFields([dt, "base", await kept(model)], rest));
+    } else lines.push(withFields([dt, a.type], fields));
   }
-  return { format: HISTORY_FORMAT, deflate: await deflated({ people, sessions }) };
+  return { lines, snapshots };
 }
 
-// the actions a stored history holds, plain: a history of version 2, one of version 1 ({format, actions}), or a draft's
-// log from before it (its packed actions); none for anything else
+async function readLines({ lines, snapshots = {} }) {
+  const held = new Map();
+  const value = async (key) => {
+    if (key === null || key === undefined) return undefined;
+    if (!held.has(key)) {
+      if (typeof snapshots[key] !== "string") throw new Error(`the file holds no snapshot ${key}`);
+      const v = await inflated(snapshots[key]);
+      if (v && typeof v === "object") snapshotOf.set(v, { key, text: snapshots[key] });
+      held.set(key, v);
+    }
+    return held.get(key);
+  };
+  const out = [];
+  let from = null, who = null, t = null;
+  for (const line of lines) {
+    if (!Array.isArray(line)) continue;
+    if (typeof line[0] === "string") {
+      const ms = Date.parse(line[0]);
+      from = Number.isFinite(ms) ? new Date(ms).toISOString() : line[0]; who = line[1] ?? null; t = Number.isFinite(ms) ? ms : null;
+      continue;
+    }
+    const [dt, type] = line;
+    let fields;
+    if (type === "run") {
+      const [, , key, params, version, snap, rest = {}] = line, output = await value(snap);
+      fields = { ...(key !== null && key !== undefined ? { algorithm: { key, ...(params !== null && params !== undefined ? { params } : {}) } } : {}),
+        ...(output !== undefined ? { output } : {}), ...(version ? { version } : {}), ...rest };
+    } else if (type === "base") {
+      const [, , snap, rest = {}] = line, model = await value(snap);
+      fields = { ...(model !== undefined ? { model } : {}), ...rest };
+    } else fields = line[2] && typeof line[2] === "object" ? { ...line[2] } : {};
+    if (t !== null) t += dt * 1000;
+    const { at = t !== null ? new Date(t).toISOString() : from, ...others } = fields;
+    out.push({ ...others, type, at, ...(who ? { by: who } : {}), ...(from !== null ? { session: from } : {}) });
+  }
+  return out;
+}
+
+// the actions a stored history holds, plain: one as it is written, one of version 2 ({format, deflate}: the deflated
+// {people, sessions}) or version 1 ({format, actions}), or a draft's log from before both (its packed actions); none
+// for anything else
 export async function readHistory(h) {
   if (Array.isArray(h)) return unpack(h);
+  if (Array.isArray(h?.lines)) return readLines(h);
   if (h?.format === HISTORY_V1 && Array.isArray(h.actions)) return unpack(h.actions);
-  if (h?.format !== HISTORY_FORMAT || typeof h.deflate !== "string") return [];
+  if (h?.format !== HISTORY_V2 || typeof h.deflate !== "string") return [];
   const { people, sessions } = await inflated(h.deflate);
   return sessions.flatMap((s) => s.actions.map(([t, type, fields]) => ({ ...fields, type,
     at: typeof t === "number" ? new Date(Date.parse(s.from) + Math.round(t * 1000)).toISOString() : t,
     ...(people[s.by] && people[s.by] !== UNKNOWN ? { by: people[s.by] } : {}), session: s.from })));
 }
 
-// the sessions a stored history holds as version 2 writes them, each with its author's email in place of an index
-async function sessionsOf(h) {
-  const { people, sessions } = await inflated((await writeHistory(await readHistory(h))).deflate);
-  return sessions.map((s) => ({ ...s, by: people[s.by] }));
-}
-// Whether history `ours` holds every session of history `theirs`, its last one perhaps grown since (req/shell/extractions/save-safe):
-// their last session has the same parent hash, author and start in ours, and its actions begin ours. A history with no
-// session is held by none.
+// a stored history's lines as they are written now, whatever form it was stored in
+const linesOf = async (h) => (await writeHistory(await readHistory(h))).lines;
+// Whether history `ours` holds all of history `theirs`, perhaps grown since (req/shell/extractions/save-safe): their
+// lines are the first of ours. A history of no line is held by none.
 export async function extendsHistory(theirs, ours) {
-  const a = await sessionsOf(theirs), b = await sessionsOf(ours), n = a.length - 1, x = a[n], y = b[n];
-  return n >= 0 && !!y && x.parent === y.parent && x.by === y.by && x.from === y.from && x.actions.length <= y.actions.length
-    && canonical(x.actions) === canonical(y.actions.slice(0, x.actions.length));
+  const a = await linesOf(theirs), b = await linesOf(ours);
+  return a.length > 0 && a.length <= b.length && a.every((line, k) => canonical(line) === canonical(b[k]));
 }
 // the actions of history `ours` that history `theirs` lacks, to replay on theirs: the image's opening and any base set aside,
 // for theirs holds the model they stood for
@@ -184,6 +242,7 @@ export function actionLog(study, { now = () => new Date().toISOString(), author 
   const reset = (list) => { actions = list; undone = []; session = null; snaps.clear(); rebuild(); };
   // a new action: by whoever acts now, in the session that began with the first action since the log was last loaded
   const stamped = (a) => { session ??= a.at; const by = author(); return { ...a, ...(by ? { by } : {}), session }; };
+  const clock = () => wholeSecond(now());
   const firstRoot = () => actions.findIndex((a) => a.type === "run" || a.type === "base");
   const lastBaseAt = () => actions.findLastIndex((x) => x.type === "base");
   const floor = () => Math.max(firstRoot(), lastBaseAt());
@@ -199,9 +258,9 @@ export function actionLog(study, { now = () => new Date().toISOString(), author 
     get count() { return actions.filter((a, i) => isUser(a) && i > cur.dead).length; },
     get canUndo() { return floor() >= 0 && actions.length - 1 > floor(); },
     get canRedo() { return undone.length > 0; },
-    open(image, studyId) { reset([]); append(stamped({ type: "open", at: now(), image, study: studyId })); },
+    open(image, studyId) { reset([]); append(stamped({ type: "open", at: clock(), image, study: studyId })); },
     ran({ algorithm, output, version }) {
-      const entry = stamped({ type: "run", at: now(), algorithm, output, ...(version ? { version } : {}) });
+      const entry = stamped({ type: "run", at: clock(), algorithm, output, ...(version ? { version } : {}) });
       // a run straight after a run, or after the study's empty model with nothing marked on it, takes its place
       const last = actions[actions.length - 1];
       if (last && (last.type === "run" || (last.type === "base" && last.from?.blank === true))) { actions.pop(); rebuild(); }
@@ -211,7 +270,7 @@ export function actionLog(study, { now = () => new Date().toISOString(), author 
     act(action) {
       if (cur.model === null) throw new Error("a GT action needs a run or a base first");
       if (action.at !== undefined && typeof action.at !== "string") throw new Error("a GT action's `at` is its time: name a place otherwise");
-      const a = stamped({ ...action, at: action.at ?? now() });
+      const a = stamped({ ...action, at: action.at ?? clock() });
       const r = study.run(cur.model, a);
       if (isSkip(r)) return { skip: r.skip };
       diverge();

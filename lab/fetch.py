@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from study import STUDIES
+import model_file
 
 # the stages from which a study's ground truth and scores are frozen
 FROZEN_STAGES = ('review', 'public')
@@ -66,7 +67,7 @@ def _without_emails(x):
 def model_only(doc):
     """An extraction file as the model alone: without its action history, tagger, creation time and base, any email, and
     the image's Drive id. The one definition of what the scorer, the dataset SHA and the freeze keep."""
-    out = _without_emails({k: v for k, v in doc.items() if k not in NOT_MODEL})
+    out = _without_emails({k: v for k, v in model_file.flat(doc).items() if k not in NOT_MODEL})
     if isinstance(out.get('image'), dict):
         out['image'] = {k: v for k, v in out['image'].items() if k not in NOT_MODEL_IN_IMAGE}
     return out

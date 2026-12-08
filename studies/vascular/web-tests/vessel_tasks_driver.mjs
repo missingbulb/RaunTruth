@@ -18,6 +18,7 @@ import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { viewDrawn } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
+import { parseModel } from "../../../web/model_file.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
@@ -438,7 +439,7 @@ try {
   check(/Areas: 3 of 4 left/.test(open), `its checklist says how many areas are left: ${open.replace(/\s+/g, " ").slice(0, 200)}`);
   await page.click("#gt-close");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
-  const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+  const out = parseModel(fs.readFileSync(await dl.path(), "utf8"));
   check(out.format === "vessel-model/3" && out.edges.some((e) => e.checked) && out.edges.every((e) => !("state" in e) && !("proposed" in e))
     && !!out.checked_junctions?.includes(j1) && out.reviewed_regions.length === 1 && !("step" in out.reviewed_regions[0]) && [...out.nodes, ...out.edges.flatMap((e) => e.via)].some((p) => p.width?.how === "measured"),
     "the export is the model: vessels checked, junctions found right, widths agreed and the area done");

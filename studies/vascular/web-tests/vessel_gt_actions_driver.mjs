@@ -19,6 +19,7 @@ import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
 import { readHistory } from "../../../web/truth_actions.js";
+import { parseModel } from "../../../web/model_file.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
@@ -121,11 +122,11 @@ try {
 
   // the file: every id kept, no clock, the log with it
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
-  const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+  const out = parseModel(fs.readFileSync(await dl.path(), "utf8"));
   const logged = await readHistory(out.history), move = logged.find((a) => a.type === "move-node");
   check(out.format === "vessel-model/3" && out.edges.every((e) => typeof e.checked === "boolean" && !("segment_ids" in e) && e.via.every((p) => !("id" in p))) && !("status" in out) && !("corrected_at" in out) && !("corrections" in out),
     "the file is the study's model: each vessel checked or not, and no ids of the page's, no clock and no count of corrections");
-  check(out.history.replay === "verified" && move?.node === node.id && move.to.x === after.x, `its history replays to it, and names the point by its id: ${JSON.stringify(move && { node: move.node })}`);
+  check(out.study === "vascular/3" && move?.node === node.id && move.to.x === after.x, `its history is with it, and names the point by its id: ${JSON.stringify(move && { node: move.node })}`);
 
   // the draft keeps itself on the device; a page opened with it there: Continue brings the model back and nothing runs
   await idle(page);

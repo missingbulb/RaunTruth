@@ -1,7 +1,19 @@
-# The model file: one envelope, plain history, git-ready (proposed)
+# The model file: one envelope, plain history, git-ready
 
-A proposal, not built. Nothing here is a requirement until the owner approves it and it moves to
-[`dev/requirements/requirements.md`](../../../dev/requirements/requirements.md). The owner's goals, set on 2026-12-08:
+Approved by the owner on 2026-12-08 and being built in phases; a part is a requirement once it is in
+[`dev/requirements/requirements.md`](../../../dev/requirements/requirements.md).
+
+| Phase | What | State |
+|---|---|---|
+| 1 | The shell: the envelope, the plain history with its snapshots, the one writer; the lab reads it | Built (`req/shell/extractions/file`, `req/shell/ground-truth/history-file`). Each study's model inside it is still its own of before |
+| 2 | Shelves, then Vascular: the model of part 2, the standard `approve` and `checked` actions, tuple actions, and their stored files migrated | Not started |
+| 3 | NoR: `nodes`, the line and its rectangle; the scorers compare a model with a model | Not started |
+
+Until phase 2 a file of Vascular is larger than before, not smaller: the history is plain, and the model inside is
+still the old one (the stored file of part 2 is 313 KB written by phase 1, against 287 KB before and about 90 KB
+after phase 2).
+
+The owner's goals, set on 2026-12-08:
 less storage, forward compatibility, easy reads and writes of the generic fields, human readability, one change
 touching one part of the file, and a file that diffs well.
 

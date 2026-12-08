@@ -8,6 +8,7 @@
 "use strict";
 import { lockedFile } from "./lock.js";
 import { canonical, extendsHistory } from "./truth_actions.js";
+import { modelText, parseModel } from "./model_file.js";
 
 // the model in an image's subfolder of before, the same file whoever saved it
 export const MODEL = "model.json";
@@ -115,7 +116,7 @@ export function markNeeded({ writer, folder, image }) {
   return writer.create(folder, neededName(image.name, image.sha256), new Blob([], { type: "text/plain" }));
 }
 
-const json = (doc) => new Blob([JSON.stringify(doc, null, 1)], { type: "application/json" });
+const json = async (doc) => new Blob([await modelText(doc)], { type: "application/json" });
 // the entry of that name in folder, or null: one request
 const one = async (reader, folder, name, isFolder = false) => (await reader.named(folder, [name])).find((f) => f.name === name && !!f.folder === isFolder) || null;
 const modelIn = (reader, folder, image) => one(reader, folder, modelFile(image));
@@ -131,18 +132,19 @@ const TRIES = 3;
 // close it. {id, key, sha} once written, key the historyKey of doc, sha the written file's SHA-256 where the store gave it, else
 // null; {moved: {doc, id, modified}}, the model there, where it is not.
 export async function saveModel({ reader, writer, folder, image, doc, known = null }) {
+  const file = await json(doc);
   let there = await modelIn(reader, folder, image);
   for (let k = 0; ; k++) {
     if (there) {
-      const theirs = JSON.parse(await reader.text(there.id));
+      const theirs = parseModel(await reader.text(there.id));
       if (historyKey(theirs) !== known && !(await extendsHistory(theirs?.history, doc.history))) return { moved: { doc: theirs, id: there.id, modified: there.modified } };
     }
     const now = await modelIn(reader, folder, image);
     if (now?.id === there?.id && now?.modified === there?.modified) break;
-    if (k + 1 >= TRIES) return { moved: { doc: now ? JSON.parse(await reader.text(now.id)) : null, id: now?.id ?? null, modified: now?.modified ?? null } };
+    if (k + 1 >= TRIES) return { moved: { doc: now ? parseModel(await reader.text(now.id)) : null, id: now?.id ?? null, modified: now?.modified ?? null } };
     there = now;
   }
-  const r = there ? await writer.replace(there.id, json(doc), { keepForever: true }) : await writer.create(folder, modelFile(image), json(doc));
+  const r = there ? await writer.replace(there.id, file, { keepForever: true }) : await writer.create(folder, modelFile(image), file);
   return { id: r?.id ?? r, key: historyKey(doc), sha: r?.sha256Checksum ?? null };
 }
 
@@ -153,6 +155,7 @@ export async function putModel({ reader, writer, folder, image, doc, over = fals
   const at = await lookup(reader, folder, image), there = at.model?.id ?? null;
   const had = there ?? (at.sub ? (await one(reader, at.sub, MODEL))?.id ?? null : null);
   if (had && !over) return { id: had, kept: true };
-  const r = there ? await writer.replace(there, json(doc), { keepForever: true }) : await writer.create(folder, modelFile(image), json(doc));
+  const file = await json(doc);
+  const r = there ? await writer.replace(there, file, { keepForever: true }) : await writer.create(folder, modelFile(image), file);
   return { id: r?.id ?? r, kept: false };
 }

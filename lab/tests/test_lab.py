@@ -165,6 +165,41 @@ def test_the_model_only_form_holds_no_history_tagger_creation_time_or_email():
     assert fetch.model_only(doc)['labels'] == [dict(count=10, note=dict(kept=1))]
 
 
+def enveloped(img, count, lines=(), snapshots=None):
+    """An extraction as the page writes it since 2026-12-08: the shell's envelope, the model under its own key."""
+    return dict(format='rauntruth-model/2', study='acme/1', image=dict(name='x.png', sha256=sha(img), drive_id='imgid-private'),
+                model=dict(labels=[dict(count=count)]), history=list(lines), snapshots=snapshots or {})
+
+
+def test_the_model_only_form_of_an_envelope_is_that_of_the_file_before_it():
+    # req/shell/extractions/file: the same model has the same SHA whichever way its file is written
+    lines = [['2026-12-08T09:00:00Z', 'a@x'], [0, 'run', 'above', {'threshold': 5}, {'site': '1.0', 'code': 'abcdef'}, '0a1b2c3d'],
+             [4, 'delete-mark', {'mark': 'm1'}]]
+    new, old = enveloped(TEN, 10, lines, {'0a1b2c3d': 'eJw='}), json.loads(extraction(TEN, 10))
+    assert fetch.model_only(new) == fetch.model_only(old) == dict(image=dict(name='x.png', sha256=sha(TEN)), labels=[dict(count=10)])
+    assert fetch.model_sha256(new) == fetch.model_sha256(old)
+    assert not any(w in json.dumps(fetch.model_only(new)) for w in ('history', 'snapshots', 'a@x', 'imgid-private', 'rauntruth-model'))
+    with pytest.raises(ValueError, match='newer version'):
+        fetch.model_only(dict(new, format='rauntruth-model/3'))
+
+
+def test_a_files_actions_are_read_from_each_form_of_history():
+    import base64
+    import zlib
+    import model_file
+    run = dict(algorithm=dict(key='above', params=dict(threshold=5)), version=dict(site='1.0', code='abcdef'))
+    want = [dict(run, type='run'), dict(type='delete-mark', mark='m1')]
+    plain = enveloped(TEN, 10, [['2026-12-08T09:00:00Z', 'a@x'], [0, 'run', 'above', {'threshold': 5}, {'site': '1.0', 'code': 'abcdef'}, None],
+                                [4, 'delete-mark', {'mark': 'm1'}]])
+    assert model_file.actions(plain) == want
+    sessions = [dict(by=0, parent=None, actions=[[0, 'run', dict(run, output={})], [4, 'delete-mark', dict(mark='m1')]])]
+    v2 = dict(history=dict(format='rauntruth-gt-history/2', deflate=base64.b64encode(zlib.compress(json.dumps(dict(people=['a@x'], sessions=sessions)).encode())).decode()))
+    assert model_file.actions(v2) == want
+    v1 = dict(history=dict(format='rauntruth-gt-history/1', actions=[dict(run, type='run', output={}), dict(type='delete-mark', mark='m1')]))
+    assert model_file.actions(v1) == want
+    assert model_file.actions(dict(labels=[])) == []
+
+
 def test_run_write_stops_in_review_and_public_and_runs_in_develop_and_with_no_stage(acme, monkeypatch, capsys):
     s, drive = acme
     monkeypatch.setattr(fetch, 'GoogleDrive', lambda: drive)
@@ -423,6 +458,15 @@ def test_the_metrics_record_which_algorithm_version_each_gt_file_started_from(re
     freeze.main(['acme'], drive, today=FROZEN_ON)
     started = {i['image_sha256']: i['started_from'] for i in json.load(open(s.metrics_path()))['images']}
     assert started == {sha(TEN): dict(algorithm='above', code='abcdef0123456789'), sha(TWENTY): None}
+
+
+def test_the_metrics_read_the_first_run_of_a_file_written_as_an_envelope(reviewing):
+    s, drive = reviewing
+    lines = [['2026-12-08T09:00:00Z', 'a@x'], [0, 'run', 'above', None, {'site': '1.0', 'code': 'fedcba9876543210'}, None]]
+    drive.files['gtdrive-ten'] = json.dumps(enveloped(TEN, 10, lines)).encode()
+    freeze.main(['acme'], drive, today=FROZEN_ON)
+    started = {i['image_sha256']: i['started_from'] for i in json.load(open(s.metrics_path()))['images']}
+    assert started[sha(TEN)] == dict(algorithm=dict(key='above'), code='fedcba9876543210')
 
 
 def test_the_freeze_refuses_to_commit_an_email_address_it_finds_in_a_file(reviewing):

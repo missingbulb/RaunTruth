@@ -15,6 +15,7 @@ import { cell as csvCell } from "./summary_download.js";
 import { historyKey, marksOf } from "./truth_folders.js";
 import { lockedFile, lockIcon } from "./lock.js";
 import { unsavedOver, lastBy } from "./truth_actions.js";
+import { modelText, parseModel } from "./model_file.js";
 
 // the saves the store did not take, waiting on this device for the next click online (req/shell/annotate/survives)
 export const OUTBOX = "nor-gt-outbox";
@@ -117,7 +118,7 @@ export function analysisBox(shell) {
   async function openFile(file) {
     if (!file || !st.img || shell.annotating) return;
     let doc;
-    try { doc = JSON.parse(await file.text()); } catch (e) { return status(`${file.name} is not an analysis file: ${e.message || e}`, true); }
+    try { doc = parseModel(await file.text()); } catch (e) { return status(`${file.name} is not an analysis file: ${e.message || e}`, true); }
     if (!doc || typeof doc !== "object" || Array.isArray(doc)) return status(`${file.name} is not an analysis file.`, true);
     const of = doc.image?.sha256;
     if (of && of !== st.sha) return status(`${file.name} is the analysis of another image${doc.image.name ? `, ${doc.image.name}` : ""}: nothing was loaded.`, true);
@@ -421,7 +422,7 @@ export function analysisBox(shell) {
   dlMenu.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); shutDownloads(); $("#analysis-dl").focus(); } });
   async function saveAnalysis() {
     if (!shell.gtSession.on() || !st.img) return;
-    saveFile(imageStem() + "_analysis.json", JSON.stringify(await shell.gtSession.fileDoc(), null, 1), "application/json");
+    saveFile(imageStem() + "_analysis.json", await modelText(await shell.gtSession.fileDoc()), "application/json");
     log.add("Downloaded the analysis");
     if (makesTruth() && (!maySave() || truth.blocked())) step("submit", true);
   }

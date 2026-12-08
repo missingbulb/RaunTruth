@@ -15,7 +15,9 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `created` and `base`, any `tagger` or `email` key and the image's Drive id, and keeps the rest; the lab scores that
   form too, so what it scores is what the freeze commits. Two GT files differing only in what the form drops give the
   same dataset SHA; a changed label gives another. Decided by the owner on 2026-11-26 (issue 1100): a scorer compares the model with the results alone, so the form
-  carries nothing read from the history (the rejected candidates it kept from 2026-11-23 are gone). Test: `lab/tests/test_lab.py`.
+  carries nothing read from the history (the rejected candidates it kept from 2026-11-23 are gone). Since 2026-12-08 the page writes
+  a file as the shell's envelope (`req/shell/extractions/file`): the form of one is its `model` with its `image` beside it, as
+  `lab/model_file.py` reads it, so the same model has the same SHA whichever way its file is written. Test: `lab/tests/test_lab.py`.
   </details>
 
 - `req/lab/freeze` One lab command commits the study's GT, model-only, to `studies/<id>/gt/<freeze date>/` and writes the official scores with their stamp.

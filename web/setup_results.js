@@ -8,6 +8,7 @@ import { work } from "./pending.js";
 import { asLoaded } from "./as_loaded.js";
 import { holdOwns } from "./offline.js";
 import { readHistory } from "./truth_actions.js";
+import { parseModel } from "./model_file.js";
 import { lockedFile } from "./lock.js";
 
 const READ_AT_ONCE = 6;
@@ -24,11 +25,13 @@ export function measureOf(doc, m) {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
-// how the extraction was made: the algorithm and the first eight of its code version where a batch run made it, "by hand" where a person's
-// tagger is named or no run is recorded
+// how the extraction was made: the algorithm and the first eight of its code version where a batch run made it, "by hand" where a person
+// is named, as its tagger or the author of an action, or no run is recorded
 export async function howOf(doc) {
   if (typeof doc?.tagger === "string") return "by hand";
-  const run = (await readHistory(doc?.history).catch(() => [])).find((a) => a?.type === "run" && a.algorithm);
+  const actions = await readHistory(doc?.history).catch(() => []);
+  if (actions.some((a) => a?.by)) return "by hand";
+  const run = actions.find((a) => a?.type === "run" && a.algorithm);
   return run ? [run.algorithm.key ?? run.algorithm, run.version?.code && String(run.version.code).slice(0, 8)].filter(Boolean).join(" ") : "by hand";
 }
 
@@ -56,7 +59,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
       await Promise.all(marked.slice(k, k + READ_AT_ONCE).map(async ([sha, file]) => {
         const name = names.get(sha) || sha.slice(0, 8);
         try {
-          const doc = JSON.parse(await reader.text(file));
+          const doc = parseModel(await reader.text(file));
           out.push({ name, how: await howOf(doc), values: measures.map((x) => measureOf(doc, x)) });
         } catch (e) { console.warn(`the locked model of ${name} was not read:`, e); failed.push(name); }
       }));

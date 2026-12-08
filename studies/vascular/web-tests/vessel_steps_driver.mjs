@@ -18,6 +18,7 @@ import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames as framesOf } from "../../../web-tests/page_frames.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
+import { parseModel } from "../../../web/model_file.js";
 import { image } from "../../../web-tests/images.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -244,7 +245,7 @@ try {
 
   // the export is the model: the area done and the widths agreed on its points; a junction nobody could tell is the history's
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#analysis-dl")]);
-  const out = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+  const out = parseModel(fs.readFileSync(await dl.path(), "utf8"));
   const points = [...out.nodes, ...out.edges.flatMap((e) => e.via)];
   check(!("unclear_junctions" in out) && !(out.checked_junctions ?? []).includes(JUNCTION) && out.reviewed_regions.length === 1 && points.some((p) => p.width?.how === "measured")
     && !("unchecked" in out) && out.edges.every((e) => !("width" in e) && !("r_a" in e) && !("taper_known" in e)),

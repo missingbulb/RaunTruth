@@ -13,6 +13,7 @@ import { until, idle } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
 import { expecting } from "./harness.mjs";
 import { readHistory, pack } from "../web/truth_actions.js";
+import { parseModel } from "../web/model_file.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
@@ -47,10 +48,10 @@ await idle(page);
 const edited2 = await marks(page);
 let recs = await records(page);
 const kept = await readHistory(recs[0]?.log);
-await check(recs.length === 1 && recs[0].study === "fixture" && recs[0].sha256.length === 64 && recs[0].log.format === "rauntruth-gt-history/2" && typeof recs[0].log.deflate === "string"
-  && kept[0].type === "open" && kept[1].type === "run" && kept.filter((a) => a.type === "move-mark").length === 2 && kept.every((a) => a.by === "tester@example.com") && recs[0].count === 2 && recs[0].model.marks.length === 2
+await check(recs.length === 1 && recs[0].study === "fixture" && recs[0].sha256.length === 64 && Array.isArray(recs[0].log.lines) && Object.keys(recs[0].log.snapshots).length === 1
+  && recs[0].log.lines[0].join() === `${kept[0].session.replace(".000Z", "Z")},tester@example.com` && kept[0].type === "run" && kept.filter((a) => a.type === "move-mark").length === 2 && kept.every((a) => a.by === "tester@example.com") && recs[0].count === 2 && recs[0].model.marks.length === 2
   && !(await unloadAsks(page)),
-  "a moment later one record per study and image holds the history of version 2, deflated: the open, the run and the two moves, each by the tagger signed in; leaving asks nothing",
+  "a moment later one record per study and image holds the plain history, the run's output a snapshot: the run and the two moves, each by the tagger signed in; leaving asks nothing",
   recs.map((r) => ({ ...r, log: kept.map((a) => [a.type, a.by]) })));
 const savedAt = recs[0].saved;
 
@@ -121,9 +122,12 @@ const draftBefore = recs[0].saved;
 const msg = await submit(page);
 await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
 const file = FILES.find((f) => f.parent === GT.extractions && f.name === `${sub}.json`);
-const doc = JSON.parse(file.bytes.toString());
-await check(Array.isArray(doc.labels) && doc.history?.format === "rauntruth-gt-history/2" && doc.history.replay === "verified" && typeof doc.history.deflate === "string" && !("actions" in doc.history),
-  "the file is the study's document with a history of version 2, deflated whole, its replay verified", { keys: Object.keys(doc), history: doc.history && { format: doc.history.format, replay: doc.history.replay } });
+const written = JSON.parse(file.bytes.toString()), doc = parseModel(file.bytes.toString());
+await check(Object.keys(written).join() === "format,study,image,model,history,snapshots" && written.format === "rauntruth-model/2" && written.study === "fixture/1"
+  && Array.isArray(written.model.labels) && !("history" in written.model) && !("tagger" in written) && !("created" in written)
+  && written.history[0].length === 2 && written.history[0][1] === "tester@example.com" && written.history.slice(1).every((l) => Number.isInteger(l[0]) && typeof l[1] === "string")
+  && Object.keys(written.snapshots).join() === written.history[1][5],
+  "the file is the shell's envelope: the study's document under model, the history plain lines of a session and its actions, the run's output a snapshot", { keys: Object.keys(written), history: written.history });
 const acts = await readHistory(doc.history);
 await check(acts.filter((a) => a.type === "move-mark").length === 2 && acts.every((a) => typeof a.at === "string") && Array.isArray(acts.find((a) => a.type === "run").output.spots)
   && acts.every((a) => a.by === "tester@example.com"),
@@ -211,9 +215,9 @@ await until(page, () => /^Draft loaded: replay verified/.test($("#status").textC
 await moved(page, "m1", 6, 6);
 await idle(page);
 const rewritten = (await records(page))[0], again = await readHistory(rewritten.log);
-await check(/2 edits$/.test(olderOffer.trim()) && rewritten.log.format === "rauntruth-gt-history/2" && again.filter((a) => a.type === "move-mark").length === 3
+await check(/2 edits$/.test(olderOffer.trim()) && Array.isArray(rewritten.log.lines) && again.filter((a) => a.type === "move-mark").length === 3
   && again.filter((a) => a.by === "tester@example.com").map((a) => a.type).join() === "move-mark",
-  "a draft of version 1 is offered with its count, loaded, and written again as version 2, the new action by its author", { olderOffer, kinds: again.map((a) => [a.type, a.by ?? null]) });
+  "a draft of version 1 is offered with its count, loaded, and written again plain, the new action by its author", { olderOffer, kinds: again.map((a) => [a.type, a.by ?? null]) });
 await page.context().close();
 // a draft is listed in Manage storage, under its image, and deleted there
 page = await open(true);

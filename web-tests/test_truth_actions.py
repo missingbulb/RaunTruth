@@ -158,26 +158,40 @@ def test_the_fixtures_model_is_final_once_its_count_is_checked(out):
     assert out['final'] == {'before': False, 'after': True, 'loaded': True}
 
 
-def test_a_history_of_version_2_names_each_author_once_and_times_its_sessions(out):
-    v = out['v2']
-    assert v['format'] == 'rauntruth-gt-history/2' and v['keys'] == ['deflate', 'format']
-    # one person, one session from its first action, each action's time the seconds since then, a run's output plain inside
-    assert v['people'] == ['a@x.org']
-    assert v['sessions'] == [{'by': 0, 'from': '2026-11-29T10:00:01.400Z', 'parent': None,
-                              'actions': [[0, 'open'], [1.4, 'run'], [2.8, 'check']]}]
-    assert v['fields'] == {'on': True} and v['runPlain']
-    assert v['same'] and v['byKept']
-    # a second person's session after it: written once in people, the first session left as it was, a parent hash naming it
-    assert v['people2'] == ['a@x.org', 'b@y.org'] and v['firstUnchanged'] and v['parentHex']
-    assert v['sessions2'] == [{'by': 0, 'n': 3, 'parent': None}, {'by': 1, 'n': 1, 'parent': v['sessions2'][1]['parent']}]
-    assert v['replays'] and v['by2'] == ['a@x.org'] * 3 + ['b@y.org']
-    # signed out: one stable unknown entry, never an email; read back, it names nobody
-    assert v['people3'] == ['a@x.org', 'b@y.org', 'unknown'] and v['sessions3'] == [0, 1, 2] and v['parentsChain']
-    assert v['unknownRead'] is None and v['anon'] == ['unknown']
-    # version 1 is still read, from a file and from a draft, and written again as version 2
-    assert v['v1'] and v['v1Draft'] == 3 and v['v1Rewritten'] == 'rauntruth-gt-history/2'
-    assert v['v1Check'] == 'verified' and v['v2Check'] == 'verified'
-    assert v['odd'] == ['then', '2026-11-17T10:00:00Z'] and v['none'] == 0
+def test_a_history_is_plain_lines_of_sessions_and_actions(out):
+    # req/shell/ground-truth/history-file
+    v = out['plain']
+    assert v['keys'] == ['lines', 'snapshots'] and len(v['key']) == 8
+    # a time is whole seconds where the action is recorded
+    assert v['ats'] == ['2026-11-29T10:00:01.000Z', '2026-11-29T10:00:02.000Z', '2026-11-29T10:00:04.000Z', '2026-11-29T10:00:05.000Z']
+    # one session line, when it began and who; each action the seconds since the line before; the opening is not written,
+    # and a run's output is a snapshot, named by the first 8 hex digits of its hash
+    assert v['lines'] == [['2026-11-29T10:00:01Z', 'a@x.org'],
+                          [1, 'run', 'count', {'threshold': 5}, {'site': '0.11208.1', 'code': 'c0de' * 16}, v['key']],
+                          [2, 'check', {'on': True}],
+                          [1, 'delete-mark', {'mark': 'm2'}]]
+    assert v['snapshot'] == {'threshold': 5, 'count': 2, 'spots': [[10, 10], [50, 50]]}
+    assert v['read'] == [['run', '2026-11-29T10:00:02.000Z', 'a@x.org', '2026-11-29T10:00:01.000Z'],
+                         ['check', '2026-11-29T10:00:04.000Z', 'a@x.org', '2026-11-29T10:00:01.000Z'],
+                         ['delete-mark', '2026-11-29T10:00:05.000Z', 'a@x.org', '2026-11-29T10:00:01.000Z']]
+    assert v['same'] and v['runBack']
+    # a second person's session is lines added at the end: what was there is unchanged, the snapshot as it was
+    assert v['lines2'] == [['2026-11-30T10:00:07Z', 'b@y.org'], [0, 'move-mark', {'mark': 'm1', 'to': [11, 11]}]]
+    assert v['firstKept'] and v['snapshotKept'] and v['replays']
+    # signed out, and a file that names nobody: a session line with no author, never an email made up
+    assert v['lines3'] == [['2026-11-30T10:00:08Z'], [0, 'check', {'on': False}]] and v['unknownRead'] is None
+    assert v['anon'] == [['2026-11-29T10:00:01Z'], ['2026-11-30T10:00:07Z']]
+    # a base's model is a snapshot too
+    assert v['base'] == [['2026-11-30T08:00:00Z'], [0, 'base', 'string', {'from': {'note': 'an old file'}}],
+                         ['2026-11-30T10:00:09Z', 'a@x.org'], [0, 'check', {'on': False}]]
+    assert v['baseSnapshots'] == 1 and v['baseBack']
+    # versions 1 and 2 are still read, from a file and from a draft, and written plain
+    assert v['v1'] and v['v1Draft'] == 4 and v['v1Rewritten'] == [None, 'run', 'check', 'delete-mark']
+    assert v['v2Types'] == ['open', 'run', 'check', 'delete-mark'] and v['v2By'] == ['a@x.org'] * 4
+    assert v['v2Rewritten'] == v['lines']
+    assert v['v1Check'] == 'verified' and v['v2Check'] == 'verified' and v['plainCheck'] == 'verified'
+    # a time that is not a whole ISO time is kept as it was; an algorithm that is not {key, params} whole
+    assert v['odd'] == ['then', '2026-11-17T10:00:00Z'] and v['strange'] and v['none'] == 0
 
 
 def test_a_run_records_the_version_that_made_it_and_an_old_file_says_unknown(out):
@@ -190,7 +204,7 @@ def test_a_run_records_the_version_that_made_it_and_an_old_file_says_unknown(out
 
 
 def test_a_save_holds_what_the_store_has_and_replays_the_rest_on_newer_work(out):
-    # req/shell/extractions/save-safe: by the hash each session records of those before it
+    # req/shell/extractions/save-safe: the store's lines are the first of ours
     s = out['safeSave']
     # the same session grown since, or the same history: held; another person's session after it, or an undo of what was
     # saved: not held; a history of no session is held by none

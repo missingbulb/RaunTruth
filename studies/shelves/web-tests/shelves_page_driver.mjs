@@ -26,6 +26,7 @@ import { serveSite } from "../../../web-tests/site_server.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
 import { readHistory } from "../../../web/truth_actions.js";
+import { parseModel } from "../../../web/model_file.js";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..", "..", ".."), [studies, part] = process.argv.slice(2);
@@ -140,7 +141,7 @@ async function open(role, seed = {}, finder = {}, drafts = [], first = null, { b
   } else await fromScratch(page, "#run", { edit });
   return page;
 }
-const saved = async (page, click) => { const [d] = await Promise.all([page.waitForEvent("download"), page.click(click)]); return { name: d.suggestedFilename(), doc: JSON.parse(fs.readFileSync(await d.path(), "utf8")) }; };
+const saved = async (page, click) => { const [d] = await Promise.all([page.waitForEvent("download"), page.click(click)]); return { name: d.suggestedFilename(), doc: parseModel(fs.readFileSync(await d.path(), "utf8")) }; };
 const books = (page) => page.$$eval('#overlay g[data-layer="bs"] g.bs-book', (gs) => gs.map((g) => g.getAttribute("class")));
 const KEPT = seed;
 
@@ -560,15 +561,15 @@ try {
     check(gt.doc.books.map((b) => b.id).join() === "b2,b1,b3,u2" && gt.doc.none_missed === true && gt.doc.books.every((b) => b.checked === true),
       "each book carries its id, the finder's b1, b2, b3 and the tagger's own kind, u1 taken by the book added and deleted again; none missed is in the file", gt.doc.books.map((b) => b.id));
     const logged = await readHistory(gt.doc.history), kinds = logged.map((a) => a.type);
-    check(gt.doc.history.replay === "verified" && kinds[0] === "open" && kinds[1] === "run" && kinds.includes("move-corners") && kinds.includes("flip") && kinds.includes("add") && kinds.includes("delete")
-      && kinds.includes("none-missed") && kinds.includes("read") && !kinds.includes("set-text-per-key"), "the file's history replays to it, every GT action in order", kinds);
+    check(gt.doc.study === "shelves/1" && kinds[0] === "run" && kinds.includes("move-corners") && kinds.includes("flip") && kinds.includes("add") && kinds.includes("delete")
+      && kinds.includes("none-missed") && kinds.includes("read") && !kinds.includes("set-text-per-key"), "the file's history holds every GT action in order, from the run", kinds);
     const typedOnce = logged.filter((a) => (a.text ?? a.fields?.title)?.startsWith("הארי"));
     check(typedOnce.length === 1 && typedOnce[0].type === "approve", "the Hebrew title filled in and marked right is one GT action, whatever the keys it took", typedOnce);
     check(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("gt-draft|")).length) === 0, "the study keeps no draft of its own in the browser's storage: the log is the shell's");
     // the photo's draft keeps itself on the device; a page opened with it there, the photo opened: Continue brings every book
     // back, without finding again
     await idle(page);
-    const drafts = await storedDrafts(page), { history: filed, ...doc } = gt.doc;
+    const drafts = await storedDrafts(page), { history: filed, study: _study, ...doc } = gt.doc;
     check(drafts.length === 1 && drafts[0].study === "shelves" && drafts[0].name === "shelf.png" && JSON.stringify(drafts[0].model) === JSON.stringify(doc)
       && JSON.stringify(await readHistory(drafts[0].log)) === JSON.stringify(logged),
       "the photo's draft is on the device by itself: the books and the log of the file Submit made", drafts.map((d) => [d.study, d.name, d.count]));
@@ -581,7 +582,7 @@ try {
     check((await rows()).join() === "4/4 Books" && (await books(page)).length === 4 && await page.evaluate(() => !$("#gt-submit").disabled) && (await page.evaluate(() => pyCalls)).length === 0,
       "Continue brings back every book, verdict and title, with no run", await rows());
     const back = await saved(page, "#analysis-dl");
-    check(JSON.stringify(back.doc.books) === JSON.stringify(gt.doc.books) && back.doc.history.replay === "verified" && (await readHistory(back.doc.history)).length === logged.length,
+    check(JSON.stringify(back.doc.books) === JSON.stringify(gt.doc.books) && (await readHistory(back.doc.history)).length === logged.length,
       "the file made from the loaded draft is the file made before, books and log", back.doc.books);
     await page.click("#user-menu summary"); await page.click("#manage-storage");
     check(await page.evaluate(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent)), "Manage storage opens, its listing read");
