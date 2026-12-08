@@ -4,7 +4,7 @@ import * as S from "../web/ground-truth-tasks/gt_actions.js";
 import * as Mo from "../web/model/model.js";
 import { migrate } from "../../../dev/tools/model-migration/migrate.mjs";
 import * as how from "../../../dev/tools/model-migration/vascular.mjs";
-import { check, readHistory, replay, withWork } from "../../../web/shared/truth_actions.js";
+import { canonical, check, modelOf, readHistory, replay, withWork } from "../../../web/shared/truth_actions.js";
 import { parseModel } from "../../../web/shared/model_file.js";
 
 const image = { name: "acme.tif", sha256: "ab".repeat(32), drive_id: "D1" };
@@ -59,7 +59,14 @@ const told = async (file, opts = {}) => {
 const refused = async (file, opts = {}) => { try { await migrate("vascular", S, JSON.stringify(file), { ...how, ...opts }); return null; } catch (e) { return e.message; } };
 // its history lacking the last vessel drawn: another model. Its history lacking an approval the file holds: other work
 const without = async (k) => ({ ...logged, history: await history(said.filter((a) => a[0] !== k)) });
+// the file of before opened unmigrated, as the page takes a stored history and its model
+const opened = async (file) => {
+  const doc = parseModel(JSON.stringify(file)), read = await check(S, doc.history, doc), last = read.actions.at(-1);
+  return { replay: read.replay, last: last.type, kept: read.actions.length - 1,
+    intact: canonical(S.document(replay(S, read.actions).model)) === canonical(S.document(S.load(modelOf(doc)))) };
+};
 console.log(JSON.stringify({
+  opened: await opened(logged),
   expected: { model: S.document(built.model), work: S.work(built.model) },
   bare: await told(bare), logged: await told(logged),
   now: now.map(({ type, ...a }) => [type, a]),

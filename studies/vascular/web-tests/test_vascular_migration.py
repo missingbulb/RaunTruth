@@ -74,3 +74,8 @@ def test_what_describes_the_image_is_kept_as_the_image_gave_it(out):
     # the model's numbers are rounded to its step; the image's own calibration is not the model's to round
     assert out['calibrated']['um_per_px'] == 0.5500002475001113 and out['calibrated']['z_step_um'] == 1.2500000001
 
+
+def test_a_file_of_before_opened_as_it_is_loads_as_a_base_holding_its_model(out):
+    # its history names points from 1,000,000 up and segments u1, which no longer replay: the earlier actions stay on
+    # the list, and the model the file held is taken whole
+    assert out['opened'] == {'replay': 'mismatch', 'last': 'base', 'kept': 15, 'intact': True}
