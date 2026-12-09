@@ -85,9 +85,26 @@ h1 { font-size: 16px; font-weight: 600; margin: 0; }
 #article-link[hidden] { display: none; }
 #article-link svg { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; flex: none; }
 #article-link:hover, #article-link:focus-visible { background: color-mix(in srgb, var(--accent) 24%, transparent); outline: none; }
-#study-request { display: flex; align-items: center; gap: 8px; height: 32px; margin: 8px 8px 0; padding: 0 8px; border-radius: var(--r-chip); color: var(--accent); text-decoration: none; }
+#study-request { display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); height: 32px; margin: 8px 8px 0; padding: 0 8px; border: 0; border-radius: var(--r-chip); background: none; font: inherit; color: var(--accent); text-align: start; cursor: pointer; }
 #study-request svg { fill: currentColor; flex: none; }
 #study-request:hover, #study-request:focus-visible { background: color-mix(in srgb, var(--text) 8%, var(--panel)); outline: none; }
+/* req/setup/add-study, req/shell/study/request-form: Add my Study beside the switcher, and its walk */
+#add-study { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; font-weight: 600; }
+#add-study svg { fill: currentColor; flex: none; }
+#request-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 14px; font-size: 12px; color: var(--dim); }
+#request-steps li { flex: 1; padding-top: 6px; border-top: 3px solid var(--line); }
+#request-steps li[aria-current] { border-top-color: var(--accent); color: var(--text); font-weight: 600; }
+#request-dlg section > label { display: block; font-weight: 600; margin-bottom: 4px; }
+#request-dlg section input, #request-dlg section textarea { width: 100%; box-sizing: border-box; font: inherit; }
+#request-dlg section .dlg-row { margin-top: 0; }
+#request-dlg section .dlg-row input { flex: 1; }
+#request-folders { display: flex; gap: 16px; list-style: none; padding: 0; margin: 4px 0 0; color: var(--dim); }
+#request-folders li::before { content: "○ "; }
+#request-folders li.found { color: var(--text); }
+#request-folders li.found::before { content: "✓ "; color: var(--accent); }
+#request-recap { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 8px; }
+#request-recap dt { color: var(--dim); }
+#request-recap dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow: auto; }
 slot-here { display: none; }
 h2 { font-size: 15px; margin: 0 0 6px; }
 .dim { color: var(--dim); }
@@ -711,9 +728,9 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #notice p { margin: 0; }
 #notice button { align-self: flex-end; }
 :root { --gt-part: #e8890c; }
-#gt-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg { width: min(460px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
+#gt-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg, #request-dlg { width: min(460px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px #0006; }
-#gt-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop, #batch-run-dlg::backdrop { background: #0007; }
+#gt-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop, #batch-run-dlg::backdrop, #request-dlg::backdrop { background: #0007; }
 /* the popup's checklist: every issue the ground truth can have, crossed out with a green check once resolved */
 .checklist { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .checklist li { display: flex; gap: 8px; align-items: flex-start; }

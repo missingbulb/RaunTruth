@@ -95,6 +95,17 @@ async function save({ reader, writer, root, change, guard = true }) {
   return read(reader, root, { fresh: true });
 }
 
+// The folders a new study's root must hold, by id, null where it holds none: its Data and Literature, found by name in items, its listing
+export const holds = (items) => ({ data: byName(items, NAMES.data), literature: byName(items, ["literature"]) });
+
+// The study file a new study starts with (req/shell/study/request-form), in a root that has none: every key a study file needs, data
+// the Data folder's id, by who asked, at when. A study file already in the root is left as it is. Returns whether it was written.
+export async function startStudy({ reader, writer, root, data, by, at = new Date() }) {
+  if ((await read(reader, root, { fresh: true })).file) return false;
+  await save({ reader, writer, root, change: (d) => ({ ...d, data, stage: "Setup", set_by: by, set_at: at.toISOString() }) });
+  return true;
+}
+
 // The study's Analysis folder made where missing, shared to view by link, and the study file written naming it. by: who set it
 // up; at: when. Returns read()'s answer afresh.
 export async function setup({ reader, writer, root, by, at = new Date() }) {
@@ -198,10 +209,13 @@ export async function previewsFolder({ reader, writer, root }) {
   return id;
 }
 
+// What reads a study's root in the remote store, as the signed-in user where anyone is (req/shell/drive/credentials)
+export const rootReader = (remote) => ({ all: (id) => remote.all(id), named: (folder, names) => remote.named(folder, names), text: async (id) => new TextDecoder().decode((await remote.file(id, SETTINGS)).bytes) });
+
 // The study on show's place in the remote store, for the page: remote the store, manifest() the study.
 // Its reads are the store's own, as the signed-in user where anyone is (req/shell/drive/credentials).
 export function studyPlace(remote, manifest) {
-  const reader = { all: (id) => remote.all(id), named: (folder, names) => remote.named(folder, names), text: async (id) => new TextDecoder().decode((await remote.file(id, SETTINGS)).bytes) };
+  const reader = rootReader(remote);
   const root = () => remote.study(manifest()).root;
   const settings = async ({ fresh = false } = {}) => (root() ? read(reader, root(), { fresh }) : null);
   // the Previews folder's listing, once a minute at most: {at, folder, items}

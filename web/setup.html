@@ -33,9 +33,10 @@
       <nav id="study-list" aria-label="Studies"></nav>
       <p id="study-stale" class="dim" hidden></p>
       <p id="study-none" class="dim" hidden>No study matches.</p>
-      <a id="study-request" target="_blank" rel="noopener" data-needs-network><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>Submit New Study Request</a>
+      <button id="study-request" type="button" data-needs-network><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>Submit New Study Request</button>
     </div>
   </details>
+  <button id="add-study" type="button" class="primary" data-needs-network><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>Add my Study</button>
   <a id="article-link" target="_blank" rel="noopener" data-help="The study's article, in a tab of its own" hidden><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6.5 8h4M6.5 10.5h4"/></svg>Article</a>
   <span class="grow"></span>
   <details class="menu" id="user-menu">
@@ -207,6 +208,34 @@
   <h2 id="stage-freeze-title"></h2>
   <p>Promoting to <span id="stage-freeze-name"></span> freezes the study: locking closes, and so does the study's data. What people save afterwards is kept but not counted. The study moves back a stage if the owner changes their mind.</p>
   <div class="dlg-row end"><span class="grow"></span><button id="stage-freeze" type="button" class="primary" data-needs-network>Freeze</button><button id="stage-freeze-cancel" type="button">Cancel</button></div>
+</dialog>
+<dialog id="request-dlg" aria-labelledby="request-title">
+  <form method="dialog">
+    <h2 id="request-title">Add my Study</h2>
+    <ol id="request-steps"><li data-step="name">Name</li><li data-step="root">Root folder</li><li data-step="summary">Summary</li><li data-step="send">Send</li></ol>
+    <section data-step="name">
+      <label for="request-name">Study name</label>
+      <input id="request-name" type="text" autocomplete="off" spellcheck="false">
+      <p class="hint">The name the study is listed under.</p>
+    </section>
+    <section data-step="root" hidden>
+      <label for="request-root">Root folder</label>
+      <div class="dlg-row"><input id="request-root" type="text" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/drive/folders/…"><button id="request-check" type="button" data-needs-network>Check</button></div>
+      <p class="hint">A Google Drive folder you can edit, holding a Data folder of images and a Literature folder.</p>
+      <ul id="request-folders"><li data-folder="data">Data</li><li data-folder="literature">Literature</li></ul>
+    </section>
+    <section data-step="summary" hidden>
+      <label for="request-summary">Study summary</label>
+      <textarea id="request-summary" rows="6"></textarea>
+      <p class="hint">A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.</p>
+    </section>
+    <section data-step="send" hidden>
+      <dl id="request-recap"></dl>
+      <p class="hint">Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these details.</p>
+    </section>
+    <p id="request-msg" class="hint" role="status"></p>
+    <div class="dlg-row end"><button value="close">Cancel</button><span class="grow"></span><button id="request-back" type="button" disabled>Back</button><button id="request-next" type="button" class="primary" disabled>Next</button><button id="request-send" type="button" class="primary" data-needs-network hidden>Send</button></div>
+  </form>
 </dialog>
 <dialog id="report-dlg" aria-labelledby="report-title">
   <h2 id="report-title">Report a problem</h2>

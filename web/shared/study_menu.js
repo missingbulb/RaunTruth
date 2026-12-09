@@ -6,7 +6,7 @@
 import { members, offers, released } from "./members.js";
 
 export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current, storeUnasked, stageTag, stageHover, showStage,
-  stagePop, offlineCopy, markOffline, markOf, REPO, STUDY_REQUEST }) {
+  stagePop, offlineCopy, markOffline, markOf }) {
   // Who sees a study (shell/study/members): whoever the store lets read its root. The studies the build lists, each with its
   // root's id (null for none), and the ids of those the signed-in user can read, asked of the store in one batch request per load; while the
   // token has run out or the store does not answer, the ids it last gave this user, marked stale; null while none is known.
@@ -102,7 +102,6 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     }, () => {});
     $("#study-search").value = ""; filterStudies(); $("#study-search").focus();
   });
-  $("#study-request").href = `https://github.com/${REPO}/issues/new?template=${STUDY_REQUEST}`;
   $("#study-search").oninput = filterStudies;
   $("#study-search").onkeydown = (e) => {
     const list = rows(), at = list.findIndex((a) => a.classList.contains("active"));
