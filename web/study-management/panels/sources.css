@@ -11,3 +11,4 @@
 [data-panel=sources] .add-row { display: flex; gap: 6px; margin-top: 8px; }
 [data-panel=sources] .add-row input { flex: 1 1 auto; min-width: 0; }
 [data-panel=sources] .box.busy { opacity: .6; }
+[data-panel=sources] .unlist svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }

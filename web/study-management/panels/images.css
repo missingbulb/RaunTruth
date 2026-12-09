@@ -52,6 +52,7 @@
 .img-open .tags-msg { margin: 2px 0 0; }
 .img-open .tags-msg:empty { display: none; }
 .img-open .lock-link { display: inline-block; margin-top: 4px; }
+.img-open .copy-link { display: block; width: fit-content; margin-top: 4px; }
 @media (max-width: 800px) { .img-open { grid-template-columns: minmax(0, 1fr); padding-left: 10px; } }
 
 /* the list's selection and the stage: from Review on, what changes the data is gone */
