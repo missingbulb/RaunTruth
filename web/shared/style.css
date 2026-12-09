@@ -1345,10 +1345,8 @@ html:not(.offline) #welcome-offline { display: none; }
 #sharing-corrections, #people-list { list-style: none; margin: 4px 0; padding: 0; }
 .sharing-correction { border-top: 1px solid var(--line); padding: 6px 0; }
 .sharing-correction p { margin: 2px 0; }
-.sharing-item, .sharing-change { display: block; }
-.sharing-how summary { cursor: pointer; color: var(--accent); }
 .sharing-correction img { display: block; max-width: 100%; height: auto; margin: 4px 0; border-radius: var(--r-chip); }
-.sharing-fix, .sharing-confirm button { margin: 2px 6px 2px 0; }
+.sharing-confirm button { margin: 2px 6px 2px 0; }
 #people-list li { padding: 2px 0; overflow-wrap: anywhere; }
 .holds { font-size: 10.5px; padding: 1px 5px; border-radius: 9px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
 #folder-summary { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; margin: 8px 0; font-size: 13px; }
