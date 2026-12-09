@@ -59,7 +59,24 @@ const rootEnd = (page) => page.evaluate(() => {
   return { spinning: shown(logo) && !!logo.querySelector(`use[href="#remote-logo"]`) && getComputedStyle(logo).animationName !== "none", check: shown(document.querySelector("#request-check")) };
 });
 const sendOpen = (page) => page.evaluate(() => !document.querySelector("#request-send").disabled);
-const hint = (page, line) => page.evaluate((line) => document.querySelector(`#request-lines [data-line="${line}"] .hint`)?.textContent.trim(), line);
+// a line's explanation where it is in sight, or null: shown only once its line is reached
+const hint = (page, line) => page.evaluate((line) => {
+  const h = document.querySelector(line === "send" ? "#request-send-hint" : `#request-lines [data-line="${line}"] .hint`);
+  return h && h.getBoundingClientRect().height > 0 ? h.textContent.trim() : null;
+}, line);
+// a row's mark: the glyph its verdict shows, standing at the row's start, left of its field or of what it says
+const mark = (page, line) => page.evaluate((line) => {
+  const li = document.querySelector(`#request-lines [data-line="${line}"]`), m = li.querySelector(".mark");
+  const glyph = getComputedStyle(m, "::before").content.replace(/"/g, ""), after = li.querySelector("input") || li.querySelector(".verdict");
+  return { glyph, start: m.getBoundingClientRect().right <= after.getBoundingClientRect().left + 1, words: li.querySelector(".verdict").textContent };
+}, line);
+// Fix, where offered: a link right after the root's error, on its row
+const fixBeside = (page) => page.evaluate(() => {
+  const f = document.querySelector("#request-share").getBoundingClientRect(), v = document.querySelector('#request-lines [data-line="root"] .verdict').getBoundingClientRect();
+  return { link: document.querySelector("#request-share").classList.contains("link"), beside: f.left >= v.right && f.left - v.right < 16 && Math.abs((f.top + f.bottom) / 2 - (v.top + v.bottom) / 2) < 6 };
+});
+const SUMMARY_HINT = "A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.";
+const SEND_HINT = "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these details.";
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const MISSING_LIT = "Missing: add a folder named Literature, holding the papers the study builds on";
 
@@ -70,7 +87,8 @@ async function walk(page, { name, root, summary }) {
     "every line is in sight from the start, the first open, the others waiting with their fields disabled, Send held", await lines(page));
   await check((await page.evaluate(() => document.querySelectorAll("#request-dlg section[data-step], #request-steps, #request-next, #request-back").length)) === 0,
     "one form: no steps, no Back or Next under it");
-  await check((await hint(page, "name")) === "The name the study is listed under.", "the name's line", await hint(page, "name"));
+  await check(await page.evaluate(() => !document.querySelector('#request-lines [data-line="name"] .hint')), "the name's line carries no explanation");
+  await check((await hint(page, "summary")) === null && (await hint(page, "send")) === null, "the explanations of lines not yet reached are out of sight", { summary: await hint(page, "summary"), send: await hint(page, "send") });
   await check(await page.evaluate(() => document.querySelector("#request-name-next").disabled), "the name's Next waits for a name");
   await page.fill("#request-name", name);
   await page.click("#request-name-next");
@@ -85,6 +103,9 @@ async function walk(page, { name, root, summary }) {
   drive.hold = () => null; list.release();
   await idle(page);
   await check(during.spinning && !during.check, "typed, the root is checked unasked, the store's logo spinning at the line's end while Drive answers", during);
+  const marks = { name: await mark(page, "name"), root: await mark(page, "root"), data: await mark(page, "data") };
+  await check(Object.values(marks).every((m) => m.glyph === "✓" && m.start), "each passed row's green check stands at its start, as an error's cross does", marks);
+  await check((await hint(page, "summary")) === SUMMARY_HINT && (await hint(page, "send")) === null, "reached, the summary's line shows its explanation; Send's still out of sight", await hint(page, "summary"));
   await check(same(await rows(page), { root: "pass", data: "pass", literature: "pass", summary: "pending" }) && same(await lines(page), { name: "passed", root: "passed", summary: "open" }) && !(await rootEnd(page)).spinning,
     "with the root open by its link and Data and Literature found, each a green check, the root's line passes and the summary's opens", { rows: await rows(page), lines: await lines(page) });
   // a document in no root the form checked: said, Send held, Drive asked nothing
@@ -92,13 +113,12 @@ async function walk(page, { name, root, summary }) {
   await page.fill("#request-summary", docLink(elsewhere));
   await check(!(await sendOpen(page)) && (await rows(page)).summary === "fail" && (await says(page, "summary")) === "Not a document in this root folder" && drive.calls.length === before,
     "a summary that is not in the root says so on its row, holds Send and asks Drive nothing", await says(page, "summary"));
-  await check((await hint(page, "summary")) === "A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.",
-    "the summary's line", await hint(page, "summary"));
+  const crossed = await mark(page, "summary");
+  await check(crossed.glyph === "✗" && crossed.start && !crossed.words.includes("✗"), "the failing row's cross stands at its start", crossed);
   await page.fill("#request-summary", docLink(summary));
   await check((await rows(page)).summary === "pass" && (await says(page, "summary")) === summary.name && (await lines(page)).summary === "passed" && await sendOpen(page),
     "a summary in the root passes, its row naming it, and Send opens", await says(page, "summary"));
-  await check((await page.evaluate(() => document.querySelector("#request-send-hint")?.textContent.trim())) === "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these details.",
-    "Send's line");
+  await check((await hint(page, "send")) === SEND_HINT && (await hint(page, "summary")) === null, "with every line passed, Send's explanation shows and the summary's is gone", { send: await hint(page, "send"), summary: await hint(page, "summary") });
 }
 const mail = (href) => {
   const u = new URL(href);
@@ -155,6 +175,7 @@ await expecting(/404/, async () => { await page.fill("#request-root", link(close
 const shareShown = () => page.evaluate(() => !document.querySelector("#request-share").hidden);
 await check((await rows(page)).root === "fail" && (await says(page, "root")) === "Not open to anyone with the link" && await shareShown() && (await lines(page)).summary === "waiting:disabled",
   "a root closed to its link says so on its row, offers Fix and keeps the summary waiting", await says(page, "root"));
+await check(same(await fixBeside(page), { link: true, beside: true }), "Fix is a link right after the error", await fixBeside(page));
 drive.refuseSharing = true;
 await expecting(/403/, async () => { await page.click("#request-share"); });
 const refusal = await page.evaluate(() => { const v = document.querySelector('#request-lines [data-line="root"] .verdict'); return { text: v.textContent, href: v.querySelector("a")?.href }; });
