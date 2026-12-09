@@ -5,7 +5,7 @@
     "scorer": "- A book is a box and its text; truth is every book marked right\n- Compare two boxes by area overlap, two texts field by field by letter pairs\n- Pair found books with true books once each: matching texts first, then the rest by box alone\n- A pair adds to tp, fp and fn by its box and text agreement, weighed half each\n- A true book with no text counts by its box alone\n- A true book left unpaired adds 1 to fn; a found one adds 1 to fp"
   },
   "versions": [
-    {"key": "r9", "date": "2026-11-15", "idea": "Text-guided: find the photo's text first, then shelves and the lines between books, with levelling, gap search and a dark-spine waiver.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "r9", "date": "2026-11-13", "idea": "Text-guided: find the photo's text first, then shelves and the lines between books, with levelling, gap search and a dark-spine waiver.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
     {"key": "r8", "date": "2026-11-10", "idea": "Precise: r9 less its gap search, dark-spine waiver, extra runs and levelling.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
     {"key": "r5", "date": "2026-11-07", "idea": "Edge-only: no text finder, shelves and book edges from straight lines alone.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null}
   ]
