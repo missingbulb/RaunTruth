@@ -86,6 +86,8 @@ const fixBeside = (page) => page.evaluate(() => {
   return { link: document.querySelector("#request-share").classList.contains("link"), beside: f.left >= v.right && f.left - v.right < 16 && Math.abs((f.top + f.bottom) / 2 - (v.top + v.bottom) / 2) < 6 };
 });
 const SUMMARY_HINT = "A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.";
+// how greyed a line is: 1 not at all
+const opacity = (page, line) => page.evaluate((line) => +getComputedStyle(document.querySelector(`#request-lines [data-line="${line}"]`)).opacity, line);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const MISSING_LIT = "Missing: add a folder named Literature, holding the papers the study builds on";
 
@@ -101,11 +103,18 @@ async function walk(page, { name, root, summary }) {
   const tip = await helpTip(page, '#request-lines [data-line="summary"] .help');
   await check(tip.text === SUMMARY_HINT && tip.seen && tip.inside, "hovered, the (?) shows its explanation, above the dialog", tip);
   await page.mouse.move(0, 0);
-  const near = await page.evaluate(() => {
-    const li = document.querySelector('#request-lines [data-line="name"]');
-    return li.querySelector("input").getBoundingClientRect().left - li.querySelector(".mark").getBoundingClientRect().right;
+  // every row: its name, (?) and all, clear of its mark, and the mark right beside the field; no field narrowed by a control
+  // beside it, each running to the form's right edge
+  const layout = await page.evaluate(() => {
+    const at = (e) => e.getBoundingClientRect(), edge = at(document.querySelector("#request-lines")).right;
+    return [...document.querySelectorAll("#request-lines > li")].map((li) => {
+      const name = [...li.querySelector(".line-name").children, li.querySelector(".line-name")].reduce((m, e) => Math.max(m, at(e).right), 0);
+      const mark = at(li.querySelector(".mark")), field = li.querySelector("input");
+      return { line: li.dataset.line, clear: name <= mark.left + 0.5, beside: !field || (at(field).left - mark.right >= 0 && at(field).left - mark.right <= 10),
+        full: !field || Math.abs(at(field.closest(".field") || field).right - edge) < 1 };
+    }).filter((r) => !(r.clear && r.beside && r.full));
   });
-  await check(near >= 0 && near <= 10, "a row's mark stands right beside its field", near);
+  await check(same(layout, []), "every row's name stands clear of its mark, the mark right beside its field, each field running to the form's edge", layout);
   const fields = await page.evaluate(() => {
     const at = (s) => document.querySelector(s).getBoundingClientRect();
     const inputs = ["#request-name", "#request-root", "#request-summary"].map(at);
@@ -116,11 +125,13 @@ async function walk(page, { name, root, summary }) {
   await check(fields.name === "e.g. Vascular Measurements" && fields.root === "Google Drive folder link" && fields.icon,
     "the name's field reads e.g. Vascular Measurements, the root's Google Drive folder link beside the Drive logo", fields);
   await check(fields.aligned, "every field shares its left and right edges", fields);
-  await check(await page.evaluate(() => document.querySelector("#request-name-next").disabled), "the name's Next waits for a name");
+  await check(await page.evaluate(() => !document.querySelector("#request-name-next")), "the name's line has no Next: a name passes it");
   await page.fill("#request-name", name);
-  await page.click("#request-name-next");
-  await check(same(await lines(page), { name: "passed", root: "open", summary: "waiting:disabled" }) && same(await rows(page), { root: "pending", data: "pending", literature: "pending", summary: "pending" }),
-    "Next passes the name, greyed out, and opens the root's line, its tree not yet checked", { lines: await lines(page), rows: await rows(page) });
+  const typing = await opacity(page, "name");
+  await check(same(await lines(page), { name: "passed", root: "open", summary: "waiting:disabled" }) && same(await rows(page), { root: "pending", data: "pending", literature: "pending", summary: "pending" }) && typing === 1,
+    "a name typed passes its line, not greyed while it is still being typed, and opens the root's line, its tree not yet checked", { lines: await lines(page), rows: await rows(page), typing });
+  await page.focus("#request-root");
+  await check((await opacity(page, "name")) < 1, "left, the passed name's line greys out", await opacity(page, "name"));
   // typed, the root is checked with no button pressed, the logo spinning while Drive answers
   const list = held();
   drive.hold = (c) => (c.kind === "list" && c.parent === root.id ? list.hold() : null);
@@ -166,7 +177,6 @@ await check(button?.text === "Add my Study" && button.after === "study-menu" && 
 await page.click("#add-study");
 await check(await page.$eval("#request-dlg", (d) => d.open), "Add my Study opens the walk");
 await page.fill("#request-name", "Widget census");
-await page.click("#request-name-next");
 
 // a link that is no folder's says so, asking Drive nothing
 let before = drive.calls.length;
@@ -191,13 +201,13 @@ await page.click("#request-check");
 await check(same(await rows(page), { root: "pass", data: "pass", literature: "pass", summary: "pending" }) && (await lines(page)).root === "passed" && listings(half) === 2,
   "Check lists the root again, and finds what was added since", await rows(page));
 // a passed line is greyed out, not disabled: changing it checks it again, and the lines below wait while it does not pass
-const look = await page.evaluate(() => { const l = (n) => getComputedStyle(document.querySelector(`#request-lines [data-line="${n}"]`)).opacity; return { name: l("name"), root: l("root"), summary: l("summary") }; });
-await check(+look.name < 1 && +look.root < 1, "passed lines are greyed out", look);
+await page.focus("#request-summary");
+const look = { name: await opacity(page, "name"), root: await opacity(page, "root") };
+await check(look.name < 1 && look.root < 1, "passed lines are greyed out", look);
 await page.fill("#request-name", "");
 await check(same(await lines(page), { name: "open", root: "waiting:disabled", summary: "waiting:disabled" }) && (await page.inputValue("#request-root")) === link(half),
   "emptying the name, a passed line, opens it again and the lines below wait, keeping what they hold", await lines(page));
 await page.fill("#request-name", "Widget census");
-await page.click("#request-name-next");
 await check((await lines(page)).root === "passed" && listings(half) === 2, "passed again, the root's line is as it was, not listed again", await lines(page));
 await page.fill("#request-root", "");
 await page.keyboard.press("Escape");
@@ -208,7 +218,6 @@ await idle(page);
 await page.click("#add-study");
 await page.fill("#request-name", "");
 await page.fill("#request-name", "Closed");
-await page.click("#request-name-next");
 await expecting(/404/, async () => { await page.fill("#request-root", link(closed)); });
 const shareShown = () => page.evaluate(() => !document.querySelector("#request-share").hidden);
 await check((await rows(page)).root === "fail" && (await says(page, "root")) === "Not open to anyone with the link" && await shareShown() && (await lines(page)).summary === "waiting:disabled",
@@ -275,7 +284,6 @@ await idle(page);
 await page.click("#study-menu summary");
 await page.click("#study-request");
 await page.fill("#request-name", "Signed out");
-await page.click("#request-name-next");
 before = drive.calls.length;
 await page.fill("#request-root", link(ours));
 await check((await rootEnd(page)).check && (await rows(page)).root === "pending" && drive.calls.length === before && !(await page.$("#guide-dlg[open]")),
