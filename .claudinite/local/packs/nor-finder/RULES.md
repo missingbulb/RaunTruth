@@ -148,8 +148,16 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 
 - **Planning a change that would put explanatory text on the page** (a hint, a subtitle, a line
   saying what a control does or where something came from) - put each line to the owner as its
-  own approval question first, and add none they did not approve; a tooltip is not such text.
+  own approval question first, and add none they did not approve; a tooltip is not such text,
+  and neither is a line shown only on an error or a refusal, saying what went wrong.
   (ui-text-approved)
+
+## The studies' storage
+
+- **Needing a fact from a study's Drive storage** (its settings file, its folders' listings, a
+  migration list) - read it yourself, through the ids the environment's `RAUNTRUTH_STUDY_*`
+  variables give and the link-shared files they lead to; never hand the owner a script or a
+  console snippet to run for it. (read-study-storage-yourself)
 
 ## The page's version history
 
