@@ -125,8 +125,8 @@ fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
 }
 
 const cell = (name) => `#images-rows .img-row:has(.name:text-is("${name}"))`;
-await check(await page.evaluate(() => !document.querySelector("#images-rows .mark-gt, #gt-setup, #gt-box, #setup-dlg")) && !drive.calls.some((c) => c.kind === "list" && c.parent === GT.extractions)
-  && !writes.some(([, name]) => /\.needs_gt$/.test(name)), "no image has a Request GT button, the Analysis folder is never listed and no marker is written", writes);
+await check(await page.evaluate(() => !document.querySelector("#images-rows .mark-gt, #gt-setup, #gt-box, #setup-dlg"))
+  && !writes.some(([, name]) => /\.needs_gt$/.test(name)), "no image has a Request GT button and no marker is written", writes);
 
 await page.click(cell("a flat.tif"));
 await check(await page.evaluate(() => !shellForTests.page?.get("image") && document.querySelector('#images-rows .img-row[aria-expanded=true] .name').textContent === "a flat.tif"), "an image chosen in the list opens its row, and opens nothing of the study (req/setup/image)");

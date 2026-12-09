@@ -22,6 +22,8 @@ import { folderImages, holdImages } from "./folder_index.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, google, drive, GT, ROOT, root, studyFile, writes, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+// a root of the earlier layout still holds an Analysis folder: nothing reads it
+const leftover = w.of(ROOT).folder("Analysis", { bySite: true }).writableByAnyone();
 const OTHER = "someone@example.com", OWNER = "owner@acme.example";
 // the study index says which folder each image is in, which is where its model is saved
 // the images are in a data folder of their own, which the study file lists and Drive lets a tagger write, as it does not the root
@@ -34,7 +36,7 @@ root.indexes(folderImages(drive.files, DATA));
 // the owner's extraction of IMAGE on Drive and the user's own, as the page's own saves are made
 const bytes = fs.readFileSync(image), sha = createHash("sha256").update(bytes).digest("hex");
 const subName = `${path.basename(image).replace(/\.[^.]*$/, "")}__${sha.slice(0, 8)}`;
-const sub = w.of(GT.extractions).folder(subName, { bySite: true });
+const sub = w.of(leftover.id).folder(subName, { bySite: true });
 const seed = async (who, marks, bySite = false) => sub.holds({ name: await personFile(who),
   bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: who, image: { name: path.basename(image), sha256: sha },
     labels: [{ threshold: 100, count: 7 }], marks: marks.map(([x, y], k) => ({ id: "m" + (k + 1), x, y })), checked: true })) }, { bySite });
@@ -117,7 +119,7 @@ await check(row.length === 3 && row.every((b) => b.top === row[0].top && b.svg &
 await check(await page.evaluate(() => $("#image-box").dataset.edge === "green" && getComputedStyle($("#image-box")).boxShadow !== "none"),
   "an image of the study's store: the Image box's edge is green (req/shell/left-bar/edges)", await page.evaluate(() => $("#image-box").dataset.edge));
 await check(await page.evaluate(() => !document.querySelector("#annotate-ask") && !$("#annotate-say").checkVisibility()), "with no line asking how, and none saying where the analysis is from");
-await check(askedStore() === 1 && listings(sub.id) === 0 && listings(GT.extractions) === 0, "as the image opened the store was asked once, in one request, whether it has Analysis Files, and listed none", { asked: askedStore(), listed: listings(sub.id), analysis: listings(GT.extractions) });
+await check(askedStore() === 1 && listings(sub.id) === 0 && listings(leftover.id) === 0, "as the image opened the store was asked once, in one request, whether it has Analysis Files, and listed none", { asked: askedStore(), listed: listings(sub.id), analysis: listings(leftover.id) });
 await check(!(await shown(page, "#run")) && !(await shown(page, "#algorithm-help")) && !(await annotating(page)),
   "before Start New there is no Run algorithm and no (?), and the page is not in annotation mode (req/shell/processing/runner)", { runner: await shown(page, "#run") });
 await check(!(await shown(page, "#tasks-box")) && await page.evaluate(() => $("#summary-box").classList.contains("waits") && $("#summary-box").classList.contains("folded")),

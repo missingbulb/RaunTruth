@@ -17,11 +17,13 @@ import { WHAT, NEXT } from "../web/shared/stages.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, ROOT, FILES, GT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+// an Analysis folder of the earlier layout, outside the root the page walks: nothing reads it
+const leftover = w.folder("Analysis", { in: "elsewhere" }).writableByAnyone();
 const Y = "y@lab.example", Z = "z@lab.example";
 
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
 // a person's extraction of an image, in the image's own folder of the extractions folder, both as the site makes them
-const extractions = w.of(GT.extractions), perImage = new Map();
+const extractions = w.of(leftover.id), perImage = new Map();
 const extraction = async (name, who) => {
   const sha = shaOf(name), sub = `${name.replace(/\.[^.]*$/, "")}__${sha.slice(0, 8)}`;
   if (!perImage.has(sub)) perImage.set(sub, extractions.folder(sub, { bySite: true }));
@@ -101,8 +103,8 @@ await page.mouse.move(2, 2);
 await page.setViewportSize(wide);
 
 // no listing of an image's extractions on opening or on a stage change: only the image chosen has its own listed
-const lists = () => drive.calls.filter((c) => c.kind === "list" && FILES.some((f) => f.id === c.parent && f.folder && (f.parent === GT.extractions || f.id === GT.extractions)))
-  .map((c) => FILES.find((f) => f.id === c.parent).name).filter((n) => n !== "Extractions").map((n) => n.split("__")[0]);
+const lists = () => drive.calls.filter((c) => c.kind === "list" && FILES.some((f) => f.id === c.parent && f.folder && (f.parent === leftover.id || f.id === leftover.id)))
+  .map((c) => FILES.find((f) => f.id === c.parent).name).filter((n) => n !== "Analysis").map((n) => n.split("__")[0]);
 await idle(page);
 await check(lists().length === 0, "opening Study Setup lists no image's extractions", lists());
 await page.click("#setup-rail [data-folder]");
@@ -134,7 +136,7 @@ await idle(page);
 const kept = await page.evaluate(() => ({ on: document.activeElement?.className || document.activeElement?.localName, text: document.activeElement?.textContent.trim() }));
 await check(kept.on === "summary" && await page.evaluate(() => document.activeElement.closest("#stage-menu") && !document.querySelector("#stage-menu").open), "the keyboard is back on the cogwheel, its menu shut", kept);
 await check(lists().slice(listed).length === 0, "a stage change lists no image's extractions", lists().slice(listed));
-await check(study().stage === "Analyze" && study().marks?.[shaOf("img1.png")]?.locked?.file === y1.id && study().extractions === GT.extractions, "promoting writes the stage into the study file and keeps the rest of it", study());
+await check(study().stage === "Analyze" && study().marks?.[shaOf("img1.png")]?.locked?.file === y1.id, "promoting writes the stage into the study file and keeps the rest of it", study());
 await check((await until(page, (n) => +document.querySelector("#sharing-box").dataset.checks > n && document.querySelector("#sharing-title").textContent === "Sharing (Finalize & Analyze)", was)) !== false, "and the sharing is checked again, for the new stage", await text(page, "#sharing-title"));
 await check(drive.writes.slice(wrote).every((w) => w[0] === "replace" && w[1] === "rauntruth-study.json"), "the promotion writes the study file and nothing else", drive.writes.slice(wrote));
 
