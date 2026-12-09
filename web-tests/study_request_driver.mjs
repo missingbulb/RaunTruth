@@ -20,6 +20,12 @@ const { w, drive, open, check, done, EMAIL } = await standIn({ answers, studies,
 // the roots a requester points at: one holding both folders (named in any case), one with no Literature folder, one Drive does not let
 // them write
 const ours = w.folder("Our new study"), data = ours.folder("Data"), literature = ours.folder("literature");
+// what Data and Literature hold, counted two levels deep: Data three images, one a level down; Literature two articles and a folder a
+// level further down, not looked into
+const file = (f, name) => f.holds({ name, mimeType: "application/octet-stream", bytes: Buffer.from(name) });
+file(data, "a.tif"); file(data, "b.tif"); file(data.folder("Day 2"), "c.tif");
+const older = literature.folder("Older");
+file(literature, "one.pdf"); file(older, "two.pdf"); older.folder("Oldest");
 ours.writableBy(EMAIL).public();
 const half = w.folder("Half a study");
 half.folder("DATA");
@@ -61,7 +67,7 @@ const rootEnd = (page) => page.evaluate(() => {
 const sendOpen = (page) => page.evaluate(() => !document.querySelector("#request-send").disabled);
 // a line's explanation where it is in sight, or null: shown only once its line is reached
 const hint = (page, line) => page.evaluate((line) => {
-  const h = document.querySelector(line === "send" ? "#request-send-hint" : `#request-lines [data-line="${line}"] .hint`);
+  const h = document.querySelector(`#request-lines [data-line="${line}"] .hint`);
   return h && h.getBoundingClientRect().height > 0 ? h.textContent.trim() : null;
 }, line);
 // a row's mark: the glyph its verdict shows, standing at the row's start, left of its field or of what it says
@@ -77,7 +83,6 @@ const fixBeside = (page) => page.evaluate(() => {
   return { link: document.querySelector("#request-share").classList.contains("link"), beside: f.left >= v.right && f.left - v.right < 16 && Math.abs((f.top + f.bottom) / 2 - (v.top + v.bottom) / 2) < 6 };
 });
 const SUMMARY_HINT = "A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.";
-const SEND_HINT = "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these details.";
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const MISSING_LIT = "Missing: add a folder named Literature, holding the papers the study builds on";
 
@@ -89,7 +94,17 @@ async function walk(page, { name, root, summary }) {
   await check((await page.evaluate(() => document.querySelectorAll("#request-dlg section[data-step], #request-steps, #request-next, #request-back").length)) === 0,
     "one form: no steps, no Back or Next under it");
   await check(await page.evaluate(() => !document.querySelector('#request-lines [data-line="name"] .hint')), "the name's line carries no explanation");
-  await check((await hint(page, "summary")) === null && (await hint(page, "send")) === null, "the explanations of lines not yet reached are out of sight", { summary: await hint(page, "summary"), send: await hint(page, "send") });
+  const fields = await page.evaluate(() => {
+    const at = (s) => document.querySelector(s).getBoundingClientRect();
+    const inputs = ["#request-name", "#request-root", "#request-summary"].map(at);
+    return { name: document.querySelector("#request-name").placeholder, root: document.querySelector("#request-root").placeholder,
+      icon: !!document.querySelector('#request-lines [data-line="root"] .line-name use[href="#remote-logo"]'),
+      aligned: inputs.every((r) => Math.abs(r.left - inputs[0].left) < 1 && Math.abs(r.right - inputs[0].right) < 1) };
+  });
+  await check(fields.name === "e.g. Vascular Measurements" && fields.root === "Google Drive folder link" && fields.icon,
+    "the name's field reads e.g. Vascular Measurements, the root's Google Drive folder link beside the Drive logo", fields);
+  await check(fields.aligned, "every field shares its left and right edges", fields);
+  await check((await hint(page, "summary")) === null, "the explanation of a line not yet reached is out of sight", await hint(page, "summary"));
   await check(await page.evaluate(() => document.querySelector("#request-name-next").disabled), "the name's Next waits for a name");
   await page.fill("#request-name", name);
   await page.click("#request-name-next");
@@ -106,7 +121,9 @@ async function walk(page, { name, root, summary }) {
   await check(during.spinning && !during.check, "typed, the root is checked unasked, the store's logo spinning at the line's end while Drive answers", during);
   const marks = { name: await mark(page, "name"), root: await mark(page, "root"), data: await mark(page, "data") };
   await check(Object.values(marks).every((m) => m.glyph === "✓" && m.start), "each passed row's green check stands at its start, as an error's cross does", marks);
-  await check((await hint(page, "summary")) === SUMMARY_HINT && (await hint(page, "send")) === null, "reached, the summary's line shows its explanation; Send's still out of sight", await hint(page, "summary"));
+  await check((await hint(page, "summary")) === SUMMARY_HINT, "reached, the summary's line shows its explanation", await hint(page, "summary"));
+  if (root === ours) await check((await says(page, "data")) === "3 images" && (await says(page, "literature")) === "2+ articles",
+    "Data and Literature say what they hold beside their checks, counted two levels deep, a + where a folder lies deeper", { data: await says(page, "data"), literature: await says(page, "literature") });
   await check(same(await rows(page), { root: "pass", data: "pass", literature: "pass", summary: "pending" }) && same(await lines(page), { name: "passed", root: "passed", summary: "open" }) && !(await rootEnd(page)).spinning,
     "with the root open by its link and Data and Literature found, each a green check, the root's line passes and the summary's opens", { rows: await rows(page), lines: await lines(page) });
   // a document in no root the form checked: said, Send held, Drive asked nothing
@@ -117,9 +134,11 @@ async function walk(page, { name, root, summary }) {
   const crossed = await mark(page, "summary");
   await check(crossed.glyph === "✗" && crossed.start && !crossed.words.includes("✗"), "the failing row's cross stands at its start", crossed);
   await page.fill("#request-summary", docLink(summary));
-  await check((await rows(page)).summary === "pass" && (await says(page, "summary")) === summary.name && (await lines(page)).summary === "passed" && await sendOpen(page),
-    "a summary in the root passes, its row naming it, and Send opens", await says(page, "summary"));
-  await check((await hint(page, "send")) === SEND_HINT && (await hint(page, "summary")) === null, "with every line passed, Send's explanation shows and the summary's is gone", { send: await hint(page, "send"), summary: await hint(page, "summary") });
+  await check((await rows(page)).summary === "pass" && (await says(page, "summary")) === "" && (await lines(page)).summary === "passed" && await sendOpen(page),
+    "a summary in the root passes, with no words beside it, and Send opens", await says(page, "summary"));
+  const sendButton = await page.evaluate(() => ({ words: document.querySelector("#request-send").textContent.trim(), help: document.querySelector("#request-send").dataset.help, line: !!document.querySelector("#request-send-hint") }));
+  await check(sendButton.words === "Send Request Email" && /ariel@rauntruth\.com/.test(sendButton.help || "") && !sendButton.line && (await hint(page, "summary")) === null,
+    "Send Request Email, saying on hover what it does, with no line of its own; the summary's explanation gone once it passed", sendButton);
 }
 const mail = (href) => {
   const u = new URL(href);
@@ -148,7 +167,15 @@ await check((await rows(page)).root === "fail" && /does not look like a .* folde
 await page.fill("#request-root", link(half));
 await check(same(await rows(page), { root: "pass", data: "pass", literature: "fail", summary: "pending" }) && (await says(page, "literature")) === MISSING_LIT && (await lines(page)).summary === "waiting:disabled" && listings(half) === 1,
   "a root without Literature: Data found by name in any case, Literature's row saying what to add, the summary waiting, from one listing", { rows: await rows(page), listings: listings(half) });
-await check((await rootEnd(page)).check, "where the root fails, Check stands at its line's end to check again", await rootEnd(page));
+await check((await rootEnd(page)).check, "where the root fails, Check stands to check again", await rootEnd(page));
+const again = await page.evaluate(() => {
+  const c = document.querySelector("#request-check"), at = (e) => e.getBoundingClientRect(), root = at(document.querySelector("#request-root"));
+  const fields = ["#request-name", "#request-root", "#request-summary"].map((s) => at(document.querySelector(s)));
+  return { words: c.textContent.trim(), icon: !!c.querySelector("svg"), help: c.dataset.help || "", left: at(c).right <= root.left && at(c).left > 0,
+    aligned: fields.every((r) => Math.abs(r.left - fields[0].left) < 1 && Math.abs(r.right - fields[0].right) < 1) };
+});
+await check(again.words === "" && again.icon && /check/i.test(again.help) && again.left && again.aligned,
+  "Check is an icon left of the root's field, saying on hover what it does, the fields' edges unmoved", again);
 half.folder("Literature");
 await page.click("#request-check");
 await check(same(await rows(page), { root: "pass", data: "pass", literature: "pass", summary: "pending" }) && (await lines(page)).root === "passed" && listings(half) === 2,
