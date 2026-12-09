@@ -379,7 +379,7 @@ await attempt("rolesAsked", async () => {
 await attempt("previewsPlace", async () => {
   const m = memory(); const a = m.add({ parent: "PREV", name: "One", folder: true }), b = m.add({ parent: "PREV", name: "Two", folder: true });
   const old = m.add({ parent: "PREV", name: "Previews", folder: true }); m.add({ parent: old.id, name: a.id + ".tiff", body: "old" });
-  const file = m.add({ parent: "PREV", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id], previews: { [a.id]: "P1" } }) });
+  const file = m.add({ parent: "PREV", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id], previews: { [a.id]: "P1" }, preview_shas: { P1: "aa" } }) });
   const remote = { study: () => ({ root: "PREV" }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => true, indexed() {},
     file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }), canWrite: async (ids) => ids.map(() => true) };
   const place = sr.studyPlace(remote, () => ({ root: "x" }));
@@ -391,14 +391,15 @@ await attempt("previewsPlace", async () => {
   const kept = m.add({ parent: "PREV", name: "Three", folder: true });
   m.add({ parent: old.id, name: kept.id + ".tiff", body: "old" });
   const before = await place.previewsOf(kept.id, { fresh: true });
-  const listed = await place.previewsOf(b.id, { listed: [{ id: "P2", name: "RAUNTRUTH-previews.tiff", folder: false }] });
+  const listed = await place.previewsOf(b.id, { listed: [{ id: "P2", name: "RAUNTRUTH-previews.tiff", folder: false, sha: "bb" }] });
   const previewsFolderListed = m.calls.some(([k, id]) => k === "all" && id === old.id);
   place.nameSummary(a.id, "S1");
   m.calls.length = 0;
   await sr.setStudy({ reader: m.reader, writer: m.writer, root: "PREV", changes: { group: "g" } });
   const doc = JSON.parse(file.body);
   out.previewsPlace = { named: named?.id ?? null, none, quiet, before, listed: listed?.id ?? null, previewsFolderListed,
-    written: { previews: doc.previews[a.id], summaries: doc.summaries?.[a.id], other: doc.previews[b.id], group: doc.group } };
+    written: { previews: doc.previews[a.id], summaries: doc.summaries?.[a.id], other: doc.previews[b.id], group: doc.group },
+    shas: { named: named?.sha ?? null, written: doc.preview_shas ?? null } };
 });
 
 console.log(JSON.stringify(out));

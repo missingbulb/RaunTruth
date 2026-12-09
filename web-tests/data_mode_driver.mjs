@@ -77,6 +77,8 @@ await check(/3 previews made/.test(await folderMsg()) && JSON.stringify(writes.f
   "Update previews creates the file beside the folder's images, and writes nothing into the Previews folder of before", writes);
 const named = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).previews?.[ROOT];
 await check(named === FILES.find((f) => f.name === OURS).id, "and the settings file names it in the same act, for a page that lists no folder", { named, writes });
+const shaOf = (f) => createHash("sha256").update(f.bytes).digest("hex"), shaNamed = (id) => JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).preview_shas?.[id];
+await check(shaNamed(named) === shaOf(FILES.find((f) => f.name === OURS)), "with the file's SHA-256 beside its id, for a page that lists no folder to know its kept copy by", shaNamed(named));
 await page.waitForFunction(() => document.querySelector('#folder-summary dd[data-k="previews"]')?.textContent === "4");
 await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 4, stale: 0, extracted: 0, locked: 0, missing: 1 }), "then every image has a preview, the TIFFs from the file and the photo from Drive", await summary());
 await page.waitForFunction(() => document.querySelectorAll("#folder-items .pic img").length === 4);
@@ -104,6 +106,7 @@ await page.click("#update-previews");
 const again = FILES.find((f) => f.name === OURS);
 await check(/3 previews made/.test(await folderMsg()) && !!again && JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).previews?.[ROOT] === again.id,
   "Update previews then makes the file anew, and the settings file names the new one", { said: await folderMsg(), writes });
+await check(shaNamed(again.id) === shaOf(again), "with the new file's SHA-256", shaNamed(again.id));
 await page.waitForFunction(() => document.querySelector('#folder-summary dd[data-k="previews"]')?.textContent === "4");
 fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
 

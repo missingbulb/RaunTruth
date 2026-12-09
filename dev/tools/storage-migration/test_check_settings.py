@@ -27,13 +27,13 @@ class StandInDrive:
 def complete():
     return dict(format='rauntruth-study/3', title='Acme', stage='Develop', set_by=EMAIL,
                 channels=[dict(name='Dim', colour='#00ff00', shown=True)],
-                truth=dict(areas=4, ring='#00ff00'), measures=dict(Books='Books'))
+                truth=dict(areas=4, ring='#00ff00'), measures=dict(books='Books'))
 
 
 def manifest():
     """A study.json still holding every key that is to leave it, bar a description and an article."""
     return dict(root='https://example.org/root', title='Acme', stage='Develop', channels=[dict(name='Dim')],
-                groundTruth=dict(areas=4, ring='#00ff00'), results=dict(measures=[dict(title='Books', count=['books'])]))
+                groundTruth=dict(areas=4, ring='#00ff00'), results=dict(measures=[dict(key='books', title='Books', count=['books'])]))
 
 
 def studies(tmp_path, *names, held=None):
@@ -78,9 +78,10 @@ def test_a_file_lacking_several_names_them_all(tmp_path):
 
 def test_a_measure_without_a_label_is_a_value_lacking_and_so_is_a_stage_that_is_none_of_the_five(tmp_path):
     doc = complete()
-    doc['measures'] = dict(Books='')
+    doc['measures'] = dict(books='')
     assert 'measures' in check(tmp_path, doc)[0].split('lacks')[1]
-    doc['measures'] = dict(Other='Books')
+    # a label under the measure's title, not its key, is tied to nothing once the title leaves study.json
+    doc['measures'] = dict(Books='Books')
     assert 'measures' in check(tmp_path, doc)[0].split('lacks')[1]
     doc = complete()
     doc['stage'] = 'Elsewhere'
