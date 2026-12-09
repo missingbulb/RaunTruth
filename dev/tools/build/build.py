@@ -70,6 +70,8 @@ OFFLINE_NOT += ('study-management/setup_literature.js', 'literature.json')
 # what only Study Setup's tabs load: a module and a stylesheet each panel has, under study-management/panels
 PANELS = ('study', 'view_defaults', 'models', 'algorithm', 'sources', 'permissions', 'images')
 OFFLINE_NOT += tuple(f'study-management/panels/{n}.{ext}' for n in PANELS for ext in ('js', 'css'))
+# what Study Settings' sub-tabs share (req/setup/settings)
+OFFLINE_NOT += ('study-management/settings_rows.js',)
 
 
 def wheels():

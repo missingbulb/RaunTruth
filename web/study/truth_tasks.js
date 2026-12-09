@@ -4,6 +4,7 @@
 // only while the user annotates, from the choice that enters annotation mode to its end (req/shell/annotate/choice).
 "use strict";
 import * as Areas from "./gt_areas.js";
+import { countLabel } from "../shared/area_counts.js";
 
 // of the task items a thing on the image is, [{task, step, item, done}], the one a pick on it opens: the first not done,
 // else the first (req/shell/ground-truth/selection)
@@ -20,7 +21,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   let itemsOf = null, go = null, current = null, listed = false;
   // the areas each way the study's walk takes, null for a study not walked by areas; who hears each change of it
   let n = null, moved = [];
-  $("#gt-areas").replaceChildren(...Areas.COUNTS.map((k) => new Option(k === 1 ? "The whole field" : `${k} × ${k}`, String(k))));
+  $("#gt-areas").replaceChildren(...Areas.COUNTS.map((k) => new Option(countLabel(k), String(k))));
   $("#gt-areas").onchange = (e) => { n = +e.target.value; for (const fn of moved) fn(n); };
   const rows = () => [...$("#gt-tasks").children].filter((li) => li.dataset.task !== "submit");
   const counter = (key) => [...$("#gt-counters").children].find((b) => b.dataset.task === key);
