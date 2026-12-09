@@ -1230,7 +1230,7 @@ html:not(.offline) #welcome-offline { display: none; }
 #stage-menu .pop .item { padding: 8px 10px; border-radius: var(--r-chip); }
 #stage-menu .pop .item[hidden] { display: none; }
 #stage-box.busy #stage-steps { opacity: .6; }
-#stage-steps { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0; display: flex; align-items: center; height: 44px; }
+#stage-steps { flex: 1; min-width: 0; contain: inline-size; list-style: none; margin: 0; padding: 0; display: flex; align-items: center; height: 44px; }
 #stage-steps > li { --c: var(--dim); --notch: 18px; flex: 1; min-width: 0; height: 36px; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
   padding: 0 26px 0 30px; margin-right: -10px; color: #fff; opacity: .7; cursor: default; }
 #stage-steps > li::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c);
