@@ -25,7 +25,7 @@ root.indexes(folderImages(FILES, ROOT));
 const png = FILES.find((f) => /\.png$/.test(f.name));
 const sub = `${png.name.replace(/\.[^.]*$/, "")}__${createHash("sha256").update(png.bytes).digest("hex").slice(0, 8)}`;
 
-const { ready, openImage, tagger, openKept, model, marks, counted, dragMark, moved, records, ask } = kit({ drive, png });
+const { openImage, tagger, openKept, model, marks, counted, dragMark, moved, records, ask } = kit({ drive, png });
 const unloadAsks = (page) => page.evaluate(() => { const e = new Event("beforeunload", { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; });
 const submit = async (page) => {
   await page.evaluate(() => $("#gt-submit").click());
@@ -183,8 +183,9 @@ await page.goBack();
 // the study back on show, not only its address: what the first visit left on the page says nothing of this one
 await page.waitForFunction(() => /\/teststudy$/.test(location.pathname) && document.title === "TestStudy");
 await idle(page);
-await ready(page);
-await tagger(page);
+// with its image, which the address names (req/shell/image/address)
+await page.waitForFunction((n) => st.fileName === n && !$("#run").disabled, png.name);
+await fromScratch(page, "#run");
 await counted(page);
 await moved(page, "m1", 12, 12);
 await page.goForward();
