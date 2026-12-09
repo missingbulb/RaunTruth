@@ -24,6 +24,9 @@ export function helps($) {
   const close = () => { stay(); owner = null; resting = false; box.hidden = true; };
   const open = (el) => {
     stay(); owner = el; resting = false; box.textContent = el.dataset.help; box.hidden = false;
+    // a modal dialog is drawn above all but what lies within it, so the box goes where its element is
+    const host = el.closest("dialog[open]") || document.body;
+    if (box.parentElement !== host) host.append(box);
     popup(box, el.closest("#statusbar") ? { anchor: el, side: "top", gap: 6 } : el.dataset.helpSide === "below" ? { anchor: el, side: "bottom", gap: 8 }
       : { anchor: el, side: "right", gap: 8, row: () => rowOf(el) }).place();
   };

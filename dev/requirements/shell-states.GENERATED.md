@@ -13,6 +13,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -239,6 +240,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -465,6 +467,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● | ● | ● | ● | ● |
@@ -691,6 +694,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -917,6 +921,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -1143,6 +1148,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -1369,6 +1375,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● |
@@ -1595,6 +1602,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● |
@@ -1821,6 +1829,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● |
@@ -2047,6 +2056,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -2273,6 +2283,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ● | ● | ● | ⊖* |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● | ● |
@@ -2499,6 +2510,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● |
@@ -2725,6 +2737,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ● | ● | ⊖* | ● |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● | ● |
@@ -2951,6 +2964,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ● | ● |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● |
@@ -3177,6 +3191,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ● | ● |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● |
@@ -3403,6 +3418,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ● | ● |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● |
@@ -3629,6 +3645,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● | ● | ● |
@@ -3855,6 +3872,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● | ● |
@@ -4081,6 +4099,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -4307,6 +4326,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ● | ○ | ○ | ● |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● | ● |
@@ -4533,6 +4553,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● |
@@ -4759,6 +4780,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -4985,6 +5007,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● |
@@ -5211,6 +5234,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● |
@@ -5438,6 +5462,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ● | ● | ● | ● |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -5672,6 +5697,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ● | ● | ● | ● |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -5906,6 +5932,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ● | ● | ● |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● |
@@ -6140,6 +6167,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● |
@@ -6364,6 +6392,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -6588,6 +6617,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -6724,7 +6754,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Keys legend | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Image alone's key | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Model alone's key | ○ | ○ | ○ | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3D or 2D's key | ○ | ○ | ○ | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3D or 2D's key | ○ | ○ | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;No markings' key | ○ | ○ | ○ | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Area's key | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Panning | ○ | ○ | ● | ● |
@@ -6819,6 +6849,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |
@@ -6955,7 +6986,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Keys legend | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Image alone's key | ○* | ○* | ○* | ○* |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Model alone's key | ○ | ○ | ● | ● |
-| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3D or 2D's key | ○ | ○ | ● | ● |
+| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3D or 2D's key | ○ | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;No markings' key | ○ | ○ | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Area's key | ○ | ○ | ? | ? |
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Panning | ○ | ● | ● | ● |
@@ -7050,6 +7081,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● |
@@ -7267,6 +7299,7 @@ Each table is one path: the study it opens, a root (the study's stage, who is si
 | &nbsp;&nbsp;Study switcher | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's icon | ● | ● | ● | ● |
 | &nbsp;&nbsp;&nbsp;&nbsp;Study's name | ● | ● | ● | ● |
+| &nbsp;&nbsp;Add my Study | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Article link | ○ | ○ | ○ | ○ |
 | &nbsp;&nbsp;Dark/light switch | ● | ● | ● | ● |
 | &nbsp;&nbsp;You (the user menu) | ● | ● | ● | ● |

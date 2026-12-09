@@ -144,6 +144,14 @@ development history, as [image-algorithm-development](../image-algorithm-develop
   python3 -m pytest dev/tools/trick_pool -q
   ```
 
+- **Research turning up a runnable tool, a model or a trick**: give it an entry, with how to run it,
+  even when it looks weak for today's studies or today's ground truth; the pool is for algorithms
+  not yet written.
+
+- **A trick tried on a study**: add a `readings` item to its entry - `study`, `date`, and `seen`,
+  one line of what it did there - and keep the entry whatever it showed; a result on one study is
+  a reading about that study, never a reason to drop the trick.
+
 - **A trick needing a package not in `requirements.txt`**: install the package ad hoc in the
   session. Each function imports its own packages, so a missing one only marks that trick
   unavailable. The scheduled sweep runs on `requirements.txt` alone, so it skips the trick. A trick

@@ -48,6 +48,7 @@
     {"family": "tags and areas", "match": {"key": "^#(file-tags|study-hide-|study-group|areas-)|^#images-rows > .*(input|textarea|button)(:nth-of-type\\(\\d+\\))?$"}, "may": ["storage.*", "html.*", "dialog"], "writes": "any"},
     {"family": "open the image", "match": {"text": "^(Open ↗|Lock on the study page ↗)$", "within": "^images-rows$"}, "must": ["popup"], "may": ["storage.*"], "writes": 0},
     {"family": "Study Setup's settings and sources", "match": {"key": "^#(set-|view-)|^#setup-aspect"}, "may": ["drive.replace", "drive.create", "drive.folder", "storage.*", "html.*", "dialog", "open", "url"], "writes": "any"},
+    {"family": "sharing corrections", "match": {"key": "^#sharing-corrections "}, "may": ["drive.share", "drive.unshare", "storage.*", "open"], "writes": [0, 2]},
     {"family": "Permissions", "match": {"key": "^#sharing-"}, "may": ["drive.share", "drive.unshare", "storage.*", "html.*", "dialog", "open"], "writes": "any"},
     {"family": "settings", "match": {"key": "^#(settings-save|open-settings|settings-)"}, "may": ["settings", "storage.*", "dialog", "html.*", "class.*", "open"], "writes": 0},
     {"family": "zoom", "match": {"key": "^#zoom-(in|out)$"}, "may": ["storage.*"], "writes": 0},

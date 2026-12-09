@@ -45,6 +45,15 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 
+## 2026-12-09 · strengthened · every researched tool gets an entry; results are readings, never verdicts
+- **Source:** owner: "Don't eliminate a method just because it didn't work on vascular. Keep more
+  tools, tricks, directory entries, that can be used and hones in the future."
+- **Reason:** a research pass had recommended ignoring tools that looked weak on today's thin,
+  non-owner ground truth; the pool serves algorithms not yet written, on labels not yet made.
+- **Mechanism:** two bullets in Growing the pool; the `readings` shape is held by test_pool.py.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+
 ## 2026-12-09 · reworded · points at the development-history rule for the version it ends (#1370)
 - **Reason:** the history entry is owed by whoever makes a version; the rule lives once, in image-algorithm-development.
 - **Actor:** @missingbulb (owner), through the #1370 build session.

@@ -85,9 +85,49 @@ h1 { font-size: 16px; font-weight: 600; margin: 0; }
 #article-link[hidden] { display: none; }
 #article-link svg { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; flex: none; }
 #article-link:hover, #article-link:focus-visible { background: color-mix(in srgb, var(--accent) 24%, transparent); outline: none; }
-#study-request { display: flex; align-items: center; gap: 8px; height: 32px; margin: 8px 8px 0; padding: 0 8px; border-radius: var(--r-chip); color: var(--accent); text-decoration: none; }
+#study-request { display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); height: 32px; margin: 8px 8px 0; padding: 0 8px; border: 0; border-radius: var(--r-chip); background: none; font: inherit; color: var(--accent); text-align: start; cursor: pointer; }
 #study-request svg { fill: currentColor; flex: none; }
 #study-request:hover, #study-request:focus-visible { background: color-mix(in srgb, var(--text) 8%, var(--panel)); outline: none; }
+/* req/setup/add-study, req/shell/study/request-form: Add my Study beside the switcher, and its walk */
+#add-study { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; font-weight: 600; }
+#add-study svg { fill: currentColor; flex: none; }
+#request-lines { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 10px; }
+#request-lines li { display: grid; grid-template-columns: 180px 16px 1fr; align-items: center; gap: 4px 6px; min-height: 28px; }
+#request-lines li.inside { margin-left: 10px; padding-left: 16px; border-left: 1px solid var(--line); grid-template-columns: 153px 16px 1fr; }
+#request-lines .line-name { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600; }
+#request-lines li.inside .line-name { font-weight: normal; }
+#request-lines input { width: 100%; box-sizing: border-box; font: inherit; grid-column: 3; }
+#request-lines .item-icon { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; flex: none; color: var(--dim); }
+#request-lines .say { grid-column: 3; margin: 0; }
+#request-lines .say { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#request-lines .say:not(:has(.verdict:not(:empty), #request-share:not([hidden]))) { display: none; }
+#request-lines .verdict { font-size: 12px; min-width: 0; overflow-wrap: anywhere; justify-self: start; }
+#request-lines li > .verdict { grid-column: 3; }
+#request-lines li > .verdict:empty { display: none; }
+/* a row's mark at its start: a green check where it passes, a cross where it fails, the store's logo spinning while it is checked */
+#request-lines .mark { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; }
+#request-lines li[data-verdict="pass"] .mark::before { content: "✓"; color: var(--yes); }
+#request-lines li[data-verdict="fail"] .mark::before { content: "✗"; color: var(--err); font-size: 14px; }
+#request-lines li.inside[data-verdict="pending"]:not([data-line="summary"]) .mark::before { content: "·"; color: var(--dim); }
+#request-lines .store-icon { flex: none; }
+/* Check again: an icon at the end of the root's field, inside it */
+#request-lines .field { grid-column: 3; position: relative; display: block; min-width: 0; }
+#request-lines .field input { padding-right: 32px; }
+#request-lines #request-check { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; color: var(--dim); }
+#request-lines #request-check[hidden] { display: none; }
+#request-lines #request-check:not(:disabled):hover { color: var(--text); }
+#request-lines #request-check svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* an explanation, said on hover of a (?) beside a line's name */
+#request-lines .help { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1px solid currentColor; border-radius: 50%; font-size: 10px; font-weight: 700; color: var(--dim); cursor: help; }
+#request-lines .checking { animation: spin 1.2s linear infinite; }
+/* a line waits, its field disabled, until the lines above it pass; a line that has passed is greyed out, its field still editable */
+#request-lines li[data-state="waiting"] { opacity: .4; }
+#request-lines li[data-state="passed"]:not(:focus-within) { opacity: .6; }
+#request-lines li[data-verdict="fail"] .verdict { color: var(--err); padding: 2px 8px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--err) 12%, transparent); }
+#request-lines #request-share { flex: none; }
+#request-msg { margin: 8px 0 0; font-size: 12px; }
+#request-msg:empty { display: none; }
+#request-msg:not(:empty) { color: var(--err); }
 slot-here { display: none; }
 h2 { font-size: 15px; margin: 0 0 6px; }
 .dim { color: var(--dim); }
@@ -713,9 +753,10 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 #notice p { margin: 0; }
 #notice button { align-self: flex-end; }
 :root { --gt-part: #e8890c; }
-#gt-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg { width: min(460px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
+#gt-dlg, #stage-freeze-dlg, #stage-change-dlg, #report-dlg, #batch-run-dlg, #request-dlg { width: min(460px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px #0006; }
-#gt-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop, #batch-run-dlg::backdrop { background: #0007; }
+#gt-dlg::backdrop, #stage-freeze-dlg::backdrop, #stage-change-dlg::backdrop, #report-dlg::backdrop, #batch-run-dlg::backdrop, #request-dlg::backdrop { background: #0007; }
+#request-dlg { width: min(560px, calc(100vw - 32px)); }
 /* the popup's checklist: every issue the ground truth can have, crossed out with a green check once resolved */
 .checklist { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .checklist li { display: flex; gap: 8px; align-items: flex-start; }

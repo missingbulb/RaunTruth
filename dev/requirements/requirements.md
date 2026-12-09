@@ -1899,6 +1899,7 @@ nobody has decided: what the page does there is not a requirement yet.
     waited, or at once while another control's help already shows (set by the owner on 2026-12-01);
   - the pointer may move from the control onto the box and rest there without it closing;
   - Escape closes it without moving the pointer or the focus;
+  - over a control in an open dialog, the box shows above the dialog, not under it;
   - the box has role `tooltip`, and a screen reader hears the control's name (its text, or a short `aria-label`) and
     then its help, as its description (`aria-describedby`).
 
@@ -2029,7 +2030,8 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_layers_page.py`, `studies/vascular/web-tests/test_vessel_keys_page.py`.
 
   Changed by the owner on 2026-12-01: "View buttons shouldn't be disabled when irrelevant (before loading the model), they
-  should be hidden." The tiles of 1 to 3, and 5 where there is a stack, show only while the image carries a model, as
+  should be hidden." The tiles of 1 to 3, and 5 where there is a stack (since 2026-12-09 shown on any stack,
+  `req/shell/image/views-2d`), show only while the image carries a model, as
   any other row whose key does not act; none stays in the tray faded. Where what follows says they stay faded, they are
   hidden instead. Test: `web-tests/test_image_layers_page.py`.
 
@@ -2314,8 +2316,12 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
-- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone, and on a stack key 3 switches between the 3D viewer and the 2D viewer; all the shell's, in every study.
+- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone, and on a stack key 3 switches between the 3D viewer and the 2D viewer, with a model or without; all the shell's, in every study.
   <details>
+
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1348), where this and `req/shell/image/keys` disagreed: key 3
+  and the Show menu's 3D or 2D act on any stack, with a model or without, and its tile shows wherever there is a stack.
+  Test: `web-tests/test_viewer3d_page.py`.
 
   Changed by the owner on 2026-12-08: "I'm not sure there's much use for the side-by-side view. Let's drop it." Side by
   side is gone from either viewer, its key, its legend tile and the Show menu's Views; 3D / 2D moves to key 3. In the 3D
@@ -2333,6 +2339,10 @@ nobody has decided: what the page does there is not a requirement yet.
   colours with the study's 2D layers over them, in the place of the grey picture from straight above. Key 5 and the Show
   menu's 3D or 2D switch a stack between the two viewers, in any study, with a model or without; a flat image has no
   key 5. Which of the two a stack opens in is `req/shell/study/viewer-choice`'s. Test: `web-tests/test_viewer3d_page.py`.
+
+  Changed by the owner on 2026-12-09 (#1347): while the 3D view's Slices range is narrowed, the stack's 2D view
+  flattens only the slices in that range, each pixel the brightest of them, so what is drawn and annotated in 2D is
+  what the 3D view shows; the whole range, as a stack opens, flattens every slice. Test: `web-tests/test_viewer3d_page.py`.
 
   Changed by the owner on 2026-11-30: "make sure the view changes are done by the shell, and not the studies ... this is
   an image-viewer and rendering layers change." The toggles behind keys 1, 3 and 5, what is kept and what is held, their
@@ -2584,7 +2594,7 @@ nobody has decided: what the page does there is not a requirement yet.
   staying kept; a signed-in user's settings sync, the version is checked and the site's copy brought up to date.
   What needs the network says so in
   its tooltip and does nothing: Sign in with Google, opening a new GitHub issue, Submit New Study
-  Request and Data Management (`req/shell/data/mode`). A change to a setting that follows the user (`req/shell/account/sign-in`) waits and is saved once the network is
+  Request, Add my Study and Data Management (`req/shell/data/mode`). A change to a setting that follows the user (`req/shell/account/sign-in`) waits and is saved once the network is
   back. A visit the browser cannot reach a copy for, never opened online, shows the browser's own
   offline page: no site opens there. Nothing here installs the site as an app or asks the browser
   for anything. Test: `web-tests/test_offline_page.py`, `web-tests/test_background_tab_page.py` (a hidden tab).
@@ -3419,15 +3429,57 @@ nobody has decided: what the page does there is not a requirement yet.
   were all in flight together.
   </details>
 
-- `req/shell/study/request-form` The switcher ends with Submit New Study Request, a GitHub issue form for proposing a study.
+- `req/shell/study/request-form` The switcher ends with Submit New Study Request, which opens Add my Study: one form asking, line by line, for a name, a root folder and the study's summary document in it, then emailing the request.
   <details>
 
-  Below the studies, apart from the search, "Submit New Study Request" opens, in a new tab, a new
-  issue on the repo from its `new-study` form, labelled `new-study-request`: the research proposal
-  (a link, or a document attached in the box), a public Google Drive link to sample images, one to
-  ground truth if any, the literature, and the submitter's name and email, which the form warns
-  are public. Test: `web-tests/test_study_runs.py` (the link opens the form the repo carries),
-  `web-tests/test_study_request.py` (the form asks for each of these).
+  Set by the owner on 2026-12-09, replacing the GitHub issue form the item opened before (its template is gone). Below the
+  studies, apart from the search, Submit New Study Request opens the Add my Study dialog in place, on the study page and on
+  Study Setup alike (`req/setup/add-study` opens the same dialog). The dialog is one form, not steps (set by the owner on
+  2026-12-09, as a stepped walk repeated each step's label beside the drawing of what was given): its lines are all in sight
+  from the start, each named once, then its mark, then its field, running to the form's edge: no
+  control on a line takes a column of its own beside the fields (set by the owner on 2026-12-09). A row's mark stands at its
+  start: a green check where it passes, a cross where it fails, the Drive logo spinning while Drive answers (set by the
+  owner on 2026-12-09, the check on the same side as the cross). The form carries no line of explanation text: an
+  explanation is a (?) beside the line's name, said on hover (set by the owner on 2026-12-09). A line opens once every line above it has passed; until then its field is disabled. A line that has
+  passed is greyed out once the focus leaves it, and stays editable (set by the owner on 2026-12-09): changing it checks it again, and the lines below
+  it wait while it does not pass. The root folder is drawn as a tree, its Data folder, Literature folder and summary
+  document under it, so the form says what the root must hold with no line of its own; each row of the tree is one check,
+  its mark, and where it fails a label in the error style saying what is wrong or how to fix it, the
+  words approved by the owner on 2026-12-09. The lines:
+  1. Study name, with no explanation (removed by the owner on 2026-12-09), its empty field reading "e.g. Vascular
+     Measurements"; any name passes it, with no Next to press (set by the owner on 2026-12-09).
+  2. Root folder, beside the Google Drive logo, its empty field reading "Google Drive folder link" (set by the owner on
+     2026-12-09: the root is on Drive, said where it is asked for): the link of a Google Drive folder, checked as it is pasted or typed, with no button to press (set by the
+     owner on 2026-12-09). The check lists that folder once
+     with the signed-in user's token, finding Data and Literature by name in any case, and asks with the site's key
+     whether the root opens by its link (one read). Data and Literature say beside their checks how many files they hold,
+     "12 images" and "3 articles", counted two levels deep, one listing of each and of each folder in it, and "12+ images"
+     where a folder lies deeper, not looked into (set and approved by the owner on 2026-12-09). Signed out, Check stands at the end of the field, inside it, instead, and signs in first.
+     Where the check fails, Check stands there to check again (the root changed in Drive). Check is a refresh icon inside the
+     field's end, saying on hover what it does, so the fields keep their edges (set by the owner on 2026-12-09). The Data row fails "Missing: add
+     a folder named Data, holding the study's images", the Literature row "Missing: add a folder named Literature, holding
+     the papers the study builds on", and the root's "Not open to anyone with the link", with Fix, a link right after the words (set by the owner on 2026-12-09),
+     which shares
+     the root with anyone with the link to view, as Study Setup's Fix does (one sharing write); a change Drive refuses says
+     why on that row, with a link to the root's sharing in Drive, Fix staying to try again. The walk asks for no editing
+     rights: the owner asks for those separately afterwards. A link that is not a Drive folder's says so on the root's row
+     and asks Drive nothing. The line passes when its three rows do.
+  3. Study summary, the tree's last row: the link of the study's summary, a document of some 500 to 1000 words in the
+     root (corrected by the owner on 2026-12-09: a document, not a few words typed here), its (?) saying on hover "A document
+     describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired
+     numeric analysis of the images/models." It passes for one of the files the check found in the root, and
+     fails "Not a document in this root folder" for any other, asking Drive nothing.
+  Under the lines, Send Request Email, open once every line passes, saying on hover what it does, with no line of its
+  own (set by the owner on 2026-12-09). It writes the root's study file (`rauntruth-study.json`) where the
+  root has none, with every key a study file needs (the study_root module's `startStudy`; the format is about to change, so
+  the dialog names no key itself), and leaves a study file already there as it is; then opens a `mailto:` email to
+  ariel@rauntruth.com, its subject "New study request: " and the name, its body the name, the root's, Data's and
+  Literature's links, whether the study file was written or already there, the summary document's name and link, and the
+  requester's email. A write Drive refuses says why and sends nothing. Each Drive call here was approved by the owner on
+  2026-12-09.
+  Offline, the item and the button say so in their tooltip and do nothing (`req/shell/offline/default`). Test:
+  `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`, and `web-tests/test_study_request.py`
+  (the dialog is one on both pages).
   </details>
 
 - `req/shell/study/review-link` A study in Review opens at its address for anyone, signed out, but is not listed.
@@ -3755,6 +3807,14 @@ nobody has decided: what the page does there is not a requirement yet.
   </details>
 
 ## `req/setup` Study Setup, the study owner's page
+
+- `req/setup/add-study` Study Setup's top bar holds a prominent Add my Study button beside the study switcher, opening the walk Submit New Study Request opens.
+  <details>
+
+  Set by the owner on 2026-12-09. The button is the page's primary colour, right of the switcher, and opens the dialog of
+  `req/shell/study/request-form`. The study page has no such button: its way in is the switcher's last item. Test:
+  `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`.
+  </details>
 
 - `req/setup/algorithm` Study Settings' Algorithm sub-tab shows the algorithm's measured scores per version, the current algorithm and the scorer in pseudocode, and the development history as a timeline.
   <details>
@@ -4357,6 +4417,22 @@ nobody has decided: what the page does there is not a requirement yet.
   of its own on the test's machine, which answers the systems the page reaches with the fakes in `web-tests/fakes/` and
   turns away every other request leaving the machine; the run fails when a test's own route answers what a fake does.
   Test: `web-tests/test_harness.py`.
+  </details>
+
+- `req/checks/live-site` After each release, and every night, every study on the released site is opened as a visitor not signed in and run, on the real Google and CDNs.
+  <details>
+
+  Set by the owner on 2026-12-09, after a study shipped unable to open any image (#1365): it runs after the release and
+  gates none. A push to main wakes the release only when the release's own precondition says something is left to ship,
+  asked before waking; that push then waits until the site serves a release holding its commit, whichever run woke
+  it, and checks nothing when none comes within 30 minutes. A push that ships nothing wakes no release and checks
+  nothing. The nightly run checks what the site serves. Each study with a Drive root has its Drive
+  dialog list its folder, opens an image from it and runs its Run step to a result, with nothing said in the console.
+  It is read-only: a write to Google is refused, and the site's visit counting is never loaded. A study that fails is
+  tried once more and fails the run only when both attempts do. An attempt that met Google refusing for load or a CDN
+  failing is inconclusive, and a study whose folder a visitor not signed in cannot see is unchecked; neither fails the
+  run. Check: `dev/tools/live-site/check_site.mjs`, which the Full tests workflow runs in the test image. Test:
+  `dev/tools/live-site/test_released.py`, `.claudinite/local/packs/nor-finder/tests/test_release_ships.py`.
   </details>
 
 - `req/checks/other-engines` Every night the full set also runs on Firefox and WebKit; their failures fail the night only once the page supports their browser.

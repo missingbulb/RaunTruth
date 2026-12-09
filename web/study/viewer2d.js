@@ -470,6 +470,9 @@ export function viewer(shell) {
     leave: blank,
     // the rows as they stand, [{on, colour, black, white}] in plane order, and a listener for every redraw of them
     levels: () => chans, onDrawn: (fn) => drawnHeard.push(fn),
+    // the image's flattened planes in place of those it opened with, laid out as those are: the 3D view's, from the
+    // slices it shows
+    flatPlanes(planes) { if (!st.img) return; st.img.planes = planes; st.plain = null; draw(); },
     // another viewer's rows under the channels' rows, none to take them away, and the zoom buttons taken over by it
     // (fn(factor)) or given back (null)
     rowsAfter(els) { added = els; rows(); }, rowsWith(fn) { withRow = fn; rows(); }, zoomWith(fn) { zoomer = fn; if (!fn && st.img) $("#zoom-label").textContent = Math.round(st.zoom * 100) + "%"; },

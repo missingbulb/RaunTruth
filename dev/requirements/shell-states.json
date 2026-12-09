@@ -78,6 +78,12 @@
             {"name": "Study's name", "select": "#title", "req": "req/shell/header", "steady": "always shown"}
           ]
         },
+        {"name": "Add my Study", "select": "#add-study", "control": true, "req": "req/setup/add-study",
+          "rule": [
+            {"when": {"managing": [false]}, "is": "hidden"},
+            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+          ]
+        },
         {"name": "Article link", "select": "#article-link", "req": "req/shell/study/article",
           "rule": [
             {"when": {"namesArticle": [false]}, "is": "hidden"}
@@ -596,8 +602,7 @@
                     },
                     {"name": "3D or 2D's key", "select": "#swap-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/views-2d",
                       "rule": [
-                        {"when": {"stack": [false]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "a stack's alone"},
-                        {"when": {"hasModel": [false]}, "is": "hidden", "req": "req/shell/image/keys", "about": "its tile hidden until the stack carries a model (owner, 2026-12-01)"}
+                        {"when": {"stack": [false]}, "is": "hidden", "req": "req/shell/image/views-2d", "about": "a stack's alone"}
                       ]
                     },
                     {"name": "No markings' key", "select": "#markings-key", "made": "by the shell, as the page starts", "control": true, "req": "req/shell/image/markings-key",

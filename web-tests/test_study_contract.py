@@ -504,3 +504,13 @@ def test_nors_history_carries_the_ledgers_lab_grades():
     want = {'tl': 0.746, 'rf': 0.744, 'fill': 0.717, 'walk': 0.643, 'blobs': 0.615}
     assert {k: g and g['f1'] for k, g in got.items()} == want, got
     assert all(g['judged_by'] == "Claude's eye" for g in got.values()), got
+
+
+def test_every_format_a_study_accepts_has_a_drawn_sample():
+    # each kind of file a study opens is opened, drawn, by the conformance suite (test_study_conformance_page.py), or is
+    # named undrawn with why: a new study or a new format cannot skip it
+    import study_samples
+    accepted = {e.strip().lower() for p in STUDIES for e in (manifest(p).get('files', {}).get('accept') or '').split(',') if e.strip()}
+    assert len(accepted) >= 9, accepted
+    missing = sorted(e for e in accepted if not study_samples.drawable(e) and e not in study_samples.UNDRAWN)
+    assert not missing, f'no drawn sample of {missing}: add a drawer to study_samples.py, or name it in UNDRAWN with why'

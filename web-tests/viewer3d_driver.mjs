@@ -393,6 +393,26 @@ try {
     await page.keyboard.up("Digit3"); await viewDrawn(page);
     const back = await where();
     check(back.in3d && !back.flat && back.rot === turned, `letting 3 go puts the 3D view back as it was: ${JSON.stringify(back)} vs ${turned}`);
+
+    // req/shell/image/views-2d (2026-12-09): the 2D view flattens only the slices the 3D view's Slices range shows. The
+    // climbing tube's deep end, at slice 9, and its shallow start, at slice 1, read in the 2D picture, its brightest colour
+    const deep = [80, Math.round(10 + (80 / (W - 1)) * 60)], shallow = [10, Math.round(10 + (10 / (W - 1)) * 60)];
+    const flatAt = async () => {
+      await page.keyboard.down("Digit3"); await frames(page);
+      const red = await page.evaluate(([d, s]) => {
+        const b = $("#base"), px = testCopy(b).getImageData(0, 0, b.width, b.height).data;
+        return [d, s].map(([x, y]) => Math.max(...px.slice((y * b.width + x) * 4, (y * b.width + x) * 4 + 3)));
+      }, [deep, shallow]);
+      await page.keyboard.up("Digit3"); await viewDrawn(page);
+      return { deep: red[0], shallow: red[1] };
+    };
+    const range = (z1) => page.evaluate((z1) => { const s = $("#v3-z1"); s.value = z1; s.dispatchEvent(new Event("input", { bubbles: true })); }, z1);
+    await range(3);
+    const narrowed = await flatAt();
+    await page.dblclick("#channels .v3-slices .levels");
+    const whole = await flatAt();
+    check(narrowed.deep < 40 && narrowed.shallow > 100 && whole.deep > 100 && whole.shallow > 100,
+      `with the Slices range at 1-4 the 2D view hides the tube's deep end and keeps its start; the whole range shows both: ${JSON.stringify({ narrowed, whole })}`);
     // the space round the stack is the page's own background, as round the 2D viewer's image: the 3D view's canvas
     // leaves its corner clear over the stage's background, which is the 2D viewer's
     const ground = await page.evaluate(() => {
@@ -458,7 +478,7 @@ try {
   check(png.open, "the Image Viewer keeps its Image box open once a flat image has loaded");
 
   // req/shell/study/viewer-choice: a study whose layers draw in 2D alone opens a stack in 2D; req/shell/image/views-2d:
-  // 3 waits for the stack to carry a model, and the NoR stack has none yet
+  // 3 switches any stack, the NoR stack with no model yet as well
   if (gl3d) {
     await device.visits("/web/nor", { in: page, until: "none" });
     await page.waitForFunction(() => window.$ && $("#title").textContent === "NoR Finder");
@@ -469,8 +489,10 @@ try {
     check(!inNor.in3d && inNor.flat, `a study drawing in 2D alone opens a stack in 2D: ${JSON.stringify(inNor)}`);
     await page.keyboard.down("Digit3"); await frames(page);
     const held = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility(), key: !!$("#swap-key")?.checkVisibility() }));
-    check(!held.in3d && held.flat && !held.key, `and with no model yet, 3 has no tile and leaves it in 2D: ${JSON.stringify(held)}`);
+    check(held.in3d && !held.flat && held.key, `and with no model yet, 3 has its tile and shows the stack in 3D while held: ${JSON.stringify(held)}`);
     await page.keyboard.up("Digit3"); await frames(page);
+    const back = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility() }));
+    check(!back.in3d && back.flat, `and let go, back in 2D: ${JSON.stringify(back)}`);
   }
 
   // a browser without WebGL2: the stack still opens, flattened, its volume there for the study to read

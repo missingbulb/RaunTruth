@@ -2,7 +2,9 @@
 # `verified: source` = the Java was read at the recorded `ij_version` (java_ref = path in that repo); `docs` = documentation only; `unverified` = from memory, check first.
 # Helpers named `ij_semantics.<name>` in `python` are numpy re-statements of the Java, in ij_semantics.py beside this file;
 # measured differences come from running them against scipy 1.18 / skimage 0.26.
-# Rows marked `unverified` at the end were met by the recipe scouts and not yet checked against the Java.
+# `oracle` names the ij_oracle/fixtures cases holding ImageJ's own output for the command, recorded by ij_oracle/generate.py at the
+# manifest's ImageJ version; test_ij_oracle.py holds the helpers and the scipy forms to them.
+# A row a recipe scout meets that no one has read the Java for is marked `unverified`; the learned-model rows stay so, and say why.
 - ij_command: Gaussian Blur...
   kind: run
   plugin: core
@@ -28,6 +30,7 @@
   java_ref: ij/plugin/filter/GaussianBlur.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
+  oracle: [gaussian_32bit_sigma2, gaussian_32bit_sigma1, gaussian_8bit_sigma2]
 - ij_command: Gaussian Blur...
   kind: run
   plugin: core
@@ -79,6 +82,7 @@
   java_ref: ij/plugin/filter/RankFilters.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
+  oracle: [median_8bit_r2]
 - ij_command: Mean...
   kind: run
   plugin: core
@@ -94,6 +98,7 @@
   java_ref: ij/plugin/filter/RankFilters.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
+  oracle: [mean_32bit_r2]
 - ij_command: Minimum...
   kind: run
   plugin: core
@@ -109,6 +114,7 @@
   java_ref: ij/plugin/filter/RankFilters.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
+  oracle: [minimum_8bit_r1_5]
 - ij_command: Maximum...
   kind: run
   plugin: core
@@ -349,17 +355,450 @@
   java_ref: ij/process/ByteProcessor.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
+- ij_command: Stack to Hyperstack...
+  kind: run
+  plugin: core
+  syntax: run("Stack to Hyperstack...", "order=xyczt(default) channels=2 slices=10 frames=1 display=Composite");
+  args:
+    order: 'plane order of the flat stack: xyczt(default), xyctz, xyzct, xyztc, xytcz, xytzc (first letter after xy varies fastest)'
+    channels: C
+    slices: Z
+    frames: T
+    display: Composite, Color or Grayscale (display only)
+  op: control-noop
+  python: 'hs = flat.reshape(T, Z, C, Y, X)   # xyczt; for order=xyzct: flat.reshape(T, C, Z, Y, X).transpose(0, 2, 1, 3, 4)'
+  gotchas:
+    - 'Flat index of plane (c, z, t) in the default order is c + z*C + t*C*Z (0-based): c varies fastest, so the numpy view is reshape(T,
+      Z, C, Y, X), not (C, Z, T, ...). Any other `order` names the input interleaving; the planes are physically shuffled into xyczt.'
+    - 'The choice must be spelled `xyczt(default)`; plain `xyczt` is rejected as an invalid choice. Without `order=` the dialog falls
+      back to the order last used in the session (a static), not to the default.'
+    - 'channels*slices*frames must equal the stack size, or the command errors and nothing changes.'
+    - 'Without `display=` a macro gets Grayscale (the dialog default). With channels > 1 the result is a NEW CompositeImage (new image
+      ID, same title) and the original is hidden: re-fetch the ID with getImageID() after the call.'
+    - 'An RGB stack cannot take channels > 1; its `convert` checkbox instead splits RGB into a 3-channel hyperstack.'
+  java_ref: ij/plugin/HyperStackConverter.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Hyperstack to Stack
+  kind: run
+  plugin: core
+  syntax: run("Hyperstack to Stack");
+  op: control-noop
+  python: 'flat = hs.reshape(-1, Y, X)   # hs is (T, Z, C, Y, X); planes stay in c-fastest order'
+  gotchas:
+    - 'No pixel is moved: the flat stack keeps the czt interleaving (c fastest), so slice n of the result is plane (c, z, t) with n-1
+      = c + z*C + t*C*Z.'
+    - 'A composite becomes a new image with the default grey LUT and dimensions (1, n, 1), or (1, 1, n) frames when the calibration has
+      a frame interval > 0; a non-composite hyperstack keeps its channel/slice/frame counts.'
+    - 'Does nothing on an image that is neither a hyperstack nor a composite.'
+  java_ref: ij/plugin/HyperStackConverter.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Reslice [/]...
+  kind: run
+  plugin: core
+  syntax: run("Reslice [/]...", "output=1.000 start=Top avoid");
+  args:
+    output: 'spacing between output slices, CALIBRATED units (divided by pixelWidth to get pixels)'
+    start: Top, Left, Bottom or Right (no selection or a rectangle)
+    flip: 'flag: reverse z within each output slice'
+    rotate: 'flag: transpose each output slice'
+    avoid: 'flag: avoid interpolation (use 1-pixel spacing)'
+  op: anisotropic-z-resample
+  python: 'out = vol.transpose(1, 0, 2)   # start=Top, `avoid`: out[k] = vol[:, k, :], shape (Y, Z, X); Left: vol.transpose(2, 0, 1)'
+  gotchas:
+    - 'start=Top: output slice k is row y=k of every z plane, rows = z (slice 1 on top), columns = x. Bottom = vol[:, ::-1, :].transpose(1,
+      0, 2); Left: slice k is column x=k, columns = y; Right = vol[:, :, ::-1].transpose(2, 0, 1). `flip` reverses z (rows), `rotate`
+      transposes each output slice (z becomes columns).'
+    - 'Without `avoid`, when pixelDepth != pixelWidth each output slice is bilinearly resized to int(nZ * pixelDepth/pixelWidth) rows,
+      so z is stretched to square pixels (output pixelHeight = pixelWidth). With `avoid` the calibration is treated as 1 and no row
+      is interpolated: rows = nZ.'
+    - 'A macro starts with `avoid` OFF unless the keyword is given (the GUI preference is ignored); also a missing `start=` means Top
+      in a macro.'
+    - 'Number of output slices = int(height/outputSpacing_px) (Top/Bottom) or int(width/outputSpacing_px) (Left/Right). A non-integer
+      pixel spacing is truncated to whole rows for Top/Bottom (rows int(k*s)) but bilinearly interpolated for Left/Right - the two
+      directions are not symmetric.'
+    - 'A rectangle selection limits the reslice to its bounds; without one the whole image is used and no ROI is left behind. The
+      result is a new window `Reslice of <title>` that becomes the active image, with the source''s display range.'
+    - 'A hyperstack is resliced channel by channel and frame by frame, keeping C and T.'
+  java_ref: ij/plugin/Slicer.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Reslice [/]...
+  kind: run
+  plugin: core
+  syntax: run("Reslice [/]...", "output=1.000 slice_count=1");
+  args:
+    output: spacing between parallel lines, calibrated units
+    slice_count: number of parallel lines (output slices)
+  op: kymograph
+  python: 'np.stack([profile_line(vol[z], p0, p1, order=1) for z in range(nZ)])   # one output slice: rows = z, columns = distance along the line'
+  gotchas:
+    - 'With a straight-line selection each output slice is the line profile through every z plane (rows = z, slice 1 on top); slice k
+      is the line shifted k*output px along the normal (-dy, dx)/|d|.'
+    - 'Samples are int(round(length)) points spaced length/n apart, bilinear unless the line is axis-aligned on integer coordinates (then
+      exact pixels; points falling outside are 0).'
+    - 'The z stretch to square pixels applies as for a rectangle (int(nZ*pixelDepth/pixelWidth) rows) unless `avoid`; on a polyline
+      or freehand line the spatial calibration is ignored and the sampling is in 1-pixel steps.'
+    - 'On a time series this is a kymograph (rows = frames).'
+  java_ref: ij/plugin/Slicer.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Apply LUT
+  kind: run
+  plugin: core
+  syntax: run("Apply LUT", "stack");
+  args:
+    stack: 'flag: all slices'
+  op: rescale-intensity
+  python: 'out = np.where(v <= lo, 0, np.where(v >= hi, R - 1, ((v - lo) / (hi - lo) * R).astype(int)))   # lo, hi = int(display min/max); R = 256 or 65536'
+  gotchas:
+    - 'Rewrites the pixels from the DISPLAY range: lo and hi are the display min/max truncated to int; v <= lo -> 0, v >= hi -> R-1,
+      otherwise int((v-lo)/(hi-lo)*R) with R = 256 (8-bit) or 65536 (16-bit). The image keeps its bit depth.'
+    - '16-bit: R is 65536 unless a default 16-bit range is set (Edit>Options>Appearance, e.g. 12-bit), then R = 2^bits - 1, so the top
+      value is 2^bits - 2 (4094, not 4095); afterwards the display range is set to 0..R-1.'
+    - '32-bit images are not supported (the command refuses them).'
+    - 'If a threshold is set on the image, Apply LUT instead applies the threshold and turns the image into a binary mask.'
+    - 'On a stack a macro processes only the current slice unless `stack` is in the options; a composite in Composite mode does every
+      slice anyway. A non-rectangular selection limits the change to its mask.'
+    - 'RGB images get the display range applied channel-wise (ColorProcessor.setMinAndMax), not the table above.'
+  java_ref: ij/plugin/filter/LutApplier.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Rename...
+  kind: run
+  plugin: core
+  syntax: run("Rename...", "title=mask");
+  args:
+    title: new window title
+  op: control-noop
+  python: 'pass   # names are dict keys in a port'
+  gotchas:
+    - 'Sets the title as given, with no uniqueness check: two windows can share a title, and selectWindow(title) then picks the oldest
+      open one (first in the window list).'
+  java_ref: ij/plugin/SimpleCommands.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: rename
+  kind: macro-function
+  plugin: core
+  syntax: rename("mask");
+  op: control-noop
+  python: images['mask'] = images.pop(old)
+  gotchas:
+    - 'Renames the ACTIVE image (getImage().setTitle) - not a window you name; select it first. No uniqueness check, as for `Rename...`.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Close
+  kind: run
+  plugin: core
+  syntax: run("Close");
+  op: control-noop
+  python: del images[current]
+  gotchas:
+    - 'Closes the active WINDOW, which outside batch mode may be a Results/Log text window, the ROI Manager or a plug-in dialog rather
+      than the current image. In batch mode it closes the current image.'
+    - '`Close-` (trailing hyphen) is the binary closing filter, a different command.'
+  java_ref: ij/plugin/Commands.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: close
+  kind: macro-function
+  plugin: core
+  syntax: close("C1-*");
+  op: control-noop
+  python: 'for t in fnmatch.filter(list(images), pattern): del images[t]'
+  gotchas:
+    - 'close() with no argument closes the current image, discarding unsaved changes. In batch mode the current image then becomes the
+      most recently activated remaining batch-mode image (else the last opened); outside batch mode it is whichever window the OS
+      brings to front - select explicitly after a close.'
+    - 'close(pattern) matches titles case-INsensitively with * and ? wildcards and closes every match; the front image survives the call
+      as current if it did not match. "\\Others" closes all images except the front one; close(pattern, "keep") spares changed images.'
+    - 'A pattern without a wildcard also closes non-image windows of that title: close("Results") clears and closes the Results table,
+      close("Log"), close("ROI Manager") likewise.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: saveAs
+  kind: macro-function
+  plugin: core
+  syntax: saveAs("Tiff", dir + title);
+  op: control-noop
+  python: 'tifffile.imwrite(path, img, imagej=True, resolution=(1/pw, 1/ph), metadata={''spacing'': pd, ''unit'': unit})'
+  gotchas:
+    - 'Saving as TIFF (or PNG, ZIP, BMP, PGM, FITS, raw) RENAMES the image window to the file name (e.g. `out.tif`): a later selectWindow
+      with the old title fails. JPEG does not rename.'
+    - 'TIFF keeps the raw pixel values, bit depth, calibration (pixel size, unit, z spacing, frame interval), hyperstack dimensions,
+      display ranges and overlay.'
+    - 'JPEG is lossy (quality 85 by default, chroma-subsampled below 90) and writes the DISPLAYED 8-bit rendering: 16/32-bit data are
+      scaled through the display range, LUTs and a visible overlay are burnt in. Never measure a JPEG saved this way.'
+    - 'PNG keeps 16 bits only for a 16-bit grey image with the default LUT and no visible overlay; every other image is written as
+      its 8-bit/RGB display rendering (8-bit through its current display range, 32-bit scaled, composites and overlays flattened).'
+    - 'The format is matched by substring (`tif`, `jpeg`/`jpg`, `png`...) and the extension is replaced to match; with one argument
+      holding a path, saveAs(path) infers the format from the extension.'
+  java_ref: ij/IJ.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: open
+  kind: macro-function
+  plugin: core
+  syntax: open(dir + list[i]);
+  op: control-noop
+  python: img = tifffile.imread(path)
+  gotchas:
+    - 'A signed 16-bit TIFF is stored with 32768 ADDED to every raw value and a calibration function (-32768 + v) on top: getPixel and
+      Image Calculator see the offset values, getValue/Measure see the calibrated ones. tifffile returns the int16 values directly.'
+    - 'open(path, n) opens only image n of a multi-image TIFF (no Bio-Formats fallback); open(folder) opens the folder as one stack
+      (FolderOpener), `virtual` in the second argument making it a virtual stack.'
+    - 'The opened image becomes the current image, titled with the file name; formats ImageJ does not read natively go to the HandleExtraFileTypes
+      plug-in (Bio-Formats in Fiji).'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: getFileList
+  kind: macro-function
+  plugin: core
+  syntax: list = getFileList(dir);
+  op: control-noop
+  python: 'names = sorted(n + (''/'' if os.path.isdir(os.path.join(d, n)) else '''') for n in os.listdir(d) if not n.startswith(''.'') and n != ''Thumbs.db'')'
+  gotchas:
+    - 'Sorted by Java String order (case-sensitive, uppercase first, `img10` before `img2`) on macOS/Linux - same as Python sorted();
+      on Windows the OS order is kept unsorted. Batch outputs that depend on file order differ between platforms.'
+    - 'Sub-directories are returned with a trailing `/`; names starting with `.` and Thumbs.db are dropped; a missing directory returns
+      an empty array, not an error.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Brightness/Contrast...
+  kind: run
+  plugin: core
+  syntax: run("Brightness/Contrast...");
+  op: display-range-only
+  python: 'pass   # opens the B&C panel; no pixel changes'
+  gotchas:
+    - 'Opening the panel changes nothing. What a user does in it is recorded as setMinAndMax(lo, hi) (display only) and, if they press
+      Apply, run("Apply LUT") - see that row for the pixel rewrite; 32-bit images cannot be applied.'
+    - 'The panel is a non-image window: outside batch mode a following run("Close") may close the panel instead of the image.'
+  java_ref: ij/plugin/frame/ContrastAdjuster.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Make Montage...
+  kind: run
+  plugin: core
+  syntax: run("Make Montage...", "columns=4 rows=3 scale=1");
+  args:
+    columns: tiles per row
+    rows: tile rows
+    scale: tile scale factor
+    first: first slice (1-based)
+    last: last slice
+    increment: slice step
+    border: border width px
+    label: 'flag: draw slice labels into the pixels'
+  op: control-noop
+  python: 'mont = tiles.reshape(rows, cols, h, w).transpose(0, 2, 1, 3).reshape(rows * h, cols * w)   # scale=1, no border, n == rows*cols'
+  gotchas:
+    - 'Tiles run row-major (left to right, then down) from `first` to `last` in steps of `increment`; empty cells and borders are filled
+      with black, or white when the bottom 12-px strip of an 8-bit/RGB slice has mode >= 200.'
+    - 'Without `scale=`, a macro still gets the automatic default: 0.5 when width*columns > 800 and 0.25 when > 1600, applied with bilinear
+      resizing (averaged when the tile is < 200 px wide). Pixel size is divided by the scale.'
+    - '`label` draws text into the pixel data; border, font and label options reset to off/0/12 for every macro call.'
+    - 'A multichannel composite that is not a hyperstack (C > 1 only) is montaged as RGB renderings of each channel through its LUT
+      and display range - the montage holds no raw values. A C x Z or C x T hyperstack is montaged per channel along Z (or T) and merged
+      back into channels; a 5D hyperstack is refused.'
+  java_ref: ij/plugin/MontageMaker.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: getRawStatistics
+  kind: macro-function
+  plugin: core
+  syntax: getRawStatistics(nPixels, mean, min, max, std, histogram);
+  op: measure-regions
+  python: v = img[roi_mask]; n = v.size; mean, mn, mx, std = v.mean(), v.min(), v.max(), v.std(ddof=1)
+  gotchas:
+    - 'Same as getStatistics but UNcalibrated: the first value is a pixel count (not an area) and values ignore the calibration function,
+      so a signed 16-bit image reports raw values offset by +32768.'
+    - 'Current slice and current selection only (whole image if none); a line selection gives statistics of its profile values. std
+      is the sample SD (n-1).'
+    - 'Histogram: 8-bit 256 bins; 16-bit an integer histogram of length max+1 (bin i = count of value i, so its length depends on the
+      data); 32-bit 256 bins between min and max.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: changeValues
+  kind: macro-function
+  plugin: core
+  syntax: changeValues(0, 0, NaN);
+  op: image-arithmetic
+  python: 'img[(img >= lo) & (img <= hi)] = new   # within the selection mask'
+  gotchas:
+    - 'The range is INCLUSIVE on both ends; changeValues(NaN, NaN, v) replaces NaNs (32-bit). Integer images compare RAW values (no calibration)
+      and write int(new) clipped to the type range (0..255 / 0..65535).'
+    - 'Current slice only; an area selection limits the change to its mask, a line or no selection means the whole image.'
+    - 'On RGB the comparison is on the packed 24-bit value (v & 0xffffff), not per channel.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: floodFill
+  kind: macro-function
+  plugin: core
+  syntax: floodFill(x, y, "8-connected");
+  op: flood-tolerance
+  python: 'skimage.segmentation.flood_fill(img, (y, x), fg_value, connectivity=1)   # connectivity=2 for "8-connected"'
+  gotchas:
+    - 'Fills the region of pixels EXACTLY equal to the seed''s raw value (bit-exact for 32-bit) with the current drawing colour (setColor
+      / foreground colour) - no tolerance.'
+    - '4-connected by default; any third argument containing "8" makes it 8-connected (skimage connectivity=1 vs 2).'
+    - 'Current slice only; the selection does not limit it. If the fill colour equals the seed value nothing happens.'
+  java_ref: ij/process/FloodFiller.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: toScaled
+  kind: macro-function
+  plugin: core
+  syntax: toScaled(x, y, z);
+  op: derived-measure
+  python: xc = (x - x_origin) * pw; yc = (y - y_origin) * ph; zc = (z - z_origin) * pd
+  gotchas:
+    - 'With one argument it converts a LENGTH (x * pixelWidth, no origin); with two or three it converts coordinates and subtracts the
+      origin. Arrays are converted element-wise.'
+    - 'y is flipped to (height - y - 1)*pixelHeight (or (yOrigin - y)*ph) when the image has invertY or Set Measurements `invert` is on.'
+    - 'z is multiplied as given; macro slice numbers are 1-based, so pass slice-1 for the position of a plane.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: calibrate
+  kind: macro-function
+  plugin: core
+  syntax: v = calibrate(raw);
+  op: derived-measure
+  python: 'v = a + b * raw   # signed 16-bit: a = -32768, b = 1; uncalibrated: v = raw'
+  gotchas:
+    - 'Applies the image''s VALUE calibration (Analyze>Calibrate / signed 16-bit offset), not the spatial one. Fitted functions are
+      evaluated at the real value (negative results clipped to 0 if zero-clip is set); table functions index the table at int(raw).'
+  java_ref: ij/measure/Calibration.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Stack.getStatistics
+  kind: macro-function
+  plugin: core
+  syntax: Stack.getStatistics(voxelCount, mean, min, max, stdDev);
+  op: measure-regions
+  python: v = vol[:, roi_mask]; n = v.size; v.mean(), v.min(), v.max(), v.std(ddof=1)
+  gotchas:
+    - 'Over EVERY plane of the stack - all channels and frames of a hyperstack together - with the current selection applied to each
+      plane. The first value is a voxel count, not a calibrated volume; values are calibrated.'
+    - 'Honours Set Measurements `limit` (only thresholded pixels) when a threshold is set. The histogram has 256 bins: 0..255 for 8-bit,
+      min..max for 16/32-bit.'
+  java_ref: ij/process/StackStatistics.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Roi.getContainedPoints
+  kind: macro-function
+  plugin: core
+  syntax: Roi.getContainedPoints(xpoints, ypoints);
+  op: roi-to-mask
+  python: 'ys, xs = np.nonzero(mask)   # same row-major order as ImageJ'
+  gotchas:
+    - 'Area selection: integer pixel coordinates of every pixel inside the mask, row by row (y outer, x inner) - np.nonzero order.'
+    - 'A 1-px-wide line returns points interpolated at 1-px spacing along it as FLOATS, not pixels; a wider line is first converted to
+      its area. A point selection returns its stored (sub-pixel) coordinates.'
+  java_ref: ij/gui/Roi.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: is("binary")
+  kind: macro-function
+  plugin: core
+  syntax: if (!is("binary")) exit("8-bit binary image required");
+  op: control-noop
+  python: ok = img.dtype == np.uint8 and np.isin(img, (0, 255)).all()
+  gotchas:
+    - 'True only for an 8-bit image whose CURRENT slice holds nothing but 0 and 255 (the selection is ignored); a 0/1 mask, a 16-bit
+      mask or another slice that is not binary are not caught. It says nothing about which value is foreground (inverted LUT, black
+      background).'
+  java_ref: ij/process/ByteProcessor.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: setOption("ScaleConversions")
+  kind: macro-function
+  plugin: core
+  syntax: setOption("ScaleConversions", false);
+  op: control-noop
+  python: 'out = np.clip(img16, 0, 255).astype(np.uint8)   # the conversion it governs, when false'
+  gotchas:
+    - 'Changes no pixel itself, but every later 8-bit/16-bit conversion: with false, 16->8 clips at 255 instead of scaling by the
+      display range, 32->8 and 32->16 round (+0.5) and clip to the type range.'
+    - 'It is a static setting that persists for the rest of the session (default true) and also turns off Edit>Options>Conversions
+      `calibrate`; reset it at the end of a macro that sets it.'
+  java_ref: ij/process/TypeConverter.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Bio-Formats Importer
+  kind: plugin
+  plugin: bio-formats
+  syntax: run("Bio-Formats Importer", "open=[path] autoscale color_mode=Default view=Hyperstack stack_order=XYCZT series_2");
+  args:
+    open: file path
+    autoscale: 'flag: display range from the data min/max'
+    color_mode: Default, Composite, Colorized, Grayscale or Custom (display only)
+    view: Hyperstack, Standard ImageJ, ...
+    stack_order: plane order, XYCZT for a hyperstack
+    series_N: 'flag: open series N (1-based)'
+    open_all_series: 'flag'
+    use_virtual_stack: 'flag'
+  op: control-noop
+  python: 'arr = tifffile.imread(path)   # CZI/LIF/ND2: a reader such as bioio; read axes from the metadata'
+  gotchas:
+    - 'In a macro every checkbox absent from the options is OFF: `autoscale` is false unless written, and only series 1 opens unless
+      a `series_N` key (1-based) or `open_all_series` is given. Each series opens as its own window titled `<file> - <series name>`.'
+    - 'autoscale only sets the DISPLAY range (from the channel min/max); without it integer data get the full bit-depth range (0..4095
+      for 12-bit, 0..65535 for 16-bit), which a later `8-bit` conversion or Apply LUT then uses. Float data are always autoscaled.'
+    - 'color_mode changes LUTs and display mode only; Composite keeps one display range per channel, a non-composite image one global
+      range over all channels.'
+    - 'Planes are read in `stack_order` and then labelled as ImageJ''s c,z,t (czt, c fastest): keep stack_order=XYCZT with view=Hyperstack
+      (what the recorder writes) or the dimensions come out scrambled.'
+    - 'Signed 8/16-bit data are stored offset by +2^(bits-1) with a calibration function undoing it (as ImageJ''s own signed 16-bit);
+      32-bit integer and 64-bit float data become 32-bit float.'
+    - 'The physical pixel sizes and frame interval from the metadata become the image calibration (unit micron).'
+  java_ref: 'ome/bioformats: components/bio-formats-plugins/src/loci/plugins/in/ImporterOptions.java'
+  ij_version: ome/bioformats@6437d6e
+  verified: source
+- ij_command: Bio-Formats Importer
+  kind: plugin
+  plugin: bio-formats
+  syntax: run("Bio-Formats Importer", "open=[path] color_mode=Default split_channels view=Hyperstack stack_order=XYCZT");
+  args:
+    split_channels: 'flag: one window per channel'
+    split_focal: 'flag: one window per z'
+    split_timepoints: 'flag: one window per frame'
+  op: split-channels
+  python: 'chans = [arr[:, :, c] for c in range(C)]   # arr (T, Z, C, Y, X)'
+  gotchas:
+    - 'Window titles are `<file> - C=0`, `<file> - C=1`, ... with a 0-BASED channel index (Z= and T= likewise, in the order Z, T, C
+      when several splits are set) - unlike Split Channels'' C1-<title>. `<file>` is the file name with extension, plus ` - <series
+      name>` for a multi-series file.'
+    - 'The windows are shown in channel order, so the LAST channel is the active image after the call.'
+  java_ref: 'ome/bioformats: components/bio-formats-plugins/src/loci/plugins/Slicer.java'
+  ij_version: ome/bioformats@6437d6e
+  verified: source
 - ij_command: Sharpen
   kind: run
   plugin: core
   syntax: run("Sharpen");
   op: sharpen-3x3
-  python: scipy.ndimage.correlate(img.astype(float), np.array([[-1,-1,-1],[-1,12,-1],[-1,-1,-1]])/4, mode='nearest')
+  python: 's = scipy.ndimage.correlate(img.astype(np.int64), np.array([[-1,-1,-1],[-1,12,-1],[-1,-1,-1]]), mode=''nearest''); out =
+    np.clip((s + 2) // 4, 0, np.iinfo(img.dtype).max).astype(img.dtype)   # 32-bit: correlate(img, k) / 4, no clip'
   gotchas:
-    - Fixed 3x3 kernel (centre 12, neighbours -1, divided by 4); clipped to the integer range.
-  java_ref: ij/process/ByteProcessor.java
+    - Fixed 3x3 kernel (centre 12, neighbours -1, sum 4). 8- and 16-bit divide with rounding, (sum+2)/4, then clip to 0..255 / 0..65535;
+      32-bit multiplies by 0.25 and is NOT clipped, so negative overshoot survives.
+    - Edge pixels reuse the nearest edge row/column (replicated border) - scipy mode='nearest', not the default reflect.
+    - With a non-rectangular selection only pixels inside it change; RGB is sharpened per channel by its own 3x3 code (its edge handling
+      not checked here).
+  java_ref: ij/process/ImageProcessor.java (sharpen kernel); ij/process/ByteProcessor.java, ShortProcessor.java, FloatProcessor.java
+    (convolve3x3)
   ij_version: 1.54u (imagej/ImageJ@a376e43)
-  verified: unverified
+  verified: source
 - ij_command: Find Edges
   kind: run
   plugin: core
@@ -576,6 +1015,7 @@
   java_ref: ij/process/BinaryProcessor.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
+  oracle: [skeletonize]
 - ij_command: Distance Map
   kind: run
   plugin: core
@@ -725,6 +1165,7 @@
   java_ref: ij/process/ImageProcessor.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
+  oracle: [threshold_default, threshold_default_light]
 - ij_command: setAutoThreshold
   kind: macro-function
   plugin: core
@@ -831,6 +1272,7 @@
   java_ref: ij/plugin/filter/MaximumFinder.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
+  oracle: [find_maxima_prominence10, find_maxima_prominence10_strict_exclude]
 - ij_command: Find Maxima...
   kind: run
   plugin: core
@@ -919,6 +1361,7 @@
   java_ref: ij/plugin/filter/ParticleAnalyzer.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
+  oracle: [particle_perimeters]
 - ij_command: Analyze Particles...
   kind: run
   plugin: core
@@ -982,17 +1425,22 @@
     limit: 'flag: limit to threshold'
     redirect: image title or None
     decimal: digits
+    display|invert|scientific|add|nan: 'flags: label column, invert Y, scientific notation, add to overlay, NaN empty cells'
   op: set-measurements
   python: 'state only: the list of regionprops columns later Measure / Analyze Particles calls emit'
   gotchas:
-    - 'Global, persistent state: a macro that never calls it reports whatever columns the user last ticked.'
-    - '`limit` (limit to threshold) restricts Measure to thresholded pixels inside the selection - it silently changes Area and Mean.'
-    - '`redirect=<title>` makes Measure/Analyze Particles take intensities from ANOTHER image while shapes come from the current one;
-      it stays on until reset to None.'
-    - '`display` adds the image label column; `decimal` only affects printed precision.'
-  java_ref: ij/plugin/filter/Analyzer.java
+    - 'Global, persistent state (kept in IJ_Prefs): a macro that never calls it reports whatever columns the user last ticked.'
+    - Every flag NOT named in the options is switched OFF - the call replaces the whole set. Legacy keys `circularity` and `slice` are
+      rewritten to `shape` and `stack`.
+    - '`limit` (limit to threshold) makes Measure use only pixels within the current threshold when one is set - silently changing Area
+      and Mean - and adds MinThr/MaxThr columns (not for RGB). Analyze Particles ignores it.'
+    - '`redirect=<title>` makes Measure take intensities from ANOTHER image (its calibration; the same slice of an equal-depth stack)
+      while the shape comes from the current selection; it stays on until `redirect=None`, and a missing or different-size target aborts
+      the macro.'
+    - '`display` adds the Label column, `invert` flips Y coordinates; `decimal` (0-9) and `scientific` only affect printed precision.'
+  java_ref: ij/plugin/filter/Analyzer.java (doSetDialog); ij/Macro.java (trimKey)
   ij_version: 1.54u (imagej/ImageJ@a376e43)
-  verified: docs
+  verified: source
 - ij_command: Measure
   kind: run
   plugin: core
@@ -1048,6 +1496,7 @@
   java_ref: ij/process/TypeConverter.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
+  oracle: [to_8bit_display_range]
 - ij_command: 16-bit
   kind: run
   plugin: core
@@ -1312,15 +1761,22 @@
     channels: range
     slices: range
     frames: range
+    range: 'plain stack only: slice range a-b'
+    ignore: 'flag: ignore selection'
   op: duplicate
   python: copy = img[c, z0:z1].copy()
   gotchas:
-    - Without the `duplicate` keyword only the CURRENT slice/channel is copied, even from a stack. `channels=`/`slices=`/`frames=` are
-      1-based inclusive ranges.
-    - A selection crops the copy to its bounding box (and keeps the ROI); the display range and calibration are copied too.
+    - 'Hyperstack (or composite): `duplicate` plus `channels=`, `slices=`, `frames=`, each "a-b" or one number, 1-based inclusive, clamped
+      to the image; first > last becomes the full range, a missing field means all of it.'
+    - Without `duplicate` only the current c/z/t plane is copied - except a composite in Composite display mode, which keeps all channels
+      of the current z and t.
+    - A plain (non-hyper) stack uses `duplicate` with `range=a-b`; `slices=` means nothing there.
+    - A selection crops the copy to its bounding box; pixels outside a non-rectangular selection are KEPT, not cleared, and the selection
+      is put on the copy. `ignore` skips the selection. Calibration (origin shifted by the crop) and display range are copied.
+    - The copy becomes the active image, titled by `title=`.
   java_ref: ij/plugin/Duplicator.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
-  verified: docs
+  verified: source
 - ij_command: Split Channels
   kind: run
   plugin: core
@@ -1685,6 +2141,11 @@
     - '`ignore_black`/`ignore_white` zero the first/last histogram bin before the method runs - essential after background subtraction
       (many zeros) or with saturation; skimage has no such switch (mask the array instead).'
     - '`stack` thresholds every slice on its own histogram; `use_stack_histogram` uses one histogram for all slices.'
+    - 'Every method first checks for a bilevel image: with exactly two occupied histogram bins the threshold is the upper value minus
+      1 and the method is never run. The check comes BEFORE `ignore_black`/`ignore_white`, so a 0/255 mask stays split at 254 with
+      either flag set.'
+    - 'Output type: a 16-bit single image, or a whole 16-bit stack, comes back 8-bit with objects 255; one slice of a 16-bit stack stays
+      16-bit with objects 65535. An image no method could threshold is left unchanged.'
   java_ref: 'fiji/Auto_Threshold: src/main/java/fiji/threshold/Auto_Threshold.java'
   ij_version: fiji/Auto_Threshold@3cb8223
   verified: source
@@ -1879,8 +2340,9 @@
   gotchas:
     - Objects = pixels strictly GREATER than the threshold when `white` (white objects on black background) is set; without `white`
       the mask is inverted.
-    - Listed in macros as `MinError(I)`; the iterative version can fail to converge and then falls back to the Mean threshold with only
-      a log warning.
+    - 'Listed in macros as `MinError(I)`; it starts from the Mean threshold and, when the next iterate would be imaginary or NaN,
+      stops and returns the CURRENT iterate (the Mean threshold only if that happens on the first step) with only a log warning
+      (read in the Java at fiji/Auto_Threshold@3cb8223).'
   java_ref: 'fiji/Auto_Threshold: src/main/java/fiji/threshold/Auto_Threshold.java'
   ij_version: fiji/Auto_Threshold@3cb8223
   verified: docs
@@ -3159,37 +3621,73 @@
   plugin: core
   syntax: no arguments
   op: rotate-image
-  python: np.rot90(img, -1)
+  python: 'np.rot90(img, -1, axes=(-2, -1))   # every slice of a stack'
   gotchas:
-    - used on one channel as a chance control
-  verified: unverified
+    - Clockwise, lossless (pixels are moved, not resampled). The WHOLE image and EVERY slice/channel of the stack rotate together; a
+      selection is ignored and width and height swap.
+    - pixelWidth and pixelHeight (and differing x/y units) are swapped and the x/y origin is moved; an overlay is rotated with the image.
+    - 'Used on one channel as a chance control: that channel must be split out first, and on a non-square image the rotated copy no
+      longer has the other channels'' shape.'
+  java_ref: ij/plugin/filter/Transformer.java; ij/process/ImageProcessor.java (rotateRight)
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: Fit Ellipse
   kind: run
   plugin: core
   syntax: no arguments, with a selection
-  op: measure-regions
-  python: skimage.measure.regionprops_table(labels, intensity_image, properties=[...])
+  op: fit-ellipse
+  python: ys, xs = np.nonzero(mask); w, v = np.linalg.eigh(np.cov([xs, ys], bias=True) + np.eye(2)/12); s = np.sqrt(xs.size/(np.pi*np.sqrt(w[0]*w[1])));
+    major, minor = 2*np.sqrt(w[1])*s, 2*np.sqrt(w[0])*s; angle = np.degrees(np.arctan2(-v[1, 1], v[0, 1])) % 180; centre = (xs.mean()
+    + 0.5, ys.mean() + 0.5)
   gotchas:
-    - replaces the selection by the ellipse of equal area and second moments
-  verified: unverified
+    - Replaces the selection with an ellipse polygon (EllipseRoi) at the centroid; nothing is measured or written to Results.
+    - 'The ellipse has the same AREA as the selection (pi*Major*Minor/4 = pixel count) and the axis ratio and angle of its second moments,
+      each pixel a unit square (+1/12 variance). Measured on a numpy re-statement of EllipseFitter: ellipse-shaped masks agree with
+      skimage axis_major/minor_length within ~0.5%, an L-shaped mask gave 45.25/28.14 vs skimage 52.79/32.82.'
+    - 'Angle is in degrees 0..180, counter-clockwise from +x with y pointing UP: (degrees(skimage orientation) + 90) % 180 (measured
+      on 3 rotated ellipses). A circle''s angle is 0.'
+    - 'Pixel units: the fit ignores spatial calibration. Centre uses the pixel-corner convention (mean index + 0.5).'
+    - 'A plain rectangle selection is not scanned: Major/Minor = 2*width/sqrt(pi), 2*height/sqrt(pi) (swapped, angle 90, if taller)
+      - the same values the moment formula gives for a full rectangle. Line selections are refused.'
+  java_ref: ij/plugin/Selection.java (createEllipse); ij/process/EllipseFitter.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: EDM.toWatershed
   kind: api
   plugin: core
   syntax: binary processor
   op: marker-watershed-distance
-  python: trick `marker-watershed-distance` in the trick pool
+  python: mask = img != 0; edt = scipy.ndimage.distance_transform_edt(mask); markers = label(h_maxima(edt, 0.5)); lab = skimage.segmentation.watershed(-edt,
+    markers, mask=mask, watershed_line=True); out = np.where(lab > 0, img, 0)
   gotchas:
-    - distance-map watershed seeded by ultimate eroded points
-  verified: unverified
+    - 'API form of run("Watershed"): background is ALWAYS pixel value 0 and every non-zero pixel is foreground - Process>Binary>Options
+      black background and the LUT are not consulted (only the run() path inverts for them).'
+    - Expects a ByteProcessor (pixels cast to byte[]); it does not check the image is binary and ignores any selection.
+    - 'Modifies ip in place as ip AND segmented: cut lines become 0, foreground values other than 255 keep their value.'
+    - 'Out-of-image pixels are NOT background (edgesAreBackground=false), as in distance_transform_edt. Seeds are EDM maxima of prominence
+      0.5 judged on an interpolated ridge height (trueEdmHeight), flooded in 8-bit EDM levels: h_maxima(edt, 0.5) is an approximation,
+      not checked pixel for pixel.'
+  java_ref: ij/plugin/filter/EDM.java; ij/plugin/filter/MaximumFinder.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: ImageProcessor.getAutoThreshold
   kind: api
   plugin: core
   syntax: no arguments
   op: threshold-auto
-  python: skimage.filters.threshold_isodata / threshold_yen / threshold_mean ...; img > t
+  python: t = ij_semantics.ij_isodata(np.bincount(img8[roi].ravel(), minlength=256)); mask = img8 > t
   gotchas:
-    - the legacy IsoData-type default method on the current histogram
-  verified: unverified
+    - 'Plain legacy IJ IsoData (ij_isodata) on getHistogram(): unlike setAutoThreshold("Default") the modal bin is NOT capped. Bins
+      0 and the last bin are zeroed first, so black and saturated pixels never count.'
+    - Returns a level; ImageJ's own threshold(level)/autoThreshold() makes pixels > level foreground - use img > t.
+    - 'Measured: on bimodal 8-bit images with no 0/255 pixels it equalled or was 1 above skimage.filters.threshold_isodata (116/115,
+      120/120, 126/125, 131/131); after setting 4000 of 9000 pixels to 0 and 500 to 255, IJ gave 132 and skimage 84.'
+    - '8-bit: 256 bins inside the ROI/mask. 16-bit: 65536 RAW-value bins, so the level is a raw grey value. 32-bit: the 256-bin min..max
+      histogram of getStatistics(), so the result is a BIN INDEX - value = min + t*(max-min)/256.'
+    - If nothing is left between the zeroed ends (min >= max) it returns histogram length/2 (128 on 8-bit).
+  java_ref: ij/process/ImageProcessor.java (getAutoThreshold)
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: Run Pixel Classification Prediction
   kind: plugin
   plugin: ilastik
@@ -3198,237 +3696,792 @@
   python: trick `ilastik-headless` in the trick pool
   gotchas:
     - the Syn_Bot macro calls its own renamed copy of this command
+    - 'Stays `unverified` on purpose: the output is decided by the trained model file the macro names, not by code a port can
+      restate, so there is no numpy translation to check. Port it by running the same model (a gated route, research-project §10)
+      and validate against the owner''s labels.'
   verified: unverified
 - ij_command: Minimum 3D...
   kind: run
   plugin: core
   syntax: run("Minimum 3D...", "x=1 y=1 z=1");
   op: grey-erosion
-  python: scipy.ndimage.minimum_filter(img, footprint=fp)
-  verified: unverified
+  python: 'vz, vy, vx = np.ceil([z, y, x]).astype(int); k, j, i = np.mgrid[-vz:vz+1, -vy:vy+1, -vx:vx+1]; fp = (i/x)**2 + (j/y)**2 +
+    (k/z)**2 <= 1  # a zero radius drops its term; out = scipy.ndimage.minimum_filter(stack, footprint=fp, mode=''nearest'')'
+  gotchas:
+    - 'The footprint is an ellipsoid with radii in PIXELS (not calibrated): offsets with (i/rx)^2+(j/ry)^2+(k/rz)^2 <= 1. x=y=z=1 is
+      the 7-voxel 6-neighbour cross, not a 3x3x3 cube; a zero radius keeps that axis at offset 0.'
+    - 'Out-of-stack voxels are skipped. Measured against a loop re-statement for radii (1,1,1), (2,2,1), (1.5,2.5,0.7), (3,3,0): minimum_filter
+      with this footprint matched exactly with mode=''nearest'' and with the default reflect; a cube footprint of the same extent did
+      not.'
+    - Keeps the bit depth. A hyperstack is filtered as separate z-stacks per channel and frame (all of them unless the dialog's single-channel/single-frame
+      boxes are ticked); RGB per channel.
+  java_ref: ij/plugin/Filters3D.java; ij/process/StackProcessor.java (filter3D, createKernelEllipsoid)
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: Inverse FFT
   kind: run
   plugin: core
   syntax: run("Inverse FFT");
   op: inverse-fft
-  python: np.fft.ifft2(np.fft.ifftshift(F)).real
-  verified: unverified
+  python: 'out = np.fft.ifft2(np.fft.fft2(padded) * wmask).real[:h, :w]   # padded: power-of-2 square filled with the mean; wmask: 1,
+    or the edited-mask weight in the gotchas'
+  gotchas:
+    - 'Needs the "FFT of" window: it carries the transform as a hidden FHT property, and its displayed 8-bit power-spectrum pixels act
+      only as a filter mask.'
+    - 'Mask: if any pixel was set to 0 those frequencies are removed; otherwise if any is 255 only those are kept; if neither, no filtering.
+      The mask is made point-symmetric, smoothed 3 times with a periodic 3x3 mean and multiplies the transform as value/255 - a soft
+      edge, not a hard cut. An FFT window with more than one slice is never masked.'
+    - The forward FFT padded the image to the next power-of-2 square with its MEAN value (not zero), placed top-left; the inverse crops
+      back to the original size.
+    - 'Output goes back to the original type without scaling: 8/16-bit values rounded and clipped to the type range (negative ringing
+      is lost); 32-bit stays float; an RGB image only had its brightness transformed. FFT.inverse(imp) from a script always returns
+      32-bit.'
+    - A new window "Inverse FFT of <title>" becomes the active image.
+  java_ref: ij/plugin/FFT.java; ij/process/FHT.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: FD Math...
   kind: run
   plugin: core
   syntax: run("FD Math...", "image1=a operation=Correlate image2=a result=out do");
   op: fft-autocorrelation
-  python: np.fft.ifft2(np.abs(np.fft.fft2(img))**2).real
-  verified: unverified
+  python: 'np.fft.fftshift(np.fft.ifft2(np.abs(np.fft.fft2(img))**2).real)   # image1 Correlate image2: fftshift(ifft2(F1*conj(F2)).real)'
+  gotchas:
+    - 'Both images must be square with a power-of-2 side: no padding, no mean subtraction, no normalisation - the correlation is circular
+      and dominated by the mean unless it is subtracted first.'
+    - 'Result is quadrant-swapped: zero shift sits at pixel (N/2, N/2), hence fftshift.'
+    - 'Correlate = F1*conj(F2), Convolve = F1*F2 (done in the Hartley domain). Measured: FHT.multiply''s Hartley-domain conjugate product,
+      re-stated in numpy, equals ifft2(F1*conj(F2)) to 4e-14 and not conj(F1)*F2; for image2 = image1 shifted by (+3, -2) the peak sits
+      at centre - shift.'
+    - 'Deconvolve is an unregularised division (denominator floored at 1e-20): noise explodes wherever F2 is small.'
+    - Without `do` (do inverse transform) the result is a power-spectrum window holding the product, for a later Inverse FFT. Output
+      is 32-bit; an "FFT of" input contributes its stored, mean-padded transform.
+  java_ref: ij/plugin/FFTMath.java; ij/process/FHT.java (multiply, conjugateMultiply, divide)
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: Normalize Local Contrast
   kind: run
-  plugin: fiji
+  plugin: fiji (mpicbg)
   syntax: run("Normalize Local Contrast", "block_radius_x=100 block_radius_y=100 standard_deviations=2 center stretch");
+  args:
+    block_radius_x: int px; window is 2r+1 wide, clipped at the image edge
+    block_radius_y: int px
+    standard_deviations: 's: the band mean +- s*sd is stretched over the display range'
+    center: 'flag: subtract the local mean'
+    stretch: 'flag: divide by the local sd'
+    stack: 'flag: all slices (IJ.setupDialog)'
   op: local-contrast-normalisation
-  python: trick `local-contrast-normalisation` in the trick pool
-  verified: unverified
+  python: 'f = img.astype(float); k = (2*ry+1, 2*rx+1); box = lambda a: ndi.uniform_filter(a, k, mode=''constant'')*k[0]*k[1]; n = box(np.ones_like(f));
+    m = box(f)/n; sd = np.sqrt(np.maximum((box(f*f) - box(f)**2/n)/(n-1), 0)); out = (f - (m - s*sd))/(2*s*sd)*(dmax - dmin) + dmin   # center+stretch;
+    dmin, dmax = DISPLAY range'
+  gotchas:
+  - center+stretch maps [mean - s*sd, mean + s*sd] of the window onto the image DISPLAY range (ImageProcessor getMin/getMax, i.e. the current
+    B&C setting), not 0..1 or the data range; center alone gives v - mean + (dmin+dmax)/2, stretch alone (v - (dmin+dmax)/2)/(2*s*sd)*(dmax-dmin)
+    + (dmin+dmax)/2.
+  - 'Window = (2*rx+1) x (2*ry+1) box from an integral image, CLIPPED at the borders (mean and sd over the in-image pixels only); sd is the
+    SAMPLE sd (n-1). Measured against a numpy port: the python line above agreed to 1.5e-5 (0 of 1920 8-bit pixels differed); a reflect-mode
+    box mean with population sd changed 1007 of 1920 pixels (max 22.7 grey levels).'
+  - 'Works in place: 8/16-bit/RGB results are rounded and clamped back to the type (RGB per channel), so values beyond the display range
+    saturate; a zero-sd window divides by zero (NaN -> 0, inf -> clamp).'
+  - Radii are ints in PIXELS (no calibration); the dialog default is 40 x 40 and s = 3.
+  java_ref: 'axtimwalde/mpicbg: mpicbg_/src/main/java/mpicbg/ij/plugin/NormalizeLocalContrast.java; mpicbg/src/main/java/mpicbg/ij/integral/NormalizeLocalContrast.java;
+    mpicbg_/src/main/java/mpicbg/ij/plugin/AbstractBlockFilter.java'
+  ij_version: axtimwalde/mpicbg@7e658ff
+  verified: source
 - ij_command: Fit Polynomial
   kind: run
-  plugin: fiji
+  plugin: Fit_Polynomial (M. Schmid, third-party ImageJ plugin, not in Fiji)
   syntax: run("Fit Polynomial", "x=2 y=2 mixed=1");
+  args:
+    x: order in x (0-50)
+    y: order in y (0-50)
+    mixed: max total order of the x^i*y^j terms (0-10); xy itself has order 2
+    output: 'flag "Output Fit (Don''t Subtract)": return the fit instead of img - fit'
+    shift: 'flag "Shift Values to Display Range": zero level = display-range middle'
   op: polynomial-background-fit
-  python: np.linalg.lstsq on [1, x, y, x*y, x**2, y**2] over background pixels
-  verified: unverified
+  python: yy, xx = np.mgrid[:h, :w]; terms = [xx**i for i in range(xo+1)] + [yy**j for j in range(1, yo+1)] + [xx**i*yy**j for i in range(1,
+    mo) for j in range(1, mo-i+1)]; A = np.stack([t[sel] for t in terms], 1); c = np.linalg.lstsq(A, img[sel].astype(float), rcond=None)[0];
+    fit = sum(ci*t for ci, t in zip(c, terms)); out = img - fit + offset
+  gotchas:
+  - 'Basis = 1, x..x^xo, y..y^yo, plus x^i*y^j with i, j >= 1 and i+j <= mixed. So mixed=0 or 1 adds NO cross term (mixed=1 here means none;
+    xy needs mixed=2): the python [1, x, y, x*y, x**2, y**2] is a different model from x=2 y=2 mixed=1.'
+  - The selection (sel, mask of the ROI; whole image without one) chooses the pixels FITTED; the fit is evaluated and applied over the whole
+    image. Coordinates are rescaled to -1.5..1.5 across the ROI bounds for conditioning only (same least-squares solution).
+  - 'Default output SUBTRACTS the fit and adds an offset: 128 for 8-bit/RGB, 32768 for 16-bit, 0 for 32-bit (or the display-range middle
+    with `shift`), then the 8/16-bit image is given a linear calibration value = pixel - offset, so Measure reports the zero-centred value
+    while raw pixels carry the offset. Runs on a float copy and is clamped back to the type.'
+  - 'Not a Fiji plugin: Fiji only has it when a user drops Fit_Polynomial.class into plugins (seen as LOCAL_ONLY in Fiji bug reports). The
+    source read is the copy vendored in AstroImageJ (byte-identical to the one in Neubias-WG5/W_ObjectTracking-PAST-FR); no upstream repository
+    by the author was found.'
+  java_ref: 'AstroImageJ/astroimagej: packageFiles/plugins/Filters/Fit_Polynomial.java'
+  ij_version: AstroImageJ/astroimagej@65ab8a0
+  verified: source
 - ij_command: Color Threshold...
   kind: run
   plugin: core
   syntax: run("Color Threshold...");
   op: colour-space-threshold
-  python: skimage.color.rgb2hsv / rgb2lab, then band masks combined with &
-  verified: unverified
+  python: 'h8, s8 = (np.floor(skimage.color.rgb2hsv(rgb)[..., :2] * 255)).transpose(2, 0, 1); b8 = rgb.max(-1); band = lambda c, lo,
+    hi, keep_inside: ((c >= lo) & (c <= hi)) == keep_inside; mask = band(h8, h0, h1, p0) & band(s8, s0, s1, p1) & band(b8, b0, b1, p2)'
+  gotchas:
+    - 'run("Color Threshold...") only OPENS the interactive Threshold Color window (RGB images only) and takes no arguments; opening
+      it auto-thresholds the Brightness band with the Default method (0..t, i.e. dark objects, unless Dark background). A macro reproduces
+      a result only through the code its Macro button records: HSB/RGB Stack, setThreshold per channel, Convert to Mask, Invert for
+      Stop, AND.'
+    - 'Every channel is 8-bit: H, S, B = (int)(java.awt.Color.RGBtoHSB * 255), so hue runs 0..255, not degrees or 0..1. Lab: L*2.55
+      and 1.0625*a+128, 1.0625*b+128 (D65), clipped to 0..255; YUV: Y=0.299R+0.587G+0.114B, U=128+0.493(B-Y), V=128+0.877(R-Y), rounded.'
+    - Each band is inclusive [min, max]; Pass keeps inside, Stop keeps outside, the three are ANDed. min <= max is enforced, so a red
+      hue band wrapping through 0 must be a Stop on the complementary range.
+    - 'Measured: B is exactly max(r,g,b), but floor(skimage rgb2hsv(...)*255) lost 1 level on 7% of 200k random pixels (float error
+      just under the integer) - use rgb.max(-1). H and S differed by 1 on ~0.5% versus a float32 re-statement of the JDK RGBtoHSB (JDK
+      source is not in the pinned repo; restated from memory).'
+    - The window paints the result into the image itself in Filtered mode (red/white/black fill, or B&W pixels).
+  java_ref: ij/plugin/frame/ColorThresholder.java; ij/process/ColorProcessor.java (getHSB)
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: Exact Euclidean Distance Transform (3D)
   kind: run
   plugin: fiji
   syntax: run("Exact Euclidean Distance Transform (3D)");
   op: distance-transform
-  python: scipy.ndimage.distance_transform_edt(mask) or distance_transform_cdt
-  verified: unverified
+  python: 'edt = scipy.ndimage.distance_transform_edt(vol > 0).astype(np.float32)   # voxel units, isotropic'
+  gotchas:
+  - 'Measured against a numpy port of the Felzenszwalb-Huttenlocher passes (z, then y, then x, in float32): max abs diff 1.9e-7 from scipy
+    distance_transform_edt on a 12x30x28 mask - use edt, never distance_transform_cdt (a chamfer approximation).'
+  - 'Distance in VOXELS: no calibration and no anisotropy (scipy sampling= is NOT applied); multiply or pass sampling yourself only if you
+    mean a different quantity than the plugin gives.'
+  - Accepts 8-bit only; every non-zero voxel is foreground and its distance is to the nearest ZERO voxel; the image border is not background
+    (as in scipy). With no zero voxel at all the output is sqrt(Float.MAX_VALUE) = 1.84e19 everywhere.
+  - Leaves the input untouched and opens a new 32-bit window titled "EDT"; a 2D image is treated as a 1-slice stack.
+  java_ref: 'fiji/Fiji_Plugins: src/main/java/fiji/process3d/EDT.java'
+  ij_version: fiji/Fiji_Plugins@c8fc64f
+  verified: source
 - ij_command: Array.findMaxima
   kind: macro-function
   plugin: core
   syntax: maxima = Array.findMaxima(profile, tolerance);
   op: profile-extrema-1d
-  python: scipy.signal.find_peaks(y, prominence=tol, distance=d, width=(w0, w1))
-  verified: unverified
+  python: 'i = scipy.signal.find_peaks(np.r_[-np.inf, y, -np.inf], prominence=tol)[0] - 1; i = i[np.argsort(-y[i], kind=''stable'')]   #
+    edgeMode 0, float data'
+  gotchas:
+    - Returns INDICES sorted by decreasing value, not by position; a plateau gives its middle index (truncated).
+    - A maximum needs a drop of MORE than tolerance on both sides. With the default edgeMode 0 an array end counts as a drop, so a peak
+      at the first/last element is returned (find_peaks never returns ends - hence the -inf padding); Array.findMaxima(y, tol, 1) excludes
+      such edge peaks, 2 treats the array as circular.
+    - 'Measured on a numpy port of the Java: on smooth float profiles the index set equalled the padded find_peaks exactly (4050/4050
+      maxima over 200 profiles); on integer-valued profiles it did not (IJ 3431, find_peaks 3897 with prominence > tol, 5236 with >=
+      tol) - two equal peaks separated by a valley no deeper than tol are ONE maximum in IJ, two in find_peaks.'
+    - There is no distance or width criterion. Leading NaNs are skipped; Array.findMinima negates the array and runs the same code.
+  java_ref: ij/plugin/filter/MaximumFinder.java (findMaxima(double[], double, int)); ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: Plot Z-axis Profile
   kind: run
   plugin: core
   syntax: run("Plot Z-axis Profile");
   op: z-axis-profile
-  python: stack.mean(axis=(1, 2))
-  verified: unverified
+  python: 'y = stack[:, roi_mask].mean(axis=1)   # whole slice when there is no selection'
+  gotchas:
+    - Mean of the current selection on each slice (the whole slice without one); a line selection uses the mean of its line profile.
+    - On a hyperstack only the CURRENT channel is profiled, along z at the current frame or along t at the current slice; with z and
+      t both > 1 a dialog asks (macro key profile=time|z-axis, default time).
+    - Values are calibrated grey values; with Set Measurements `limit` and a threshold set, only thresholded pixels count.
+    - x is the slice number 1..n, or (i - zOrigin)*voxel depth (0-based i) when the image is spatially calibrated (frame interval for
+      a t profile).
+    - run() opens a live Plot window only, with no Results rows; read the numbers with Plot.getValues(x, y).
+  java_ref: ij/plugin/ZAxisProfiler.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: Fit.doFit
   kind: macro-function
   plugin: core
   syntax: Fit.doFit("Gaussian", x, y);
   op: curve-fit-1d
-  python: scipy.optimize.curve_fit(model, x, y, p0)
-  verified: unverified
+  python: 'p, _ = scipy.optimize.curve_fit(lambda x, a, b, c, d: a + (b - a)*np.exp(-(x - c)**2/(2*d*d)), x, y, p0=[y.min(), y.max(),
+    x[np.argmax(y)], 0.39894*np.ptp(x)*(y.mean() - y.min())/(np.ptp(y) + 1e-100)])'
+  gotchas:
+    - 'IJ''s "Gaussian" is y = a + (b-a)*exp(-(x-c)^2/(2*d^2)): b is the PEAK VALUE, not the amplitude (amplitude = b-a); d is sigma,
+      reported as |d|. "Gaussian (no offset)" is a*exp(-(x-b)^2/(2c^2)).'
+    - Unweighted least squares by a Nelder-Mead simplex (Minimizer, 2 restarts, relative error 1e-10) with a and b solved by linear
+      regression at each step; same objective as curve_fit, but the optimiser differs (agreement not measured here). The p0 above is
+      IJ's own starting guess.
+    - The fit name matches CurveFitter.fitList case-insensitively; read results with Fit.p(i) (0-based a, b, c, d) and Fit.rSquared.
+      A "y = ..." string is a custom fit; weights need Fit.doWeightedFit.
+  java_ref: ij/measure/CurveFitter.java; ij/measure/Minimizer.java; ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: Straighten...
   kind: run
   plugin: core
   syntax: run("Straighten...");
   op: straighten-along-line
-  python: scipy.ndimage.map_coordinates on points offset along the normals of a spline
-  verified: unverified
+  python: pts = 1-px equidistant points of a spline through the line vertices; t = unit backward-difference tangent; out[j, i] = map_coordinates(img.astype(np.float32),
+    [pts_y[i] + t_x[i]*o_j, pts_x[i] - t_y[i]*o_j], order=1) with o_j = j - (w-1)/2
+  gotchas:
+    - Output is a NEW 32-bit image (points x line width); points are ~path length + 1 at 1-px spacing, sampled bilinearly with pixel
+      i at x = i (no half-pixel shift). RGB is straightened per channel and returned as RGB.
+    - 'Segmented AND freehand lines are first replaced by a spline through their vertices (fitSplineForStraightening): a polyline''s
+      corners are rounded off, not followed. A straight line stays straight.'
+    - Each column is sampled along the normal of the tangent from the previous point (the first point is extrapolated back one step),
+      from -(w-1)/2 to +(w-1)/2; width 1 gives a single-row profile.
+    - Width comes from the selection's stroke width; at <= 1, or in a macro, the dialog's `line=` is used, default 20. `process` straightens
+      every slice of a stack.
+    - Samples more than 1 px outside the image are 0, nearer ones edge-interpolated. Calibration is copied only when pixelWidth == pixelHeight.
+  java_ref: ij/plugin/Straightener.java; ij/gui/PolygonRoi.java (fitSplineForStraightening); ij/process/ImageProcessor.java (getInterpolatedValue)
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: Convex Hull
   kind: run
   plugin: core
   syntax: run("Convex Hull");
   op: convex-hull
-  python: skimage.morphology.convex_hull_image(mask) / convex_hull_object
-  verified: unverified
+  python: ys, xs = np.nonzero(mask); corners = np.concatenate([np.c_[xs + dx, ys + dy] for dx in (0, 1) for dy in (0, 1)]); hull = scipy.spatial.ConvexHull(corners);
+    poly = corners[hull.vertices]; area = hull.volume
+  gotchas:
+    - Replaces the selection by the convex-hull POLYGON of its vertices; no mask is made. For traced (wand / Analyze Particles) outlines
+      the vertices are pixel CORNERS, so the hull is that of the pixel squares.
+    - 'Measured on 4 blob masks: the hull-of-corners polygon area was 1.6-3.6% larger than the skimage convex_hull_image pixel count
+      (250 vs 246 ... 420.5 vs 406).'
+    - One hull over the whole selection, parts of a composite selection included (convex_hull_image, not convex_hull_object). Works
+      on area, point and segmented/freehand line selections; a straight line is refused.
+  java_ref: ij/plugin/Selection.java (convexHull); ij/gui/Roi.java (getFloatConvexHull)
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: Interpolate
   kind: run
   plugin: core
   syntax: run("Interpolate", "interval=40 smooth");
   op: contour-smooth
-  python: scipy.interpolate.splprep/splev on the contour from skimage.measure.find_contours
-  verified: unverified
+  python: walk the outline and place each new vertex ON it at straight-line distance `interval` from the previous one (after an in-place
+    3-point running average of the vertices when `smooth` applies) - not a spline
+  gotchas:
+    - 'NOT a spline (the op''s splprep route differs): new vertices lie on the original polygon, each `interval` px from the previous
+      one as a chord, found by circle-segment intersection; the closing segment of an area is left short. Coarse resampling of a pixel-staircase
+      outline is what smooths it.'
+    - '`smooth` is a 3-point running average applied IN PLACE (each point averages the already-smoothed previous point) and only to
+      traced, freehand and freeline selections - a polygon selection is not smoothed.'
+    - '`adjust` shrinks the interval (to no less than 80% of it) so the last segment ends on the end point. With no options at all from
+      a macro, interval=1.'
+    - Pixel coordinates (uncalibrated). Composite selections are interpolated part by part, later parts subtracted as holes.
+  java_ref: ij/plugin/Selection.java (interpolate); ij/gui/Roi.java, ij/gui/PolygonRoi.java (getInterpolatedPolygon)
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: doWand
   kind: macro-function
   plugin: core
   syntax: doWand(x, y);
   op: flood-tolerance
-  python: trick `flood-tolerance` in the trick pool
-  verified: unverified
+  python: 'lab = skimage.measure.label(img == img[y, x], connectivity=1); obj = scipy.ndimage.binary_fill_holes(lab == lab[y, x])   #
+    no threshold set; with one: (img >= lo) & (img <= hi), connectivity=2'
+  gotchas:
+    - With no threshold set, doWand(x, y) selects pixels EXACTLY equal to the start pixel, 4-connected - unless fewer than 25% of the
+      11x11 window right of the boundary it hits are inside, when it traces 8-connected (legacy thin-line rule).
+    - With a threshold displayed it traces the thresholded region 8-connected, and the tolerance is ignored; if (x, y) is not thresholded
+      it moves RIGHT along the row to the first thresholded pixel and traces that object.
+    - 'Legacy mode traces the first boundary to the right of (x, y) on its row and keeps whatever it gets: if an interior hole lies
+      there, the HOLE is selected.'
+    - 'The result is the traced outer outline (pixel-corner polygon): interior holes are INSIDE the selection, hence binary_fill_holes.'
+    - doWand(x, y, tolerance, "8-connected"|"4-connected"|"Legacy") selects raw values within +-tolerance of the start; the "smooth"
+      option applies only when tracing a threshold. A NaN start pixel selects nothing.
+  java_ref: ij/IJ.java (doWand); ij/gui/Wand.java; ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
 - ij_command: StackReg
   kind: run
   plugin: StackReg
   syntax: run("StackReg ", "transformation=[Rigid Body]");
+  args:
+    transformation: Translation | Rigid Body | Scaled Rotation | Affine (no Bilinear)
   op: stackreg-alignment
-  python: trick `stackreg-alignment` in the trick pool
-  verified: unverified
+  python: 'from pystackreg import StackReg; sr = StackReg(StackReg.RIGID_BODY); tm = sr.register_stack(stack, reference=''previous''); out
+    = sr.transform_stack(stack, tmats=tm)   # anchors at slice 0'
+  gotchas:
+  - 'The anchor is the CURRENT slice, not slice 1: slices before it are registered going down, slices after it going up. pystackreg reference=''previous''
+    chains the same way but always from frame 0 - reorder the stack (or invert the chain) to match a non-first current slice.'
+  - Each slice is aligned to its UNREGISTERED neighbour and the pairwise transforms are composed (target = raw previous slice), so errors
+    accumulate along the stack.
+  - Alignment is TurboReg -align (least-squares intensity match over a multiresolution pyramid) with landmarks at w/2, h/2, h/4, 3h/4 (integer
+    division); output resampling is TurboReg -transform with cubic B-spline interpolation, out-of-image pixels set to 0.
+  - Overwrites the stack in place; 8/16-bit results are clamped to 0..255 / 0..65535 and converted back. RGB stacks are refused; 8-bit indexed
+    colour is registered on a principal-component grey. The trailing space in "StackReg " is the menu name (class StackReg_).
+  - Requires TurboReg installed (both from the BIG-EPFL update site); hyperstacks are walked as a flat slice list.
+  java_ref: 'fiji-BIG/StackReg: src/main/java/StackReg_.java; fiji-BIG/TurboReg: src/main/java/TurboReg_.java'
+  ij_version: fiji-BIG/StackReg@9ee280f + fiji-BIG/TurboReg@0752d2c
+  verified: source
 - ij_command: Multi Kymograph
   kind: run
   plugin: fiji
   syntax: run("Multi Kymograph", "linewidth=7");
+  args:
+    linewidth: odd int, must be < number of slices
   op: kymograph
-  python: np.stack([profile_line(f, a, b, linewidth=w) for f in stack])
-  verified: unverified
+  python: 'L = int(round(np.hypot(x2-x1, y2-y1))); t = np.arange(L+1)/max(L, 1); xs, ys = x1 + t*(x2-x1), y1 + t*(y2-y1); kymo = np.stack([f[np.round(ys).astype(int),
+    np.round(xs).astype(int)] for f in stack]).astype(np.float32)   # straight line'
+  gotchas:
+  - 'For a STRAIGHT line `linewidth` does nothing: the plugin shifts the deprecated int fields Line.x1..y2, but Line.getPixels reads the
+    sub-pixel x1d..y2d, so every "shifted" profile is the same centre profile. Width only acts through the line selection''s own stroke width
+    (then Line.getPixels averages perpendicular rows via the Straightener). skimage profile_line(linewidth=w) is therefore NOT what it computes.'
+  - For a segmented line the w profiles are taken from the polyline shifted by k = -(w-1)/2..(w-1)/2 in x AND y together (along the (1,1)
+    diagonal, not perpendicular to the line) and averaged; with integer-coordinate polylines the shifts are applied to the ROI's live coordinate
+    array, so they accumulate within a slice (sampled offsets for w=3 are -1, -1, 0).
+  - 'Straight-line samples: round(length)+1 points from the first end point, nearest-pixel unless the processor''s interpolate flag is set;
+    polyline samples: int(total length) points, bilinear (getInterpolatedValue).'
+  - 'Output is a NEW 32-bit image "Kymograph": width = profile length, height = stack size (time runs DOWN, one row per slice). A hyperstack
+    is walked as a flat slice list (channels interleaved). With a "Storage" window open (from Multi Overlay) it makes Kymograph1, 2, ...
+    from the stored lines instead.'
+  java_ref: 'fiji/Multi_Kymograph: src/main/java/sc/fiji/multiKymograph/MultipleKymograph_.java; imagej/ImageJ: ij/gui/Line.java (getPixels),
+    ij/gui/PolygonRoi.java (getXCoordinates)'
+  ij_version: fiji/Multi_Kymograph@ab29341 + imagej/ImageJ@a376e43
+  verified: source
 - ij_command: OrientationJ Distribution
   kind: run
   plugin: OrientationJ
   syntax: run("OrientationJ Distribution", "tensor=9.0 gradient=0 min-coherency=5.0 min-energy=0.0");
-  op: structure-tensor-coherence
-  python: trick `structure-tensor-coherence` in the trick pool
-  verified: unverified
+  args:
+    tensor: sigma of the tensor window, px (effective Gaussian sd is sqrt(3) x this, see gotchas)
+    gradient: 0 cubic spline (default), 1 finite difference, 2 Fourier, 3 Riesz, 4 Gaussian, 5 Hessian
+    min-coherency: PERCENT, pixels kept when coherency >= value/100
+    min-energy: PERCENT of the maximum energy over the whole stack
+    histogram: 'on: plot window per slice'
+    table: 'on: results table "OJ-Distribution-1"'
+    binary_mask: 'on: selected-pixel mask'
+    orientation_mask: 'on: orientation of selected pixels'
+  op: orientation-histogram
+  python: 'gy, gx = np.gradient(img.astype(float)); S = tensor*np.sqrt(3); Jxx, Jyy, Jxy = (ndi.gaussian_filter(a, S, mode=''mirror'') for
+    a in (gx*gx, gy*gy, gx*gy)); theta = 0.5*np.arctan2(2*Jxy, Jyy - Jxx); coh = np.hypot(Jyy - Jxx, 2*Jxy)/(Jxx + Jyy + 0.001); ene = Jxx
+    + Jyy; sel = (coh >= cmin/100) & (ene/max(ene.max(), 1e-4) >= emin/100); hist = np.bincount(np.clip(np.floor(90 + np.degrees(theta[sel])),
+    0, 179).astype(int), minlength=180)   # bin a labelled a - 89.5 deg'
+  gotchas:
+  - 'Nothing is shown unless output keys are set: the macro path reads histogram=on, table=on, binary_mask=on, orientation_mask=on (all default
+    off), so the syntax above computes and discards the distribution.'
+  - 'The tensor window is 9 passes of the causal/anti-causal exponential filter whose pole is designed for sigma (one triple-pole pass ~
+    sigma): measured on a numpy port, the impulse response sd is sqrt(3)*tensor (1.73, 3.46, 6.93, 15.6 px for tensor 1, 2, 4, 9). With the
+    same gradients, gaussian_filter at sqrt(3)*tensor still differed from the port by a median 0.33 deg (99th percentile 9.9 deg) in orientation
+    and 13% in histogram L1 on a 96x96 test pattern - the IIR is not an exact Gaussian.'
+  - Angles are degrees counter-clockwise from the x axis with y pointing UP on screen (structure direction, not gradient), -90..90; one 1-degree
+    bin per integer of floor(90 + angle), labelled a - 89.5. Count is a pixel count, not energy-weighted.
+  - min-coherency and min-energy are PERCENT; energy is normalised by the maximum over the whole stack; coherency carries +0.001 in its denominator,
+    so it depends on intensity scale for dim images.
+  - gradient=0 is a cubic-B-spline derivative (not ported here); gradient=1 is a central difference f[x-1] - f[x+1] with the first/last row
+    and column 0 - np.gradient matches it up to sign and factor 2 except at the border. The whole image is used (no ROI); one histogram per
+    slice.
+  java_ref: 'Biomedical-Imaging-Group/OrientationJ: src/main/java/OrientationJ_Distribution.java; src/main/java/orientation/OrientationParameters.java
+    (getMacroParameters); src/main/java/orientation/StructureTensor.java; src/main/java/orientation/OrientationResults.java (distribution);
+    src/main/java/orientation/filters/Gaussian.java; src/main/java/orientation/Gradient.java'
+  ij_version: Biomedical-Imaging-Group/OrientationJ@406107d
+  verified: source
 - ij_command: Coloc 2
   kind: run
   plugin: fiji
   syntax: run("Coloc 2", "channel_1=a channel_2=b roi_or_mask=m threshold_regression=Costes");
+  args:
+    channel_1: image title
+    channel_2: image title
+    roi_or_mask: <None> | ROI(s) in channel 1 | ROI(s) in channel 2 | ROI Manager | an image title
+    threshold_regression: Costes | Bisection
+    psf: Costes test PSF, px (default 3)
+    costes_randomisations: default 10
+    ? manders'_correlation / li_icq / spearman's_rank_correlation / kendall's_tau_rank_correlation / 2d_intensity_histogram / costes'_significance_test
+      / li_histogram_channel_1 / li_histogram_channel_2
+    : 'flags: each analysis runs only when named'
+    show_save_pdf_dialog: flag
+    display_images_in_result: flag
   op: channel-colocalization-coefficients
-  python: trick `channel-colocalization-coefficients` in the trick pool
-  verified: unverified
+  python: 'a, b = c1[roi].astype(float), c2[roi].astype(float); v1, v2 = a.var(ddof=1), b.var(ddof=1); cv = (np.var(a+b, ddof=1) - v1 - v2)/2;
+    m = (v2 - v1 + np.sqrt((v2-v1)**2 + 4*cv*cv))/(2*cv); bb = b.mean() - m*a.mean(); r_prev = 1.0; t = a.max() if -1 < m < 1 else b.max()   #
+    Costes: walk t down by 1 grey level; t1 = round(t), t2 = round(m*t + bb) (or t2 = round(t), t1 = round((t - bb)/m)); r = pearsonr over
+    pixels with a < t1 OR b < t2; stop when r < 1e-4, r > r_prev, NaN, or t < 1 - the stopping (t1, t2) are the thresholds; tM1 = a[(b >=
+    t2) & (b > 0)].sum()/a.sum(); tM2 = b[(a >= t1) & (a > 0)].sum()/b.sum()'
+  gotchas:
+  - 'In a macro every algorithm checkbox that is not named is OFF (the GUI defaults come from Prefs and are mostly on): the syntax above
+    runs only the input check, the threshold regression and Pearson''s R - no Manders, no Costes significance test. Add e.g. `manders''_correlation`
+    to get tM1/tM2.'
+  - 'Regression is orthogonal (Deming, total least squares) on the ROI pixels: m = (var2 - var1 + sqrt((var2-var1)^2 + 4 cov^2))/(2 cov)
+    with sample variances. The working threshold walks on ch1 when -1 < m < 1, else on ch2.'
+  - Costes stepping moves the threshold down by 1.0 in INTENSITY units from the channel maximum and stops when r(below) < 0.0001, r rises,
+    or the threshold drops below 1 - on 32-bit data scaled 0..1 it stops after one step at the maximum, so thresholded results are meaningless;
+    Bisection halves the interval instead (stops when the step < 1 or after its iteration cap). Thresholds are rounded to integers.
+  - '"Below threshold" pixels for r are those with ch1 < t1 OR ch2 < t2; "above" Pearson uses ch1 > t1 OR ch2 > t2. Manders tM1 = sum(ch1
+    where ch2 >= t2, ch2 > 0) / sum(ch1 over ALL mask pixels) - the denominator is not limited to ch1 above its own threshold. Unthresholded
+    M1/M2 use > 0 in the other channel.'
+  - Results go to the Coloc 2 window and to the Log as "name, value" lines rounded by IJ.d2s; nothing is written to the Results table. Warnings
+    (y-intercept far from zero, threshold above the mean, saturation > 10%) also go to the Log.
+  java_ref: 'fiji/Colocalisation_Analysis: src/main/java/sc/fiji/coloc/Coloc_2.java; algorithms/AutoThresholdRegression.java; algorithms/SimpleStepper.java;
+    algorithms/BisectionStepper.java; algorithms/PearsonsCorrelation.java; algorithms/MandersColocalization.java; results/SingleWindowDisplay.java'
+  ij_version: fiji/Colocalisation_Analysis@8e59f3a
+  verified: source
 - ij_command: Local Thickness (masked, calibrated, silent)
   kind: run
   plugin: fiji
   syntax: run("Local Thickness (masked, calibrated, silent)");
   op: local-thickness
-  python: porespy.filters.local_thickness(mask)
-  verified: unverified
+  python: mask = img >= 128; lt = <Local Thickness (complete process) map>(mask); lt[~mask] = 0; lt = lt * pixel_width; lt[lt == 0] = np.nan
+  gotchas:
+  - 'Takes no options: threshold is fixed at 128 (foreground = 8-bit value >= 128, not inverse); 8-bit only. Runs the same four steps as
+    "Local Thickness (complete process)" (diameter = 2 x inscribed-sphere radius), then masks the map with the input so clean-up overhang
+    outside the foreground becomes 0.'
+  - '"calibrated" multiplies EVERY voxel by pixelWidth only - pixelHeight and voxelDepth are ignored, and the distance map itself is computed
+    isotropically in voxels, so anisotropic stacks are wrong by the z/xy ratio.'
+  - Background (any value exactly 0 after masking) becomes NaN, so mean/histogram over the image measures the foreground only; display range
+    is set 0..max.
+  - Output is a NEW 32-bit window "<title without extension>_LocThk" with the Fire LUT; the input is unchanged.
+  java_ref: 'fiji/LocalThickness: src/main/java/sc/fiji/localThickness/LocalThicknessWrapper.java; src/main/java/sc/fiji/localThickness/MaskThicknessMapWithOriginal.java;
+    src/main/java/sc/fiji/localThickness/EDT_S1D.java'
+  ij_version: fiji/LocalThickness@9131c8c
+  verified: source
 - ij_command: 3D Maxima Finder
   kind: run
   plugin: 3D ImageJ Suite
   syntax: run("3D Maxima Finder", "radiusxy=6.15 radiusz=1.67 noise=50");
+  args:
+    minimmum: '"Minimmum Threshold" (sic): voxels <= value are zeroed first; default from Prefs (0)'
+    radiusxy: px
+    radiusz: slices
+    noise: tolerance AND minimum peak value
   op: peak-local-max
-  python: trick `peak-local-max` in the trick pool
-  verified: unverified
+  python: 'v = vol.copy(); v[v <= thr] = 0; ell = ((np.mgrid[-cz:cz+1, -cy:cy+1, -cy:cy+1]**2)/np.array([rz, rxy, rxy])[:, None, None, None]**2).sum(0)
+    <= 1   # cz, cy = ceil(rz), ceil(rxy); cand = np.argwhere(v == ndi.maximum_filter(v, footprint=ell, mode=''constant'', cval=0)); cand
+    = cand[np.argsort(-v[tuple(cand.T)], kind=''stable'')]; work = v.copy(); peaks = []; for p in map(tuple, cand): if work[p] > 0 and v[p]
+    > noise: peaks.append(p); lab = ndi.label(work >= max(1, int(v[p] - noise)), np.ones((3, 3, 3)))[0]; work[lab == lab[p]] = 0'
+  gotchas:
+  - A candidate is a voxel >= every voxel of the ellipsoid (dx/rxy)^2 + (dy/rxy)^2 + (dz/rz)^2 <= 1 (non-strict, so plateaus give several);
+    candidates are taken in decreasing value (ties in z, y, x order).
+  - '`noise` is used twice: a peak must be STRICTLY above noise in absolute value, and it then floods (26-connected) every voxel >= int(max(1,
+    value - noise)) to 0, suppressing later candidates there. It is not a prominence measured to a saddle (unlike Find Maxima / FindFoci).'
+  - 32-bit stacks are first rescaled min..max -> 0..65535 16-bit, so thresholds and noise are in those units, not the original floats; 8/16-bit
+    run on their own values. The `minimmum` key (sic) sets the threshold; omitted it is the last value stored in Prefs.
+  - 'Output: a 16-bit image "peaks" holding each peak''s value at its voxel, and the Results table (reset) with X, Y, Z (0-based voxel coordinates)
+    and V. Radii are in pixels/slices, not calibrated units.'
+  java_ref: 'mcib3d/mcib3d-plugins: src/main/java/mcib_plugins/MaximaFinder3D_.java; mcib3d/mcib3d-core: src/main/java/mcib3d/image3d/processing/MaximaFinder.java,
+    image3d/processing/Flood3D.java, image3d/processing/FastFilters3D.java, image3d/ImageInt.java, image3d/ImageHandler.java, image3d/ImageFloat.java
+    (convertToShort)'
+  ij_version: mcib3d/mcib3d-plugins@9124e08 + mcib3d/mcib3d-core@a51b169
+  verified: source
 - ij_command: Find focused slices
   kind: run
-  plugin: Find focused slices
+  plugin: Find focused slices (Q. Tseng)
   syntax: run("Find focused slices", "select=100 variance=0.000 edge");
+  args:
+    select: keep slices with variance >= this % of the maximum
+    variance: absolute floor, strict >
+    edge: 'flag: Sobel (Find Edges) before the variance'
+    select_only: 'flag: keep only the run of slices contiguous with the best one'
+    verbose: 'flag: Log per-slice variances'
+    log: 'flag: "Find_Focus" results table'
   op: focus-measure-per-slice
-  python: '[scipy.ndimage.laplace(s.astype(float)).var() for s in stack]'
-  verified: unverified
+  python: 'e = lambda s: np.minimum(np.hypot(ndi.sobel(s.astype(float), 0, mode=''nearest''), ndi.sobel(s.astype(float), 1, mode=''nearest'')).astype(int),
+    255)   # 8-bit Find Edges; nv = [((g - g.mean())**2).sum()/(g.size*g.mean()) for g in (e(s) for s in stack)]; keep = [i for i, v in enumerate(nv)
+    if v/max(nv) >= select/100 and v > variance]'
+  gotchas:
+  - Score is the NORMALISED variance sum((p - mean)^2)/(W*H*mean) (Groen/Yeo), not the Laplacian variance; with `edge` it is taken on the
+    3x3 Sobel magnitude, truncated and clipped to 255 on 8-bit (65535 on 16-bit).
+  - 'In a macro unnamed checkboxes are OFF: the syntax above keeps every slice scoring >= 100% of the best (i.e. the best one and exact ties),
+    not only consecutive ones (select_only), and writes no Log or table.'
+  - 'Pixels are read with getPixel: on 32-bit images that returns the raw IEEE bit pattern and on RGB the packed int, so the score is meaningless
+    there - use 8/16-bit. A rectangular ROI limits the sum, but the mean and the W*H normaliser still come from the whole slice.'
+  - Output is a NEW stack "Focused slices of <title>_<select>%" with labels "<label>_<n>"; hyperstacks and single images are refused. If
+    the best slice scores below `variance` it errors and outputs nothing.
+  java_ref: 'qztseng/imagej_plugins: current/src/Find_focused_slices.java; imagej/ImageJ: ij/process/ByteProcessor.java (filter FIND_EDGES),
+    ij/process/FloatProcessor.java (getPixel)'
+  ij_version: qztseng/imagej_plugins@e64b981 + imagej/ImageJ@a376e43
+  verified: source
 - ij_command: Remove Border Labels
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Remove Border Labels", "left right top bottom");
+  args:
+    left/right/top/bottom: 'flags: remove labels on that side'
+    front/back: 'flags, stacks only: first/last slice'
   op: remove-border-objects
-  python: skimage.segmentation.clear_border(lab)
-  verified: unverified
+  python: 'edge = np.concatenate([lab[:, 0], lab[:, -1], lab[0, :], lab[-1, :]]); out = np.where(np.isin(lab, edge[edge != 0]), 0, lab)   #
+    one term per ticked side; 3D (z,y,x): faces lab[:, :, 0] .. lab[0] / lab[-1]'
+  gotchas:
+    - 'Removes every pixel of each LABEL VALUE that occurs on a ticked side, even the parts of that label that are elsewhere in the image.
+      skimage.segmentation.clear_border is not this: it relabels connected components first, so a non-contiguous label keeps its pieces that
+      do not touch the border; it also always clears all sides.'
+    - Sides are separate flags `left right top bottom`, plus `front back` (z = first / last slice) on a stack; all default on in the dialog,
+      but in a macro an omitted key is off - so this syntax on a stack keeps labels touching the first and last slice.
+    - 'Only labels lying ON the outermost row/column/slice count: no buffer margin. Label 0 is background and never removed; pixel values
+      are read as (int), so a 32-bit label image is truncated.'
+    - Output is a new image, same bit depth, titled `<short title>-killBorders`, and becomes the active window; the input is untouched and
+      the remaining labels are not renumbered.
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/RemoveBorderLabelsPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_remove_border_labels]
 - ij_command: Keep Largest Label
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Keep Largest Label");
   op: keep-largest-label
-  python: labels == np.argmax(np.bincount(labels.ravel())[1:]) + 1
-  verified: unverified
+  python: 'n = np.bincount(lab.astype(int).ravel()); n[0] = 0; out = np.where(lab.astype(int) == n.argmax(), 255, 0).astype(np.uint8)   #
+    error if n.max() == 0'
+  gotchas:
+    - 'Largest = most pixels (voxels in 3D) with the same label VALUE, not the largest connected component: a label split into pieces counts
+      all of them; label 0 is background and never chosen. Run Connected Components Labeling first on a binary image.'
+    - Ties go to the SMALLEST label value (labels scanned in ascending order, strict >), as np.argmax gives.
+    - Output is a BINARY 8-bit image (255 = kept label, 0 elsewhere), not a label image; title `<short title>-largest`, calibration copied,
+      shown as the active window. An image with no non-zero label raises "Can not select a label in an empty image".
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/KeepLargestLabelPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_keep_largest_label]
 - ij_command: Dilate Labels
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Dilate Labels", "radius=2");
+  args:
+    radius: px, default 2
   op: expand-labels-voronoi
-  python: trick `expand-labels-voronoi` in the trick pool
-  verified: unverified
+  python: 'skimage.segmentation.expand_labels(lab, distance=radius + 0.5)   # approximation of the chamfer propagation; see gotchas for the
+    measured gap'
+  gotchas:
+    - 'Deprecated: the command sits under Plugins > MorphoLibJ > _Deprecated > Label Images; the current Label Images menu has `Expand Labels`
+      and `Label Morphological Filters` instead (not compared here).'
+    - 'Grows each label into background (0) only - labels never overwrite each other; each background pixel takes the label of the nearest
+      label by a CHAMFER distance, in one forward and one backward raster pass: 2D Chessknight (5,7,11), 3D Svensson <3,4,5,7>, fixed, not
+      selectable.'
+    - 'A pixel is filled when its chamfer distance d (weights / first weight) satisfies d < radius + 0.5, so `radius=2` reaches further than
+      expand_labels(lab, 2), which uses Euclidean d <= 2: a single seed grows to 21 px vs 13 px. Measured against a port of the 2D Java (not
+      MorphoLibJ itself) on 25 random 96x96 seed images, radius 1-8: expand_labels(lab, radius + 0.5) fills exactly the same pixels, and
+      0.44% of the grown pixels (203 of 46354) get a different label where two fronts meet; at radius 10 a single seed covers 341 px vs 349.'
+    - Radius is in PIXELS (calibration ignored). Output keeps the input type and LUT, titled `<short title>-dilated`, shown as the active
+      window.
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/DilateLabelsPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_dilate_labels_r2]
 - ij_command: Label Boundaries
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Label Boundaries");
   op: label-boundaries
-  python: skimage.segmentation.find_boundaries(labels)
-  verified: unverified
+  python: 'v = lab[:-1, :-1]; b = np.zeros(lab.shape, np.uint8); b[:-1, :-1] = 255 * ((v != lab[1:, :-1]) | (v != lab[:-1, 1:]))   # exact;
+    3D: v = lab[:-1, :-1, :-1] compared with its +1 neighbour on each of the 3 axes'
+  gotchas:
+    - 'One-pixel boundary on ONE side: a pixel is marked when its RIGHT or LOWER neighbour (and in 3D the next slice) holds a different value,
+      so the line sits on the upper/left region and touching labels share a single line. skimage.segmentation.find_boundaries has no such
+      mode: on a 39-region 128x128 Voronoi-like label image the MorphoLibJ rule marked 1637 px, all inside the 2598 of mode="thick"; mode="inner"
+      shares 998 and "outer" 1226 (measured against a numpy port).'
+    - Background 0 counts as a value, so region/background edges are marked too.
+    - The last row and last column (and in 3D the last slice) are always 0 - the loops stop one short of the edge.
+    - Output is a new 8-bit binary image (255 = boundary), titled `<short title>-bnd`, calibration copied, shown as the active window. Values
+      are compared as floats, so a 32-bit label image is not truncated here.
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/LabelBoundariesPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_label_boundaries]
 - ij_command: Geodesic Distance Map
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Geodesic Distance Map", "marker=m mask=k distances=[Chessknight (5,7,11)] output=[16 bits] normalize");
+  args:
+    marker: image name (8-bit, non-zero = seed)
+    mask: image name (8-bit)
+    distances: chamfer mask label, e.g. [Chessknight (5,7,11)]
+    output: '[32 bits] | [16 bits]'
+    normalize: 'flag: divide by the first weight'
   op: mcp-geodesic-distance
-  python: trick `mcp-geodesic-distance` in the trick pool
-  verified: unverified
+  python: 'G = graph on pixels with chamfer edges (+-1,0),(0,+-1) w=5, (+-1,+-1) w=7, (+-1,+-2),(+-2,+-1) w=11 between pixels of equal non-zero
+    mask value; d = scipy.sparse.csgraph.dijkstra(G, directed=False, indices=np.flatnonzero((marker > 0) & (mask > 0)), min_only=True).reshape(mask.shape)
+    / 5; d[mask == 0] = np.nan   # exact for Chessknight + normalize, 32 bits'
+  gotchas:
+    - Distance is a chamfer geodesic distance, weights from `distances` (default Chessknight (5,7,11); also Chessboard (1,1), City-Block
+      (1,2), Quasi-Euclidean (1,1.41), Borgefors (3,4), Verwer (12,17,27,38)); `normalize` (default on) divides by the first weight so values
+      are ~pixels. Knight moves (+-1,+-2) jump without needing the pixels between them to be in the mask.
+    - The Dijkstra form above matched a port of the Java (sweeps + priority queue) to 1.5e-6 on an 80x80 winding mask. skimage.graph.MCP_Geometric(fully_connected=True)
+      is EXACTLY the Quasi-Euclidean (1,1.41) option (max diff 0.0), but against the default Chessknight it reads up to 4.97 px (7% at the
+      far end, mean +1.5 px) longer on that mask; Borgefors differs from Chessknight by up to 4.5% (all measured against ports, not MorphoLibJ
+      itself).
+    - 'Both marker and mask must be 8-bit, else a message and nothing runs; marker = any non-zero pixel, and a marker pixel outside the mask
+      is ignored. The mask is read as a label image: the front only spreads between pixels with the SAME mask value (for a 0/255 mask, just
+      "inside").'
+    - '32 bits (default): pixels outside the mask are NaN and mask pixels the front cannot reach are +Infinity. 16 bits: outside = 0 (same
+      as a marker pixel), unreachable = 32767, normalized values rounded to integers, and a raw (unnormalized) distance beyond 32767 stays
+      32767 - indistinguishable from unreachable (about 6553 px with Chessknight).'
+    - 'Calibration is ignored (pixels). Output titled `<mask short title>-geoddist` with a Fire LUT, shown as the active window. Macro keys:
+      marker, mask, distances, output, normalize.'
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/GeodesicDistanceMapPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_geodesic_distance_map]
 - ij_command: Geodesic Diameter
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Geodesic Diameter", "label=lbl distances=[Chessknight (5,7,11)] export");
+  args:
+    label: label image name
+    distances: chamfer mask for the geodesic paths
+    show: 'flag: overlay the paths'
+    image: image to overlay
+    export: 'flag: paths to ROI Manager'
   op: geodesic-diameter
-  python: 'two-pass geodesic distance: skimage.graph.MCP_Geometric from an arbitrary point, then from the farthest point'
-  verified: unverified
+  python: 'per label: c = first row-major argmax of the Chessknight distance-to-background map; e1 = first argmax of the geodesic map from
+    c; diameter = max of the geodesic map from e1 + sqrt(2)   # geodesic maps: the Geodesic Distance Map dijkstra form restricted to that
+    label'
+  gotchas:
+    - 'Not "an arbitrary point": the first pass starts from the centre of the largest inscribed disc (max of a Chessknight (5,7,11) distance
+      map, whatever `distances` says); then the farthest point e1, then the farthest point from e1. Ties are the first pixel in row-major
+      (y, then x) order.'
+    - GeodesicDiameter = that maximum geodesic distance (normalized by the first weight) PLUS sqrt(2) (a constant, whatever the chamfer mask).
+      Radius = the inscribed-disc distance; GeodesicElongation = max(diameter / (2 * Radius), 1).
+    - 'The inscribed-disc map treats only 0 pixels as background: touching labels are not separated there, and the image edge is not background
+      (a region cut by the edge gets a larger Radius).'
+    - Measured against ports (not MorphoLibJ itself), the old recipe - two-pass skimage MCP_Geometric from the first pixel, no + sqrt(2)
+      - gives -1.1% on a 10x25 ellipse, +2.8% on a radius-20 disc, +6.0% on a 20x40 rectangle and +8.6% on a bent tube 5 px wide.
+    - 'Calibration: requires square pixels (else an exception); diameter, radius and extremity coordinates are multiplied by pixelWidth (coordinates
+      also offset by the origin). A label made of several pieces gets an infinite diameter (the warning only appears when paths are computed,
+      i.e. with `show` or `export`).'
+    - Output is a results table `<short title>-GeodDiameters` (Label, GeodesicDiameter, Radius, InitPoint.X/Y, GeodesicElongation, Extremity1.X/Y,
+      Extremity2.X/Y); `export` adds the paths to the ROI Manager, `show` draws them on `image`. In a macro an omitted flag is off, so this
+      syntax does not draw the overlay. 2D only (Geodesic Diameter 3D is a separate command).
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/GeodesicDiameterPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
 - ij_command: Distance Transform Watershed 3D
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Distance Transform Watershed 3D", "distances=[Borgefors (3,4,5)] output=[16 bits] normalize dynamic=2 connectivity=6");
+  args:
+    distances: chamfer mask label, default [Borgefors (3,4,5)]
+    output: '[32 bits] | [16 bits]'
+    normalize: flag
+    dynamic: h, int
+    connectivity: 6 | 26
   op: marker-watershed-distance
-  python: trick `marker-watershed-distance` in the trick pool
-  verified: unverified
+  python: 'd = distance_transform_edt(mask); fp = ndi.generate_binary_structure(3, 1); markers = label(h_maxima(d, dynamic, footprint=fp),
+    connectivity=1); lab = skimage.segmentation.watershed(-d, markers, mask=mask, connectivity=1, watershed_line=True)   # approximation:
+    the distance is a chamfer map, not the EDT'
+  gotchas:
+    - 'Defaults differ from the 2D command: distances Borgefors (3,4,5), output 16 bits, normalize on, dynamic 2, connectivity 6 - and they
+      are static fields, so the GUI (and a macro omitting a key) reuses the values of the previous run in the session.'
+    - '`dynamic` is cast to int (2.5 -> 2) and is the h of the extended minima of the inverted distance map, in normalized distance units.
+      `connectivity` (6 or 26) is used for the minima, their labelling and the flooding.'
+    - In 16 bits the normalized distance is ROUNDED to integers before the watershed (more plateaus), and the labels are 16-bit; 32 bits
+      keeps float distances and gives a 32-bit label image.
+    - 'Measured against a port of the 16-bit Borgefors (3,4,5) map on a 24x48x48 stack of 10 overlapping balls: it differs from scipy EDT
+      by up to 0.84 (mean 0.19) voxels, and the skimage pipeline above found 5 seeds on the chamfer map vs 4 on the EDT (2 connected components).'
+    - 'Output is a label image with 0 on 1-voxel dams and background, titled `<short title>dist-watershed` (no hyphen, unlike the 2D `-dist-watershed`),
+      calibration copied. Voxels are isotropic: z-step calibration is ignored.'
+    - An 8-bit input with values other than 0/255 only shows an error and the command still runs, every non-zero voxel being foreground.
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/DistanceTransformWatershed3D.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
 - ij_command: Regional Min & Max 3D
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Regional Min & Max 3D", "operation=[Regional Maxima] connectivity=26");
+  args:
+    operation: '[Regional Maxima] | [Regional Minima]'
+    connectivity: 6 | 26
   op: h-maxima
-  python: trick `h-maxima` in the trick pool
-  verified: unverified
+  python: 'skimage.morphology.local_maxima(vol, connectivity=1, allow_borders=True).astype(np.uint8) * 255   # connectivity=26 -> 3; Regional
+    Minima -> local_minima; exact except on a constant image'
+  gotchas:
+    - Regional maxima = plateaus (connected sets of equal value, 6 or 26 connectivity) with no strictly higher neighbour; border voxels can
+      be maxima (outside the image is ignored). A numpy port matched skimage local_maxima / local_minima voxel for voxel on 20 random integer
+      volumes for both connectivities.
+    - 'One difference: on a constant image MorphoLibJ marks EVERY voxel 255, skimage local_maxima marks none.'
+    - Default operation is Regional MINIMA (dialog default), so an omitted `operation` gives minima; connectivity defaults to 6.
+    - Output is a new 8-bit binary stack (255 / 0) titled `<short title>-rmax` or `-rmin`, calibration copied, shown as the active window.
+      A single image shows "Requires a Stack" but is still processed.
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/RegionalMinAndMax3DPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_regional_max_3d]
 - ij_command: Analyze Regions 3D
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Analyze Regions 3D", "volume sphericity centroid surface_area_method=[Crofton (13 dirs.)] euler_connectivity=6");
+  args:
+    volume / surface_area / sphericity / centroid / ...: 'flags: features'
+    surface_area_method: '[Crofton (13 dirs.)] | [Crofton  (3 dirs.)]'
+    euler_connectivity: 6 | 26
   op: measure-regions
-  python: skimage.measure.regionprops_table(labels, intensity_image, properties=[...])
-  verified: unverified
+  python: 'regionprops_table(lab, spacing=(dz, dy, dx), properties=(''label'', ''area'', ''centroid''))   # area = Volume exactly; Centroid.X/Y/Z
+    = centroid-2/-1/-0 + 0.5 * spacing + origin; SurfaceArea has no skimage equivalent (see gotchas)'
+  gotchas:
+    - 'One row per non-zero label value (row label = the value), in CALIBRATED units (pixelWidth/Height/Depth). Results table titled `<short
+      title>-morpho`. Requires a stack (2D images: Analyze Regions).'
+    - Volume = voxel count x voxel volume (each voxel shares 1/8 to its eight 2x2x2 tiles) - regionprops `area` with spacing, exactly.
+    - 'SurfaceArea is a Crofton estimate counting inside/outside voxel pairs in 3 or 13 directions (`surface_area_method`, default [Crofton
+      (13 dirs.)]; the 3-direction label has TWO spaces: [Crofton  (3 dirs.)]). The image outside is background, so a region cut by the stack
+      edge gets a surface there.'
+    - 'Sphericity = 36 pi V^2 / S^3. Measured on digital balls against a port of the 13-direction Crofton count (not MorphoLibJ itself):
+      S within +0.6% / +0.5% / -0.3% of 4 pi r^2 at r = 5 / 10 / 20, sphericity 0.95 / 0.98 / 1.00; skimage marching_cubes + mesh_surface_area
+      overestimates S by 8-9% on the same balls and gives sphericity 0.76-0.78.'
+    - 'Centroid is at voxel CENTRES: (mean index + 0.5) x spacing + origin, columns in X, Y, Z order; skimage centroid is the mean index
+      x spacing in (z, y, x) order.'
+    - '`euler_connectivity` (6 | 26, default 6) only affects Euler_Number. In a macro only the named features are computed; others: voxel_count,
+      mean_breadth, euler_number, bounding_box, equivalent_ellipsoid, ellipsoid_elong., max._feret_diameter, geodesic_diameter (Svensson
+      <3,4,5,7>), max._inscribed_ball, geodesic_elong., tortuosity.'
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/AnalyzeRegions3D.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_analyze_regions_3d]
 - ij_command: Intensity Measurements 2D/3D
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Intensity Measurements 2D/3D", "input=img labels=lbl mean max");
-  op: measure-regions
-  python: skimage.measure.regionprops_table(labels, intensity_image, properties=[...])
-  verified: unverified
+  args:
+    input: intensity image name
+    labels: label image name
+    mean / max / ...: 'flags: measures'
+  op: measure-object-intensity
+  python: 'idx = np.unique(lab[lab != 0]).astype(int); ndi.mean(img, lab, idx), ndi.maximum(img, lab, idx), ndi.standard_deviation(img, lab,
+    idx)   # median: np.sort(v)[len(v) // 2], not np.median'
+  gotchas:
+    - One row per non-zero label value of `labels`; values are the RAW pixel values of `input` (no calibration function). Table titled `<input
+      short title>-intensity-measurements`.
+    - 'StdDev is the POPULATION standard deviation (divides by n), as scipy.ndimage.standard_deviation and np.std - not ImageJ Measure (n-1).
+      Skewness and Kurtosis are the population moments, kurtosis in excess form (-3): scipy.stats.skew / kurtosis with bias=True; a constant
+      region gives 0 and -1.2.'
+    - 'Median is the UPPER median, sorted[n // 2], for an even count - np.median / ndi.median average the two middle values. Mode: most frequent
+      exact value; among equal counts the winner follows Java HashMap order, and when every value is unique it is the region minimum if Median
+      was also computed (it sorts the list), else the first pixel in COLUMN-major (x outer) scan order.'
+    - Volume = pixel count x pixelWidth x pixelHeight x pixelDepth of the INPUT image calibration; NumberOfVoxels is the raw count. CenterOfMass
+      (off by default) is intensity-weighted, in pixels, with no +0.5.
+    - Neighbors* columns pool the pixels of the labels adjacent in Region Adjacency Graph (labels 2 px apart along an axis); NaN when a label
+      has none.
+    - 'In a macro only the named measures are computed (all but CenterOfMass are on in the GUI); keys: mean stddev max min median mode skewness
+      kurtosis numberofvoxels volume neighborsmean ... centerofmass. Needs two open images of the same width, height and dimensionality.'
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/IntensityMeasures3D.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
 - ij_command: Region Adjacency Graph
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Region Adjacency Graph", "image=lbl");
+  args:
+    show: 'flag: overlay the graph (2D)'
+    image: image to overlay
   op: region-adjacency-graph
-  python: skimage.graph.RAG(labels) (networkx graph)
-  verified: unverified
+  python: 'pairs = set(); [pairs.update(map(tuple, np.sort(np.stack([a[m], b[m]], 1), 1).tolist())) for a, b in ((lab[:, :-2], lab[:, 2:]),
+    (lab[:-2], lab[2:])) for m in [(a != 0) & (b != 0) & (a != b)]]   # exact; 3D adds the z pair'
+  gotchas:
+    - 'Two labels are adjacent when they occur TWO pixels apart along x or y (or z): built for watershed output with 1-pixel dams. Diagonal-only
+      contact is not an edge, and two labels separated by any 1-pixel-wide strip - background or a THIRD label - are linked.'
+    - 'skimage.graph.RAG(lab) compares direct neighbours and adds background 0 as a node. Measured against a numpy port on 10 random 40-seed
+      128x128 watersheds: with dams the port found 667 edges and RAG (minus node 0) 3; without dams the port found 679, RAG 665, 15 port-only
+      (across thin regions) and 1 RAG-only.'
+    - Label 0 is never a node; labels are read as (int). Output is a results table `<short title>-RAG` with columns `Label 1`, `Label 2`
+      (label1 < label2, sorted, no duplicates). No graph object or image is produced.
+    - '2D only: `show` (Show RAG, default on in the dialog) draws green centroid-to-centroid lines on `image`; in a macro an omitted `show`
+      is off, so this syntax only makes the table. On a stack there is no dialog and the 3D table is produced directly.'
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/RegionAdjacencyGraphPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_region_adjacency_graph]
 - ij_command: Segment Image With Labkit
   kind: run
   plugin: Labkit
   syntax: run("Segment Image With Labkit", "input=img segmenter_file=c.classifier use_gpu=false");
   op: learned-model
   python: model-specific predict call
+  gotchas:
+    - 'Stays `unverified` on purpose: the output is decided by the trained model file the macro names, not by code a port can
+      restate, so there is no numpy translation to check. Port it by running the same model (a gated route, research-project §10)
+      and validate against the owner''s labels.'
   verified: unverified
 - ij_command: DeepImageJ Run
   kind: run
@@ -3436,46 +4489,151 @@
   syntax: run("DeepImageJ Run", "model=m patch=832 overlap=47");
   op: learned-model
   python: model-specific predict call
+  gotchas:
+    - 'Stays `unverified` on purpose: the output is decided by the trained model file the macro names, not by code a port can
+      restate, so there is no numpy translation to check. Port it by running the same model (a gated route, research-project §10)
+      and validate against the owner''s labels.'
   verified: unverified
 - ij_command: Detect Particles
   kind: run
   plugin: ComDet
   syntax: run("Detect Particles", "ch1a=4 ch1s=12 rois=Ovals add=Nothing summary=Reset");
+  args:
+    ch1a: '"Approximate particle size", px; sigma = ch1a/2 internally'
+    ch1s: threshold in SDs of the noise of the filtered image
+    ch1i: 'flag: include larger particles (area >= 12 sigma^2)'
+    ch1l: 'flag: segment larger particles (only with ch1i)'
+    rois: Ovals | Rectangles
+    add: ROI Manager option
+    summary: summary table option
   op: gaussian-fit-particle-detector
-  python: trackpy.locate(img, diameter, minmass) is the closest equivalent
-  verified: unverified
+  python: 's = size/2; f = ndi.gaussian_filter(img.astype(np.float32), s/2, mode=''nearest''); c = ndi.correlate(f, comdet_kernel(s), mode=''nearest'')   #
+    pixel-integrated Gaussian sd s, size ceil(3s) made odd, ring outside radius (size-1)/2 shifted to zero sum; mu, sd = gaussian fit to
+    the histogram of c (Freedman-Diaconis bins); m = c >= mu + k*sd; (closing if kernel > 5 px); lab = label(m, 8-conn); keep s^2 < area
+    < 12 s^2, not touching the 1-px border; xy = raw-intensity-weighted centroid'
+  gotchas:
+  - 'There is NO 2D Gaussian fit: a spot is an 8-connected component of the thresholded matched-filter image, and X_(px), Y_(px) are its
+    centroid weighted by RAW intensity; trackpy.locate is a different detector.'
+  - 'ch1a is a size, not a sigma: sigma = ch1a/2; the image is first blurred with sigma/2 (accuracy 0.0002), then correlated with a zero-sum
+    kernel (pixel-integrated Gaussian of sd sigma, side ceil(3 sigma) made odd, corner ring beyond (side-1)/2 holding the negative background
+    term), edges clamped to the nearest pixel.'
+  - Threshold = mu + ch1s*SD where mu, SD come from a Levenberg-Marquardt Gaussian fit to the histogram of the FILTERED image (not the raw
+    noise); mask is >=. Kernel side > 5 px adds one binary dilate + erode.
+  - Area filter sigma^2 < NArea < 12 sigma^2 (ints, truncated); larger blobs only with ch1i (absent in a macro = off). Components whose bounding
+    box + 1 touches the image edge are dropped. IntegratedInt = sum of raw values in the 1-px-grown bounding box minus (box size x mean of
+    the box perimeter).
+  - 8/16-bit only (32-bit and RGB refused). Results table is reset; with an active selection only centroids inside it count.
+  java_ref: 'ekatrukha/ComDet: src/main/java/fiji/plugin/ComDet/CDAnalysis.java; src/main/java/fiji/plugin/ComDet/CDDialog.java; src/main/java/fiji/plugin/ComDet/Detect_Particles.java'
+  ij_version: ekatrukha/ComDet@cda3eb7
+  verified: source
 - ij_command: FindFoci
   kind: run
   plugin: GDSC
   syntax: run("FindFoci", "mask=[None] background_method=[Std.Dev above mean] background_parameter=2");
+  args:
+    mask: '"(None)" or an open image title'
+    background_method: Absolute | Mean | Std.Dev above mean | Auto threshold | Min Mask/ROI | None
+    background_parameter: k for mean + k*SD, or the absolute level
+    search_method: Above background | Fraction of peak - background | Half peak value
+    minimum_peak_height: Absolute height | Relative height | Relative above background
+    peak_parameter: merge threshold
+    minimum_size: px
   op: saddle-merge
-  python: 'equivalent to keeping h-maxima of dynamic >= h: skimage.morphology.h_maxima then watershed'
-  verified: unverified
+  python: 'bg = round(img.mean() + k*img.std(ddof=1)); markers = skimage.measure.label(skimage.morphology.h_maxima(img, h) & (img >= bg));
+    lab = skimage.segmentation.watershed(-img, markers, mask=img >= bg, connectivity=2)   # fixed h matches only minimum_peak_height=[Absolute
+    height]'
+  gotchas:
+  - Background "Std.Dev above mean" = round(mean + k*SD) over the image (or the ROI/mask with statistics_mode Inside), SD with n-1; maxima
+    must be >= that level and are grown 8-connected (26 in 3D - a stack is ONE 3D volume) down to it, highest first.
+  - Peaks are merged into their neighbour when their height above the highest saddle is below the peak criterion or their size (above the
+    saddle by default) is below minimum_size. The default criterion is "Relative above background" 0.5 - a per-peak h = 0.5*(peak - bg) -
+    so a single h_maxima h only reproduces "Absolute height".
+  - 'Every option not named in the macro takes the LAST SAVED FindFoci setting (fresh defaults: Auto threshold Otsu, search Above background,
+    Relative above background 0.5, minimum size 5, minimum above saddle, sort by Total intensity, maximum 500 peaks, mask Peaks above saddle),
+    and absent checkboxes are off - spell out every option for a reproducible run.'
+  - The no-mask item in the list is "(None)"; how a value of "None" resolves goes through the GDSC ExtendedGenericDialog (gdsc-ij-support),
+    which was not read.
+  - Integer images are processed on integer levels (thresholds rounded); output is a results table and a "<title> FindFoci" mask image of
+    peak ids.
+  java_ref: 'aherbert/gdsc: src/main/java/uk/ac/sussex/gdsc/ij/foci/FindFoci_PlugIn.java; src/main/java/uk/ac/sussex/gdsc/ij/foci/FindFociBaseProcessor.java;
+    src/main/java/uk/ac/sussex/gdsc/ij/foci/FindFociIntProcessor.java; src/main/java/uk/ac/sussex/gdsc/ij/foci/FindFociProcessorOptions.java'
+  ij_version: aherbert/gdsc@7057439
+  verified: source
 - ij_command: CLIJ2_thresholdOtsu
   kind: plugin
   plugin: clij2
   syntax: Ext.CLIJ2_thresholdOtsu(in, out);
   op: threshold-otsu
-  python: img > skimage.filters.threshold_otsu(img)
-  verified: unverified
+  python: 'lo, hi = (0, 255) if img.dtype == np.uint8 else (img.min(), img.max()); b = np.clip(np.trunc((img - lo)*255/(hi - lo)), 0, 255).astype(int);
+    k = ij_otsu(np.bincount(b.ravel(), minlength=256))   # IJ AutoThresholder.Otsu, ties -> last k; t = lo + (k + 1)/255*(hi - lo); mask
+    = img >= t'
+  gotchas:
+  - Histogram is 256 bins over [min, max] of the image (fixed 0..255 for 8-bit) with bin = trunc((v - min)*255/range); the threshold returned
+    is min + (k+1)/255*range and the mask is v >= t (0/1).
+  - 'Measured against a numpy port: identical to img > skimage.filters.threshold_otsu(img) on 8-bit (0 differing pixels over 30 images);
+    on 16-bit and 32-bit with nbins=256 skimage differed in 393 and 614 of 122880 pixels (bin edges and threshold placement differ).'
+  - Differs from Fiji Auto Threshold "Otsu" on 16-bit, which uses the full integer histogram; here 16/32-bit are binned to 256 levels.
+  - Output is a binary image of 0 and 1 (pull with Ext.CLIJ2_pullBinary for 0/255); works on 2D and 3D buffers with one histogram for the
+    whole stack.
+  java_ref: 'clij/clij2: src/main/java/net/haesleinhuepf/clij2/plugins/ThresholdOtsu.java; plugins/AutomaticThreshold.java; plugins/GetAutomaticThreshold.java;
+    plugins/Histogram.java + histogram_2d_x.cl; plugins/AutoThresholderImageJ1.java; plugins/Threshold.java'
+  ij_version: clij/clij2@b9469b5
+  verified: source
 - ij_command: CLIJ2_excludeLabelsOnEdges
   kind: plugin
   plugin: clij2
   syntax: Ext.CLIJ2_excludeLabelsOnEdges(in, out);
   op: remove-border-objects
-  python: skimage.segmentation.clear_border(lab)
-  verified: unverified
+  python: faces = [lab[:, 0], lab[:, -1], lab[0], lab[-1]] if lab.ndim == 2 else [lab[:, :, 0], lab[:, :, -1], lab[:, 0], lab[:, -1]] + ([lab[0],
+    lab[-1]] if lab.shape[0] > 1 else []); edge = np.unique(np.concatenate([f.ravel() for f in faces])); out = skimage.segmentation.relabel_sequential(np.where(np.isin(lab,
+    edge[edge > 0]), 0, lab))[0]
+  gotchas:
+  - Removes every label ID that occurs on an image face (z faces only when the stack has more than one slice), then RENUMBERS the survivors
+    1..n in their original order.
+  - 'Measured against a numpy port: skimage clear_border keeps original IDs (no renumbering) and works on connected pieces, so a label ID
+    split into two pieces, one on the edge, keeps its interior piece under clear_border but loses it here.'
+  - Output is a float label image; input values are read as ints.
+  java_ref: 'clij/clij2: src/main/java/net/haesleinhuepf/clij2/plugins/ExcludeLabelsOnEdges.java; src/main/java/net/haesleinhuepf/clij2/plugins/excludeLabelsOnEdges_3d_x.cl'
+  ij_version: clij/clij2@b9469b5
+  verified: source
 - ij_command: 3D Fill Holes
   kind: run
   plugin: 3D ImageJ Suite
   syntax: run("3D Fill Holes");
   op: binary-fill-holes
-  python: scipy.ndimage.binary_fill_holes(mask)
-  verified: unverified
+  python: 'out = scipy.ndimage.binary_fill_holes(vol > 0).astype(np.uint8)*255   # 3D, default 6-connected background'
+  gotchas:
+  - 'Measured against a numpy port of the scan-line + 6-connected flood: identical to scipy binary_fill_holes on the 3D array with its default
+    structure (0 differing voxels over 30 random masks, 134 voxels filled); with a 26-connected structure scipy differed.'
+  - 'Holes are filled in 3D only: a cavity touching the first or last slice is open to the border and stays unfilled, and a single 2D image
+    is never filled (every pixel lies on a z face) - for per-slice 2D filling use binary_fill_holes per slice.'
+  - In place on an 8-bit image whose maximum must be 255 (otherwise it only logs "values must be 0 and 255!"); filled voxels get 255.
+  java_ref: 'mcib3d/mcib3d-plugins: src/main/java/mcib_plugins/Fill_Holes3D.java; mcib3d/mcib3d-core: src/main/java/mcib3d/image3d/processing/FillHoles3D.java'
+  ij_version: mcib3d/mcib3d-plugins@9124e08 + mcib3d/mcib3d-core@a51b169
+  verified: source
 - ij_command: SynQuantSimple
   kind: plugin
-  plugin: SynQuant
-  syntax: no arguments, on the current image
+  plugin: SynQuantSimple (freemanwyz/SynQuantSimple, extends SynQuant)
+  syntax: run("SynQuantSimple", "z-score=10 min=10 max=200 min_0=0.5 max_0=4 z=1");
+  args:
+    z-score: '"Z-Score for Particle Detection", default 10'
+    min: Min Particle Size, voxels, default 10
+    max: Max Particle Size, default 200
+    min_0: Min fill (duplicate label -> _0), default 0.5
+    max_0: Max WH Ratio (duplicate label -> _0), default 4
+    z: z distance multiplier, default 1
   op: max-tree-attribute
-  python: trick `max-tree-attribute` in the trick pool
-  verified: unverified
+  python: trick `max-tree-attribute` in the trick pool, on the image rescaled to 0..255 (round(v*255/max)), keeping components whose order-statistic
+    z-score >= z-score and that pass size/fill/WH filters
+  gotchas:
+  - 'The dialog''s "Min/Max" labels repeat, so ImageJ keys the second pair min_0 / max_0. A non-blocking "Tune zscore threshold" slider dialog follows the detection (not checked
+    how it behaves in a macro).'
+  - Input is 8-bit or 16-bit (16-bit is halved by integer division first); 32-bit and RGB are refused ("Pixel format not supported"). Only
+    channel 1 of a hyperstack is used; every frame and z-slice is processed as a 3D volume.
+  - Before detection the volume is rescaled to 0..255 by its own maximum and rounded, and the noise variance is estimated from the first,
+    middle and last slices; pixel size enters through pixelWidth (um -> m, or a fixed simulated size when it is 1).
+  - 'Output: a "Synapse mask" 8-bit 0/255 stack (z-score map >= threshold, or the slider''s map); the intermediate RGB "Synapse detection
+    results" window is closed again.'
+  java_ref: 'freemanwyz/SynQuantSimple: src/main/java/SynQuantSimple.java; src/main/java/ppsd3D.java; src/main/resources/plugins.config'
+  ij_version: freemanwyz/SynQuantSimple@a3b9b92
+  verified: source

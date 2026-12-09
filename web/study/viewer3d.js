@@ -612,6 +612,7 @@ export function viewer3d(shell, flat) {
     if (left === "opening") swap = false;
     const seen3d = swap && was3d && !is3d ? lookOf3d() : null, seen2d = swap && !was3d && is3d ? flat.look() : null;
     mode3d = is3d;
+    if (!mode3d) flatten();
     stage.hidden = !mode3d; tools.hidden = !mode3d; $("#scroller").hidden = mode3d;
     flat.rowsAfter(mode3d ? [slicesRow] : []); flat.rowsWith(mode3d ? depthRow : null);
     flat.zoomWith(mode3d ? (k) => { S.dist = Math.min(Math.max(S.dist / k, MIN_DIST), 12); redraw(); } : null);
@@ -624,6 +625,24 @@ export function viewer3d(shell, flat) {
   }
 
   // ---------- the image ----------
+  // the 2D view's flattened planes from the slices the Slices range shows, each pixel the brightest of them
+  // (req/shell/image/views-2d); flatOf, the range the 2D view was last given
+  let flatOf = null;
+  function flatten() {
+    const im = page.get("image"), key = `${S.z0},${S.z1}`;
+    if (!vol || !im || key === flatOf) return;
+    flatOf = key;
+    if (S.z0 === 0 && S.z1 === im.Z - 1) return flat.flatPlanes(im.planes);
+    const n = im.W * im.H, C = Math.floor(im.planes.length / (n * (1 + im.Z))), out = new Uint8Array(C * n);
+    for (let c = 0; c < C; c++) {
+      const top = out.subarray(c * n, (c + 1) * n);
+      for (let z = S.z0; z <= S.z1; z++) {
+        const s = im.planes.subarray(C * n + (c * im.Z + z) * n, C * n + (c * im.Z + z + 1) * n);
+        for (let i = 0; i < n; i++) if (s[i] > top[i]) top[i] = s[i];
+      }
+    }
+    flat.flatPlanes(out);
+  }
   function take(im) {
     const C = im && im.Z > 1 ? Math.floor(im.planes.length / (im.W * im.H * (1 + im.Z))) : 0;
     if (!active || !C) { vol = null; can3d = false; show3d(false); return; }
@@ -633,6 +652,7 @@ export function viewer3d(shell, flat) {
     const { vols, X, Y } = binned(im.planes, C * im.W * im.H, Math.min(C, CHANNELS), im.Z, im.W, im.H, bin);
     vol = { vols, X, Y, Z: im.Z, bin };
     const v = shell.study?.view || {};
+    flatOf = `0,${im.Z - 1}`;
     Object.assign(S, { mode: v.render === "surface" ? 1 : 0, z0: 0, z1: im.Z - 1,
       rot: facing(0, 0), dist: FIT_DIST, pivot: [0, 0, 0], clip: null, spot: null, held: false });
     left = "opening"; requestAnimationFrame(() => { if (left === "opening") left = null; });

@@ -228,6 +228,17 @@ export const nameSummary = learn("summaries");
 const previewsId = learn("previews"), previewsSha = learn("preview_shas");
 export const namePreviews = (root, folder, id, sha) => { previewsId(root, folder, id); if (sha) previewsSha(root, id, sha); };
 
+// The folders a new study's root must hold, by id, null where it holds none: its Data and Literature, found by name in items, its listing
+export const holds = (items) => ({ data: byName(items, NAMES.data), literature: byName(items, ["literature"]) });
+
+// The study file a new study starts with (req/shell/study/request-form), in a root that has none: every key a study file needs, data
+// the Data folder's id, by who asked, at when. A study file already in the root is left as it is. Returns whether it was written.
+export async function startStudy({ reader, writer, root, data, by, at = new Date() }) {
+  if ((await read(reader, root, { fresh: true })).file) return false;
+  await save({ reader, writer, root, change: (d) => ({ ...d, data, stage: "Setup", set_by: by, set_at: at.toISOString() }) });
+  return true;
+}
+
 // The settings file's keys in changes written, every other key it holds kept; a new file when the root has none. A settings
 // file the page did not make is left alone. writer.ours(id): whether the page made the file. Returns read()'s answer afresh.
 export const setStudy = ({ reader, writer, root, changes }) => save({ reader, writer, root, change: (d) => ({ ...d, ...changes }) });
@@ -322,11 +333,14 @@ export async function readIndex(reader, root) {
 // does not, "not ours" when the settings file there is not the page's. by: whose page built it; at: when.
 export const writeIndex = ({ reader, writer, root, index, by, at }) => writeStudyData({ reader, writer, root, index, by, at });
 
+// What reads a study's root in the remote store, as the signed-in user where anyone is (req/shell/drive/credentials)
+export const rootReader = (remote) => ({ all: (id) => remote.all(id), named: (folder, names) => remote.named(folder, names), text: async (id) => new TextDecoder().decode((await remote.file(id, SETTINGS)).bytes),
+  bytes: async (id) => (await remote.file(id, PREVIEWS)).bytes, publicly: (id) => remote.publicly(id) });
+
 // The study on show's place in the remote store, for the page: remote the store, manifest() the study.
 // Its reads are the store's own, as the signed-in user where anyone is (req/shell/drive/credentials).
 export function studyPlace(remote, manifest) {
-  const reader = { all: (id) => remote.all(id), named: (folder, names) => remote.named(folder, names), text: async (id) => new TextDecoder().decode((await remote.file(id, SETTINGS)).bytes),
-    bytes: async (id) => (await remote.file(id, PREVIEWS)).bytes, publicly: (id) => remote.publicly(id) };
+  const reader = rootReader(remote);
   const root = () => remote.study(manifest()).root;
   const settings = async (options = {}) => (root() ? read(reader, root(), options) : null);
   const folders = async (options = {}) => (root() ? readFolders(reader, root(), options) : null);

@@ -14,6 +14,7 @@ import { account } from "../shared/account.js";
 import { remote } from "../shared/drive.js";
 import { networkCalls } from "../shared/network_calls.js";
 import { studyMenu } from "../shared/study_menu.js";
+import { studyRequest } from "../shared/study_request.js";
 import { stageAllows as allows, STAGES } from "../shared/stages.js";
 import { readStage as readStageOf, stageTag, showStage, stagePopup } from "../shared/study_stage.js";
 import { welcome } from "../shared/welcome.js";
@@ -52,8 +53,6 @@ import { imageAddress } from "../shared/image_address.js";
 
 const $ = (s) => document.querySelector(s);
 const DEFAULT_STUDY = "viewer";
-// the issue form a proposal for a new study is written on
-const STUDY_REQUEST = "new-study.yml";
 // the status line with nothing under way: the page has no Load to ask for
 const READY = "Ready.";
 // what the user does here, kept on this device for a problem report (req/shell/report/action-log)
@@ -223,7 +222,8 @@ const studyAddress = (id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComp
 const addressOf = (id) => `${HOME}setup?study=${encodeURIComponent(id)}`;
 const stages = stagePopup({ $, esc, place, current: () => manifest, may: () => ({ manager: !!storeRoles.manager, save: maySave(), manage: mayManage() }) });
 const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, storeUnasked: offlineNow, stageTag,
-  stageHover: stages.hover, showStage: () => showStage($, manifest), stagePop: stages.pop, REPO, STUDY_REQUEST });
+  stageHover: stages.hover, showStage: () => showStage($, manifest), stagePop: stages.pop });
+studyRequest({ $, remote, signIn });
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in place; Back and Forward swap
 // too. Swaps run one after another, each to wherever the address is by then.
 let swapping = Promise.resolve();

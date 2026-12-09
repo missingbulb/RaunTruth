@@ -90,11 +90,13 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   const oracle = shellOracle();
   const elementsOf = JSON.parse(fs.readFileSync(path.join(HERE, "..", "shell-states.GENERATED.json"), "utf8")).elements;
   let heard = [];
-  const stop = listen((m) => heard.push(m));
+  // the walk judges what the page says, each line by the step it came in, the boot's and a late one's included
+  const stop = listen((m) => heard.push(m), { judges: true });
   // a page's uncaught error is heard as the harness says it
   const w = await boot(world, prepared, { plants, pageError: () => {}, scale, motions: !!driver });
   const { page, ctx, drive, google } = w;
-  const STUDY_REFUSED = /status of 404 .*www\.googleapis\.com\/drive\//;
+  // Chromium's line for each read refused, and the page's own for a refusal it was given (the store's 404 to an account)
+  const STUDY_REFUSED = /status of 404 .*www\.googleapis\.com\/drive\/|Your Google account cannot see this /;
   const width = page.viewportSize().width;
   let action = null;
   const outside = () => ({ writes: [], settings: [], asked: [], popups: [], downloads: [], dialogs: [], reads: 0 });

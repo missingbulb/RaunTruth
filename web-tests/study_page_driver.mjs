@@ -30,7 +30,6 @@ import { orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let pyodide;
 const require = createRequire(import.meta.url);
 try { pyodide = path.dirname(require.resolve("pyodide/pyodide.mjs", { paths: [path.dirname(fileURLToPath(import.meta.url))] })); } catch {
@@ -209,15 +208,12 @@ try {
   if (inViewer.teststudy || inViewer.css.length) problems.push("TestStudy left its panels or stylesheet behind: " + inViewer.css);
   // the Image Viewer names no channels, and no image is open to give any: none are listed
   if (inViewer.channels !== "" || !inViewer.noHelp) problems.push("the channels are still the old study's: " + inViewer.channels);
-  // the last row asks GitHub for a new study, on the form the repo carries
+  // the last row opens Add my Study in place (req/shell/study/request-form), the walk study_request_driver.mjs drives
   const request = await page.evaluate(() => {
-    const a = document.querySelector("#study-request"), rows = [...document.querySelectorAll("#study-menu .pop a")];
-    return a && { text: a.textContent.trim(), href: a.href, target: a.target, last: rows[rows.length - 1] === a };
+    const b = document.querySelector("#study-request");
+    return b && { text: b.textContent.trim(), tag: b.localName, last: document.querySelector("#study-menu .pop").lastElementChild === b };
   });
-  console.log(JSON.stringify(request));
-  const form = request && new URL(request.href).searchParams.get("template");
-  if (!request || request.text !== "Submit New Study Request" || !request.last || request.target !== "_blank") problems.push("no Submit New Study Request at the end of the switcher: " + JSON.stringify(request));
-  else if (!form || !fs.existsSync(path.join(repo, ".github", "ISSUE_TEMPLATE", form))) problems.push("Submit New Study Request opens a form the repo does not carry: " + request.href);
+  if (!request || request.text !== "Submit New Study Request" || !request.last || request.tag !== "button") problems.push("no Submit New Study Request button at the end of the switcher: " + JSON.stringify(request));
   const viewerMenu = await menu();
   if (viewerMenu.items.join() !== titles.map((t) => (t === "Image Viewer" ? t + "*" : t)).join()) problems.push("the switcher does not mark the study on show: " + viewerMenu.items);
   await headIcon("/studies/viewer/web/icon.svg");

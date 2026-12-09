@@ -258,7 +258,7 @@ try {
     await page.evaluate(() => document.querySelector("#study-request").click());
     await idle(page);
     page.off("popup", heard);
-    check(!popups.length, "offline, Submit New Study Request opens nothing");
+    check(!popups.length && !(await page.$eval("#request-dlg", (d) => d.open)), "offline, Submit New Study Request opens nothing");
     await shot(page, "offline-page");
 
     // the addresses the site redirects online lead where it would: the app's with no slash, a study's with one
