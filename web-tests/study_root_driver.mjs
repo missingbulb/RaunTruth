@@ -352,7 +352,8 @@ await attempt("rolesAsked", async () => {
   try { out.rolesAsked = { writes: await asked({ writes: true }), views: await asked({ writes: false }), signedOut: await asked({ writes: true, signedIn: false }) }; } finally { session(false); }
 });
 
-// where a data folder's previews file is: named by the settings file, no listing; named by the next write where only a listing shows it
+// where a data folder's previews file is: named by the settings file, no listing; named by the next write where only a listing shows it;
+// in the Previews folder of before where neither says
 await attempt("previewsPlace", async () => {
   const m = memory(); const a = m.add({ parent: "PREV", name: "One", folder: true }), b = m.add({ parent: "PREV", name: "Two", folder: true });
   const old = m.add({ parent: "PREV", name: "Previews", folder: true }); m.add({ parent: old.id, name: a.id + ".tiff", body: "old" });
@@ -362,14 +363,17 @@ await attempt("previewsPlace", async () => {
   const place = sr.studyPlace(remote, () => ({ root: "x" }));
   await place.settings();
   const mark = m.calls.length;
-  const named = await place.previewsOf(a.id), none = await place.previewsOf(b.id);
+  const named = await place.previewsOf(a.id);
   const quiet = m.calls.length === mark;
+  const none = await place.previewsOf(b.id);
+  const kept = m.add({ parent: "PREV", name: "Three", folder: true }), former = m.add({ parent: old.id, name: kept.id + ".tiff", body: "old" });
+  const before = (await place.previewsOf(kept.id, { fresh: true }))?.id === former.id;
   const listed = await place.previewsOf(b.id, { listed: [{ id: "P2", name: "RAUNTRUTH-previews.tiff", folder: false }] });
   place.nameSummary(a.id, "S1");
   m.calls.length = 0;
   await sr.setStudy({ reader: m.reader, writer: m.writer, root: "PREV", changes: { group: "g" } });
   const doc = JSON.parse(file.body);
-  out.previewsPlace = { named: named?.id ?? null, none, quiet, listed: listed?.id ?? null, previewsFolderListed: m.calls.some(([k, id]) => k === "all" && id === old.id),
+  out.previewsPlace = { named: named?.id ?? null, none, quiet, before, listed: listed?.id ?? null,
     written: { previews: doc.previews[a.id], summaries: doc.summaries?.[a.id], other: doc.previews[b.id], group: doc.group } };
 });
 

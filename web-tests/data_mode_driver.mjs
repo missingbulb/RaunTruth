@@ -57,9 +57,11 @@ await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, prev
 await page.click('#folder-layout button[data-layout="list"]');
 await check(await page.evaluate(() => $("#folder-items").dataset.layout === "list"), "the list button lays the images out as a list");
 
+// the study's own two files, which a press that rebuilds the index writes as well
+const STUDY_FILES = ["rauntruth-study.json", "RaunTruth-images.json"];
 // whether the page made the previews file is asked of Drive, which knows nothing of the page's making it
 await page.click("#update-previews");
-await check(/Delete it/.test(await folderMsg()) && !writes.filter(([, name]) => name !== "rauntruth-study.json").length, "a previews file the page did not make is left alone", writes);
+await check(/Delete it/.test(await folderMsg()) && !writes.filter(([, name]) => !STUDY_FILES.includes(name)).length, "a previews file the page did not make is left alone", writes);
 // the user deletes it in Drive; the old file beside the images stays, unread
 FILES.splice(FILES.findIndex((f) => f.name === OURS), 1);
 await page.click("#data-tree .tree-folder .name");
@@ -71,7 +73,7 @@ await page.evaluate(() => new MutationObserver((_, o) => {
 }).observe($("#update-previews"), { attributes: true, attributeFilter: ["class"] }));
 await page.click("#update-previews");
 await check((await page.evaluate(() => window.workingWhile || [])).length > 0, "a button's action counts as the page's work from the press", await page.evaluate(() => window.workingWhile));
-await check(/3 previews made/.test(await folderMsg()) && JSON.stringify(writes.filter(([, name]) => name !== "rauntruth-study.json")) === JSON.stringify([["create", OURS]]) && FILES.find((f) => f.name === OURS)?.parent === PREVIEWS_DIR,
+await check(/3 previews made/.test(await folderMsg()) && JSON.stringify(writes.filter(([, name]) => !STUDY_FILES.includes(name))) === JSON.stringify([["create", OURS]]) && FILES.find((f) => f.name === OURS)?.parent === PREVIEWS_DIR,
   "Update previews creates the file in the root's Previews folder, named by the data folder's id, and writes nothing into the data folder", writes);
 await page.waitForFunction(() => document.querySelector('#folder-summary dd[data-k="previews"]')?.textContent === "4");
 await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 4, stale: 0, extracted: 0, locked: 0, missing: 1 }), "then every image has a preview, the TIFFs from the file and the photo from Drive", await summary());
