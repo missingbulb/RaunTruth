@@ -15,6 +15,7 @@
 // study's own large holdings for the Memory tab, [{name, what, size}]; and the viewer's hooks (viewer2d.js).
 // A listener a study adds outside its own panels takes shell.signal, which ends it when the study leaves.
 "use strict";
+import { storedPart } from "../shared/vsi.js";
 import { drag, dragging } from "./drag.js";
 import { svgEl } from "./svg.js";
 import { viewer as viewer2d } from "./viewer2d.js";
@@ -711,7 +712,7 @@ async function openNow(name, bytes, source) {
   tasks.tagging(false);
   summaryCsv.clear(); summaryMasks.left();
   study.opening?.(name, source);
-  st.sha = await sha256(bytes);
+  st.sha = await sha256(storedPart(bytes));
   if (remote.owns(source)) noteSha(source.id, st.sha);
   page.set({ opening: { name } }); statusBar();
   view.clear();

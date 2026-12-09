@@ -10,6 +10,7 @@
 import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
 import { filePicker } from "./fakes/file_picker.mjs";
+import { createHash } from "node:crypto";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 let written = null;
@@ -59,6 +60,8 @@ const fromIndex = await open(false, STUDY), asked = [];
 fromIndex.on("request", (r) => { if (/googleapis/.test(r.url())) asked.push(decodeURIComponent(r.url())); });
 await pressDrive(fromIndex);
 await opensWhole(fromIndex, "an index row naming the .ets");
+const known = await fromIndex.evaluate(() => st.sha), vsiSha = createHash("sha256").update(vsi.bytes).digest("hex");
+check(known === vsiSha, "the image is known by its .vsi's SHA-256, as Drive and the index name it", { known, vsiSha });
 check(!asked.some((u) => /fields=[^&]*parents|'[^']+' in parents/.test(u) && !u.includes(ROOT)), "with no lookup of the .vsi's folder or of the pair's", asked);
 
 const local = await open(false, { study: { files: { from: ["local", "drive"], accept: ".vsi" } } }), picker = filePicker(local.context());
