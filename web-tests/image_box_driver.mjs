@@ -208,6 +208,34 @@ await mustHold(ch.map((r) => r.name).join() === "Grey,Nuclei,Blue" && ch.map((r)
 await mustHold(ch[0].file.includes("Ch1"), "the file's own name for a channel the study names shows beside it", ch[0]);
 await mustHold((await pixel(15, 15)).join() === "255,200,255", "each channel in its colour, added", await pixel(15, 15));
 await shot("channels", "#image-box");
+// ---- the rows are one control the study page and Study Setup share (req/shell/channels/rows) ----
+const shared = await page.evaluate(async () => {
+  const { channelRows } = await import(new URL("shared/channel_rows.js", document.baseURI).href);
+  const live = [...document.querySelectorAll("#channels .channel")].slice(0, 2);
+  const said = live.map((r) => ({ name: r.querySelector("label").textContent, colour: r.dataset.colour, about: r.querySelector(".help")?.dataset.help || "",
+    fileName: r.querySelector(".from-file")?.textContent || null, black: +r.querySelector("input.black").value, white: +r.querySelector("input.white").value,
+    on: r.querySelector("input[type=checkbox]").checked }));
+  const channels = said.map((c) => ({ ...c, depth: null, base: { black: c.black, white: c.white } }));
+  const host = document.createElement("div"); document.body.append(host);
+  const heard = [];
+  channelRows({ host, channels, onChange: (c) => heard.push({ ...c }) });
+  const strip = (e) => e.outerHTML.replace(/ id="[^"]*"/g, "").replace(/ for="[^"]*"/g, "");
+  const mine = [...host.querySelectorAll(".channel")];
+  const out = { same: mine.map(strip).join("") === live.map(strip).join(""), n: mine.length };
+  const r = mine[0];
+  const black = r.querySelector("input.black"), pick = r.querySelector("input[type=color]"), box = r.querySelector("input[type=checkbox]");
+  black.value = 20; black.dispatchEvent(new Event("input", { bubbles: true }));
+  box.click();
+  pick.value = "#123456"; pick.dispatchEvent(new Event("input", { bubbles: true }));
+  out.keys = Object.keys(heard[0] || {}).sort().join();
+  out.heard = heard.map((c) => [c.k, c.shown, c.black, c.white, c.colour]);
+  host.remove();
+  return out;
+});
+await mustHold(shared.n === 2 && shared.same, "the shared rows are the study page's rows, same markup, mounted in a bare element", shared);
+await mustHold(shared.keys === "black,colour,depth,k,shown,white" && shared.heard.length === 3, "they tell a change as {k, shown, black, white, colour, depth}", shared);
+await mustHold(shared.heard[0][0] === 0 && shared.heard[0][2] === 20 && shared.heard[1][1] === false && shared.heard[2][4] === "#123456",
+  "a dragged point, the box ticked and the colour picked each tell their change", shared.heard);
 const said = await page.evaluate(() => document.querySelector("#file-info").textContent);
 await mustHold(!/microscope/i.test(said), "the details say nothing of what the file does not carry (req/shell/image/file-info)", said);
 const more = await page.evaluate(() => { const d = document.querySelector("#file-more");
