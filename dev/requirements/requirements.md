@@ -636,7 +636,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/hidden-files` The files the page itself keeps beside a study's images are never listed as images: those named `RaunTruth-…`, in any letter case, and those ending `_model.json`.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. A study's data folders hold, beside the
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet in Study Setup's lists and counts (the study page's loaders hide them). A study's data folders hold, beside the
   images, what the page keeps there: each image's model (`req/shell/extractions/model`) and the folder's previews file
   (`req/shell/drive/previews`). Study Setup's lists and counts and the study page's image loader (Load study images,
   the Drive dialog on a study's folders, the recents) leave out every file whose name starts with `RaunTruth-`,
@@ -769,7 +769,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/update-previews` Update previews makes the folder's previews for the images that lack one or changed, and keeps the rest.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Update previews writes the folder's
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: the folder's model summary is
+  not brought up to date. Update previews writes the folder's
   previews file into that data folder itself, as `RaunTruth-previews.tiff` (`req/shell/drive/previews`), replacing the
   one there where the page made it, and names its id in the settings file in the same act; it makes no Previews folder
   and writes to none. The same press brings the folder's model summary up
@@ -956,7 +957,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/previews` A folder's previews file gives every image it covers a preview at once, a stack turning on hover.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. A study's previews file is
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's previews file is
   `RaunTruth-previews.tiff` in each data folder that holds images, beside them, and the settings file names it by id,
   per data folder, so it is read at once with everything else the settings file names (`req/shell/study/reads`); a
   file named `rauntruth-previews.tiff` is the same thing, the name compared without regard to letter case. The root's
@@ -988,7 +989,7 @@ nobody has decided: what the page does there is not a requirement yet.
   An image the index lacks, or names with another SHA-256 (it changed since the file was made), is
   read as without the file (`req/shell/drive/dialog`, `req/shell/drive/stacks`). The download waits, like every other, while Drive
   throttles the site (`req/shell/drive/throttle`). Manage storage counts each folder's file with its study's thumbnails. Test:
-  `web-tests/test_drive_previews_page.py`.
+  `web-tests/test_drive_previews_page.py`, `web-tests/test_previews_writer.py`, `web-tests/test_study_root.py`.
   </details>
 
 - `req/shell/drive/renewal` Any click that reads Google Drive renews a run-out sign-in and carries on with the new token; a click in the token's last ten minutes renews it early.
@@ -1210,24 +1211,27 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/migration` The move to models beside their images is proposed file by file by Claude, from its own read of the study's storage, and made by the owner by hand, never by the page or the proposal itself.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The move to the storage of
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The move to the storage of
   2026-12-09 is made by the owner, by hand, in Drive, from a list Claude builds by reading the study's storage itself;
   neither the page nor the list's builder changes anything in Drive, and the owner is asked to run nothing.
   `dev/tools/storage-migration/propose.py` reads each study's settings file by link, by the id the environment holds
   for it (`RAUNTRUTH_STUDY_<STUDY>`, as the lab does, `req/lab/study-file`; no id is written into the repo or into the
-  list), then the listings of the folders that file names, which are shared by link (the data folders, the Analysis
-  folder, the Previews folder), and prints, by name and path and in the order to do it: each model to move from the
+  list), then the listing of the study's root, the one its `study.json` names, and the listings of the folders the file
+  names or, where it names none, the root holds by name, all shared by link (the data folders, the Analysis folder, the
+  Previews folder, which the file never names), and prints, by name and path and in the order to do it: each model to move from the
   Analysis folder to its image's folder and its new name, `<stem>_model.json`; each previews file to move from the
-  Previews folder to its data folder as `RaunTruth-previews.tiff`; the data folders taggers must be given write access
+  Previews folder to its data folder as `RaunTruth-previews.tiff`, in place of a `rauntruth-previews.tiff` of before
+  where the folder still holds one (one with no file in Previews to replace it is listed apart); the data folders taggers must be given write access
   to; the images whose names repeat in a folder, to rename first (`req/shell/extractions/unique-names`); and what is
   left behind unread (`Runs`, `Earlier`, the subfolders of before, the Needs GT markers). A folder it cannot list is
   named, with what could not be proposed for want of it. Drive keeps a file's id through a move and a rename, so a
   lock, which names its model by id, survives, and so does the page's right to replace a file it made. A model whose
   image the listing does not hold, or whose image's name repeats, is listed apart, with why, and proposed no move.
-  What follows is the migration of before, kept for the record. Test: `dev/tools/storage-migration/test_propose.py`.
+  Test: `dev/tools/storage-migration/test_propose.py`. What follows is the migration of before, kept for the record;
+  its tool and its test left the repo with this change.
 
   Changed by the owner on 2026-11-29, with the layout of no subfolder per image (`req/shell/extractions/layout`).
-  `dev/tools/extractions/propose_models.py` proposes, for each image's subfolder of before, as a table to follow by hand
+  The tool of before proposed, for each image's subfolder of before, as a table to follow by hand
   (subfolder, file, what it is with its time, where it moves, its new name), in the order to do it: the file that moves
   up into the extractions folder as `<stem>__<sha8>.json`, the subfolder's `model.json` where it has one, else the newest
   person's file, else the newest batch run's, and none where the folder holds that model already; each other `run_` file
@@ -1240,13 +1244,13 @@ nobody has decided: what the page does there is not a requirement yet.
   prefix of the names in `Earlier/`. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-29 (the owner's calls on today's per-person files, `docs/future-directions/analysis-modes/README.md`):
-  the renames are proposed per image and the owner decides each one. `dev/tools/extractions/propose_models.py`, given the
+  the renames are proposed per image and the owner decides each one. The tool of before, given the
   extractions folder's listing as JSON (the folder's entries and each subfolder's, as the page's store lists a folder),
   prints for each image's subfolder which file becomes its `model.json`: the newest person's file (`x_<key>.json` or
   `gt_<email>.json`, by Drive's `modifiedTime`), else the newest batch run's; every other file is kept as an earlier
   file; a subfolder that has a model already, or holds no extraction, has nothing to do. `--json` gives the same as JSON.
   It reaches no store: the renames themselves are the owner's, one image at a time. Until an image is migrated the page reads
-  its files as before (`req/shell/extractions/model`). Test: `web-tests/test_model_migration.py`.
+  its files as before (`req/shell/extractions/model`).
   </details>
 
 - `req/shell/extractions/model` Each image has one model, `<stem>_model.json` beside the image in its folder, the same file for everyone, which every Upload adds to.

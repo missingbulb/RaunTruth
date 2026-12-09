@@ -1,4 +1,4 @@
-"""req/shell/drive/previews: a folder's rauntruth-previews.tiff, made by dev/tools/previews/make_previews.py from synthetic ImageJ TIFFs,
+"""req/shell/drive/previews: a folder's RaunTruth-previews.tiff, made by dev/tools/previews/make_previews.py from synthetic ImageJ TIFFs,
 previews the images it covers in the Google Drive dialog (drive_previews_driver.mjs, in headless Chromium)."""
 import json
 import os
@@ -62,7 +62,7 @@ def test_previews_keep_the_files_colours(tmp_path):
     tifffile.imwrite(images / 'lut.tif', planes, imagej=True, metadata={'axes': 'CYX', 'LUTs': luts, 'mode': 'composite'})
     tifffile.imwrite(images / 'plain.tif', planes, imagej=True, metadata={'axes': 'CYX'})
     make_previews.main(str(images))
-    with tifffile.TiffFile(images / 'rauntruth-previews.tiff') as t:
+    with tifffile.TiffFile(images / 'RaunTruth-previews.tiff') as t:
         index = json.loads(t.pages[0].description)
         cols = {e['name']: e['colours'] for e in index['images']}
         lit = {e['name']: t.pages[e['page']].asarray()[20, 5] for e in index['images']}
@@ -83,7 +83,7 @@ def test_previews_leave_photos_to_drive(tmp_path):
     (images / 'photo.ground_truth.json').write_text('{}')
     tifffile.imwrite(images / 'flat.tif', np.zeros((1, 20, 20), np.uint16), imagej=True, metadata={'axes': 'CYX'})
     make_previews.main(str(images))
-    with tifffile.TiffFile(images / 'rauntruth-previews.tiff') as t:
+    with tifffile.TiffFile(images / 'RaunTruth-previews.tiff') as t:
         index = json.loads(t.pages[0].description)
     assert [e['name'] for e in index['images']] == ['flat.tif']
 
@@ -99,5 +99,5 @@ def test_drive_previews(tmp_path):
     with open(images / 'c changed.tif', 'ab') as f:
         f.write(b'\0')
     Image.fromarray(np.full((40, 60, 3), 90, np.uint8)).save(images / 'e photo.jpg')
-    with_photo(images / 'rauntruth-previews.tiff', images / 'e photo.jpg')
+    with_photo(images / 'RaunTruth-previews.tiff', images / 'e photo.jpg')
     run_driver(os.path.join(HERE, 'drive_previews_driver.mjs'), str(images), timeout=90)

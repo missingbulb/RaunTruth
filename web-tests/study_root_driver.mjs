@@ -375,7 +375,7 @@ await attempt("rolesAsked", async () => {
 });
 
 // where a data folder's previews file is: named by the settings file, no listing; named by the next write where only a listing shows it;
-// in the Previews folder of before where neither says
+// nowhere else: the Previews folder of before is never listed
 await attempt("previewsPlace", async () => {
   const m = memory(); const a = m.add({ parent: "PREV", name: "One", folder: true }), b = m.add({ parent: "PREV", name: "Two", folder: true });
   const old = m.add({ parent: "PREV", name: "Previews", folder: true }); m.add({ parent: old.id, name: a.id + ".tiff", body: "old" });
@@ -388,14 +388,16 @@ await attempt("previewsPlace", async () => {
   const named = await place.previewsOf(a.id);
   const quiet = m.calls.length === mark;
   const none = await place.previewsOf(b.id);
-  const kept = m.add({ parent: "PREV", name: "Three", folder: true }), former = m.add({ parent: old.id, name: kept.id + ".tiff", body: "old" });
-  const before = (await place.previewsOf(kept.id, { fresh: true }))?.id === former.id;
+  const kept = m.add({ parent: "PREV", name: "Three", folder: true });
+  m.add({ parent: old.id, name: kept.id + ".tiff", body: "old" });
+  const before = await place.previewsOf(kept.id, { fresh: true });
   const listed = await place.previewsOf(b.id, { listed: [{ id: "P2", name: "RAUNTRUTH-previews.tiff", folder: false }] });
+  const previewsFolderListed = m.calls.some(([k, id]) => k === "all" && id === old.id);
   place.nameSummary(a.id, "S1");
   m.calls.length = 0;
   await sr.setStudy({ reader: m.reader, writer: m.writer, root: "PREV", changes: { group: "g" } });
   const doc = JSON.parse(file.body);
-  out.previewsPlace = { named: named?.id ?? null, none, quiet, before, listed: listed?.id ?? null,
+  out.previewsPlace = { named: named?.id ?? null, none, quiet, before, listed: listed?.id ?? null, previewsFolderListed,
     written: { previews: doc.previews[a.id], summaries: doc.summaries?.[a.id], other: doc.previews[b.id], group: doc.group } };
 });
 
