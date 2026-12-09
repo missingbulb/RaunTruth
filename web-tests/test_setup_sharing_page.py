@@ -1,4 +1,4 @@
-"""setup/people, setup/sharing-check: Study Setup reads the study's sharing, lists what its stage needs changed, and changes one
+"""setup/permissions, setup/sharing-check: Study Setup reads the study's sharing, lists what its stage needs changed, and changes one
 item's sharing only when the owner presses Fix and confirms, in headless Chromium against a stand-in Google with the fake
 Drive's permissions seeded per case (setup_sharing_driver.mjs)."""
 import pytest

@@ -40,5 +40,8 @@ out.stageOf = {
 out.holders = s.holders?.(items({ root: [LINK, user("m@example.com", "writer"), user("v@example.com", "reader"), user("b@example.com", "reader")],
   data: [user("v@example.com", "writer"), user("o@example.com", "writer"), user("b@example.com", "writer")],
   more: [user("v@example.com", "writer"), user("o@example.com", "writer")] }));
+// a data folder whose sharing could not be read is still one of the folders a person would have to write
+out.holdersUnread = s.holders?.([{ kind: "root", id: "r", perms: [user("v@example.com", "reader")] }, { kind: "data", id: "d", perms: [user("v@example.com", "writer")] },
+  { kind: "data", id: "d2", perms: null }])?.members.map((m) => m.hands);
 out.links = s.corrections("Develop", items({ root: [LINK], file: [], index: [] }), STORE).map((c) => c.link);
 console.log(JSON.stringify(out));

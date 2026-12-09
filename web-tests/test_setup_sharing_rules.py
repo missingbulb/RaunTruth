@@ -1,5 +1,5 @@
-"""setup/sharing-check, setup/people: the rules of Study Setup's sharing check (web/study-management/setup_sharing.js), under Node by
-setup_sharing_rules_driver.mjs: what each of the five stages needs of the sharing, one case a rule, and what People holds."""
+"""setup/sharing-check, setup/permissions: the rules of Study Setup's sharing check (web/study-management/setup_sharing.js), under Node by
+setup_sharing_rules_driver.mjs: what each of the five stages needs of the sharing, one case a rule, and who holds which level."""
 import json
 import os
 
@@ -65,6 +65,10 @@ def test_people_hold_the_three_levels_by_what_drive_lists_and_a_part_of_the_data
     assert held == {'m@example.com': (True, None, True), 'v@example.com': (True, {'of': 2, 'holds': 2}, False),
                     'o@example.com': (False, {'of': 2, 'holds': 2}, False), 'b@example.com': (True, {'of': 2, 'holds': 1}, False)}
     assert out['holders']['link'] is True
+
+
+def test_a_data_folder_whose_sharing_was_not_read_is_not_counted_as_held(out):
+    assert out['holdersUnread'] == [{'of': 2, 'holds': 1}]
 
 
 def test_each_correction_links_where_the_store_changes_its_items_sharing(out):
