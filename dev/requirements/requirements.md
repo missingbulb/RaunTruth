@@ -1227,10 +1227,10 @@ nobody has decided: what the page does there is not a requirement yet.
   lock, which names its model by id, survives, and so does the page's right to replace a file it made. A model whose
   image the listing does not hold, or whose image's name repeats, is listed apart, with why, and proposed no move.
   Test: `dev/tools/storage-migration/test_propose.py`. What follows is the migration of before, kept for the record;
-  its tool, `dev/tools/extractions/propose_models.py`, and its test left the repo with this change.
+  its tool and its test left the repo with this change.
 
   Changed by the owner on 2026-11-29, with the layout of no subfolder per image (`req/shell/extractions/layout`).
-  `dev/tools/extractions/propose_models.py` proposes, for each image's subfolder of before, as a table to follow by hand
+  The tool of before proposed, for each image's subfolder of before, as a table to follow by hand
   (subfolder, file, what it is with its time, where it moves, its new name), in the order to do it: the file that moves
   up into the extractions folder as `<stem>__<sha8>.json`, the subfolder's `model.json` where it has one, else the newest
   person's file, else the newest batch run's, and none where the folder holds that model already; each other `run_` file
@@ -1243,7 +1243,7 @@ nobody has decided: what the page does there is not a requirement yet.
   prefix of the names in `Earlier/`. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-29 (the owner's calls on today's per-person files, `docs/future-directions/analysis-modes/README.md`):
-  the renames are proposed per image and the owner decides each one. `dev/tools/extractions/propose_models.py`, given the
+  the renames are proposed per image and the owner decides each one. The tool of before, given the
   extractions folder's listing as JSON (the folder's entries and each subfolder's, as the page's store lists a folder),
   prints for each image's subfolder which file becomes its `model.json`: the newest person's file (`x_<key>.json` or
   `gt_<email>.json`, by Drive's `modifiedTime`), else the newest batch run's; every other file is kept as an earlier
