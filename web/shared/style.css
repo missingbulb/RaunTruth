@@ -217,9 +217,10 @@ body.resizing #layout { transition: none; }
 /* a row per channel, on one line: its checkbox, its name, its description behind a (?), the file's own name
    for it, one slider holding its black and white points over a ramp from black to white, and its colour
    picker, the one part in the channel's colour */
-#channels { display: grid; grid-template-columns: auto minmax(0, max-content) minmax(60px, 1fr) auto; gap: 6px; font-size: 13px; }
+:root { --channel-tracks: auto minmax(0, max-content) minmax(60px, 1fr) auto; }
+#channels { display: grid; grid-template-columns: var(--channel-tracks); gap: 6px; font-size: 13px; }
 #channels:empty { display: none; }
-.channel { display: grid; grid-column: 1 / -1; grid-template-columns: auto minmax(0, max-content) minmax(60px, 1fr) auto; column-gap: 6px; align-items: center; }
+.channel { display: grid; grid-column: 1 / -1; grid-template-columns: var(--channel-tracks); column-gap: 6px; align-items: center; }
 #channels > .channel { grid-template-columns: subgrid; }
 .channel .ch-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .channel label { flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; cursor: pointer; white-space: nowrap; }
@@ -1221,10 +1222,10 @@ html:not(.offline) #welcome-offline { display: none; }
   #setup-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow-y: auto; }
   #setup-rail { flex-direction: row; flex-wrap: wrap; overflow-y: visible; }
   #setup-rail [role=group] { flex-direction: row; flex-wrap: wrap; margin: 0; flex-basis: 100%; }
-  [data-panel=images] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; }
+  [data-panel=images] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: max-content; }
   [data-panel=images] > * { overflow-y: visible; }
   #data-col, #folder-view, #setup-side { grid-column: auto; }
-  #data-tree { flex: none; }
+  #data-col #data-tree { flex: none; }
 }
 /* Study Setup keeps the study page's layout, which the shell it boots reaches for, never shown */
 /* the stages (req/setup/promote): five blocks in a row, each in its colour, the current one taller and outlined, the cogwheel's
@@ -1340,7 +1341,7 @@ html:not(.offline) #welcome-offline { display: none; }
 /* Study Setup's sharing check: each correction with its link and picture, then who holds which share */
 #sharing-box { font-size: 13px; }
 .sharing-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-#sharing-box h2 { font-size: 14px; margin: 0; } #sharing-box h3 { font-size: 12px; margin: 10px 0 4px; color: var(--dim); font-weight: 600; }
+#sharing-box h2 { font-size: 14px; margin: 0; }
 #sharing-corrections, #people-list { list-style: none; margin: 4px 0; padding: 0; }
 .sharing-correction { border-top: 1px solid var(--line); padding: 6px 0; }
 .sharing-correction p { margin: 2px 0; }
@@ -1543,7 +1544,7 @@ html:not(.offline) #welcome-offline { display: none; }
 #literature-box h3 { margin: 16px 0 0; font-size: 13px; }
 
 /* req/shell/controls/one-look: in a bar or a row among other things */
-.toolbar button:not(.big, .tool):not(.zoom *), .sec-head button:not(.link, .head-icon), #folder-items .mark-gt, .mark-row button, .mask-btns button {
+.toolbar button:not(.big, .tool):not(.zoom *), .sec-head button:not(.link, .head-icon), .mask-btns button {
   font-size: 12px; line-height: 1.4; padding: calc((var(--bar-h) - 2px - 1.4em) / 2) 10px; }
 /* a button of an icon alone: a square of its place's height, with the controls' corners */
 button.icon { width: var(--ctl-h); height: var(--ctl-h); border-radius: var(--r-ctl); }

@@ -3802,7 +3802,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/aspects` Study Setup is a layout of its own: the five stages across the top, a rail of four tabs at the left (Study Settings, Images & Models, Literature, Results) with their sub-tabs nested under them, the chosen one filling the rest in one column, and no image viewer or left bar.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The rail holds four tabs: **Study
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the rail, its sub-tabs, a panel
+  each, and one column on a narrow window. Not built yet: the image folders in the rail under Images & Models, and
+  Images & Models as one column on a wide window, where it still stands as Data Management's three
+  (`req/setup/images-models`). The rail holds four tabs: **Study
   Settings**, **Images & Models**, **Literature** and **Results**. Sub-tabs nest inside the rail under their tab,
   indented, never as a second column: under Study Settings, Study · Image View Defaults · Models · Algorithm ·
   Permissions · Sources (`req/setup/settings`, `req/setup/settings/view-defaults`, `req/setup/settings/models`,
