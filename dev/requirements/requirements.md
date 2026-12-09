@@ -3040,7 +3040,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/status-bar/calls` A call to another server shows in the status bar while it is in flight: that server's logo, turning, and what is being read from it.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). GitHub is one of the servers: while
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: a page naming GitHub among its
+  servers (the read shows through whichever calls it is handed, and its test hands it its own). GitHub is one of the servers: while
   the page reads the study's facts from the public repo (`req/setup/github-facts`) GitHub's logo turns in the status
   bar, saying what is read, as Drive's does; a read that fails says GitHub did not answer, as for any server.
 
@@ -3906,7 +3907,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Approved by the owner on 2026-12-08 (missingbulb/RaunTruth#1370) as a network call, on two conditions: a GitHub fake
   in `web-tests/fakes/` like Drive's, and the call shown in the status bar with GitHub's logo turning, as Drive's
-  calls are (`req/shell/status-bar/calls`; the indicator as drawn approved on 2026-12-09). The site
+  calls are (`req/shell/status-bar/calls`; the indicator as drawn approved on 2026-12-09). Not built yet: the
+  sub-tabs' part (when the read is made, the facts' places and links, what they say where GitHub does not answer);
+  the read, its fake and its call in the status bar are built. The site
   publishes a study's `study.json`, its page part and its algorithm's modules, but neither its model schema nor its
   scorer (`req/shell/site/published-files`), so those two are read from the repo itself: the model format (the
   schema's title and the version of the study's model) from `studies/<id>/model.schema.json` and the scorer's own
