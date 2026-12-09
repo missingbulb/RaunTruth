@@ -57,6 +57,7 @@
     {"family": "study setup", "match": {"key": "^#open-setup$"}, "may": ["url", "popup", "html.*", "class.*", "storage.*", "dialog", "open", "settings", "signin"], "writes": "any"},
     {"family": "preferences", "match": {"within": "^(usage-dlg|settings-dlg|settings-list|motion)$"}, "may": ["html.*", "class.*", "storage.*", "settings", "dialog", "open"], "writes": 0},
     {"family": "marks on an image", "match": {"text": "^(Request GT|GT requested|Has GT|Reviewed)"}, "may": ["html.*", "storage.*", "open"], "writes": "any"},
+    {"family": "sharing corrections", "match": {"key": "^#sharing-corrections "}, "may": ["drive.share", "drive.unshare", "storage.*", "open"], "writes": [0, 2]},
     {"family": "the images selected", "match": {"key": "^#batch-(all|hide|gt)$"}, "may": ["html.*", "class.*", "storage.*", "dialog", "open"], "writes": "any"},
     {"family": "batch run", "match": {"key": "^#(open-batch-run$|batch-run-go$|batch-run-list)"}, "may": ["html.*", "class.*", "storage.*", "dialog", "open"], "writes": "any"},
     {"family": "the model's lock", "match": {"key": "^#gt-lock$"}, "may": ["html.*", "storage.*"], "writes": [0, 1]},
