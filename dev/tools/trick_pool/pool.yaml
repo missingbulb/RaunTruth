@@ -7373,7 +7373,8 @@
 
     '
   how: '3-D network pretrained on a large heterogeneous vessel corpus; zero-shot inference via its inference
-    script and config; few-shot fine-tuning on a handful of annotated volumes.
+    script and config; few-shot fine-tuning on a handful of annotated volumes. Checkpoints released 08/2026
+    were trained on a broader set that includes the authors'' evaluation set.
 
     '
   canonical_uses:
@@ -7632,3 +7633,287 @@
 
     '
   runnable: distance-to-background
+- id: labkit-pixel-classifier
+  name: Labkit pixel classifier (Fiji)
+  family: learned
+  visual: A probability map from a random forest over a Weka-style filter bank, trained by painting scribbles
+    in Fiji.
+  how: Paint foreground/background scribbles in Labkit, save the .classifier, then apply it from a macro to
+    every image; threshold or post-process the probability map like any other map.
+  canonical_uses:
+  - pixel classification on large images
+  - spot/vessel probability before a classical detector
+  hook: map
+  scale: filter sigmas fixed by the GUI; images should share the training images' resolution
+  package: Fiji + Labkit update site (Java; run under xvfb-run when headless)
+  invoke: run("Segment Image With Labkit", "segmenter_file=/path/x.classifier use_gpu=false");
+  docs: https://imagej.net/plugins/labkit/batch-processing
+  cost: heavy
+  verified: false
+  try_when: A person has painted a Labkit classifier on a study's images and wants it compared with the pool's
+    own forest; the light equivalent is ilastik-style-random-forest.
+- id: bioimageio-model-runner
+  name: bioimage.io model zoo runner (deepImageJ's Python twin)
+  family: learned
+  visual: 'Whatever the chosen zoo model outputs: a probability map, labels or a denoised image.'
+  how: Pick a model from the bioimage.io zoo whose task and modality match, run it with bioimageio.core using
+    its ONNX weights; the model is the algorithm, the runner adds nothing.
+  canonical_uses:
+  - running deepImageJ / zoo models outside Fiji
+  - zero-shot pretrained segmentation as a second opinion
+  hook: map
+  scale: resample the image to the model's documented pixel size
+  package: bioimageio.core[onnx] (pip; uses onnxruntime)
+  invoke: bioimageio predict <model-id-or-rdf.yaml> --inputs in.npy --weight_format onnx
+  docs: https://bioimage-io.github.io/core-bioimage-io-python/latest/cli
+  cost: medium
+  verified: false
+  try_when: A zoo model's task and modality match a study (vessel, spot, soma, denoise); score it zero-shot,
+    which is honest even on little ground truth.
+- id: deepimagej-runner
+  name: deepImageJ model runner (Fiji)
+  family: learned
+  visual: The zoo model's output inside Fiji, the same as the Python runner gives.
+  how: Install deepImageJ, install a bioimage.io model into Fiji, run it from a macro; headless since 2.1.11.
+  canonical_uses:
+  - zoo models inside an existing Fiji macro
+  hook: map
+  scale: the model's documented pixel size
+  package: Fiji + deepImageJ (Java, JDLL engines)
+  invoke: run("DeepImageJ Run", "model_path=[...] input_path=[...] output_folder=[...] display_output=all");
+  docs: https://github.com/deepimagej/deepimagej-plugin
+  cost: heavy
+  verified: false
+  try_when: A published macro calls deepImageJ and must be reproduced step for step; otherwise prefer bioimageio-model-runner.
+- id: forest-in-pyodide
+  name: Tree classifier predicting in the page (scikit-learn / lightgbm / xgboost under Pyodide)
+  family: learned
+  visual: The lab-trained forest's probability map, computed in the browser on the user's own image.
+  how: Train a forest or boosted model in the lab on multiscale features; ship the fitted model; in the page
+    load scikit-learn (or lightgbm / xgboost) from the pinned Pyodide lock and predict on the same features
+    computed with scikit-image.
+  canonical_uses:
+  - shipping a learned pixel or candidate classifier to the page with no new runtime
+  hook: map
+  scale: the same sigmas, in object-radius multiples, as at training
+  package: scikit-learn 1.8 / lightgbm 4.6 / xgboost 2.1.4 (all in the pinned Pyodide lock)
+  invoke: await pyodide.loadPackage(['scikit-learn']); clf.predict_proba(skimage.feature.multiscale_basic_features(img,
+    sigma_min=..., sigma_max=...).reshape(-1, k))
+  docs: https://pyodide.org/en/stable/usage/packages-in-pyodide.html
+  cost: medium
+  verified: false
+  try_when: A learned map has beaten the study's default on held-out ground truth in the lab and the page should
+    give the same answer; adding the package to a study is a network-call approval.
+- id: ufish-spot-enhancer
+  name: U-FISH spot enhancement map
+  family: enhancement
+  visual: Sharp bright dots at small round spots, flat elsewhere, from a tiny U-Net trained across many FISH
+    datasets.
+  how: Run the 160k-parameter U-Net (680 kB ONNX) to get an enhanced image, then its fixed local-maximum rule
+    or our own detector over the map; 2-D and 3-D.
+  canonical_uses:
+  - smFISH spot detection across datasets
+  - a learned spot-ness map in front of a classical detector
+  hook: map
+  scale: trained on diffraction-limited spots; resample so the target is a few pixels across
+  package: ufish (pip; onnxruntime backend)
+  invoke: from ufish.api import UFish; u = UFish(); u.load_weights(); spots, enh = u.predict(img)
+  docs: https://github.com/UFISH-Team/U-FISH
+  cost: medium
+  verified: false
+  try_when: The target is a small punctate spot and the classical spot score confuses it with noise or texture;
+    read the map against labelled real/not spots before scoring.
+- id: kimimaro-teasar-skeleton
+  name: TEASAR skeletons of labelled 3-D volumes (kimimaro + cc3d)
+  family: grouping
+  visual: One clean centerline tree per labelled object, without the twin traces and short loops a thinning
+    skeleton leaves round a hollow or bulging tube.
+  how: Label the mask with cc3d.connected_components, then kimimaro.skeletonize with anisotropy set to the
+    voxel size; TEASAR walks the distance-to-boundary field so a bulge or a lumen gives one trace.
+  canonical_uses:
+  - neuron and vessel centerlines from segmentations
+  - graph extraction from 3-D masks
+  hook: post
+  scale: teasar_params scale/const in physical units; anisotropy=(dx, dy, dz)
+  package: kimimaro, connected-components-3d (pip, C++ wheels; not in Pyodide)
+  invoke: 'kimimaro.skeletonize(cc3d.connected_components(mask), teasar_params={''scale'': 1.5, ''const'':
+    3}, anisotropy=(dx, dy, dz))'
+  docs: https://pypi.org/project/kimimaro/1.5.0
+  cost: medium
+  verified: false
+  try_when: Thinning leaves twin centerlines round a lumen or short loops at bulges, and a graph of the true
+    tube is wanted.
+- id: pretrained-features-forest
+  name: Frozen pretrained features + forest (Convpaint / FeatureForest)
+  family: learned
+  visual: A forest map that separates textures a filter bank cannot, because each pixel carries a deep network's
+    features.
+  how: Extract per-pixel features from a frozen network (VGG16, DINOv2, SAM encoder), upsample to the image,
+    fit a random forest on scribbled or ground-truth pixels, predict the map.
+  canonical_uses:
+  - few-scribble segmentation where filter-bank forests plateau
+  - texture-defined objects
+  hook: map
+  scale: tile so objects span several patches of the backbone
+  package: napari-convpaint or featureforest (torch)
+  invoke: from napari_convpaint.conv_paint_model import ConvpaintModel; m = ConvpaintModel(); m.train(img,
+    labels); m.segment(img)
+  docs: https://guiwitz.github.io/napari-convpaint/book/FE_descriptions.html
+  cost: heavy
+  verified: false
+  try_when: The multiscale-feature forest plateaus on similar-looking real and false objects.
+- id: mcp-max-step-cost-bridge
+  name: Geodesic bridge with a capped worst step (MCP max_step_cost)
+  family: grouping
+  visual: Bridges that only cross gaps whose every step is plausibly vessel, so a path cannot jump one dark
+    stretch to join two segments.
+  how: Run skimage.graph.MCP(_Geometric).find_costs on a cost image from the vesselness map with max_step_cost
+    set; a path needing a costlier step is not found.
+  canonical_uses:
+  - joining broken centerlines
+  - gap bridging that refuses dark jumps
+  hook: post
+  scale: max_step_cost in units of the cost image, e.g. a quantile of on-vessel costs
+  package: scikit-image >= 0.26 (in Pyodide)
+  invoke: m = skimage.graph.MCP_Geometric(cost); costs, tb = m.find_costs(starts, ends, max_step_cost=cap)
+  docs: https://scikit-image.org/docs/stable/release_notes/release_0.26.html
+  cost: light
+  verified: false
+  try_when: A geodesic bridge joins segments through a dark gap whose total cost is low only because it is
+    short.
+- id: zero-shot-noise2noise
+  name: Single-image denoising (ZS-N2N / Noise2Detail)
+  family: enhancement
+  visual: The same image with shot noise smoothed and edges kept, learned from that one image alone.
+  how: Train a tiny network for a few hundred steps to map one pixel-downsampled half of the image to the other,
+    then apply it to the whole image; no training set.
+  canonical_uses:
+  - denoising a single noisy fluorescence image
+  - a pre step before a detector
+  hook: pre
+  scale: none; works per image
+  package: torch (the method is ~50 lines)
+  invoke: see the paper's reference implementation (two-layer conv net, pair-downsampler loss)
+  docs: https://arxiv.org/abs/2303.11253v3
+  cost: heavy
+  verified: false
+  try_when: Noise, not blur, limits a detector and there is no clean training data for Noise2Void.
+- id: dinov3-patch-features
+  name: DINOv3 patch features
+  family: learned
+  visual: Patch embeddings in which similar structures cluster, from Meta's 2025 self-supervised backbone.
+  how: Run a small DINOv3 backbone (ViT-S 21M or ConvNeXt-T 29M) on tiles; use patch features for a forest,
+    kNN or similarity to labelled examples.
+  canonical_uses:
+  - few-shot features
+  - similarity search to a labelled example
+  hook: verify
+  scale: tile so the object spans several 16-px patches
+  package: torch + DINOv3 weights (gated download, DINOv3 licence)
+  invoke: torch.hub.load('facebookresearch/dinov3', 'dinov3_vits16', weights=PATH)
+  docs: https://github.com/facebookresearch/dinov3
+  cost: heavy
+  verified: false
+  try_when: DINOv2 features help but plateau, and the licence and gated download are acceptable.
+- id: sam3-concept-prompts
+  name: SAM 3 segmentation from a text concept
+  family: learned
+  visual: Masks of every instance matching a short noun phrase, from a large promptable segmenter.
+  how: Prompt SAM 3 with a concept ("vessel", "cell") or an exemplar box; it returns all instance masks.
+  canonical_uses:
+  - open-vocabulary instance segmentation
+  - proposals for a human to label
+  hook: candidates
+  scale: resize so objects are tens of pixels across
+  package: sam3 (torch; gated checkpoints, SAM licence)
+  invoke: processor.set_text_prompt(state=processor.set_image(img), prompt="cell")
+  docs: https://github.com/facebookresearch/sam3
+  cost: heavy
+  verified: false
+  try_when: A cheap source of instance proposals for labelling is wanted and a GPU is available; reported weak
+    on microscopy, so score before trusting.
+- id: micro-sam-apg
+  name: micro-SAM automatic prompt generation
+  family: learned
+  visual: Instance masks from a microscopy-tuned SAM, prompted automatically from its own predicted centers
+    and boundaries.
+  how: micro_sam's APG mode derives point prompts from its decoder's center/boundary maps, then segments each;
+    competitive with Cellpose-SAM in its MIDL 2026 paper.
+  canonical_uses:
+  - cell and nucleus instance segmentation
+  - soma proposals
+  hook: candidates
+  scale: the model's training pixel size (light-microscopy models)
+  package: micro_sam >= 1.8 (torch)
+  invoke: see micro_sam automatic_segmentation with the APG mode (micro_sam 1.8 docs)
+  docs: https://arxiv.org/abs/2603.17845
+  cost: heavy
+  verified: false
+  try_when: Soma-like blobs need instance masks and the plain micro-SAM automatic mode over- or under-splits.
+- id: cellpose-sam-onnx-webgpu
+  name: Cellpose-SAM in the browser (ONNX on WebGPU)
+  family: learned
+  visual: Cellpose-SAM masks computed in the page, no server.
+  how: Load the FP16 ONNX export into onnxruntime-web with the WebGPU provider, tile at 256 px, follow the
+    flows to masks.
+  canonical_uses:
+  - generalist cell segmentation in the page
+  hook: candidates
+  scale: cells ~30 px across, as Cellpose expects
+  package: onnxruntime-web 1.26 + the 588 MB FP16 ONNX export
+  invoke: 'ort.InferenceSession.create(url, {executionProviders: [''webgpu'']})'
+  docs: https://huggingface.co/jax-image-tools/cellpose-sam-onnx
+  cost: heavy
+  verified: false
+  try_when: Cellpose-SAM wins in the lab and the page must give the same answer on WebGPU devices.
+- id: skeleton-aware-loss
+  name: Topology-aware training loss (clDice / Skeleton Recall)
+  family: learned
+  visual: A trained segmenter whose thin branches stay connected, because the loss counts skeleton overlap.
+  how: Add a soft-skeleton (clDice) or skeleton-recall term to the segmentation loss when training or fine-tuning
+    a network.
+  canonical_uses:
+  - training vessel and neurite segmenters
+  hook: map
+  scale: skeleton iterations ~ the largest radius in pixels
+  package: torch (loss is a few dozen lines)
+  invoke: loss = dice + lam * soft_cldice(pred, target)
+  docs: https://arxiv.org/pdf/2404.03010
+  cost: heavy
+  verified: false
+  try_when: A network is being trained or fine-tuned on vessel labels and its output breaks thin branches;
+    a 2025 re-analysis found Skeleton Recall worse under nnU-Net, so compare with plain Dice.
+- id: learnable-operator-bank
+  name: Few-shot fitted bank of classical operators (HyperBank idea)
+  family: learned
+  visual: Our own trick chain (Frangi, LoG, structure tensor, local threshold) with its parameters fitted by
+    gradient descent on a few labels.
+  how: Write each operator differentiably, stack them, fit sigmas/weights on a handful of labelled images;
+    the result stays an interpretable classical pipeline.
+  canonical_uses:
+  - tuning a whole handcrafted chain jointly instead of one parameter at a time
+  hook: map
+  scale: sigmas start in object-radius multiples and are learned
+  package: torch (no released code; idea from an ICIP 2026 workshop paper)
+  invoke: 'idea only: no released implementation'
+  docs: https://arxiv.org/abs/2607.10684
+  cost: heavy
+  verified: false
+  try_when: A study's classical chain has several coupled parameters that one-at-a-time sweeps cannot move
+    together.
+- id: lightsheet-foundation-fewshot
+  name: 3-D light-sheet foundation model, few-shot
+  family: learned
+  visual: 3-D segmentation of a new structure from a few labelled examples, from a backbone pretrained on light-sheet
+    volumes.
+  how: Fine-tune or prompt the pretrained 3-D backbone with a few labelled crops; predict the volume.
+  canonical_uses:
+  - few-shot 3-D segmentation of cleared-tissue volumes
+  hook: map
+  scale: resample to the model's training voxel size
+  package: torch + public weights (licence not stated)
+  invoke: see the paper's release
+  docs: https://arxiv.org/abs/2605.26026
+  cost: heavy
+  verified: false
+  try_when: A 3-D study has a few labelled stacks and a GPU, and classical vesselness plateaus.
