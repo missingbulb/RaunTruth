@@ -20,7 +20,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from ij_semantics import load_tables  # noqa: E402
+from ij_semantics import load_tables
 FIXTURES = os.path.join(HERE, 'fixtures')
 SIZE = 64
 DTYPES = {8: ('8-bit', np.dtype('u1')), 16: ('16-bit Unsigned', np.dtype('>u2')), 32: ('32-bit Real', np.dtype('>f4'))}

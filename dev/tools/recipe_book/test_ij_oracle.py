@@ -9,7 +9,7 @@ from scipy import ndimage as ndi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import ij_semantics as IJ  # noqa: E402
+import ij_semantics as IJ
 
 FIXTURES = os.path.join(HERE, 'ij_oracle', 'fixtures')
 FLOAT32 = 1e-4
