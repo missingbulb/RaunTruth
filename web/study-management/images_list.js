@@ -108,8 +108,8 @@ export function imagesList({ $, esc, sizeText, on }) {
   function banner(section, { name, count }) {
     const b = el("div", "repeat-banner");
     b.setAttribute("role", "status");
-    b.append(el("p", "", `${section.name}: ${count} images share the name ${name}. Rename them in ${section.driveName} so each can have its own model.`),
-      Object.assign(el("a", "", `Open the folder in ${section.driveName} ↗`), { href: section.driveLink, target: "_blank", rel: "noopener" }));
+    b.append(el("p", "", `${section.name}: ${count} images share the name ${name}. Rename them in ${section.storeName} so each can have its own model.`),
+      Object.assign(el("a", "", `Open the folder in ${section.storeName} ↗`), { href: section.storeLink, target: "_blank", rel: "noopener" }));
     return b;
   }
 

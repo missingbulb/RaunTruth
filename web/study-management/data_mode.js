@@ -378,7 +378,7 @@ export function dataMode(ctx) {
     const built = all.map((n) => {
       const pv = previews.get(n.id) ?? null, st = states(n, pv), shared = sharedNames(n), rows = st.map((s) => rowOf(n, s, pv, shared)), models = summaryWork(n, st);
       const todo = st.filter(unpreviewed).length + models.read.length + models.orphans.length, a = ACCESS[n.access || "unknown"];
-      return { n, rows, st, todo, shared, section: { id: n.id, name: n.name, shared: shared.map(({ name, count }) => ({ name, count })), driveLink: remote.sharing.link("folder", n.id), driveName: remote.short, repeatHelp: tf.REPEATED(remote), access: { key: n.access || "unknown", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows: [],
+      return { n, rows, st, todo, shared, section: { id: n.id, name: n.name, shared: shared.map(({ name, count }) => ({ name, count })), storeLink: remote.sharing.link("folder", n.id), storeName: remote.short, repeatHelp: tf.REPEATED(remote), access: { key: n.access || "unknown", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows: [],
         updatable: !!todo && writable(n) && !pressing.has(n.id),
         updateHelp: !todo ? `Every image has an up-to-date preview and model summary; ${remote.label} pictures the photos` : !writable(n) ? ACCESS[n.access || "unknown"][1] : `Make the missing or out-of-date previews and read the models saved since`,
         tags: folderTags(n.id), inherited: givenTo(n.id, true, folderTags(n.id)), msg: says.get(n.id) || null } };

@@ -61,9 +61,9 @@
 
 /* the rail's folders: indented under Images & Models, each with its progress */
 #setup-rail #rail-folders[hidden] { display: none; }
-#setup-rail #rail-folders button { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+#setup-rail #rail-folders button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 4px; }
 #setup-rail #rail-folders .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#setup-rail #rail-folders .bar { display: block; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+#setup-rail #rail-folders .bar { grid-column: 1 / -1; display: block; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
 #setup-rail #rail-folders .bar > span { display: block; height: 100%; background: var(--yes); }
 
 /* a name a folder holds twice (req/setup/images-models/repeated-names): the banner above its rows, and the ⚠ on a row's thumbnail and in the rail */
@@ -71,4 +71,3 @@
 .folder-rows .repeat-banner p { margin: 0; overflow-wrap: anywhere; }
 .repeat-mark { color: var(--warn); font-size: 12px; line-height: 1; }
 .img-row .pic .repeat-mark { position: absolute; left: 2px; top: 2px; padding: 1px 2px; border-radius: 3px; background: #000a; }
-#setup-rail #rail-folders .repeat-mark { flex: none; margin-left: 4px; }
