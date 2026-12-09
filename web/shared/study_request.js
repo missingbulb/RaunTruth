@@ -6,6 +6,7 @@
 // sign-in, the store's logo in its sprite, and the button that opens it beside the switcher's item, where the page has one.
 import { holds, rootReader, startStudy } from "./study_root.js";
 import { work } from "./pending.js";
+import { settle } from "./pacing.js";
 
 const TO = "ariel@rauntruth.com";
 // how long typing in the root's field rests before the root is checked
@@ -32,7 +33,8 @@ export function studyRequest({ $, remote, signIn }) {
   // root's row says went wrong, a string or nodes; checking: a check under way; asked: which check is the latest, an older one's answer
   // dropped
   let found = null, rootFailed = null, checking = false, asked = 0;
-  let rest = null; // the root's typing waiting out its rest: {timer, end}
+  // the root checked once its typing has rested
+  const rest = settle(REST_MS, () => check());
   const msg = (t) => { $("#request-msg").textContent = t; };
   const folderLink = (id) => remote.sharing.link("folder", id);
   const fileLink = (id) => remote.sharing.link("file", id);
@@ -84,10 +86,7 @@ export function studyRequest({ $, remote, signIn }) {
     dlg.querySelector('#request-lines [data-state="open"] input')?.focus();
   }
 
-  function rested() {
-    if (!rest) return;
-    clearTimeout(rest.timer); rest.end(); rest = null;
-  }
+  const rested = () => rest.cancel();
   // the root's field changed: what was found of it is gone, and it is checked once typing rests (at once for a paste), where someone
   // is signed in; signed out, Check asks them to sign in
   function rootTyped(now) {
@@ -95,7 +94,7 @@ export function studyRequest({ $, remote, signIn }) {
     found = null; rootFailed = null; checking = false; asked++;
     draw();
     if (!$("#request-root").value.trim() || !signIn.signedIn()) return;
-    rest = { end: work.begin("a new study's root waiting to be checked"), timer: setTimeout(() => { rested(); check(); }, now ? 0 : REST_MS) };
+    if (now) check(); else rest();
   }
 
   async function check() {
