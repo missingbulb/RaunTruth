@@ -224,7 +224,7 @@ try {
 
   // into NoR Finder by a click, then back: NoR's panels and listeners leave with it
   await page.click("#study-menu summary");
-  await page.click("#study-list a >> text=NoR Finder");
+  await page.click('#study-list a[data-id="nor"]');
   await page.waitForSelector("#nor-summary", { state: "attached" });
   await page.waitForFunction(() => document.querySelector("#status").textContent !== "Reading the image…" && document.querySelector("#busy").hidden);
   const inNor = await shown();

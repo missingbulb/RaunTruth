@@ -9,7 +9,7 @@
 // once something is kept.
 import { CORE, packagesOf } from "./python_files.js";
 import { complete } from "../shared/study_layout.js";
-import { PREVIEWS } from "../shared/previews.js";
+import { keptByPage } from "../shared/accepts.js";
 import { every, within } from "../shared/pacing.js";
 import { studyPlace } from "../shared/study_root.js";
 import { connection, CONNECTION } from "../shared/connection.js";
@@ -163,7 +163,7 @@ export function offline({ $, esc, sizeText, remote, kept, keptIn, keep, throttle
       seen.add(at.id);
       for (const f of await remote.list(at.id, s.manifest.files.accept)) {
         if (f.folder) queue.push({ id: f.id, path: [...at.path, f.name] });
-        else if (f.name !== PREVIEWS) found.push({ ...f, path: at.path, study: s.id, kept: await kept(f.id) });
+        else if (!keptByPage(f.name)) found.push({ ...f, path: at.path, study: s.id, kept: await kept(f.id) });
       }
     }
     return found.length ? found : `Its ${remote.label} folder holds no images.`;

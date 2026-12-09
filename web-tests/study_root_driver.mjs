@@ -8,7 +8,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sr = await import(path.join(repo, "web", "shared", "study_root.js"));
 
 // an in-memory store: the reader's calls (all, text) and the writer's (folder, create, replace, share), each counted
-function memory() {
+function memory({ publicly = false } = {}) {
   let n = 0;
   const files = [], calls = [];
   const add = (f) => { const g = { id: "id" + n++, ...f }; files.push(g); return g; };
@@ -16,11 +16,12 @@ function memory() {
     all: async (parent) => { calls.push(["all", parent]); return files.filter((f) => f.parent === parent && !f.trashed).map((f) => ({ id: f.id, name: f.name, folder: !!f.folder })); },
     text: async (id) => { calls.push(["text", id]); return files.find((f) => f.id === id).body; },
   };
+  if (publicly) reader.publicly = async (id) => { calls.push(["publicly", id]); return !!files.find((f) => f.id === id)?.shared; };
   const writer = {
     folder: async (parent, name) => { calls.push(["folder", name]); return add({ parent, name, folder: true }).id; },
     create: async (parent, name, blob) => { calls.push(["create", name]); return { id: add({ parent, name, body: await blob.text(), ours: true }).id }; },
     replace: async (id, blob) => { calls.push(["replace", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).body = await blob.text(); return { id }; },
-    share: async (id) => { calls.push(["share", files.find((f) => f.id === id).name]); },
+    share: async (id) => { calls.push(["share", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).shared = true; },
     trash: async (id) => { calls.push(["trash", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).trashed = true; },
     ours: async (id) => !!files.find((f) => f.id === id)?.ours,
   };
@@ -341,6 +342,27 @@ await attempt("roles", async () => {
   out.roles = { roles, askedOnlyListed: both.asked.every((id) => [both.root, both.ids.one, both.ids.two].includes(id)), signedOutAsked: signedOut.asked.length };
 });
 
+// the index file is shared by link as it is made, as the settings file is shared for readers with no sign-in (req/shell/study/one-file), and
+// one the page finds unshared is shared by the next ordinary write; one already shared is left alone
+await attempt("indexShared", async () => {
+  const writes = (m) => m.calls.filter(([k]) => ["create", "replace", "share"].includes(k));
+  const made = memory({ publicly: true }); const data = made.add({ parent: "ROOT", name: "Data", folder: true });
+  const index = { folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"], size: 3, sha: "ab", modified: null }] };
+  await sr.writeStudyData({ reader: made.reader, writer: made.writer, root: "ROOT", index, tags: { images: {}, folders: {} }, by: "dm@acme.example", at: AT });
+  const created = writes(made);
+  made.calls.length = 0;
+  await sr.setStudy({ reader: made.reader, writer: made.writer, root: "ROOT", changes: { group: "g" } });
+  const again = writes(made), askedAgain = made.calls.filter(([k]) => k === "publicly").length;
+  const old = memory({ publicly: true }); old.add({ parent: "ROOT2", name: "Data", folder: true });
+  const file = old.add({ parent: "ROOT2", name: IMAGES, ours: true, body: JSON.stringify({ format: "rauntruth-images/1", tags: { images: {}, folders: {} } }) });
+  old.add({ parent: "ROOT2", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, index_file: file.id }) });
+  await sr.setStudy({ reader: old.reader, writer: old.writer, root: "ROOT2", changes: { group: "g" } });
+  const mended = writes(old), askedOnce = old.calls.filter(([k]) => k === "publicly").length;
+  old.calls.length = 0;
+  await sr.setStudy({ reader: old.reader, writer: old.writer, root: "ROOT2", changes: { group: "h" } });
+  out.indexShared = { created, again, mended, mendedOnce: writes(old), asked: [askedAgain, askedOnce, old.calls.filter(([k]) => k === "publicly").length] };
+});
+
 // the last tag taken off in a root with no index: the index file holds none after
 await attempt("tagsCleared", async () => {
   const m = memory();
@@ -371,11 +393,11 @@ await attempt("rolesAsked", async () => {
 });
 
 // where a data folder's previews file is: named by the settings file, no listing; named by the next write where only a listing shows it;
-// in the Previews folder of before where neither says
+// nowhere else: the Previews folder of before is never listed
 await attempt("previewsPlace", async () => {
   const m = memory(); const a = m.add({ parent: "PREV", name: "One", folder: true }), b = m.add({ parent: "PREV", name: "Two", folder: true });
   const old = m.add({ parent: "PREV", name: "Previews", folder: true }); m.add({ parent: old.id, name: a.id + ".tiff", body: "old" });
-  const file = m.add({ parent: "PREV", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id], previews: { [a.id]: "P1" } }) });
+  const file = m.add({ parent: "PREV", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id], previews: { [a.id]: "P1" }, preview_shas: { P1: "aa" } }) });
   const remote = { study: () => ({ root: "PREV" }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => true, indexed() {},
     file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }), canWrite: async (ids) => ids.map(() => true) };
   const place = sr.studyPlace(remote, () => ({ root: "x" }));
@@ -384,15 +406,18 @@ await attempt("previewsPlace", async () => {
   const named = await place.previewsOf(a.id);
   const quiet = m.calls.length === mark;
   const none = await place.previewsOf(b.id);
-  const kept = m.add({ parent: "PREV", name: "Three", folder: true }), former = m.add({ parent: old.id, name: kept.id + ".tiff", body: "old" });
-  const before = (await place.previewsOf(kept.id, { fresh: true }))?.id === former.id;
-  const listed = await place.previewsOf(b.id, { listed: [{ id: "P2", name: "RAUNTRUTH-previews.tiff", folder: false }] });
+  const kept = m.add({ parent: "PREV", name: "Three", folder: true });
+  m.add({ parent: old.id, name: kept.id + ".tiff", body: "old" });
+  const before = await place.previewsOf(kept.id, { fresh: true });
+  const listed = await place.previewsOf(b.id, { listed: [{ id: "P2", name: "RAUNTRUTH-previews.tiff", folder: false, sha: "bb" }] });
+  const previewsFolderListed = m.calls.some(([k, id]) => k === "all" && id === old.id);
   place.nameSummary(a.id, "S1");
   m.calls.length = 0;
   await sr.setStudy({ reader: m.reader, writer: m.writer, root: "PREV", changes: { group: "g" } });
   const doc = JSON.parse(file.body);
-  out.previewsPlace = { named: named?.id ?? null, none, quiet, before, listed: listed?.id ?? null,
-    written: { previews: doc.previews[a.id], summaries: doc.summaries?.[a.id], other: doc.previews[b.id], group: doc.group } };
+  out.previewsPlace = { named: named?.id ?? null, none, quiet, before, listed: listed?.id ?? null, previewsFolderListed,
+    written: { previews: doc.previews[a.id], summaries: doc.summaries?.[a.id], other: doc.previews[b.id], group: doc.group },
+    shas: { named: named?.sha ?? null, written: doc.preview_shas ?? null } };
 });
 
 console.log(JSON.stringify(out));

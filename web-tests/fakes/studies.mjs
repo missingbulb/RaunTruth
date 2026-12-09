@@ -4,6 +4,8 @@
 //   studies(ctx).edit(id, (m) => m);       study id's study.json as the test needs it, made from the one served; an
 //                                          edit may change m in place or return another
 //   studies(ctx).editList((list) => list); the list of studies, the same way
+//   studies(ctx).listed(id, {title, stage, description});   the Study Directory's entry for the study as the release wrote it, added
+//                                          where the list has none
 //   studies(ctx).summarised(id, [{file, title, paper}]); the article summaries the site lists for the study, in place
 //                                          of the build's list, which a checkout may not have made
 //   studies(ctx).withoutPart(id, part);    the study's page module listing all its parts but that one
@@ -17,6 +19,9 @@ const making = (parent) => {
   return {
     edit(id, fn) { own.edits.set(id, [...(own.edits.get(id) || []), fn]); },
     editList(fn) { own.list.push(fn); },
+    listed(id, keys) {
+      this.editList((list) => (!Array.isArray(list) ? list : list.some((m) => m.id === id) ? list.map((m) => (m.id === id ? { ...m, ...keys } : m)) : [...list, { id, ...keys }]));
+    },
     atStage(id, stage) { this.edit(id, (m) => ({ ...m, stage })); },
     fromThisComputer(id) { this.edit(id, (m) => ({ ...m, files: { ...m.files, from: ["local"] } })); },
     rootedAt(id, folder) { this.edit(id, (m) => ({ ...m, root: `https://drive.google.com/drive/folders/${folder.id ?? folder}` })); },

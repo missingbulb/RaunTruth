@@ -8,22 +8,51 @@ import { marksOf } from "./truth_folders.js";
 import { lockedFile } from "./lock.js";
 import { popup, closesOnLeave } from "./placement.js";
 
+// what study.json says of the settings the study file holds (req/shell/study/settings): where the file names none of them, the
+// page selects these, and the next ordinary write of the file carries them
+const asStarted = new WeakMap();
+const settingsOf = (m) => {
+  if (!asStarted.has(m)) {
+    asStarted.set(m, { title: m.title ?? null, description: m.description ?? null, article: m.article ?? null, channels: m.channels ?? null,
+      truth: { areas: m.groundTruth?.areas ?? null, ring: m.groundTruth?.ring ?? null },
+      measures: Object.fromEntries((m.results?.measures ?? []).filter((x) => x?.key && x?.title).map((x) => [x.key, x.title])) });
+  }
+  return asStarted.get(m);
+};
+
+// The study on show drawn by what its study file says (req/shell/study/settings): its name, description, article, channels and
+// the ground truth's areas and ring colour overlay what its study.json holds; a key the file lacks leaves the study.json's
+export function applySettings(manifest, file) {
+  if (!file) return;
+  for (const k of ["title", "description", "article"]) if (typeof file[k] === "string" && file[k]) manifest[k] = file[k];
+  if (Array.isArray(file.channels) && file.channels.length) manifest.channels = file.channels;
+  const truth = file.truth ?? {};
+  if (truth.areas != null || truth.ring != null) {
+    manifest.groundTruth = { ...manifest.groundTruth, ...(truth.areas != null ? { areas: truth.areas } : {}), ...(truth.ring != null ? { ring: truth.ring } : {}) };
+  }
+}
+const kept = (file) => ({ title: file.title ?? null, description: file.description ?? null, article: file.article ?? null,
+  channels: file.channels ?? null, truth: { areas: file.truth?.areas ?? null, ring: file.truth?.ring ?? null } });
+
 // the stage read from the study file, which the study.json's stage stands in for where the file names none or cannot be read: from the
 // minute's copy, or fresh; the one the account last read stands in while the store does not answer. A visitor who never signs in reads
 // it too, by the site's key, since the file is shared by link. A study with no stage keeps none. offline(): whether the store is out of
-// reach, so not asked.
+// reach, so not asked. The settings the file holds are put on the manifest too, as the account last read them while the store is out
+// of reach.
 export async function readStage({ manifest, remote, signIn, place, offline, fresh = false }) {
   if (!manifest || manifest.stage == null) return manifest?.stage ?? null;
-  const name = "stage:" + manifest.id;
+  const name = "stage:" + manifest.id, settings = "settings:" + manifest.id;
   let file = null;
   if (remote.ready && (!signIn.signedIn() || signIn.token()) && place.root() && !offline()) {
     try {
-      file = await place.settings({ fresh });
+      file = await place.settings({ fresh, fallback: settingsOf(manifest) });
       if (file && STAGES.includes(file.stage) && signIn.signedIn()) signIn.learn(name, file.stage);
+      if (file && signIn.signedIn()) signIn.learn(settings, kept(file));
       // the z-step the study states (req/setup/z-step), for a stack whose file does not record it
       if (file) manifest.spacing = file.spacing;
     } catch (e) { if (!e?.noAccess) console.warn("the study's stage was not read:", e); }
   }
+  applySettings(manifest, file ?? signIn.learned(settings));
   const last = signIn.learned(name);
   return stageOf(file || (STAGES.includes(last) ? { stage: last } : null), manifest);
 }

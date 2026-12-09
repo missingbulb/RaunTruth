@@ -319,8 +319,8 @@ def test_the_header_offers_the_studies_each_visitor_may_see_by_title(tmp_path):
         root = dict(root='https://drive.google.com/drive/folders/1AbC-dEf_ghi?usp=sharing') if sid == 'alpha' else {}
         (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(title=title, **root)))
     icon = 'web/icon.svg'
-    assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'icon': icon, 'root': '1AbC-dEf_ghi'},
-                                            {'id': 'mine', 'title': 'My Own', 'icon': icon}, {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon}]
+    assert build.studies(str(tmp_path), env={}) == [{'id': 'alpha', 'title': 'alpha', 'stage': 'Setup', 'icon': icon, 'root': '1AbC-dEf_ghi'},
+                                                    {'id': 'mine', 'title': 'My Own', 'icon': icon}, {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon}]
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
@@ -329,6 +329,13 @@ def test_a_study_running_python_names_its_packages_and_wheels(path):
     py = manifest(path).get('python')
     if py is not None:
         assert isinstance(py.get('packages'), list) and isinstance(py.get('wheels'), list), 'python.packages and python.wheels: lists, [] for none'
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_each_result_measure_has_a_key_of_its_own(path):
+    """req/shell/study/settings: the settings file holds a measure's label under the measure's key, which the study.json keeps."""
+    keys = [m.get('key') for m in (manifest(path).get('results') or {}).get('measures') or []]
+    assert all(isinstance(k, str) and k for k in keys) and len(set(keys)) == len(keys), keys
 
 
 def test_the_build_vendors_every_studys_wheels():

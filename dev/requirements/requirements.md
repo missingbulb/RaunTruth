@@ -458,8 +458,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the study page draws its rows with
-  the shared control. Not built yet: Study Setup showing them, and reading what a study says of its channels from
-  the settings file, which still comes from `study.json`. The rows are one control the study
+  the shared control, from what the settings file says of the channels, `study.json`'s standing in. Not built yet: Study
+  Setup showing them. The rows are one control the study
   page and Study Setup share (`req/setup/settings/view-defaults`): the same rows, drawn by the same code, wherever
   they show. What a study says of its channels (name, colour, whether it shows at first, its first points, depth
   colouring and description) is read from the study's settings file (`req/shell/study/settings`), no longer from
@@ -636,7 +636,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/hidden-files` The files the page itself keeps beside a study's images are never listed as images: those named `RaunTruth-…`, in any letter case, and those ending `_model.json`.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the name rules (`web/shared/image_names.js`); not built yet: the loaders and Study Setup's lists. A study's data folders hold, beside the
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the name rules (`web/shared/image_names.js`) and the study page's loaders, which hide them; not built yet: Study Setup's lists and counts. A study's data folders hold, beside the
   images, what the page keeps there: each image's model (`req/shell/extractions/model`) and the folder's previews file
   (`req/shell/drive/previews`). Study Setup's lists and counts and the study page's image loader (Load study images,
   the Drive dialog on a study's folders, the recents) leave out every file whose name starts with `RaunTruth-`,
@@ -769,7 +769,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/update-previews` Update previews makes the folder's previews for the images that lack one or changed, and keeps the rest.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Update previews writes the folder's
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: the folder's model summary is
+  not brought up to date. Update previews writes the folder's
   previews file into that data folder itself, as `RaunTruth-previews.tiff` (`req/shell/drive/previews`), replacing the
   one there where the page made it, and names its id in the settings file in the same act; it makes no Previews folder
   and writes to none. The same press brings the folder's model summary up
@@ -956,13 +957,16 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/previews` A folder's previews file gives every image it covers a preview at once, a stack turning on hover.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. A study's previews file is
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's previews file is
   `RaunTruth-previews.tiff` in each data folder that holds images, beside them, and the settings file names it by id,
   per data folder, so it is read at once with everything else the settings file names (`req/shell/study/reads`); a
   file named `rauntruth-previews.tiff` is the same thing, the name compared without regard to letter case. The root's
   Previews folder and its `<folder id>.tiff` files are no longer read; they stay in Drive untouched until the owner
   moves them (`req/shell/extractions/migration`). The previews file is never listed as an image
-  (`req/shell/data/hidden-files`).
+  (`req/shell/data/hidden-files`). Beside the file's id the settings file holds its SHA-256 (`preview_shas`, by the
+  file's id), written by Update previews in the same act and, for a file a listing showed, by the next ordinary write,
+  so a page that lists no folder knows its kept copy without downloading the file again; a named file Drive holds no
+  longer is no previews, with no warning.
 
   A data folder's previews file is `<folder id>.tiff` in the `Previews` folder of the study's root, named by the
   data folder's id so that renaming or moving the folder keeps its previews (set by the owner on 2026-11-10; a
@@ -988,7 +992,7 @@ nobody has decided: what the page does there is not a requirement yet.
   An image the index lacks, or names with another SHA-256 (it changed since the file was made), is
   read as without the file (`req/shell/drive/dialog`, `req/shell/drive/stacks`). The download waits, like every other, while Drive
   throttles the site (`req/shell/drive/throttle`). Manage storage counts each folder's file with its study's thumbnails. Test:
-  `web-tests/test_drive_previews_page.py`.
+  `web-tests/test_drive_previews_page.py`, `web-tests/test_previews_writer.py`, `web-tests/test_study_root.py`, `web-tests/test_data_mode_page.py`, `web-tests/test_study_settings_page.py`.
   </details>
 
 - `req/shell/drive/renewal` Any click that reads Google Drive renews a run-out sign-in and carries on with the new token; a click in the token's last ten minutes renews it early.
@@ -1210,24 +1214,27 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/migration` The move to models beside their images is proposed file by file by Claude, from its own read of the study's storage, and made by the owner by hand, never by the page or the proposal itself.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The move to the storage of
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The move to the storage of
   2026-12-09 is made by the owner, by hand, in Drive, from a list Claude builds by reading the study's storage itself;
   neither the page nor the list's builder changes anything in Drive, and the owner is asked to run nothing.
   `dev/tools/storage-migration/propose.py` reads each study's settings file by link, by the id the environment holds
   for it (`RAUNTRUTH_STUDY_<STUDY>`, as the lab does, `req/lab/study-file`; no id is written into the repo or into the
-  list), then the listings of the folders that file names, which are shared by link (the data folders, the Analysis
-  folder, the Previews folder), and prints, by name and path and in the order to do it: each model to move from the
+  list), then the listing of the study's root, the one its `study.json` names, and the listings of the folders the file
+  names or, where it names none, the root holds by name, all shared by link (the data folders, the Analysis folder, the
+  Previews folder, which the file never names), and prints, by name and path and in the order to do it: each model to move from the
   Analysis folder to its image's folder and its new name, `<stem>_model.json`; each previews file to move from the
-  Previews folder to its data folder as `RaunTruth-previews.tiff`; the data folders taggers must be given write access
+  Previews folder to its data folder as `RaunTruth-previews.tiff`, in place of a `rauntruth-previews.tiff` of before
+  where the folder still holds one (one with no file in Previews to replace it is listed apart); the data folders taggers must be given write access
   to; the images whose names repeat in a folder, to rename first (`req/shell/extractions/unique-names`); and what is
   left behind unread (`Runs`, `Earlier`, the subfolders of before, the Needs GT markers). A folder it cannot list is
   named, with what could not be proposed for want of it. Drive keeps a file's id through a move and a rename, so a
   lock, which names its model by id, survives, and so does the page's right to replace a file it made. A model whose
   image the listing does not hold, or whose image's name repeats, is listed apart, with why, and proposed no move.
-  What follows is the migration of before, kept for the record. Test: `dev/tools/storage-migration/test_propose.py`.
+  Test: `dev/tools/storage-migration/test_propose.py`. What follows is the migration of before, kept for the record;
+  its tool and its test left the repo with this change.
 
   Changed by the owner on 2026-11-29, with the layout of no subfolder per image (`req/shell/extractions/layout`).
-  `dev/tools/extractions/propose_models.py` proposes, for each image's subfolder of before, as a table to follow by hand
+  The tool of before proposed, for each image's subfolder of before, as a table to follow by hand
   (subfolder, file, what it is with its time, where it moves, its new name), in the order to do it: the file that moves
   up into the extractions folder as `<stem>__<sha8>.json`, the subfolder's `model.json` where it has one, else the newest
   person's file, else the newest batch run's, and none where the folder holds that model already; each other `run_` file
@@ -1240,13 +1247,13 @@ nobody has decided: what the page does there is not a requirement yet.
   prefix of the names in `Earlier/`. What follows is the requirement before it, kept for the record.
 
   Set by the owner on 2026-11-29 (the owner's calls on today's per-person files, `docs/future-directions/analysis-modes/README.md`):
-  the renames are proposed per image and the owner decides each one. `dev/tools/extractions/propose_models.py`, given the
+  the renames are proposed per image and the owner decides each one. The tool of before, given the
   extractions folder's listing as JSON (the folder's entries and each subfolder's, as the page's store lists a folder),
   prints for each image's subfolder which file becomes its `model.json`: the newest person's file (`x_<key>.json` or
   `gt_<email>.json`, by Drive's `modifiedTime`), else the newest batch run's; every other file is kept as an earlier
   file; a subfolder that has a model already, or holds no extraction, has nothing to do. `--json` gives the same as JSON.
   It reaches no store: the renames themselves are the owner's, one image at a time. Until an image is migrated the page reads
-  its files as before (`req/shell/extractions/model`). Test: `web-tests/test_model_migration.py`.
+  its files as before (`req/shell/extractions/model`).
   </details>
 
 - `req/shell/extractions/model` Each image has one model, `<stem>_model.json` beside the image in its folder, the same file for everyone, which every Upload adds to.
@@ -2931,7 +2938,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/site/icons` The site, the app and each study show their own icon in the tab and their own poster and description in a shared link.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. A study's name and description live
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's name and description live
   in its settings file on Drive (`req/shell/study/settings`). The study's page as served, and so a shared link to its
   address, carries the name and description the Study Directory holds for it, read at the release
   (`req/shell/study/directory`); the tab's title follows the study's own settings file once the page has read it.
@@ -2943,7 +2950,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (a 1200 × 630 JPEG), at the places its layout fixes (`req/shell/study/layout`), and in `study.json` its `description`,
   one line of at most 160 characters. Its address then carries them, and while it is on show the tab's icon is its own. A poster is named by its full address (`og:image`), with the page's
   title and description, for a shared link's preview; posters are JPEG, which every link preview
-  shows. Test: `web-tests/test_published_site.py`, `web-tests/test_study_contract.py`,
+  shows. Test: `web-tests/test_published_site.py`, `web-tests/test_site_config.py`, `web-tests/test_study_contract.py`,
   `web-tests/test_study_runs.py`.
   </details>
 
@@ -3227,7 +3234,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/article` A study naming an article shows a link to it in the header.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The article is a key of the study's
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The article is a key of the study's
   settings file (`req/shell/study/settings`), no longer of `study.json`; the owner names it on Study Setup's Study
   sub-tab (`req/setup/settings`).
 
@@ -3237,13 +3244,13 @@ nobody has decided: what the page does there is not a requirement yet.
   accent colour, which opens the link in a tab of its own. The page itself asks that address for nothing. A study
   naming none shows no link. Not built yet: the owner naming the article in Study Setup, and showing it only from Public
   unless the owner ticks "show the article" (`dev/requirements/study-stages-spec.md`). Test:
-  `studies/nor/web-tests/test_truth_tasks_page.py`.
+  `studies/nor/web-tests/test_truth_tasks_page.py`, `web-tests/test_study_settings_page.py`.
   </details>
 
 - `req/shell/study/directory` The site deploys one Study Directory listing every study with its name, stage, description and the id of its settings file; the switcher and the studies' link previews read it, and no Drive call is made for a study's name.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The owner's design of 2026-12-09, in
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The owner's design of 2026-12-09, in
   place of reading each study's name from Drive as the page loads: a study's address is the deployed site's, so what
   the site says of its studies is deployed with it. The directory is `studies.json` beside the page, written by the
   build at each release and never committed: for every study under `studies/`, its id, its icon, its root, and, read
@@ -3257,7 +3264,7 @@ nobody has decided: what the page does there is not a requirement yet.
   now the directory is written on every release; writing it when a study changes, is added, removed or hidden is for
   later. A build with no id for a study, or whose read of its settings file fails, lists the study by its id, in
   Setup, with no description, says so in its output by the study's id, and does not fail the release. **Tentative**: a
-  study with no root, the Image Viewer, is listed from its `study.json`. Test: `web-tests/test_site_config.py`,
+  study with no root, the Image Viewer, is listed from its `study.json`. Test: `web-tests/test_site_config.py`, `web-tests/test_study_settings_page.py`,
   `web-tests/test_published_site.py`, `web-tests/test_study_members_page.py`.
   </details>
 
@@ -3300,7 +3307,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/members` Signed in, the switcher lists the studies whose root the user can read; signed out, the released ones.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The switcher reads each study's
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The switcher reads each study's
   name, description and stage from the Study Directory the site deploys (`req/shell/study/directory`), not from Drive:
   no Drive call is made for a name, signed in or out. Signed in, which studies the account may open is still one
   batched Drive request per load, over the studies' roots; signed out, the page lists the released ones and asks Drive
@@ -3313,7 +3320,7 @@ nobody has decided: what the page does there is not a requirement yet.
   released ones (stage `Public`, in `study.json`); a study with no root is listed to all.
   Signed out, it lists the released ones and asks Drive nothing. While the token has run out or Drive does not answer, the
   list Drive last gave this user stays, with the line "as Drive last said" under it, until they sign out. The root's
-  readers are Drive's: the repo lists no one. Test: `web-tests/test_study_members_page.py`.
+  readers are Drive's: the repo lists no one. Test: `web-tests/test_study_members_page.py`, `web-tests/test_study_settings_page.py`.
   </details>
 
 - `req/shell/study/model-schema` A study that makes a model describes its model files in one schema, `model.schema.json` at the top of its folder.
@@ -3397,7 +3404,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage goes out at once: the settings file names each file by id, and no read waits on what another read holds.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The owner's rule of 2026-12-09: no
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the study page and Study Setup read the settings file and, at once, the index file and the roles. Not built yet: the previews and summaries on the pages, and the lab's reads (`req/lab/study-file`). The owner's rule of 2026-12-09: no
   double hop, no "read a file and, from what it says, read another". The settings file (`req/shell/study/one-file`)
   names, by id, the index file and each data folder's previews file and model summary (`req/shell/data/index`,
   `req/shell/drive/previews`, `req/shell/extractions/summary`), beside the listed folders. Bringing a study in is
@@ -3444,10 +3451,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/settings` What a study's owner changes lives in the study's settings file on Drive, set on Study Setup; `study.json` holds only what is tied to the code.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The settings file
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: both pages read the settings file's name, description, article, channels, areas and ring colour, with `study.json`'s value standing in and written by the next ordinary write; the result measures' labels are read where the results are shown. Not built yet: the keys leaving `study.json`, and Study Setup writing them. The settings file
   (`req/shell/study/one-file`) holds the study's name (`title`), its `description`, its `article`, its `channels`
   (each one's name, colour, whether it shows at first, depth colouring and description), the ground truth's `areas`
-  and `ring` colour, and the label of each result measure; the repo holds no copy and no fallback for any of them.
+  and `ring` colour, and the label of each result measure (`measures`, by the measure's `key`, which `study.json`
+  keeps for each measure, one of its own); the repo holds no copy and no fallback for any of them.
   `study.json` keeps `root`, how the settings file is found, and everything tied to the code: `python`, `phases`,
   `actions`, `modelMenu`, `progress`, `summary`, what each measure counts, `files`, `services`, `offline`, and `view`,
   the brightest projection among it. It holds no `stage` (`req/shell/study/stage`). Both pages read these settings
@@ -3468,7 +3476,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/stage` A study's stage, Setup, Develop, Analyze, Review or Public, is kept in its study file and set by the owner in Study Setup; it opens and closes actions as the table in the map says.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. `study.json` names no stage: the
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the switcher shows each study's stage as the Study Directory holds it. Not built yet: `study.json` holding none, which it still does as the fallback. `study.json` names no stage: the
   settings file's is the only one, and a study whose root holds no settings file, or whose file names none of the
   five, is in Setup. The switcher's list shows each study's stage as the Study Directory holds it, read at the last
   release (`req/shell/study/directory`); the study on show is drawn by its own settings file. A study with no root,

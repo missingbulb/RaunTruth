@@ -13,11 +13,11 @@ import { readImage } from "../shared/image_open.js";
 import { CONNECTION, holdOwns } from "../shared/connection.js";
 import { asLoaded } from "../shared/as_loaded.js";
 import { work } from "../shared/pending.js";
-import { accepts, previewedHere } from "../shared/accepts.js";
+import { accepts, previewedHere, keptByPage } from "../shared/accepts.js";
 import { etsPath, isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
 import { lockedFile, lockIcon } from "../shared/lock.js";
 import * as tf from "../shared/truth_folders.js";
-import { SETTINGS as SETTINGS_NAME, setup as setUp, previewsFolder, previewsName, setFolders, setStudy, writeStudyData, readTags, writeTags } from "../shared/study_root.js";
+import { SETTINGS as SETTINGS_NAME, setup as setUp, setFolders, setStudy, writeStudyData, readTags, writeTags } from "../shared/study_root.js";
 import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "../shared/tags.js";
 
 const MAX_FOLDERS = 200;
@@ -405,7 +405,7 @@ export function dataMode(ctx) {
   // a folder's images, the kinds the study opens
   const imagesOf = (n) => {
     const opens = accepts(manifest.files.accept);
-    return n.files.filter((f) => opens(f.name) && f.name !== PREVIEWS);
+    return n.files.filter((f) => opens(f.name) && !keptByPage(f.name));
   };
   function drawTree() {
     if (!on()) return;
@@ -468,9 +468,10 @@ export function dataMode(ctx) {
   }
 
   // ---------- a folder's previews and sums ----------
-  // the folder's previews file in the root's Previews folder (req/shell/drive/previews), null for none, undefined unknown
+  // the folder's previews file, beside its images (req/shell/drive/previews), null for none, undefined unknown
   // fresh: read past the minute's copy, as choosing a folder does
-  const previewsFile = (n, fresh = false) => place.previewsOf(n.id, { fresh });
+  // one the settings file names and the folder no longer holds is none
+  const previewsFile = async (n, fresh = false) => { const f = await place.previewsOf(n.id, { fresh, listed: n.files }); return f && !n.files.some((x) => x.id === f.id) ? null : f; };
   const previewsOf = async (n, fresh = false) => { const f = await previewsFile(n, fresh); return f ? ctx.folderPreviews(n, f) : null; };
   // a TIFF's from the previews file, a photo's the store's own
   async function picture(pic, pv, f) {
@@ -635,8 +636,8 @@ export function dataMode(ctx) {
     const say = (t, err) => msg($("#folder-msg"), t, err);
     try {
       const f = await previewsFile(n, true);
-      if (f === undefined) return say(`The study's Previews folder could not be read from ${remote.label}. Try again.`, true);
-      if (f && !(await sd.ours(f.id))) return say(`This folder's previews file, ${f.name} in the study's Previews folder, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true);
+      if (f === undefined) return say(`The study's previews could not be read from ${remote.label}. Try again.`, true);
+      if (f && !(await sd.ours(f.id))) return say(`This folder's previews file, ${f.name}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true);
       const pv = f ? await ctx.folderPreviews(n, f) : null, all = states(n, pv, new Map()), kept = [], made = [];
       for (const s of all) if (s.entry) kept.push({ entry: s.entry, pages: await pv.pages(s.entry) });
       const todo = all.filter(unpreviewed);
@@ -648,7 +649,12 @@ export function dataMode(ctx) {
       }
       say(`Saving the previews to ${remote.label}…`);
       const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
-      await calls.saving("store", `Saved ${n.name}'s previews to ${remote.label}.`, async () => (f ? sd.replace(f.id, blob) : sd.create(await previewsFolder({ reader, writer, root: place.root() }), previewsName(n.id), blob)));
+      await calls.saving("store", `Saved ${n.name}'s previews to ${remote.label}.`, async () => {
+        const saved = f ? await sd.replace(f.id, blob) : await sd.create(n.id, PREVIEWS, blob), id = f ? f.id : saved.id, sha = saved?.sha256Checksum || null;
+        place.namePreviews(n.id, id, sha);
+        const held = await place.settings();
+        if (held?.previewFiles?.[n.id] !== id || (sha && held?.previewShas?.[id] !== sha)) await setStudy({ reader, writer, root: place.root(), changes: {} });
+      });
       place.forgetPreviews();
       await relist(n);
       say(`${made.length} preview${made.length === 1 ? "" : "s"} made, ${kept.length} kept.`);

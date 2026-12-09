@@ -38,7 +38,8 @@ const shown = (page) => page.evaluate(() => ({
     where: li.querySelector("a.sharing-where")?.href ?? null, pictures: li.querySelectorAll("img").length,
     fix: !!li.querySelector("button.sharing-fix"), refused: li.querySelector(".sharing-refused")?.textContent ?? null })),
 }));
-const permissionWrites = () => drive.writes.filter((w) => w[0] === "share" || w[0] === "unshare");
+// the index file the page makes is shared by link as it is made (req/shell/study/one-file), which is no correction of the study's sharing
+const permissionWrites = () => drive.writes.filter((w) => (w[0] === "share" || w[0] === "unshare") && w[1] !== "RaunTruth-images.json");
 const opened = async (seeds) => { seed(seeds); const page = await open(true, { setup: true });
 await aspect(page, "people"); await aspect(page, "people"); await checked(page); return page; };
 const recheck = async (page) => { const n = await checks(page); await page.click("#sharing-recheck"); await settled(page, n); };
@@ -99,8 +100,8 @@ studyRoot.public();
 await recheck(page);
 s = await shown(page);
 await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(s.state), "the root shared and Check again pressed: it clears", s);
-await check(permissionWrites().length === 0 && drive.shared.length === 0 && drive.unshared.length === 0, "through every case so far the log holds no change of sharing");
-await check(drive.calls.some((c) => /\/permissions/.test(c.url)) && drive.calls.filter((c) => /\/permissions/.test(c.url)).every((c) => c.method === "GET"), "only permission reads", drive.calls.filter((c) => /\/permissions/.test(c.url)).map((c) => c.method));
+await check(permissionWrites().length === 0 && drive.shared.filter((x) => x[0] !== "RaunTruth-images.json").length === 0 && drive.unshared.length === 0, "through every case so far the log holds no change of sharing");
+await check(drive.calls.some((c) => /\/permissions/.test(c.url)) && drive.calls.filter((c) => /\/permissions/.test(c.url) && c.method !== "GET").length === drive.shared.filter((x) => x[0] === "RaunTruth-images.json").length, "only permission reads, bar the index file's own share", drive.calls.filter((c) => /\/permissions/.test(c.url)).map((c) => c.method));
 await page.context().close();
 
 // Fix, then Cancel: nothing is written
@@ -118,7 +119,7 @@ await page.click("#sharing-corrections .sharing-fix");
 await page.click("#sharing-corrections .sharing-confirm-go");
 await settled(page, n);
 s = await shown(page);
-await check(JSON.stringify(permissionWrites()) === JSON.stringify([["share", "Study folder one"]]) && drive.shared[0][1].type === "anyone", "Fix then Confirm: exactly one permission write, on the root", permissionWrites());
+await check(JSON.stringify(permissionWrites()) === JSON.stringify([["share", "Study folder one"]]) && drive.shared.find((x) => x[0] === "Study folder one")?.[1].type === "anyone", "Fix then Confirm: exactly one permission write, on the root", permissionWrites());
 await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(s.state), "and the correction clears", s);
 await page.context().close();
 

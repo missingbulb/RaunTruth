@@ -1340,9 +1340,8 @@ async function mountNow(id, read) {
     await mountNow(DEFAULT_STUDY);
     return notice(no, { signOut: signIn.signedIn() });
   }
-  storeRoles = await readRoles();
-  manifest.stage = await readStage(); imageData?.draw();
-  if (selector.listed.find((s) => s.id === manifest.id)?.stage !== manifest.stage) selector.draw();
+  [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]); imageData?.draw();
+  selector.draw();
   document.title = manifest.title; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...selector.studyIcon(id, manifest.icon)); selector.markCurrent();
   // the study's article (req/shell/study/article)
   $("#article-link").hidden = !manifest.article; if (manifest.article) $("#article-link").href = manifest.article; else $("#article-link").removeAttribute("href");
