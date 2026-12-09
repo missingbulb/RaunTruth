@@ -50,17 +50,16 @@ await folders(page);
 await idle(page);
 const layout = await page.evaluate(() => ({
   rail: [...document.querySelectorAll("#setup-rail button")].map((b) => [b.textContent.trim(), b.getAttribute("aria-pressed")]),
-  stages: [...document.querySelectorAll("#stage-steps > li")].map((li) => [li.dataset.stage, li.dataset.state, li.getAttribute("aria-current")]),
+  stages: [...document.querySelectorAll("#stage-steps > li")].map((li) => [li.dataset.stage, li.getAttribute("aria-current")]),
 }));
 await check(layout.rail.map((r) => r[0]).join() === "Images,Ground Truth,Literature,People,Results" && layout.rail.map((r) => r[1]).join() === "true,false,false,false,false",
   "the rail lists the study's aspects, Images chosen", layout.rail);
-await check(layout.stages.map((s) => s[0]).join() === "Setup,Develop,Analyze,Review,Public" && layout.stages.filter((s) => s[2] === "step").length === 1,
+await check(layout.stages.map((s) => s[0]).join() === "Setup,Develop,Analyze,Review,Public" && layout.stages.filter((s) => s[1] === "step").length === 1,
   "the five stages run across the top, one of them the current", layout.stages);
-const at = layout.stages.findIndex((s) => s[2] === "step");
-await check(layout.stages.slice(0, at).every((s) => s[1] === "done") && layout.stages.slice(at + 1).every((s) => s[1] === "ahead"), "those before it done, those after it ahead", layout.stages);
-const acts = await page.evaluate(() => [...document.querySelectorAll("#stage-steps > li")].map((li) => li.querySelector("button:not([hidden])")?.textContent.trim() || ""));
-await check(acts.filter(Boolean).length === (at > 0 ? 1 : 0) + (at < 4 ? 1 : 0) && (at === 4 || /^Promote to /.test(acts[at + 1])) && (at === 0 || /^Move back to /.test(acts[at - 1])),
-  "promoting is the next stage's action and moving back the one before's", acts);
+const at = layout.stages.findIndex((s) => s[1] === "step");
+const acts = await page.evaluate(() => ["#stage-up", "#stage-back"].map((s) => document.querySelector(s)).filter((b) => !b.hidden).map((b) => b.textContent.trim()));
+await check(acts.length === (at > 0 ? 1 : 0) + (at < 4 ? 1 : 0) && acts.every((t) => /^(Promote to|Move back to) /.test(t)),
+  "the cogwheel's menu offers promoting and moving back, where there is a stage to go to", acts);
 for (const sel of ["#view", "#left", "#image-box", ".toolbar"]) await check(!(await seen(page, sel)), `nothing of the viewer or the left bar is on show: ${sel}`);
 await check((await seen(page, "#data-tree")) && !(await seen(page, "#sharing-box")) && !(await seen(page, "#batch-bar")) && !(await seen(page, "#results-box")), "Images shows the folders and none of the other aspects");
 // nothing chosen: Images' boxes stand empty, each saying what it waits for, their controls disabled
@@ -78,7 +77,7 @@ const opening = await page.evaluate(() => $("#status").textContent);
 await check(opening === "Ready.", "the status line asks for no image: the page has no Load", opening);
 await shot(page, "1-opens");
 if (shots && at < 4) {
-  await page.hover("#stage-up"); await shot(page, "1-promote-hovered"); await page.mouse.move(0, 0);
+  await page.click("#stage-menu > summary"); await page.hover("#stage-up"); await shot(page, "1-promote-hovered"); await page.mouse.move(0, 0);
   await page.click("#stage-up");
   await shot(page, "1-promote-asked"); await page.keyboard.press("Escape");
 }

@@ -105,5 +105,5 @@ await held(page, "Study Setup, People");
 
 // the sweep covered the views it names: their controls, and the dialogs among them
 await check(!unlike.length, "the controls of a kind and place share one look", unlike);
-await check(swept >= 60 && dialogs.length === 2, "the sweep held the controls of eight views, two of them dialogs", { swept, dialogs });
+await check(swept >= 55 && dialogs.length === 2, "the sweep held the controls of eight views, two of them dialogs", { swept, dialogs });
 await done(0);

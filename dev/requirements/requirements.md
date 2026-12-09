@@ -3633,6 +3633,13 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/promote` Study Setup promotes the study to the next stage and moves it back, and promoting to Review freezes locking and data.
   <details>
 
+  Changed by the owner on 2026-12-09: the strip carries less. Each stage is a block in its own colour holding its name alone,
+  centred; the current one is taller, in larger type and outlined in white, the others dimmed. Hovering a stage, anywhere on its
+  block, shows what it is and what moves the study on (the stage table's two lines) as its help; no word such as "current" or
+  "done" stands on a block and no line runs under the strip. Promote to <stage>… and Move back to <stage>… are the items of a
+  menu under a cogwheel button left of the strip, each asking first as below, the keyboard back on the cogwheel once it is done.
+  This replaces the actions on their stages and the line under the stages, set on 2026-11-24 and 2026-11-25.
+
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): marking is locking, so promoting to Review closes
   locking and the study's data, and its dialog says so ("Promoting to Review freezes the study: locking closes, and so
   does the study's data."). From Review on the owner's lock button is gone from the study's own page. Approved by the owner on 2026-12-08: the
