@@ -393,6 +393,26 @@ try {
     await page.keyboard.up("Digit3"); await viewDrawn(page);
     const back = await where();
     check(back.in3d && !back.flat && back.rot === turned, `letting 3 go puts the 3D view back as it was: ${JSON.stringify(back)} vs ${turned}`);
+
+    // req/shell/image/views-2d (2026-12-09): the 2D view flattens only the slices the 3D view's Slices range shows. The
+    // climbing tube's deep end, at slice 9, and its shallow start, at slice 1, read in the 2D picture, its brightest colour
+    const deep = [80, Math.round(10 + (80 / (W - 1)) * 60)], shallow = [10, Math.round(10 + (10 / (W - 1)) * 60)];
+    const flatAt = async () => {
+      await page.keyboard.down("Digit3"); await frames(page);
+      const red = await page.evaluate(([d, s]) => {
+        const b = $("#base"), px = testCopy(b).getImageData(0, 0, b.width, b.height).data;
+        return [d, s].map(([x, y]) => Math.max(...px.slice((y * b.width + x) * 4, (y * b.width + x) * 4 + 3)));
+      }, [deep, shallow]);
+      await page.keyboard.up("Digit3"); await viewDrawn(page);
+      return { deep: red[0], shallow: red[1] };
+    };
+    const range = (z1) => page.evaluate((z1) => { const s = $("#v3-z1"); s.value = z1; s.dispatchEvent(new Event("input", { bubbles: true })); }, z1);
+    await range(3);
+    const narrowed = await flatAt();
+    await page.dblclick("#channels .v3-slices .levels");
+    const whole = await flatAt();
+    check(narrowed.deep < 40 && narrowed.shallow > 100 && whole.deep > 100 && whole.shallow > 100,
+      `with the Slices range at 1-4 the 2D view hides the tube's deep end and keeps its start; the whole range shows both: ${JSON.stringify({ narrowed, whole })}`);
     // the space round the stack is the page's own background, as round the 2D viewer's image: the 3D view's canvas
     // leaves its corner clear over the stage's background, which is the 2D viewer's
     const ground = await page.evaluate(() => {
