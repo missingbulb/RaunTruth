@@ -96,6 +96,30 @@ def test_a_previews_file_is_proposed_to_move_to_the_data_folder_it_is_named_for(
     assert got and 'XID' not in got[0]
 
 
+def test_a_previews_file_of_before_inside_the_data_folder_is_replaced_by_the_one_in_previews(tmp_path):
+    w = world()
+    w['folders']['XID'].append(entry('OLDP', 'rauntruth-previews.tiff'))
+    text = build(tmp_path, w)
+    got = lines_with(text.split('## Move')[1].split('## ')[0], 'Previews', 'move to Data/x, rename RaunTruth-previews.tiff')
+    assert got and 'in place of the rauntruth-previews.tiff there' in got[0]
+
+
+def test_a_data_folder_already_holding_the_new_previews_file_is_proposed_no_move(tmp_path):
+    w = world()
+    w['folders']['XID'].append(entry('NEWP', 'RaunTruth-previews.tiff'))
+    text = build(tmp_path, w)
+    assert not lines_with(text, 'rename RaunTruth-previews.tiff')
+    assert lines_with(text.split('## Listed apart')[1].split('## ')[0], 'Previews', 'Data/x already holds')
+
+
+def test_a_previews_file_of_before_with_none_in_previews_for_its_folder_is_listed_apart(tmp_path):
+    w = world()
+    w['folders']['DATAID'].append(entry('OLDP', 'rauntruth-previews.tiff'))
+    apart = build(tmp_path, w).split('## Listed apart')[1].split('## ')[0]
+    assert lines_with(apart, 'Data/rauntruth-previews.tiff', 'none in Previews')
+    assert not lines_with(apart, 'Data/x/rauntruth-previews.tiff')
+
+
 def test_two_images_named_alike_in_a_folder_are_listed_to_rename_first_and_their_models_get_no_move(tmp_path):
     text = build(tmp_path)
     first = text.split('## Rename first')[1].split('## ')[0]
