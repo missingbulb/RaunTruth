@@ -91,8 +91,9 @@ output is what the first render shows the owner (State 2), and it becomes the fi
 ## 3. Reading an ImageJ macro or script
 
 1. Look up each `run("…")` command, macro function and API call in `imagej_dictionary.yaml`. For a
-   miss, read the command's Java source once (`imagej/ImageJ`, or the Fiji plugin that owns it). Add
-   its entry with `java_ref` and `ij_version`, then use it. A macro option key that matches no
+   miss, or a row marked `unverified` (written from memory), read the command's Java source once
+   (`imagej/ImageJ`, or the Fiji plugin that owns it). Write or correct its entry with `java_ref`
+   and `ij_version`, then use it. A macro option key that matches no
    dialog label in the Java is silently ignored, so check the keys too. Where a port must match
    ImageJ's numbers, add a case to `ij_oracle/generate.py`, record it by hand and name it in the
    entry's `oracle`; never run a third-party macro there.

@@ -31,3 +31,8 @@
 - **Model:** claude-opus-5-5
 - **Rejected:** fiji-skill's own flow (propose, then drive a live Fiji): no study or page runs Fiji;
   full Fiji (706 MB) and pyimagej; running published macros as the oracle.
+
+## 2026-12-09 · strengthened · §3 reads the Java for an `unverified` row as for a miss (#1396)
+- **Reason:** a session used `unverified` rows as they stood; the "check first" note lived only in
+  the dictionary's header, and this batch found such rows wrong (Interpolate, Fit.doFit).
+- **Actor:** @missingbulb (owner).
