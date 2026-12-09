@@ -1,0 +1,187 @@
+// Drives req/setup/images-models, req/setup/batch, req/shell/data/hidden-files and req/shell/data/hidden (the list's own part) in headless Chromium on
+// TestStudy against the stand-in Google of stand_in_drive.mjs: two data folders and five small drawn images, three with a model, one of them locked.
+// One row an image, its model's facts from the folders' summaries, chips, the rail's folders, the selection's actions, and no model's file read to list them.
+// Exits 1 on a failed check, 2 when it cannot run.
+//   node web-tests/setup_images_driver.mjs ANSWERS STUDIES ROOT
+import { createHash } from "node:crypto";
+import { standIn } from "./stand_in_drive.mjs";
+import { idle } from "./page_until.mjs";
+import { image } from "./images.mjs";
+
+const [answers, studies, rootDir] = process.argv.slice(2);
+const { w, root, drive, FILES, writes, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
+
+const sha = (img) => createHash("sha256").update(img.bytes).digest("hex");
+const model = (name, count, marks) => Buffer.from(JSON.stringify({ format: "rauntruth-model/2", study: "teststudy/1", image: { name },
+  model: { labels: [{ threshold: 100, count }], marks, checked: false, size: [80, 60] }, history: [], snapshots: {} }));
+const A = root.folder("Slides"), B = root.folder("Fields");
+const picture = (name, seed) => image.png(name, { width: 80, height: 60, seed });
+const pics = { a1: picture("a1.png", 1), a2: picture("a2.png", 2), a3: picture("a3.png", 3), b1: picture("b1.png", 4), b2: picture("b2.png", 5) };
+const rec = { a1: A.holds(pics.a1), a2: A.holds(pics.a2), a3: A.holds(pics.a3), b1: B.holds(pics.b1), b2: B.holds(pics.b2) };
+const models = { a1: A.holds({ name: "a1_model.json", bytes: model("a1.png", 7, [{ id: "m1", x: 10, y: 20 }, { id: "m2", x: 40, y: 30 }]) }),
+  a2: A.holds({ name: "a2_model.json", bytes: model("a2.png", 3, [{ id: "m1", x: 20, y: 15 }]) }),
+  b1: B.holds({ name: "b1_model.json", bytes: model("b1.png", 11, []) }) };
+// the entry a summary keeps of a model it was made from
+const entry = (m, count, dots) => ({ modified: m.modified, measures: { pixels: count }, started: "by hand", made_by: EMAIL, edits: 4, reviewed: null, drawing: { size: [80, 60], dots } });
+const summaryOf = (folder, entries) => folder.holds({ name: "RaunTruth-models.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-models/1", images: entries })) });
+const sumA = summaryOf(A, { [rec.a1.id]: entry(models.a1, 7, [[10, 20], [40, 30]]), [rec.a2.id]: entry(models.a2, 3, [[20, 15]]) });
+const sumB = summaryOf(B, { [rec.b1.id]: entry(models.b1, 11, []) });
+// files the page itself keeps beside the images, which a study accepting these kinds would otherwise list as images
+A.holds({ name: "RaunTruth-images.json", bytes: Buffer.from("{}") });
+root.indexes(Object.entries(rec).map(([k, r]) => ({ id: r.id, name: r.name, folder: r.parent, path: [r.parent === A.id ? "Slides" : "Fields"], size: pics[k].bytes.length, sha: sha(pics[k]), modified: r.modified })), { folders: [{ id: A.id, name: "Slides" }, { id: B.id, name: "Fields" }] });
+root.saysStudy({ folders: [A.id, B.id], marks: { [sha(pics.a1)]: { locked: { file: models.a1.id, by: EMAIL } } } }).namesSummary(A, sumA).namesSummary(B, sumB);
+
+const study = () => {
+  const settings = JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "rauntruth-study.json").bytes.toString());
+  const held = FILES.find((f) => f.id === settings.index_file);
+  return held ? { ...settings, index: JSON.parse(held.bytes.toString()), tags: JSON.parse(held.bytes.toString()).tags } : settings;
+};
+const KINDS = { files: { from: ["drive"], accept: ".png,.json,.tiff", empty: "Load an image." } };
+const rows = (page) => page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].map((r) => ({
+  id: r.dataset.id, name: r.querySelector(".name").textContent, folder: r.closest(".folder-rows")?.dataset.id,
+  lock: r.querySelector(".lock")?.dataset.state ?? null, edited: r.querySelector(".edited time")?.getAttribute("datetime") ?? null,
+  count: r.querySelector(".count")?.textContent ?? null, drawing: r.querySelectorAll(".pic svg.drawing circle").length, pic: !!r.querySelector(".pic img"),
+  open: r.querySelector("a.open")?.href ?? null, text: r.textContent.replace(/\s+/g, " ").trim() })));
+const names = async (page) => (await rows(page)).map((r) => r.name);
+const chips = (page) => page.evaluate(() => [...document.querySelectorAll("#images-chips button")].map((b) => [b.dataset.chip, +b.querySelector(".n").textContent, b.getAttribute("aria-pressed")]));
+const listed = (page, n = 5) => page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, n);
+const pick = (n) => `#images-rows .img-row:has(.name:text-is("${n}")) .pick`;
+
+const page = await open(true, { setup: true, study: KINDS });
+await listed(page);
+await idle(page);
+
+// 8: no model's file is read to list the rows; each summary once, in flight with the index file
+const downloads = (id) => drive.calls.filter((c) => c.kind === "download" && c.id === id);
+await check(!Object.values(models).flatMap((m) => downloads(m.id)).length, "no model's file was requested: counts, last edits and drawings come from the summaries", Object.values(models).flatMap((m) => downloads(m.id)).map((c) => c.id));
+await check([sumA, sumB].every((s) => downloads(s.id).length === 1), "each folder's summary was read once", [sumA, sumB].map((s) => downloads(s.id).length));
+const indexId = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json" && f.parent === root.id).bytes).index_file;
+const together = [...[sumA, sumB].map((s) => downloads(s.id)[0]), ...downloads(indexId)].filter(Boolean);
+const meets = (c) => together.filter((d) => d.began < c.answered && c.began < d.answered);
+await check(meets(downloads(sumA.id)[0]).includes(downloads(sumB.id)[0]) && meets(downloads(sumA.id)[0]).some((d) => d.id === indexId), "in flight together with the index file: none waited on another's answer",
+  together.map((c) => [c.id === indexId ? "index" : "summary", c.began, c.answered]));
+await page.mouse.wheel(0, 2000);
+await idle(page);
+await check(!Object.values(models).flatMap((m) => downloads(m.id)).length, "nor after scrolling");
+
+// 1: one row each image, and no file the page keeps is a row or counted
+const all = await rows(page);
+await check((await names(page)).join() === "a1.png,a2.png,a3.png,b1.png,b2.png", "one row an image, folder by folder: no model, summary or index file is a row", await names(page));
+await check(await page.evaluate(() => !document.querySelector("#data-tree, #folder-items, #folder-box, #image-panel, #tags-box, #setup-side")), "the old grid, tree and side boxes are gone");
+
+// 2: what a row holds, anchored at its edges, its optional items inward
+const by = Object.fromEntries(all.map((r) => [r.name, r]));
+await check(all.every((r) => r.pic), "each row holds its thumbnail", all.map((r) => [r.name, r.pic]));
+await check(by["a1.png"].lock === "locked" && by["a2.png"].lock === "unlocked" && by["b1.png"].lock === "unlocked" && !by["a3.png"].lock && !by["b2.png"].lock,
+  "the lock state shows on the rows with a model, locked for the owner's lock", all.map((r) => [r.name, r.lock]));
+await check(by["a1.png"].edited === models.a1.modified && by["a2.png"].edited === models.a2.modified && by["b1.png"].edited === models.b1.modified,
+  "the model's last-edited time is the listing's date of its file", all.map((r) => [r.name, r.edited]));
+await check(by["a1.png"].count === "7" && by["a2.png"].count === "3" && by["b1.png"].count === "11", "the count is the study's first measure, from the summary", all.map((r) => [r.name, r.count]));
+await check(!by["a3.png"].edited && !by["a3.png"].count && !by["b2.png"].edited && !by["b2.png"].count, "an image with no model has no count and no last-edited", [by["a3.png"], by["b2.png"]]);
+await check(by["a1.png"].drawing === 2 && by["a2.png"].drawing === 1 && by["b1.png"].drawing === 0 && by["a3.png"].drawing === 0, "the model is drawn over the thumbnail from the summary's data: a dot a mark", all.map((r) => [r.name, r.drawing]));
+const dot = await page.evaluate(() => { const s = document.querySelector('#images-rows .img-row .pic svg.drawing'), c = s.querySelector("circle:nth-of-type(2)"); return [s.getAttribute("viewBox"), c.getAttribute("cx"), c.getAttribute("cy")]; });
+await check(dot.join() === "0 0 80 60,40,30", "a drawn dot sits where the model put it, in the image's own extent", dot);
+const edges = await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].map((r) => {
+  const box = r.getBoundingClientRect(), pic = r.querySelector(".pic").getBoundingClientRect(), open = r.querySelector("a.open").getBoundingClientRect();
+  return [Math.round(pic.left - box.left), Math.round(box.right - open.right)];
+}));
+await check(new Set(edges.map((e) => e[0])).size === 1 && new Set(edges.map((e) => e[1])).size === 1 && edges.every(([l, r]) => l < 80 && r < 40),
+  "the thumbnail and Open ↗ sit at the same places on every row, with or without a model", edges);
+const link = new URL(by["a1.png"].open);
+await check(link.pathname === new URL("teststudy", page.url()).pathname && link.hash.length > 1, "Open ↗ leads to the study page, at an address for the image", by["a1.png"].open);
+await check(await page.evaluate(() => { const a = document.querySelector("#images-rows .img-row a.open"); return a.target === "_blank" && /noopener/.test(a.rel) && a.textContent.trim() === "Open ↗"; }), "in a new page");
+
+// 3: a row opened in place, one at a time
+const facts = () => page.evaluate(() => {
+  const openRows = [...document.querySelectorAll("#images-rows .img-row[aria-expanded=true]")], img = document.querySelector(".facts-image")?.getBoundingClientRect(), mod = document.querySelector(".facts-model")?.getBoundingClientRect();
+  const link = document.querySelector(".img-open a.lock-link");
+  return { open: openRows.map((r) => r.querySelector(".name").textContent), boxes: document.querySelectorAll(".img-open").length, side: img && mod ? { sameTop: Math.abs(img.top - mod.top) < 6, right: mod.left >= img.right - 1 } : null,
+    under: img && mod ? mod.top >= img.bottom - 1 : null, link: link && { text: link.textContent.trim(), href: link.href, target: link.target }, folder: document.querySelector(".img-open [data-fact=folder]")?.textContent,
+    buttons: [...document.querySelectorAll("button")].filter((b) => /^(Lock|Unlock)$/.test(b.textContent.trim())).length,
+    placed: openRows[0] ? openRows[0].nextElementSibling?.classList.contains("img-open") : null };
+});
+await page.click('#images-rows .img-row:has(.name:text-is("a2.png")) .name');
+let f = await facts();
+await check(f.open.join() === "a2.png" && f.boxes === 1 && f.placed && f.folder === "Slides", "clicking a row opens it under itself, with the image's facts", f);
+await check(f.side?.sameTop && f.side.right, "at 1400 px the image's facts and the model's sit side by side", f.side);
+await check(f.link?.text === "Lock on the study page ↗" && f.link.target === "_blank" && new URL(f.link.href).pathname === link.pathname && f.buttons === 0, "and the model's lock is a link to the study page, with no Lock or Unlock button", f.link);
+await page.click('#images-rows .img-row:has(.name:text-is("b1.png")) .name');
+f = await facts();
+await check(f.open.join() === "b1.png" && f.boxes === 1, "clicking another row closes the first: one is open at a time", f);
+await page.click(pick("b2.png"));
+f = await facts();
+await check(f.open.join() === "b1.png", "a row's checkbox selects it and opens nothing", f);
+await page.click(pick("b2.png"));
+await page.setViewportSize({ width: 600, height: 900 });
+f = await facts();
+await check(f.under === true, "at 600 px the model's facts go under the image's", f);
+await page.setViewportSize({ width: 1400, height: 900 });
+await page.click('#images-rows .img-row:has(.name:text-is("b1.png")) .name');
+await check((await facts()).boxes === 0, "clicking the open row closes it");
+
+// 4: chips by model state
+await check(JSON.stringify((await chips(page)).map((c) => c.slice(0, 2))) === JSON.stringify([["all", 5], ["locked", 1], ["unlocked", 2], ["none", 2]]), "chips All, Locked, Unlocked, No model count 5, 1, 2, 2", await chips(page));
+await check((await chips(page)).filter((c) => c[2] === "true").map((c) => c[0]).join() === "all", "All is chosen at first, one at a time");
+for (const [chip, want] of [["locked", "a1.png"], ["unlocked", "a2.png,b1.png"], ["none", "a3.png,b2.png"], ["all", "a1.png,a2.png,a3.png,b1.png,b2.png"]]) {
+  await page.click(`#images-chips button[data-chip="${chip}"]`);
+  await check((await names(page)).join() === want && (await chips(page)).filter((c) => c[2] === "true").map((c) => c[0]).join() === chip, `the ${chip} chip shows ${want}`, await names(page));
+}
+
+// 5: the rail's folders, each with its progress
+const rail = () => page.evaluate(() => [...document.querySelectorAll("#setup-rail [data-folder]")].map((b) => ({ id: b.dataset.folder, name: b.querySelector(".name").textContent, now: b.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow"),
+  max: b.querySelector("[role=progressbar]")?.getAttribute("aria-valuemax"), pressed: b.getAttribute("aria-pressed") })));
+const stands = await rail();
+await check(stands.map((s) => [s.name, s.now, s.max].join()).join("|") === "Slides,1,3|Fields,0,2", "the rail lists both folders under Images & Models, each with a bar of locked over images", stands);
+const nest = await page.evaluate(() => {
+  const r = document.querySelector("#setup-rail").getBoundingClientRect(), imgs = document.querySelector('#setup-rail button[data-aspect="images"]').getBoundingClientRect(), lit = document.querySelector('#setup-rail button[data-aspect="literature"]').getBoundingClientRect();
+  return [...document.querySelectorAll("#setup-rail [data-folder]")].every((b) => { const x = b.getBoundingClientRect(); return x.left >= r.left && x.right <= r.right && x.left > imgs.left && x.top >= imgs.bottom - 1 && x.bottom <= lit.top + 1; });
+});
+await check(nest, "nested inside the rail between Images & Models and Literature, indented: no second column");
+await page.click(`#setup-rail [data-folder="${B.id}"]`);
+await check((await names(page)).join() === "b1.png,b2.png" && (await rail()).filter((s) => s.pressed === "true").map((s) => s.name).join() === "Fields", "choosing a folder lists its images", await names(page));
+await check(JSON.stringify((await chips(page)).map((c) => c[1])) === "[2,0,1,1]", "and the chips count what is listed", await chips(page));
+await page.click('#setup-rail button[data-aspect="images"]');
+await check((await names(page)).length === 5 && !(await rail()).some((s) => s.pressed === "true"), "choosing Images & Models lists every folder's");
+
+// 6: the list's settings sit with it
+const set = await page.evaluate(() => ["#study-group", "#study-hide-add", "#study-hide-go"].map((s) => !!document.querySelector(s)?.closest('[data-panel="images"]')));
+await check(set.every(Boolean), "Group Load by and Hide images tagged sit in the panel", set);
+await page.selectOption("#study-group", { index: 0 });
+await page.fill("#study-hide-add", "scratch");
+await page.click("#study-hide-go");
+await idle(page);
+await check((study().hide || []).join() === "scratch" && /^Saved the hide rule/.test(await page.textContent("#status")), "a hide rule is written to the study file", study().hide);
+await page.click("#study-hide-list .untag");
+await idle(page);
+await check((study().hide || []).length === 0, "and taken off again");
+
+// 7: the selection and its actions
+await check(await page.evaluate(() => document.querySelectorAll("#images-rows .img-row .pick").length === 5 && document.querySelector("#batch-bar").hidden), "each row has a checkbox, and with none selected there is no bar of actions");
+await page.click(pick("a1.png"));
+await check(await page.evaluate(() => [...document.querySelectorAll("#batch-bar button")].filter((b) => b.checkVisibility()).map((b) => b.textContent.trim()).join()) === "Hide,Request a model", "a selection offers Hide and Request a model, no Tag…");
+await check(await page.evaluate(() => document.querySelector("#batch-request").disabled), "Request a model is off for a locked model");
+await page.click(pick("a1.png"));
+await page.click("#batch-all");
+await check((await page.textContent("#batch-for")).startsWith("5 of 5 selected"), "Select all selects every row listed", await page.textContent("#batch-for"));
+await page.click("#batch-all");
+await page.click(pick("a3.png")); await page.click(pick("b2.png"));
+await check(!(await page.evaluate(() => document.querySelector("#batch-request").disabled)), "Request a model is on for images with no locked model");
+const before = writes.length;
+await page.click("#batch-request");
+await idle(page);
+const asked = writes.slice(before);
+const entries = Object.fromEntries((study().index?.images || []).map((i) => [i.name, i]));
+await check(asked.filter(([k, n]) => k === "replace" && n === "RaunTruth-images.json").length === 1 && entries["a3.png"]?.requested === true && entries["b2.png"]?.requested === true && !entries["a1.png"]?.requested,
+  "Request a model writes requested: true on each selected image's index entry, in one write", { asked, entries });
+await check(!writes.some(([, n]) => /\.needs_gt$/.test(n)), "and creates no marker file", writes);
+const kept = (await page.evaluate(() => document.querySelector("#batch-for").textContent));
+await check(/^0 of 5 selected/.test(kept), "the selection is let go once it is written", kept);
+// the index rebuilt by another change keeps what an entry carries beside what it computes
+await page.click(pick("a2.png"));
+await page.click("#batch-hide");
+await idle(page);
+const hid = study(), hidEntries = Object.fromEntries((hid.index?.images || []).map((i) => [i.name, i]));
+await check(hidEntries["a3.png"]?.requested === true && hidEntries["b2.png"]?.requested === true, "an entry's request survives the index being rebuilt by another change", hidEntries);
+await check((hid.hide || []).includes("hidden") && (hid.tags?.images?.[rec.a2.id]?.tags || []).includes("hidden") && /^Hid 1 image from the study\./.test(await page.textContent("#status")), "Hide tags the selected image hidden and makes hidden a tag that hides", { hide: hid.hide, tags: hid.tags });
+
+await done(0);

@@ -47,7 +47,7 @@ const settledStage = (page, stage) => page.waitForFunction((s) => document.query
 const checks = (page) => page.evaluate(() => +document.querySelector("#sharing-box").dataset.checks);
 
 let page = await open(true, { setup: true });
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await settledStage(page, "Develop");
 await check(await visible(page, "#stage-box"), "Study Setup has a stage box, whatever the stage");
 await check(await text(page, "#stage-up") === "Promote to Finalize & Analyze…" && await text(page, "#stage-back") === "Move back to Initialize…", "it offers the next stage and the one before", { up: await text(page, "#stage-up"), back: await text(page, "#stage-back") });
@@ -103,8 +103,8 @@ const lists = () => drive.calls.filter((c) => c.kind === "list" && FILES.some((f
   .map((c) => FILES.find((f) => f.id === c.parent).name).filter((n) => n !== "Extractions").map((n) => n.split("__")[0]);
 await idle(page);
 await check(lists().length === 0, "opening Study Setup lists no image's extractions", lists());
-await page.click("#data-tree .tree-folder .name");
-await page.click('#folder-items .cell:has(.name:text-is("img2.png")) .name');
+await page.click("#setup-rail [data-folder]");
+await page.click('#images-rows .img-row:has(.name:text-is("img2.png")) .name');
 await idle(page);
 await check(lists().length === 0, "choosing an image lists no extractions: Study Setup has no Analysis Files to list", lists());
 
@@ -153,11 +153,11 @@ await check(study().stage === "Review", "Freeze writes Review into the study fil
 
 // frozen: no data control; the extractions still listed, the lock on; the stage and the way back stay
 await aspect(page, "images");
-await page.click("#data-tree .tree-folder .name");
-await page.click('#folder-items .cell:has(.name:text-is("img1.png")) .name');
+await page.click("#setup-rail [data-folder]");
+await page.click('#images-rows .img-row:has(.name:text-is("img1.png")) .name');
 await idle(page);
-await check(await page.evaluate(() => [...document.querySelectorAll("#folder-items .cell")].some((c) => c.querySelector(".name").textContent === "img1.png" && !!c.querySelector(".lock"))), "after the freeze the locked model's image still shows its lock");
-await check(!(await visible(page, "#data-add")) && !(await visible(page, "#data-tree .unlist")), "and the data controls are gone");
+await check(await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].some((c) => c.querySelector(".name").textContent === "img1.png" && c.querySelector(".lock")?.dataset.state === "locked")), "after the freeze the locked model's image still shows its lock");
+await check(!(await visible(page, "#study-hide-add")) && !(await visible(page, ".folder-rows .update-previews")), "and the data controls are gone");
 await check(await page.evaluate(() => !document.querySelector("#stage-back").hidden) && await text(page, "#stage-back") === "Move back to Finalize & Analyze…" && await text(page, "#stage-up") === "Promote to Published…", "while the stage's menu still offers both", { up: await text(page, "#stage-up") });
 
 // moving back reopens them
@@ -172,8 +172,8 @@ await check(study().stage === "Analyze", "Move back writes the earlier stage", s
 await idle(page);
 const after = await page.evaluate(() => !!document.activeElement?.matches("#stage-menu > summary"));
 await check(after, "and the keyboard is on the cogwheel again", after);
-await page.waitForFunction(() => document.querySelector("#data-add")?.checkVisibility());
-await check(await visible(page, "#data-add"), "and data is open again");
+await page.waitForFunction(() => document.querySelector("#study-hide-add")?.checkVisibility());
+await check(await visible(page, "#study-hide-add"), "and data is open again");
 await page.context().close();
 
 // the main app: a session begun before the freeze saves after it; the save is made and says it is not counted

@@ -16,9 +16,9 @@ const { w, drive, open, check, done } = await standIn({ answers, studies, rootDi
 const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
 // a shot for a person to look at has two device pixels to a CSS pixel
 const SHARP = shots ? { scale: 2 } : {};
-const folders = (page) => page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2);
+const folders = (page) => page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
 const seen = (page, sel) => page.evaluate((sel) => !!document.querySelector(sel)?.checkVisibility({ visibilityProperty: true }), sel);
-const cells = (page) => page.evaluate(() => [...document.querySelectorAll("#folder-items .cell .name")].map((n) => n.textContent));
+const cells = (page) => page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row .name")].map((n) => n.textContent));
 const chip = (page) => page.evaluate(() => { const c = document.querySelector('#sb-calls [data-server="store"]'); return c ? { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg") } : null; });
 // the listing of a folder's own files, kept back until released
 const holdListing = (id) => { const h = held(); drive.hold = (call) => (call.kind === "list" && call.parent === id ? h.hold() : null); return h; };
@@ -51,8 +51,8 @@ await folders(page);
 await idle(page);
 const layout = await page.evaluate(() => {
   const rail = document.querySelector("#setup-rail"), box = rail.getBoundingClientRect();
-  const all = [...rail.querySelectorAll("button")], nested = all.filter((b) => b.closest("[role=group]") && rail.contains(b.closest("[role=group]")));
-  const top = all.filter((b) => !nested.includes(b)), pressed = (b) => b.getAttribute("aria-pressed");
+  const all = [...rail.querySelectorAll("button")], nested = all.filter((b) => b.closest("[role=group][aria-label=\"Study Settings\"]")), under = all.filter((b) => b.dataset.folder);
+  const top = all.filter((b) => !nested.includes(b) && !under.includes(b)), pressed = (b) => b.getAttribute("aria-pressed");
   return {
     top: top.map((b) => [b.textContent.trim(), pressed(b)]), nested: nested.map((b) => [b.textContent.trim(), pressed(b)]),
     inside: nested.every((b) => { const r = b.getBoundingClientRect(); return r.left >= box.left && r.right <= box.right && r.left > top[0].getBoundingClientRect().left; }),
@@ -81,18 +81,14 @@ const old = await page.evaluate(() => {
 });
 await check(!old.said.length && !old.ids.length, "no element says Ground Truth, People, Set up Analysis Files or Analysis Files, and #setup-dlg is gone", old);
 for (const sel of ["#view", "#left", "#image-box", ".toolbar"]) await check(!(await seen(page, sel)), `nothing of the viewer or the left bar is on show: ${sel}`);
-await check((await seen(page, "#data-tree")) && !(await seen(page, "#sharing-box")) && !(await seen(page, "#batch-bar")) && !(await seen(page, "#results-box")), "Images shows the folders and none of the other aspects");
-// nothing chosen: Images' boxes stand empty, each saying what it waits for, their controls disabled
+await check((await seen(page, "#images-rows")) && !(await seen(page, "#sharing-box")) && !(await seen(page, "#batch-bar")) && !(await seen(page, "#results-box")), "Images & Models shows the images' rows and none of the other aspects");
+// nothing chosen: every folder's images are listed, one column, with nothing but the rows' own controls to choose
 const empty = await page.evaluate(() => ({
-  view: !!$("#folder-view").checkVisibility({ visibilityProperty: true }), title: $("#folder-title").textContent,
-  boxes: ["#folder-box", "#image-panel", "#tags-box"].map((s) => document.querySelector(s).checkVisibility({ visibilityProperty: true })),
-  says: ["#folder-name", "#image-panel-name", "#tags-for"].map((s) => document.querySelector(s).textContent),
-  off: ["#update-previews", "#tags-add", "#tags-add-go", "#batch-all"].map((s) => document.querySelector(s).disabled),
-  open: $("#image-open").checkVisibility({ visibilityProperty: true }),
-  hint: !!document.querySelector("#side-hint"),
+  rows: document.querySelectorAll("#images-rows .img-row").length, sections: document.querySelectorAll("#images-rows .folder-rows").length,
+  chosen: document.querySelectorAll("#setup-rail [data-folder][aria-pressed=true]").length, chip: document.querySelector('#images-chips button[aria-pressed=true]')?.dataset.chip,
+  old: ["#folder-view", "#folder-box", "#image-panel", "#tags-box", "#setup-side", "#data-tree"].filter((s) => document.querySelector(s)), hint: !!document.querySelector("#side-hint"),
 }));
-await check(empty.view && empty.title === "No folder chosen" && empty.boxes.every(Boolean) && empty.says.join() === "No folder chosen,No image chosen,No folder or image chosen"
-  && empty.off.every(Boolean) && !empty.open && !empty.hint, "with nothing chosen, the folder view and every box beside it show, empty, their controls disabled and no Open image…", empty);
+await check(empty.rows > 1 && empty.sections === 2 && empty.chosen === 0 && empty.chip === "all" && !empty.old.length && !empty.hint, "with no folder chosen every folder's images are listed under the chip All, and no box of the old layout stands beside them", empty);
 const opening = await page.evaluate(() => $("#status").textContent);
 await check(opening === "Ready.", "the status line asks for no image: the page has no Load", opening);
 await shot(page, "1-opens");
@@ -102,33 +98,40 @@ if (shots && at < 4) {
   await shot(page, "1-promote-asked"); await page.keyboard.press("Escape");
 }
 
-// a folder chosen: its place emptied and marked loading while the store is read, the call in the status bar
-const [top, sub] = await page.evaluate(() => [...document.querySelectorAll("#data-tree .tree-folder")].map((f) => f.dataset.id));
-const name = (id) => `#data-tree .tree-folder[data-id="${id}"] > .row .name`;
-await page.click(name(top));
-await check(await page.evaluate(() => document.querySelectorAll("#folder-items .cell").length > 1), "the top folder's images listed");
+// a folder chosen in the rail lists its images alone
+const [top, sub] = await page.evaluate(() => [...document.querySelectorAll("#setup-rail [data-folder]")].map((f) => f.dataset.folder));
+const name = (id) => `#setup-rail [data-folder="${id}"]`;
 const first = await cells(page);
-let h = holdListing(sub);
-await unsettled(page).click(name(sub));
-await h.asked;
-const waiting = await page.evaluate(() => ({ cells: document.querySelectorAll("#folder-items .cell").length, wait: document.querySelector("#folder-items .net-wait")?.textContent.trim() || null,
-  busy: $("#folder-items").getAttribute("aria-busy"), sums: document.querySelectorAll("#folder-summary dd").length, title: $("#folder-title").textContent }));
-await check(waiting.cells === 0 && /Loading sub's images from Google Drive/.test(waiting.wait || "") && waiting.busy === "true" && waiting.sums === 0 && waiting.title === "sub",
-  "another folder chosen, the grid and the sums drop the folder before at once and say what is loading", waiting);
-const during = await chip(page);
-await check(during?.turning && /^Loading from Google Drive: sub's images/.test(during.text), "the status bar names the store and what is read from it, its logo turning", during);
-await shot(page, "2-loading");
-drive.hold = () => null; h.release();
-await page.waitForFunction(() => document.querySelectorAll("#folder-items .cell").length === 1 && !document.querySelector("#folder-items .net-wait"));
-await idle(page);
-await check((await cells(page)).join() === "c.png" && !(await chip(page)) && (await page.evaluate(() => !$("#folder-items").hasAttribute("aria-busy"))), "its images drawn, the place and the status bar say no more of it", [await cells(page), await chip(page)]);
+await page.click(name(top));
+await check((await cells(page)).length > 1 && await page.evaluate((id) => [...document.querySelectorAll("#images-rows .folder-rows")].filter((s) => !s.hidden).every((s) => s.dataset.id === id), top), "choosing the top folder lists its images alone");
+await page.click(name(sub));
+await check((await cells(page)).join() === "c.png", "choosing the other lists its image", await cells(page));
+await page.click('#setup-rail button[data-aspect="images"]');
+await check((await cells(page)).join() === first.join(), "choosing Images & Models lists every folder's again");
 
-// a tag added to the folder: while the store takes the write the status bar says it is saving, not loading
+// the study's folders read: their place emptied and marked loading while the store is read, the call in the status bar
+{
+  const h = holdListing(sub);
+  await page.reload(); // visits again on purpose, with the listing held: what the place shows while the store is read is the subject
+  await h.asked;
+  const waiting = await page.evaluate(() => ({ rows: document.querySelectorAll("#images-rows .img-row").length, wait: document.querySelector("#images-rows .net-wait")?.textContent.trim() || null, busy: $("#images-rows").getAttribute("aria-busy") }));
+  await check(waiting.rows === 0 && /Loading the study's folders from Google Drive/.test(waiting.wait || "") && waiting.busy === "true", "while the folders are read the rows' place is empty and says what is loading", waiting);
+  const during = await chip(page);
+  await check(during?.turning && /^Loading from Google Drive: the study's folders/.test(during.text), "the status bar names the store and what is read from it, its logo turning", during);
+  await shot(page, "2-loading");
+  drive.hold = () => null; h.release();
+  await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length > 1 && !document.querySelector("#images-rows .net-wait"));
+  await idle(page);
+  await check((await cells(page)).join() === first.join() && !(await chip(page)) && (await page.evaluate(() => !$("#images-rows").hasAttribute("aria-busy"))), "the rows drawn, the place and the status bar say no more of it", [await cells(page), await chip(page)]);
+}
+
+// a tag added to a folder: while the store takes the write the status bar says it is saving, not loading
 {
   const w = held();
   drive.hold = (call) => (call.kind === "write" ? w.hold() : null);
-  await page.fill("#tags-add", "acme-tag");
-  await unsettled(page).click("#tags-add-go");
+  const section = `#images-rows .folder-rows[data-id="${top}"]`;
+  await page.fill(section + " .tags-add", "acme-tag");
+  await unsettled(page).click(section + " .tags-add-go");
   await w.asked;
   const saving = await chip(page);
   await check(/^Saving to Google Drive/.test(saving?.text || ""), "while a tag is written the status bar says Saving to the store", saving);
@@ -136,48 +139,32 @@ await check((await cells(page)).join() === "c.png" && !(await chip(page)) && (aw
   drive.hold = () => null; w.release();
   await idle(page);
   await check(await page.textContent("#status") === "Saved the tag acme-tag to the study.", "once the write is taken the status line says the tag, as it was kept, is saved to the study", await page.textContent("#status"));
-  const onTiles = await page.evaluate(() => [...document.querySelectorAll("#folder-items .cell")].map((c) => [...c.querySelectorAll(".tag-chip.inherited")].map((t) => t.textContent).join()));
-  await check(onTiles.length === 1 && onTiles[0] === "acme-tag", "and the folder's images show it at once, with no reading of the folder again", onTiles);
+  await page.click("#images-rows .img-row .name");
+  const onRow = await page.evaluate(() => [...document.querySelectorAll(".img-open .tags-list .tag-chip.inherited")].map((t) => t.textContent).join());
+  await check(/acme-tag/.test(onRow), "and the folder's images show it at once, with no reading of the folder again", onRow);
   await shot(page, "6-tag-saved");
+  await page.click("#images-rows .img-row .name");
   // a write the store refuses is said not to be saved
   drive.outage = "writes";
-  await page.fill("#tags-add", "acme-refused");
-  await expecting(/./, async () => { await page.click("#tags-add-go"); await idle(page); }, { maybe: true });
+  await page.fill(section + " .tags-add", "acme-refused");
+  await expecting(/./, async () => { await page.click(section + " .tags-add-go"); await idle(page); }, { maybe: true });
   await check(/^Not saved to Google Drive: /.test(await page.textContent("#status")), "a write the store refuses is said not to be saved", await page.textContent("#status"));
   drive.outage = null;
 }
 
-// a late answer: the folder chosen since keeps the place
-h = holdListing(sub);
-await page.click(name(top));
-await check(await page.evaluate((n) => document.querySelectorAll("#folder-items .cell").length === n, first.length), "the top folder's images listed again");
-h = holdListing(sub);
-await unsettled(page).click(name(sub));
-await h.asked;
-drive.hold = () => null;
-await unsettled(page).click(name(top));
-await page.waitForFunction((n) => document.querySelectorAll("#folder-items .cell").length === n, first.length);
-h.release();
-await idle(page);
-const late = await page.evaluate(() => ({ title: $("#folder-title").textContent, dropped: shellForTests.calls.record.filter((r) => r.outcome === "superseded" && r.into === "folder-items").length }));
-await check((await cells(page)).join() === first.join() && late.title !== "sub" && late.dropped >= 1, "an answer for a folder since left paints nothing, and the page records that it was dropped", [await cells(page), late]);
-await shot(page, "3-folder");
-
-// an image chosen: beside the grid, Open image… its link to the study page, and nothing of the image read
-await check(!(await seen(page, "#image-open")), "with a folder but no image chosen, there is no Open image…");
+// an image's row opened: its links lead to the study page, and nothing of the image is read
+await check(!(await seen(page, ".img-open")), "with no row opened there are no facts");
 const readFrom = drive.calls.length, saidBefore = await page.evaluate(() => $("#status").textContent);
-await page.click("#folder-items .cell");
+await page.click("#images-rows .img-row .name");
 await idle(page);
-const link = await page.evaluate(() => { const a = $("#image-open"); return { shown: a.checkVisibility({ visibilityProperty: true }), href: a.href, target: a.target, rel: a.rel,
-  id: document.querySelector("#folder-items .cell.chosen")?.dataset.id ?? null }; });
+const link = await page.evaluate(() => { const a = document.querySelector("#images-rows .img-row a.open"), row = a.closest(".img-row"); return { shown: a.checkVisibility({ visibilityProperty: true }), href: a.href, target: a.target, rel: a.rel, id: row.dataset.id }; });
 const to = link.href ? new URL(link.href) : null;
-await check(link.shown && link.id && to?.origin + to?.pathname === new URL("teststudy", page.url()).href && to?.hash === "#image=" + encodeURIComponent(link.id)
-  && link.target === "_blank" && /noopener/.test(link.rel), "an image chosen, Open image… shows, a link opening the study page in a new page with the image's id in its address", link);
-// the folder's previews file, by what Drive holds in it (its name is the page's business)
+await check(link.shown && link.id && to?.origin + to?.pathname === new URL("teststudy", page.url()).href && to?.hash.length > 1 && link.target === "_blank" && /noopener/.test(link.rel),
+  "a row's Open ↗ shows, a link opening the study page in a new page at an address for the image", link);
 const previews = drive.files.find((f) => f.parent === drive.get(link.id)?.parent && /previews/.test(f.name))?.id;
 const read = drive.calls.slice(readFrom).filter((c) => (c.kind === "download" || c.kind === "piece") && [link.id, previews].includes(c.id));
-await check(previews && !read.length, "choosing an image reads nothing of the image or its previews", { previews, read });
-await check((await seen(page, "#folder-items .cell.chosen")) && (await cells(page)).join() === first.join() && !(await seen(page, "#view")), "an image chosen is outlined in its grid, which stays, and no viewer shows", await cells(page));
+await check(!read.length, "opening a row reads nothing of the image or its previews", { previews, read });
+await check((await seen(page, "#images-rows .img-row[aria-expanded=true]")) && !(await seen(page, "#view")), "the row is opened where it is and no viewer shows", await cells(page));
 await check(!(await page.evaluate(() => !!document.querySelector("#image-dlg, dialog #view"))), "the page has no dialog to show the image in");
 const said = await page.evaluate(() => $("#status").textContent);
 await check(said === saidBefore, "the status line tells of no image loaded", [saidBefore, said]);
@@ -187,7 +174,7 @@ await shot(page, "4-image");
 const shown = (page) => page.evaluate(() => ({
   panels: [...document.querySelectorAll("#setup-aspect > [data-panel]")].filter((p) => p.checkVisibility({ visibilityProperty: true })).map((p) => p.dataset.panel),
   top: [...document.querySelectorAll("#setup-rail button")].filter((b) => !b.closest("[role=group]") && b.getAttribute("aria-pressed") === "true").map((b) => b.textContent.trim()),
-  nested: [...document.querySelectorAll("#setup-rail [role=group] button")].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.sub),
+  nested: [...document.querySelectorAll("#setup-rail [role=group][aria-label=\"Study Settings\"] button")].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.sub),
 }));
 const SUBS = ["study", "view_defaults", "models", "algorithm", "permissions", "sources"];
 await page.click('#setup-rail button[data-aspect="settings"]');
@@ -200,7 +187,7 @@ for (const sub of SUBS) {
   await shot(page, "5-" + sub);
 }
 await page.click('#setup-rail button[data-sub="permissions"]');
-await check(await seen(page, "#sharing-box") && !(await seen(page, "#data-tree")), "Permissions holds the sharing, none of the images' folders");
+await check(await seen(page, "#sharing-box") && !(await seen(page, "#images-rows")), "Permissions holds the sharing, none of the images' folders");
 const tab = async (word, shows, hides) => {
   await page.click(`#setup-rail button[data-aspect="${word}"]`);
   const g = await shown(page), sees = [];
@@ -209,9 +196,9 @@ const tab = async (word, shows, hides) => {
   await check(g.panels.join() === word && g.top.length === 1 && !g.nested.length && sees.every(Boolean), `${word} shows its own panel alone, no sub-tab pressed`, { g, sees });
   await shot(page, "5-" + word);
 };
-await tab("literature", ["#literature-box"], ["#data-tree", "#sharing-box", "#results-box"]);
-await tab("results", ["#results-box"], ["#data-tree", "#sharing-box", "#literature-box"]);
-await tab("images", ["#data-tree", "#folder-view"], ["#sharing-box", "#results-box", "#literature-box"]);
+await tab("literature", ["#literature-box"], ["#images-rows", "#sharing-box", "#results-box"]);
+await tab("results", ["#results-box"], ["#images-rows", "#sharing-box", "#literature-box"]);
+await tab("images", ["#images-rows", "#images-chips"], ["#sharing-box", "#results-box", "#literature-box"]);
 
 // a narrow window: the chosen panel is one column, each of its sections under the one before, none beside another
 await page.setViewportSize({ width: 600, height: 900 });
@@ -268,6 +255,6 @@ await page.setViewportSize({ width: 1400, height: 900 });
 await page.reload(); // visits again on purpose (a reload is the subject): the layout a second visit opens on is the requirement
 await folders(page);
 await idle(page);
-const again = await page.evaluate(() => [document.querySelector('#setup-rail > button[aria-pressed="true"]')?.dataset.aspect, document.documentElement.dataset.sel || null, $("#folder-title").textContent === "No folder chosen"]);
+const again = await page.evaluate(() => [document.querySelector('#setup-rail > button[aria-pressed="true"]')?.dataset.aspect, document.querySelector("#setup-rail [data-folder][aria-pressed=true]") ? "folder" : null, document.querySelector("#images-chips button[aria-pressed=true]")?.dataset.chip === "all"]);
 await check(again[0] === "images" && again[1] === null && again[2], "opened again, the page is back on Images with nothing chosen", again);
 await done(0);

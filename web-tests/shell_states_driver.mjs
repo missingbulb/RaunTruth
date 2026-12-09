@@ -114,13 +114,13 @@ const ACTIONS = {
     await idle(page);
   },
   async folder(page) {
-    await page.click("#data-tree .tree-folder .name");
-    await page.waitForFunction(() => document.querySelectorAll("#folder-items .cell").length > 0);
+    await page.click("#setup-rail [data-folder]");
+    await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length > 0);
   },
   // the folder's first image chosen, which opens nothing on Study Setup (req/setup/image)
   async image(page) {
-    await page.click("#folder-items .cell");
-    await page.waitForFunction(() => !document.querySelector("#image-open").hidden);
+    await page.click("#images-rows .img-row .name");
+    await page.waitForFunction(() => document.querySelector(".img-open a.lock-link"));
   },
   async offline(page) {
     await page.context().setOffline(true);

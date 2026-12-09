@@ -663,167 +663,97 @@
             {"name": "Aspects rail", "select": "#setup-rail", "req": "req/setup/aspects"},
             {"name": "Aspect on show", "select": "#setup-aspect", "req": "req/setup/aspects",
               "children": [
-                {"name": "Data Management column", "select": "#data-col", "req": "req/shell/data/mode",
+                {"name": "Images and Models column", "select": "#data-col", "req": "req/setup/images-models",
                   "rule": [
                     {"when": {"online": [false]}, "is": "held"}
                   ],
                   "children": [
-                    {"name": "Folders", "select": "#data-body", "req": "req/shell/data/mode",
+                    {"name": "Folders' message", "select": "#data-msg", "req": "req/shell/data/mode"},
+                    {"name": "Study index's line", "select": "#data-index", "req": "req/shell/data/index"},
+                    {"name": "Study images", "select": "#study-set", "req": "req/shell/data/hidden",
+                      "rule": [
+                        {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"}
+                      ],
                       "children": [
-                        {"name": "Folder tree", "select": "#data-tree", "req": "req/shell/data/mode"},
-                        {"name": "Not in the study", "select": "#data-unlisted", "req": "req/shell/data/folders", "unwalked": "shows only while the study's Data folder holds a folder no listed folder is, and the walked study lists its Data folder",
+                        {"name": "Study images' title", "select": "#study-set-title", "req": "req/shell/data/hidden"},
+                        {"name": "Group Load by", "select": "#study-group", "control": true, "req": "req/shell/load/study-images",
                           "rule": [
-                            {"is": "hidden", "approval": "tentative"}
-                          ],
-                          "children": [
-                            {"name": "Not in the study's title", "select": "#data-unlisted-title", "req": "req/shell/data/folders"},
-                            {"name": "The Data folder's other folders", "select": "#data-unlisted-list", "req": "req/shell/data/folders"}
-                          ]
-                        },
-                        {"name": "Add a folder", "select": "#data-add-row", "req": "req/shell/data/folders",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"}
-                          ],
-                          "children": [
-                            {"name": "Folder link to add", "select": "#data-add-link", "control": true, "req": "req/shell/data/folders",
-                              "rule": [
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                              ]
-                            },
-                            {"name": "Add folder", "select": "#data-add", "control": true, "req": "req/shell/data/folders",
-                              "rule": [
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                              ]
-                            }
-                          ]
-                        },
-                        {"name": "Tree's message", "select": "#data-msg", "req": "req/shell/data/mode"},
-                        {"name": "Study index's line", "select": "#data-index", "req": "req/shell/data/index"},
-                        {"name": "Study images", "select": "#study-set", "req": "req/shell/data/hidden",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"}
-                          ],
-                          "children": [
-                            {"name": "Study images' title", "select": "#study-set-title", "req": "req/shell/data/hidden"},
-                            {"name": "Group Load by", "select": "#study-group", "control": true, "req": "req/shell/load/study-images",
-                              "rule": [
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                              ]
-                            },
-                            {"name": "Z-step", "select": "#study-zstep", "control": true, "req": "req/setup/z-step",
-                              "rule": [
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                              ]
-                            },
-                            {"name": "Hidden tags", "select": "#study-hide-list", "req": "req/shell/data/hidden"},
-                            {"name": "Tag to hide", "select": "#study-hide-add", "control": true, "req": "req/shell/data/hidden",
-                              "rule": [
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                              ]
-                            },
-                            {"name": "Hide", "select": "#study-hide-go", "control": true, "req": "req/shell/data/hidden",
-                              "rule": [
-                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                              ]
-                            },
-                            {"name": "How many are hidden", "select": "#study-hide-count", "req": "req/shell/data/hidden"},
-                            {"name": "Study images' message", "select": "#study-msg", "req": "req/shell/data/hidden"}
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {"name": "Folder view", "select": "#folder-view", "req": "req/setup/aspects",
-                  "children": [
-                    {"name": "Folder's title", "select": "#folder-title", "req": "req/shell/data/folder"},
-                    {"name": "Select all", "select": "#batch-select", "req": "req/setup/batch",
-                      "children": [
-                        {"name": "Select all's checkbox", "select": "#batch-all", "control": true, "req": "req/setup/batch",
-                          "rule": [
-                            {"when": {"selected": ["nothing"]}, "is": "disabled", "req": "req/setup/aspects"},
                             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
                           ]
                         },
-                        {"name": "How many are selected", "select": "#batch-for", "req": "req/setup/batch"}
+                        {"name": "Z-step", "select": "#study-zstep", "control": true, "req": "req/setup/z-step",
+                          "rule": [
+                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                          ]
+                        },
+                        {"name": "Hidden tags", "select": "#study-hide-list", "req": "req/shell/data/hidden"},
+                        {"name": "Tag to hide", "select": "#study-hide-add", "control": true, "req": "req/shell/data/hidden",
+                          "rule": [
+                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                          ]
+                        },
+                        {"name": "Hide", "select": "#study-hide-go", "control": true, "req": "req/shell/data/hidden",
+                          "rule": [
+                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                          ]
+                        },
+                        {"name": "How many are hidden", "select": "#study-hide-count", "req": "req/shell/data/hidden"},
+                        {"name": "Study images' message", "select": "#study-msg", "req": "req/shell/data/hidden"}
                       ]
                     },
-                    {"name": "Grid or list", "select": "#folder-layout", "req": "req/shell/data/folder"},
+                    {"name": "The images' head", "select": "#images-head", "req": "req/setup/images-models",
+                      "children": [
+                        {"name": "Which images to list", "select": "#images-chips", "req": "req/setup/images-models"},
+                        {"name": "Select all", "select": "#batch-select", "req": "req/setup/batch",
+                          "children": [
+                            {"name": "Select all's checkbox", "select": "#batch-all", "control": true, "req": "req/setup/batch",
+                              "rule": [
+                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                              ]
+                            },
+                            {"name": "How many are selected", "select": "#batch-for", "req": "req/setup/batch"}
+                          ]
+                        }
+                      ]
+                    },
                     {"name": "The selection's actions", "select": "#batch-bar", "unwalked": "shows only with an image selected, which no path does", "req": "req/setup/batch",
                       "rule": [
                         {"is": "hidden", "approval": "tentative", "about": "shows once an image is selected, which no path does"}
                       ],
                       "children": [
-                        {"name": "Hide the selected", "select": "#batch-hide", "control": true, "req": "req/setup/batch"}
+                        {"name": "Hide the selected", "select": "#batch-hide", "control": true, "req": "req/setup/batch"},
+                        {"name": "Request a model for the selected", "select": "#batch-request", "control": true, "req": "req/setup/batch"}
                       ]
                     },
                     {"name": "The run's message", "select": "#batch-msg", "req": "req/setup/batch"},
-                    {"name": "Folder's images", "select": "#folder-items", "req": "req/shell/data/folder"}
-                  ]
-                },
-                {"name": "Beside the grid", "select": "#setup-side", "req": "req/setup/aspects",
-                  "children": [
-                    {"name": "Selected Folder", "select": "#folder-box", "box": true, "req": "req/shell/data/folder",
-                      "rule": [
-                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/data/mode"}
-                      ],
+                    {"name": "Folders and their images", "select": "#images-rows", "req": "req/setup/images-models",
                       "children": [
-                        {"name": "Folder's name", "select": "#folder-name", "req": "req/shell/data/folder"},
-                        {"name": "Folder's sums", "select": "#folder-summary", "req": "req/shell/data/folder"},
-                        {"name": "Update previews", "select": "#update-previews", "control": true, "req": "req/shell/data/update-previews",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
-                            {"when": {"selected": ["nothing"]}, "is": "disabled", "req": "req/setup/aspects"},
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
-                          ]
-                        },
-                        {"name": "Folder's message", "select": "#folder-msg", "req": "req/shell/data/folder"}
-                      ]
-                    },
-                    {"name": "Selected Image", "select": "#image-panel", "box": true, "req": "req/setup/aspects",
-                      "children": [
-                        {"name": "Chosen image's name", "select": "#image-panel-name", "req": "req/setup/image"},
-                        {"name": "Open image", "select": "#image-open", "req": "req/setup/image",
-                          "rule": [
-                            {"when": {"selected": ["nothing", "folder"]}, "is": "hidden"}
-                          ]
-                        }
-                      ]
-                    },
-                    {"name": "Tags", "select": "#tags-box", "box": true, "req": "req/shell/data/tags",
-                      "rule": [
-                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                      ],
-                      "children": [
-                        {"name": "What the tags are of", "select": "#tags-for", "req": "req/shell/data/tags"},
-                        {"name": "Tags' list", "select": "#tags-list", "req": "req/shell/data/tags"},
-                        {"name": "Tag to add", "select": "#tags-add", "control": true, "req": "req/shell/data/tags",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
-                            {"when": {"selected": ["nothing"]}, "is": "disabled", "req": "req/setup/aspects"},
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                          ]
-                        },
-                        {"name": "Add tag", "select": "#tags-add-go", "control": true, "req": "req/shell/data/tags",
-                          "rule": [
-                            {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
-                            {"when": {"selected": ["nothing"]}, "is": "disabled", "req": "req/setup/aspects"},
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                          ]
-                        },
-                        {"name": "Description", "select": "#tags-desc-row", "req": "req/shell/data/tags",
-                          "rule": [
-                            {"when": {"selected": ["nothing", "folder"]}, "is": "hidden", "approval": "tentative", "about": "a folder has tags, an image a description too"}
-                          ],
+                        {"name": "A folder's images", "select": "#images-rows .folder-rows", "made": "by Study Setup, one for each folder the study lists, once they are read", "req": "req/setup/images-models",
                           "children": [
-                            {"name": "Description's text", "select": "#tags-desc", "control": true, "req": "req/shell/data/tags",
+                            {"name": "Update previews", "select": "#images-rows .folder-rows .update-previews", "made": "by Study Setup, in each folder's head", "control": true, "req": "req/shell/data/update-previews",
                               "rule": [
+                                {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
+                                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default"}
+                              ]
+                            },
+                            {"name": "Folder's tag to add", "select": "#images-rows .folder-rows .tags-add", "made": "by Study Setup, in each folder's head", "control": true, "req": "req/shell/data/tags",
+                              "rule": [
+                                {"when": {"stage": ["Review", "Public"]}, "is": "hidden", "req": "req/setup/promote"},
                                 {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+                              ]
+                            },
+                            {"name": "Folder's message", "select": "#images-rows .folder-rows .folder-msg", "made": "by Study Setup, in each folder's head", "req": "req/shell/data/folder"},
+                            {"name": "An image's row", "select": "#images-rows .folder-rows .img-row", "made": "by Study Setup, one for each image the folder holds", "req": "req/setup/images-models"},
+                            {"name": "An image's facts", "select": "#images-rows .img-open", "made": "by Study Setup, under the row chosen", "req": "req/setup/image",
+                              "rule": [
+                                {"when": {"selected": ["nothing", "folder"]}, "is": "hidden"}
+                              ],
+                              "children": [
+                                {"name": "Link to the study page", "select": "#images-rows .img-open a.lock-link", "made": "by Study Setup, under the row chosen", "req": "req/setup/image"}
                               ]
                             }
                           ]
-                        },
-                        {"name": "Tags' message", "select": "#tags-msg", "req": "req/shell/data/tags"}
+                        }
                       ]
                     }
                   ]

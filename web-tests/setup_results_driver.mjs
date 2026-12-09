@@ -37,7 +37,7 @@ const table = (page) => page.evaluate(() => ({
 }));
 
 const page = await open(true, { setup: true });
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await idle(page);
 await aspect(page, "results");
 await check(await page.evaluate(() => document.querySelector("#results-box")?.checkVisibility() === true), "Study Setup has a Results box, in its own aspect");

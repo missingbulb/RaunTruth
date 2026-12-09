@@ -19,7 +19,7 @@ const literature = (page) => page.click('#setup-rail button[data-aspect="literat
 
 // no Literature folder in the root
 let page = await open(true, { setup: true, scale: shots ? 2 : 1 });
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await idle(page);
 let before = drive.calls.length;
 await literature(page);
@@ -36,7 +36,7 @@ w.studies.summarised("teststudy", [
   { file: "poe-2003-ravens.md", title: "Poe 2003 — Ravens", paper: "Ravens.pdf" },
 ]);
 page = await open(true, { setup: true, scale: shots ? 2 : 1 });
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await idle(page);
 await check(listings(folder.id) === 0 && !(await rows(page, "#literature-papers")).length, "the Literature folder is not listed as the page opens", listings(folder.id));
 // the listing kept back: the place is marked loading and the store's logo turns
