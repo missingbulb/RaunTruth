@@ -123,3 +123,20 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+def test_the_release_reads_a_settings_file_with_the_standard_library_alone(tmp_path, monkeypatch):
+    """req/shell/study/directory: the release's runner has no gdown, so the build's own read of a settings file needs none."""
+    import io
+    import urllib.request
+    root = drawn_studies(tmp_path)
+    monkeypatch.setitem(sys.modules, 'gdown', None)
+    asked = []
+
+    def served(url, timeout=None):
+        asked.append(url)
+        return io.BytesIO(json.dumps({'format': 'rauntruth-study/3', 'title': 'Alpha from Drive', 'stage': 'Analyze'}).encode())
+    monkeypatch.setattr(urllib.request, 'urlopen', served)
+    got = {s['id']: s for s in build.studies(root, env={'RAUNTRUTH_STUDY_ALPHA': 'FILEALPHA'})}
+    assert (got['alpha']['title'], got['alpha']['stage']) == ('Alpha from Drive', 'Analyze'), got['alpha']
+    assert len(asked) == 1 and 'FILEALPHA' in asked[0]
