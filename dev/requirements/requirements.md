@@ -1210,7 +1210,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/migration` The move to models beside their images is proposed file by file by Claude, from its own read of the study's storage, and made by the owner by hand, never by the page or the proposal itself.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The move to the storage of
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The move to the storage of
   2026-12-09 is made by the owner, by hand, in Drive, from a list Claude builds by reading the study's storage itself;
   neither the page nor the list's builder changes anything in Drive, and the owner is asked to run nothing.
   `dev/tools/storage-migration/propose.py` reads each study's settings file by link, by the id the environment holds

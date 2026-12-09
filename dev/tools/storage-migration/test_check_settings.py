@@ -33,7 +33,7 @@ def complete():
 def studies(tmp_path, *names):
     out = tmp_path / 'studies'
     for n in names:
-        (out / n).mkdir(parents=True)
+        (out / n).mkdir(parents=True, exist_ok=True)
         (out / n / 'study.json').write_text(json.dumps(dict(root='https://example.org/root', results=dict(measures=[dict(title='Books', count=['books'])]))))
     return str(out)
 

@@ -64,7 +64,7 @@ def world():
 def study_dirs(tmp_path, *names, root=True):
     out = tmp_path / 'studies'
     for n in names:
-        (out / n).mkdir(parents=True)
+        (out / n).mkdir(parents=True, exist_ok=True)
         (out / n / 'study.json').write_text(json.dumps(dict(root='https://example.org/root') if root else {}))
     return str(out)
 

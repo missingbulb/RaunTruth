@@ -89,7 +89,7 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
 - `req/lab/study-file` The lab reads a study's settings file by link, from the id in `RAUNTRUTH_STUDY_<STUDY>`, and its index file by the id that file names, and lists no Drive folder.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The images index is a file of its
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The images index is a file of its
   own (`req/shell/data/index`): the lab reads the settings file by the id the variable gives, then the index file by
   the id the settings file names, both by link, and still lists no folder. Nothing it reads after the settings file
   waits on another read's contents (`req/shell/study/reads`). A settings file of the format before,
