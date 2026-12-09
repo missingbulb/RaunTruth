@@ -13,6 +13,7 @@ import { fromScratch, loadStored } from "./annotating.mjs";
 import { storedDrafts } from "./device_storage.mjs";
 import { modelName } from "../web/shared/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
+import { expecting, NETWORK_GONE } from "./harness.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, drive, ROOT, root, studyFile, origin, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -107,6 +108,33 @@ await check(afterBack === afterUnload, "the page after Back is exactly the page 
 await check(NO_STORE_ID(await page.evaluate(() => window.addresses)), "no address the page set holds the id of an image or a model in the store", await page.evaluate(() => window.addresses));
 await page.context().close();
 
+// ---- Enter Edit Mode on the model loaded keeps the address, and Back unloads the model as Unload analysis does
+page = await open(true, { email: OTHER, prepare: recording });
+await opened(page, second);
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
+await modelOn(page);
+const viewed = await where(page);
+page.once("dialog", (d) => d.accept());
+await page.click("#edit-mode");
+await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !document.documentElement.hasAttribute("data-held") && $("#busy").hidden);
+await idle(page);
+at = await where(page);
+await check(at.hash === "#2+model" && at.analysis === "edit" && at.entries === viewed.entries && at.pushes === viewed.pushes,
+  "Enter Edit Mode on the model loaded leaves the address #<number>+model, with no entry added", { viewed, at });
+await page.click("#fx-add"); await page.click("#fx-add");
+await idle(page);
+await goes(page, "back", "#2");
+at = await where(page);
+await check(at.analysis === "none" && at.image === path.basename(second) && at.path === STUDY && at.marker === "same page" && !(await page.evaluate(() => document.documentElement.hasAttribute("data-annotating"))),
+  "Back from Edit Mode unloads the model, as Unload analysis does: the image stays and the address is #<number>", at);
+const editDrafts = await storedDrafts(page);
+await check(editDrafts.length === 1 && editDrafts[0].sha256 === sha, "the edits stay on this device as the image's draft", editDrafts.map((d) => d.sha256));
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-local").checkVisibility());
+await check(await page.evaluate(() => /^Resume work/.test($("#annotate-local").dataset.help)), "and Continue is offered", await page.getAttribute("#annotate-local", "data-help"));
+await goes(page, "back", "");
+await noImage(page);
+await page.context().close();
+
 // ---- unsaved edits stay on the device through Back, and Continue is offered on reopening
 page = await open(true, { email: OTHER, prepare: recording });
 await opened(page, second);
@@ -128,10 +156,13 @@ const visit = async (hash) => {
   const p = await open(true, { email: OTHER, prepare: recording, at: `${origin}${STUDY}${hash}` });
   return p;
 };
+const asked = drive.calls.length;
 page = await visit("#2");
 await imageIs(page, path.basename(second)); await idle(page);
 at = await where(page);
 await check(at.image === path.basename(second) && at.analysis === "none" && at.hash === "#2", "opening /teststudy#2 loads image 2 and leaves the address", at);
+const named = drive.calls.slice(asked).filter((c) => c.kind === "details" && c.id === other.id);
+await check(!named.length, "an image opened by its address asks Drive for no name: the index gave it", named.map((c) => c.url));
 await page.context().close();
 
 page = await visit("#2+model");
@@ -148,6 +179,36 @@ await page.waitForFunction(() => $("#status").textContent === "This study has no
 await idle(page);
 at = await where(page);
 await check(at.image === null && !(await page.evaluate(() => shellForTests.page.get("image"))), "#99 loads nothing, and the status line says the study has no image numbered 99", at);
+const refused = await page.evaluate(() => window.addresses);
+await check(at.hash === "" && at.pushes === 0 && refused.some(([k, url]) => k === "replaceState" && !url.includes("#")), "and the address is replaced, with no entry added, by what is open: the study's own", refused);
+await opened(page, second);
+await goes(page, "back", "");
+await noImage(page);
+await check((await where(page)).hash === "", "an image loaded after that is named in an entry of its own, which Back unloads", await where(page));
+await page.context().close();
+
+// ---- the index cannot be read: the device's kept index answers, and with none the status says so
+page = await open(true, { email: OTHER, prepare: recording });
+await opened(page, second);
+await goes(page, "back", "");
+await noImage(page);
+await page.evaluate(() => { const was = Date.now; Date.now = () => was() + 36e5; });
+await expecting(new RegExp(NETWORK_GONE.source + "|sign-in did not load"), async () => {
+  await page.context().setOffline(true);
+  await goes(page, "forward", "#2");
+  await imageIs(page, path.basename(second)); await idle(page);
+  at = await where(page);
+  await check(at.image === path.basename(second) && at.hash === "#2", "with the index unreadable, #2 opens image 2 from the index kept on this device", at);
+  await goes(page, "back", "");
+  await noImage(page);
+  await page.evaluate(() => localStorage.removeItem("nor-study-index"));
+  await goes(page, "forward", "#2");
+  await page.waitForFunction(() => $("#status").textContent === "Could not read the study's images to find image 2.");
+  await idle(page);
+  at = await where(page);
+  await check(at.image === null && at.hash === "", "with none kept either, the status says the images could not be read, not that there is no image 2, and the address names what is open", at);
+  await page.context().setOffline(false);
+});
 await page.context().close();
 
 // the old address naming an image by its id in the store is no longer honoured
@@ -179,5 +240,26 @@ await imageIs(page, "renamed.png"); await idle(page);
 await page.waitForFunction(() => location.hash === "#2");
 at = await where(page);
 await check(at.image === "renamed.png" && at.analysis === "none" && at.hash === "#2", "#2+model with no model loads the image, and the address becomes #2", at);
+await page.context().close();
+// ---- an address-driven load that fails leaves nothing in progress: Load Common Model on the image still open names itself
+w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
+  image: { name: path.basename(image), sha256: createHash("sha256").update(fs.readFileSync(image)).digest("hex") }, labels: [{ threshold: 100, count: 3 }], marks: [{ id: "m1", x: 9, y: 9 }], checked: true })) }, { bySite: true });
+studyFile({ folders: [DATA, MOVED] });
+page = await visit("#1");
+await imageIs(page, path.basename(image)); await idle(page);
+await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-load").checkVisibility());
+w.removeFile(other);
+await expecting(/not found|404|Failed to load/i, async () => {
+  await page.evaluate(() => { location.hash = "#2"; });
+  await page.waitForFunction(() => $("#remote-dlg").open);
+  await idle(page);
+  await page.keyboard.press("Escape");
+});
+await page.waitForFunction(() => !$("#remote-dlg").open);
+await check((await where(page)).image === path.basename(image), "image 2 could not be loaded: image 1 stays open", await where(page));
+const failed = await where(page);
+await modelOn(page);
+at = await where(page);
+await check(at.analysis === "view" && at.hash === "#1+model" && at.pushes === failed.pushes + 1, "Load Common Model on it works and names itself in an entry of its own", { failed, at });
 await page.context().close();
 await done(0);

@@ -251,4 +251,34 @@ await idle(page);
 seen = await marks();
 await check(!(await banners()).length && !seen.rows.length && !seen.rail.length, "once every name is unique the banners and the marks are gone", { seen, banners: await banners() });
 
+// 10: an image the index has not numbered yet has no address, so no Open ↗, lock link or copy links, until the index says its number (req/setup/image)
+const unwritten = [];
+B.holds(picture("new.png", 11));
+drive.hold = (call) => (call.kind === "write" ? new Promise((ok) => unwritten.push(ok)) : null);
+const fresh = await open(true, { setup: true, study: KINDS });
+await listed(fresh, 11);
+const linked = () => fresh.evaluate(() => Object.fromEntries([...document.querySelectorAll("#images-rows .img-row")].map((r) => [r.querySelector(".name").textContent, !!r.querySelector("a.open")])));
+let has = await linked();
+await check(has["new.png"] === false && Object.entries(has).filter(([k]) => k !== "new.png").every(([, v]) => v), "an image the index has not numbered has no Open ↗ and the numbered ones keep theirs", has);
+await fresh.click('#images-rows .img-row:has(.name:text-is("new.png")) .name');
+const bare = await fresh.evaluate(() => ({ lock: document.querySelectorAll(".img-open a.lock-link").length, copy: document.querySelectorAll(".img-open a.copy-link").length, box: document.querySelectorAll(".img-open").length }));
+await check(bare.box === 1 && bare.lock === 0 && bare.copy === 0, "opened, its row offers no lock link and no copy links", bare);
+drive.hold = () => null;
+unwritten.splice(0).forEach((ok) => ok());
+await fresh.waitForFunction(() => !!document.querySelector('#images-rows .img-row[data-id] a.open[href*="#"]') && [...document.querySelectorAll("#images-rows .img-row")].every((r) => !!r.querySelector("a.open")));
+await idle(fresh);
+const given = await fresh.evaluate(() => {
+  const r = [...document.querySelectorAll("#images-rows .img-row")].find((x) => x.querySelector(".name").textContent === "new.png");
+  return { open: new URL(r.querySelector("a.open").href).hash, lock: document.querySelector(".img-open a.lock-link") && new URL(document.querySelector(".img-open a.lock-link").href).hash,
+    copies: [...document.querySelectorAll(".img-open a.copy-link")].map((a) => ({ hash: new URL(a.href).hash, same: a.textContent === new URL(a.href).pathname + new URL(a.href).hash })), opened: r.getAttribute("aria-expanded") };
+});
+const nNew = given.open.slice(1);
+await check(/^\d+$/.test(nNew) && given.lock === `#${nNew}+model` && given.copies.map((c) => c.hash).join() === `#${nNew},#${nNew}+model` && given.copies.every((c) => c.same) && given.opened === "true",
+  "once the index is written the row has its number: Open ↗, the lock link and the copy links appear, each copy link's text the address it copies", given);
+
+// a clipboard that refuses is told on the status line as an error
+await fresh.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException("denied", "NotAllowedError")); });
+await fresh.click(".img-open a.copy-link >> nth=0");
+await fresh.waitForFunction(() => $("#status").textContent === "Could not copy the link." && $("#status").classList.contains("err"));
+await check(true, "a clipboard that refuses is told as an error on the status line: Could not copy the link.");
 await done(0);
