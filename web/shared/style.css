@@ -1215,30 +1215,36 @@ html:not(.offline) #welcome-offline { display: none; }
 #image-panel-name { font-weight: 600; overflow-wrap: anywhere; margin-bottom: 6px; }
 #folder-items .cell.chosen { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 /* Study Setup keeps the study page's layout, which the shell it boots reaches for, never shown */
-/* the stages (req/setup/promote): five in a row, each in its colour, the current one selected, the next and the one before carrying their action */
+/* the stages (req/setup/promote): five blocks in a row, each in its colour, the current one taller and outlined, the cogwheel's
+   menu at their left. The block's shape is its ::before, so the outline, a shadow of the whole block, follows the chevron */
 #stage-box { flex: none; }
 #stage-box[hidden] { display: none; }
+#stage-box > .stage-row { display: flex; align-items: center; gap: 8px; }
+#stage-menu { flex: none; }
+#stage-menu > summary { display: grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; color: var(--dim); }
+#stage-menu > summary::after { content: none; }
+#stage-menu > summary:hover, #stage-menu[open] > summary { color: var(--text); border-color: var(--dim); }
+#stage-menu > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#stage-menu > summary svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#stage-menu .pop { gap: 0; padding: 6px; min-width: 210px; }
+#stage-menu .pop .item { padding: 8px 10px; border-radius: var(--r-chip); }
+#stage-menu .pop .item[hidden] { display: none; }
 #stage-box.busy #stage-steps { opacity: .6; }
-#stage-steps { list-style: none; margin: 0; padding: 0; display: flex; height: 60px; }
-#stage-steps > li { --c: var(--dim); flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; justify-content: center; padding: 0 22px 0 34px; margin-right: -10px; color: #fff; background: var(--c);
-  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%); opacity: .38; }
-#stage-steps > li:first-child { padding-left: 18px; border-radius: var(--r-ctl) 0 0 var(--r-ctl); clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); }
+#stage-steps { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0; display: flex; align-items: center; height: 44px; }
+#stage-steps > li { --c: var(--dim); --notch: 18px; flex: 1; min-width: 0; height: 36px; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
+  padding: 0 26px 0 30px; margin-right: -10px; color: #fff; opacity: .7; cursor: default; }
+#stage-steps > li::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c);
+  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%, var(--notch) 50%); }
+#stage-steps > li:first-child { padding-left: 18px; }
+#stage-steps > li:first-child::before { border-radius: var(--r-ctl) 0 0 var(--r-ctl); clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%); }
 #stage-steps > li:last-child { margin-right: 0; }
 #stage-steps > li[data-light=red] { --c: #cf4037; } #stage-steps > li[data-light=yellow] { --c: #b98a06; } #stage-steps > li[data-light=green] { --c: #2a8f47; } #stage-steps > li[data-light=blue] { --c: #2f6fe0; }
-#stage-steps > li[data-light=all] { background: linear-gradient(90deg, #cf4037, #b98a06, #2a8f47, #2f6fe0); }
-#stage-steps > li[data-state=done] { opacity: .62; }
-#stage-steps > li[data-state=now] { opacity: 1; filter: drop-shadow(0 2px 4px #0006); }
-#stage-steps > li:has(.stage-act:not([hidden])) { opacity: .78; }
-#stage-steps > li:has(.stage-act:not([hidden])) .stage-say { display: none; }
-#stage-steps > li:has(.stage-act:not([hidden]):is(:hover, :focus-visible)) { opacity: 1; }
-.stage-name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stage-say { font-size: 11.5px; min-height: 1.3em; }
-/* the action is the whole stage: its words where the stage's say is */
-.stage-act { align-self: flex-start; margin-top: 2px; padding: 1px 9px; border: 1px solid #fffc; border-radius: var(--r-ctl); background: #ffffff2e; color: #fff; font-size: 11.5px; line-height: 1.5; white-space: nowrap; cursor: pointer; }
-.stage-act:hover:not(:disabled) { background: #ffffff52; }
-.stage-act:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.stage-act[hidden] { display: none; }
-#stage-what, #stage-msg { margin: 6px 2px 0; }
+#stage-steps > li[data-light=all]::before { background: linear-gradient(90deg, #cf4037, #b98a06, #2a8f47, #2f6fe0); }
+#stage-steps > li[aria-current] { height: 44px; opacity: 1; z-index: 1;
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 2px 4px #0005); }
+.stage-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stage-steps > li[aria-current] .stage-name { font-weight: 700; font-size: 22px; }
+#stage-msg { margin: 6px 2px 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* the calls in flight (req/shell/status-bar/calls): each server's logo turning beside what is read from it; and a place a call fills */
 #sb-calls { display: flex; align-items: center; gap: 12px; min-width: 0; overflow: hidden; }
@@ -1529,7 +1535,7 @@ html:not(.offline) #welcome-offline { display: none; }
 #literature-box h3 { margin: 16px 0 0; font-size: 13px; }
 
 /* req/shell/controls/one-look: in a bar or a row among other things */
-.toolbar button:not(.big, .tool):not(.zoom *), .sec-head button:not(.link, .head-icon), .stage-act, #folder-items .mark-gt, .mark-row button, .mask-btns button {
+.toolbar button:not(.big, .tool):not(.zoom *), .sec-head button:not(.link, .head-icon), #folder-items .mark-gt, .mark-row button, .mask-btns button {
   font-size: 12px; line-height: 1.4; padding: calc((var(--bar-h) - 2px - 1.4em) / 2) 10px; }
 /* a button of an icon alone: a square of its place's height, with the controls' corners */
 button.icon { width: var(--ctl-h); height: var(--ctl-h); border-radius: var(--r-ctl); }

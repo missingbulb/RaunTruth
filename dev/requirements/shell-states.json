@@ -645,19 +645,16 @@
           "children": [
             {"name": "Stage's title", "select": "#stage-box-title", "req": "req/setup/promote"},
             {"name": "The stages", "select": "#stage-steps", "req": "req/setup/promote"},
-            {"name": "Promote", "select": "#stage-up", "control": true, "made": true, "req": "req/setup/promote",
-              "rule": [
-                {"when": {"stage": ["Public"]}, "is": "hidden", "approval": "tentative"},
-                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+            {"name": "Change the stage", "select": "#stage-menu > summary", "control": true, "req": "req/setup/promote",
+              "children": [
+                {"name": "Promote", "select": "#stage-up", "control": true, "req": "req/setup/promote", "steady": "in the cogwheel's menu, shut until it is opened, which no path does",
+                  "rule": [{"is": "hidden", "approval": "tentative", "about": "the menu opens shut; open, it holds Promote in every stage but Public"}]
+                },
+                {"name": "Move back", "select": "#stage-back", "control": true, "req": "req/setup/promote", "steady": "in the cogwheel's menu, shut until it is opened, which no path does",
+                  "rule": [{"is": "hidden", "approval": "tentative", "about": "the menu opens shut; open, it holds Move back in every stage but Setup"}]
+                }
               ]
             },
-            {"name": "Move back", "select": "#stage-back", "control": true, "made": true, "req": "req/setup/promote",
-              "rule": [
-                {"when": {"stage": ["Setup"]}, "is": "hidden", "approval": "tentative"},
-                {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-              ]
-            },
-            {"name": "What the stage is", "select": "#stage-what", "req": "req/setup/promote"},
             {"name": "Stage's message", "select": "#stage-msg", "req": "req/setup/promote"}
           ]
         },
