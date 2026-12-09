@@ -21,13 +21,20 @@ export function refusal(msg) {
   };
 }
 
+// the write under way: each write reads the file and writes it whole, so two at once would each undo the other's change
+let last = Promise.resolve();
+
 // write(changes, said) puts changes over the settings file's keys in one write and says `said` once it is saved; it gives what the file
-// holds then, or null for a study with no root or a write the store refused, which the status line says as it fails
+// holds then, or null for a study with no root or a write the store refused, which the status line says as it fails. Writes go one
+// after another, in the order they were asked for.
 export function settingsWriter({ remote, account, place, calls }) {
   const writer = remote.writer(account);
-  return work.counting("the study's settings saved", async (changes, said) => {
+  return work.counting("the study's settings saved", (changes, said) => {
     const root = place.root();
-    if (!root) return null;
-    try { return await calls.saving("store", said, () => setStudy({ reader: place.reader, writer, root, changes })); } catch (e) { console.warn("the study's settings were not saved:", e); return null; }
+    if (!root) return Promise.resolve(null);
+    const write = async () => {
+      try { return await calls.saving("store", said, () => setStudy({ reader: place.reader, writer, root, changes })); } catch (e) { console.warn("the study's settings were not saved:", e); return null; }
+    };
+    return (last = last.then(write));
   });
 }

@@ -4196,13 +4196,14 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings` Study Settings is one column of stacked sections per sub-tab; its Study sub-tab sets the study's name, description and article, kept in the settings file.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built for the Study, Image View Defaults and Models sub-tabs; Algorithm,
-  Permissions and Sources are still to build. Each sub-tab (`req/setup/aspects`) is
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built for the Study, Image View Defaults, Models and Permissions
+  sub-tabs; Algorithm and Sources are still to build. Each sub-tab (`req/setup/aspects`) is
   one long column of rows, a label and its control or value, with no badge on a row. **Study**: the study's name, its
   description and its article's link (`req/shell/study/settings`, `req/shell/study/article`), each a field with its
   value as the settings file holds it. A change is written to the settings file when the field is left or Enter is
   pressed, in one write that keeps every other key, and said on the status line once saved
-  (`req/shell/status-bar/saved`); the page takes it at once, the header's title and the switcher's row following. A
+  (`req/shell/status-bar/saved`); changes made one straight after another, on any of the sub-tabs, are written one after
+  another, so that none undoes another; the page takes it at once, the header's title and the switcher's row following. A
   name left empty is refused, saying why, and the value before stays; an article that is not a link is refused the
   same way. While the stage closes the study's data (`req/setup/promote`) the fields show their values and cannot be
   changed. The refusals read "A study needs a name." and "An article is a link, starting https://."
@@ -4215,10 +4216,13 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Rows as drawn on the mock-up, less the
   models folder, which the storage of the same day took away (`req/shell/extractions/layout`): **images with a model,
-  and locked**, two counts over the study's images, from the folders' listings and the settings file's locks; **areas
+  and locked**, two counts over the study's images, from the folders' listings and the settings file's locks, read
+  when Models is chosen, or a study comes in with it on show, and "—" until then and for a study whose images are not
+  indexed; **areas
   per image**, how many areas the ground truth's walk cuts an image into (`req/shell/ground-truth/areas`); **ring
   colour**, the colour of the ring around a ground-truth item; **measure label**, the label of each result measure,
-  one row per measure the study's `study.json` counts (`req/setup/results`). The three settings are the settings
+  one row per measure the study's `study.json` counts (`req/setup/results`), named by the measure's key where the
+  code gives it no title. The three settings are the settings
   file's (`req/shell/study/settings`), written as the Study sub-tab's are (`req/setup/settings`); the study page takes
   them the next time the study comes in. Areas per image takes the counts the shell's Areas menu offers; a label left
   empty is refused. **Tentative**: the two counts are rows labelled Images with a model, its value "n of m", and Locked, its value
@@ -4236,7 +4240,7 @@ nobody has decided: what the page does there is not a requirement yet.
   projection stays a matter of the code, in `study.json`. The control is as narrow as on the study page, not the width
   of the column. What is set there is what an image first shows with on the study page: it is written to the settings
   file's `channels` (`req/shell/study/settings`), in one write a moment after the last change, and said on the status
-  line. Under it, the **z-distance**, the µm between a stack's slices (`req/setup/z-step`). **Tentative**: with no
+  line; a point moved and put back where it was writes nothing. Under it, the **z-distance**, the µm between a stack's slices (`req/setup/z-step`). **Tentative**: with no
   image open the control has no pixels to show, so it shows the rows alone; a channel's name and description are
   edited in fields under the control, the control itself having none; a study that hides its channel rows
   (`view.hide`) shows the z-distance alone. Test: `web-tests/test_setup_settings_page.py`,

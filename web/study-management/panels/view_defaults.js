@@ -29,17 +29,25 @@ export function panel(lent) {
   let manifest = null, declared = [], chans = [], started = [], spacing = null;
 
   const editable = () => stageAllows("setup-data");
-  const flush = settle(SAVE_AFTER, async () => {
+  const asShown = () => chans.map((c) => ({ on: c.on, black: c.black, white: c.white, colour: c.colour }));
+  // The channels written as `next`, held as the study's from the moment the write is asked for, so that the next change, made before
+  // this one is saved, is made over it; one that is not saved leaves the study's as they were.
+  async function keep(next, said, shown = started) {
+    const was = { declared, started };
+    declared = next; started = shown;
+    const saved = await write({ channels: next }, said);
+    if (saved) manifest.channels = next; else if (declared === next) ({ declared, started } = was);
+    return saved;
+  }
+  const flush = settle(SAVE_AFTER, () => {
+    if (!chans.some((c, k) => POINTS.some(([, own]) => c[own] !== started[k][own]))) return null;
     // only what was changed here is written, so that a point nobody moved stays as the study says it
     const next = declared.map((d, k) => {
       const out = { ...d };
       for (const [key, own] of POINTS) if (chans[k][own] !== started[k][own]) out[key] = chans[k][own];
       return out;
     });
-    const saved = await write({ channels: next }, "Saved the channel defaults to the study.");
-    if (!saved) return;
-    declared = next; manifest.channels = next;
-    started = chans.map((c) => ({ on: c.on, black: c.black, white: c.white, colour: c.colour }));
+    return keep(next, "Saved the channel defaults to the study.", asShown());
   });
   const fieldsOf = (c, k) => {
     const name = Object.assign(document.createElement("input"), { type: "text", value: declared[k].name ?? "", autocomplete: "off" });
@@ -52,8 +60,7 @@ export function panel(lent) {
         const value = input.value.trim(), was = declared[k][key] ?? "";
         if (value === was || (key === "name" && !value)) { input.value = was; return; }
         const next = declared.map((d, j) => (j === k ? { ...d, [key]: value } : d));
-        const saved = await write({ channels: next }, `Saved the channel ${key === "name" ? "name" : "description"} to the study.`);
-        if (saved) { declared = next; manifest.channels = next; } else input.value = was;
+        if (!(await keep(next, `Saved the channel ${key === "name" ? "name" : "description"} to the study.`))) input.value = was;
       };
     }
     const r = Object.assign(document.createElement("div"), { className: "set-row view-field" });
@@ -64,7 +71,7 @@ export function panel(lent) {
     declared = Array.isArray(manifest?.channels) ? manifest.channels : [];
     const hidden = (manifest?.view?.hide || []).includes("channels");
     chans = hidden ? [] : resolve(declared, null, declared.length).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } }));
-    started = chans.map((c) => ({ on: c.on, black: c.black, white: c.white, colour: c.colour }));
+    started = asShown();
     channelRows({ host, channels: chans, idPrefix: "view-", onChange: () => flush() });
     fields.replaceChildren(...chans.map(fieldsOf));
     spacing = manifest?.spacing ?? null;
