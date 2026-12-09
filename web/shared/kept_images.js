@@ -42,7 +42,8 @@ export async function folderPreviews(folder, f, { spacing = null, study = "", th
     return readPreviews(got.bytes, spacing);
   } catch (e) {
     if (e.throttled) throttle();
-    else console.warn("no previews for this folder:", e);
+    // a file the settings file names and the store holds no longer is no previews, not a failure
+    else if (e.status !== 404) console.warn("no previews for this folder:", e);
     return null;
   }
 }

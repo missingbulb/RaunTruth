@@ -963,7 +963,10 @@ nobody has decided: what the page does there is not a requirement yet.
   file named `rauntruth-previews.tiff` is the same thing, the name compared without regard to letter case. The root's
   Previews folder and its `<folder id>.tiff` files are no longer read; they stay in Drive untouched until the owner
   moves them (`req/shell/extractions/migration`). The previews file is never listed as an image
-  (`req/shell/data/hidden-files`).
+  (`req/shell/data/hidden-files`). Beside the file's id the settings file holds its SHA-256 (`preview_shas`, by the
+  file's id), written by Update previews in the same act and, for a file a listing showed, by the next ordinary write,
+  so a page that lists no folder knows its kept copy without downloading the file again; a named file Drive holds no
+  longer is no previews, with no warning.
 
   A data folder's previews file is `<folder id>.tiff` in the `Previews` folder of the study's root, named by the
   data folder's id so that renaming or moving the folder keeps its previews (set by the owner on 2026-11-10; a
@@ -989,7 +992,7 @@ nobody has decided: what the page does there is not a requirement yet.
   An image the index lacks, or names with another SHA-256 (it changed since the file was made), is
   read as without the file (`req/shell/drive/dialog`, `req/shell/drive/stacks`). The download waits, like every other, while Drive
   throttles the site (`req/shell/drive/throttle`). Manage storage counts each folder's file with its study's thumbnails. Test:
-  `web-tests/test_drive_previews_page.py`, `web-tests/test_previews_writer.py`, `web-tests/test_study_root.py`.
+  `web-tests/test_drive_previews_page.py`, `web-tests/test_previews_writer.py`, `web-tests/test_study_root.py`, `web-tests/test_data_mode_page.py`, `web-tests/test_study_settings_page.py`.
   </details>
 
 - `req/shell/drive/renewal` Any click that reads Google Drive renews a run-out sign-in and carries on with the new token; a click in the token's last ten minutes renews it early.
@@ -3451,7 +3454,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: both pages read the settings file's name, description, article, channels, areas and ring colour, with `study.json`'s value standing in and written by the next ordinary write; the result measures' labels are read where the results are shown. Not built yet: the keys leaving `study.json`, and Study Setup writing them. The settings file
   (`req/shell/study/one-file`) holds the study's name (`title`), its `description`, its `article`, its `channels`
   (each one's name, colour, whether it shows at first, depth colouring and description), the ground truth's `areas`
-  and `ring` colour, and the label of each result measure; the repo holds no copy and no fallback for any of them.
+  and `ring` colour, and the label of each result measure (`measures`, by the measure's `key`, which `study.json`
+  keeps for each measure, one of its own); the repo holds no copy and no fallback for any of them.
   `study.json` keeps `root`, how the settings file is found, and everything tied to the code: `python`, `phases`,
   `actions`, `modelMenu`, `progress`, `summary`, what each measure counts, `files`, `services`, `offline`, and `view`,
   the brightest projection among it. It holds no `stage` (`req/shell/study/stage`). Both pages read these settings

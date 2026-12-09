@@ -95,7 +95,8 @@ export async function readFolders(reader, root, { fresh = false } = {}) {
 // null; legacy whether the index or tags still sit in the settings file or in the files of before; old the ids of those
 // files, {index, tags}, whose contents stand in for sections the settings file lacks. The settings of
 // req/shell/study/settings, each null where the file holds none or the fallback has none: title, description, article,
-// channels, truth {areas, ring}, measures. previewFiles and summaryFiles the ids it names per data folder. Options: fresh reads
+// channels, truth {areas, ring}, measures. previewFiles and summaryFiles the ids it names per data folder, previewShas the SHA-256 it
+// holds per previews file's id. Options: fresh reads
 // past the minute's copy; fallback the values to give where the file holds none, written by the next ordinary write; previews
 // and summaries also read each named previews file's bytes (previewData) and model summary (summaryData), all in one go.
 export async function read(reader, root, { fresh = false, fallback, previews = false, summaries = false } = {}) {
@@ -105,7 +106,7 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   const { items, file, doc } = await readHead(reader, root, fresh);
   const oldIndex = items.find((f) => !f.folder && f.name === OLD_INDEX) || null, oldTags = items.find((f) => !f.folder && f.name === OLD_TAGS) || null;
   const indexFile = typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null;
-  const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries);
+  const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries), previewShas = idsOf(doc?.preview_shas);
   const inlineIndex = indexOf(doc?.index), inlineTags = !!doc?.tags;
   const attempt = async (run) => { try { return await run(); } catch { return null; } };
   // every file the settings file names is asked for at once, none waiting on another's contents
@@ -131,7 +132,7 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
     legacy: !!(inlineIndex || inlineTags || doc?.index || doc?.tags || oldIndex || oldTags),
     group: typeof doc?.group === "string" ? doc.group : null, spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
     title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), channels: Array.isArray(doc?.channels) ? doc.channels : null,
-    truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), previewFiles, summaryFiles,
+    truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), previewFiles, summaryFiles, previewShas,
     ...(previewData ? { previewData } : {}), ...(summaryData ? { summaryData } : {}) };
   known.set(root, { at: Date.now(), value, previews, summaries });
   return withFallback(value, fallbacks.get(root));
@@ -210,7 +211,10 @@ async function save({ reader, writer, root, change, guard = true }) {
 // The id of a data folder's previews file, or of its model summary, learned where the settings file does not name it: put in
 // the settings file by its next ordinary write, whoever makes it (req/shell/study/settings)
 const learn = (key) => (root, folder, id) => { const now = learned.get(root) ?? {}; learned.set(root, { ...now, [key]: { ...now[key], [folder]: id } }); };
-export const namePreviews = learn("previews"), nameSummary = learn("summaries");
+export const nameSummary = learn("summaries");
+// sha: the previews file's SHA-256 where known, kept by the file's id, by which a page that lists no folder knows its kept copy
+const previewsId = learn("previews"), previewsSha = learn("preview_shas");
+export const namePreviews = (root, folder, id, sha) => { previewsId(root, folder, id); if (sha) previewsSha(root, id, sha); };
 
 // The study's Analysis folder made where missing, shared to view by link, and the settings file written naming it. by: who set it
 // up; at: when. Returns read()'s answer afresh.
@@ -338,14 +342,14 @@ export function studyPlace(remote, manifest) {
     async previewsOf(folder, { fresh = false, listed } = {}) {
       try {
         const s = await settings({ fresh }), id = s?.previewFiles?.[folder];
-        if (id) return listed?.find((f) => f.id === id) ?? { id, name: PREVIEWS, folder: false };
+        if (id) return listed?.find((f) => f.id === id) ?? { id, name: PREVIEWS, folder: false, sha: s.previewShas?.[id] ?? null };
         const found = listed?.find((f) => !f.folder && f.name.toLowerCase() === PREVIEWS.toLowerCase()) ?? null;
-        if (found) namePreviews(root(), folder, found.id);
+        if (found) namePreviews(root(), folder, found.id, found.sha);
         return found;
       } catch (e) { console.warn("the study's previews could not be found:", e); return undefined; }
     },
     // the ids of a data folder's previews file and model summary, for the next ordinary write of the settings file to name
-    namePreviews: (folder, id) => namePreviews(root(), folder, id),
+    namePreviews: (folder, id, sha) => namePreviews(root(), folder, id, sha),
     nameSummary: (folder, id) => nameSummary(root(), folder, id),
     // what was written into the root or beside its images, read afresh next time
     forgetPreviews() { if (root()) forget(root()); },

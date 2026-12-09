@@ -1,7 +1,7 @@
 """Whether each study's settings file on Drive holds every value its study.json may stop holding
 (req/shell/study/settings): its name (`title`) and a `stage`, and, where the study.json holds one, its `description`, its
 `article`, its `channels`, the ground truth's `truth.areas` and `truth.ring` and a label for each result measure
-(`measures`, by the measure's title). Exit 0 only when every study with a root passes; the output names keys and
+(`measures`, by the measure's `key`). Exit 0 only when every study with a root passes; the output names keys and
 studies, never an id or an email address.
 
     python3 dev/tools/storage-migration/check_settings.py [STUDY ...]
@@ -31,7 +31,7 @@ def lacking(doc, manifest):
     truth = doc.get('truth') if isinstance(doc.get('truth'), dict) else {}
     held = doc.get('measures') if isinstance(doc.get('measures'), dict) else {}
     was = manifest.get('groundTruth') if isinstance(manifest.get('groundTruth'), dict) else {}
-    measures = [m['title'] for m in (manifest.get('results') or {}).get('measures') or [] if isinstance(m, dict) and m.get('title')]
+    measures = [m.get('key') for m in (manifest.get('results') or {}).get('measures') or [] if isinstance(m, dict) and m.get('title')]
     checks = [
         ('title', True, text_of(doc.get('title'))),
         ('description', manifest.get('description'), text_of(doc.get('description'))),
@@ -39,7 +39,7 @@ def lacking(doc, manifest):
         ('channels', manifest.get('channels'), isinstance(doc.get('channels'), list) and bool(doc['channels'])),
         ('truth.areas', was.get('areas') is not None, isinstance(truth.get('areas'), int) and not isinstance(truth.get('areas'), bool) and truth['areas'] > 0),
         ('truth.ring', was.get('ring'), text_of(truth.get('ring'))),
-        ('measures', measures, all(text_of(held.get(m)) for m in measures)),
+        ('measures', measures, all(m and text_of(held.get(m)) for m in measures)),
         ('stage', True, text_of(doc.get('stage')) and doc['stage'].strip().lower() in STAGES),
     ]
     return [k for k, asked, ok in checks if asked and not ok]

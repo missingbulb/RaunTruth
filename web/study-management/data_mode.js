@@ -650,10 +650,10 @@ export function dataMode(ctx) {
       say(`Saving the previews to ${remote.label}…`);
       const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
       await calls.saving("store", `Saved ${n.name}'s previews to ${remote.label}.`, async () => {
-        const id = f ? f.id : (await sd.create(n.id, PREVIEWS, blob)).id;
-        if (f) await sd.replace(id, blob);
-        place.namePreviews(n.id, id);
-        if ((await place.settings())?.previewFiles?.[n.id] !== id) await setStudy({ reader, writer, root: place.root(), changes: {} });
+        const saved = f ? await sd.replace(f.id, blob) : await sd.create(n.id, PREVIEWS, blob), id = f ? f.id : saved.id, sha = saved?.sha256Checksum || null;
+        place.namePreviews(n.id, id, sha);
+        const held = await place.settings();
+        if (held?.previewFiles?.[n.id] !== id || (sha && held?.previewShas?.[id] !== sha)) await setStudy({ reader, writer, root: place.root(), changes: {} });
       });
       place.forgetPreviews();
       await relist(n);
