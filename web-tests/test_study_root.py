@@ -153,6 +153,13 @@ def test_a_tagger_is_who_may_write_every_listed_folder_with_no_analysis_folder_a
                             'askedOnlyListed': True, 'signedOutAsked': 0}
 
 
+def test_the_root_and_every_listed_folder_are_asked_of_drive_in_one_batched_request(out):
+    """req/shell/data/roles"""
+    assert out['rolesAsked'] == {
+        'all': {'roles': {'manager': False, 'tagger': True}, 'requests': ['batch'], 'parts': 4},
+        'some': {'roles': {'manager': False, 'tagger': False}, 'requests': ['batch'], 'parts': 4}}
+
+
 def test_a_previews_file_is_the_one_the_settings_file_names_with_no_listing_and_a_listed_one_is_named_by_the_next_write(out):
     """req/shell/drive/previews"""
     assert out['previewsPlace'] == {'named': 'P1', 'none': None, 'quiet': True, 'listed': 'P2', 'previewsFolderListed': False,

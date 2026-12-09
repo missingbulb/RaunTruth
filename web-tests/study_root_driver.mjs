@@ -341,6 +341,26 @@ await attempt("roles", async () => {
   out.roles = { roles, askedOnlyListed: both.asked.every((id) => [both.root, both.ids.one, both.ids.two].includes(id)), signedOutAsked: signedOut.asked.length };
 });
 
+// the roles asked of Drive itself (req/shell/data/roles): the root and every listed folder in one batched request
+await attempt("rolesAsked", async () => {
+  const { driveUnderNode } = await import(path.join(repo, "web-tests", "fakes", "google_drive_under_node.mjs"));
+  const { foldersOn } = await import(path.join(repo, "web-tests", "world.mjs"));
+  const { drive, signIn: google } = driveUnderNode({ apiKey: "stand-in-key" });
+  const { remote } = await import(path.join(repo, "web", "shared", "drive.js"));
+  const folders = foldersOn(drive), who = google.signedIn({ email: "tagger@acme.example" });
+  remote.use({ signedIn: () => true, forRead: async () => who.token, refused() {} });
+  const asked = async (writable) => {
+    const root = folders.folder("Roles root").public().viewableOnly(), listed = ["One", "Two", "Three"].map((name) => root.folder(name).public());
+    root.saysStudy({ folders: listed.map((f) => f.id) });
+    listed.forEach((f, k) => (writable.includes(k) ? f.writableBy(who.user) : f.viewableOnly()));
+    const place = sr.studyPlace(remote, () => ({ root: `https://drive.google.com/drive/folders/${root.id}` }));
+    await place.settings();
+    const from = drive.calls.length, roles = await place.roles(), calls = drive.calls.slice(from);
+    return { roles, requests: calls.filter((c) => !c.batched).map((c) => c.kind), parts: calls.filter((c) => c.batched).length };
+  };
+  try { out.rolesAsked = { all: await asked([0, 1, 2]), some: await asked([0, 2]) }; } finally { remote.use(null); }
+});
+
 // where a data folder's previews file is: named by the settings file, no listing; named by the next write where only a listing shows it
 await attempt("previewsPlace", async () => {
   const m = memory(); const a = m.add({ parent: "PREV", name: "One", folder: true }), b = m.add({ parent: "PREV", name: "Two", folder: true });
