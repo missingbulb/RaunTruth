@@ -48,13 +48,12 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   }
   function drawStudies() {
     // the study on show is listed by its name and stage as the page reads them from its own settings file, the Study Directory
-    // holding what they were at the last release (req/shell/study/directory)
-    const shown = listed.find((s) => s.id === current()?.id);
-    if (shown && current().stage) shown.stage = current().stage;
-    if (shown && current().title) shown.title = current().title;
+    // holding what they were at the last release (req/shell/study/directory); the list itself keeps the directory's
+    const shownId = current()?.id;
+    const drawn = listed.map((s) => (s.id === shownId ? { ...s, ...(current().stage ? { stage: current().stage } : {}), ...(current().title ? { title: current().title } : {}) } : s));
     $("#study-stale").hidden = !(signIn.signedIn() && memberStale && memberIds);
     $("#study-stale").textContent = `The list is as ${remote.short} last said: it renews when you click and the sign-in lets the page ask again.`;
-    $("#study-list").replaceChildren(...listed.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map((s) => {
+    $("#study-list").replaceChildren(...drawn.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map((s) => {
       const a = document.createElement("a");
       a.href = addressOf(s.id); a.dataset.id = s.id;
       a.innerHTML = `<span class="name"></span><span class="stage-tag"></span>`;

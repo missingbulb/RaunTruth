@@ -72,7 +72,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
     const v = rows.map((r) => r.values[i]).filter((x) => x != null);
     return v.length ? v.reduce((a, b) => a + b, 0) : null;
   });
-  const lines = (rows) => [["Image", "Algorithm", ...measures.map((m) => (typeof labels[m.title] === "string" && labels[m.title] ? labels[m.title] : m.title))],
+  const lines = (rows) => [["Image", "Algorithm", ...measures.map((m) => (typeof labels[m.key] === "string" && labels[m.key] ? labels[m.key] : m.title))],
     ...rows.map((r) => [r.name, r.how, ...r.values]), [`Total (${plural(rows.length, "image")})`, "", ...totals(rows)]];
 
   function draw() {

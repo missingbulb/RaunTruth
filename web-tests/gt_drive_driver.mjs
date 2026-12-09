@@ -68,7 +68,8 @@ const settings = FILES.find((f) => f.parent === ROOT && f.name === "rauntruth-st
 const doc = settings && JSON.parse(settings.bytes.toString());
 await check(!!EXT && doc?.extractions === EXT && doc.set_by === "tester@example.com" && !("curated" in doc) && !("submissions" in doc),
   "Set up makes the Analysis folder in the root and names it in its study file", { msg: await page.textContent("#setup-msg"), doc });
-await check(JSON.stringify(sharedOut) === JSON.stringify([["Analysis", { type: "anyone", role: "reader" }]]), "and shares it with anyone with the link to view", sharedOut);
+const link = { type: "anyone", role: "reader" };
+await check(JSON.stringify([...sharedOut].sort()) === JSON.stringify([["Analysis", link], ["RaunTruth-images.json", link]]), "and shares it, and the index file the page makes with it, with anyone with the link to view", sharedOut);
 const tree = await page.evaluate(() => [...document.querySelectorAll("#data-tree .tree-folder .name")].map((n) => n.textContent));
 await check(!tree.some((n) => /^Analysis/.test(n)), "the tree leaves the Analysis folder out of the data", tree);
 await check(await orMissed(page.waitForSelector("#gt-setup", { state: "hidden", timeout: 5000 })), "set up, nothing offers to set it up again");

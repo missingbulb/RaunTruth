@@ -3,7 +3,7 @@
   "description": "Each book on a photo of bookshelves boxed and its title read, in Hebrew and English.",
   "stage": "Develop",
   "summary": {"mask": false},
-  "results": {"measures": [{"title": "Books", "count": ["books"]}]},
+  "results": {"measures": [{"key": "books", "title": "Books", "count": ["books"]}]},
   "phases": [
     {
       "key": "find",
