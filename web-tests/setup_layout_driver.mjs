@@ -14,6 +14,8 @@ import { expecting } from "./harness.mjs";
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const { w, drive, open, check, done } = await standIn({ answers, studies, rootDir });
 const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
+// the sub-tab that reads GitHub finds the model schema there
+w.github.serves("teststudy", { schema: { title: "Test model", description: "version 1 of the format" } });
 // a shot for a person to look at has two device pixels to a CSS pixel
 const SHARP = shots ? { scale: 2 } : {};
 const folders = (page) => page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
@@ -218,12 +220,13 @@ await page.setViewportSize({ width: 1400, height: 900 });
 
 // the GitHub read shows in the status bar as the store's does (req/shell/status-bar/calls, req/setup/github-facts)
 {
-  w.github.serves("teststudy", { schema: { title: "Test model", description: "version 1 of the format" }, scorer: "SCORING = 'x'" });
+  // another study's: the Sources sub-tab has read teststudy's already, and a study is read once in a visit
+  w.github.serves("elsewhere", { schema: { title: "Elsewhere model", description: "version 1 of the format" } });
   const read = held();
   w.github.holds(() => read.hold());
   await page.evaluate(async () => {
     const base = document.querySelector('script[type=module][src*="setup.js"]').src;
-    window.reading = (await import(new URL("../shared/github.js", base).href)).facts("teststudy", { calls: shellForTests.calls });
+    window.reading = (await import(new URL("../shared/github.js", base).href)).facts("elsewhere", { calls: shellForTests.calls });
   });
   await read.asked;
   const gh = await page.evaluate(() => { const c = document.querySelector('#sb-calls [data-server="github"]'); return c && { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg use") }; });
