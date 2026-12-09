@@ -147,7 +147,7 @@ jobs:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
       - name: Check every study on the released site
         if: steps.released.outputs.none != '1'
-        run: docker run --rm -v "$PWD:/repo" -w /repo -v "$GITHUB_STEP_SUMMARY:/summary.md" -e GITHUB_STEP_SUMMARY=/summary.md "$IMAGE" node web-tests/live/check_site.mjs "https://$(jq -r '.routes[0].pattern' wrangler.json)" live-site
+        run: docker run --rm -v "$PWD:/repo" -w /repo -v "$GITHUB_STEP_SUMMARY:/summary.md" -e GITHUB_STEP_SUMMARY=/summary.md "$IMAGE" node dev/tools/live-site/check_site.mjs "https://$(jq -r '.routes[0].pattern' wrangler.json)" live-site
         env:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

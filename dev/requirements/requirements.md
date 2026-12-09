@@ -3826,7 +3826,7 @@ nobody has decided: what the page does there is not a requirement yet.
   It is read-only: a write to Google is refused, and the site's visit counting is never loaded. A study that fails is
   tried once more and fails the run only when both attempts do. An attempt that met Google refusing for load or a CDN
   failing is inconclusive, and a study whose folder a visitor not signed in cannot see is unchecked; neither fails the
-  run. Check: `web-tests/live/check_site.mjs`, which the Full tests workflow runs in the test image.
+  run. Check: `dev/tools/live-site/check_site.mjs`, which the Full tests workflow runs in the test image.
   </details>
 
 - `req/checks/other-engines` Every night the full set also runs on Firefox and WebKit; their failures fail the night only once the page supports their browser.

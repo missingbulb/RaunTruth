@@ -5,12 +5,12 @@
 // A study whose attempt fails is tried once more, and fails only when both do. An attempt that met Google refusing for
 // load, or a CDN failing, is inconclusive, never a failure; one whose folder anonymous visitors cannot see, unchecked.
 // Exits 1 when a study fails or the site cannot be read.
-//   node web-tests/live/check_site.mjs SITE OUTDIR [STUDY ...]
+//   node dev/tools/live-site/check_site.mjs SITE OUTDIR [STUDY ...]
 import fs from "node:fs";
 import path from "node:path";
-import { pw } from "../playwright.mjs";
-import { check, mustHold } from "../checks.mjs";
-import { orMissed } from "../page_until.mjs";
+import { pw } from "../../../web-tests/playwright.mjs";
+import { check, mustHold } from "../../../web-tests/checks.mjs";
+import { orMissed } from "../../../web-tests/page_until.mjs";
 
 const [site, out, ...only] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
