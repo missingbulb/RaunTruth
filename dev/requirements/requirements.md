@@ -770,7 +770,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Update previews writes the folder's
   previews file into that data folder itself, as `RaunTruth-previews.tiff` (`req/shell/drive/previews`), replacing the
   one there where the page made it, and names its id in the settings file in the same act; it makes no Previews folder
-  and writes to none.
+  and writes to none. The same press brings the folder's model summary up
+  to date (`req/shell/extractions/summary`).
 
   Set by the owner on 2026-11-02. Under the folder's summary, Update previews is on while a TIFF or a cellSens image
   lacks a preview or has an out-of-date one. It downloads only those images, a cellSens image with its `.ets`, makes their previews in
@@ -1367,28 +1368,28 @@ nobody has decided: what the page does there is not a requirement yet.
   or saved. Tests: `web-tests/test_truth_actions.py`, `web-tests/test_truth_folders.py`, `web-tests/test_extractions_page.py`.
   </details>
 
-- `req/shell/extractions/summary` Each data folder keeps one summary of its models, which every model save updates, so Study Setup shows every row's count, last edit and drawing from one read per folder and reads no model to list them.
+- `req/shell/extractions/summary` Each data folder keeps one summary of its models, written only by Study Setup as the folder's previews are, so Study Setup shows every row's count and drawing from one read per folder and reads no model to list them.
   <details>
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The owner approved Study Setup showing
-  each model on its row on the condition that the models are not read row by row ("batch read", 2026-12-09), and Drive
-  carries no file contents in a batched request, so what a row needs is kept ready. Each data folder that holds a
-  model holds `RaunTruth-models.json`, the folder's model summary, which the settings file names by id
-  (`req/shell/study/reads`): per image, by its id in the store, when its model was last saved and by which kind of
-  save, each of the study's result measures as the model counts it, how many of its areas are reviewed, and a small
-  drawing of the model for the image's thumbnail, the study's own reduction of its model, where the study gives one.
-  Whoever saves a model (Update Common Model, the batch run) writes the model first and then the image's entry in its
-  folder's summary, read afresh and merged, in the same act; a save whose summary write fails has still saved the
-  model, and says nothing more than the summary's own failure in the console. The summary is derived and never the
-  truth: the model's file is. A study owner's page makes a folder's summary where it has none, and mends an entry
-  older than its model's file as the folder's listing dates it, reading those models alone, once; after the owner's
-  migration (`req/shell/extractions/migration`) that is every model, one time. The summary is never listed as an image
-  (`req/shell/data/hidden-files`). The lock is not in it: locks are the settings file's. **Tentative**: the file's
-  name and format (`rauntruth-models/1`); the drawing is at most 2 kB per image, and a study that gives none shows a
-  small mark that the image has a model; the write per save, one read and one write more than today, the owner has not
-  been asked about by itself. Test: `web-tests/test_truth_folders.py`, `web-tests/test_gt_drive_page.py`,
-  `web-tests/test_setup_images_page.py`.
-  </details>
+  each model on its row on the condition that the models are not read row by row ("batch read", 2026-12-09); Drive
+  carries no file contents in a batched request, so what a row needs is kept ready, and the owner chose how: "Summary
+  file, like the image previews, but for models. Similarly to images - it's only ever updated in the management site,
+  not on every model save." Each data folder that holds a model holds `RaunTruth-models.json`, the folder's model
+  summary, which the settings file names by id (`req/shell/study/reads`): per image, by its id in the store, the time
+  of the model's file the entry was made from, each of the study's result measures as the model counts it, what the
+  model started from, how many of its areas are reviewed, and a small drawing of the model for the image's thumbnail,
+  the study's own reduction of its model, where the study gives one. Only Study Setup writes it, the study owner's
+  page, as only it writes a folder's previews: the study page's Update Common Model and the batch run neither read nor
+  write it. It is updated by the press that updates the folder's previews (`req/shell/data/update-previews`): the page
+  reads the models whose file, as the folder's listing dates it, is newer than their entry or has none, those alone,
+  writes the summary once, and names it in the settings file in the same act; an entry whose model is gone is dropped.
+  The summary is derived and never the truth: the model's file is. An image whose model is newer than its entry, or
+  has no entry, is shown by what the listing and the settings file say alone (`req/setup/images-models`). The summary
+  is never listed as an image (`req/shell/data/hidden-files`). The lock is not in it: locks are the settings file's.
+  **Tentative**: the file's name and format (`rauntruth-models/1`); the drawing is at most 2 kB per image, and a study
+  that gives none shows a small mark that the image has a model; Update previews keeps its name while it updates both.
+  Test: `web-tests/test_setup_images_page.py`, `web-tests/test_gt_drive_page.py` (a save touches no summary).
 
 - `req/shell/extractions/unique-names` An image's name is unique in its folder: the page refuses to save a model for an image whose name repeats there, and says why.
   <details>
@@ -3769,7 +3770,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/<id>/web/development_history.json` (format `rauntruth-development-history/1`), published with the study's
   page part (`req/shell/site/published-files`, `req/shell/study/layout`). It holds, for the current algorithm, its
   pseudocode, about eight lines, and the scorer's; and one entry per version, newest first: the version's key as the
-  study's list of algorithms names it, its date, its idea in one sentence, the lab's grade where there is one (F1, and
+  study's list of algorithms names it, its date, null where nobody recorded it and never a guess, its idea in one sentence, the lab's grade where there is one (F1, and
   what judged it), and the counts of what it took: cycles, tokens, owner prompts, options considered and images
   tagged. A count nobody recorded is null, never zero and never a guess: the versions made before 2026-12-09 carry
   their date, idea and scores, taken from the study's ledger, and null counts. Precision, recall and F1 against the
@@ -3959,9 +3960,12 @@ nobody has decided: what the page does there is not a requirement yet.
   never rows (`req/shell/data/hidden-files`), and an image whose name repeats is marked
   (`req/setup/images-models/repeated-names`). What the rows show is read as the page's reads are
   (`req/setup/loading`), and no model's file is read to list them: a folder's listing gives its images and which
-  have a model; the thumbnail comes from the folder's previews; the lock from the settings file; the model's
-  drawing, last edit and count from the folder's model summary (`req/shell/extractions/summary`), one read per
-  folder, sent with the others once the settings file is in (`req/shell/study/reads`). **Tentative**: Unlocked counts the images with a model that
+  have a model; the thumbnail comes from the folder's previews; the lock from the settings file; when the model was last
+  edited from the listing's date of its file; the model's drawing, count and facts from the folder's model summary
+  (`req/shell/extractions/summary`), one read per folder, sent with the others once the settings file is in
+  (`req/shell/study/reads`). A row whose model is newer than its summary entry, or has none, shows what is known and
+  nothing else: its thumbnail with no drawing, its lock and its last edit, and "—" for the count, with no mark and no
+  line about it; opened, its model's facts show "—" the same way. Updating the folder's previews brings it up to date. **Tentative**: Unlocked counts the images with a model that
   is not locked; the thumbnail of an image with no preview is the store's own small picture or none;  an image's tags and description are edited in the row opened, as the Tags box did; Update
   previews is a button at the head of a folder's rows, while the stage lets the study's data change. Test:
   `web-tests/test_setup_images_page.py`.
