@@ -200,9 +200,13 @@ export const remote = (() => {
   // the cellSens images known so far, by their .vsi's id (req/shell/image/cellsens): {name, folder} as a listing found
   // them, {name, ets} as the study index names them, {name, parent} for one found by its id alone
   const pairs = new Map();
-  // the study index's cellSens images, [{id, name, ets}], each opened by its .vsi and the .ets the index names
+  // the study index's cellSens images, [{id, name, folder, ets}], each opened by its .vsi and the .ets the index names,
+  // else through the _<name>_ folder in the folder the index names, which Drive does not tell the site's key alone
   function indexed(images) {
-    for (const im of images || []) if (im?.ets && isVsi(im.name || "") && !pairs.has(im.id)) pairs.set(im.id, { name: im.name, ets: im.ets });
+    for (const im of images || []) {
+      if (!isVsi(im?.name || "") || pairs.has(im.id) || !(im.ets || im.folder)) continue;
+      pairs.set(im.id, im.ets ? { name: im.name, ets: im.ets } : { name: im.name, parent: im.folder });
+    }
   }
   // a folder's one entry named name, whatever its kind
   async function child(folder, name) {
