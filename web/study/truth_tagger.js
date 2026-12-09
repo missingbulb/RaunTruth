@@ -49,7 +49,8 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
 
   async function read() {
     const im = image();
-    if (!remote.owns(im?.source)) return "write";
+    if (!im) return "unknown";
+    if (!remote.owns(im.source)) return "write";
     const id = await folderOfImage(im);
     if (!id) return "unset";
     try { return (await sd.access(id)) ?? "unknown"; } catch { return "unknown"; }
