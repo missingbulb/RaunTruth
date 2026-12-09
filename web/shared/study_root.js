@@ -161,7 +161,7 @@ async function save({ reader, writer, root, change, guard = true }) {
   delete rest.index_file;
   const index = numbered(changed, was.index);
   let indexFile = was.indexFile;
-  if ((index || hasTags(tags)) && (was.legacy || !indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
+  if ((index || hasTags(tags) || indexFile) && (was.legacy || !indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
     const body = json(imagesDocument(index, tags));
     if (indexFile) await writer.replace(indexFile, body); else indexFile = (await writer.create(root, IMAGES, body)).id;
   }
