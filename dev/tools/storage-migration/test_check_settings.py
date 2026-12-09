@@ -27,20 +27,26 @@ class StandInDrive:
 def complete():
     return dict(format='rauntruth-study/3', title='Acme', stage='Develop', set_by=EMAIL,
                 channels=[dict(name='Dim', colour='#00ff00', shown=True)],
-                truth=dict(areas=4, ring='#00ff00'), measures=dict(books=dict(label='Books')))
+                truth=dict(areas=4, ring='#00ff00'), measures=dict(Books='Books'))
 
 
-def studies(tmp_path, *names):
+def manifest():
+    """A study.json still holding every key that is to leave it, bar a description and an article."""
+    return dict(root='https://example.org/root', title='Acme', stage='Develop', channels=[dict(name='Dim')],
+                groundTruth=dict(areas=4, ring='#00ff00'), results=dict(measures=[dict(title='Books', count=['books'])]))
+
+
+def studies(tmp_path, *names, held=None):
     out = tmp_path / 'studies'
     for n in names:
         (out / n).mkdir(parents=True, exist_ok=True)
-        (out / n / 'study.json').write_text(json.dumps(dict(root='https://example.org/root', results=dict(measures=[dict(title='Books', count=['books'])]))))
+        (out / n / 'study.json').write_text(json.dumps(manifest() if held is None else held))
     return str(out)
 
 
-def check(tmp_path, doc, names=('acme',), env=None):
+def check(tmp_path, doc, names=('acme',), env=None, held=None):
     files = {SETTINGS: doc}
-    return check_settings.run(studies(tmp_path, *names), StandInDrive(files),
+    return check_settings.run(studies(tmp_path, *names, held=held), StandInDrive(files),
                               {'RAUNTRUTH_STUDY_ACME': SETTINGS} if env is None else env)
 
 
@@ -72,11 +78,30 @@ def test_a_file_lacking_several_names_them_all(tmp_path):
 
 def test_a_measure_without_a_label_is_a_value_lacking_and_so_is_a_stage_that_is_none_of_the_five(tmp_path):
     doc = complete()
-    doc['measures'] = dict(books=dict())
+    doc['measures'] = dict(Books='')
+    assert 'measures' in check(tmp_path, doc)[0].split('lacks')[1]
+    doc['measures'] = dict(Other='Books')
     assert 'measures' in check(tmp_path, doc)[0].split('lacks')[1]
     doc = complete()
     doc['stage'] = 'Elsewhere'
     assert 'stage' in check(tmp_path, doc)[0].split('lacks')[1]
+
+
+def test_a_description_and_an_article_the_study_json_holds_are_values_the_file_must_hold_too(tmp_path):
+    held = dict(manifest(), description='What it is.', article='https://example.org/a')
+    text, code = check(tmp_path, complete(), held=held)
+    assert code == 1 and 'description' in text.split('lacks')[1] and 'article' in text.split('lacks')[1]
+    text, code = check(tmp_path, dict(complete(), description='What it is.', article='https://example.org/a'), held=held)
+    assert code == 0, text
+
+
+def test_a_value_the_study_json_never_held_is_none_the_file_lacks(tmp_path):
+    held = manifest()
+    del held['channels'], held['groundTruth']['areas'], held['results']
+    doc = complete()
+    del doc['channels'], doc['truth']['areas'], doc['measures']
+    text, code = check(tmp_path, doc, held=held)
+    assert code == 0, text
 
 
 def test_a_file_that_is_not_a_settings_file_or_cannot_be_read_fails_the_check(tmp_path):
@@ -102,7 +127,7 @@ def test_a_study_with_no_root_has_no_settings_file_and_is_left_out(tmp_path):
 def test_the_output_holds_no_id_and_no_email(tmp_path):
     for env in (None, {}, {'RAUNTRUTH_STUDY_ACME': 'GONE-private'}):
         text, _ = check(tmp_path, complete(), env=env)
-        assert 'private' not in text and EMAIL not in text and 'example.org' not in text
+        assert 'private' not in text and EMAIL not in text and 'example.org' not in text and '@' not in text
 
 
 def test_main_prints_the_check_and_exits_with_its_code(tmp_path, capsys):

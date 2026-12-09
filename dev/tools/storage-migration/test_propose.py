@@ -17,6 +17,7 @@ SHA_A = '1234abcd' + '0' * 56
 SHA_R1, SHA_R2, SHA_B = 'aaaa1111' + '0' * 56, 'bbbb2222' + '0' * 56, 'cccc3333' + '0' * 56
 EMAIL = 'person@example.org'
 SETTINGS = 'SETTINGSID'
+ROOT = 'ROOTID-of-acme'
 
 
 class StandInDrive:
@@ -42,15 +43,17 @@ def entry(fid, name, folder=False):
 
 
 def world():
-    """Study acme: a data folder Data holding x, where a.tif and two r_4.tif are; one model, one previews file, and what of
-    before is to be left behind. Ids and an email are in it to be kept out of the list."""
+    """Study acme: a root holding Data, Analysis and Previews; Data holds x, where a.tif and two r_4.tif are; one model, one
+    previews file, and what of before is to be left behind. Ids and an email are in it to be kept out of the list."""
     image = lambda i, name, sha: dict(id=i, name=name, folder='XID', path=['Data', 'x'], sha=sha)
     index = dict(format='rauntruth-images/1', folders=[dict(id='DATAID', name='Data')],
                  images=[image('IMGA', 'a.tif', SHA_A), image('IMGR1', 'r_4.tif', SHA_R1), image('IMGR2', 'r_4.tif', SHA_R2),
                          image('IMGB', 'b.tif', SHA_B)])
     settings = dict(format='rauntruth-study/3', data='DATAID', folders=['DATAID'], extractions='ANALYSISID',
-                    previews='PREVIEWSID', index_file='INDEXID', set_by=EMAIL)
+                    index_file='INDEXID', set_by=EMAIL)
     folders = {
+        ROOT: [entry('DATAID', 'Data', True), entry('ANALYSISID', 'Analysis', True), entry('PREVIEWSID', 'Previews', True),
+               entry(SETTINGS, 'rauntruth-study.json')],
         'DATAID': [entry('XID', 'x', True)],
         'XID': [entry('IMGA', 'a.tif'), entry('IMGR1', 'r_4.tif'), entry('IMGR2', 'r_4.tif'), entry('IMGB', 'b.tif')],
         'ANALYSISID': [entry('M1', 'a__1234abcd.json'), entry('M2', 'r_4__aaaa1111.json'), entry('M3', 'zz__99999999.json'),
@@ -65,7 +68,7 @@ def study_dirs(tmp_path, *names, root=True):
     out = tmp_path / 'studies'
     for n in names:
         (out / n).mkdir(parents=True, exist_ok=True)
-        (out / n / 'study.json').write_text(json.dumps(dict(root='https://example.org/root') if root else {}))
+        (out / n / 'study.json').write_text(json.dumps(dict(root=f'https://drive.example.org/drive/folders/{ROOT}?usp=sharing') if root else {}))
     return str(out)
 
 
@@ -144,11 +147,34 @@ def test_a_folder_the_transport_cannot_list_is_named_with_what_could_not_be_prop
     assert lines_with(text, 'rename a_model.json')
 
 
-def test_a_settings_file_that_names_no_previews_folder_says_so_instead_of_proposing_previews(tmp_path):
+def test_a_root_that_cannot_be_listed_is_named_with_the_previews_it_stops_and_the_models_go_on(tmp_path):
+    text = build(tmp_path, drop=(ROOT,))
+    could = text.split('## Could not list')[1].split('## ')[0]
+    assert 'root' in could and 'previews' in could
+    assert not lines_with(text, 'rename RaunTruth-previews.tiff')
+    assert lines_with(text, 'rename a_model.json')
+
+
+def test_a_settings_file_naming_no_folder_has_its_folders_found_by_name_in_the_root(tmp_path):
     w = world()
-    del w['settings']['previews']
+    for k in ('data', 'folders', 'extractions'):
+        del w['settings'][k]
+    w['folders'][ROOT][1]['name'] = 'Extractions'
     text = build(tmp_path, w)
-    assert 'Previews' in text.split('## Could not list')[1].split('## ')[0]
+    assert 'Data' in text.split('## Give write access')[1].split('## ')[0]
+    assert lines_with(text, 'a__1234abcd.json', 'move to Data/x, rename a_model.json')
+    assert lines_with(text, 'Previews', 'move to Data/x, rename RaunTruth-previews.tiff')
+    assert '## Could not list' not in text
+
+
+def test_a_root_with_no_analysis_and_no_previews_folder_has_nothing_to_move_and_nothing_unlisted(tmp_path):
+    w = world()
+    for k in ('data', 'folders', 'extractions'):
+        del w['settings'][k]
+    w['folders'][ROOT] = [entry('DATAID', 'Data', True), entry('GTID', 'GT', True)]
+    text = build(tmp_path, w)
+    assert 'Data' in text.split('## Give write access')[1].split('## ')[0]
+    assert '## Move' not in text and '## Could not list' not in text
 
 
 def test_a_study_with_no_variable_in_the_environment_is_named_and_skipped(tmp_path):
@@ -180,7 +206,7 @@ def test_a_study_whose_settings_file_still_holds_its_index_is_proposed_from_that
 def test_the_list_holds_no_email_address_and_no_drive_id(tmp_path):
     text = build(tmp_path)
     assert 'example.org' not in text and '@' not in text
-    for secret in ('SETTINGSID', 'INDEXID', 'DATAID', 'XID', 'ANALYSISID', 'PREVIEWSID', 'IMGA', 'M1'):
+    for secret in (ROOT, 'SETTINGSID', 'INDEXID', 'DATAID', 'XID', 'ANALYSISID', 'PREVIEWSID', 'IMGA', 'M1'):
         assert secret not in text, secret
 
 
