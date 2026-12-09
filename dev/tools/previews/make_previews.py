@@ -51,11 +51,11 @@ def read(path):
 
 
 def colours(ij, C):
-    """Each channel's colour as the file displays it: the top of its ImageJ LUT, else the defaults by count."""
+    """Each channel's colour as the file displays it: the top of its ImageJ LUT rounded to a pure colour, else the defaults by count."""
     luts = ij.get("LUTs")
     luts = [] if luts is None else [luts] if np.ndim(luts) == 2 else list(luts)
     if len(luts) >= C:
-        return [tuple(int(v > 0) for v in np.asarray(l)[:, -1]) for l in luts[:C]]
+        return [tuple(int(v > 127) for v in np.asarray(l)[:, -1]) for l in luts[:C]]
     cols = COLOURS.get(C, COLOURS[3])
     return [cols[c % len(cols)] for c in range(C)]
 

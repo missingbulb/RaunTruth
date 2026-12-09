@@ -91,9 +91,20 @@ async function browserPixels(b) {
 export async function readImage(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (isTiff(b)) return readTiff(b);
+  if (pairFiles(b)) return pairPlanes(await readPair(b));
   const { W, H, rgba } = await (isHeif(b) ? heifPixels(b) : browserPixels(b)), n = W * H, planes = [0, 1, 2].map(() => new Uint8Array(n));
   for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) planes[j][i] = rgba[4 * i + j];
   return fromPlanes(W, H, planes);
+}
+
+// a cellSens pair as the TIFF reader gives an image: its channels' display colours as ImageJ's lookup tables, its
+// pixel width in µm as a TIFF's resolution
+function pairPlanes(p) {
+  const lut = (hex) => { const l = new Array(768).fill(0), [r, g, bl] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)); l[255] = r; l[511] = g; l[767] = bl; return l; };
+  const luts = p.channels.every((c) => c.colour) ? p.channels.map((c) => lut(c.colour)) : [];
+  return { W: p.W, H: p.H, bps: p.bps, sampleFormat: 1, C: p.C, Z: p.Z, T: 1, names: p.channels.map((c) => c.name || ""),
+    ij: p.um ? { unit: MICRONS[0] } : null, meta: { luts }, xres: p.um ? [1, p.um] : null, yres: p.um ? [1, p.um] : null, resUnit: null,
+    plane: async (c, z) => p.planes[c][z] };
 }
 
 // Where each channel's black and white points sit, as [black, white] steps of its 256 between the 0.5% and upper

@@ -9,7 +9,7 @@
 // Setup's sharing check (req/setup/sharing-check). Reading keeps nothing: a file goes to the study
 // like one loaded from the computer.
 "use strict";
-import { accepts, isTiff } from "./accepts.js";
+import { accepts, isTiff, previewedHere } from "./accepts.js";
 import { isVsi, pairBytes } from "./vsi.js";
 import { work } from "./pending.js";
 
@@ -117,12 +117,22 @@ export const remote = (() => {
     need();
     if (pairs.has(id)) { const n = name || pairs.get(id).name; return loading(n, () => pair(id, n, onStart)); }
     const at = `${API}/${encodeURIComponent(id)}`;
+    let parents = null;
     if (!name) {
-      const r = await get(`${at}?fields=name,mimeType`);
+      const r = await get(`${at}?fields=name,mimeType,parents`);
       if (!r.ok) throw refused(r, "file");
       const f = await r.json();
       if (f.mimeType === "application/vnd.google-apps.folder") return { folder: true, id, name: f.name };
-      name = f.name;
+      ({ name, parents = null } = f);
+    }
+    // a .vsi neither listed nor in the study index: its _<name>_ folder is found beside it
+    if (isVsi(name)) {
+      if (!parents) {
+        const r = await get(`${at}?fields=parents`);
+        if (!r.ok) throw refused(r, "file");
+        parents = (await r.json()).parents || null;
+      }
+      if (parents?.length) { pairs.set(id, { name, parent: parents[0] }); return loading(name, () => pair(id, name, onStart)); }
     }
     return loading(name, async (end) => {
       const r = await download(id);
@@ -163,7 +173,7 @@ export const remote = (() => {
   // names, a study's files.accept (".tif,.tiff,.png"); size in bytes (null for a folder), created a Date, preview the link of Drive's own small
   // picture of the file or null, served for every image but a TIFF (Drive draws a multi-channel TIFF grey, and a TIFF
   // may be a stack, which the page pictures in 3D), sha its SHA-256 or null when Drive gives none
-  const driveThumb = (f) => (f.thumbnailLink && !isTiff(f.name) ? f.thumbnailLink : null);
+  const driveThumb = (f) => (f.thumbnailLink && !previewedHere(f.name) ? f.thumbnailLink : null);
   async function list(id, accept) {
     need();
     const opens = accepts(accept);
@@ -187,8 +197,17 @@ export const remote = (() => {
     return all.filter((f) => !held.has(f.id));
   }
 
-  // the cellSens images listed so far, by their .vsi's id: {name, folder} (req/shell/image/cellsens)
+  // the cellSens images known so far, by their .vsi's id (req/shell/image/cellsens): {name, folder} as a listing found
+  // them, {name, ets} as the study index names them, {name, parent} for one found by its id alone
   const pairs = new Map();
+  // the study index's cellSens images, [{id, name, folder, ets}], each opened by its .vsi and the .ets the index names,
+  // else through the _<name>_ folder in the folder the index names, which Drive does not tell the site's key alone
+  function indexed(images) {
+    for (const im of images || []) {
+      if (!isVsi(im?.name || "") || pairs.has(im.id) || !(im.ets || im.folder)) continue;
+      pairs.set(im.id, im.ets ? { name: im.name, ets: im.ets } : { name: im.name, parent: im.folder });
+    }
+  }
   // a folder's one entry named name, whatever its kind
   async function child(folder, name) {
     const q = encodeURIComponent(`'${folder}' in parents and trashed = false`);
@@ -198,12 +217,13 @@ export const remote = (() => {
     if (!f) throw new Error(`${name} is missing from this cellSens image's folder.`);
     return f.id;
   }
-  // a cellSens image as one file: its .vsi, then its folder's stack1 and the .ets in it, the three reads its .vsi
-  // adds, zipped together
+  // a cellSens image as one file: its .vsi, then its .ets, zipped together; the .ets found through its folder's stack1
+  // where the study index does not name it, and the folder through the .vsi's own where no listing found it
   async function pair(id, name, onStart) {
     const at = pairs.get(id), vsi = await download(id);
     if (onStart) onStart(name);
-    const ets = await download(await child(await child(at.folder, "stack1"), "frame_t_0.ets"));
+    const folder = at.ets ? null : at.folder || (await child(at.parent, `_${at.name.replace(/\.vsi$/i, "")}_`));
+    const ets = await download(at.ets || (await child(await child(folder, "stack1"), "frame_t_0.ets")));
     return { name, bytes: (await pairBytes(name, new Uint8Array(await vsi.arrayBuffer()), new Uint8Array(await ets.arrayBuffer()))).buffer };
   }
 
@@ -401,7 +421,7 @@ export const remote = (() => {
         named: ["sharing-named.svg", "Drive's Share dialog: General access set to Restricted, the named people kept"],
         editor: ["sharing-editor.svg", "Drive's Share dialog: a person's email added as an Editor"] },
     },
-    use: (s) => { signIn = s; }, watched: (w) => { watch = w; }, signedIn, parse, file, head, checksum, list, all, named, batch, name, permissions, publicly, canWrite, writer, study,
+    use: (s) => { signIn = s; }, watched: (w) => { watch = w; }, signedIn, parse, file, indexed, head, checksum, list, all, named, batch, name, permissions, publicly, canWrite, writer, study,
     ready: !!key, received: () => received,
     // an image from the store, as a source records it; whether a source is one
     source: (id, more = {}) => ({ kind: KIND, id, ...more }),

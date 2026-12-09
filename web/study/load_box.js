@@ -10,6 +10,7 @@ import { markOffline } from "./offline.js";
 import { CONNECTION } from "../shared/connection.js";
 import { RECENT } from "../shared/follows.js";
 import { work } from "../shared/pending.js";
+import { etsPath, isVsi, isVsiAlone, pairBytes } from "../shared/vsi.js";
 
 export const LOCAL_RECENT = "nor-local-recent"; // [{id, name, study, at}], newest first: files opened from this computer, each the browser's reference to it kept in FILE_HANDLES under id; on this device only
 // {study: {id: standing}}: each recent's extraction tag as last read from the study file, drawn at once the next time
@@ -72,14 +73,42 @@ export function loadBox(shell) {
   }
   page.watch("image", imageBox); page.watch("opening", imageBox);
 
+  // a cellSens .vsi chosen from this computer alone, {name, vsi, handle}, waiting for its .ets, which the browser lets the
+  // page read only once chosen too (req/shell/image/cellsens): the next Load chooses it, among .ets files, from the .vsi's folder
+  let wantsEts = null;
+  // a file of this computer's bytes opened; a lone .vsi waits for its .ets, the .ets it waited for opens the pair
+  function openLocalBytes(name, bytes, handle = null) {
+    const b = new Uint8Array(bytes);
+    if (isVsi(name) && isVsiAlone(b)) {
+      wantsEts = { name, vsi: b, handle };
+      $("#file").accept = ".ets";
+      return status(`Choose ${etsPath(name)} to open ${name}`);
+    }
+    if (wantsEts && /\.ets$/i.test(name)) {
+      const { name: vsiName, vsi } = wantsEts;
+      wantsEts = null; $("#file").accept = shell.manifest.files.accept;
+      return pairBytes(vsiName, vsi, b).then((pair) => { peek()(pair.buffer, pair.byteLength); shell.openBytes(vsiName, pair.buffer, { kind: "local" }); });
+    }
+    peek()(bytes, bytes.byteLength);
+    shell.openBytes(name, bytes, { kind: "local" });
+  }
+  page.watch("image", () => { if (page.get("image") && wantsEts) { wantsEts = null; $("#file").accept = shell.manifest.files.accept; } });
   $("#file").onchange = work.counting("a file of this computer opening", async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    const bytes = await f.arrayBuffer(); peek()(bytes, bytes.byteLength);
-    shell.openBytes(f.name, bytes, { kind: "local" }); e.target.value = "";
+    await openLocalBytes(f.name, await f.arrayBuffer()); e.target.value = "";
   });
   // a file from this computer: through the browser's own picker where it keeps a reference to the file, so the file
   // opens again from the recents (req/shell/load/selector); else through the file chooser
   $("#load-main").onclick = async () => {
+    if (wantsEts && remembersFiles()) {
+      let ets;
+      try { [ets] = await showOpenFilePicker({ types: [{ description: "cellSens pixels", accept: { "application/octet-stream": [".ets"] } }], ...(wantsEts.handle ? { startIn: wantsEts.handle } : {}) }); } catch (e) {
+        if (e.name !== "AbortError") status("Error: " + (e.message || e), true);
+        return;
+      }
+      const file = await ets.getFile();
+      return openLocalBytes(file.name, await file.arrayBuffer());
+    }
     if (!remembersFiles() || !fromRemote()) return $("#file").click();
     let handle;
     try { [handle] = await showOpenFilePicker({ types: [{ description: "Images", accept: { "image/*": shell.manifest.files.accept.split(",") } }] }); } catch (e) {
@@ -110,6 +139,7 @@ export function loadBox(shell) {
   $("#image-menu").addEventListener("keydown", (e) => {
     const rows = [...$("#recent").querySelectorAll(".recent:not(:disabled)")], at = rows.indexOf(document.activeElement);
     if (e.key === "Escape") { e.preventDefault(); $("#image-menu").open = false; $("#image-pick").focus(); }
+    else if (e.key === "Delete" && at >= 0) { e.preventDefault(); forgetRecent(rows[at]); }
     else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && rows.length) {
       e.preventDefault(); rows[(at + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length].focus();
     }
@@ -188,8 +218,7 @@ export function loadBox(shell) {
       await handles("readwrite", (s) => { s.put(handle, id); s.getAllKeys().onsuccess = (e) => e.target.result.forEach((k) => keep.has(k) || s.delete(k)); });
     } catch (e) { console.warn("this file is not kept among the recent ones:", e); }
     showRecent();
-    peek()(bytes, bytes.byteLength);
-    shell.openBytes(file.name, bytes, { kind: "local" });
+    openLocalBytes(file.name, bytes, handle);
   }
   async function openLocalRecent(r) {
     const h = await handles("readonly", (s) => s.get(r.id)).catch(() => null);
@@ -212,8 +241,12 @@ export function loadBox(shell) {
       b.type = "button"; b.className = "item recent"; b.dataset.help = `${where} / ${r.name}`; b.dataset.id = r.id; if (r.local) b.dataset.local = "";
       b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(r.id === on));
       const logo = r.local ? "computer-logo" : remote.logo.id;
-      b.innerHTML = `<svg class="${logo}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${esc(r.name)}</span><span class="where">${esc(where)}</span></span>${r.local ? "" : '<span class="gt-tag"></span><span class="kept"></span>'}${agoTag(r.at)}`;
-      b.onclick = () => { $("#image-menu").open = false; r.local ? openLocalRecent(r) : shell.openRecent(r); };
+      b.innerHTML = `<svg class="${logo}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${esc(r.name)}</span><span class="where">${esc(where)}</span></span>${r.local ? "" : '<span class="gt-tag"></span><span class="kept"></span>'}${agoTag(r.at)}<span class="forget" aria-hidden="true" data-help="Remove from this list">×</span>`;
+      b.onclick = (e) => {
+        // the × is gone from the list once the click reaches the page, which would read it as one outside the menu
+        if (e.target.closest(".forget")) { e.stopPropagation(); return forgetRecent(b); }
+        $("#image-menu").open = false; r.local ? openLocalRecent(r) : shell.openRecent(r);
+      };
       return b;
     }));
     const tags = (shell.manifest && readJSON(RECENT_TAGS, {})[shell.manifest.id]) || {};
@@ -224,6 +257,19 @@ export function loadBox(shell) {
     imageBox();
     const s = shell.steps.find((p) => p.key === "load");
     if (s && s.button !== loadButton()) { s.button = loadButton(); drawSteps(); }
+  }
+  // a row taken off the selector, with its × or Delete (req/shell/load/selector): off the recents of every device the user signs in
+  // on, or, for a file of this computer, with the browser's reference to it; the list stays open, the focus on the row that takes its place
+  function forgetRecent(row) {
+    const id = row.dataset.id, local = row.hasAttribute("data-local"), study = shell.manifest.id;
+    const at = [...$("#recent").querySelectorAll(".recent")].indexOf(row), gone = (r) => r.id === id && r.study === study;
+    if (local) {
+      writeJSON(LOCAL_RECENT, readJSON(LOCAL_RECENT, []).filter((r) => !gone(r)));
+      if (!readJSON(LOCAL_RECENT, []).some((r) => r.id === id)) work.during(handles("readwrite", (s) => s.delete(id)).catch((e) => console.warn("a file's reference not let go:", e)), "a file's reference let go");
+    } else writeJSON(RECENT, readJSON(RECENT, []).filter((r) => !gone(r)));
+    showRecent();
+    const rows = [...$("#recent").querySelectorAll(".recent")];
+    (rows[Math.min(at, rows.length - 1)] || $("#image-pick")).focus();
   }
   // the recents are those of every device the user signs in on: an image from the remote store kept on this one carries
   // the offline mark (req/shell/offline/mark); offline, one not kept opens nothing, and is greyed

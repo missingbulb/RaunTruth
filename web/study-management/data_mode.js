@@ -13,7 +13,8 @@ import { readImage } from "../shared/image_open.js";
 import { CONNECTION, holdOwns } from "../shared/connection.js";
 import { asLoaded } from "../shared/as_loaded.js";
 import { work } from "../shared/pending.js";
-import { accepts, isTiff } from "../shared/accepts.js";
+import { accepts, previewedHere } from "../shared/accepts.js";
+import { etsPath, isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
 import { lockedFile, lockIcon } from "../shared/lock.js";
 import * as tf from "../shared/truth_folders.js";
 import { SETTINGS as SETTINGS_NAME, setup as setUp, previewsFolder, previewsName, setFolders, setStudy, writeStudyData, readTags, writeTags } from "../shared/study_root.js";
@@ -109,6 +110,7 @@ export function dataMode(ctx) {
         nodes.set(at.id, node);
         for (const f of all) if (f.folder && !isTruth(f.id)) queue.push({ id: f.id, parent: at.id, name: f.name });
       }
+      cellsensPairs();
       // a study folder's own name, which its listing does not give
       await Promise.all(roots.map(async (id) => {
         try { const n = nodes.get(id), r = await remote.name(id); if (n && r) n.name = r; } catch { /* keeps "Study folder" */ }
@@ -118,13 +120,31 @@ export function dataMode(ctx) {
       unlisted = [];
       const data = s?.data || null;
       if (data && !roots.includes(data)) {
-        try { unlisted = (await remote.all(data)).filter((f) => f.folder && !roots.includes(f.id) && !isTruth(f.id)).map((f) => ({ id: f.id, name: f.name })); } catch (e) { console.warn("the Data folder's folders were not listed:", e); }
+        try {
+          const held = await remote.all(data), pairFolders = new Set(held.filter((f) => !f.folder && isVsi(f.name)).map((f) => etsPath(f.name).split("/")[0]));
+          unlisted = held.filter((f) => f.folder && !roots.includes(f.id) && !isTruth(f.id) && !pairFolders.has(f.name)).map((f) => ({ id: f.id, name: f.name }));
+        } catch (e) { console.warn("the Data folder's folders were not listed:", e); }
         if (of !== epoch) return;
       }
       await checkAccess();
       slot.done();
       await index(of, nodes.size >= MAX_FOLDERS);
     } finally { slot.done(); } })(), "the study's folders listed"));
+  }
+  // a cellSens image's _<name>_ folder is part of the image, not a folder of the study (req/shell/image/cellsens): it
+  // leaves the tree, and its .vsi carries the .ets in it and the pair's size
+  function cellsensPairs() {
+    const sub = (n, name) => n?.folders.map((id) => nodes.get(id)).find((c) => c?.name === name);
+    const drop = (id) => { const c = nodes.get(id); if (!c) return; nodes.delete(id); c.folders.forEach(drop); };
+    for (const n of [...nodes.values()]) for (const f of n.files) {
+      if (!isVsi(f.name) || !nodes.has(n.id)) continue;
+      const [folderName, stackName, etsName] = etsPath(f.name).split("/"), folder = sub(n, folderName);
+      if (!folder) continue;
+      const ets = sub(folder, stackName)?.files.find((g) => g.name === etsName);
+      if (ets) { Object.assign(f, { ets: ets.id, size: f.size != null && ets.size != null ? f.size + ets.size : null }); remote.indexed([f]); }
+      n.folders = n.folders.filter((id) => id !== folder.id);
+      drop(folder.id);
+    }
   }
   async function checkAccess() {
     await Promise.all([...nodes.values(), ...gtNodes].map(async (n) => {
@@ -144,7 +164,7 @@ export function dataMode(ctx) {
       const here = [...path, n.name], held = [folderTags(id), ...inherited];
       for (const f of imagesOf(n)) {
         const own = tagsDoc.images[f.id] || {};
-        images.push({ id: f.id, name: f.name, folder: n.id, path: here, size: f.size, sha: f.sha, modified: f.modified,
+        images.push({ id: f.id, name: f.name, folder: n.id, path: here, size: f.size, sha: f.sha, modified: f.modified, ...(f.ets ? { ets: f.ets } : {}),
           tags: effective(own.tags || [], held), ...(own.description ? { description: own.description } : {}),
           ...(own.damaged?.length ? { damaged: own.damaged } : {}), ...(own.interest?.length ? { interest: own.interest } : {}) });
       }
@@ -455,7 +475,7 @@ export function dataMode(ctx) {
   // a TIFF's from the previews file, a photo's the store's own
   async function picture(pic, pv, f) {
     const e = pv?.entry(f.name, f.sha);
-    let src = isTiff(f.name) ? null : f.preview;
+    let src = previewedHere(f.name) ? null : f.preview;
     if (e) try { src = await pv.picture(e); } catch (err) { console.warn(`${f.name}'s preview could not be read:`, err); }
     if (!src) { pic.classList.add("none"); return; }
     const i = new Image(); i.alt = ""; i.src = src; pic.replaceChildren(i);
@@ -466,12 +486,12 @@ export function dataMode(ctx) {
   function states(n, pv, gts) {
     return imagesOf(n).map((f) => {
       const entry = pv?.entry(f.name, f.sha) || null, g = (f.sha && gts.get(tf.analysisName(f.name, f.sha))) || {};
-      return { f, entry, shown: !!entry || (!isTiff(f.name) && !!f.preview), stale: !entry && isTiff(f.name) && !!pv?.index.images.some((e) => e.name === f.name),
+      return { f, entry, shown: !!entry || (!previewedHere(f.name) && !!f.preview), stale: !entry && previewedHere(f.name) && !!pv?.index.images.some((e) => e.name === f.name),
         extracted: !!g.held, locked: !!lockedFile(tf.marksOf(marks, f.sha)), marker: g.needed || null };
     });
   }
-  // a TIFF that Update previews makes a preview for
-  const unpreviewed = (s) => isTiff(s.f.name) && !s.entry;
+  // an image Update previews makes a preview for: one the store does not picture, with none up to date
+  const unpreviewed = (s) => previewedHere(s.f.name) && !s.entry;
   // what the extractions folder holds of every image, an empty Map while the study names none
   async function truthStatus() {
     if (!gt.extractions) return new Map();
@@ -514,7 +534,7 @@ export function dataMode(ctx) {
     }));
     const todo = count(unpreviewed);
     $("#update-previews").disabled = !todo || n.access !== "write";
-    $("#update-previews").dataset.help = !todo ? `Every TIFF has an up-to-date preview; ${remote.label} pictures the photos` : n.access !== "write" ? ACCESS[n.access || "unknown"][1] : `Make the ${todo} missing or out-of-date previews`;
+    $("#update-previews").dataset.help = !todo ? `Every TIFF and cellSens image has an up-to-date preview; ${remote.label} pictures the photos` : n.access !== "write" ? ACCESS[n.access || "unknown"][1] : `Make the ${todo} missing or out-of-date previews`;
     drawItems(n, all, pv);
     ctx.setup?.folderShown({ id: n.id, name: n.name, images: all.map((s) => ({ id: s.f.id, name: s.f.name, sha: s.f.sha, folder: n.id })) });
   });
@@ -622,9 +642,9 @@ export function dataMode(ctx) {
       const todo = all.filter(unpreviewed);
       for (const [k, s] of todo.entries()) {
         say(`Making previews: ${k + 1} of ${todo.length}, ${s.f.name}…`);
-        const got = (await ctx.savedImage(s.f.id)) || (await remote.file(s.f.id, s.f.name));
+        const kept = await ctx.savedImage(s.f.id), got = (kept && !isVsiAlone(new Uint8Array(kept.bytes)) ? kept : null) || (await remote.file(s.f.id, s.f.name));
         const src = await readImage(got.bytes);
-        made.push({ name: s.f.name, sha256: await ctx.sha256(got.bytes), ...(await makePreview(src)) });
+        made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...(await makePreview(src)) });
       }
       say(`Saving the previews to ${remote.label}…`);
       const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });

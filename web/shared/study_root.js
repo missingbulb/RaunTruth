@@ -235,7 +235,9 @@ export function studyPlace(remote, manifest) {
     // the study index (req/shell/data/index), from the study file's read of the minute; null for none or a study with no root
     async index() {
       if (!root()) return null;
-      return readIndex(reader, root());
+      const ix = await readIndex(reader, root());
+      remote.indexed(ix?.images);
+      return ix;
     },
     // what was written into the study file, read afresh next time
     forgetIndex() { if (root()) known.delete(root()); },

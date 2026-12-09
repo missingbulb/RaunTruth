@@ -3,7 +3,7 @@
 // its page, a stack's a mini-volume drawn by drawVolume.
 "use strict";
 import { drawVolume, depthOf, TURN } from "./stack.js";
-import { isTiff } from "./accepts.js";
+import { previewedHere } from "./accepts.js";
 
 export const PREVIEWS = "rauntruth-previews.tiff";
 
@@ -48,7 +48,7 @@ export function readPreviews(buf, spacing = null) {
     // the TIFF's entry when the file was made from the bytes the store has for it now; a photo has none, the
     // remote store picturing it, whatever an older file holds, and a stack none from a file that does not say how
     // wide its pixels are, which cannot be drawn to scale
-    entry: (name, sha) => (isTiff(name) && index.images.find((e) => e.name === name && sha && e.sha256 === sha && (e.kind !== "stack" || "width" in e))) || null,
+    entry: (name, sha) => (previewedHere(name) && index.images.find((e) => e.name === name && sha && e.sha256 === sha && (e.kind !== "stack" || "width" in e))) || null,
     // a data URL of a flat image's picture, or of a stack's still
     async picture(e) {
       if (e.kind === "stack") return drawVolume(await this.volume(e), TURN).toDataURL("image/jpeg", 0.85);

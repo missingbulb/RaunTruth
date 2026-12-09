@@ -476,7 +476,8 @@ nobody has decided: what the page does there is not a requirement yet.
   channel at that place, the study's rule having put the file's channels in its order
   (`req/shell/image/open`), else from what the file says, else from its place: red,
   green and blue, then more colours, a lone channel grey; a channel the file colours but does not name
-  is named for its colour. The rows start over with every image, and before any image there are none (set by
+  is named for its colour. A study may leave a channel's colour to the file, as Microglia does (set by the owner on
+  2026-12-09: the study's colours should come from the files). The rows start over with every image, and before any image there are none (set by
   the owner on 2026-11-04). Test:
   `web-tests/test_image_box_page.py`, `studies/viewer/web-tests/test_viewer.py`.
   Set by the owner on 2026-11-10, a study may show no channel rows at all, naming `channels` in its
@@ -723,8 +724,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/update-previews` Update previews makes the folder's previews for the images that lack one or changed, and keeps the rest.
   <details>
 
-  Set by the owner on 2026-11-02. Under the folder's summary, Update previews is on while a TIFF
-  lacks a preview or has an out-of-date one. It downloads only those TIFFs, makes their previews in
+  Set by the owner on 2026-11-02. Under the folder's summary, Update previews is on while a TIFF or a cellSens image
+  lacks a preview or has an out-of-date one. It downloads only those images, a cellSens image with its `.ets`, makes their previews in
   the browser as `dev/tools/previews/make_previews.py` does (`req/shell/drive/previews`; a flat image at
   most 256 px a side, a stack at most 96 px and 24 slices), keeps every still-valid preview of a TIFF as it was,
   and writes the folder's previews file (`req/shell/drive/previews`) into the study root's `Previews` folder, made
@@ -912,8 +913,10 @@ nobody has decided: what the page does there is not a requirement yet.
   on a computer that has the folder's TIFFs and uploaded under that name: a multi-page TIFF, its pages
   deflate-compressed, whose first page's description is a JSON index naming each image, its SHA-256
   and its pages. A flat image has one colour page; a stack has a mini-volume, one 8-bit page per
-  slice and channel. Only TIFFs have one: a photo is shown by Drive's own small picture of it, and a picture of
-  one in an older file is ignored (set by the owner on 2026-11-10). The dialog never lists the file; when a folder has one it downloads it at
+  slice and channel, each channel in the file's own colour rounded to the nearest pure one (set by the owner on
+  2026-12-09). TIFFs and cellSens images have one, a cellSens image's SHA-256 its `.vsi`'s (set by the owner on
+  2026-12-09: the Microglia images had no previews); a photo is shown by Drive's own small picture of it, and a
+  picture of one in an older file is ignored (set by the owner on 2026-11-10). The dialog never lists the file; when a folder has one it downloads it at
   once, in one request, and keeps it in the browser until Drive gives the file a different SHA-256.
   An image the index names with the SHA-256 Drive gives for it now shows its preview and, a TIFF, what it
   holds (`req/shell/drive/stacks`; a PNG or JPEG shows no 2D or channel tags) with no read of its own: a flat image's colour picture, a stack's mini-volume drawn
@@ -1753,14 +1756,22 @@ nobody has decided: what the page does there is not a requirement yet.
   lists the pair as one image row, named after the `.vsi`, and does not list the `_<name>_` folder. Opening it
   downloads the `.vsi`, lists the `_<name>_` folder and its `stack1` folder, and downloads the `.ets`: three requests
   more than a TIFF takes, all to Drive (approved by the owner on 2026-11-16); the two files are kept together as one
-  image (`req/shell/drive/kept-images`). The page reads the `.vsi`'s own details, never a guess: the pixel size, the
+  image (`req/shell/drive/kept-images`). However the pair is reached, it opens whole, the shell's one way for every study
+  (owner, 2026-12-09, after the Microglia Finder opened no image from its study index): Study Setup's index names each
+  `.vsi`'s `.ets` and the pair's size, the two files' together, and keeps its `_<name>_` folder out of the study's
+  folders, so a row of the index downloads the two with no listing; a `.vsi` reached by its id alone (a recent image
+  with no copy on this device, an `#image=` address, a pasted file link, an index written before it named the
+  `.ets`) asks Drive for its folder and lists it for the `_<name>_` folder, two requests more (approved by the owner
+  on 2026-12-09); a copy kept on this device opens with none. The page reads the `.vsi`'s own details, never a guess: the pixel size, the
   z-step, each channel's name and its display colour; and the `.ets`'s slices, every channel of every one, stored
   uncompressed or as JPEG 2000. JPEG 2000 is decoded by OpenJPEG's WebAssembly build, fetched from jsDelivr at a
   pinned version only when such an image is first opened (owner, 2026-11-16, as libheif is for a HEIC). A stack
   opens in 3D, a single plane in 2D, both through `req/shell/image/open`'s contrast and channel rows. A `.vsi`
   whose pixels are stored otherwise (JPEG, PNG, a slide scanner's tiled pyramid) says why it cannot be read.
-  Opening one from this computer is not offered yet (owner, 2026-11-16: Google Drive only for now): a `.vsi` opened
-  from this computer says it opens only together with its folder. Test:
+  From this computer, where a study opens local files (owner, 2026-12-09): the browser hands the page the one file
+  chosen and never its neighbours, so a `.vsi` chosen alone waits, the status bar naming its `_<name>_/stack1/frame_t_0.ets`,
+  and the next Load offers `.ets` files alone, opening at the `.vsi`'s folder where the browser's own picker can; the two
+  then open as one image. Test:
   `web-tests/test_cellsens.py`.
   </details>
 
@@ -2307,7 +2318,10 @@ nobody has decided: what the page does there is not a requirement yet.
   where it was opened from, so two files of one name stay apart; for a file on this computer, "This computer". Each
   carries a small tag of how long since it was last opened: "<1h" within the hour, then whole hours ("3h"), days
   ("6d"), months ("2mo") and years ("1y"); one opened before the page kept that time carries none. An image is one
-  entry however often it is opened. Choosing one from Drive opens the copy kept on this device
+  entry however often it is opened. Set by the owner on 2026-12-09, as a browser's own suggestions let one go: the row under the mouse,
+  or with the focus, shows a × at its right edge, and the × (or Delete on the focused row) takes the image off the list,
+  opening nothing, the list staying open; one from Drive goes from the list of every device the user signs in on, a
+  file from this computer with the browser's reference to it. Choosing one from Drive opens the copy kept on this device
   (`req/shell/drive/kept-images`), with no download, and downloads it again only when none is kept; offline, one
   not kept is greyed and opens nothing; online, one kept here carries the offline mark (`req/shell/offline/mark`).
   Choosing a file from this computer opens the file itself, as it is now,
@@ -2321,7 +2335,8 @@ nobody has decided: what the page does there is not a requirement yet.
   computer's button, else Drive's, is filled and glowing, as Load is (`req/shell/load/button`). Set by the owner
   on 2026-11-24: the line holds no Unload button, so its controls stand where they stood before the image; the box's
   header carries "Unload image" (`req/shell/load/button`). The selector's list
-  stays inside the left bar, a long name cut short. The references to files on this computer stay with this
+  is as wide as the selector at least, and wider where a name or a place needs it, up to 480px (set by the owner
+  on 2026-12-09, where it stayed inside the left bar), past which a long one is cut short. The references to files on this computer stay with this
   device, listed in Settings among what is kept on this device only (`req/shell/account/settings`), and the
   privacy policy says they are kept. Test: `web-tests/test_image_line_page.py`, `web-tests/test_storage_page.py`.
   </details>

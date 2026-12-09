@@ -128,7 +128,8 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // a page or a check gone wrong ends the run
 
   // scopes: what the signed-in user's token may do, in place of all the site asks; email: who is signed in, in place
-  // of the study's study manager; seed: browser keys kept before the page opens, over the sign-in and the welcome
+  // of the study's study manager; cached: Cache Storage entries kept before the page opens, [{cache, url, bytes, headers}],
+  // the page's window.worldCached settling once they are; seed: browser keys kept before the page opens, over the sign-in and the welcome
   // popup's answer; id: the study opened, TestStudy unless named; study: what its study.json says otherwise for this
   // page (its stage, say); scale: the screen's pixels per CSS pixel; prepare(ctx): routes of a driver's own, taking
   // precedence over these; keepSettings: the settings an earlier visit saved to Drive, kept; viewport: the window's
@@ -138,11 +139,12 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // opened in place of the study's own, its caller waiting for what it shows
   // each page open() opened, by the device it was opened on
   const devices = new WeakMap();
-  async function open(signedIn, { scopes, email, seed = {}, id = "teststudy", study, prepare, scale = 1, keepSettings = false,
+  async function open(signedIn, { scopes, email, seed = {}, cached = [], id = "teststudy", study, prepare, scale = 1, keepSettings = false,
     viewport, name = "Tester", until, learned, welcome = false, setup = false, at } = {}) {
     // each visit a user whose Drive holds no settings of the site's yet, unless keepSettings: what an earlier visit saved
     if (!keepSettings) for (const { owner } of [...google.settings]) google.savedSettings(owner, null);
     const device = w.device().with({ deviceScaleFactor: scale, ...(viewport ? { viewport } : {}) }).keeps(seed);
+    for (const { cache, ...entry } of cached) device.keepsCached(cache, [entry]);
     if (editHistory) device.withEditHistoryShown();
     const who = (email && email !== EMAIL) || name !== tester.name ? { email: email || EMAIL, name, scopes: SCOPES } : tester;
     if (signedIn && !("nor-google-sign-in" in seed)) device.signedInAs(who, { scopes, learned, ...(until ? { tokenLeft: until - Date.now() } : {}) });

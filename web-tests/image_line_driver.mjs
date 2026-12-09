@@ -14,7 +14,7 @@
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { ENGINE, BLOBS_READ_OFFLINE } from "./engine.mjs";
-import { until, orMissed } from "./page_until.mjs";
+import { until, orMissed, idle } from "./page_until.mjs";
 import { pw, launch, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
@@ -55,7 +55,7 @@ const KEPT = `#remote-list .item[data-id="${FILES[0].id}"]`;
 const HOUR = 3600000, NOW = Date.now();
 const RECENT = [
   { id: FILES[0].id, name: "kept.png", path: [], study: "teststudy", at: NOW - HOUR / 2 },
-  { id: "linethree00000000001", name: "three.png", path: ["Old"], study: "teststudy", at: NOW - 3 * HOUR - 60000 },
+  { id: "linethree00000000001", name: "three.png", path: ["Old", "slides from the spring imaging round, second microscope, every channel and every z-step kept"], study: "teststudy", at: NOW - 3 * HOUR - 60000 },
   { id: FILES[1].id, name: "far.png", path: [], study: "teststudy", at: NOW - 6 * 24 * HOUR - 60000 },
   { id: "lineundated000000001", name: "undated.png", path: [], study: "teststudy" },
   { id: "lineelsewhere0000001", name: "elsewhere.png", path: [], study: "nor", at: NOW },
@@ -100,6 +100,12 @@ try {
     await page.click("#image-menu .recent");
     await page.waitForFunction(() => document.querySelector("#status").textContent === "Image loaded." && st.fileName === "picked.png");
     check(filePicker(ctx).shown === 1, "chosen there, the file opens again with no picker shown");
+    await page.click("#image-pick"); await page.hover("#image-menu .recent"); await page.click("#image-menu .recent .forget");
+    const refs = () => page.evaluate(() => new Promise((ok) => { const q = indexedDB.open("nor-file-handles-v1"); q.onsuccess = () => { const g = q.result.transaction("files").objectStore("files").count(); g.onsuccess = () => { q.result.close(); ok(g.result); }; }; }));
+    await idle(page);
+    check(!(await rows()).length && (await page.evaluate(() => JSON.parse(localStorage.getItem("nor-local-recent")).length)) === 0 && (await refs()) === 0,
+      "its × takes the file from this computer off the list, the browser's reference to it let go");
+    await page.keyboard.press("Escape");
   } else {
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("#load-main")]);
     await chooser.setFiles({ name: "picked.png", mimeType: "image/png", buffer: PNG });
@@ -150,6 +156,13 @@ try {
   check(r.every((x) => !x.kept), "listed from another device, an image not kept here carries no offline mark", r);
   check(r[1].where.includes("Old"), "each says where it is in Drive", r[1]);
   check(r[1].where.startsWith("Data / ") && !r[1].where.includes("Google Drive"), "from the Data folder, Drive itself being the row's logo", r[1]);
+  // the list may run wider than the selector, for long names, up to a cap; past it a long name is cut short
+  const span = await page.evaluate(() => {
+    const pop = $("#image-menu > .pop").getBoundingClientRect(), pick = $("#image-pick").getBoundingClientRect(), long = document.querySelectorAll("#recent .where")[1];
+    return { pop: pop.width, pick: pick.width, left: pop.left - pick.left, cut: long.scrollWidth > long.clientWidth, inside: pop.right <= document.documentElement.clientWidth };
+  });
+  check(span.pop > span.pick && span.pop <= 480 && Math.abs(span.left) < 1 && span.cut && span.inside,
+    "the list runs wider than the selector, from its left edge, for a long place, up to 480px, past which the place is cut short", span);
   // the row under the mouse is marked whole, apart from the selected one, as Drive's own lists do
   const look = () => page.$$eval("#image-menu .recent", (bs) => bs.map((b) => ({ bg: getComputedStyle(b).backgroundColor, name: getComputedStyle(b.querySelector(".name")).color })));
   const calm = await look();
@@ -157,7 +170,25 @@ try {
   const hovered = await look();
   check(hovered[2].bg !== calm[2].bg && hovered[2].bg !== calm[0].bg && hovered[2].name === calm[2].name,
     "the row under the mouse has its own background, not the selected row's, and its name keeps its colour", { calm, hovered });
-  await shot("selector", "#left");
+  await shot("selector", "#layout");
+  // a row's ×, at its right edge, takes it off the list, as a browser's own suggestions do; the list stays open
+  await page.hover("#image-menu .recent:nth-child(2)");
+  const forget = await page.$eval("#image-menu .recent:nth-child(2)", (b) => {
+    const x = b.lastElementChild, r = (e) => e.getBoundingClientRect();
+    return { last: x?.classList.contains("forget"), right: x && r(x).right >= r(b.querySelector(".age")).right, tip: x?.dataset.help, shown: x && getComputedStyle(x).visibility };
+  });
+  check(forget.last && forget.right && forget.tip === "Remove from this list" && forget.shown === "visible", "the row under the mouse shows its ×, at its right edge", forget);
+  await page.click("#image-menu .recent:nth-child(2) .forget");
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("nor-drive-recent")).map((x) => x.name).join());
+  check((await rows()).map((x) => x.name).join() === "kept.png,far.png,undated.png" && (await page.evaluate(() => $("#image-menu").open && !window.st.img)),
+    "its × takes three.png off the list, opening nothing, the list still open", await rows());
+  check((await kept()) === "kept.png,far.png,undated.png,elsewhere.png", "and off the recents kept, another study's left as they were", await kept());
+  // Delete, as a browser's Shift+Delete, takes the focused row off, the focus moving to the row before when it was the last
+  await page.focus("#image-menu .recent:nth-child(3)");
+  await page.keyboard.press("Delete");
+  check((await rows()).map((x) => x.name).join() === "kept.png,far.png" && (await page.evaluate(() => document.activeElement.querySelector(".name")?.textContent)) === "far.png",
+    "Delete takes the focused row off, the focus going to its neighbour", await rows());
+  check((await kept()) === "kept.png,far.png,elsewhere.png", "and off the recents kept", await kept());
   await page.keyboard.press("Escape");
 
   // a first open, from the dialog, downloads and keeps kept.png
