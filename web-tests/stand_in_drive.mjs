@@ -89,12 +89,9 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   add(rootDir, root);
   if (members) root.readableBy(...members);
   const SUB = FILES.find((f) => f.folder && f.parent === ROOT)?.id ?? null;
-  // gt: the study set up, its study file in ROOT, the page's own as its set-up wrote it, naming the extractions folder kept outside ROOT,
-  // which Drive's sharing lets anyone signed in write to (req/shell/data/roles)
-  const GT = {};
+  // gt: the study set up, its study file in ROOT, the page's own as its set-up wrote it
   if (gt) {
-    GT.extractions = w.folder("Extractions", { in: "elsewhere", id: "dmextractions0000000001" }).writableByAnyone().id;
-    root.saysStudy({ data: null, extractions: GT.extractions }, { id: "dmsettings00000000001" });
+    root.saysStudy({ data: null }, { id: "dmsettings00000000001" });
   }
   const settings = root.studyFile();
   // the study file's keys changed, as the owner's Study Setup would have written them (the marks, the stage), the rest kept
@@ -174,5 +171,5 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     if (on) await page.waitForFunction(() => document.documentElement.dataset.mode === "data");
   }
 
-  return { w, root, drive, google, python, ROOT, FILES, SUB, GT, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, dataManagement, check: mustHold, done, close, origin, EMAIL };
+  return { w, root, drive, google, python, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, dataManagement, check: mustHold, done, close, origin, EMAIL };
 }

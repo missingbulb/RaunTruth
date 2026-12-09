@@ -18,23 +18,14 @@ def out():
     return json.loads(r.stdout)
 
 
-def test_a_root_with_only_its_data_is_not_set_up(out):
+def test_a_root_with_only_its_data_is_not_set_up_and_its_answer_has_no_extractions(out):
     # one listing of the root, and nothing downloaded
-    assert out['bare'] == {'data': True, 'extractions': None, 'set': False, 'calls': 1}
+    assert out['bare'] == {'data': True, 'keys': [], 'calls': 1}
 
 
-def test_a_folder_made_by_hand_is_found_by_name_and_the_old_ground_truth_folders_are_not_read(out):
-    # any case: the names a person would type
-    assert out['byName'] == {'extractions': True, 'set': False, 'old': False, 'named': 'EXTRACTIONS'}
-
-
-def test_the_folder_is_found_as_analysis_before_its_name_of_before(out):
-    """req/shell/ground-truth/setup: a root holding both is read by today's name, and the name the store has is told."""
-    assert out['byNewName'] == {'extractions': True, 'named': 'Analysis'}
-
-
-def test_the_study_file_names_the_folder_by_id(out):
-    assert out['byFile'] == {'extractions': True, 'set': True}
+def test_a_folder_named_analysis_or_extractions_is_not_read(out):
+    """req/setup/marks, req/shell/ground-truth/setup: nothing reads or writes an Analysis or Extractions folder."""
+    assert out['byName'] == {'keys': [], 'folderKeys': ['data', 'folders'], 'touched': 0}
 
 
 def test_a_second_read_within_the_minute_lists_nothing(out):

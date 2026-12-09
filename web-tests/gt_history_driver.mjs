@@ -19,7 +19,7 @@ import { parseModel } from "../web/shared/model_file.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
-const { FILES, GT, ROOT, root, open, dataManagement, check, done } = drive;
+const { FILES, ROOT, root, open, dataManagement, check, done } = drive;
 // the study index says which folder each image is in, which is where its model is saved
 root.indexes(folderImages(FILES, ROOT));
 const png = FILES.find((f) => /\.png$/.test(f.name));

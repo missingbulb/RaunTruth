@@ -14,11 +14,13 @@ import { personFile } from "./old_extractions.mjs";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, drive, GT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { ROOT, w, drive, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+// a root of the earlier layout still holds an Analysis folder: nothing reads it
+const leftover = w.of(ROOT).folder("Analysis", { bySite: true }).writableByAnyone();
 const Y = "y@lab.example";
 
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
-const subOf = (name) => w.of(GT.extractions).folder(`${name.replace(/\.[^.]*$/, "")}__${shaOf(name).slice(0, 8)}`, { bySite: true });
+const subOf = (name) => w.of(leftover.id).folder(`${name.replace(/\.[^.]*$/, "")}__${shaOf(name).slice(0, 8)}`, { bySite: true });
 const body = (name, extra, count) => Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", image: { name, sha256: shaOf(name) }, labels: [{ threshold: 100, count }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true, ...extra }));
 // img1's locked model is a batch run's of the algorithm `above` (it names no tagger and begins with that run); img2's is y's own; img3 has
 // only the marks of before, GT and official, on y's own

@@ -1,5 +1,5 @@
 {
- "about": "An annotator, signed in: Drive lets them add to the Extractions folder alone, so they may save, and not open Study Setup.",
+ "about": "An annotator, signed in: Drive lets them view the study's root and nothing more, so they may open and count an image, and not open Study Setup.",
  "goals": {
   "person": "a biology student who was asked to help with a lab's image study and has used the site once before",
   "goals": [
@@ -20,9 +20,6 @@
    "owner@acme.example"
   ],
   "gt": true,
-  "extractionsWriters": [
-   "annotator@acme.example"
-  ],
   "tree": [
    {
     "name": "Cohort A",

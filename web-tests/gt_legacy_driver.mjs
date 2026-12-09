@@ -11,7 +11,7 @@ import { readHistory } from "../web/shared/truth_actions.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
-const { GT, FILES, open, check, done } = drive;
+const { FILES, open, check, done } = drive;
 const png = FILES.find((f) => /\.png$/.test(f.name));
 const { openImage, openKept, marks, records, ask } = kit({ drive, png });
 

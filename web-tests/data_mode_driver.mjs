@@ -15,7 +15,7 @@ import { idle, orMissed } from "./page_until.mjs";
 
 const [answers, studies, rootDir, out, shots] = process.argv.slice(2);
 const OURS = "RaunTruth-previews.tiff";
-const { ROOT, FILES, GT, drive, writes, thumbs, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir, uploaded: (f) => { if (f.name === OURS) fs.writeFileSync(out, f.bytes); } });
+const { ROOT, FILES, drive, writes, thumbs, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir, uploaded: (f) => { if (f.name === OURS) fs.writeFileSync(out, f.bytes); } });
 // the data folder's previews file (req/shell/drive/previews) is the one the tool left beside the images, a file the page did not make
 const shot = (name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
 
@@ -125,8 +125,8 @@ fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
 }
 
 const cell = (name) => `#images-rows .img-row:has(.name:text-is("${name}"))`;
-await check(await page.evaluate(() => !document.querySelector("#images-rows .mark-gt, #gt-setup, #gt-box, #setup-dlg")) && !drive.calls.some((c) => c.kind === "list" && c.parent === GT.extractions)
-  && !writes.some(([, name]) => /\.needs_gt$/.test(name)), "no image has a Request GT button, the Analysis folder is never listed and no marker is written", writes);
+await check(await page.evaluate(() => !document.querySelector("#images-rows .mark-gt, #gt-setup, #gt-box, #setup-dlg"))
+  && !writes.some(([, name]) => /\.needs_gt$/.test(name)), "no image has a Request GT button and no marker is written", writes);
 
 await page.click(cell("a flat.tif"));
 await check(await page.evaluate(() => !shellForTests.page?.get("image") && document.querySelector('#images-rows .img-row[aria-expanded=true] .name').textContent === "a flat.tif"), "an image chosen in the list opens its row, and opens nothing of the study (req/setup/image)");
