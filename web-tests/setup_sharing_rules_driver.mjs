@@ -11,31 +11,34 @@ const s = await import(path.join(repo, "web", "study-management", "setup_sharing
 const STORE = { link: (kind, id) => `${kind}:${id}`, check: "Check its sharing" };
 const LINK = { id: "anyoneWithLink", type: "anyone", role: "reader" };
 const user = (email, role) => ({ id: "user-" + email, type: "user", role, emailAddress: email });
-// the study's items, each shared as given: the root by no one, the rest by link unless told otherwise
-const items = ({ root = [], data = [LINK], previews = [LINK], extractions = [LINK, user("w@example.com", "writer")], file = [LINK] } = {}) => [
+// the study's items, each shared as given: the root by no one, the data folders by link and one writer, the settings file and the index file by link
+const items = ({ root = [], data = [LINK, user("w@example.com", "writer")], more = null, file = [LINK], index = [LINK] } = {}) => [
   { kind: "root", id: "r", label: "the root", perms: root }, { kind: "data", id: "d", label: "Data", perms: data },
-  { kind: "previews", id: "p", label: "Previews", perms: previews }, { kind: "extractions", id: "e", label: "Extractions", perms: extractions },
-  { kind: "file", id: "f", label: "the study file", perms: file }];
+  ...(more ? [{ kind: "data", id: "d2", label: "More", perms: more }] : []),
+  { kind: "file", id: "f", label: "the settings file", perms: file }, { kind: "index", id: "i", label: "the index file", perms: index }];
 const wants = (stage, given) => s.corrections(stage, items(given), STORE).map((c) => [c.kind, c.how]);
 
 const out = { stages: {} };
 for (const stage of s.STAGES) out.stages[stage] = { rootByLink: wants(stage, { root: [LINK] }), rootNamed: wants(stage, { root: [user("a@example.com", "reader")] }) };
-out.itemsNotByLink = wants("Develop", { root: [], previews: [], file: [user("a@example.com", "reader")] });
-out.noWriter = Object.fromEntries(s.STAGES.map((st) => [st, wants(st, { root: st === "Review" || st === "Public" ? [LINK] : [], extractions: [LINK, user("r@example.com", "reader")] })]));
+out.itemsNotByLink = wants("Develop", { root: [], index: [], file: [user("a@example.com", "reader")] });
+out.noWriter = Object.fromEntries(s.STAGES.map((st) => [st, wants(st, { root: st === "Review" || st === "Public" ? [LINK] : [], data: [LINK, user("r@example.com", "reader")] })]));
+out.eachDataFolderNeedsWriter = wants("Develop", { more: [LINK, user("r@example.com", "reader")] });
 const LINK_EDIT = { id: "anyoneWithLink", type: "anyone", role: "writer" };
-out.linkEditIsWrong = wants("Develop", { extractions: [LINK_EDIT, user("o@example.com", "owner")] });
-out.linkEditNamesItsPermission = s.corrections("Develop", items({ extractions: [LINK_EDIT, user("o@example.com", "owner")] }), STORE)[0]?.permission;
-out.linkEditOnlyIsNoWriter = wants("Develop", { extractions: [LINK_EDIT] });
+out.linkEditIsWrong = wants("Develop", { data: [LINK_EDIT, user("o@example.com", "owner")] });
+out.linkEditNamesItsPermission = s.corrections("Develop", items({ data: [LINK_EDIT, user("o@example.com", "owner")] }), STORE)[0]?.permission;
+out.linkEditOnlyIsNoWriter = wants("Develop", { data: [LINK_EDIT] });
 out.linkEditElsewhere = wants("Review", { root: [LINK_EDIT], data: [LINK_EDIT] });
-out.ownerIsWriter = wants("Develop", { extractions: [LINK, user("o@example.com", "owner")] });
-out.unreadable = s.corrections("Develop", [{ kind: "previews", id: "p", label: "Previews", perms: null }], STORE).map((c) => [c.kind, c.how]);
+out.ownerIsWriter = wants("Develop", { data: [LINK, user("o@example.com", "owner")] });
+out.retiredKinds = s.corrections("Develop", [{ kind: "extractions", id: "e", label: "Analysis", perms: [] }, { kind: "previews", id: "p", label: "Previews", perms: [] }], STORE).map((c) => [c.kind, c.how]);
+out.unreadable = s.corrections("Develop", [{ kind: "index", id: "i", label: "the index file", perms: null }], STORE).map((c) => [c.kind, c.how]);
 out.missingItemsSkipped = s.corrections("Develop", [{ kind: "root", id: "r", label: "the root", perms: [user("a@example.com", "writer")] }], STORE).length;
 out.permissionToRemove = s.corrections("Develop", items({ root: [LINK] }), STORE)[0].permission;
 out.stageOf = {
   fileFive: s.stageOf({ stage: "Analyze" }, { stage: "GT" }), todayGT: s.stageOf({}, { stage: "GT" }), todayNull: s.stageOf(null, {}),
   todayOther: s.stageOf({ stage: "Elsewhere" }, { stage: "Published" }),
 };
-out.people = s.people(items({ root: [LINK, user("m@example.com", "writer"), user("v@example.com", "reader")],
-  extractions: [user("v@example.com", "writer"), user("o@example.com", "writer")] }));
-out.links = s.corrections("Develop", items({ root: [LINK], file: [] }), STORE).map((c) => c.link);
+out.holders = s.holders?.(items({ root: [LINK, user("m@example.com", "writer"), user("v@example.com", "reader"), user("b@example.com", "reader")],
+  data: [user("v@example.com", "writer"), user("o@example.com", "writer"), user("b@example.com", "writer")],
+  more: [user("v@example.com", "writer"), user("o@example.com", "writer")] }));
+out.links = s.corrections("Develop", items({ root: [LINK], file: [], index: [] }), STORE).map((c) => c.link);
 console.log(JSON.stringify(out));
