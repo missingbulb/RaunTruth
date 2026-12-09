@@ -7,7 +7,7 @@ import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
 import { idle, until } from "./page_until.mjs";
 import { expecting } from "./harness.mjs";
-import { aspect } from "./setup_page.mjs";
+import { aspect, stageAct } from "./setup_page.mjs";
 
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const { w, root, drive, ROOT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });
@@ -17,7 +17,7 @@ w.github.serves("teststudy", { schema: { title: "Fake model format", description
 // the Data folder holds the study's folders; two are listed, and one lies elsewhere
 const data = root.folder("Data"), alpha = data.folder("Alpha"), beta = data.folder("Beta"), gamma = data.folder("Gamma");
 const elsewhere = w.folder("Elsewhere", { in: "someone" }).public();
-root.folder("Literature");
+const literature = root.folder("Literature");
 studyFile({ data: data.id, folders: [alpha.id, beta.id] });
 const saved = () => root.study().folders;
 const sections = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-panel="sources"] section[data-section]')].map((s) => [s.dataset.section, {
@@ -30,7 +30,12 @@ const chosen = async (page) => { await aspect(page, "sources"); await until(page
 let page = await open(true, { setup: true });
 await idle(page);
 const reads = w.github.calls.length;
+let from = drive.calls.length;
 await chosen(page);
+// what the store was asked since `from`: the names asked for, and how; the listings of the Data folder
+const since = () => { const c = drive.calls.slice(from); return { batches: c.filter((x) => x.kind === "batch").length, names: c.filter((x) => x.fields === "name").map((x) => x.id).sort(),
+  alone: c.filter((x) => x.fields === "name" && !x.batched).length, listings: c.filter((x) => x.kind === "list" && x.parent === data.id).length }; };
+const first = since();
 const s = await sections(page);
 await shot(page, "sources");
 
@@ -48,15 +53,23 @@ await check(/Fake model format/.test(s.github.rows.format ?? "") && ["folder", "
   "the GitHub rows name the folder, study.json, the algorithm, the scorer and the UI controls, and the model format row shows the schema's title", s.github.rows);
 await check(w.github.calls.length - reads === 1 && w.github.calls.every((c) => c.file === "model.schema.json"), "GitHub is asked for the schema alone, once", w.github.calls);
 
+// the store's part: the names in one request, whatever the number of folders, and the Data folder listed once for its folders to add
+await check(first.batches === 1 && first.alone === 0 && JSON.stringify(first.names) === JSON.stringify([ROOT, alpha.id, beta.id, literature.id].sort()),
+  "the names of the root, the data folders and the Literature folder are asked for in one request, none on its own", first);
+await check(first.listings === 1, "and the Data folder is listed once, for its folders to add", first);
+await check(/Literature/.test(s.store.rows.literature ?? "") && !/—/.test(s.store.rows.root ?? "—"), "the root's row and the Literature folder's carry their names", s.store.rows);
+
 // 7. adding a folder to the study and taking one out, from Sources
 const folderRows = () => page.evaluate(() => [...document.querySelectorAll('[data-panel="sources"] li[data-row="data"]')].map((li) => li.querySelector(".name").textContent.trim()));
 const unlisted = () => page.evaluate(() => [...document.querySelectorAll('[data-panel="sources"] [data-row="unlisted"] .name')].map((n) => n.textContent.trim()));
 await check(JSON.stringify(await unlisted()) === JSON.stringify(["Gamma"]), "the Data folder's own folders that no listed folder is are offered, each to add", await unlisted());
+from = drive.calls.length;
 await page.click('[data-panel="sources"] [data-row="unlisted"] button:has-text("Add to study")');
 await until(page, (n) => document.querySelectorAll('[data-panel="sources"] li[data-row="data"]').length === n, 3);
 await idle(page);
 await check(JSON.stringify(saved()) === JSON.stringify([alpha.id, beta.id, gamma.id]) && JSON.stringify(await folderRows()) === JSON.stringify(["Alpha", "Beta", "Gamma"]) && !(await unlisted()).length,
   "Add to study writes the folder into the study file and lists it in the section", { saved: saved(), shown: await folderRows() });
+await check(!since().names.length, "with no name asked for again: the listing named the folder, and the rest were known", since());
 await page.click('[data-panel="sources"] li[data-id="' + beta.id + '"] button[aria-label="Remove from study"]');
 await until(page, (n) => document.querySelectorAll('[data-panel="sources"] li[data-row="data"]').length === n, 2);
 await idle(page);
@@ -76,8 +89,16 @@ await page.context().close();
 // the stage no longer lets the study's data change: nothing is added or taken out
 studyFile({ stage: "Review" });
 page = await open(true, { setup: true });
+await idle(page);
+from = drive.calls.length;
 await chosen(page);
 await check(!(await page.evaluate(() => !!document.querySelector('[data-panel="sources"] button, [data-panel="sources"] input'))), "in a stage that freezes the study's data, Sources has no control to add or take out a folder");
+await check(since().listings === 0 && since().batches === 1, "and the Data folder is not listed, there being nobody to offer its folders to", since());
+// the stage moved back to one that lets the data change: the folders to add are listed then
+await stageAct(page, "#stage-back");
+await until(page, () => document.querySelector('[data-panel="sources"] [data-row="unlisted"] button'));
+await idle(page);
+await check(since().listings === 1, "once the stage lets the study's data change again, the Data folder is listed, once, and its folders offered", since());
 await page.context().close();
 
 // GitHub not answering: the model format's place says so, and the Drive section stands

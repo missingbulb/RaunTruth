@@ -498,9 +498,9 @@ def test_a_history_entry_holds_no_metric_against_locked_models(path):
 
 
 def test_nors_history_carries_the_ledgers_lab_grades():
-    """req/setup/algorithm/history: NoR's lab grades are the ledger's section 5 F1 on Claude's labels at each finder's own filter values."""
+    """req/setup/algorithm/history: NoR's lab grades are the ledger's section 5 F1 at each finder's own filter values, judged as the ledger's metric notes say."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'studies', 'nor', 'web', 'development_history.json')
     got = {v['key']: v.get('lab_grade') for v in json.load(open(path))['versions']}
     want = {'tl': 0.746, 'rf': 0.744, 'fill': 0.717, 'walk': 0.643, 'blobs': 0.615}
     assert {k: g and g['f1'] for k, g in got.items()} == want, got
-    assert all(g['judged_by'] == "Claude's labels" for g in got.values()), got
+    assert all(g['judged_by'] == "Claude's eye" for g in got.values()), got

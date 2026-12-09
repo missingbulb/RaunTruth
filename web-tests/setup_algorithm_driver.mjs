@@ -1,6 +1,6 @@
-// Drives req/setup/algorithm, req/setup/algorithm/history and req/setup/github-facts (the sub-tab's part) in headless Chromium on
+// Drives req/setup/algorithm, req/setup/algorithm/history and req/setup/github-facts (the sub-tab never reads GitHub) in headless Chromium on
 // TestStudy, against the stand-in Google of stand_in_drive.mjs serving ROOT and the GitHub fake: Study Settings' Algorithm sub-tab reads the
-// study's development history, metrics and algorithm list, and the model format from GitHub, only when it is first chosen in a visit,
+// study's development history, metrics and algorithm list, the site's own files, only when it is first chosen in a visit,
 // and shows the scores per version, the current algorithm's and the scorer's pseudocode, and the development history.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/setup_algorithm_driver.mjs ANSWERS STUDIES ROOT [SHOTS]
@@ -24,16 +24,18 @@ const text = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s
 // the sub-tab chosen, and its reads done and drawn
 const chosen = async (page) => { await aspect(page, "algorithm"); await until(page, () => document.querySelector('[data-panel="algorithm"][data-read="done"]')); await idle(page); };
 
-// 1. nothing is read until the sub-tab is chosen; then each file once, and not again
+// 1. nothing is read until the sub-tab is chosen; then each of the site's files once, and not again; GitHub never, having nothing to show here
+const SITE = [HISTORY, METRICS, LIST], counts = () => ({ history: times(HISTORY), metrics: times(METRICS), list: times(LIST), github: times(RAW) });
 let page = await open(true, { setup: true, prepare: prepare() });
 await idle(page);
-await check([HISTORY, METRICS, LIST, RAW].every((p) => times(p) === 0), "before the Algorithm sub-tab is chosen nothing of it is asked: the history, the metrics, the algorithm list, GitHub", asked.filter((u) => /studies|github/.test(u)));
+await check([...SITE, RAW].every((p) => times(p) === 0), "before the Algorithm sub-tab is chosen nothing of it is asked: the history, the metrics, the algorithm list, GitHub", asked.filter((u) => /studies|github/.test(u)));
 await chosen(page);
-await check([HISTORY, METRICS, LIST, RAW].every((p) => times(p) === 1), "choosing it asks for each once", { history: times(HISTORY), metrics: times(METRICS), list: times(LIST), github: times(RAW) });
+await check(SITE.every((p) => times(p) === 1), "choosing it asks for each of the site's files once", counts());
+await check(times(RAW) === 0 && !w.github.calls.length, "and for nothing of GitHub's, which the sub-tab shows nothing from", counts());
 await aspect(page, "study");
 await aspect(page, "algorithm");
 await idle(page);
-await check([HISTORY, METRICS, LIST, RAW].every((p) => times(p) === 1), "and choosing it again asks for nothing", { history: times(HISTORY), metrics: times(METRICS), list: times(LIST), github: times(RAW) });
+await check(SITE.every((p) => times(p) === 1) && times(RAW) === 0, "and choosing it again asks for nothing", counts());
 
 // 2. the scores: one row per version, the current one in full weight and the older ones dim; a score nobody measured is a dash
 const scores = await page.evaluate(() => [...document.querySelectorAll('[data-panel="algorithm"] table.scores tbody tr')].map((tr) => ({
