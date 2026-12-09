@@ -3181,6 +3181,16 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/stage` A study's stage, Setup, Develop, Analyze, Review or Public, is kept in its study file and set by the owner in Study Setup; it opens and closes actions as the table in the map says.
   <details>
 
+  Changed by the owner on 2026-12-09: wherever a person reads a stage's name, it is shown as Build Tools (Setup), Tag and
+  Improve (Develop), Finalize Models and Analysis (Analyze), Submitted for Review (Review) and Published (Public): in Study
+  Setup's stage strip, the switcher's stage tag and the stage popup, the Promote and Move back items and dialogs (the
+  freeze dialog's title "Promote to Submitted for Review"), the stage table's sentences, the sharing's title and notes and
+  the status line. The stored keys stay as they were, "Setup" to "Public", in the study file, `study.json`, the page's
+  `data-stage` attributes and the code, so no study file is rewritten; `web/shared/stages.js` maps each key to its shown
+  name. Analyze now means "Models and results are finalized: locked models replace the algorithm's answer in the study's
+  numbers."; Review's sentence stays as it was. Test: `web-tests/test_setup_page.py` (`setup_stage_driver.mjs`),
+  `web-tests/test_stage_table.py`.
+
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`, `req/shell/batch`): the map's row for marking an
   extraction GT or official is locking an image's model, on the study's own page, open in Develop and Analyze as marking
   was; the batch run is on the study's own page, from the avatar's menu, open in Setup, Develop and Analyze and closed
