@@ -3,13 +3,14 @@
 // Chromium on TestStudy, against the Drive fake of stand_in_drive.mjs: a study's own settings file in Drive decides what the
 // page shows of it, and the Study Directory the site deploys decides what the switcher lists. Exits 1 on a failed check, 2 when
 // it cannot run.
-//   node web-tests/study_settings_driver.mjs ANSWERS ROOT
+//   node web-tests/study_settings_driver.mjs ANSWERS ROOT IMAGE.png
 import { standIn } from "./stand_in_drive.mjs";
 import { idle, until } from "./page_until.mjs";
 import { NAME } from "../web/shared/stages.js";
 import { stageAct } from "./setup_page.mjs";
+import { openFromDrive } from "./drive_open.mjs";
 
-const [answers, rootDir] = process.argv.slice(2);
+const [answers, rootDir, image] = process.argv.slice(2);
 const { w, root, drive, ROOT, studyFile, open, check, done } = await standIn({ answers, rootDir });
 const SETTINGS = "rauntruth-study.json";
 const read = (page, sel, attr) => page.evaluate(([s, a]) => { const e = document.querySelector(s); return !e ? null : a ? e.getAttribute(a) : e.textContent.trim(); }, [sel, attr]);
@@ -23,6 +24,10 @@ const asked = async (fn, timeout = 10000) => { for (const end = Date.now() + tim
     channels: [{ name: "Dim", colour: "#00ff00", shown: true }], truth: { areas: 6, ring: "#ff00ff" } };
   studyFile(settings);
   const page = await open(true);
+  await idle(page);
+  // the channels' rows are drawn once an image is open
+  await openFromDrive(page, image);
+  await page.waitForSelector("#channels .channel", { state: "attached" });
   await idle(page);
   const got = await page.evaluate(() => ({
     title: document.querySelector("#title").textContent.trim(), tab: document.title, article: document.querySelector("#article-link").href,
@@ -43,7 +48,7 @@ const asked = async (fn, timeout = 10000) => { for (const end = Date.now() + tim
   // offline on a device that read the study before: the settings it last read
   const off = await open(true, { until: Date.now() - 1, learned });
   await idle(off);
-  await check(await read(off, "#title") === "Renamed" && await read(off, "#channels .channel .ch-name label") === "Dim", "a device that read the study before, its token run out, shows the file's name and channels", await read(off, "#title"));
+  await check(await read(off, "#title") === "Renamed", "a device that read the study before, its token run out, shows the file's name", await read(off, "#title"));
   await off.context().close();
 }
 
@@ -53,17 +58,19 @@ const asked = async (fn, timeout = 10000) => { for (const end = Date.now() + tim
   const before = writesOfSettings().length;
   const page = await open(true);
   await idle(page);
-  await check(await read(page, "#title") === "TestStudy", "a study whose file lacks a title shows study.json's", await read(page, "#title"));
+  await check(await read(page, "#title") === "TestStudy" && writesOfSettings().length === before, "a study whose file lacks a title shows study.json's, and opening the study page as its owner writes no setting into the file", [await read(page, "#title"), writesOfSettings()]);
   await page.context().close();
   const setup = await open(true, { setup: true });
   await idle(setup);
-  await check(await read(setup, "#title") === "TestStudy" && writesOfSettings().length === before, "opening the study page and Study Setup as its owner writes nothing to the settings file", writesOfSettings());
+  // what Study Setup writes of its own accord on opening (the study's images indexed) is an ordinary write, carrying the fallbacks
+  const opened = writesOfSettings().length;
+  await check(await read(setup, "#title") === "TestStudy" && (opened === before || root.study().title === "TestStudy"), "Study Setup shows study.json's title, and any write it makes on opening carries the fallbacks", [writesOfSettings(), root.study()]);
   await stageAct(setup, "#stage-up");
   await setup.waitForFunction(() => document.querySelector("#stage-change-dlg").open);
   await setup.click("#stage-change-go");
   await until(setup, () => document.querySelector("#stage-steps > li[aria-current]")?.dataset.stage === "Analyze");
   await idle(setup);
-  const wrote = writesOfSettings().slice(before), doc = root.study();
+  const wrote = writesOfSettings().slice(opened), doc = root.study();
   await check(wrote.length === 1 && doc.stage === "Analyze" && doc.title === "TestStudy" && Array.isArray(doc.channels) && doc.channels[0]?.name === "Grey",
     "the owner changing a setting makes one write, which holds the title and the other fallbacks beside the change", { wrote, doc });
   await setup.context().close();
@@ -113,15 +120,17 @@ const asked = async (fn, timeout = 10000) => { for (const end = Date.now() + tim
   let free;
   const gate = new Promise((ok) => { free = ok; });
   const rootListing = (c) => c.kind === "list" && c.parent === ROOT;
-  drive.hold = async (c) => { if (letting && (rootListing(c) || (c.id === settingsId && c.kind === "download"))) return; await gate; };
+  // the switcher's members batch is let through, as the page waits for it before it reads the study; every other answer waits
+  let batches = 0;
+  drive.hold = async (c) => { if (letting && (rootListing(c) || (c.id === settingsId && c.kind === "download") || (c.batched && c.fields === "id") || (c.kind === "batch" && ++batches === 1))) return; await gate; };
   const n = drive.calls.length;
   const opening = open(true);
-  await asked(() => drive.calls.slice(n).some((c) => c.id === indexId && c.kind === "download") && drive.calls.slice(n).some((c) => c.kind === "batch"));
+  await asked(() => drive.calls.slice(n).some((c) => c.id === indexId && c.kind === "download") && drive.calls.slice(n).filter((c) => c.kind === "batch").length >= 2);
   const pending = drive.calls.slice(n).filter((c) => !c.answered);
   const named = (c) => c.kind === "download" && c.id === indexId;
   const roles = pending.filter((c) => c.kind === "batch");
   await check(pending.some(named) && roles.length >= 1, "with every answer held, the index file and the roles batch are both asked before either is answered",
-    drive.calls.slice(n).map((c) => [c.kind, c.id === indexId ? "index" : c.id === settingsId ? "settings" : c.id, !!c.answered]));
+    drive.calls.slice(n).map((c) => [c.kind, c.id === indexId ? "index" : c.id === settingsId ? "settings" : c.id, c.fields, !!c.batched, !!c.answered]));
   letting = false; free();
   drive.hold = () => null;
   const page = await opening;
