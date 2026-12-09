@@ -96,6 +96,15 @@ await page.click("#data-tree .tree-folder .name");
 await check((await summary()).stale === 1, "the changed image's preview is out of date", await summary());
 await page.click("#update-previews");
 await check(/1 preview made, 2 kept/.test(await folderMsg()) && JSON.stringify(writes.at(-1)) === JSON.stringify(["replace", OURS]), "a changed image: the page's own file is replaced, the rest kept", writes);
+// the page's own file deleted in Drive, the settings file still naming it: the page starts over
+FILES.splice(FILES.findIndex((f) => f.name === OURS), 1);
+await page.click("#data-tree .tree-folder .name");
+await check((await summary()).previews === 1, "the page's own file deleted in Drive, the folder's previews are the photo's alone", await summary());
+await page.click("#update-previews");
+const again = FILES.find((f) => f.name === OURS);
+await check(/3 previews made/.test(await folderMsg()) && !!again && JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).previews?.[ROOT] === again.id,
+  "Update previews then makes the file anew, and the settings file names the new one", { said: await folderMsg(), writes });
+await page.waitForFunction(() => document.querySelector('#folder-summary dd[data-k="previews"]')?.textContent === "4");
 fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
 
 const cell = (name) => `#folder-items .cell:has(.name:text-is("${name}"))`;
