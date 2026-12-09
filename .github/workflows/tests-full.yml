@@ -96,8 +96,62 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: write
+    outputs:
+      served: ${{ steps.served.outputs.version }}
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Read the version the site serves before the release
+        id: served
+        run: echo "version=$(curl -fsS "https://$(jq -r '.routes[0].pattern' wrangler.json)/" | grep -o 'title="version [^"]*"' | head -1)" >> "$GITHUB_OUTPUT"
       - name: Wake the site release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run claudinite-scheduler.yml -R "$GITHUB_REPOSITORY" -f wake=cloudflare-site/site-release
+
+  # The released site checked as a visitor meets it, the real Google and CDNs under it (req/checks/live-site): after
+  # each release a push to main wakes, once the site serves a new version, and nightly on what it serves
+  live:
+    needs: [image, release]
+    if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Wait for the release to be served
+        id: released
+        if: needs.release.result == 'success'
+        env:
+          BEFORE: ${{ needs.release.outputs.served }}
+        run: |
+          site="https://$(jq -r '.routes[0].pattern' wrangler.json)/"
+          until now=$(curl -fsS "$site" | grep -o 'title="version [^"]*"' | head -1); [ -n "$now" ] && [ "$now" != "$BEFORE" ]; do
+            if [ "$SECONDS" -gt 1800 ]; then
+              # a push that changed nothing the site ships releases nothing: the site is as it was checked
+              echo "no new version served 30 minutes after the release was woken ($BEFORE); nothing to check" >> "$GITHUB_STEP_SUMMARY"
+              echo "none=1" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            sleep 30
+          done
+          echo "released $now" >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.released.outputs.none != '1'
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin && docker pull -q "$IMAGE"
+        env:
+          TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.image.outputs.image }}-chromium
+      - name: Check every study on the released site
+        if: steps.released.outputs.none != '1'
+        run: docker run --rm -v "$PWD:/repo" -w /repo -v "$GITHUB_STEP_SUMMARY:/summary.md" -e GITHUB_STEP_SUMMARY=/summary.md "$IMAGE" node dev/tools/live-site/check_site.mjs "https://$(jq -r '.routes[0].pattern' wrangler.json)" live-site
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}-chromium
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.released.outputs.none != '1' }}
+        with:
+          name: live-site
+          path: live-site

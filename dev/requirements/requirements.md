@@ -3871,6 +3871,19 @@ nobody has decided: what the page does there is not a requirement yet.
   Test: `web-tests/test_harness.py`.
   </details>
 
+- `req/checks/live-site` After each release, and every night, every study on the released site is opened as a visitor not signed in and run, on the real Google and CDNs.
+  <details>
+
+  Set by the owner on 2026-12-09, after a study shipped unable to open any image (#1365): it runs after the release and
+  gates none. A push to main that wakes the release waits until the site serves a new version, and checks nothing when
+  none comes within 30 minutes; the nightly run checks what the site serves. Each study with a Drive root has its Drive
+  dialog list its folder, opens an image from it and runs its Run step to a result, with nothing said in the console.
+  It is read-only: a write to Google is refused, and the site's visit counting is never loaded. A study that fails is
+  tried once more and fails the run only when both attempts do. An attempt that met Google refusing for load or a CDN
+  failing is inconclusive, and a study whose folder a visitor not signed in cannot see is unchecked; neither fails the
+  run. Check: `dev/tools/live-site/check_site.mjs`, which the Full tests workflow runs in the test image.
+  </details>
+
 - `req/checks/other-engines` Every night the full set also runs on Firefox and WebKit; their failures fail the night only once the page supports their browser.
   <details>
 

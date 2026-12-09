@@ -8,8 +8,6 @@
 //   const { settings, studies } = siteOf(browser);    the browser's deploy and studies, the same way
 //   await expecting(/could not be read/, async () => { ...the case that makes the page say so... });
 //   await expecting(/ERR_INTERNET_DISCONNECTED/, async () => { ... }, { maybe: true });   one that may come or not
-import { createRequire } from "node:module";
-import { execSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -25,19 +23,7 @@ import { settingsIn } from "./fakes/site_settings.mjs";
 import { studiesIn } from "./fakes/studies.mjs";
 export { check, mustHold } from "./checks.mjs";
 
-// Playwright, installed beside the tests or globally: a run without it cannot start, and says so (exit 2). The global
-// folder is looked for beside the Node running this before npm is asked for it: asking starts a process, in every test
-export const pw = (() => {
-  const require = createRequire(import.meta.url);
-  const places = [
-    () => "playwright",
-    () => path.resolve(process.execPath, "../../lib/node_modules/playwright"),
-    () => path.join(execSync("npm root -g").toString().trim(), "playwright"),
-  ];
-  for (const place of places) try { return require(place()); } catch { /* not there: the next place */ }
-  console.error("no playwright: npm i -g playwright");
-  process.exit(2);
-})();
+export { pw } from "./playwright.mjs";
 
 const unexpected = [];
 // Each message as it is said, {line, expected}, to whoever listens besides the run's own record: a driver keeping its
