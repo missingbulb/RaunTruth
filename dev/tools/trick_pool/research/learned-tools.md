@@ -128,3 +128,9 @@ Microglia soma detectors and node-of-Ranvier finders: the searches found nothing
 [38] https://arxiv.org/pdf/2404.03010 and https://arxiv.org/html/2508.11374v1
 [39] https://pypi.org/project/pyclesperanto/ and https://pypi.org/project/pyclesperanto-prototype
 [40] https://arxiv.org/abs/2510.27646
+
+## The bioimage.io zoo, as scanned 2026-12-09
+
+- The legacy `collection.json` on the EBI host reset the connection; the listing that works is the Hypha API, `https://hypha.aicell.io/bioimage-io/artifacts/bioimage.io/children?limit=2000` (305 items, 185 models, each with its manifest; file sizes under `.../artifacts/<alias>/files/`).
+- No model targets vessels, microglia or nodes along fibres. Only 6 models carry ONNX weights, none relevant, so a zoo model here runs through `bioimageio.core` with CPU torch (about 200 MB) or TensorFlow.
+- The closest models each have a `bmz-*` entry in the pool: spot (SpotMAX-AI, CochleaNet), denoise and restore (DnCNN, 3D Noise2Void, 3D CARE), thin structure (FAST actin), cell and nucleus (Cellpose cyto3, Cellpose-SAM, a nucleus U-Net).

@@ -7716,13 +7716,17 @@
   - a learned spot-ness map in front of a classical detector
   hook: map
   scale: trained on diffraction-limited spots; resample so the target is a few pixels across
-  package: ufish (pip; onnxruntime backend)
-  invoke: from ufish.api import UFish; u = UFish(); u.load_weights(); spots, enh = u.predict(img)
+  package: ufish (pip install --no-deps ufish loguru fire; ONNX weights ship in the wheel; onnxruntime)
+  invoke: "import ufish.api; u = ufish.api.UFish(cuda=False); u.load_weights(); m = u._enhance_2d_or_3d(img, 'yx')"
   docs: https://github.com/UFISH-Team/U-FISH
-  cost: medium
-  verified: false
+  cost: light
+  verified: true
   try_when: The target is a small punctate spot and the classical spot score confuses it with noise or texture;
     read the map against labelled real/not spots before scoring.
+  readings:
+  - study: nor
+    date: '2026-12-09'
+    seen: 'Reference slide, Claude''s labels (72 real / 93 not): red map AUC 0.35 at native scale (a ~6 px node splits into sub-peaks, a faint speck gets a full peak), 0.76 at 0.5x, against 0.87 for smoothed red; green map 0.67 against 0.55 raw green, untested as a paranode cue. ~1.1 s per 1200 px channel on CPU.'
 - id: kimimaro-teasar-skeleton
   name: TEASAR skeletons of labelled 3-D volumes (kimimaro + cc3d)
   family: grouping
@@ -7917,3 +7921,143 @@
   cost: heavy
   verified: false
   try_when: A 3-D study has a few labelled stacks and a GPU, and classical vesselness plateaus.
+- id: bmz-spotmax-ai
+  name: SpotMAX-AI spot mask (bioimage.io patient-swan)
+  family: learned
+  visual: Boolean mask over diffraction-limited fluorescent spots.
+  how: 2D U-Net from SpotMAX trained on yeast/worm spot images; per-pixel spot probability thresholded to a
+    mask.
+  canonical_uses:
+  - diffraction-limited spot detection
+  hook: candidates
+  scale: spots ~diffraction limited
+  package: bioimageio.core + torch (CPU), GPL-3.0
+  invoke: bioimageio predict patient-swan --inputs red.tif --outputs mask.tif
+  docs: https://bioimage.io/#/artifacts/patient-swan
+  cost: heavy
+  verified: false
+  try_when: A learned spot prior is wanted and U-FISH fragments the targets.
+- id: bmz-cochleanet-synapse
+  name: CochleaNet ribbon-synapse heatmap (loyal-ant)
+  family: learned
+  visual: Gaussian peak at each punctum in a 3D stack.
+  how: 3D U-Net regressing a heatmap; local maxima are puncta. Trained on CtBP2 light-sheet at 0.38 um isotropic.
+  canonical_uses:
+  - synapse puncta detection
+  - 3D spot detection
+  hook: map
+  scale: 0.38 um voxels; z >= 40
+  package: bioimageio.core + torch
+  invoke: bioimageio predict loyal-ant --inputs stack.tif --outputs heat.tif
+  docs: https://bioimage.io/#/artifacts/loyal-ant
+  cost: heavy
+  verified: false
+  try_when: Puncta in a z-stack and 2D spot maps miss out-of-plane ones.
+- id: bmz-dncnn-denoise
+  name: DnCNN fluorescence denoiser (tough-lion)
+  family: learned
+  visual: Same image with grainy Gaussian noise removed, edges kept.
+  how: 20-layer residual CNN predicting the noise and subtracting it.
+  canonical_uses:
+  - fluorescence denoising
+  hook: pre
+  scale: any (fully convolutional; 256 test tiles)
+  package: bioimageio.core + torch (torchscript 2.7 MB)
+  invoke: bioimageio predict tough-lion --inputs img.tif --outputs den.tif
+  docs: https://bioimage.io/#/artifacts/tough-lion
+  cost: medium
+  verified: false
+  try_when: Noise, not blur, makes faint objects fail a contrast test.
+- id: bmz-n2v-3d
+  name: 3D Noise2Void denoiser (vain-shark)
+  family: learned
+  visual: z-stack with shot noise smoothed, structures kept.
+  how: CAREamics N2V 3D U-Net trained on nuclear mScarlet; self-supervised, retrainable on own stacks.
+  canonical_uses:
+  - 3D fluorescence denoising
+  hook: pre
+  scale: 12x256x256 tiles
+  package: bioimageio.core + torch, or careamics
+  invoke: bioimageio predict vain-shark --inputs stack.tif --outputs den.tif
+  docs: https://bioimage.io/#/artifacts/vain-shark
+  cost: heavy
+  verified: false
+  try_when: Vessel skeletons fragment on noisy CD31 z-stacks.
+- id: bmz-care-2p-3d
+  name: CARE 3D two-photon restoration (gregarious-seashell)
+  family: learned
+  visual: Blurry in-vivo stack sharpened towards expansion-microscopy look.
+  how: 3D CARE U-Net trained on synthetic degraded ExM volumes.
+  canonical_uses:
+  - 3D restoration
+  - deblurring
+  hook: pre
+  scale: z>=16, xy>=64
+  package: bioimageio.core + tensorflow
+  invoke: bioimageio predict gregarious-seashell --inputs stack.tif --outputs rest.tif
+  docs: https://bioimage.io/#/artifacts/gregarious-seashell
+  cost: heavy
+  verified: false
+  try_when: Thin vessels merge in z on blurry stacks.
+- id: bmz-fast-actin
+  name: FAST actin filament segmenter (brave-monkey)
+  family: learned
+  visual: Per-pixel classes for fibres, adhesions, lamellipodia, filopodia.
+  how: ResUNet++ trained on phalloidin images; closest zoo model to thin tubular structures (no vessel model
+    exists).
+  canonical_uses:
+  - filament segmentation
+  hook: map
+  scale: 1600x1600 input
+  package: bioimageio.core + torch
+  invoke: bioimageio predict brave-monkey --inputs mip.tif --outputs classes.tif
+  docs: https://bioimage.io/#/artifacts/brave-monkey
+  cost: heavy
+  verified: false
+  try_when: A Frangi/ridge map of vessels is noisy and a learned filament prior is worth a look (domain gap
+    is large).
+- id: bmz-cellpose-cyto3
+  name: Cellpose cyto3 (famous-fish)
+  family: learned
+  visual: Instance labels of cell bodies.
+  how: Cellpose flow-field U-Net, generalist cytoplasm model.
+  canonical_uses:
+  - cell/soma instance segmentation
+  hook: candidates
+  scale: diameter ~30 px default
+  package: bioimageio.core + torch, or cellpose
+  invoke: bioimageio predict famous-fish --inputs iba1.tif --outputs labels.tif
+  docs: https://bioimage.io/#/artifacts/famous-fish
+  cost: heavy
+  verified: false
+  try_when: Microglia somas need instance outlines and thresholding merges touching cells.
+- id: bmz-cellpose-sam
+  name: Cellpose-SAM (idealistic-eagle)
+  family: learned
+  visual: Instance labels of cells, robust to stain and scale.
+  how: Cellpose head on a SAM ViT-L encoder.
+  canonical_uses:
+  - cell instance segmentation
+  hook: candidates
+  scale: 256 tiles, 3 ch
+  package: bioimageio.core + torch (1.2 GB weights)
+  invoke: bioimageio predict idealistic-eagle --inputs iba1_dapi.tif --outputs labels.tif
+  docs: https://bioimage.io/#/artifacts/idealistic-eagle
+  cost: heavy
+  verified: false
+  try_when: cyto3 fails on ramified microglia; accept the 1.2 GB.
+- id: bmz-nucleus-boundary
+  name: Nucleus fg+boundary U-Net (affable-shark)
+  family: learned
+  visual: Nucleus foreground and boundary maps.
+  how: 2D U-Net (DSB data) predicting foreground and boundaries; watershed gives instances.
+  canonical_uses:
+  - nucleus segmentation
+  hook: pre
+  scale: any, tiles >= 64
+  package: bioimageio.core + torch (torchscript 116 MB)
+  invoke: bioimageio predict affable-shark --inputs dapi.tif --outputs nuc.tif
+  docs: https://bioimage.io/#/artifacts/affable-shark
+  cost: heavy
+  verified: false
+  try_when: The threshold DAPI mask merges or misses nuclei (NoR mask, microglia soma seeds).
