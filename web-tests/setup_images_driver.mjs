@@ -299,7 +299,7 @@ await check(typed.text === "half a sentence" && typed.focused && stored.tags.inc
   "a description being typed stays as typed, unsaved, while the tag added before it is written: the rows already numbered are not drawn again", { typed, stored });
 
 // a link pressed while a description is still being typed opens, though leaving the field saves it and draws the rows again
-const leftOpen = fresh.context().waitForEvent("page", { timeout: 5000 }).then((p) => { p.close().catch(() => {}); return true; }, () => false);
-await fresh.click(".img-open a.lock-link");
-await check(await leftOpen, "pressing the lock link with a description still being typed opens the study page, the description saved by leaving the field", { described: await fresh.evaluate(() => document.querySelector(".img-open .desc")?.value) });
+const [tab] = await Promise.all([fresh.context().waitForEvent("page"), fresh.click(".img-open a.lock-link")]);
+await check(!!tab, "pressing the lock link with a description still being typed opens the study page, the description saved by leaving the field", { described: await fresh.evaluate(() => document.querySelector(".img-open .desc")?.value) });
+await tab.close();
 await done(0);
