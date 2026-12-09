@@ -425,6 +425,25 @@ def history_of(path):
     return m, base, keys
 
 
+def history_date_problem(entry):
+    """Why an entry's date is wrong, or None: the key is always there, a day or null where nobody dated the version."""
+    if 'date' not in entry:
+        return f"{entry.get('key')}: the date is present, null where nobody dated the version"
+    d = entry['date']
+    if d is not None and not (isinstance(d, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', d)):
+        return f"{entry.get('key')}: the date is a day or null, not {d!r}"
+    return None
+
+
+def test_a_history_date_is_a_day_or_null_and_never_missing():
+    """req/setup/algorithm/history: unknown stays unknown."""
+    assert history_date_problem({'key': 'a', 'date': '2026-12-09'}) is None
+    assert history_date_problem({'key': 'a', 'date': None}) is None
+    assert history_date_problem({'key': 'a'})
+    assert history_date_problem({'key': 'a', 'date': ''})
+    assert history_date_problem({'key': 'a', 'date': '09/12/2026'})
+
+
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_listing_algorithms_keeps_their_development_history(path):
     """req/setup/algorithm/history: the file is where the layout puts it, in its format, with the current algorithm's and
@@ -454,11 +473,11 @@ def test_every_listed_algorithm_has_a_history_entry_with_every_count_present(pat
     by_key = {v['key']: v for v in versions}
     assert len(by_key) == len(versions), 'one entry per version'
     assert set(keys) <= set(by_key), f"{m['id']}: no history entry for {sorted(set(keys) - set(by_key))}"
-    dates = [v['date'] for v in versions]
+    dates = [v['date'] for v in versions if v.get('date')]
     assert dates == sorted(dates, reverse=True), f"{m['id']}: the entries stand newest first: {dates}"
     for v in versions:
-        assert all(isinstance(v.get(k), str) and v[k] for k in ('key', 'date', 'idea')), v
-        assert re.fullmatch(r'\d{4}-\d{2}-\d{2}', v['date']), v['date']
+        assert history_date_problem(v) is None, history_date_problem(v)
+        assert all(isinstance(v.get(k), str) and v[k] for k in ('key', 'idea')), v
         for c in HISTORY_COUNTS:
             assert c in v, f"{v['key']}: the count {c} is present, null where nobody recorded it"
             assert v[c] is None or (isinstance(v[c], int) and not isinstance(v[c], bool) and v[c] >= 0), (v['key'], c, v[c])
@@ -476,3 +495,12 @@ def test_a_history_entry_holds_no_metric_against_locked_models(path):
         assert not LOCKED_METRICS & set(v), f"{v['key']}: {sorted(LOCKED_METRICS & set(v))} belong to the metrics file"
         if 'lab_grade' in v:
             assert set(v['lab_grade']) == {'f1', 'judged_by'}, v['lab_grade']
+
+
+def test_nors_history_carries_the_ledgers_lab_grades():
+    """req/setup/algorithm/history: NoR's lab grades are the ledger's section 5 F1 on Claude's labels at each finder's own filter values."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'studies', 'nor', 'web', 'development_history.json')
+    got = {v['key']: v.get('lab_grade') for v in json.load(open(path))['versions']}
+    want = {'tl': 0.746, 'rf': 0.744, 'fill': 0.717, 'walk': 0.643, 'blobs': 0.615}
+    assert {k: g and g['f1'] for k, g in got.items()} == want, got
+    assert all(g['judged_by'] == "Claude's labels" for g in got.values()), got

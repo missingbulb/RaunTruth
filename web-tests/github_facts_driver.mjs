@@ -1,5 +1,5 @@
-// Drives req/setup/github-facts and req/shell/status-bar/calls on Study Setup's page, against the GitHub fake: the two files of a study
-// the site does not publish are read once per study in a visit, shown as a call to GitHub in the status bar while they are in flight,
+// Drives req/setup/github-facts and req/shell/status-bar/calls on Study Setup's page, against the GitHub fake: the study's model schema,
+// which the site does not publish, is read once per study in a visit (the scorer is a link, never read), shown as a call to GitHub in the status bar while they are in flight,
 // counted as the page's work, and a GitHub that does not answer is said so. The page's own call helper is handed to the read, as the
 // pages hand theirs.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
@@ -19,18 +19,8 @@ const browser = await launch(pw), w = world(browser, origin);
 w.site.withGoogle();
 
 const SCHEMA = { title: "Alpha model", description: "The things on one image, version 3 of the format (a file's `study` says `alpha/3`)." };
-const SCORER = `"""The alpha scorer.
-
-    score(model, truth) -> {tp, fp, fn}
-"""
-
-SCORING = """- Pair each thing with the closest one
-- tp: the pairs, fp: the rest of the answer, \\
-fn: the rest of the truth"""
-`;
-
 const device = w.device(), ctx = await device.context(), repo = githubRepo(ctx);
-for (const s of ["alpha", "beta", "gamma", "delta"]) repo.serves(s, { schema: SCHEMA, scorer: SCORER });
+for (const s of ["alpha", "beta", "gamma", "delta"]) repo.serves(s, { schema: SCHEMA });
 const page = await device.opensSetup("teststudy", { until: "title" });
 await page.evaluate(async () => {
   const gh = await import(location.origin + "/web/shared/github.js");
@@ -47,13 +37,13 @@ try {
   const got = await read("alpha");
   check(got.f?.format?.title === "Alpha model" && got.f.format.version === 3 && /studies\/alpha\/model\.schema\.json$/.test(got.f.format.link),
     "the model's format is the schema's title and version, with its link: " + JSON.stringify(got));
-  check(got.f?.scorer?.words === "- Pair each thing with the closest one\n- tp: the pairs, fp: the rest of the answer, fn: the rest of the truth" && /studies\/alpha\/scorer\.py$/.test(got.f.scorer.link),
-    "the scorer's words are its SCORING text, with its link: " + JSON.stringify(got.f?.scorer));
+  check(!("scorer" in (got.f ?? {})), "the scorer is no fact read from GitHub: it is a link the page draws, never fetched: " + JSON.stringify(got));
+  check(repo.calls.length === 1 && repo.calls[0].file === "model.schema.json", "the read is one request, for the model schema alone: " + JSON.stringify(repo.calls));
 
   // a second read in the visit asks for nothing
   const before = repo.calls.length;
   await read("alpha");
-  check(before === 2 && repo.calls.length === 2, `a second read of the study in the visit makes no request: ${before} then ${repo.calls.length}`);
+  check(before === 1 && repo.calls.length === 1, `a second read of the study in the visit makes no request: ${before} then ${repo.calls.length}`);
 
   // no read without the chip that shows it: facts() asks for the page's network calls and, without them, asks GitHub nothing
   const unshown = repo.calls.length;

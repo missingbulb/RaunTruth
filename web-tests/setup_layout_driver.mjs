@@ -231,7 +231,7 @@ await page.setViewportSize({ width: 1400, height: 900 });
 
 // the GitHub read shows in the status bar as the store's does (req/shell/status-bar/calls, req/setup/github-facts)
 {
-  w.github.serves("teststudy", { schema: { title: "Test model", description: "version 1 of the format" }, scorer: "SCORING = 'x'" });
+  w.github.serves("teststudy", { schema: { title: "Test model", description: "version 1 of the format" } });
   const read = held();
   w.github.holds(() => read.hold());
   await page.evaluate(async () => {
