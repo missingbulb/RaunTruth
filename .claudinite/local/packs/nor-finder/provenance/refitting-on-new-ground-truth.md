@@ -16,3 +16,9 @@
   the code found missing invocations, rules owned twice and hand-offs the family lacked; applied.
 - **Actor:** @missingbulb (owner), who asked for the review.
 - **Model:** claude-opus-5-5
+
+## 2026-12-09 · reworded · points at the development-history rule for the version it ends (#1370)
+- **Reason:** the history entry is owed by whoever makes a version; the rule lives once, in image-algorithm-development.
+- **Actor:** @missingbulb (owner), through the #1370 build session.
+- **Model:** claude-sonnet-5-5
+- **Landed:** #1370

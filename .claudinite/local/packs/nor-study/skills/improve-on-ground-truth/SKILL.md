@@ -63,6 +63,7 @@ python3 -m pytest web-tests studies dev/tools/trick_pool
 ```
 
 A finder changed here is a new version (R9): `lab/items.py nor table` names every item that moved,
-and `lab/run.py nor --write` writes its results. A loss is the owner's to accept, never yours.
+and `lab/run.py nor --write` writes its results. A loss is the owner's to accept, never yours. A finder changed here also gets its entry in
+`studies/nor/web/development_history.json`, as [image-algorithm-development](../../../nor-finder/skills/image-algorithm-development/SKILL.md)'s development-history section says.
 Commit `studies/nor/web/algorithm_metrics.json` (R11) with it, and update `STATE.md`. Keep a
 speed-up's output bit-identical.
