@@ -1724,6 +1724,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/help` The page explains a control in one way only, its own help box: never the browser's native tooltip.
   <details>
 
+  Changed by the owner on 2026-12-09: the box opens to the right of its control only where it fits there, inside the
+  window and covering none of the controls in the control's row; otherwise it opens below, or above where below has no
+  room. A control may ask for below always, as the stages of Study Setup do.
+
   Set by the owner on 2026-12-01: the native tooltip looks poor beside the page's own hover boxes, a control must
   never have both, and the question of which to use is settled by there being one common control. Whatever explains
   a control is its help (`data-help`), shown in the page's tip box. It follows the WAI-ARIA tooltip pattern and WCAG
@@ -3638,7 +3642,8 @@ nobody has decided: what the page does there is not a requirement yet.
   block, shows what it is and what moves the study on (the stage table's two lines) as its help; no word such as "current" or
   "done" stands on a block and no line runs under the strip. Promote to <stage>… and Move back to <stage>… are the items of a
   menu under a cogwheel button left of the strip, each asking first as below, the keyboard back on the cogwheel once it is done.
-  This replaces the actions on their stages and the line under the stages, set on 2026-11-24 and 2026-11-25.
+  This replaces the actions on their stages and the line under the stages, set on 2026-11-24 and 2026-11-25. A stage's help
+  opens below its block, lined up with it, covering nothing of the strip (`req/shell/help`).
 
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): marking is locking, so promoting to Review closes
   locking and the study's data, and its dialog says so ("Promoting to Review freezes the study: locking closes, and so

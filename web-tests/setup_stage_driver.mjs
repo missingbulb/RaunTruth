@@ -62,6 +62,17 @@ await check(strip.blocks.map((b) => b[0]).join() === "Setup,Develop,Analyze,Revi
 await check(strip.blocks.every(([n, h]) => h === `${WHAT[n]} ${NEXT[n]}`), "and, hovered, says what the stage is and what moves the study on", strip.blocks);
 await check(strip.under.length === 0, "no line runs under the strip", strip.under);
 await check(strip.cogLeft && strip.inMenu && strip.shut, "promoting and moving back are a menu under a cogwheel left of the strip, shut until opened", strip);
+// a stage's help opens below its block, lined up with it, covering nothing of the strip (owner, 2026-12-09)
+await page.hover('#stage-steps > li[data-stage="Develop"]');
+await page.waitForFunction(() => document.querySelector("#tip").checkVisibility() && document.querySelector("#tip").textContent === document.querySelector('#stage-steps > li[data-stage="Develop"]').dataset.help);
+const under = await page.evaluate(() => {
+  const t = document.querySelector("#tip").getBoundingClientRect(), lis = [...document.querySelectorAll("#stage-steps > li")], li = lis.find((l) => l.dataset.stage === "Develop").getBoundingClientRect();
+  const covers = lis.filter((l) => { const r = l.getBoundingClientRect(); return l.dataset.stage !== "Develop" && t.left < r.right && t.right > r.left && t.top < r.bottom && t.bottom > r.top; }).map((l) => l.dataset.stage);
+  return { below: t.top >= li.bottom - 0.5, lined: Math.abs(t.left - li.left) <= 1, covers, tip: [t.left, t.top, t.right, t.bottom], block: [li.left, li.top, li.right, li.bottom] };
+});
+await check(under.below && under.lined && under.covers.length === 0, "a stage's help opens below its block, lined up with it, covering no other stage", under);
+await page.mouse.move(2, 2);
+await page.keyboard.press("Escape");
 
 // no listing of an image's extractions on opening or on a stage change: only the image chosen has its own listed
 const lists = () => drive.calls.filter((c) => c.kind === "list" && FILES.some((f) => f.id === c.parent && f.folder && (f.parent === GT.extractions || f.id === GT.extractions)))
