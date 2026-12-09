@@ -331,13 +331,13 @@ export function studyPlace(remote, manifest) {
     },
     // what was written into the settings or index file, read afresh next time
     forgetIndex() { if (root()) known.delete(root()); },
-    // {manager, tagger}: whether the store lets the signed-in user write to the root and to every listed folder
-    // (req/shell/data/roles); both false for nobody signed in or a study with no root
+    // {manager, tagger}: whether the store lets the signed-in user write to the root and to the Analysis folder, where a
+    // model is saved, both asked in one request (req/shell/data/roles); both false for nobody signed in or a study with no root
     async roles() {
       if (!root() || !remote.signedIn()) return { manager: false, tagger: false };
-      const s = await settings().catch(() => null), asked = [...new Set([root(), ...(s?.folders ?? [])])];
-      const answers = await remote.canWrite(asked), may = new Map(asked.map((id, k) => [id, !!answers[k]]));
-      return { manager: may.get(root()), tagger: !!s?.folders.length && s.folders.every((id) => may.get(id)) };
+      const s = await settings().catch(() => null), asked = [root(), ...(s?.extractions ? [s.extractions] : [])];
+      const [manager, tagger] = await remote.canWrite(asked);
+      return { manager: !!manager, tagger: !!tagger };
     },
   };
 }

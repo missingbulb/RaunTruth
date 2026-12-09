@@ -154,15 +154,13 @@ export function world(browser, origin) {
         without(...scopes) { withheld = scopes; google.withhold = scopes; return user; },
         // the settings file another device of theirs left on Drive
         savedSettings(record) { google.savedSettings(email, record); return user; },
-        // Drive's sharing lets them add to the study's listed data folders (its study file's folders, else a Data folder in
-        // its root, made when there is none), which lets them save its ground truth (req/shell/data/roles); with no study
-        // named, every study's
+        // Drive's sharing lets them add to the study's Extractions folder, which lets them save its ground truth
+        // (req/shell/data/roles); with no study named, every study's
         annotates(...studies) {
           for (const study of studies.length ? studies : drive.studies) {
-            const root = drive.rootOf(study), listed = folders.of(root).study()?.folders;
-            const data = Array.isArray(listed) && listed.length ? listed
-              : [(drive.files.find((f) => f.parent === root.id && f.folder && f.name === "Data") || drive.folder({ name: "Data", parent: root.id })).id];
-            for (const id of data) drive.writableBy(id, email);
+            const root = drive.rootOf(study);
+            const subs = drive.files.find((f) => f.parent === root.id && f.name === "Extractions") || drive.folder({ name: "Extractions", parent: root.id });
+            drive.writableBy(subs, email);
           }
           return user;
         },

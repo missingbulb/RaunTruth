@@ -112,10 +112,6 @@ try {
       "and indexes its images in the index file, which the study file names, with no index in the study file", [file, held]);
     root.indexes(images);
     check(w.drive.files.filter((f) => f.name === "RaunTruth-images.json").length === 1, "indexing again replaces the index file, never makes a second");
-    const tagger = w.user("listed@acme.example").annotates("teststudy");
-    check(w.drive.writers.get(data.id)?.has(tagger.email) && w.drive.writers.get(more.id)?.has(tagger.email) && !w.drive.writers.get(root.id)?.has(tagger.email)
-      && !w.drive.files.some((f) => f.parent === root.id && f.name === "Extractions"),
-    "a user who annotates a study may write its listed data folders, not its root, and no Extractions folder is made", [...w.drive.writers.keys()]);
   }
 
   const keyOnly = w.device();
