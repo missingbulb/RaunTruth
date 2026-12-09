@@ -75,7 +75,7 @@ const doc = settings && JSON.parse(settings.bytes.toString());
 await check(!!EXT && doc?.extractions === EXT && doc.set_by === "tester@example.com" && !("curated" in doc) && !("submissions" in doc),
   "Set up makes the Analysis folder in the root and names it in its study file", { msg: await page.textContent("#setup-msg"), doc });
 const link = { type: "anyone", role: "reader" };
-await check(JSON.stringify([...sharedOut].sort()) === JSON.stringify([["Analysis", link], ["RaunTruth-images.json", link]]), "and shares it, and the index file the page makes with it, with anyone with the link to view", sharedOut);
+await check(JSON.stringify([...sharedOut].sort()) === JSON.stringify([["Analysis", link]]), "and shares it with anyone with the link to view; the index file, there already and read by anyone with the link, is left as it is", [...sharedOut]);
 const tree = await page.evaluate(() => [...document.querySelectorAll("#data-tree .tree-folder .name")].map((n) => n.textContent));
 await check(!tree.some((n) => /^Analysis/.test(n)), "the tree leaves the Analysis folder out of the data", tree);
 await check(await orMissed(page.waitForSelector("#gt-setup", { state: "hidden", timeout: 5000 })), "set up, nothing offers to set it up again");
@@ -102,15 +102,16 @@ await page.context().close();
 viewOnly.delete(ROOT);
 
 // writable: open the image from the study's folder, annotate from scratch, count, submit
+// the second image is one the study's owner requested ground truth for, which its index entry says (req/shell/extractions/marks-shown)
+drive.root.indexes(folderImages(FILES, ROOT).map((im) => (im.id === beta.id ? { ...im, requested: true } : im)));
 page = await open(true);
 let said = await asTagger(page);
 await check(said.access === "write" && !said.text && !said.room, "writable: the line says nothing and takes no room", said);
-// before any extraction, the Drive dialog tags the marked image GT wanted, the other nothing
 await page.evaluate(() => document.querySelector("#load-remote").click());
 await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
-const wanted = await page.waitForFunction((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .gt-tag`)?.textContent || null, png.id, { timeout: 5000 }).then((h) => h.jsonValue(), () => "");
-const other = await page.evaluate((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .gt-tag`)?.textContent || "", beta.id);
-await check(!wanted && !other, "a Needs GT marker in the Analysis folder of before is no longer read: the Drive dialog tags neither image GT wanted", { wanted, other });
+const other = await page.waitForFunction((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .gt-tag`)?.textContent || null, beta.id, { timeout: 5000 }).then((h) => h.jsonValue(), () => "");
+const wanted = await page.evaluate((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .gt-tag`)?.textContent || "", png.id);
+await check(!wanted && other === "GT wanted", "the Drive dialog tags GT wanted the image whose index entry holds a request, and not the one with a Needs GT marker in the Analysis folder of before, which is no longer read", { wanted, other });
 await page.keyboard.press("Escape");
 // a study that says nothing of what is left: Upload's tooltip names the tasks still open, from the tasks the shell draws
 const openTitle = await page.evaluate(() => $("#gt-submit").dataset.help);

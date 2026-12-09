@@ -1186,10 +1186,12 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/marks-shown` Load study images shows, per image, a lock where its model is locked, else whether you saved its model from this device, else whether ground truth is wanted.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Whether an image has a model is read
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the study page reads whether ground
+  truth is wanted from the index entry; not built yet: Study Setup keeping the request there, and its read of whether an
+  image has a model. Whether an image has a model is read
   from its folder's listing, a file named `<stem>_model.json` beside it (`req/shell/extractions/layout`).
   Whether ground truth is wanted is read
-  from the image's entry in the study index, where a request is kept (`req/setup/batch`).
+  from the image's entry in the study index, where a request is kept (`req/setup/batch`). Test: `web-tests/test_gt_drive_page.py`.
 
   Changed by the owner on 2026-12-08: the lock is gold, wherever it shows (`req/shell/extractions/lock`), and the image
   selector's recents draw each one's tag at once, as this device last read it, the study file then read again to
