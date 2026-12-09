@@ -139,4 +139,22 @@ check((await get(INNER, stranger)).status === 404, "and a reader of one folder r
   check(said > at && said - at < 60e3, "a file made after the clock is set is modified then", said);
 }
 
+// when each call began and when it was answered, in the ticks of drive.tick(), so a test can say two requests were in flight together
+{
+  const gate = [];
+  drive.hold = (call) => new Promise((ok) => gate.push({ call, ok }));
+  const wait = async (ready) => { for (let i = 0; i < 100000 && !ready(); i++) await new Promise((r) => setImmediate(r)); };
+  const first = get(STUDY, member), second = get(DATA, member);
+  await wait(() => gate.length === 2);
+  const [one, two] = gate.map((g) => g.call);
+  check(typeof one.began === "string" && typeof two.began === "string" && one.answered === undefined, "a call that is held has begun and not been answered", [one.began, two.began, one.answered]);
+  gate[0].ok();
+  await first;
+  check(typeof one.answered === "string" && two.answered === undefined && two.began < one.answered, "the first answered while the second was still in flight: it began before the first was answered", [one, two].map((c) => [c.began, c.answered]));
+  gate[1].ok();
+  await second;
+  check(one.began < one.answered && two.began < two.answered && one.answered < two.answered, "each call began before it was answered, and the answers come in the order they were released", [one, two].map((c) => [c.began, c.answered]));
+  drive.hold = () => null;
+}
+
 process.exit(0);

@@ -9,7 +9,11 @@ import { idle } from "./page_until.mjs";
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { ROOT, FILES, GT, open, check, done } = await standIn({ answers, studies, rootDir });
 
-const study = () => JSON.parse(FILES.find((f) => f.parent === ROOT && f.name === "rauntruth-study.json").bytes.toString());
+const study = () => {
+  const settings = JSON.parse(FILES.find((f) => f.parent === ROOT && f.name === "rauntruth-study.json").bytes.toString());
+  const held = FILES.find((f) => f.id === settings.index_file);
+  return held ? { ...settings, tags: JSON.parse(held.bytes.toString()).tags } : settings;
+};
 const folder = async (p) => {
   await p.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
   await p.click("#data-tree .tree-folder .name");
