@@ -58,16 +58,17 @@ export function corrections(stage, items, sharing) {
 
 // Who holds which of the three levels (req/shell/data/roles), from the root's and the data folders' items: {members: [{email, name,
 // sees, hands, manages}], link}. sees: reads the root; hands: null, or {of, holds}, the data folders there are and the ones the person
-// writes; manages: writes the root; link whether the root is shared by link
+// is known to write (a folder whose sharing was not read is one of them and held by no one); manages: writes the root; link whether the
+// root is shared by link
 export function holders(items) {
-  const found = new Map(), root = items.find((i) => i.kind === "root"), data = items.filter((i) => isData(i) && i.perms);
+  const found = new Map(), root = items.find((i) => i.kind === "root"), data = items.filter(isData);
   const person = (p) => {
     if (!PERSON.includes(p.type) || !p.emailAddress) return null;
     if (!found.has(p.emailAddress)) found.set(p.emailAddress, { email: p.emailAddress, name: p.name || null, sees: false, wrote: 0, manages: false });
     return found.get(p.emailAddress);
   };
   for (const p of root?.perms || []) { const m = person(p); if (m) { m.sees = true; m.manages = WRITES.includes(p.role); } }
-  for (const it of data) for (const p of it.perms) { const m = person(p); if (m && WRITES.includes(p.role)) m.wrote++; }
+  for (const it of data) for (const p of it.perms || []) { const m = person(p); if (m && WRITES.includes(p.role)) m.wrote++; }
   return { members: [...found.values()].map((m) => ({ email: m.email, name: m.name, sees: m.sees, hands: m.wrote ? { of: data.length, holds: m.wrote } : null, manages: m.manages }))
     .filter((m) => m.sees || m.hands || m.manages), link: !!root?.perms?.some((p) => p.type === "anyone") };
 }
@@ -144,15 +145,15 @@ export function sharingPanel(ctx) {
     const { members, link } = holders(last.items);
     const places = last.items.filter((i) => i.kind === "root" || i.kind === "data");
     folks.setAttribute("aria-label", "Permissions");
-    folks.replaceChildren(
+    folks.replaceChildren(...[
       members.length ? h("li", { class: "people-table" }, h("table", { id: "people-table" },
-        h("thead", {}, h("tr", {}, h("th", { scope: "col" }), ...["Sees", "Hands in models", "Manages"].map((t) => h("th", { scope: "col", text: t })))),
+        h("thead", {}, h("tr", {}, h("td"), ...["Sees", "Hands in models", "Manages"].map((t) => h("th", { scope: "col", text: t })))),
         h("tbody", {}, ...members.map((m) => h("tr", { "data-email": m.email }, h("th", { scope: "row", class: "who", text: m.name ? `${m.name} (${m.email})` : m.email }),
           level(m, "sees"), level(m, "hands"), level(m, "manages")))))) : null,
       link ? h("li", { class: "people-link", text: "Anyone with the link reads the root." }) : null,
       members.length || link ? null : h("li", { class: "hint", text: "No one is named on the root or the data folders." }),
       h("li", { class: "people-where" }, ...places.flatMap((i) =>
-        [h("a", { href: remote.sharing.link("folder", i.id), target: "_blank", rel: "noopener", text: i.kind === "root" ? "Root sharing" : `${i.name} sharing` }), " "])));
+        [h("a", { href: remote.sharing.link("folder", i.id), target: "_blank", rel: "noopener", text: i.kind === "root" ? "Root sharing" : `${i.name} sharing` }), " "]))].filter(Boolean));
   }
 
   // the settings file, where taking the link off the root is what the correction asks: its own link is then made in the same press
@@ -164,6 +165,8 @@ export function sharingPanel(ctx) {
     const where = () => h("a", { class: "sharing-where", href: c.link, target: "_blank", rel: "noopener", text: remote.sharing.open });
     const line = h("summary", { class: "sharing-line" }, h("strong", { class: "sharing-item", text: c.label }), h("span", { class: "sharing-change", text: c.change }));
     const body = h("div", { class: "sharing-body" });
+    // the card's control, beside the line that unfolds it and never in it: a control in a summary is one inside another
+    let beside = null;
     if (asking) {
       const actions = h("div", { class: "sharing-actions sharing-confirm" }, h("p", { text: CONFIRM[c.how](c) }),
         h("button", { class: "sharing-confirm-go primary", type: "button", "data-needs-network": "", text: "Confirm" }),
@@ -174,14 +177,13 @@ export function sharingPanel(ctx) {
     } else if (fixable) {
       const fixButton = h("button", { class: "sharing-fix link", type: "button", "data-needs-network": "", "aria-label": `Fix: ${c.change}`, text: "Fix" });
       fixButton.onclick = () => { confirming = c.key; draw(); focusOn(c.key, ".sharing-confirm-go"); };
-      line.append(fixButton);
-    }
-    if (!fixable) line.append(where());
-    body.append(h("p", { class: "hint sharing-why", text: c.why }),
+      beside = fixButton;
+    } else if (!fixable) beside = where();
+    body.append(...[h("p", { class: "hint sharing-why", text: c.why }),
       refused.has(c.key) && h("p", { class: "hint sharing-refused", text: remote.sharing.refused }),
       fixable && where(),
-      src && h("img", { src: new URL(src, import.meta.url).href, alt, width: "280", height: "150" }));
-    return h("li", { class: "sharing-correction", "data-key": c.key }, h("details", { class: "sharing-how" }, line, body));
+      src && h("img", { src: new URL(src, import.meta.url).href, alt, width: "280", height: "150" })].filter(Boolean));
+    return h("li", { class: "sharing-correction", "data-key": c.key }, h("details", { class: "sharing-how" }, line, body), beside);
   }
   // the control of a correction, focused again once the list is drawn afresh
   const focusOn = (key, cls) => $(`#sharing-corrections [data-key="${CSS.escape(key)}"] ${cls}`)?.focus();

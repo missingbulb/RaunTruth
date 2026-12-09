@@ -4114,7 +4114,8 @@ nobody has decided: what the page does there is not a requirement yet.
   link; a card unfolds to the picture of Drive's own dialog. Below, a table with a row per person and the three levels
   as columns, a mark where the person holds the level; a person who holds none is not listed; anyone with the link is
   said once, beside the table. **Tentative**: someone who may write some of the data folders and not all holds Hands
-  in models in part, the mark saying how many of the folders; the links to Drive's sharing forms are one for the root
+  in models in part, the mark saying how many of the folders, a folder whose sharing could not be read being one they
+  are not known to write; the links to Drive's sharing forms are one for the root
   and one per data folder. Test: `web-tests/test_setup_sharing_page.py`, `web-tests/test_setup_sharing_rules.py`.
   </details>
 
