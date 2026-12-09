@@ -67,6 +67,12 @@ await section("Study", async () => {
     "an article that is not a link is refused the same way", { msg: await text(page, "#set-msg") });
   await page.fill("#set-description", "Better words"); await page.locator("#set-description").blur(); await idle(page);
   await check(writes() === n + 1 && study().description === "Better words" && study().article === "https://example.org/widgets", "leaving a field writes it too, and the refused value stays out", study());
+  // two fields changed one straight after the other, the second while the first's write is on its way
+  n = writes();
+  await page.evaluate(() => { for (const [id, v] of [["set-description", "Third words"], ["set-article", "https://example.org/gizmos"]]) { const i = document.querySelector(`#${id}`); i.value = v; i.dispatchEvent(new Event("change", { bubbles: true })); } });
+  await idle(page);
+  await check(writes() === n + 2 && study().description === "Third words" && study().article === "https://example.org/gizmos" && study().title === "Gadgets",
+    "two fields changed one straight after the other are both kept, the second written after the first", { writes: writes() - n, now: without(study(), "marks") });
   await page.context().close();
 
   studyFile({ stage: "Review" });
@@ -135,6 +141,21 @@ await section("Image View Defaults", async () => {
     && JSON.stringify(without(study(), "channels")) === JSON.stringify(without(before, "channels")),
     "channels[0].white is written, the other channels and keys of the file kept", study().channels);
   await check(/^Saved the channel defaults to the study\./.test(await status(page)), "and the status line says so", await status(page));
+  // a point moved and put back where it was is no change, so nothing is written
+  n = writes();
+  await unsettled(page).keyboard.press("ArrowLeft"); await unsettled(page).keyboard.press("ArrowRight");
+  await idle(page);
+  await check(writes() === n, "a point moved and put back writes nothing", writes() - n);
+  // a channel named while a moved point's write is on its way: the name's write keeps the point, and the point's the name
+  const first = held();
+  let once = true;
+  drive.hold = (c) => (c.kind === "write" && once ? ((once = false), first.hold()) : null);
+  await unsettled(page).keyboard.press("ArrowLeft");
+  await first.asked;
+  await page.evaluate(() => { const i = document.querySelector('[data-panel=view_defaults] input[aria-label="Name of channel 2"]'); i.value = "Gamma"; i.dispatchEvent(new Event("change", { bubbles: true })); });
+  first.release(); drive.hold = () => null; await idle(page);
+  await check(study().channels?.[0]?.white === 251 && study().channels?.[1]?.name === "Gamma" && study().channels?.[1]?.white === 200,
+    "a channel named while a moved point is being written: both are kept", study().channels);
   await page.context().close();
 
   // a fresh device with that Drive: the study page starts the channel at that point
@@ -142,7 +163,7 @@ await section("Image View Defaults", async () => {
   await openFromDrive(page, path.join(rootDir, "img1.png"), { in: DATA });
   await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent));
   const start = await page.evaluate(() => document.querySelector("#channels .channel input.white")?.value);
-  await check(start === "252", "the study page opened afterwards starts the channel at that white point", start);
+  await check(start === "251", "the study page opened afterwards starts the channel at that white point", start);
   await page.context().close();
 });
 
@@ -163,17 +184,30 @@ await section("z-distance", async () => {
 
 // ---------- Models ----------
 await section("Models", async () => {
+  // a measure the study's code gives no title of its own, as every one is once the titles live in the settings file alone
+  w.studies.edit("teststudy", (m) => ({ ...m, results: { ...m.results, measures: [...m.results.measures, { key: "bright", path: "labels.0.threshold" }] } }));
   page = await settingsOpen();
   await aspect(page, "models");
   const rowsOf = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-panel=models] .set-row")].map((r) => [r.querySelector(".set-label").textContent.trim(), r.querySelector(".set-value, select, input")?.value ?? r.querySelector(".set-value").textContent.trim()])));
   await page.waitForFunction(() => /of/.test(document.querySelector("[data-panel=models] .set-value")?.textContent ?? ""));
   const counts = await rowsOf();
   await check(counts["Images with a model"] === "2 of 3" && counts["Locked"] === "1", "the Models sub-tab counts the images with a model and the locked ones: 2 of 3, 1", counts);
+  await check(await text(page, 'label[for="set-measure-bright"]') === "Label of bright" && await value(page, "#set-measure-bright") === "",
+    "a measure with no title has its row too, named by its key", await text(page, 'label[for="set-measure-bright"]'));
+  // another study chosen with Models on show: its counts are read, and the first study's again once it is back
+  for (const id of ["nor", "teststudy"]) {
+    await page.click("#study-menu summary"); await page.click(`#study-list a[data-id="${id}"]`); await idle(page);
+    await check(/ of /.test(await text(page, "[data-panel=models] .set-value")), `Models still on show as the study ${id} comes in, its images are counted`, await text(page, "[data-panel=models] .set-value"));
+  }
   before = study(); n = writes();
   await page.selectOption("#set-areas", "6"); await idle(page);
   await check(writes() === n + 1 && study().truth?.areas === 6 && JSON.stringify(without(study(), "truth")) === JSON.stringify(without(before, "truth")), "changing areas per image makes one write", study().truth);
   await page.evaluate(() => { const c = document.querySelector("#set-ring"); c.value = "#12ab34"; c.dispatchEvent(new Event("change", { bubbles: true })); }); await idle(page);
   await check(writes() === n + 2 && study().truth?.ring === "#12ab34" && study().truth?.areas === 6, "changing the ring colour makes one write, the areas kept", study().truth);
+  await page.evaluate(() => { for (const [id, v] of [["set-areas", "4"], ["set-ring", "#445566"]]) { const i = document.querySelector(`#${id}`); i.value = v; i.dispatchEvent(new Event("change", { bubbles: true })); } });
+  await idle(page);
+  await check(writes() === n + 4 && study().truth?.areas === 4 && study().truth?.ring === "#445566", "the areas and the ring colour changed one straight after the other are both kept", study().truth);
+  n = writes() - 2;
   await page.fill("#set-measure-pixels", "Squares counted"); await page.press("#set-measure-pixels", "Enter"); await idle(page);
   await check(writes() === n + 3 && study().measures?.pixels === "Squares counted", "changing a measure's label makes one write, keyed by the measure's key", study().measures);
   await page.fill("#set-measure-pixels", ""); await page.press("#set-measure-pixels", "Enter"); await idle(page);
