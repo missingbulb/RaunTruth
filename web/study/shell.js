@@ -1480,11 +1480,12 @@ keys.add({ id: "markings-key", label: "Markings", title: "Hold 2 to see the imag
   handler: () => page.set({ modelShown: !page.get("modelShown") }) });
 page.watch("modelShown", (on) => { if ($("#show-markings")) $("#show-markings").checked = on; keys.refresh(); });
 // key 1, the shell's in either viewer with a model: the model alone (req/shell/image/views-2d, req/vascular/model/view),
-// and on a stack key 3, the stack in 3D or in the 2D viewer; the Show menu's Views and 3D or 2D the same; each image opens
-// with neither. The page's imageView and flat are the view on show, which the viewers draw.
+// and on any stack, with a model or without, key 3, the stack in 3D or in the 2D viewer; the Show menu's Views and 3D
+// or 2D the same; each image opens with neither. The page's imageView and flat are the view on show, which the viewers
+// draw.
 const views = viewToggles(({ content, flat }) => page.set({ imageView: content, flat }));
 const withModel = () => imageOpen() && hasModel();
-const in3d = () => withModel() && !!view?.can3d;
+const in3d = () => imageOpen() && !!view?.can3d;
 keys.add({ id: "alone-key", label: "Model", title: "Hold 1 to see the model alone while held; click to keep it", keys: ["Digit1", "Numpad1"],
   kind: "hold", legend: true, active: withModel, on: () => page.get("imageView") === "alone", handler: (phase) => views.act("alone", phase) });
 // key 3's tile names and shows the view a click turns to, 2D while the stack is in 3D and 3D while it is flat, and so is
