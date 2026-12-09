@@ -146,6 +146,14 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   edges and the optional ones inward, and let variable content (text, a gauge, a slider) take the
   space left, so nothing optional moves, hides or squeezes an anchored item. (row-indicators-edges)
 
+- **Fixing something the owner flagged on the page** (a control skewing a layout, two items clashing, a stray label) -
+  name its cause, find every other place in the change where the same cause shows, and fix them all in that change,
+  saying which; the owner reporting one cause twice is a lesson missed. (fix-the-cause-everywhere)
+
+- **Handing over a change to a flow on the page** (a dialog, a wizard, a form) - show the owner its screens in order,
+  one per state a person passes through, a failure included, without being asked, each in the chat with a line
+  saying what it shows. (show-flow-states)
+
 - **Planning a change that would explain something on the page** (a hint, a subtitle, a line saying what a control
   does or where something came from) - say it in hover help, a tooltip or a `(?)` beside the control's label, never as a
   line of text on the page, however small and whatever wording the owner approved; put each such text to the owner as
