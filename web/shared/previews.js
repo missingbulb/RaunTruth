@@ -4,8 +4,9 @@
 "use strict";
 import { drawVolume, depthOf, TURN } from "./stack.js";
 import { previewedHere } from "./accepts.js";
+import { PREVIEWS } from "./study_root.js";
 
-export const PREVIEWS = "RaunTruth-previews.tiff";
+export { PREVIEWS };
 // whether a file is a folder's previews file, whatever the letter case of its name
 export const isPreviews = (name) => name.toLowerCase() === PREVIEWS.toLowerCase();
 
