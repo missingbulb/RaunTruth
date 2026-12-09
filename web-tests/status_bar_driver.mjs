@@ -112,7 +112,7 @@ const shines = async (page, want) => {
 };
 // the stage: not in the status bar, but a bordered label on the open study's row in the switcher
 // the name a person reads of each stage, the study file keeping the key (the owner, 2026-12-09)
-const SHOWN = { Setup: "Build Tools", Develop: "Tag and Improve", Analyze: "Finalize Models and Analysis", Review: "Submitted for Review", Public: "Published" };
+const SHOWN = { Setup: "Initialize", Develop: "Tag & Optimize", Analyze: "Finalize & Analyze", Review: "Submitted", Public: "Published" };
 const stageIs = async (page, stage) => {
   const s = await page.evaluate(() => {
     const id = document.querySelector("#study-list a[aria-current=page]")?.dataset.id;

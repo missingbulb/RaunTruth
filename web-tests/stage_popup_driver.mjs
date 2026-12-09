@@ -32,8 +32,8 @@ const hover = async (page) => {
 studyFile({ stage: "Develop", index });
 let page = await open(true, { email: OTHER });
 let pop = await hover(page);
-await check(pop.stages.join() === "Build Tools,Tag and Improve,Finalize Models and Analysis,Submitted for Review,Published" && pop.now.join() === "Tag and Improve", "the popup lists the five stages by their shown names, Develop's highlighted", pop);
-await check(pop.tag === "Tag and Improve" && pop.next === "To move on to Finalize Models and Analysis: the owner judges the analysis valid.", "the switcher's tag and what moves the study on name stages by their shown names", pop);
+await check(pop.stages.join() === "Initialize,Tag & Optimize,Finalize & Analyze,Submitted,Published" && pop.now.join() === "Tag & Optimize", "the popup lists the five stages by their shown names, Develop's highlighted", pop);
+await check(pop.tag === "Tag & Optimize" && pop.next === "To move on to Finalize & Analyze: the owner judges the analysis valid.", "the switcher's tag and what moves the study on name stages by their shown names", pop);
 await check(pop.lines.includes("Analyse: 12 images still need it"), "an annotator is told how many images still need a locked model", pop.lines);
 await check(pop.gates.some((g) => /0 of 12 images have a locked model/.test(g)), "and the gate's condition is measured: 0 of 12 images have a locked model", pop.gates);
 await check(pop.lines.some((l) => /own images/i.test(l)), "the own-images line is there for them", pop.lines);
@@ -52,6 +52,6 @@ viewOnly.delete(GT.extractions);
 studyFile({ stage: "Review", index });
 page = await open(true, { email: OTHER });
 pop = await hover(page);
-await check(pop.now.join() === "Submitted for Review" && !pop.lines.some((l) => /^Analyse/.test(l)), "in Review the popup marks Review and has no Analyse line", pop);
+await check(pop.now.join() === "Submitted" && !pop.lines.some((l) => /^Analyse/.test(l)), "in Review the popup marks Review and has no Analyse line", pop);
 await page.context().close();
 await done(0);
