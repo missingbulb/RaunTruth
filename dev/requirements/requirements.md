@@ -3179,12 +3179,17 @@ nobody has decided: what the page does there is not a requirement yet.
   document under it, so the form says what the root must hold with no line of its own; each row of the tree is one check,
   its mark, and where it fails a label in the error style saying what is wrong or how to fix it, the
   words approved by the owner on 2026-12-09. The lines:
-  1. Study name, with no explanation (removed by the owner on 2026-12-09); its Next passes it.
-  2. Root folder: the link of a Google Drive folder, checked as it is pasted or typed, with no button to press (set by the
+  1. Study name, with no explanation (removed by the owner on 2026-12-09), its empty field reading "e.g. Vascular
+     Measurements"; its Next passes it.
+  2. Root folder, beside the Google Drive logo, its empty field reading "Google Drive folder link" (set by the owner on
+     2026-12-09: the root is on Drive, said where it is asked for): the link of a Google Drive folder, checked as it is pasted or typed, with no button to press (set by the
      owner on 2026-12-09). The check lists that folder once
      with the signed-in user's token, finding Data and Literature by name in any case, and asks with the site's key
-     whether the root opens by its link (one read). Signed out, Check stands at the line's end instead, and signs in first.
-     Where the check fails, Check stands there to check again (the root changed in Drive). The Data row fails "Missing: add
+     whether the root opens by its link (one read). Data and Literature say beside their checks how many files they hold,
+     "12 images" and "3 articles", counted two levels deep, one listing of each and of each folder in it, and "12+ images"
+     where a folder lies deeper, not looked into (set and approved by the owner on 2026-12-09). Signed out, Check stands left of the field instead, and signs in first.
+     Where the check fails, Check stands there to check again (the root changed in Drive). Check is a refresh icon,
+     saying on hover what it does, so the fields keep their edges (set by the owner on 2026-12-09). The Data row fails "Missing: add
      a folder named Data, holding the study's images", the Literature row "Missing: add a folder named Literature, holding
      the papers the study builds on", and the root's "Not open to anyone with the link", with Fix, a link right after the words (set by the owner on 2026-12-09),
      which shares
@@ -3195,10 +3200,10 @@ nobody has decided: what the page does there is not a requirement yet.
   3. Study summary, the tree's last row: the link of the study's summary, a document of some 500 to 1000 words in the
      root (corrected by the owner on 2026-12-09: a document, not a few words typed here), under it "A document describing
      the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric
-     analysis of the images/models." It passes, naming the document, for one of the files the check found in the root, and
+     analysis of the images/models." It passes for one of the files the check found in the root, and
      fails "Not a document in this root folder" for any other, asking Drive nothing.
-  Under the lines, once every line passes, "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these
-  details.", and Send, open once every line passes. Send writes the root's study file (`rauntruth-study.json`) where the
+  Under the lines, Send Request Email, open once every line passes, saying on hover what it does, with no line of its
+  own (set by the owner on 2026-12-09). It writes the root's study file (`rauntruth-study.json`) where the
   root has none, with every key a study file needs (the study_root module's `startStudy`; the format is about to change, so
   the dialog names no key itself), and leaves a study file already there as it is; then opens a `mailto:` email to
   ariel@rauntruth.com, its subject "New study request: " and the name, its body the name, the root's, Data's and

@@ -404,6 +404,7 @@ export const remote = (() => {
       hint: (signed) => (signed ? "Paste the link of an image or a folder your Google account can see."
         : 'Paste the link of an image or a folder shared as "Anyone with the link".'),
       placeholder: "https://drive.google.com/…",
+      folderLink: "Google Drive folder link",
       notLink: "That does not look like a Google Drive link.",
       unready: "Needs this site's Google API key (issue #234)",
       noKey: "needs this site's Google API key",

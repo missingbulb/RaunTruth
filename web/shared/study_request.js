@@ -17,6 +17,14 @@ const MISSING = {
 };
 const CLOSED = "Not open to anyone with the link", NOT_IN_ROOT = "Not a document in this root folder";
 
+// what a folder holds, counted two levels deep: {files, deeper}, deeper whether a folder lies below the second level, not looked into
+async function counting(remote, id) {
+  const top = await remote.all(id), below = await Promise.all(top.filter((f) => f.folder).map((f) => remote.all(f.id)));
+  return { files: top.filter((f) => !f.folder).length + below.flat().filter((f) => !f.folder).length, deeper: below.flat().some((f) => f.folder) };
+}
+const WHAT = { data: ["image", "images"], literature: ["article", "articles"] };
+const counted = ({ files, deeper }, [one, many]) => `${files}${deeper ? "+" : ""} ${files === 1 && !deeper ? one : many}`;
+
 export function studyRequest({ $, remote, signIn }) {
   const dlg = $("#request-dlg"), reader = rootReader(remote), writer = remote.writer(signIn);
   // named: the name's Next pressed since it was last empty; found: the root as its last check found it, {id, data, literature, files,
@@ -32,6 +40,7 @@ export function studyRequest({ $, remote, signIn }) {
   // the summary the link names, one of the root's files as the check listed them, or null
   const summary = () => { const l = remote.parse($("#request-summary").value); return (l?.kind === "file" && found?.files.find((f) => f.id === l.id)) || null; };
   const name = () => $("#request-name").value.trim();
+  const count = (id) => counting(remote, id);
   const rootPasses = () => !!(found?.data && found.literature && found.open);
 
   // a row's verdict: pass, fail (the words in the error style), or pending (not checked yet); words beside a pass name what passed
@@ -62,12 +71,11 @@ export function studyRequest({ $, remote, signIn }) {
     $("#request-check").disabled = line("root").dataset.state === "waiting";
     $("#request-share").hidden = !found || found.open !== false;
     for (const k of ["data", "literature"]) {
-      if (!found) verdict(k, "pending"); else if (found[k]) verdict(k, "pass"); else verdict(k, "fail", MISSING[k]);
+      if (!found) verdict(k, "pending"); else if (found[k]) verdict(k, "pass", counted(found.counts[k], WHAT[k])); else verdict(k, "fail", MISSING[k]);
     }
     const typed = $("#request-summary").value.trim(), doc = summary();
-    if (doc) verdict("summary", "pass", doc.name); else if (typed && found) verdict("summary", "fail", NOT_IN_ROOT); else verdict("summary", "pending");
+    if (doc) verdict("summary", "pass"); else if (typed && found) verdict("summary", "fail", NOT_IN_ROOT); else verdict("summary", "pending");
     $("#request-send").disabled = !open;
-    $("#request-send-hint").hidden = !open;
   }
 
   function open() {
@@ -102,10 +110,11 @@ export function studyRequest({ $, remote, signIn }) {
     if (mine !== asked) return;
     checking = true; draw();
     try {
-      const items = await work.during(remote.all(link.id), "a new study's root listed");
-      const open = await work.during(remote.publicly(link.id), "whether a new study's root opens by its link");
+      const items = await work.during(remote.all(link.id), "a new study's root listed"), held = holds(items);
+      const [open, data, literature] = await Promise.all([work.during(remote.publicly(link.id), "whether a new study's root opens by its link"),
+        held.data && work.during(count(held.data), "a new study's Data counted"), held.literature && work.during(count(held.literature), "a new study's Literature counted")]);
       if (mine !== asked) return;
-      found = { id: link.id, ...holds(items), files: items.filter((f) => !f.folder), open };
+      found = { id: link.id, ...held, files: items.filter((f) => !f.folder), open, counts: { data, literature } };
     } catch (e) { if (mine !== asked) return; rootFailed = e.message; }
     checking = false;
     draw();
@@ -139,7 +148,7 @@ export function studyRequest({ $, remote, signIn }) {
   });
 
   const pass = () => { if (!name()) return; named = true; draw(); $("#request-root").focus(); };
-  $("#request-root").placeholder = remote.words.placeholder;
+  $("#request-root").placeholder = remote.words.folderLink;
   $("#request-summary").placeholder = remote.words.placeholder;
   $("#request-name-next").onclick = pass;
   $("#request-name").oninput = () => { if (!name()) named = false; draw(); };

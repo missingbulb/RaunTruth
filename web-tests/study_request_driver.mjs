@@ -172,7 +172,7 @@ const again = await page.evaluate(() => {
   const c = document.querySelector("#request-check"), at = (e) => e.getBoundingClientRect(), root = at(document.querySelector("#request-root"));
   const fields = ["#request-name", "#request-root", "#request-summary"].map((s) => at(document.querySelector(s)));
   return { words: c.textContent.trim(), icon: !!c.querySelector("svg"), help: c.dataset.help || "", left: at(c).right <= root.left && at(c).left > 0,
-    aligned: fields.every((r) => Math.abs(r.left - fields[0].left) < 1 && Math.abs(r.right - fields[0].right) < 1) };
+    aligned: fields.every((r) => Math.abs(r.left - fields[0].left) < 1 && Math.abs(r.right - fields[0].right) < 1), fields: fields.map((r) => [r.left, r.right]) };
 });
 await check(again.words === "" && again.icon && /check/i.test(again.help) && again.left && again.aligned,
   "Check is an icon left of the root's field, saying on hover what it does, the fields' edges unmoved", again);
