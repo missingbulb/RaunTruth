@@ -61,6 +61,23 @@
     "children": []
    },
    {
+    "name": "Analysis",
+    "children": [
+     {
+      "name": "Runs",
+      "children": []
+     },
+     {
+      "name": "mouse01_slice02__1a2b3c4d",
+      "children": []
+     }
+    ]
+   },
+   {
+    "name": "Previews",
+    "children": []
+   },
+   {
     "name": "2026-03-14 two channels.tif",
     "sample": "tif"
    },
