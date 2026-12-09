@@ -26,6 +26,9 @@ w.of(DATA).holds({ name: "img2_model.json", bytes: Buffer.from(JSON.stringify(mo
 const TWO = [{ name: "Alpha", colour: "#ff0000", shown: true, about: "The first." }, { name: "Beta", colour: "#00ff00", shown: false, black: 10, white: 200 }];
 studyFile({ title: "Widgets", description: "About widgets", article: "https://example.org/widgets", kept: { other: "key" }, marks: { [shaOf("img1.png")]: { locked: { file: m1.id, by: Y } } } });
 
+// what the study's code says of it, which stands in only where the settings file says nothing
+w.studies.edit("teststudy", (m) => ({ ...m, description: "From the code" }));
+
 let page, before, n;
 // each part runs on its own, a part that cannot go on said to have failed and the next one run
 const section = async (name, run) => { try { await run(); } catch (e) { check(false, `${name}: could not go on`, String(e.message).split("\n")[0]); await page?.context().close().catch(() => {}); } };
@@ -73,6 +76,8 @@ await section("Study", async () => {
   await idle(page);
   await check(writes() === n + 2 && study().description === "Third words" && study().article === "https://example.org/gizmos" && study().title === "Gadgets",
     "two fields changed one straight after the other are both kept, the second written after the first", { writes: writes() - n, now: without(study(), "marks") });
+  await page.fill("#set-description", ""); await page.press("#set-description", "Enter"); await idle(page);
+  await check(study().description === "", "a description emptied is written as empty", study().description);
   await page.context().close();
 
   studyFile({ stage: "Review" });
@@ -80,6 +85,7 @@ await section("Study", async () => {
   await aspect(page, "study");
   await check(await page.evaluate(() => ["name", "description", "article"].every((k) => document.querySelector(`#set-${k}`).disabled)) && await value(page, "#set-name") === "Gadgets",
     "in Review the fields show their values and cannot be changed");
+  await check(await value(page, "#set-description") === "", "the description emptied stays empty when the study comes in again, whatever the study's code says", await value(page, "#set-description"));
 });
 await page.context().close();
 
