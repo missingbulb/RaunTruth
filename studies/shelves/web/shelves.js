@@ -122,7 +122,7 @@ export function mount(shell) {
     if (why === "open") return;
     if (why !== "act" && why !== "run") { S.pending = null; S.asked = null; }
     // a model loaded with something in it was found and read; the photo alone, before Find books, was not
-    if (why === "load" && (m?.books.length || m?.none_missed)) {
+    if (why === "load" && (m?.books.length || m?.noneMissed)) {
       shell.step("find", true);
       shell.step("read", true);
     }

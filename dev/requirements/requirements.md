@@ -1846,7 +1846,8 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_image_layers_page.py`, `studies/vascular/web-tests/test_vessel_keys_page.py`.
 
   Changed by the owner on 2026-12-01: "View buttons shouldn't be disabled when irrelevant (before loading the model), they
-  should be hidden." The tiles of 1 to 3, and 5 where there is a stack, show only while the image carries a model, as
+  should be hidden." The tiles of 1 to 3, and 5 where there is a stack (since 2026-12-09 shown on any stack,
+  `req/shell/image/views-2d`), show only while the image carries a model, as
   any other row whose key does not act; none stays in the tray faded. Where what follows says they stay faded, they are
   hidden instead. Test: `web-tests/test_image_layers_page.py`.
 
@@ -2131,8 +2132,12 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
-- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone, and on a stack key 3 switches between the 3D viewer and the 2D viewer; all the shell's, in every study.
+- `req/shell/image/views-2d` In either viewer with a model, key 1 shows the model alone, and on a stack key 3 switches between the 3D viewer and the 2D viewer, with a model or without; all the shell's, in every study.
   <details>
+
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1348), where this and `req/shell/image/keys` disagreed: key 3
+  and the Show menu's 3D or 2D act on any stack, with a model or without, and its tile shows wherever there is a stack.
+  Test: `web-tests/test_viewer3d_page.py`.
 
   Changed by the owner on 2026-12-08: "I'm not sure there's much use for the side-by-side view. Let's drop it." Side by
   side is gone from either viewer, its key, its legend tile and the Show menu's Views; 3D / 2D moves to key 3. In the 3D

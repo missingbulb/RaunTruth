@@ -175,6 +175,17 @@ def test_a_refusal_the_world_itself_caused_is_not_found_wrong(tmp_path):
     assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
 
 
+
+def test_a_walk_whose_page_said_only_what_the_explorer_allows_passes(tmp_path):
+    # a person Drive refuses the study's folder, refused as the page boots: Chromium logs each 404 before any step,
+    # which the walk allows, and a walk that found nothing exits 0
+    r = run_driver(os.path.join(HERE, 'explore.mjs'), '--out', str(tmp_path), '--quiet', '--world', 'stranger', '--seed', '50',
+                   '--steps', '2', timeout=WALK_SECONDS, check=False)
+    with open(os.path.join(tmp_path, 'steps.json'), encoding='utf-8') as f:
+        run = json.load(f)
+    assert any('404' in m['line'] for s in run['steps'] for m in s['heard']), 'Drive refused nothing, so the case proves nothing'
+    assert not run['findings'] and r.returncode == 0, r.stdout + r.stderr
+
 SESSION = os.path.join(HERE, 'session.mjs')
 
 

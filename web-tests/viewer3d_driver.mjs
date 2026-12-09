@@ -458,7 +458,7 @@ try {
   check(png.open, "the Image Viewer keeps its Image box open once a flat image has loaded");
 
   // req/shell/study/viewer-choice: a study whose layers draw in 2D alone opens a stack in 2D; req/shell/image/views-2d:
-  // 3 waits for the stack to carry a model, and the NoR stack has none yet
+  // 3 switches any stack, the NoR stack with no model yet as well
   if (gl3d) {
     await device.visits("/web/nor", { in: page, until: "none" });
     await page.waitForFunction(() => window.$ && $("#title").textContent === "NoR Finder");
@@ -469,8 +469,10 @@ try {
     check(!inNor.in3d && inNor.flat, `a study drawing in 2D alone opens a stack in 2D: ${JSON.stringify(inNor)}`);
     await page.keyboard.down("Digit3"); await frames(page);
     const held = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility(), key: !!$("#swap-key")?.checkVisibility() }));
-    check(!held.in3d && held.flat && !held.key, `and with no model yet, 3 has no tile and leaves it in 2D: ${JSON.stringify(held)}`);
+    check(held.in3d && !held.flat && held.key, `and with no model yet, 3 has its tile and shows the stack in 3D while held: ${JSON.stringify(held)}`);
     await page.keyboard.up("Digit3"); await frames(page);
+    const back = await page.evaluate(() => ({ in3d: !!$("#v3-stage")?.checkVisibility(), flat: $("#stage").checkVisibility() }));
+    check(!back.in3d && back.flat, `and let go, back in 2D: ${JSON.stringify(back)}`);
   }
 
   // a browser without WebGL2: the stack still opens, flattened, its volume there for the study to read
