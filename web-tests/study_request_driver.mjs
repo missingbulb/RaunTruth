@@ -1,6 +1,6 @@
 // Drives req/shell/study/request-form and req/setup/add-study in headless Chromium against the stand-in Google of stand_in_drive.mjs:
 // Study Setup's Add my Study beside the switcher and the switcher's Submit New Study Request on the study page open the one walk; its
-// name, root folder and summary steps, each with its line; Check lists the pasted root once, ticking Data and Literature, and asks
+// name, root folder and summary steps, each with its line, the summary a link to a document in the root; Check lists the pasted root once, ticking Data and Literature, and asks
 // Drive nothing of a link that is no folder's; Send writes the root's study file where it has none and then opens the email, leaves
 // one already there as it is, and sends nothing when Drive refuses the write; signed out, Check signs in first. Exits 1 on a failed
 // check, 2 when it cannot run.
@@ -22,6 +22,10 @@ half.writableBy(EMAIL);
 const theirs = w.folder("Someone else's study");
 theirs.folder("Data"); theirs.folder("Literature");
 theirs.writableOnlyBy("someone@else.example");
+// each root's summary, a document in it, and one that is in no root
+const doc = (f, name) => f.holds({ name, mimeType: "application/vnd.google-apps.document", bytes: Buffer.from(name) });
+const oursSummary = doc(ours, "Widget census summary"), theirsSummary = doc(theirs, "Their summary"), elsewhere = doc(w.folder("Elsewhere"), "Stray summary");
+const docLink = (f) => `https://docs.google.com/document/d/${f.id}/edit?usp=sharing`;
 const link = (f) => `https://drive.google.com/drive/folders/${f.id}`;
 const listings = (f) => drive.calls.filter((c) => c.kind === "list" && c.parent === f.id).length;
 
@@ -57,15 +61,20 @@ async function walk(page, { name, root, summary }) {
   await check((await step(page)).next, "with Data and Literature found Next is offered", await ticks(page));
   await page.click("#request-next");
   await check((await step(page)).at === "summary" && !(await step(page)).next, "then the Summary step, Next held while it is empty", await step(page));
+  // a document in no root the walk checked: said, Next held, Drive asked nothing
+  const before = drive.calls.length;
+  await page.fill("#request-summary", docLink(elsewhere));
+  await check(!(await step(page)).next && /not a document in the root/.test(await page.textContent("#request-msg")) && drive.calls.length === before,
+    "a summary that is not in the root says so, holds Next and asks Drive nothing", await page.textContent("#request-msg"));
   await check((await hint(page, "summary")) === "A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.",
     "the Summary step's line", await hint(page, "summary"));
-  await page.fill("#request-summary", summary);
+  await page.fill("#request-summary", docLink(summary));
   await page.click("#request-next");
   const last = await step(page);
   await check(last.at === "send" && last.send && !last.next, "then the Send step, Send in place of Next", last);
   await check((await hint(page, "send")) === "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these details.", "the Send step's line", await hint(page, "send"));
   const recap = await page.textContent("#request-recap");
-  await check(recap.includes(name) && recap.includes(summary) && recap.includes(link(root)), "the Send step shows what was given", recap);
+  await check(recap.includes(name) && recap.includes(summary.name) && recap.includes(link(root)), "the Send step shows what was given", recap);
 }
 const mail = (href) => {
   const u = new URL(href);
@@ -108,7 +117,7 @@ await idle(page);
 
 // the whole walk, to a root with no study file
 await page.click("#add-study");
-await walk(page, { name: "Widget census", root: ours, summary: "Counting widgets in confocal stacks." });
+await walk(page, { name: "Widget census", root: ours, summary: oursSummary });
 await check(listings(ours) === 1, "Check listed the root once", listings(ours));
 await page.click("#request-send");
 await idle(page);
@@ -118,8 +127,8 @@ await check(made && made.format && made.data === data.id && made.stage === "Setu
 let mailed = await page.evaluate(() => window.mailed);
 let m = mailed.length === 1 && mail(mailed[0]);
 await check(m && m.to === "ariel@rauntruth.com" && m.subject === "New study request: Widget census", "then opens one email to ariel@rauntruth.com, its subject naming the study", mailed);
-await check(m && [link(ours), link(data), link(literature), "Counting widgets in confocal stacks.", EMAIL, "Widget census"].every((s) => m.body.includes(s)) && /written/i.test(m.body),
-  "its body holds the name, the root's, Data's and Literature's links, the requester, the summary and that the study file was written", m?.body);
+await check(m && [link(ours), link(data), link(literature), "Widget census summary", `/file/d/${oursSummary.id}`, EMAIL, "Widget census"].every((s) => m.body.includes(s)) && /written/i.test(m.body),
+  "its body holds the name, the root's, Data's and Literature's links, the requester, the summary document's name and link, and that the study file was written", m?.body);
 await check(!(await page.$eval("#request-dlg", (d) => d.open)), "and the dialog closes");
 await page.context().close();
 
@@ -131,7 +140,7 @@ await page.click("#study-menu summary");
 await page.click("#study-request");
 await check(await page.$eval("#request-dlg", (d) => d.open) && !(await page.$eval("#study-menu", (d) => d.open)), "Submit New Study Request opens the walk in place, the switcher closing");
 const kept = ours.studyFile().bytes.toString(), writes = drive.writes.length;
-await walk(page, { name: "Widget census again", root: ours, summary: "Again." });
+await walk(page, { name: "Widget census again", root: ours, summary: oursSummary });
 await page.click("#request-send");
 await idle(page);
 await check(ours.studyFile().bytes.toString() === kept && drive.writes.length === writes, "a study file already in the root is left as it is", drive.writes.slice(writes));
@@ -142,7 +151,7 @@ await check(m && /already/i.test(m.body), "and the email says it was already the
 // a root Drive does not let the requester write: the refusal said, nothing sent, the dialog kept open
 await page.click("#study-menu summary");
 await page.click("#study-request");
-await walk(page, { name: "Not mine", root: theirs, summary: "Theirs." });
+await walk(page, { name: "Not mine", root: theirs, summary: theirsSummary });
 await expecting(/403/, async () => { await page.click("#request-send"); await idle(page); });
 await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.length)) === 1 && await page.$eval("#request-dlg", (d) => d.open) && /refused/i.test(await page.textContent("#request-msg")),
   "a write Drive refuses says why and sends nothing", await page.textContent("#request-msg"));

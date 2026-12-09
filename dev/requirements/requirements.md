@@ -3163,7 +3163,7 @@ nobody has decided: what the page does there is not a requirement yet.
   whose page is split into every part.
   </details>
 
-- `req/shell/study/request-form` The switcher ends with Submit New Study Request, which opens Add my Study: a walk asking for a name, a root folder and a summary, then emailing the request.
+- `req/shell/study/request-form` The switcher ends with Submit New Study Request, which opens Add my Study: a walk asking for a name, a root folder and the study's summary document in it, then emailing the request.
   <details>
 
   Set by the owner on 2026-12-09, replacing the GitHub issue form the item opened before (its template is gone). Below the
@@ -3175,14 +3175,16 @@ nobody has decided: what the page does there is not a requirement yet.
      images and a Literature folder." Check lists that folder once with the signed-in user's token, signing in first where
      nobody is, and ticks Data and Literature, found by name in any case; Next waits for both. A link that is not a Drive
      folder's says so and asks Drive nothing.
-  3. Summary: the study's summary, under it "A document describing the scientific study, the hypothesis, biological
-     manipulations, technical microscopy details, and desired numeric analysis of the images/models."
+  3. Summary: the link of the study's summary, a document of some 500 to 1000 words in the root (corrected by the owner on
+     2026-12-09: a document, not a few words typed here), under it "A document describing the scientific study, the hypothesis, biological
+     manipulations, technical microscopy details, and desired numeric analysis of the images/models." Next waits for a link to
+     one of the files Check found in the root; a link to anything else says so, and asks Drive nothing.
   4. Send: what was given, and "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with
      these details." Send writes the root's study file (`rauntruth-study.json`) where the root has none, with every key a
      study file needs (the study_root module's `startStudy`; the format is about to change, so the dialog names no key itself),
      and leaves a study file already there as it is; then opens a `mailto:` email to ariel@rauntruth.com, its subject
      "New study request: " and the name, its body the name, the root's, Data's and Literature's links, whether the study
-     file was written or already there, the requester's email and the summary. A write Drive refuses says why and sends
+     file was written or already there, the summary document's name and link, and the requester's email. A write Drive refuses says why and sends
      nothing. Each Drive call here was approved by the owner on 2026-12-09.
   Offline, the item and the button say so in their tooltip and do nothing (`req/shell/offline/default`). Test:
   `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`, and `web-tests/test_study_request.py`

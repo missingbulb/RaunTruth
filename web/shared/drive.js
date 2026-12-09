@@ -77,12 +77,12 @@ export const remote = (() => {
     return r.body ? new Response(r.body.pipeThrough(new TransformStream({ transform(c, out) { received += c.byteLength; out.enqueue(c); } })), r) : r;
   };
 
-  // {kind: "file" | "folder", id} from any Drive link; a bare id is looked up
+  // {kind: "file" | "folder", id} from any Drive link, a Docs editor's included; a bare id is looked up
   function parse(link) {
     const s = link.trim();
     let m = s.match(/\/folders\/([\w-]{10,})/);
     if (m) return { kind: "folder", id: m[1] };
-    m = s.match(/\/file\/d\/([\w-]{10,})/) || s.match(/[?&]id=([\w-]{10,})/) || s.match(/^([\w-]{20,})$/);
+    m = s.match(/\/(?:file|document|spreadsheets|presentation)\/d\/([\w-]{10,})/) || s.match(/[?&]id=([\w-]{10,})/) || s.match(/^([\w-]{20,})$/);
     return m ? { kind: "file", id: m[1] } : null;
   }
 
