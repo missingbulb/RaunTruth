@@ -6,7 +6,7 @@
 const MODEL_SUFFIX = "_model.json";
 const KEPT = /^rauntruth-/i;
 
-const stemOf = (name) => name.replace(/\.[^.]*$/, "");
+export const stemOf = (name) => name.replace(/\.[^.]*$/, "");
 
 // whether a file is one the page keeps beside the images, never an image itself: named RaunTruth-… in any letter case, or ending _model.json
 export const kept = (name) => KEPT.test(name) || name.endsWith(MODEL_SUFFIX);

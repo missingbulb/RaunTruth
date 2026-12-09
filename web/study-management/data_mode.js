@@ -16,7 +16,7 @@ import { work } from "../shared/pending.js";
 import { accepts, previewedHere, keptByPage } from "../shared/accepts.js";
 import { etsPath, isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
 import { lockedFile } from "../shared/lock.js";
-import { modelName, repeated } from "../shared/image_names.js";
+import { modelName, repeated, stemOf } from "../shared/image_names.js";
 import * as tf from "../shared/truth_folders.js";
 import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags, writeTags } from "../shared/study_root.js";
 import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "../shared/tags.js";
@@ -300,7 +300,7 @@ export function dataMode(ctx) {
     const top = place.root();
     if (!top || offline() || !editable()) return;
     try {
-      const said = "group" in change ? "Saved the grouping to the study." : "spacing" in change ? "Saved the z-step to the study." : "Saved the hide rule to the study.";
+      const said = "group" in change ? "Saved the grouping to the study." : "Saved the hide rule to the study.";
       const s = await calls.saving("store", said, () => setStudy({ reader, writer, root: top, changes: change }));
       look = { group: s.group, hide: s.hide, spacing: s.spacing };
     }
@@ -382,7 +382,7 @@ export function dataMode(ctx) {
   function sharedNames(n) {
     const groups = new Map();
     for (const name of repeated(imagesOf(n).map((f) => f.name))) groups.set(modelName(name), [...(groups.get(modelName(name)) || []), name]);
-    return [...groups.values()].map((files) => ({ name: files[0].replace(/\.[^.]*$/, ""), count: files.length, files }));
+    return [...groups.values()].map((files) => ({ name: stemOf(files[0]), count: files.length, files }));
   }
   function draw() {
     if (!on() || !manifest) return;

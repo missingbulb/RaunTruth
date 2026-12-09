@@ -38,7 +38,6 @@
 .img-row .pic .model-mark { position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; border-radius: 50%; background: #ffd400; box-shadow: 0 0 0 1px #0008; }
 .img-row .name { grid-column: 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .img-row .lock { grid-column: 4; display: grid; place-items: center; color: var(--dim); }
-.img-row .lock[data-state=locked] { color: var(--yes); }
 .img-row .edited { grid-column: 5; color: var(--dim); font-size: 11.5px; white-space: nowrap; }
 .img-row .count { grid-column: 6; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
 .img-row a.open { grid-column: 7; font-size: 12px; white-space: nowrap; }

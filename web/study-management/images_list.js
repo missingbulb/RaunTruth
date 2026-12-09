@@ -70,10 +70,9 @@ export function imagesList({ $, esc, sizeText, status, on }) {
   }
 
   // a link to the image, or to the image with its model, copied by a click (req/setup/image)
-  function copyLink(id, href, withModel) {
+  function copyLink(href, withModel) {
     const a = Object.assign(el("a", "copy-link"), { href, textContent: new URL(href, location.href).pathname + new URL(href, location.href).hash });
-    a.dataset.image = id; a.dataset.logAs = withModel ? "the link to an image and its model" : "the link to an image";
-    if (withModel) a.dataset.model = "";
+    a.dataset.logAs = withModel ? "the link to an image and its model" : "the link to an image";
     a.setAttribute("aria-label", withModel ? "Copy the link to the image with its model" : "Copy the link to the image");
     a.onclick = (e) => {
       e.preventDefault();
@@ -111,9 +110,8 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     ]));
     if (row.address) {
       const link = Object.assign(el("a", "lock-link", "Lock on the study page ↗"), { href: row.modelAddress, target: "_blank", rel: "noopener" });
-      link.dataset.image = row.id; link.dataset.model = "";
       model.append(link);
-      image.append(copyLink(row.id, row.address, false), copyLink(row.id, row.modelAddress, true));
+      image.append(copyLink(row.address, false), copyLink(row.modelAddress, true));
     }
     box.append(image, model);
     return box;
@@ -151,7 +149,6 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     }
     if (row.address) {
       const open = Object.assign(el("a", "open", "Open ↗"), { href: row.address, target: "_blank", rel: "noopener" });
-      open.dataset.image = row.id;
       open.dataset.logAs = "an image's link to the study page";
       r.append(open);
     }
