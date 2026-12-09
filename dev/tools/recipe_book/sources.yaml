@@ -1044,3 +1044,22 @@
   status: no-recipes
   recipes: 0
   gaps: cloned, not read
+- id: fiji-skill
+  url: https://github.com/YusukeKimata-Moo/fiji-skill
+  license: MIT
+  commit: 00a7c7649234eb77d24ea125e44dbfd7420a3fb2
+  batch: E
+  status: no-recipes
+  recipes: 0
+  gaps: Agent skill for driving a live GUI Fiji through Fiji-Macro-Bridge (github.com/kusumotok/Fiji-Macro-Bridge, GUI only, no
+    headless); single-command snippets and operating policy, no end-to-end pipeline. Its setAutoThreshold dark/white polarity note
+    contradicts the Java - not a dictionary source
+- id: imagej-macro-functions
+  url: https://imagej.net/ij/developer/macro/functions.html
+  license: unstated
+  commit: read 2026-12-09
+  batch: E
+  status: no-recipes
+  recipes: 0
+  gaps: Not a git source - `commit` is the date read, no git commit. Built-in macro function reference (page dated 2025-02-15) for
+    the dictionary's macro-function rows, no pipeline; the G-S section read only as a summary.
