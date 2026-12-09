@@ -12,10 +12,12 @@ import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
 import { personFile, analysisName } from "../web/shared/truth_folders.js";
 import { aspect, aspectOf } from "./setup_page.mjs";
+import { folderImages } from "./folder_index.mjs";
+import { modelName } from "../web/shared/image_names.js";
 import { fromScratch } from "./annotating.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, GT, FILES, ROOT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { w, GT, FILES, ROOT, root, drive, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
 const TABLE = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "stage_table.json"), "utf8"));
 const Y = "y@lab.example";
 
@@ -27,6 +29,9 @@ const extraction = (tagger) => Buffer.from(JSON.stringify({ created: "2026-11-01
   image: { name: "img1.png", sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true }));
 img1.holds({ name: await personFile(Y), bytes: extraction(Y) }, { bySite: true });
 w.of(GT.extractions).holds({ name: `${analysisName("img1.png", sha)}.json`, bytes: extraction(Y) }, { bySite: true });
+// the study index names the folder each image is in, and img1's model is there beside it
+root.indexes(folderImages(drive.files, ROOT));
+w.of(ROOT).holds({ name: modelName("img1.png"), bytes: extraction(Y) }, { bySite: true });
 
 // an image of the study opened the way a person does, from the study's own list in the Drive dialog
 const openFromStudy = async (page, file) => {
