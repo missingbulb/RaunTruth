@@ -2,13 +2,14 @@
 // Google fakes as stand_in_drive.mjs sets them up, serving ROOT, which holds one cellSens pair: scan.vsi and its folder
 // _scan_/stack1/frame_t_0.ets. Checks req/shell/image/cellsens: the Google Drive dialog lists the pair as one image row
 // and not its folder, and opening that row shows the image whole, its slices and its channels; and so does the row of a
-// study index naming the .vsi alone, as Study Setup wrote one before it named the .ets; Study Setup's index now names the
+// study index naming the .vsi alone, as Study Setup wrote one before it named the .ets, and the image chosen from the recently
+// opened, with no copy kept on this device or with the .vsi alone kept there, as the page kept one before #1365; Study Setup's index now names the
 // pair's .ets and keeps its folder out of the study's folders, and its row opens with no lookup of the .vsi's folder. From
 // this computer, a .vsi chosen alone opens once its .ets is chosen too, the picker offering .ets files from the .vsi's folder.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/cellsens_drive_driver.mjs ANSWERS STUDIES ROOT
 import { standIn } from "./stand_in_drive.mjs";
-import { pressDrive } from "./drive_open.mjs";
+import { pressDrive, pickRecent } from "./drive_open.mjs";
 import { filePicker } from "./fakes/file_picker.mjs";
 import { createHash } from "node:crypto";
 
@@ -43,6 +44,20 @@ studyFile({ index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00
 const indexed = await open(false, STUDY);
 await pressDrive(indexed);
 await opensWhole(indexed, "an index row of before");
+
+// the recently opened, in a page that has read no index yet, by a visitor not signed in
+const recents = { "nor-drive-recent": JSON.stringify([{ id: vsi.id, name: "scan.vsi", path: [], study: "teststudy", at: Date.now() }]) };
+async function opensFromRecents(page, how) {
+  await page.evaluate(() => window.worldCached);
+  await pickRecent(page, 1);
+  await page.waitForFunction(() => shellForTests.page.get("image") || /could not be read/.test(document.querySelector("#status").textContent));
+  const got = await page.evaluate(() => { const i = shellForTests.page.get("image"); return i ? { W: i.W, H: i.H, Z: i.Z } : { status: document.querySelector("#status").textContent }; });
+  check(got.W === 32 && got.H === 32 && got.Z === 3, `${how}: the pair opens whole (${JSON.stringify(got)})`);
+}
+await opensFromRecents(await open(false, { ...STUDY, seed: recents }), "a recent image with no copy kept here");
+const keptAt = await indexed.evaluate((id) => new URL("drive-image/" + encodeURIComponent(id), location.href).href, vsi.id);
+await opensFromRecents(await open(false, { ...STUDY, seed: recents, cached: [{ cache: "nor-images-v1", url: keptAt, bytes: vsi.bytes, headers: { "x-nor-name": "scan.vsi" } }] }),
+  "a recent image whose .vsi alone is kept here");
 
 // Study Setup writes the index again: the .vsi with its .ets and the pair's size; the pair's folder no folder of the study
 const setup = await open(true, STUDY);

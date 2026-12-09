@@ -9,7 +9,7 @@ import { work } from "../shared/pending.js";
 import { asLoaded } from "../shared/as_loaded.js";
 import { markOffline } from "./offline.js";
 import { holdOwns, CONNECTION } from "../shared/connection.js";
-import { storedPart } from "../shared/vsi.js";
+import { isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
 import { HOLDS } from "./image_keeping.js";
 import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY } from "../shared/kept_images.js";
 import { PREVIEWS } from "../shared/previews.js";
@@ -78,7 +78,8 @@ export function imageDialog(shell) {
     // A recent image opens from its kept copy; one chosen from the remote store does only once its SHA-256 matches the store's.
     const take = work.counting("an image opening from the store", async (id, name, path, sha, recent) => {
       thumbs.stop();
-      const kept = await savedImage(id);
+      // a .vsi kept alone, without its pixels, is no copy of the image
+      const kept = await savedImage(id).then((k) => (k && !isVsiAlone(new Uint8Array(k.bytes)) ? k : null));
       if (kept && !recent && sha === undefined && !throttled()) sha = await remote.checksum(id).catch(() => null);
       // offline, a copy kept here is the only one to be had
       if (kept && (recent || shell.offlineCopy.offline() || (sha && sha === (await sha256(storedPart(kept.bytes)))))) {
@@ -88,6 +89,8 @@ export function imageDialog(shell) {
         return openBytes(kept.name, kept.bytes, remote.source(id));
       }
       if (throttled()) { if (!$("#remote-dlg").open) $("#remote-dlg").showModal(); return holdRemote(); }
+      // the study index names the folder a .vsi's pixels are found beside, which the store tells no visitor not signed in
+      if (isVsi(name || "")) await place.index().catch(() => null);
       msg("Downloading " + (name || "the image") + "…");
       const mb = (n) => (n / 1048576).toFixed(1);
       let push, what;
@@ -99,7 +102,7 @@ export function imageDialog(shell) {
           $("#busy-text").textContent = `Downloading ${what} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`;
         });
         if (f.folder) { trail = [f]; return show(); }
-        if (autoSave()) saveImage(id, f.name, f.bytes, { path, study: shell.manifest.id });
+        if (autoSave() && !isVsiAlone(new Uint8Array(f.bytes))) saveImage(id, f.name, f.bytes, { path, study: shell.manifest.id });
         remember(id, f.name, path); picture(id, f.name, f.bytes);
         openBytes(f.name, f.bytes, remote.source(id));
       } catch (err) {
