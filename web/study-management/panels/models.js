@@ -1,7 +1,7 @@
 // Study Setup's Models panel (req/setup/settings/models): how many images have a model and how many a locked one, and the areas per
 // image, the ring colour and each measure's label, the last three kept in the settings file.
 "use strict";
-import { COUNTS } from "../../study/gt_areas.js";
+import { COUNTS, countLabel } from "../../shared/area_counts.js";
 import { modelName } from "../../shared/image_names.js";
 import { lockedFile } from "../../shared/lock.js";
 import { row, refusal, settingsWriter } from "../settings_rows.js";
@@ -17,7 +17,7 @@ export function panel(lent) {
   const value = () => Object.assign(document.createElement("span"), { className: "set-value", textContent: UNKNOWN });
   const modelled = value(), locked = value();
   const areas = Object.assign(document.createElement("select"), { id: "set-areas" });
-  areas.append(...COUNTS.map((n) => Object.assign(document.createElement("option"), { value: String(n), textContent: String(n) })));
+  areas.append(...COUNTS.map((n) => Object.assign(document.createElement("option"), { value: String(n), textContent: countLabel(n) })));
   const ring = Object.assign(document.createElement("input"), { id: "set-ring", type: "color" });
   const measures = Object.assign(document.createElement("div"), { className: "set-measures" });
   const msg = Object.assign(document.createElement("p"), { className: "set-msg err", hidden: true, id: "models-msg" });
@@ -87,7 +87,8 @@ export function panel(lent) {
     el,
     mount(m) { manifest = m; modelled.textContent = locked.textContent = UNKNOWN; },
     open() {},
-    stageChanged() { if (manifest) draw(); },
+    // read only once chosen: a sign-in run out is renewed in a person's click, never by a read the page makes unasked
+    stageChanged() { if (manifest && !el.hidden) draw(); },
     show(on) { el.hidden = !on; if (on && manifest) { draw(); counted(); } },
   };
 }
