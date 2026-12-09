@@ -310,7 +310,7 @@ export function analysisBox(shell) {
         }
         if (r.refused) {
           log.add(`The waiting analysis of ${w.name} was not uploaded: its name repeats in its folder`);
-          status(`The waiting analysis of ${w.name} was not uploaded. ${REPEATED} It is kept on this device.`, true);
+          status(`The waiting analysis of ${w.name} was not uploaded. ${REPEATED(remote)} It is kept on this device.`, true);
           continue;
         }
         // newer work on the store is left as it is; the draft kept on this device as the save was queued holds this one
@@ -356,7 +356,7 @@ export function analysisBox(shell) {
       try {
         const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256), { columns: shell.gtSession.columns() });
         if (r.locked) { $("#gt-msg").textContent = LOCKED; return; }
-        if (r.refused) { $("#gt-msg").textContent = REPEATED; send.disabled = false; return; }
+        if (r.refused) { $("#gt-msg").textContent = REPEATED(remote); send.disabled = false; return; }
         if (r.moved) return replayOver(r.moved, doc);
         noteSaved(image.sha256); stored(image.sha256, r); await knew(image.sha256, r.doc);
         if (shell.gtSession.on()) { await shell.gtSession.submitted(r.sha); await shell.gtSession.flush(); }

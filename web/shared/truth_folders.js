@@ -128,7 +128,8 @@ const one = async (reader, folder, name, isFolder = false) => (await reader.name
 const modelIn = (reader, folder, image) => one(reader, folder, modelFile(image));
 // whether another image among names, those of the image's folder, shares its name once the extension is dropped (req/shell/extractions/unique-names)
 export const sharesName = (names, image) => repeated(names).includes(image.name);
-export const REPEATED = "Another image in this folder has this name. Rename one in Drive so each can have its own model.";
+// remote: the store, named in the line
+export const REPEATED = (remote) => `Another image in this folder has this name. Rename one in ${remote.short} so each can have its own model.`;
 // what a document's history is, to tell whether the model on the store is still the one a page last loaded or saved
 export const historyKey = (doc) => canonical(doc?.history ?? null);
 // how many times the model's listing may move between the read and the write before the save gives way to it
