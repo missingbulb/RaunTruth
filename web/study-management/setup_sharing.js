@@ -5,7 +5,7 @@
 "use strict";
 import { CONNECTION } from "../shared/connection.js";
 import { work } from "../shared/pending.js";
-import { STAGES, stageOf } from "../shared/stages.js";
+import { STAGES, NAME, stageOf } from "../shared/stages.js";
 
 export { STAGES, stageOf };
 
@@ -24,8 +24,8 @@ const PERSON = ["user", "group"];
 const HANDS_IN = "hands in work";
 
 const WHY = {
-  named: "Before Review the root is for the study's named people: anyone with a link could open its files.",
-  link: "From Review on the study opens by its address, so its root is shared by link.",
+  named: `Before ${NAME.Review} the root is for the study's named people: anyone with a link could open its files.`,
+  link: `From ${NAME.Review} on the study opens by its address, so its root is shared by link.`,
   linked: "Visitors and the lab read it with no sign-in, so it is shared by link.",
   writer: "In this stage people analyse images: someone must be able to add files to the Analysis folder.",
   linkEdit: "Anyone with the link may edit it, which no stage allows; a link that only reads is offered once this is off.",
@@ -132,7 +132,7 @@ export function sharingPanel(ctx) {
   function draw() {
     const list = $("#sharing-corrections"), folks = $("#people-list");
     if (!last) { list.replaceChildren(); folks.replaceChildren(); return; }
-    $("#sharing-title").textContent = `Sharing (${last.stage})`;
+    $("#sharing-title").textContent = `Sharing (${NAME[last.stage]})`;
     const fixes = corrections(last.stage, last.items, remote.sharing);
     say(fixes.length ? `${fixes.length} thing${fixes.length === 1 ? "" : "s"} to change for this stage:` : "Sharing is as this stage needs.");
     const shownHow = new Set([...list.querySelectorAll("details.sharing-how[open]")].map((d) => d.closest("[data-key]").dataset.key));

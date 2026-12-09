@@ -106,7 +106,7 @@ def test_a_study_that_could_not_come_in_is_not_held_to_its_shell_states(tmp_path
     run = replayed(tmp_path, 'offline-tagger', [
         {'kind': 'event', 'event': 'offline'},
         {'kind': 'click', 'key': '#study-menu > summary', 'text': 'Switch study'},
-        {'kind': 'click', 'key': '#study-list > a:nth-of-type(4)', 'text': 'Vascular Measurements Develop'}])
+        {'kind': 'click', 'key': '#study-list > a:nth-of-type(4)', 'text': 'Vascular Measurements Tag & Optimize'}])
     assert run['steps'][2]['vars']['online'] is False
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
 

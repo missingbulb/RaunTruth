@@ -24,14 +24,16 @@ const hover = async (page) => {
     stages: [...document.querySelectorAll("#stage-list .name")].map((n) => n.textContent),
     now: [...document.querySelectorAll("#stage-list li.now .name")].map((n) => n.textContent),
     gates: [...document.querySelectorAll("#stage-gates li")].map((n) => n.textContent.trim()),
-    lines: [...document.querySelectorAll("#stage-actions li")].map((n) => n.textContent.trim()) }));
+    lines: [...document.querySelectorAll("#stage-actions li")].map((n) => n.textContent.trim()),
+    next: document.querySelector("#stage-next").textContent, tag: document.querySelector('#study-list a[data-id="teststudy"] .stage-tag').textContent }));
 };
 
 // an annotator in Develop
 studyFile({ stage: "Develop", index });
 let page = await open(true, { email: OTHER });
 let pop = await hover(page);
-await check(pop.stages.join() === "Setup,Develop,Analyze,Review,Public" && pop.now.join() === "Develop", "the popup lists the five stages, Develop highlighted", pop);
+await check(pop.stages.join() === "Initialize,Tag & Optimize,Finalize & Analyze,Submitted,Published" && pop.now.join() === "Tag & Optimize", "the popup lists the five stages by their shown names, Develop's highlighted", pop);
+await check(pop.tag === "Tag & Optimize" && pop.next === "To move on to Finalize & Analyze: the owner judges the analysis valid.", "the switcher's tag and what moves the study on name stages by their shown names", pop);
 await check(pop.lines.includes("Analyse: 12 images still need it"), "an annotator is told how many images still need a locked model", pop.lines);
 await check(pop.gates.some((g) => /0 of 12 images have a locked model/.test(g)), "and the gate's condition is measured: 0 of 12 images have a locked model", pop.gates);
 await check(pop.lines.some((l) => /own images/i.test(l)), "the own-images line is there for them", pop.lines);
@@ -50,6 +52,6 @@ viewOnly.delete(GT.extractions);
 studyFile({ stage: "Review", index });
 page = await open(true, { email: OTHER });
 pop = await hover(page);
-await check(pop.now.join() === "Review" && !pop.lines.some((l) => /^Analyse/.test(l)), "in Review the popup marks Review and has no Analyse line", pop);
+await check(pop.now.join() === "Submitted" && !pop.lines.some((l) => /^Analyse/.test(l)), "in Review the popup marks Review and has no Analyse line", pop);
 await page.context().close();
 await done(0);

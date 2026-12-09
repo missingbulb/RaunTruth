@@ -4,6 +4,8 @@
 "use strict";
 
 export const STAGES = ["Setup", "Develop", "Analyze", "Review", "Public"];
+// the name a person reads of each stage; the keys above are what the study file and the code keep
+export const NAME = { Setup: "Initialize", Develop: "Tag & Optimize", Analyze: "Finalize & Analyze", Review: "Submitted", Public: "Published" };
 
 // per action, open (1) or closed (0) in each stage, in the order of STAGES. view and own-images are open in every stage: who may use them
 // is the store's sharing (members, anyone with the address, everyone), not the stage
@@ -37,15 +39,15 @@ export const LIGHT = { Setup: "red", Develop: "yellow", Analyze: "green", Review
 export const WHAT = {
   Setup: "The study's inputs are being marked and its first algorithm and analysis tool built. Analysing is open for trial: nothing counts.",
   Develop: "Locked models score the algorithm: each version's precision and recall is recorded.",
-  Analyze: "Locked models replace the algorithm's answer in the study's numbers.",
+  Analyze: "Models and results are finalized: locked models replace the algorithm's answer in the study's numbers.",
   Review: "The results are frozen: the locked models are committed and the scores published. Locking and data are closed.",
   Public: "The study is published and listed for everyone, its results as they were frozen.",
 };
 export const NEXT = {
-  Setup: "To move on to Develop: the inputs are marked and an analysis tool works.",
-  Develop: "To move on to Analyze: the owner judges the analysis valid.",
-  Analyze: "To move on to Review: the owner calls the results final.",
-  Review: "To move on to Public: the article is accepted.",
+  Setup: `To move on to ${NAME.Develop}: the inputs are marked and an analysis tool works.`,
+  Develop: `To move on to ${NAME.Analyze}: the owner judges the analysis valid.`,
+  Analyze: `To move on to ${NAME.Review}: the owner calls the results final.`,
+  Review: `To move on to ${NAME.Public}: the article is accepted.`,
   Public: "This is the last stage.",
 };
 // what an owner calls each action a stage change can open or close; the ones open in every stage need no word
@@ -68,7 +70,7 @@ export function changes(from, to) {
 export function confirming(from, to) {
   const { opens, closes } = changes(from, to), list = (l) => l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l[0];
   const moves = [opens.length ? `opens ${list(opens)}` : "", closes.length ? `closes ${list(closes)}` : ""].filter(Boolean).join(", and ");
-  return [`${to}: ${WHAT[to]}`, moves ? `Moving from ${from} ${moves}.` : `Moving from ${from} changes nothing people may do.`];
+  return [`${NAME[to]}: ${WHAT[to]}`, moves ? `Moving from ${NAME[from]} ${moves}.` : `Moving from ${NAME[from]} changes nothing people may do.`];
 }
 export const next = (stage) => STAGES[STAGES.indexOf(stage) + 1] || null;
 export const before = (stage) => STAGES[STAGES.indexOf(stage) - 1] || null;

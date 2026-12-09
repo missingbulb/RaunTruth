@@ -10,6 +10,7 @@ import { pw, launch, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { idle } from "./page_until.mjs";
+import { helpTip } from "./help_tip.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 
@@ -87,5 +88,20 @@ await mustHold(a11y.name === "Warning" && a11y.description === help, "a screen r
 // no element of the page carries a native tooltip
 const natives = await page.evaluate(() => [...document.querySelectorAll("[title]")].filter((e) => e.localName !== "meta").map((e) => e.outerHTML.slice(0, 80)));
 await mustHold(natives.length === 0, "no element of the page carries a native tooltip", natives);
+
+// it opens to the right only where it fits there, covering none of the controls in its row; else below (owner, 2026-12-09)
+await page.evaluate(() => {
+  const row = Object.assign(document.createElement("div"), { id: "help-rows" });
+  row.style.cssText = "position: fixed; inset: 120px 0 auto 0; z-index: 5;";
+  row.innerHTML = `<div style="display: flex; gap: 4px; width: 420px; margin-left: 40px;"><button id="crowded" data-help="A help long enough to run over the buttons beside it.">A</button><button>B</button><button>C</button><button>D</button></div>
+    <div style="display: flex; justify-content: flex-end; margin-top: 60px;"><button id="at-edge" data-help="A help with no room to its right.">E</button></div>
+    <div style="margin-top: 60px; margin-left: 40px;"><button id="roomy" data-help="A help with room to its right.">F</button></div>`;
+  document.body.append(row);
+});
+const placed = {};
+for (const id of ["crowded", "at-edge", "roomy"]) { placed[id] = await helpTip(page, `#${id}`); await page.mouse.move(2, 2); await page.keyboard.press("Escape"); }
+await mustHold(placed.crowded.side === "below" && placed.crowded.inside, "a help that would cover the controls in its row opens below", placed.crowded);
+await mustHold(placed["at-edge"].side === "below" && placed["at-edge"].inside, "a help with no room to its right opens below", placed["at-edge"]);
+await mustHold(placed.roomy.side === "right" && placed.roomy.inside, "a help with room to its right, nothing beside it, opens there", placed.roomy);
 
 await browser.close(); server.close(); process.exit(0);

@@ -22,6 +22,7 @@ import path from "node:path";
 import { ENGINE } from "./engine.mjs";
 import { cutShort } from "./page_errors.mjs";
 import { held as holding } from "./held.mjs";
+import { NAME } from "../web/shared/stages.js";
 import { pw, launch, expecting, NETWORK_GONE } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite, AS_SERVED } from "./site_server.mjs";
@@ -102,7 +103,7 @@ try {
   const rowsLook = await page.evaluate(() => [...document.querySelectorAll("#study-list a")].map((a) => {
     const t = a.querySelector(".stage-tag"), shown = t && t.textContent && getComputedStyle(t).visibility !== "hidden" ? t : null, cs = shown && getComputedStyle(shown);
     const on = [...a.children].filter((c) => c.offsetParent), icon = a.querySelector(".study-icon:not([hidden])");
-    return { id: a.dataset.id, stage: shown ? shown.textContent : null, border: cs && cs.borderTopStyle !== "none" && parseFloat(cs.borderTopWidth) > 0 && cs.borderTopColor,
+    return { id: a.dataset.id, stage: shown ? shown.dataset.stage : null, name: shown ? shown.textContent : null, border: cs && cs.borderTopStyle !== "none" && parseFloat(cs.borderTopWidth) > 0 && cs.borderTopColor,
       small: cs && parseFloat(cs.fontSize) <= 10, last: !shown || on[on.length - 1] === shown,
       snug: !shown || shown.getBoundingClientRect().width <= shown.textContent.length * 8 + 16, iconLeft: icon && Math.round(icon.getBoundingClientRect().left),
       room: on.length && a.getBoundingClientRect().right - on[on.length - 1].getBoundingClientRect().right, tick: !!a.querySelector(".tick, .tick-icon") };
@@ -111,7 +112,7 @@ try {
   const colours = new Set(rowsLook.map((r) => r.border));
   for (const s of offered) {
     const r = rowsLook.find((x) => x.id === s.id) || {};
-    if (s.stage === null ? r.stage !== null : r.stage !== s.stage || !r.border || !r.small || !r.last || !r.snug) problems.push(`the switcher does not label ${s.id} with its stage, ${s.stage}, last, small, snug and bordered: ${JSON.stringify(r)}`);
+    if (s.stage === null ? r.stage !== null : r.stage !== s.stage || r.name !== NAME[s.stage] || !r.border || !r.small || !r.last || !r.snug) problems.push(`the switcher does not label ${s.id} with its stage, ${s.stage}, by its shown name, last, small, snug and bordered: ${JSON.stringify(r)}`);
     // to within the sub-pixel Firefox lays out in
     if (!(r.room >= 8 - 0.01)) problems.push(`the switcher's ${s.id} row leaves ${r.room} px at its right, not 8`);
     if (r.tick) problems.push(`the switcher's ${s.id} row carries a tick`);

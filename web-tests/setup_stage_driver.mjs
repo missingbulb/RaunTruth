@@ -12,7 +12,8 @@ import { pressDrive } from "./drive_open.mjs";
 import { until, idle } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { personFile } from "../web/shared/truth_folders.js";
-import { aspect } from "./setup_page.mjs";
+import { aspect, stageAct } from "./setup_page.mjs";
+import { WHAT, NEXT } from "../web/shared/stages.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, ROOT, FILES, GT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -42,15 +43,60 @@ const openFromStudy = async (page, file) => {
 
 const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.textContent.trim() ?? null, sel);
 const visible = (page, sel) => page.evaluate((s) => !!document.querySelector(s)?.checkVisibility(), sel);
-const settledStage = (page, stage) => page.waitForFunction((s) => document.querySelector("#stage-steps > li[aria-current] .stage-name")?.textContent.trim() === s && !document.querySelector("#stage-box").classList.contains("busy"), stage);
+const settledStage = (page, stage) => page.waitForFunction((s) => document.querySelector("#stage-steps > li[aria-current]")?.dataset.stage === s && !document.querySelector("#stage-box").classList.contains("busy"), stage);
 const checks = (page) => page.evaluate(() => +document.querySelector("#sharing-box").dataset.checks);
 
 let page = await open(true, { setup: true });
 await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
 await settledStage(page, "Develop");
 await check(await visible(page, "#stage-box"), "Study Setup has a stage box, whatever the stage");
-await check(await text(page, "#stage-up") === "Promote to Analyze…" && await text(page, "#stage-back") === "Move back to Setup…", "it offers the next stage and the one before", { up: await text(page, "#stage-up"), back: await text(page, "#stage-back") });
-await check(/^Develop: /.test(await text(page, "#stage-what")) && (await text(page, "#stage-what")).includes("To move on to Analyze:"), "under the stages it says what the stage is and what moves the study on", await text(page, "#stage-what"));
+await check(await text(page, "#stage-up") === "Promote to Finalize & Analyze…" && await text(page, "#stage-back") === "Move back to Initialize…", "it offers the next stage and the one before", { up: await text(page, "#stage-up"), back: await text(page, "#stage-back") });
+// the strip carries the stages' names alone, each its help on hover; the changes are a cogwheel's menu at its left (owner, 2026-12-09)
+const strip = await page.evaluate(() => {
+  const cog = document.querySelector("#stage-menu > summary"), steps = document.querySelector("#stage-steps");
+  return { blocks: [...steps.children].map((li) => [li.textContent.trim(), li.dataset.help, li.dataset.stage]), under: [...document.querySelectorAll("#stage-box p")].filter((p) => p.checkVisibility() && p.textContent.trim()).map((p) => p.textContent),
+    cogLeft: !!cog && cog.getBoundingClientRect().right <= steps.getBoundingClientRect().left, inMenu: ["#stage-up", "#stage-back"].every((s) => document.querySelector(s)?.closest("#stage-menu")),
+    shut: !document.querySelector("#stage-up").checkVisibility() };
+});
+await check(strip.blocks.map((b) => b[0]).join() === "Initialize,Tag & Optimize,Finalize & Analyze,Submitted,Published", "each stage's block holds its shown name alone", strip.blocks);
+await check(strip.blocks.map((b) => b[2]).join() === "Setup,Develop,Analyze,Review,Public", "while each block keeps the stage's stored key", strip.blocks);
+await check(strip.blocks.every(([, h, k]) => h === `${WHAT[k]} ${NEXT[k]}`), "and, hovered, says what the stage is and what moves the study on", strip.blocks);
+await check(strip.blocks[1][1] === "Locked models score the algorithm: each version's precision and recall is recorded. To move on to Finalize & Analyze: the owner judges the analysis valid."
+  && strip.blocks[2][1] === "Models and results are finalized: locked models replace the algorithm's answer in the study's numbers. To move on to Submitted: the owner calls the results final.",
+  "the help names the next stage by its shown name, and Analyze's says the models and results are finalized (the owner, 2026-12-09)", strip.blocks);
+await check(strip.under.length === 0, "no line runs under the strip", strip.under);
+await check(strip.cogLeft && strip.inMenu && strip.shut, "promoting and moving back are a menu under a cogwheel left of the strip, shut until opened", strip);
+// a stage's help opens below its block, lined up with it, covering nothing of the strip (owner, 2026-12-09)
+await page.hover('#stage-steps > li[data-stage="Develop"]');
+await page.waitForFunction(() => document.querySelector("#tip").checkVisibility() && document.querySelector("#tip").textContent === document.querySelector('#stage-steps > li[data-stage="Develop"]').dataset.help);
+const under = await page.evaluate(() => {
+  const t = document.querySelector("#tip").getBoundingClientRect(), lis = [...document.querySelectorAll("#stage-steps > li")], li = lis.find((l) => l.dataset.stage === "Develop").getBoundingClientRect();
+  const covers = lis.filter((l) => { const r = l.getBoundingClientRect(); return l.dataset.stage !== "Develop" && t.left < r.right && t.right > r.left && t.top < r.bottom && t.bottom > r.top; }).map((l) => l.dataset.stage);
+  return { below: t.top >= li.bottom - 0.5, lined: Math.abs(t.left - li.left) <= 1, covers, tip: [t.left, t.top, t.right, t.bottom], block: [li.left, li.top, li.right, li.bottom] };
+});
+await check(under.below && under.lined && under.covers.length === 0, "a stage's help opens below its block, lined up with it, covering no other stage", under);
+await page.mouse.move(2, 2);
+await page.keyboard.press("Escape");
+// at 900 px wide no stage's name is cut off or overlaps another, and a stage's help still shows whole (the owner, 2026-12-09)
+const wide = page.viewportSize();
+await page.setViewportSize({ width: 900, height: wide.height });
+const narrow = await page.evaluate(() => {
+  const names = [...document.querySelectorAll("#stage-steps .stage-name")].map((n) => n.getBoundingClientRect());
+  return { overlap: names.some((r, k) => k && r.left < names[k - 1].right), inside: [...document.querySelectorAll("#stage-steps > li")].every((li) => {
+    const r = li.getBoundingClientRect(), n = li.querySelector(".stage-name").getBoundingClientRect(); return n.left >= r.left && n.right <= r.right; }),
+    cut: [...document.querySelectorAll("#stage-steps .stage-name")].filter((n) => n.scrollWidth > n.clientWidth).map((n) => [n.textContent, n.scrollWidth, n.clientWidth]),
+    names: names.map((r) => [Math.round(r.left), Math.round(r.right)]), end: document.querySelector("#stage-steps > li:last-child").getBoundingClientRect().right,
+    fits: document.documentElement.scrollWidth <= innerWidth };
+});
+await check(!narrow.overlap && narrow.inside, "at 900 px no stage's name overlaps another's or leaves its block", narrow);
+await check(narrow.cut.length === 0, "and no stage's name is cut off", narrow);
+await check(narrow.fits && narrow.end <= 900, "and the strip ends inside the window, the page not widened by the names", narrow);
+await page.hover('#stage-steps > li[data-stage="Analyze"]');
+await page.waitForFunction(() => document.querySelector("#tip").checkVisibility() && document.querySelector("#tip").textContent === document.querySelector('#stage-steps > li[data-stage="Analyze"]').dataset.help);
+const whole = await page.evaluate(() => { const t = document.querySelector("#tip"), r = t.getBoundingClientRect(); return { fits: r.left >= 0 && r.right <= innerWidth && t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 1, r: [r.left, r.right] }; });
+await check(whole.fits, "and its help shows whole, inside the window", whole);
+await page.mouse.move(2, 2);
+await page.setViewportSize(wide);
 
 // no listing of an image's extractions on opening or on a stage change: only the image chosen has its own listed
 const lists = () => drive.calls.filter((c) => c.kind === "list" && FILES.some((f) => f.id === c.parent && f.folder && (f.parent === GT.extractions || f.id === GT.extractions)))
@@ -70,39 +116,39 @@ const wrote = drive.writes.length;
 const listed = lists().length;
 // every stage change asks first (the owner, 2026-11-25): what the stage is and what the change opens and closes; Cancel writes nothing
 const asking = (page) => page.waitForFunction(() => document.querySelector("#stage-change-dlg").open);
-await page.click("#stage-up");
+await stageAct(page, "#stage-up");
 await asking(page);
-await check(await text(page, "#stage-change-title") === "Promote to Analyze" && (await text(page, "#stage-change-what")).startsWith("Analyze: ") && await text(page, "#stage-change-go") === "Promote to Analyze",
-  "Promote to Analyze asks first, naming the stage and what it is", await text(page, "#stage-change-dlg"));
+await check(await text(page, "#stage-change-title") === "Promote to Finalize & Analyze" && (await text(page, "#stage-change-what")).startsWith("Finalize & Analyze: Models and results are finalized: ") && await text(page, "#stage-change-go") === "Promote to Finalize & Analyze",
+  "Promote to Finalize & Analyze asks first, naming the stage and what it is", await text(page, "#stage-change-dlg"));
 await check(/opens the study's numbers|changes nothing people may do/.test(await text(page, "#stage-change-moves")), "and says what the change opens and closes", await text(page, "#stage-change-moves"));
 await page.click("#stage-change-cancel");
 await page.waitForFunction(() => !document.querySelector("#stage-change-dlg").open);
 await idle(page);
 await check(study().stage === "Develop" && drive.writes.length === wrote, "Cancel writes nothing", { stage: study().stage, writes: drive.writes.slice(wrote) });
-await page.click("#stage-up");
+await stageAct(page, "#stage-up");
 await asking(page);
 await page.click("#stage-change-go");
 await settledStage(page, "Analyze");
-await check(await text(page, "#status") === "Moved the study to Analyze.", "the status line says the study was moved", await text(page, "#status"));
+await check(await text(page, "#status") === "Moved the study to Finalize & Analyze.", "the status line says the study was moved", await text(page, "#status"));
 await idle(page);
 const kept = await page.evaluate(() => ({ on: document.activeElement?.className || document.activeElement?.localName, text: document.activeElement?.textContent.trim() }));
-await check(/stage-act/.test(kept.on) && /Analyze|Review|Develop/.test(kept.text), "the keyboard is left on one of the stage's actions, the one pressed being gone with the old stage", kept);
+await check(kept.on === "summary" && await page.evaluate(() => document.activeElement.closest("#stage-menu") && !document.querySelector("#stage-menu").open), "the keyboard is back on the cogwheel, its menu shut", kept);
 await check(lists().slice(listed).every((n) => n === "img2"), "a stage change lists no other image's extractions than the open one's", lists().slice(listed));
 await check(study().stage === "Analyze" && study().marks?.[shaOf("img1.png")]?.locked?.file === y1.id && study().extractions === GT.extractions, "promoting writes the stage into the study file and keeps the rest of it", study());
-await check((await until(page, (n) => +document.querySelector("#sharing-box").dataset.checks > n && document.querySelector("#sharing-title").textContent === "Sharing (Analyze)", was)) !== false, "and the sharing is checked again, for the new stage", await text(page, "#sharing-title"));
+await check((await until(page, (n) => +document.querySelector("#sharing-box").dataset.checks > n && document.querySelector("#sharing-title").textContent === "Sharing (Finalize & Analyze)", was)) !== false, "and the sharing is checked again, for the new stage", await text(page, "#sharing-title"));
 await check(drive.writes.slice(wrote).every((w) => w[0] === "replace" && w[1] === "rauntruth-study.json"), "the promotion writes the study file and nothing else", drive.writes.slice(wrote));
 
 // promote to Review: a dialog names what freezes, listing nothing for it; Cancel writes nothing
-await check(await text(page, "#stage-up") === "Promote to Review…", "the way into Review is marked as asking", await text(page, "#stage-up"));
+await check(await text(page, "#stage-up") === "Promote to Submitted…", "the way into Review is marked as asking", await text(page, "#stage-up"));
 const listsBefore = lists().length;
-await page.click("#stage-up");
+await stageAct(page, "#stage-up");
 await page.waitForFunction(() => document.querySelector("#stage-freeze-dlg").open);
 await check(lists().length === listsBefore, "promoting to Review lists no image's extractions before the Freeze dialog is shown", lists().slice(listsBefore));
-await check(/locking/i.test(await text(page, "#stage-freeze-dlg")) && /data/i.test(await text(page, "#stage-freeze-dlg")), "it says locking and data close", await text(page, "#stage-freeze-dlg"));
+await check(await text(page, "#stage-freeze-title") === "Promote to Submitted" && /locking/i.test(await text(page, "#stage-freeze-dlg")) && /data/i.test(await text(page, "#stage-freeze-dlg")), "titled with the shown name, it says locking and data close", await text(page, "#stage-freeze-dlg"));
 await page.click("#stage-freeze-cancel");
 await page.waitForFunction(() => !document.querySelector("#stage-freeze-dlg").open);
 await check(study().stage === "Analyze", "Cancel leaves the stage as it was", study().stage);
-await page.click("#stage-up");
+await stageAct(page, "#stage-up");
 await page.click("#stage-freeze");
 await settledStage(page, "Review");
 await check(study().stage === "Review", "Freeze writes Review into the study file", study().stage);
@@ -114,20 +160,20 @@ await page.click('#folder-items .cell:has(.name:text-is("img1.png")) .name');
 await page.waitForFunction(() => document.querySelectorAll("#marks-list .mark-row").length === 2);
 await check(await page.evaluate((id) => !!document.querySelector(`#marks-list .mark-row[data-id="${id}"] .mark-lock`), y1.id), "after the freeze the extractions still show, the locked one with its lock", await page.evaluate(() => document.querySelector("#marks-list").innerHTML));
 await check(!(await visible(page, "#data-add")) && !(await visible(page, "#data-tree .unlist")), "and the data controls are gone");
-await check(await visible(page, "#stage-back") && await text(page, "#stage-back") === "Move back to Analyze…" && await text(page, "#stage-up") === "Promote to Public…", "while the stage's own buttons remain", { up: await text(page, "#stage-up") });
+await check(await page.evaluate(() => !document.querySelector("#stage-back").hidden) && await text(page, "#stage-back") === "Move back to Finalize & Analyze…" && await text(page, "#stage-up") === "Promote to Published…", "while the stage's menu still offers both", { up: await text(page, "#stage-up") });
 
 // moving back reopens them
-await page.click("#stage-back");
+await stageAct(page, "#stage-back");
 await asking(page);
-await check(await text(page, "#stage-change-title") === "Move back to Analyze" && /^Moving from Review opens /.test(await text(page, "#stage-change-moves")) && /locking an image's model/.test(await text(page, "#stage-change-moves")) && /changing the study's folders, tags and areas/.test(await text(page, "#stage-change-moves")),
+await check(await text(page, "#stage-change-title") === "Move back to Finalize & Analyze" && /^Moving from Submitted opens /.test(await text(page, "#stage-change-moves")) && /locking an image's model/.test(await text(page, "#stage-change-moves")) && /changing the study's folders, tags and areas/.test(await text(page, "#stage-change-moves")),
   "Move back asks first too, saying what reopens", await text(page, "#stage-change-dlg"));
 await check(study().stage === "Review", "and writes nothing until its button is pressed", study().stage);
 await page.click("#stage-change-go");
 await settledStage(page, "Analyze");
 await check(study().stage === "Analyze", "Move back writes the earlier stage", study().stage);
 await idle(page);
-const after = await page.evaluate(() => document.activeElement?.className || document.activeElement?.localName);
-await check(/stage-act/.test(after), "and the keyboard is on one of the stage's actions again", after);
+const after = await page.evaluate(() => !!document.activeElement?.matches("#stage-menu > summary"));
+await check(after, "and the keyboard is on the cogwheel again", after);
 await page.waitForFunction(() => document.querySelector("#data-add")?.checkVisibility());
 await check(await visible(page, "#data-add"), "and data is open again");
 await page.context().close();

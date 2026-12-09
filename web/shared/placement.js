@@ -8,12 +8,13 @@
 //   at.at({ x: e.clientX, y: e.clientY });                                and placed there now
 //   popup(pop, { anchor: button, side: "top", align: "end", gap: 10 });    anchored to an element, a rect, or a function of either;
 //                                                                          side "center" over its middle, "over" from its top corner
+//   popup(pop, { anchor: el, side: "right", row: () => rects });           on the right where it fits beside the rects, else below
 //   menusIn(root);                                                         each details.menu's .pop under root, under its summary
 "use strict";
 
 export const MARGIN = 8;
 const OTHER = { top: "bottom", bottom: "top", left: "right", right: "left" };
-// each popup registered: {anchor, side, align, gap, width (at least its anchor's), watch}
+// each popup registered: {anchor, side, align, gap, width (at least its anchor's), row, watch}
 const all = new Map();
 
 // the anchor as a rectangle in the window, null where it is none or not on the page
@@ -65,6 +66,11 @@ function place(pop, s) {
   st.width = `${Math.min(pop.offsetWidth, vw - 2 * MARGIN)}px`;
   if (pop.offsetHeight > vh - 2 * MARGIN) st.maxHeight = `${vh - 2 * MARGIN}px`;
   let w = pop.offsetWidth, h = pop.offsetHeight, x, y, side = s.side, capped = !!st.maxHeight || w < pop.scrollWidth;
+  // on the right only where it fits there and covers none of the rectangles of its anchor's row, else below
+  if (side === "right" && s.row) {
+    const l = a.right + s.gap, t = clamp(a.top, h, vh);
+    if (l + w > vw - MARGIN || s.row().some((r) => r.left < l + w && r.right > l && r.top < t + h && r.bottom > t)) side = "bottom";
+  }
   if (side === "center") {
     x = clamp((a.left + a.right - w) / 2, w, vw); y = clamp((a.top + a.bottom - h) / 2, h, vh);
   } else if (side === "over") {
@@ -136,8 +142,8 @@ export function popup(pop, opts) {
     s = { watch };
     all.set(pop, s);
   }
-  const { anchor = null, side = "bottom", align = "start", gap = 4, width = false } = opts ?? {};
-  Object.assign(s, { anchor, side, align, gap, width });
+  const { anchor = null, side = "bottom", align = "start", gap = 4, width = false, row = null } = opts ?? {};
+  Object.assign(s, { anchor, side, align, gap, width, row });
   pop.dataset.side = side;
   soon(pop);
   return handle;

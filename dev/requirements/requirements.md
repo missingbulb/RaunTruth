@@ -1727,6 +1727,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/help` The page explains a control in one way only, its own help box: never the browser's native tooltip.
   <details>
 
+  Changed by the owner on 2026-12-09: the box opens to the right of its control only where it fits there, inside the
+  window and covering none of the controls in the control's row; otherwise it opens below, or above where below has no
+  room. A control may ask for below always, as the stages of Study Setup do.
+
   Set by the owner on 2026-12-01: the native tooltip looks poor beside the page's own hover boxes, a control must
   never have both, and the question of which to use is settled by there being one common control. Whatever explains
   a control is its help (`data-help`), shown in the page's tip box. It follows the WAI-ARIA tooltip pattern and WCAG
@@ -3192,6 +3196,17 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/stage` A study's stage, Setup, Develop, Analyze, Review or Public, is kept in its study file and set by the owner in Study Setup; it opens and closes actions as the table in the map says.
   <details>
 
+  Changed by the owner on 2026-12-09: wherever a person reads a stage's name, it is shown as Initialize (Setup), Tag &
+  Optimize (Develop), Finalize & Analyze (Analyze), Submitted (Review) and Published (Public), names that replaced the same
+  day's earlier ones, cut off in narrow windows for being too long: in Study Setup's stage strip, where at 900 px wide no
+  name is cut off and the strip stays inside the window, the switcher's stage tag and the stage popup, the Promote and
+  Move back items and dialogs (the freeze dialog's title "Promote to Submitted"), the stage table's sentences, the
+  sharing's title and notes and the status line. The stored keys stay as they were, "Setup" to "Public", in the study
+  file, `study.json`, the page's `data-stage` attributes and the code, so no study file is rewritten;
+  `web/shared/stages.js` maps each key to its shown name. Analyze now means "Models and results are finalized: locked models replace the algorithm's answer in the study's
+  numbers."; Review's sentence stays as it was. Test: `web-tests/test_setup_page.py` (`setup_stage_driver.mjs`),
+  `web-tests/test_stage_table.py`.
+
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`, `req/shell/batch`): the map's row for marking an
   extraction GT or official is locking an image's model, on the study's own page, open in Develop and Analyze as marking
   was; the batch run is on the study's own page, from the avatar's menu, open in Setup, Develop and Analyze and closed
@@ -3647,6 +3662,14 @@ nobody has decided: what the page does there is not a requirement yet.
 
 - `req/setup/promote` Study Setup promotes the study to the next stage and moves it back, and promoting to Review freezes locking and data.
   <details>
+
+  Changed by the owner on 2026-12-09: the strip carries less. Each stage is a block in its own colour holding its name alone,
+  centred; the current one is taller, in larger type and outlined in white, the others dimmed. Hovering a stage, anywhere on its
+  block, shows what it is and what moves the study on (the stage table's two lines) as its help; no word such as "current" or
+  "done" stands on a block and no line runs under the strip. Promote to <stage>… and Move back to <stage>… are the items of a
+  menu under a cogwheel button left of the strip, each asking first as below, the keyboard back on the cogwheel once it is done.
+  This replaces the actions on their stages and the line under the stages, set on 2026-11-24 and 2026-11-25. A stage's help
+  opens below its block, lined up with it, covering nothing of the strip (`req/shell/help`).
 
   Changed by the owner on 2026-12-07 (`req/shell/extractions/lock`): marking is locking, so promoting to Review closes
   locking and the study's data, and its dialog says so ("Promoting to Review freezes the study: locking closes, and so

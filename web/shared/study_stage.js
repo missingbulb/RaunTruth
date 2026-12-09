@@ -2,7 +2,7 @@
 // beside the switcher while a tag is hovered (shell/study/stage-popup). What it measures and the actions it lists are the stage table's
 // (stages.js); the page hands it the study on show and what this user may do there.
 "use strict";
-import { STAGES, LIGHT, WHAT, NEXT, stageOf, gates, lines } from "./stages.js";
+import { STAGES, NAME, LIGHT, WHAT, NEXT, stageOf, gates, lines } from "./stages.js";
 import { isHidden } from "./tags.js";
 import { marksOf } from "./truth_folders.js";
 import { lockedFile } from "./lock.js";
@@ -30,7 +30,7 @@ export async function readStage({ manifest, remote, signIn, place, offline, fres
 
 // a study's stage in the switcher: a small label bordered in the stage's colour; a study with none leaves it empty
 export function stageTag(tag, stage) {
-  tag.textContent = stage || ""; tag.dataset.stage = stage || ""; tag.dataset.light = LIGHT[stage] || "";
+  tag.textContent = NAME[stage] || ""; tag.dataset.stage = stage || ""; tag.dataset.light = LIGHT[stage] || "";
 }
 
 // the page's stage drawn: on the page's root, and on the study's tag in the switcher
@@ -50,7 +50,7 @@ export function stagePopup({ $, esc, place, current, may }) {
     const now = STAGES.indexOf(stage);
     $("#stage-list").replaceChildren(...STAGES.map((name, k) => {
       const li = document.createElement("li"); li.className = k < now ? "past" : k === now ? "now" : "";
-      li.innerHTML = `<span class="dot" data-light="${LIGHT[name]}"></span><span class="name">${name}</span><span class="what">${esc(WHAT[name])}</span>`;
+      li.innerHTML = `<span class="dot" data-light="${LIGHT[name]}"></span><span class="name">${esc(NAME[name])}</span><span class="what">${esc(WHAT[name])}</span>`;
       return li;
     }));
     $("#stage-next").textContent = NEXT[stage] || "";

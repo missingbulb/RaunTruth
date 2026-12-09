@@ -111,13 +111,15 @@ const shines = async (page, want) => {
   await mustHold(!(await page.$("#sb-steps, #statusbar .crumb")), "and the status bar holds no breadcrumbs");
 };
 // the stage: not in the status bar, but a bordered label on the open study's row in the switcher
+// the name a person reads of each stage, the study file keeping the key (the owner, 2026-12-09)
+const SHOWN = { Setup: "Initialize", Develop: "Tag & Optimize", Analyze: "Finalize & Analyze", Review: "Submitted", Public: "Published" };
 const stageIs = async (page, stage) => {
   const s = await page.evaluate(() => {
     const id = document.querySelector("#study-list a[aria-current=page]")?.dataset.id;
     const t = document.querySelector(`#study-list a[data-id="${id}"] .stage-tag`);
-    return { bar: !!document.querySelector("#statusbar #sb-stage, #statusbar svg .housing"), label: t?.textContent || null, page: document.documentElement.dataset.stage ?? null };
+    return { bar: !!document.querySelector("#statusbar #sb-stage, #statusbar svg .housing"), label: t?.textContent || null, key: t?.dataset.stage || null, page: document.documentElement.dataset.stage ?? null };
   });
-  await mustHold(!s.bar && s.label === stage && s.page === stage, stage ? `the stage, ${stage}, is the open study's label in the switcher, and not in the status bar` : "a study with no stage shows none, in the switcher or the status bar", s);
+  await mustHold(!s.bar && s.label === (SHOWN[stage] ?? null) && (s.key || null) === stage && s.page === stage, stage ? `the stage, ${stage}, is the open study's label in the switcher, and not in the status bar` : "a study with no stage shows none, in the switcher or the status bar", s);
 };
 // hovering a study's stage label in the switcher lists the stages, that study's own highlighted
 const hoverStage = async (page, id) => {
@@ -145,7 +147,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await stageIs(page, "Develop");
   // hovering the stage lists the stages, its own highlighted and the ones before it crossed out
   const stages = await hoverStage(page, "teststudy");
-  await mustHold(stages.map((x) => x.name).join() === "Setup,Develop,Analyze,Review,Public" && stages[1].now && stages.filter((x) => x.now).length === 1,
+  await mustHold(stages.map((x) => x.name).join() === Object.values(SHOWN).join() && stages[1].now && stages.filter((x) => x.now).length === 1,
     "the stage's popup lists Setup, Develop, Analyze, Review and Public, Develop highlighted", stages);
   await mustHold(stages[0].crossed === "line-through" && stages.slice(1).every((x) => x.crossed === "none"), "the stage before it is crossed out", stages);
   await mustHold(/next|move on/i.test(await page.textContent("#stage-pop")), "and says what moves the study on", await page.textContent("#stage-pop"));
