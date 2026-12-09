@@ -112,7 +112,8 @@ h1 { font-size: 16px; font-weight: 600; margin: 0; }
 #request-lines li.inside[data-verdict="pending"]:not([data-line="summary"]) .verdict::before { content: "·"; color: var(--dim); font-size: 16px; }
 #request-lines li.inside[data-verdict="pending"]:not([data-line="summary"]) .verdict { display: inline; }
 #request-lines li.inside[data-verdict="pass"]:not([data-line="summary"]) .verdict::before { content: "✓"; color: var(--yes); font-weight: 700; font-size: 16px; }
-#request-lines li.inside[data-verdict="pass"]:not([data-line="summary"]) .verdict { display: inline; }
+#request-lines li.inside[data-verdict="pass"]:not([data-line="summary"]) .verdict { display: inline; grid-column: 3; justify-self: end; }
+#request-lines li.inside[data-verdict="pending"]:not([data-line="summary"]) .verdict { grid-column: 3; justify-self: end; }
 #request-lines li[data-line="summary"][data-verdict="pass"] .verdict { color: var(--dim); }
 #request-lines li[data-verdict="fail"] .verdict { color: var(--err); padding: 2px 8px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--err) 12%, transparent); }
 #request-lines li[data-verdict="fail"] .verdict::before { content: "✗ "; font-weight: 700; }
