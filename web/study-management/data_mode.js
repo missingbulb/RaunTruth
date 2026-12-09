@@ -13,8 +13,8 @@ import { readImage } from "../shared/image_open.js";
 import { CONNECTION, holdOwns } from "../shared/connection.js";
 import { asLoaded } from "../shared/as_loaded.js";
 import { work } from "../shared/pending.js";
-import { accepts, isTiff } from "../shared/accepts.js";
-import { etsPath, isVsi } from "../shared/vsi.js";
+import { accepts, previewedHere } from "../shared/accepts.js";
+import { etsPath, isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
 import { lockedFile, lockIcon } from "../shared/lock.js";
 import * as tf from "../shared/truth_folders.js";
 import { SETTINGS as SETTINGS_NAME, setup as setUp, previewsFolder, previewsName, setFolders, setStudy, writeStudyData, readTags, writeTags } from "../shared/study_root.js";
@@ -141,7 +141,7 @@ export function dataMode(ctx) {
       const [folderName, stackName, etsName] = etsPath(f.name).split("/"), folder = sub(n, folderName);
       if (!folder) continue;
       const ets = sub(folder, stackName)?.files.find((g) => g.name === etsName);
-      if (ets) Object.assign(f, { ets: ets.id, size: f.size != null && ets.size != null ? f.size + ets.size : null });
+      if (ets) { Object.assign(f, { ets: ets.id, size: f.size != null && ets.size != null ? f.size + ets.size : null }); remote.indexed([f]); }
       n.folders = n.folders.filter((id) => id !== folder.id);
       drop(folder.id);
     }
@@ -475,7 +475,7 @@ export function dataMode(ctx) {
   // a TIFF's from the previews file, a photo's the store's own
   async function picture(pic, pv, f) {
     const e = pv?.entry(f.name, f.sha);
-    let src = isTiff(f.name) ? null : f.preview;
+    let src = previewedHere(f.name) ? null : f.preview;
     if (e) try { src = await pv.picture(e); } catch (err) { console.warn(`${f.name}'s preview could not be read:`, err); }
     if (!src) { pic.classList.add("none"); return; }
     const i = new Image(); i.alt = ""; i.src = src; pic.replaceChildren(i);
@@ -486,12 +486,12 @@ export function dataMode(ctx) {
   function states(n, pv, gts) {
     return imagesOf(n).map((f) => {
       const entry = pv?.entry(f.name, f.sha) || null, g = (f.sha && gts.get(tf.analysisName(f.name, f.sha))) || {};
-      return { f, entry, shown: !!entry || (!isTiff(f.name) && !!f.preview), stale: !entry && isTiff(f.name) && !!pv?.index.images.some((e) => e.name === f.name),
+      return { f, entry, shown: !!entry || (!previewedHere(f.name) && !!f.preview), stale: !entry && previewedHere(f.name) && !!pv?.index.images.some((e) => e.name === f.name),
         extracted: !!g.held, locked: !!lockedFile(tf.marksOf(marks, f.sha)), marker: g.needed || null };
     });
   }
-  // a TIFF that Update previews makes a preview for
-  const unpreviewed = (s) => isTiff(s.f.name) && !s.entry;
+  // an image Update previews makes a preview for: one the store does not picture, with none up to date
+  const unpreviewed = (s) => previewedHere(s.f.name) && !s.entry;
   // what the extractions folder holds of every image, an empty Map while the study names none
   async function truthStatus() {
     if (!gt.extractions) return new Map();
@@ -534,7 +534,7 @@ export function dataMode(ctx) {
     }));
     const todo = count(unpreviewed);
     $("#update-previews").disabled = !todo || n.access !== "write";
-    $("#update-previews").dataset.help = !todo ? `Every TIFF has an up-to-date preview; ${remote.label} pictures the photos` : n.access !== "write" ? ACCESS[n.access || "unknown"][1] : `Make the ${todo} missing or out-of-date previews`;
+    $("#update-previews").dataset.help = !todo ? `Every TIFF and cellSens image has an up-to-date preview; ${remote.label} pictures the photos` : n.access !== "write" ? ACCESS[n.access || "unknown"][1] : `Make the ${todo} missing or out-of-date previews`;
     drawItems(n, all, pv);
     ctx.setup?.folderShown({ id: n.id, name: n.name, images: all.map((s) => ({ id: s.f.id, name: s.f.name, sha: s.f.sha, folder: n.id })) });
   });
@@ -642,9 +642,9 @@ export function dataMode(ctx) {
       const todo = all.filter(unpreviewed);
       for (const [k, s] of todo.entries()) {
         say(`Making previews: ${k + 1} of ${todo.length}, ${s.f.name}…`);
-        const got = (await ctx.savedImage(s.f.id)) || (await remote.file(s.f.id, s.f.name));
+        const kept = await ctx.savedImage(s.f.id), got = (kept && !isVsiAlone(new Uint8Array(kept.bytes)) ? kept : null) || (await remote.file(s.f.id, s.f.name));
         const src = await readImage(got.bytes);
-        made.push({ name: s.f.name, sha256: await ctx.sha256(got.bytes), ...(await makePreview(src)) });
+        made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...(await makePreview(src)) });
       }
       say(`Saving the previews to ${remote.label}…`);
       const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });

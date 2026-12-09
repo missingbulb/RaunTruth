@@ -6,5 +6,7 @@ export function accepts(accept) {
   return (name) => opens.has((name.match(/\.[^.]+$/) || [""])[0].toLowerCase());
 }
 
-// whether a file is a TIFF by its name: the one kind of image the remote store cannot picture, which the page previews itself
+// whether a file is a TIFF by its name
 export const isTiff = (name) => /\.tiff?$/i.test(name);
+// whether an image is one the remote store cannot picture, which the page previews itself: a TIFF, a cellSens .vsi
+export const previewedHere = (name) => isTiff(name) || /\.vsi$/i.test(name);
