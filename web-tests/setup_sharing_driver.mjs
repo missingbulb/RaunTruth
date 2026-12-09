@@ -11,8 +11,8 @@ const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root: studyRoot, drive, open, check, done, ROOT, GT, studyFile, EMAIL } = await standIn({ answers, studies, rootDir });
 const Y = "y@example.com", Z = "z@example.com";
 
-// the root's Data and Previews folders, as a study keeps them, its study file, the page's own, and the extractions folder
-const dataFolder = studyRoot.folder("Data"), previewsFolder = studyRoot.folder("Previews"), PREVIEWS = previewsFolder.id;
+// the root's Data folder, as a study keeps it, its study file, the page's own, and the extractions folder
+const dataFolder = studyRoot.folder("Data"), DATA = dataFolder.id;
 const study = w.of(studyRoot.studyFile()), extractions = w.of(GT.extractions);
 const link = (id) => `https://drive.google.com/drive/folders/${id}?usp=sharing`;
 
@@ -21,7 +21,7 @@ const link = (id) => `https://drive.google.com/drive/folders/${id}?usp=sharing`;
 const seed = ({ root = "named", others = "public", members = [EMAIL, Y], writers = [Y], stage } = {}) => {
   studyRoot.namesNoOne().writableBy(EMAIL);
   if (root === "link") studyRoot.public(); else studyRoot.readableBy(...members);
-  for (const item of [dataFolder, previewsFolder, study]) if (others === "public") item.public(); else item.private();
+  for (const item of [dataFolder, study]) if (others === "public") item.public(); else item.private();
   extractions.namesNoOne().writableBy(...writers);
   drive.refuseSharing = false;
   studyFile({ stage });
@@ -52,13 +52,13 @@ await check(s.corrections.length === 1 && /root/i.test(s.corrections[0].item) &&
 await check(s.corrections[0].where === link(ROOT) && s.corrections[0].pictures >= 1 && s.corrections[0].fix, "it holds a link to the root's sharing dialog, a picture and a Fix button", s.corrections[0]);
 await page.context().close();
 
-// the Previews folder not readable by link: one correction, naming it
+// the Data folder not readable by link: one correction, naming it
 page = await opened({ others: "public" });
-previewsFolder.private();
+dataFolder.private();
 await recheck(page);
 s = await shown(page);
-await check(s.corrections.length === 1 && /Previews/.test(s.corrections[0].item) && s.corrections[0].change === "Share it by link" && s.corrections[0].where === link(PREVIEWS),
-  "Previews not readable by link: one correction naming it, with the link to its sharing dialog", s);
+await check(s.corrections.length === 1 && /Data/.test(s.corrections[0].item) && s.corrections[0].change === "Share it by link" && s.corrections[0].where === link(DATA),
+  "the Data folder not readable by link: one correction naming it, with the link to its sharing dialog", s);
 await page.context().close();
 
 // the study file not readable by link, and the extractions folder written by no one: two corrections, the second with nothing the site can fix
@@ -177,7 +177,7 @@ await page.context().close();
 
 // Drive refuses the change (403): that correction drops its Fix and keeps its link and its pictures, with a line saying to change it there; the other keeps its Fix
 page = await opened({ stage: "Review" });
-previewsFolder.private();
+dataFolder.private();
 await recheck(page);
 const before = permissionWrites().length;
 drive.refuseSharing = true;
@@ -188,10 +188,10 @@ await expecting(/403/, async () => {
   await settled(page, k);
 });
 s = await shown(page);
-const [root, previews] = s.corrections;
+const [root, data] = s.corrections;
 await check(s.corrections.length === 2 && /root/i.test(root.item) && !root.fix && root.where === link(ROOT) && root.pictures >= 1 && /change it/i.test(root.refused ?? ""),
   "Drive refusing the change: the root's correction drops its Fix, keeps its link and pictures and says to change it there", root);
-await check(previews.fix && previews.refused === null, "the other correction keeps its Fix", previews);
+await check(data.fix && data.refused === null, "the other correction keeps its Fix", data);
 await check(permissionWrites().length === before, "and nothing was changed", permissionWrites());
 await page.evaluate(() => { document.querySelector("#sharing-corrections details.sharing-how").open = true; });
 await recheck(page);

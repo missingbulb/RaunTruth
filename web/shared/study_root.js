@@ -21,9 +21,7 @@ export const PREVIEWS = "RaunTruth-previews.tiff";
 const OLD_INDEX = "rauntruth-index.json", OLD_INDEX_FORMAT = "rauntruth-index/1";
 const OLD_TAGS = "rauntruth-tags.json", OLD_TAGS_FORMAT = "rauntruth-tags/1";
 // the names a folder is found by, lower-cased, best first, while the settings file does not name it
-const NAMES = { data: ["data"], extractions: ["analysis", "extractions"], previews: ["previews"] };
-// the names setup() and previewsFolder() give the folders they make
-const MADE = { extractions: "Analysis", previews: "Previews" };
+const NAMES = { data: ["data"], extractions: ["analysis", "extractions"] };
 const KEEP_MS = 60e3;
 const known = new Map();
 // per root, the listing of the root and the settings file's document, shared by every read of the minute that needs no more of the
@@ -85,10 +83,10 @@ export async function readFolders(reader, root, { fresh = false } = {}) {
   return { data, extractions: pick("extractions"), folders: listed || [data || root] };
 }
 
-// {root, data, extractions, extractionsName, previews, set, file, doc, folders, group, hide, stage, tags, marks, index, old,
+// {root, data, extractions, extractionsName, set, file, doc, folders, group, hide, stage, tags, marks, index, old,
 // indexFile, legacy, tagsHeld, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
 // under root by id, each null while there is none (extractionsName the Analysis folder's name in the root, null where it is not
-// there; previews the root's Previews folder of before); set whether the settings file named them; file its id or null and
+// there); set whether the settings file named them; file its id or null and
 // doc what it holds; folders the listed folders (req/shell/data/folders), the data folder or else the root while the file
 // names none; group and hide its grouping tag and hide rules; stage its stage or null; tags {images, folders} and marks {} as
 // they are held; index the study index {folders, images, built_by, built_at, next} or null; indexFile the index file's id or
@@ -126,7 +124,7 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   literatureIn.set(root, byName(items, ["literature"]));
   const extractions = pick("extractions");
   const text = (v) => (typeof v === "string" ? v : null);
-  const value = { root, data, extractions, extractionsName: items.find((x) => x.id === extractions)?.name ?? null, previews: byName(items, NAMES.previews), set: !!doc?.extractions, file: file?.id ?? null,
+  const value = { root, data, extractions, extractionsName: items.find((x) => x.id === extractions)?.name ?? null, set: !!doc?.extractions, file: file?.id ?? null,
     doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: doc?.marks && typeof doc.marks === "object" ? doc.marks : {},
     stage: typeof doc?.stage === "string" ? doc.stage : null, old: { index: oldIndex?.id ?? null, tags: oldTags?.id ?? null }, indexFile,
     legacy: !!(inlineIndex || inlineTags || doc?.index || doc?.tags || oldIndex || oldTags),
@@ -221,16 +219,6 @@ export const nameSummary = learn("summaries");
 const previewsId = learn("previews"), previewsSha = learn("preview_shas");
 export const namePreviews = (root, folder, id, sha) => { previewsId(root, folder, id); if (sha) previewsSha(root, id, sha); };
 
-// The study's Analysis folder made where missing, shared to view by link, and the settings file written naming it. by: who set it
-// up; at: when. Returns read()'s answer afresh.
-export async function setup({ reader, writer, root, by, at = new Date() }) {
-  const was = await read(reader, root, { fresh: true });
-  const extractions = was.extractions || await writer.folder(root, MADE.extractions);
-  await writer.share(extractions);
-  return save({ reader, writer, root, guard: false,
-    change: (d) => ({ ...d, data: was.data, extractions, set_by: by, set_at: at.toISOString() }) });
-}
-
 // The settings file's keys in changes written, every other key it holds kept; a new file when the root has none. A settings
 // file the page did not make is left alone. writer.ours(id): whether the page made the file. Returns read()'s answer afresh.
 export const setStudy = ({ reader, writer, root, changes }) => save({ reader, writer, root, change: (d) => ({ ...d, ...changes }) });
@@ -310,18 +298,6 @@ export async function readIndex(reader, root) {
 // The study index written from index ({folders, images}): "written" when it differs from the one there, "same" when it
 // does not, "not ours" when the settings file there is not the page's. by: whose page built it; at: when.
 export const writeIndex = ({ reader, writer, root, index, by, at }) => writeStudyData({ reader, writer, root, index, by, at });
-
-// a data folder's previews file, in the root's Previews folder, named by the data folder's id
-export const previewsName = (folder) => `${folder}.tiff`;
-
-// the root's Previews folder, made when it has none: its id
-export async function previewsFolder({ reader, writer, root }) {
-  const was = await read(reader, root, { fresh: true });
-  if (was.previews) return was.previews;
-  const id = await writer.folder(root, MADE.previews);
-  forget(root);
-  return id;
-}
 
 // The study on show's place in the remote store, for the page: remote the store, manifest() the study.
 // Its reads are the store's own, as the signed-in user where anyone is (req/shell/drive/credentials).

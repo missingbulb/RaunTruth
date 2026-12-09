@@ -1,20 +1,12 @@
-// A study's models and what remains of its extractions folder (req/shell/extractions/model, req/shell/extractions/layout,
-// req/shell/extractions/save, req/shell/extractions/list, req/shell/extractions/unique-names): each image's one model is
-// `<stem>_model.json` in the image's own folder, which everyone's saves add to. The functions of a model take the image's folder.
-// Study Setup still reads the extractions folder of before (files, rows, held, markNeeded) until its panels leave it; the study's
-// page does not. Reading goes through `reader` (the public folders, no sign-in: all(folder) as
-// [{id, name, folder, modified, properties}], named(folder, names) as the entries of those names, text(id)); writing through
-// `writer` (the signed-in user's: folder(parent, name), create(parent, name, blob), replace(id, blob, {keepForever})).
+// A study's models (req/shell/extractions/model, req/shell/extractions/layout, req/shell/extractions/save, req/shell/extractions/unique-names):
+// each image's one model is `<stem>_model.json` in the image's own folder, which everyone's saves add to. The functions of a model take
+// the image's folder. Reading goes through `reader` (the public folders, no sign-in: all(folder) as [{id, name, folder, modified,
+// properties}], named(folder, names) as the entries of those names, text(id)); writing through `writer` (the signed-in user's:
+// folder(parent, name), create(parent, name, blob), replace(id, blob, {keepForever})).
 "use strict";
-import { lockedFile } from "./lock.js";
 import { canonical, extendsHistory } from "./truth_actions.js";
 import { modelText, parseModel } from "./model_file.js";
 import { modelName, repeated } from "./image_names.js";
-
-// the model in an image's subfolder of the extractions folder of before, the same file whoever saved it
-export const MODEL = "model.json";
-// the folder of the batch runs' records, in the extractions folder of before, and the one the owner moves the files of before to
-export const RUNS = "Runs", EARLIER = "Earlier";
 
 const stem = (name) => name.replace(/\.[^.]*$/, "");
 
@@ -22,105 +14,14 @@ const stem = (name) => name.replace(/\.[^.]*$/, "");
 export const analysisName = (name, sha) => `${stem(name)}__${sha.slice(0, 8)}`;
 // the image's model, beside it
 export const modelFile = (image) => modelName(image.name);
-// the empty file in the extractions folder of before marking the image as needing ground truth
-const NEEDED = ".needs_gt";
-export const neededName = (name, sha) => analysisName(name, sha) + NEEDED;
-// a person's key: the first 16 hex of the SHA-256 of their lower-cased email, so a listing of the link-shared folder names
-// no one (the email stays inside the file)
-export async function personKey(email) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email.toLowerCase()));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
-}
-// a person's file in the image's subfolder of before
-export const personFile = async (email) => `x_${await personKey(email)}.json`;
-// a person's file of before, a batch run's there and an older person's; a run record's name after the image's
-const PERSON = /^x_([0-9a-f]{16})\.json$/, RUN = /^run_(.+?)__(.+)\.json$/, OLDER = /^gt_(.+@.+)\.json$/, RECORD = /^(.+?)__(.+)\.json$/;
-
-// the folder the study's extractions are in, from its root's study file (study_root.js read), null while it has none
-export const folderOf = (settings) => settings?.extractions || null;
-
 // What the image's own folder holds of its model, {model}: one request asking for its name alone; model {id, name, modified, sha, by,
 // run, model: true} as files() gives it, or null where there is none
 export async function lookup(reader, folder, image) {
   const got = await reader.named(folder, [modelFile(image)]), model = got.find((f) => !f.folder && f.name === modelFile(image));
   return { model: model ? { id: model.id, name: model.name, modified: model.modified, sha: model.sha ?? null, by: null, run: null, model: true } : null };
 }
-// What the extractions folder of before holds of the image, {model, sub, runs}, from one request asking for three names: model its
-// model there, sub the id of its subfolder, runs the id of the Runs folder; each null where there is none
-async function lookupBefore(reader, folder, image) {
-  const name = analysisName(image.name, image.sha256), file = `${name}.json`, got = await reader.named(folder, [file, name, RUNS]);
-  const model = got.find((f) => !f.folder && f.name === file);
-  return { model: model ? { id: model.id, name: model.name, modified: model.modified, sha: model.sha ?? null, by: null, run: null, model: true } : null,
-    sub: got.find((f) => f.folder && f.name === name)?.id ?? null, runs: got.find((f) => f.folder && f.name === RUNS)?.id ?? null };
-}
-// an extraction file of an image's subfolder of before, as the listing gives it, {id, name, modified, by, run}: by the person's key
-// (personKey), or null for a batch run's; run {algorithm, version} for a batch run's, else null. A file that is neither is passed
-// over. A file of the name before x_, gt_<email>.json, is the person's whose email it holds, passed over where they also have an
-// x_ file (req/shell/extractions/list). The subfolder's model.json is {..., model: true}, by and run null.
-const entry = async (f) => {
-  const p = PERSON.exec(f.name), r = RUN.exec(f.name), o = OLDER.exec(f.name), m = f.name === MODEL;
-  if (f.folder || !(p || r || o || m)) return null;
-  const by = p ? p[1] : o ? await personKey(o[1]) : null;
-  return { id: f.id, name: f.name, modified: f.modified, by, run: r ? { algorithm: r[1], version: r[2] } : null, older: !!o, ...(m ? { model: true } : {}) };
-};
-const entries = async (listed) => {
-  const all = (await Promise.all(listed.map(entry))).filter(Boolean), current = new Set(all.filter((f) => f.by && !f.older).map((f) => f.by));
-  return all.filter((f) => !(f.older && current.has(f.by))).map(({ older: _, ...f }) => f);
-};
-// the image's run records among the Runs folder's listing, as files() gives them
-const records = (listed, image) => {
-  const head = analysisName(image.name, image.sha256) + ".";
-  return listed.filter((f) => !f.folder && f.name.startsWith(head)).map((f) => [f, RECORD.exec(f.name.slice(head.length))]).filter(([, r]) => r)
-    .map(([f, r]) => ({ id: f.id, name: f.name, modified: f.modified, by: null, run: { algorithm: r[1], version: r[2] } }));
-};
-
-// [{id, name, modified, by, run}] the image's extractions in the extractions folder of before, no file read: its model, then what its
-// subfolder holds, then its run records; a listing of the subfolder and one of the Runs folder, each only where there is one. A
-// model in the extractions folder wins over a subfolder's model.json, which is then an earlier file.
-export async function files(reader, folder, image) {
-  const at = await lookupBefore(reader, folder, image);
-  const [old, runs] = await Promise.all([at.sub ? reader.all(at.sub).then(entries) : [], at.runs ? reader.all(at.runs) : []]);
-  return [...(at.model ? [at.model] : []), ...old.map(({ model, ...f }) => (model && !at.model ? { ...f, model } : f)), ...records(runs, image)];
-}
-
-// An image's extractions as the list shows them, [{id, modified, label, group, locked}], mine first, then the locked one, then the
-// others, which the list folds. files: files(); marks: the study file's marks for the image (marksOf); key: who looks (personKey), or
-// null; member: whether they may read the study's root. Each is labelled by algorithm version or "by hand", never by a person; someone
-// who is not a member is listed only the locked one. The image's model, where it has one, leads as Model, shown to everyone, and every
-// other file follows it as an earlier one, in the same order among themselves (req/shell/extractions/model).
-export function rows({ files, marks, key, member }) {
-  const me = key || null, lock = lockedFile(marks);
-  const how = (f) => (f.run ? `${f.run.algorithm} ${f.run.version}` : "by hand"), modelled = files.some((f) => f.model);
-  const out = files.map((f) => {
-    const locked = f.id === lock, mine = !!me && f.by === me;
-    const group = f.model ? "model" : modelled ? "earlier" : mine ? "mine" : locked ? "marked" : "other";
-    return { id: f.id, modified: f.modified, mine, locked, label: f.model ? "Model" : mine ? "Yours" : how(f), group, rank: f.model ? 0 : mine ? 1 : locked ? 2 : 3 };
-  });
-  const order = { model: 0, mine: 1, marked: 2, other: 3, earlier: 4 };
-  const shown = (member ? out : out.filter((r) => r.group === "model" || r.mine || r.locked)).map(({ rank, ...r }) => ({ ...r, order: order[r.group] * 10 + rank }));
-  return shown.sort((a, b) => a.order - b.order || (b.locked - a.locked) || String(b.modified).localeCompare(String(a.modified)))
-    .map(({ order: _, ...r }) => r);
-}
-
 // the study file's marks for one image, by its SHA-256, {locked: {file, by}} where it is locked (lock.js)
 export const marksOf = (marks, sha) => (sha && marks && typeof marks[sha] === "object" ? marks[sha] : {});
-
-// Map(analysisName -> {held, needed}) over every image the extractions folder holds a model or a subfolder of before for, or a
-// marker of, from its one listing; held when it has either, needed the id of the image's Needs GT marker when it has one
-export async function held({ all }, folder) {
-  const listed = await all(folder), out = new Map();
-  for (const f of listed) if (f.folder ? f.name !== RUNS && f.name !== EARLIER : f.name.endsWith(".json")) out.set(f.folder ? f.name : f.name.slice(0, -".json".length), { held: true });
-  for (const f of listed) if (!f.folder && f.name.endsWith(NEEDED)) {
-    const name = f.name.slice(0, -NEEDED.length);
-    out.set(name, { ...(out.get(name) || {}), needed: f.id });
-  }
-  return out;
-}
-
-// the image marked as needing ground truth: its empty marker created in the extractions folder
-export function markNeeded({ writer, folder, image }) {
-  return writer.create(folder, neededName(image.name, image.sha256), new Blob([], { type: "text/plain" }));
-}
 
 const json = async (doc) => new Blob([await modelText(doc)], { type: "application/json" });
 // the entry of that name in folder, or null: one request

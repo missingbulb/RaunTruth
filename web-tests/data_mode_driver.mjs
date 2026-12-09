@@ -130,7 +130,7 @@ await expecting(gone, async () => {
   await page.context().setOffline(true);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
   // the list as the page shows it offline, whatever it drew again as the network went
-  await page.fill("#tags-add", "offline-tag");
+  await page.evaluate(() => { $("#tags-add").value = "offline-tag"; });
   await click(page, "#tags-add-go", { force: true });
   await turned();
   await check(writes.length === before, "offline, adding a tag does nothing", writes.slice(before));

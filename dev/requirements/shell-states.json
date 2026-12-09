@@ -754,8 +754,7 @@
                         {"is": "hidden", "approval": "tentative", "about": "shows once an image is selected, which no path does"}
                       ],
                       "children": [
-                        {"name": "Hide the selected", "select": "#batch-hide", "control": true, "req": "req/setup/batch"},
-                        {"name": "Request GT for the selected", "select": "#batch-gt", "control": true, "req": "req/setup/batch"}
+                        {"name": "Hide the selected", "select": "#batch-hide", "control": true, "req": "req/setup/batch"}
                       ]
                     },
                     {"name": "The run's message", "select": "#batch-msg", "req": "req/setup/batch"},
@@ -826,38 +825,6 @@
                         },
                         {"name": "Tags' message", "select": "#tags-msg", "req": "req/shell/data/tags"}
                       ]
-                    },
-                    {"name": "Extractions", "select": "#marks-box", "box": true, "req": "req/setup/marks",
-                      "rule": [
-                        {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                      ],
-                      "children": [
-                        {"name": "What the extractions are of", "select": "#marks-for", "req": "req/setup/marks"},
-                        {"name": "Extractions' list", "select": "#marks-list", "req": "req/setup/marks"},
-                        {"name": "Extractions' message", "select": "#marks-msg", "req": "req/setup/marks"}
-                      ]
-                    }
-                  ]
-                },
-                {"name": "Ground Truth aspect", "select": "#truth-panel", "unwalked": "its aspect of Study Setup is one no path chooses", "req": "req/setup/aspects",
-                  "rule": [
-                    {"is": "hidden", "approval": "tentative", "about": "shows in its own aspect of Study Setup, which no path chooses"}
-                  ],
-                  "children": [
-                    {"name": "Set up extractions", "select": "#gt-setup", "control": true, "req": "req/shell/ground-truth/setup", "steady": "shows only while the study file names no extractions folder, never in TestStudy, which is set up",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative"}
-                      ]
-                    },
-                    {"name": "Extractions box", "select": "#gt-box", "req": "req/shell/ground-truth/summary",
-                      "rule": [
-                        {"when": {"stage": [null]}, "is": "hidden", "approval": "tentative", "unwalked": "a study with no stage, the Image Viewer, has no Study Setup walked"}
-                      ],
-                      "children": [
-                        {"name": "Extractions box's title", "select": "#gt-box-title", "req": "req/shell/ground-truth/summary"},
-                        {"name": "Where annotations are saved", "select": "#gt-mode", "req": "req/shell/ground-truth/summary"},
-                        {"name": "Extraction counts", "select": "#gt-counts", "req": "req/shell/ground-truth/summary"}
-                      ]
                     }
                   ]
                 },
@@ -874,8 +841,7 @@
                     },
                     {"name": "Sharing's state", "select": "#sharing-state", "req": "req/setup/sharing-check"},
                     {"name": "Corrections", "select": "#sharing-corrections", "req": "req/setup/sharing-check"},
-                    {"name": "People's title", "select": "#people-title", "req": "req/setup/people"},
-                    {"name": "People", "select": "#people-list", "req": "req/setup/people"}
+                    {"name": "Who holds the shares", "select": "#people-list", "req": "req/setup/permissions"}
                   ]
                 },
                 {"name": "Results", "select": "#results-box", "unwalked": "its aspect of Study Setup is one no path chooses", "box": true, "req": "req/setup/results",

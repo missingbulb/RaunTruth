@@ -101,14 +101,12 @@ await page.setViewportSize(wide);
 // no listing of an image's extractions on opening or on a stage change: only the image chosen has its own listed
 const lists = () => drive.calls.filter((c) => c.kind === "list" && FILES.some((f) => f.id === c.parent && f.folder && (f.parent === GT.extractions || f.id === GT.extractions)))
   .map((c) => FILES.find((f) => f.id === c.parent).name).filter((n) => n !== "Extractions").map((n) => n.split("__")[0]);
-const subs = () => new Set(lists());
 await idle(page);
 await check(lists().length === 0, "opening Study Setup lists no image's extractions", lists());
 await page.click("#data-tree .tree-folder .name");
 await page.click('#folder-items .cell:has(.name:text-is("img2.png")) .name');
-await page.waitForFunction(() => document.querySelectorAll("#marks-list .mark-row").length === 1);
 await idle(page);
-await check([...subs()].join() === "img2", "choosing an image lists its extractions alone", lists());
+await check(lists().length === 0, "choosing an image lists no extractions: Study Setup has no Analysis Files to list", lists());
 
 // promote to Analyze: the stage is written into the study file, its other keys kept, and the sharing is checked again
 const was = await checks(page);
@@ -133,7 +131,7 @@ await check(await text(page, "#status") === "Moved the study to Finalize & Analy
 await idle(page);
 const kept = await page.evaluate(() => ({ on: document.activeElement?.className || document.activeElement?.localName, text: document.activeElement?.textContent.trim() }));
 await check(kept.on === "summary" && await page.evaluate(() => document.activeElement.closest("#stage-menu") && !document.querySelector("#stage-menu").open), "the keyboard is back on the cogwheel, its menu shut", kept);
-await check(lists().slice(listed).every((n) => n === "img2"), "a stage change lists no other image's extractions than the open one's", lists().slice(listed));
+await check(lists().slice(listed).length === 0, "a stage change lists no image's extractions", lists().slice(listed));
 await check(study().stage === "Analyze" && study().marks?.[shaOf("img1.png")]?.locked?.file === y1.id && study().extractions === GT.extractions, "promoting writes the stage into the study file and keeps the rest of it", study());
 await check((await until(page, (n) => +document.querySelector("#sharing-box").dataset.checks > n && document.querySelector("#sharing-title").textContent === "Sharing (Finalize & Analyze)", was)) !== false, "and the sharing is checked again, for the new stage", await text(page, "#sharing-title"));
 await check(drive.writes.slice(wrote).every((w) => w[0] === "replace" && w[1] === "rauntruth-study.json"), "the promotion writes the study file and nothing else", drive.writes.slice(wrote));
@@ -157,8 +155,8 @@ await check(study().stage === "Review", "Freeze writes Review into the study fil
 await aspect(page, "images");
 await page.click("#data-tree .tree-folder .name");
 await page.click('#folder-items .cell:has(.name:text-is("img1.png")) .name');
-await page.waitForFunction(() => document.querySelectorAll("#marks-list .mark-row").length === 2);
-await check(await page.evaluate((id) => !!document.querySelector(`#marks-list .mark-row[data-id="${id}"] .mark-lock`), y1.id), "after the freeze the extractions still show, the locked one with its lock", await page.evaluate(() => document.querySelector("#marks-list").innerHTML));
+await idle(page);
+await check(await page.evaluate(() => [...document.querySelectorAll("#folder-items .cell")].some((c) => c.querySelector(".name").textContent === "img1.png" && !!c.querySelector(".lock"))), "after the freeze the locked model's image still shows its lock");
 await check(!(await visible(page, "#data-add")) && !(await visible(page, "#data-tree .unlist")), "and the data controls are gone");
 await check(await page.evaluate(() => !document.querySelector("#stage-back").hidden) && await text(page, "#stage-back") === "Move back to Finalize & Analyze…" && await text(page, "#stage-up") === "Promote to Published…", "while the stage's menu still offers both", { up: await text(page, "#stage-up") });
 

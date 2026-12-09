@@ -107,7 +107,6 @@ export function sharingPanel(ctx) {
     const names = await Promise.all(folders.map((id) => remote.name(id).catch(() => null)));
     const spec = [{ kind: "root", id: top, label: "The study's root" },
       ...folders.map((id, k) => ({ kind: "data", id, label: `The "${names[k] || "data"}" folder` })),
-      ...(s.previews ? [{ kind: "previews", id: s.previews, label: "The Previews folder" }] : []),
       ...(s.extractions ? [{ kind: "extractions", id: s.extractions, label: "The Analysis folder" }] : []),
       ...(s.file ? [{ kind: "file", id: s.file, label: "The study file" }] : [])];
     const items = await Promise.all(spec.map(async (it) => ({ ...it, perms: await remote.permissions(it.id).catch((e) => { console.warn(`${it.label}'s sharing was not read:`, e); return null; }) })));

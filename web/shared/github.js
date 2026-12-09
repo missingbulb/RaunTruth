@@ -3,7 +3,7 @@
 "use strict";
 import { work } from "./pending.js";
 
-const REPO = "missingbulb/RaunTruth";
+export const REPO = "missingbulb/RaunTruth";
 const RAW = `https://raw.githubusercontent.com/${REPO}/HEAD`;
 const PAGES = `https://github.com/${REPO}`;
 
@@ -51,14 +51,15 @@ function formatOf(schemaText, study) {
 const known = new Map();
 
 // {format: {title, version, link} | null, scorer: {words, link} | null} of the study, once per study in a visit; calls: the page's
-// network calls, which show the read; unknown is null, never a guess
+// network calls, which show the read (a read with none to show it is refused); unknown is null, never a guess
 export function facts(study, { calls } = {}) {
+  if (!calls) throw new Error("facts() needs the page's network calls, which show the read");
   if (known.has(study)) return known.get(study);
   const read = () => Promise.all([text(study, "model.schema.json"), text(study, "scorer.py")]).then(([schema, scorer]) => ({
     format: formatOf(schema, study),
     scorer: scorer == null ? null : { words: words(scorer), link: link(study, "scorer.py") },
   }));
-  const shown = calls ? calls.during("github", "the model format and the scorer", read) : read();
+  const shown = calls.during("github", "the model format and the scorer", read);
   const counted = work.during(shown, "GitHub facts");
   known.set(study, counted);
   counted.catch(() => known.delete(study));

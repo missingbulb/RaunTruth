@@ -219,7 +219,8 @@ body.resizing #layout { transition: none; }
    picker, the one part in the channel's colour */
 #channels { display: grid; grid-template-columns: auto minmax(0, max-content) minmax(60px, 1fr) auto; gap: 6px; font-size: 13px; }
 #channels:empty { display: none; }
-.channel { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.channel { display: grid; grid-column: 1 / -1; grid-template-columns: auto minmax(0, max-content) minmax(60px, 1fr) auto; column-gap: 6px; align-items: center; }
+#channels > .channel { grid-template-columns: subgrid; }
 .channel .ch-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .channel label { flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; cursor: pointer; white-space: nowrap; }
 .channel input[type=checkbox] { flex: none; width: 15px; height: 15px; margin: 0; cursor: pointer; }
@@ -598,9 +599,9 @@ button.working::after { content: ""; display: inline-block; width: .75em; height
 @media (prefers-reduced-motion: reduce) { #busy.scan #scan-light { animation-duration: 8s; } }
 
 /* the remote files dialog */
-#remote-dlg, #setup-dlg, #memory-dlg, #history-dlg, #usage-dlg, #settings-dlg, #offline-dlg, #welcome-dlg { width: min(640px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
+#remote-dlg, #memory-dlg, #history-dlg, #usage-dlg, #settings-dlg, #offline-dlg, #welcome-dlg { width: min(640px, calc(100vw - 32px)); padding: 18px; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: 0 12px 40px #0006; }
-#remote-dlg::backdrop, #setup-dlg::backdrop, #memory-dlg::backdrop, #history-dlg::backdrop, #usage-dlg::backdrop, #settings-dlg::backdrop, #offline-dlg::backdrop, #welcome-dlg::backdrop { background: #0007; }
+#remote-dlg::backdrop, #memory-dlg::backdrop, #history-dlg::backdrop, #usage-dlg::backdrop, #settings-dlg::backdrop, #offline-dlg::backdrop, #welcome-dlg::backdrop { background: #0007; }
 .dlg-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .dlg-row.end { justify-content: space-between; } .dlg-row .grow { flex: 1; }
 #remote-link { flex: 1; min-width: 0; }
@@ -746,7 +747,6 @@ kbd { font: 12px ui-monospace, monospace; padding: 1px 5px; border: 1px solid va
 
 /* the version history popup, and the bubble that points at the version after an update */
 #history-dlg { width: min(560px, calc(100vw - 32px)); }
-#setup-dlg { width: min(480px, calc(100vw - 32px)); } #setup-dlg h2 { margin: 0 0 10px; }
 #history-dlg h2 { margin: 0 0 10px; }
 #usage-dlg h2 { margin: 0 0 10px; }
 /* one size whatever the tab: a longer tab scrolls within it (req/shell/resources-dialog) */
@@ -957,7 +957,6 @@ kbd { font: 12px ui-monospace, monospace; padding: 1px 5px; border: 1px solid va
 
 /* the version history popup, and the bubble that points at the version after an update */
 #history-dlg { width: min(560px, calc(100vw - 32px)); }
-#setup-dlg { width: min(480px, calc(100vw - 32px)); } #setup-dlg h2 { margin: 0 0 10px; }
 #history-dlg h2 { margin: 0 0 10px; }
 #usage-dlg h2 { margin: 0 0 10px; }
 /* one size whatever the tab: a longer tab scrolls within it (req/shell/resources-dialog) */
@@ -1186,7 +1185,7 @@ html.offline #sb-online .off { display: block; }
 #guide-dlg.waiting #guide-go { display: none; }
 html:not(.offline) #welcome-offline { display: none; }
 
-/* ---------- Study Setup's own layout (req/setup/aspects): the stages across the top, a rail of aspects, the chosen one beside it ---------- */
+/* ---------- Study Setup's own layout (req/setup/aspects): the stages across the top, a rail of tabs, the chosen panel beside it ---------- */
 #left { grid-column: 2; } #gutter-left { grid-column: 3; } #view { grid-column: 4; }
 :root[data-page=setup] body { grid-template-rows: 64px minmax(0, 1fr) 1cm; }
 :root[data-page=setup] #statusbar { grid-row: 3; }
@@ -1194,18 +1193,19 @@ html:not(.offline) #welcome-offline { display: none; }
 #setup { grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding: var(--pad) 16px 0; gap: var(--pad); }
 #setup[hidden], #setup-note[hidden] { display: none; }
 #setup-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: var(--pad); padding-bottom: var(--pad); }
-#setup-rail { display: flex; flex-direction: column; gap: 4px; }
+#setup-rail { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
 #setup-rail button { text-align: left; padding: 9px 12px; border: 1px solid transparent; background: transparent; border-radius: var(--r-ctl); color: var(--dim); font-weight: 600; }
 #setup-rail button:hover { color: var(--text); border-color: var(--line); }
-/* Ground Truth is marked while the study has no folder for its Analysis Files yet */
-#setup-body:has(#gt-setup.nudge:not([hidden])) #setup-rail button[data-aspect=truth]::after { content: "●"; color: var(--warn); margin-left: 8px; font-size: 10px; vertical-align: middle; }
 #setup-rail button[aria-pressed=true] { color: var(--text); background: var(--panel); border-color: var(--line); box-shadow: inset 3px 0 0 var(--accent); }
-/* the aspect on show: each child belongs to the aspects its rule names */
-#setup-aspect { min-height: 0; min-width: 0; display: grid; gap: var(--pad); grid-template-rows: minmax(0, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: var(--pad); }
-#setup-aspect[data-aspect=images] { grid-template-columns: 270px minmax(0, 1fr) 300px; }
-#setup-aspect > * { min-height: 0; min-width: 0; overflow-y: auto; }
-#setup-aspect:not([data-aspect=images]) > :is(#data-col, #folder-view, #setup-side),
-#setup-aspect:not([data-aspect=literature]) > #literature-box, #setup-aspect:not([data-aspect=truth]) > #truth-panel, #setup-aspect:not([data-aspect=people]) > #sharing-box, #setup-aspect:not([data-aspect=results]) > #results-box { display: none !important; }
+/* Study Settings' sub-tabs, nested in the rail under it: indented, smaller, in the rail's own column */
+#setup-rail [role=group] { display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px 14px; }
+#setup-rail [role=group] button { padding: 5px 10px; font-size: 13px; font-weight: 500; }
+/* the panel on show: each of the tab's panels is a child of the aspect, the others hidden */
+#setup-aspect { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); padding: var(--pad); }
+#setup-aspect > [data-panel] { min-height: 0; min-width: 0; overflow-y: auto; }
+#setup-aspect > [data-panel][hidden] { display: none; }
+[data-panel=images] { display: grid; gap: var(--pad); grid-template-columns: 270px minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr); }
+[data-panel=images] > * { min-height: 0; min-width: 0; overflow-y: auto; }
 /* Images' boxes stand with nothing chosen, each saying what it waits for */
 .none-chosen { color: var(--dim); }
 #data-col[hidden] { display: none; }
@@ -1213,12 +1213,19 @@ html:not(.offline) #welcome-offline { display: none; }
 #data-body { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 #folder-view { grid-column: 2; } #setup-side { grid-column: 3; padding: 0; display: flex; flex-direction: column; gap: var(--pad); }
 #setup-side .box { margin: 0; }
-#truth-panel, #sharing-box, #results-box { max-width: 880px; }
-#truth-panel h2 { font-size: 14px; margin: 0 0 6px; }
-#truth-panel > * { margin: 0 0 var(--pad); } #truth-panel #gt-setup { display: block; }
-#truth-panel #gt-setup[hidden] { display: none; }
+#sharing-box, #results-box, #literature-box { max-width: 880px; }
 #image-panel-name { font-weight: 600; overflow-wrap: anywhere; margin-bottom: 6px; }
 #folder-items .cell.chosen { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* a narrow window: the rail across the top, the panel one column under it, each of its sections under the one before */
+@media (max-width: 700px) {
+  #setup-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow-y: auto; }
+  #setup-rail { flex-direction: row; flex-wrap: wrap; overflow-y: visible; }
+  #setup-rail [role=group] { flex-direction: row; flex-wrap: wrap; margin: 0; flex-basis: 100%; }
+  [data-panel=images] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; }
+  [data-panel=images] > * { overflow-y: visible; }
+  #data-col, #folder-view, #setup-side { grid-column: auto; }
+  #data-tree { flex: none; }
+}
 /* Study Setup keeps the study page's layout, which the shell it boots reaches for, never shown */
 /* the stages (req/setup/promote): five blocks in a row, each in its colour, the current one taller and outlined, the cogwheel's
    menu at their left. The block's shape is its ::before, so the outline, a shadow of the whole block, follows the chevron */
@@ -1276,11 +1283,6 @@ html:not(.offline) #welcome-offline { display: none; }
 #open-setup { display: flex; align-items: center; gap: 8px; } #open-setup[hidden] { display: none; }
 #open-setup .new-page { margin-left: auto; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
 .data-head { display: flex; align-items: baseline; gap: 8px; padding: 0 4px 8px; } .data-head h2 { font-size: 14px; margin: 0; flex: 1; }
-/* the setup at the bar's top, nudged while the study has no ground-truth folders; the Ground Truth box under it */
-#gt-setup { margin: 0 2px 8px; }
-#gt-setup.nudge { border-color: var(--warn); color: var(--text); background: color-mix(in srgb, var(--warn) 18%, transparent); font-weight: 600; }
-#gt-box { border: 1px solid var(--line); border-radius: var(--r-chip); padding: 6px 8px; margin: 0 2px 10px; font-size: 12.5px; }
-#gt-box h2 { font-size: 14px; margin: 0 0 4px; } #gt-box p { margin: 2px 0; }
 #data-tree { overflow: auto; flex: 1 0 160px; min-height: 160px; font-size: 13px; }
 .tree-folder .row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* the study's listed folders: Remove beside each, the root's other folders under them to add, a pasted link to add another */
@@ -1334,8 +1336,8 @@ html:not(.offline) #welcome-offline { display: none; }
 #study-set h3 { font-size: 12px; margin: 0 0 6px; color: var(--dim); font-weight: 600; }
 .study-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
 /* what the stage closes of the data (req/shell/study/stage): from Review on the controls that change it are gone */
-:root[data-frozen] :is(#gt-setup, #data-add-row, .unlist, #data-unlisted, #study-set, #tags-box .tags-add-row, #tags-box .untag, #tags-desc-row, .mark-gt, #update-previews) { display: none !important; }
-/* Study Setup's sharing check: each correction with its link and picture, then People */
+:root[data-frozen] :is(#data-add-row, .unlist, #data-unlisted, #study-set, #tags-box .tags-add-row, #tags-box .untag, #tags-desc-row, #update-previews) { display: none !important; }
+/* Study Setup's sharing check: each correction with its link and picture, then who holds which share */
 #sharing-box { font-size: 13px; }
 .sharing-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 #sharing-box h2 { font-size: 14px; margin: 0; } #sharing-box h3 { font-size: 12px; margin: 10px 0 4px; color: var(--dim); font-weight: 600; }
@@ -1371,14 +1373,8 @@ html:not(.offline) #welcome-offline { display: none; }
 #folder-items .tags { display: flex; gap: 4px; flex-wrap: wrap; }
 #folder-items .tag { font-size: 10.5px; padding: 0 5px; border-radius: 8px; border: 1px solid currentColor; }
 #folder-items .tag.warn { color: var(--warn); } #folder-items .tag.yes { color: var(--yes); }
-#folder-items .mark-gt { justify-self: start; align-self: start; height: var(--bar-h); }
-#folder-items .mark-gt[aria-pressed=true] { background: var(--warn); border-color: var(--warn); color: #000; }
-/* Study Setup: a cell's checkbox choosing it for the selection, an image's Analysis Files with the lock, and the selection's bar (req/setup/marks, req/setup/batch) */
+/* Study Setup: a cell's checkbox choosing it for the selection, and the selection's bar (req/setup/batch) */
 #folder-items .cell .pick { position: absolute; top: 12px; left: 12px; margin: 0; }
-#marks-list { display: grid; gap: 4px; margin: 4px 0; }
-.mark-row { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
-.mark-row .mark-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.mark-row .mark-lock { flex: none; display: inline-flex; font-size: 14px; }
 /* a locked model's lock is gold wherever it shows (req/shell/extractions/lock) */
 .lock-icon { color: var(--lock); }
 #batch-select { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; font-size: 13px; color: var(--dim); }
@@ -1386,7 +1382,7 @@ html:not(.offline) #welcome-offline { display: none; }
 #batch-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
 #folder-items .cell .tags .tag-chip { font-size: 11px; padding: 0 6px; }
 .tag-chip.inherited .from { color: var(--dim); font-size: 11px; }
-#batch-msg, #marks-msg { overflow-wrap: anywhere; }
+#batch-msg { overflow-wrap: anywhere; }
 /* Study Setup's Results (req/setup/results) */
 #results-box .folder-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 #results-csv[hidden], #results-scroll[hidden] { display: none; }

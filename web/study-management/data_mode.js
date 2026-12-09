@@ -17,7 +17,7 @@ import { accepts, previewedHere, keptByPage } from "../shared/accepts.js";
 import { etsPath, isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
 import { lockedFile, lockIcon } from "../shared/lock.js";
 import * as tf from "../shared/truth_folders.js";
-import { SETTINGS as SETTINGS_NAME, setup as setUp, setFolders, setStudy, writeStudyData, readTags, writeTags } from "../shared/study_root.js";
+import { SETTINGS as SETTINGS_NAME, setFolders, setStudy, writeStudyData, readTags, writeTags } from "../shared/study_root.js";
 import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "../shared/tags.js";
 
 const MAX_FOLDERS = 200;
@@ -47,11 +47,12 @@ export function previewTiff(e, pages) {
 export function dataMode(ctx) {
   const { $, esc, remote, account, place, sizeText, calls } = ctx;
   const sd = remote.writer(account);
-  // the study's extractions folder (req/shell/extractions/save), read with no sign-in and written by the user
   const reader = place.reader;
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours };
-  // gt: {extractions}; gtNodes: that folder with its access, outside the tree; marks: the study file's, by image SHA-256
-  let gt = { extractions: null }, gtNodes = [], marks = {};
+  // the study file's marks, by image SHA-256
+  let marks = {};
+  // the study's Analysis folder of before, which is not its data: the tree leaves it out, unlisted and unread
+  let aside = null;
   const root = document.documentElement;
   // the study's folders, by id: {id, name, parent, files, folders (ids), access, el}; roots their ids
   // unlisted: the root's folders no listed folder is, [{id, name}]
@@ -68,16 +69,13 @@ export function dataMode(ctx) {
   // control that writes is gone and nothing here writes the study
   const editable = () => ctx.stageAllows("setup-data");
   const showFrozen = () => root.toggleAttribute("data-frozen", !!manifest && !editable());
-  // the study's extractions folder is not its data: the tree leaves it out
-  // the root's Previews folder, left out of the tree like the extractions folder
-  let previewsId = null;
-  const isTruth = (id) => id === gt.extractions || id === previewsId;
-  // the study's Analysis folder in words, with its name in the store while that is another
-  const folderWords = () => (gt.named && gt.named.trim().toLowerCase() !== "analysis" ? `its Analysis folder (named ${gt.named} in ${remote.label})` : "its Analysis folder");
+  // what the root of before holds beside the study's data and the tree leaves out: its Analysis folder, and a Previews folder, which is
+  // never read nor written
+  const isAside = (f, parent) => f.id === aside || (parent === place.root() && /^previews$/i.test(f.name));
   const offline = () => root.classList.contains("offline");
   const msg = (el, text, err) => { el.textContent = text; el.classList.toggle("err", !!err); };
   // what a study's folders change on the page, as it loaded: put back when another study comes in
-  const asStarted = asLoaded(["#data-body", "#folder-box", "#folder-view", "#tags-box", "#image-panel", "#truth-panel", "#sharing-box"].map((s) => $(s)), holdOwns);
+  const asStarted = asLoaded(["#data-body", "#folder-box", "#folder-view", "#tags-box", "#image-panel", "#sharing-box"].map((s) => $(s)), holdOwns);
 
   // ---------- the folders and their access ----------
   // every folder under the study's own, listed with every file in it; once per study
@@ -87,7 +85,7 @@ export function dataMode(ctx) {
     msg($("#data-msg"), "");
     const of = epoch, slot = calls.fill($("#data-tree"), "store", "the study's folders");
     return (loaded = work.during((async () => { try {
-      // the root's study file names the data folder and the extractions folder
+      // the root's study file names the data folder
       const s = await place.settings({ fresh: true }).catch((e) => { msg($("#data-msg"), e.message || String(e), true); return null; });
       if (of !== epoch) return;
       const top = place.root();
@@ -95,9 +93,7 @@ export function dataMode(ctx) {
       look = { group: s?.group || null, hide: s?.hide || [], spacing: s?.spacing || null };
       if (top) try { tagsDoc = await readTags(reader, top); } catch (e) { console.warn("the tags file was not read:", e); tagsDoc = { images: {}, folders: {}, unread: true }; }
       if (of !== epoch) return;
-      gt = { extractions: tf.folderOf(s), named: s?.extractionsName ?? null }; marks = s?.marks || {}; previewsId = s?.previews || null;
-      gtNodes = gt.extractions ? [{ id: gt.extractions, name: "Analysis", access: null }] : [];
-      drawSetup(s); drawTruthBox(null); truthStatus();
+      marks = s?.marks || {}; aside = s?.extractions || null;
       const queue = roots.map((id) => ({ id, parent: null, name: null }));
       while (queue.length && nodes.size < MAX_FOLDERS) {
         const at = queue.shift();
@@ -106,9 +102,9 @@ export function dataMode(ctx) {
         try { all = await remote.all(at.id, { pictures: true }); } catch (e) { if (of !== epoch) return; all = []; at.error = e.message || String(e); }
         if (of !== epoch) return;
         const node = { id: at.id, name: at.name || "Study folder", parent: at.parent, error: at.error || null, files: all.filter((f) => !f.folder),
-          folders: all.filter((f) => f.folder && !isTruth(f.id)).map((f) => f.id), access: null, el: null };
+          folders: all.filter((f) => f.folder && !isAside(f, at.id)).map((f) => f.id), access: null, el: null };
         nodes.set(at.id, node);
-        for (const f of all) if (f.folder && !isTruth(f.id)) queue.push({ id: f.id, parent: at.id, name: f.name });
+        for (const f of all) if (f.folder && !isAside(f, at.id)) queue.push({ id: f.id, parent: at.id, name: f.name });
       }
       cellsensPairs();
       // a study folder's own name, which its listing does not give
@@ -122,7 +118,7 @@ export function dataMode(ctx) {
       if (data && !roots.includes(data)) {
         try {
           const held = await remote.all(data), pairFolders = new Set(held.filter((f) => !f.folder && isVsi(f.name)).map((f) => etsPath(f.name).split("/")[0]));
-          unlisted = held.filter((f) => f.folder && !roots.includes(f.id) && !isTruth(f.id) && !pairFolders.has(f.name)).map((f) => ({ id: f.id, name: f.name }));
+          unlisted = held.filter((f) => f.folder && !roots.includes(f.id) && !isAside(f, data) && !pairFolders.has(f.name)).map((f) => ({ id: f.id, name: f.name }));
         } catch (e) { console.warn("the Data folder's folders were not listed:", e); }
         if (of !== epoch) return;
       }
@@ -147,7 +143,7 @@ export function dataMode(ctx) {
     }
   }
   async function checkAccess() {
-    await Promise.all([...nodes.values(), ...gtNodes].map(async (n) => {
+    await Promise.all([...nodes.values()].map(async (n) => {
       try { n.access = (await sd.access(n.id)) || "unknown"; } catch (e) { console.warn("access not read:", e); n.access = "unknown"; }
     }));
     drawTree();
@@ -363,44 +359,6 @@ export function dataMode(ctx) {
   $("#data-add-link").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addLink(); } };
 
 
-  // ---------- Set up extractions (req/shell/ground-truth/setup) ----------
-  // offered while the study file names no extractions folder, and nudged while the root has none at all
-  const gtStudy = () => !!manifest && manifest.stage != null;
-  function drawSetup(s) {
-    const b = $("#gt-setup");
-    b.hidden = !gtStudy() || !place.root() || !!s?.set;
-    b.classList.toggle("nudge", !gt.extractions);
-    b.dataset.help = gt.extractions ? "Name the study's Analysis folder in its study file" : "Make the study's Analysis folder in its root";
-  }
-  $("#gt-setup").onclick = () => { msg($("#setup-msg"), ""); $("#setup-dlg").showModal(); };
-  $("#setup-cancel").onclick = () => $("#setup-dlg").close();
-  $("#setup-go").onclick = async () => {
-    const say = (text, err) => msg($("#setup-msg"), text, err), top = place.root();
-    for (const x of document.querySelectorAll("#setup-dlg button")) x.disabled = true;
-    try {
-      if ((await sd.access(top)) !== "write") throw new Error("This site may not write to the study's root for you.");
-      say("Making the Analysis folder…");
-      await calls.saving("store", "Set up the study's Analysis folder.", () => setUp({ reader, writer, root: top, by: account.email() }));
-      $("#setup-dlg").close();
-      msg($("#data-msg"), "Analysis Files set up: one folder, named Analysis, in the root, shared with anyone with the link to view.");
-      nodes = new Map(); loaded = null; chosen = null; await load();
-    } catch (e) { say(e.message || String(e), true); }
-    for (const x of document.querySelectorAll("#setup-dlg button")) x.disabled = false;
-  };
-
-  // ---------- the Extractions box: where annotations are saved, and how many images have one ----------
-  function drawTruthBox(gts) {
-    const box = $("#gt-box");
-    box.hidden = !gt.extractions || !gtStudy();
-    if (box.hidden) return;
-    $("#gt-mode").textContent = `Everyone's uploaded Analysis Files of the study's images are kept in ${folderWords()}, one file per person for each image.`;
-    if (!gts) { $("#gt-counts").textContent = "Reading…"; return; }
-    const held = [...gts.values()].filter((g) => g.held).length, locked = Object.values(marks).filter(lockedFile).length;
-    const images = (k) => `${k} image${k === 1 ? "" : "s"}`;
-    $("#gt-counts").textContent = [held ? `${images(held)} ${held === 1 ? "has" : "have"} an Analysis File.` : "No image has an Analysis File yet.",
-      locked ? `${images(locked)} ${locked === 1 ? "has" : "have"} a locked model.` : ""].filter(Boolean).join(" ");
-  }
-
   // ---------- the tree ----------
   // a folder's images, the kinds the study opens
   const imagesOf = (n) => {
@@ -481,31 +439,20 @@ export function dataMode(ctx) {
     if (!src) { pic.classList.add("none"); return; }
     const i = new Image(); i.alt = ""; i.src = src; pic.replaceChildren(i);
   }
-  // each image's state in the folder: {f, entry, shown, stale, extracted, locked, marker (its Needs GT marker's id)}, shown
-  // whether it has a preview, its entry's or the store's, extracted whether the extractions folder holds a model or a subfolder of before of it
-  // (truth_folders.js held), locked whether its owner locked its model (req/shell/extractions/lock)
-  function states(n, pv, gts) {
+  // each image's state in the folder: {f, entry, shown, stale, locked}, shown whether it has a preview, its entry's or the store's,
+  // locked whether its owner locked its model (req/shell/extractions/lock)
+  function states(n, pv) {
     return imagesOf(n).map((f) => {
-      const entry = pv?.entry(f.name, f.sha) || null, g = (f.sha && gts.get(tf.analysisName(f.name, f.sha))) || {};
+      const entry = pv?.entry(f.name, f.sha) || null;
       return { f, entry, shown: !!entry || (!previewedHere(f.name) && !!f.preview), stale: !entry && previewedHere(f.name) && !!pv?.index.images.some((e) => e.name === f.name),
-        extracted: !!g.held, locked: !!lockedFile(tf.marksOf(marks, f.sha)), marker: g.needed || null };
+        locked: !!lockedFile(tf.marksOf(marks, f.sha)) };
     });
   }
   // an image Update previews makes a preview for: one the store does not picture, with none up to date
   const unpreviewed = (s) => previewedHere(s.f.name) && !s.entry;
-  // what the extractions folder holds of every image, an empty Map while the study names none
-  async function truthStatus() {
-    if (!gt.extractions) return new Map();
-    try { const gts = await tf.held(reader, gt.extractions); drawTruthBox(gts); return gts; } catch (e) {
-      msg($("#folder-msg"), "The Analysis folder could not be read: " + (e.message || e), true);
-      $("#gt-counts").textContent = "The Analysis folder could not be read."; return new Map();
-    }
-  }
-
   // keep: the image chosen in the folder, which stays chosen while the folder is read again
   const chooseFolder = work.counting("the folder's listing", async (n, keep = null) => {
     ctx.setup?.folderGone();
-    if (!keep) ctx.setup?.chose(null);
     chosen = keep || { kind: "folder", id: n.id }; root.dataset.sel = keep ? "image" : "folder"; ctx.relabel();
     drawTree(); drawImagePanel();
     $("#folder-name").textContent = n.name; $("#folder-title").textContent = n.name;
@@ -514,21 +461,21 @@ export function dataMode(ctx) {
     gridOf = n.id;
     const of = epoch, slot = calls.fill($("#folder-items"), "store", `${n.name}'s images`, { also: [$("#folder-summary")] });
     const still = () => of === epoch && folderChosen() === n.id && slot.current;
-    let pv, gts;
+    let pv;
     try {
       // read again: the folder may have changed in the store since
       try { n.files = (await remote.all(n.id, { pictures: true })).filter((f) => !f.folder); } catch (e) { msg($("#folder-msg"), e.message || String(e), true); }
       if (!still()) return void slot.superseded();
       if (n.el) n.el.querySelector(".tree-images").replaceChildren();
       drawTree();
-      [pv, gts] = await Promise.all([previewsOf(n, true), truthStatus()]);
+      pv = await previewsOf(n, true);
     } catch (e) { slot.failed(e); throw e; }
     if (!still()) return void slot.superseded();
     slot.done();
-    const all = states(n, pv, gts), count = (p) => all.filter(p).length;
+    const all = states(n, pv), count = (p) => all.filter(p).length;
     shown = all;
     const rows = [["images", "Images", all.length], ["previews", "With a preview", count((s) => s.shown)], ["stale", "Preview out of date", count((s) => s.stale)],
-      ["extracted", "With an Analysis File", count((s) => s.extracted)], ["locked", "With a locked model", count((s) => s.locked)], ["missing", "Marked as needing it", count((s) => s.marker)]];
+      ["locked", "With a locked model", count((s) => s.locked)]];
     $("#folder-summary").replaceChildren(...rows.flatMap(([k, label, v]) => {
       const dt = Object.assign(document.createElement("dt"), { textContent: label }), dd = Object.assign(document.createElement("dd"), { textContent: String(v) });
       dd.dataset.k = k; return [dt, dd];
@@ -562,18 +509,10 @@ export function dataMode(ctx) {
       const tag = s.shown ? "" : s.stale ? "Preview out of date" : "No preview";
       const chips = tileChips(n.id, s.f.id);
       cell.innerHTML = `<span class="pic"></span><span class="name">${esc(s.f.name)}</span><span class="meta">${esc(s.f.size == null ? "" : sizeText(s.f.size))}</span>` +
-        `<span class="tags">${tag ? `<span class="tag warn">${tag}</span>` : ""}${s.extracted ? '<span class="tag">Analysis File</span>' : ""}${s.locked ? `<span class="tag yes lock" role="img" aria-label="Locked" data-help="Its model is locked by the study's owner">${lockIcon()}</span>` : ""}${chips}</span>` +
-        `<button type="button" class="mark-gt" data-needs-network aria-pressed="${!!s.marker}">${s.marker ? "GT requested" : "Request GT"}</button>` +
+        `<span class="tags">${tag ? `<span class="tag warn">${tag}</span>` : ""}${s.locked ? `<span class="tag yes lock" role="img" aria-label="Locked" data-help="Its model is locked by the study's owner">${lockIcon()}</span>` : ""}${chips}</span>` +
         `<input type="checkbox" class="pick" data-needs-network data-id="${esc(s.f.id)}" aria-label="Select ${esc(s.f.name)}" data-help="Select it, to act on the images selected together">`;
-      cell.onclick = (e) => { if (!e.target.closest(".mark-gt, .pick")) chooseImage(n, s.f); };
+      cell.onclick = (e) => { if (!e.target.closest(".pick")) chooseImage(n, s.f); };
       cell.onkeydown = (e) => { if (e.key === "Enter" && e.target === cell) chooseImage(n, s.f); };
-      const mark = cell.querySelector(".mark-gt");
-      const access = gtNodes.find((g) => g.id === gt.extractions)?.access;
-      const why = !gt.extractions ? "Set up Analysis Files first: a request is kept in their folder"
-        : ["view", "unpermitted"].includes(access) ? "The request is kept in the Analysis folder: " + ACCESS[access][1]
-        : !s.f.sha ? "The store does not say this image's SHA-256, which names its mark" : s.locked ? "Its model is locked" : "";
-      mark.disabled = !!why; mark.dataset.help = why || (s.marker ? "Ground truth is requested for it: press to take the request off" : "Request ground truth for it: a file in the Analysis folder");
-      mark.onclick = () => markTruth(n, s, mark);
       picture(cell.querySelector(".pic"), pv, s.f);
       return cell;
     }));
@@ -593,29 +532,6 @@ export function dataMode(ctx) {
   const relist = (n) => chooseFolder(n, chosen?.kind === "image" && chosen.folder === n.id ? chosen : null);
 
   // ---------- the folder's actions ----------
-  const markTruth = work.counting("the ground-truth request", async (n, s, b) => {
-    if (!editable()) return;
-    b.disabled = true;
-    try {
-      if (!s.marker) await calls.saving("store", `Marked ${s.f.name} as needing ground truth.`, () => tf.markNeeded({ writer, folder: gt.extractions, image: { name: s.f.name, sha256: s.f.sha } }));
-      else if (await sd.ours(s.marker)) await calls.saving("store", `${s.f.name} is no longer marked as needing ground truth.`, () => sd.trash(s.marker));
-      else throw new Error("Someone else marked it; whoever adds its ground truth drops the marker.");
-      await relist(n);
-    } catch (e) { msg($("#folder-msg"), e.message || String(e), true); b.disabled = false; }
-  });
-  // ground truth requested for each of the images given that has none and no request, a file each
-  async function requestTruth(images) {
-    const n = nodes.get(gridOf);
-    if (!n || !editable()) return;
-    if (!gt.extractions) throw new Error("Set up Analysis Files first: a request is kept in their folder.");
-    const todo = shown.filter((s) => images.some((i) => i.id === s.f.id) && !s.marker && !s.locked && s.f.sha);
-    const count = `${todo.length} image${todo.length === 1 ? "" : "s"}`;
-    if (!todo.length) return ctx.status("Each selected image has ground truth or a request already.");
-    await calls.saving("store", `Requested ground truth for ${count}.`, async () => {
-      for (const s of todo) await tf.markNeeded({ writer, folder: gt.extractions, image: { name: s.f.name, sha256: s.f.sha } });
-    });
-    await relist(n);
-  }
   // the images given taken out of what the study shows: each tagged with the tag that hides, made one of the hide rules first
   async function hideImages(images) {
     const top = place.root();
@@ -680,7 +596,6 @@ export function dataMode(ctx) {
       await chooseFolder(n);
       if (chosen?.kind !== "folder" || chosen.id !== n.id) return;
     }
-    ctx.setup?.chose("image", { id: f.id, name: f.name, sha: f.sha, folder: n.id });
     chosen = { kind: "image", id: f.id, folder: n.id }; root.dataset.sel = "image"; ctx.relabel();
     drawTree(); drawImagePanel(f.name);
   }
@@ -719,21 +634,11 @@ export function dataMode(ctx) {
       ctx.setup?.leave();
       if (on()) enter(false);
       asStarted();
-      roots = []; unlisted = []; tagsDoc = { images: {}, folders: {} }; look = { group: null, hide: [], spacing: null }; gt = { extractions: null }; gtNodes = []; marks = {};
-      $("#gt-setup").hidden = true; $("#gt-box").hidden = true;
+      roots = []; unlisted = []; tagsDoc = { images: {}, folders: {} }; look = { group: null, hide: [], spacing: null }; marks = {}; aside = null;
       $("#data-tree").replaceChildren(); msg($("#data-msg"), ""); msg($("#data-index"), ""); $("#data-unlisted").hidden = true; $("#study-set").hidden = true;
     },
-    // the selection's own writes (req/setup/batch)
-    hideImages, requestTruth,
-    // the study file's marks written (req/setup/marks): read again, the folder on show drawn with them
-    async marked() {
-      const s = await place.settings().catch(() => null);
-      if (s) marks = s.marks || {};
-      ctx.setup?.indexed();
-      const n = nodes.get(folderChosen());
-      truthStatus();
-      if (n) relist(n);
-    },
+    // the selection's own write (req/setup/batch)
+    hideImages,
     // the stage changed, by a promotion or a move back: what it opens and closes of the data shows at once
     stageChanged() { showFrozen(); drawTree(); drawTags(); },
     // whoever is signed in may have changed: the study's roles again, if so

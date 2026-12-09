@@ -1752,7 +1752,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/ground-truth/setup` Retired: there is no Set up Analysis Files; a study has no Analysis folder to make.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Set up Analysis Files is gone, its
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Set up Analysis Files is gone, its
   button, its dialog and the folder it made: a study needs no Analysis folder (`req/shell/extractions/layout`), and
   its settings file is written by Study Setup the first time a study owner opens it there
   (`req/shell/study/settings`).
@@ -1773,7 +1773,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/ground-truth/summary` Retired: no box says where models are saved; Study Setup counts the images with a model and with a locked one.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The box is gone with the Analysis
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The box is gone with the Analysis
   folder. How many images have a model and how many a locked one is said on Study Setup's Models sub-tab
   (`req/setup/settings/models`) and by the bars and chips of Images & Models (`req/setup/images-models`).
 
@@ -3802,7 +3802,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/aspects` Study Setup is a layout of its own: the five stages across the top, a rail of four tabs at the left (Study Settings, Images & Models, Literature, Results) with their sub-tabs nested under them, the chosen one filling the rest in one column, and no image viewer or left bar.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The rail holds four tabs: **Study
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The rail holds four tabs: **Study
   Settings**, **Images & Models**, **Literature** and **Results**. Sub-tabs nest inside the rail under their tab,
   indented, never as a second column: under Study Settings, Study · Image View Defaults · Models · Algorithm ·
   Permissions · Sources (`req/setup/settings`, `req/setup/settings/view-defaults`, `req/setup/settings/models`,
@@ -3900,7 +3900,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/data` Study Setup holds everything Data Management did: folders, Drive access, previews, tags and descriptions, hide rules, the grouping tag, requests for a model; the areas are marked on the study page.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. What Data Management held is spread
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: Data Management stands in Images & Models, with no Set up Analysis Files, no Analysis Files box and no Request GT. Not built yet: the rest of the spreading below. What Data Management held is spread
   over the new tabs: the folders to add and to take out, and the files accepted, on Sources (`req/setup/sources`); a
   folder's images, their tags and descriptions, Group Load by, Hide images tagged, the previews and the requests on
   Images & Models (`req/setup/images-models`); Drive access on Permissions (`req/setup/permissions`); the z-distance
@@ -4039,7 +4039,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/marks` Retired: Study Setup has no Analysis Files box; an image's one model shows on its row of Images & Models.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The Analysis Files box is gone: an
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The Analysis Files box is gone: an
   image has one model, shown on its row of Images & Models with its lock (`req/setup/images-models`), and the page
   lists no other file of an image.
 
@@ -4049,7 +4049,7 @@ nobody has decided: what the page does there is not a requirement yet.
   hand", with the time it was last saved, and the locked one carries the lock icon; the GT and Official buttons are
   gone. A folder's cells show the lock where the image's model is locked, in place of Ground truth and Official. The
   owner will rethink how an image and its model are split here. What follows is the requirement before it, kept for
-  the record. Test: `web-tests/test_setup_page.py` with `web-tests/setup_marks_driver.mjs`.
+  the record. Test: `web-tests/test_setup_page.py` with `web-tests/setup_layout_driver.mjs`.
 
   Set by the owner on 2026-11-22 (`dev/requirements/study-stages-spec.md`, WP5). Choosing an image on Study Setup lists its extractions,
   each labelled by the algorithm version that made it or "by hand", with the time it was last saved, and each with GT and Official
@@ -4060,7 +4060,7 @@ nobody has decided: what the page does there is not a requirement yet.
   are separate marks and may name one file or two. Each write reads the study file afresh and merges. A folder's cells say
   Ground truth and Official for the images that have them. Decided by the owner, 2026-11-23: the list names no one, only a marked
   extraction's author, since an extraction's author is read from its file on marking. Test: `web-tests/test_setup_page.py` with
-  `web-tests/setup_marks_driver.mjs`.
+  `web-tests/setup_layout_driver.mjs`.
   </details>
 
 - `req/setup/page` Study Setup is the site page `app/setup`, opened from the avatar's menu by those Drive lets write the study's root, online only.
@@ -4090,7 +4090,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/people` Retired: the People tab is the Permissions sub-tab of Study Settings (`req/setup/permissions`).
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Replaced by the Permissions sub-tab
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Replaced by the Permissions sub-tab
   (`req/setup/permissions`).
 
   Set by the owner on 2026-11-22 (`dev/requirements/study-stages-spec.md`, WP5; reading a study's sharing is
@@ -4162,7 +4162,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/results` Study Setup's Results box lists one row per image with a locked model, with totals and a CSV, reading nothing until Show results is pressed.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Results' layout is still open. It is
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Results' layout is still open. It is
   as it was, only placed under the new rail (`req/setup/aspects`) as the fourth tab. Each locked model is read from
   its file beside its image, by the id the lock names. The label of each measure is the settings file's
   (`req/shell/study/settings`); what a measure counts stays `study.json`'s.

@@ -1,9 +1,10 @@
 // Study Setup (req/setup/page, req/setup/aspects, req/setup/data): the page /setup?study=<id>, for those the store lets write the study's
 // root, online only. Its header (the switcher, the avatar's menu, the theme) and status bar (the status line, the calls in flight, the
-// online icon, Report a problem, the version) are the site's own, built here from what the two pages share; under them the stages across
-// the top and a rail of the study's aspects: Data Management (data_mode.js) with the study's folders, their access, previews, tags and
-// descriptions, hide rules, the grouping tag, requests for ground truth and the set-up of Analysis Files; an image's Analysis Files,
-// what is done to the images selected, the sharing, the stage, the results and the study's papers.
+// online icon, Report a problem, the version) are the site's own, built here from what the pages share; under them the stages across
+// the top and a rail of four tabs, Study Settings (with six sub-tabs nested under it), Images & Models, Literature and Results, each
+// showing one panel (panels/). Images & Models holds Data Management (data_mode.js) with the study's folders, their access, previews,
+// tags and descriptions, hide rules and the grouping tag, and what is done to the images selected; Permissions holds the sharing, the
+// stage and the results their own boxes, and the study's papers the Literature tab.
 "use strict";
 import { work } from "../shared/pending.js";
 import { after } from "../shared/pacing.js";
@@ -34,17 +35,22 @@ import { esc, sizeText } from "../shared/text.js";
 import { savedImage, folderPreviews } from "../shared/kept_images.js";
 import { throttle } from "../shared/drive_throttle.js";
 import { dataMode } from "./data_mode.js";
-import { setupMarks } from "./setup_marks.js";
 import { setupBatch } from "./setup_batch.js";
 import { setupStage } from "./setup_stage.js";
 import { setupResults } from "./setup_results.js";
 import { sharingPanel } from "./setup_sharing.js";
 import { setupLiterature } from "./setup_literature.js";
+import { label as githubLabel, logo as githubLogo, REPO } from "../shared/github.js";
+import { panel as studyPanel } from "./panels/study.js";
+import { panel as viewDefaultsPanel } from "./panels/view_defaults.js";
+import { panel as modelsPanel } from "./panels/models.js";
+import { panel as algorithmPanel } from "./panels/algorithm.js";
+import { panel as sourcesPanel } from "./panels/sources.js";
+import { panel as permissionsPanel } from "./panels/permissions.js";
+import { panel as imagesPanel } from "./panels/images.js";
 
 const $ = (s) => document.querySelector(s);
 const DEFAULT_STUDY = "viewer";
-// the repo the site's issues are opened on: a problem report, a new study's request
-const REPO = "missingbulb/RaunTruth";
 // the issue form a proposal for a new study is written on
 const STUDY_REQUEST = "new-study.yml";
 // the status line with nothing under way: the page has no Load to ask for
@@ -61,9 +67,10 @@ function status(text, err) {
 }
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
   store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>` },
+  github: { name: githubLabel, logo: `<svg viewBox="0 0 16 16"><use href="#${githubLogo.id}"/></svg>` },
   site: { name: "rauntruth.com", logo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>' },
 }, say: (text, err) => status(text, err) });
-$("#logos").insertAdjacentHTML("afterbegin", remote.logo.symbol);
+$("#logos").insertAdjacentHTML("afterbegin", remote.logo.symbol + githubLogo.symbol);
 
 // ---------- settings: the user's, as the account keeps them ----------
 function readJSON(key, fallback = {}) {
@@ -308,19 +315,17 @@ const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, 
   // the study page's address opening an image of the study's store, by its id (req/setup/image)
   imageAddress: (id) => `${studyAddress(manifest.id)}#image=${encodeURIComponent(id)}` };
 
-// the image's Analysis Files and the selection's actions (req/setup/marks, req/setup/batch), told what Data Management has chosen
+// the selection's actions (req/setup/batch), told what Data Management has chosen
 const sd = remote.writer(signIn), reader = place.reader;
 let stage = null;
-const marks = setupMarks({ $, reader, place, calls });
-const batch = setupBatch({ $, data: { hide: (images) => dm.hideImages(images), requestTruth: (images) => dm.requestTruth(images) }, allows: stageAllows });
+const batch = setupBatch({ $, data: { hide: (images) => dm.hideImages(images) }, allows: stageAllows });
 const setup = {
-  chose(kind, info) { marks.chose(kind, info); },
   // the folder whose images are on show, read; or being read again
   folderShown: (info) => batch.chose("folder", info),
   folderGone: () => batch.chose(null),
   // the study file's index or marks were written: what the stage box lists of them is read again
   indexed: () => stage?.stageChanged(),
-  leave() { marks.leave(); batch.leave(); },
+  leave() { batch.leave(); },
 };
 const dm = dataMode({ ...lent, setup, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
 attach(dm);
@@ -348,14 +353,24 @@ attach({ stageChanged() { batch.stageChanged(); sharing.recheck(); } });
 const literature = setupLiterature({ $, reader, place, calls, study: () => manifest?.id ?? null,
   summariesAt: new URL("../literature.json", import.meta.url), linkOf: (id) => remote.sharing.link("file", id) });
 
-// the aspects (req/setup/aspects): one chosen at a time in the rail, Images as the page opens
-const aspect = $("#setup-aspect");
-const showAspect = (word) => {
-  aspect.dataset.aspect = word;
-  for (const x of $("#setup-rail").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.dataset.aspect === word));
+// the tabs (req/setup/aspects): one panel on show at a time, Images & Models as the page opens. Study Settings' sub-tabs are nested in
+// the rail under it, and choosing Study Settings chooses its first
+const SUBS = ["study", "view_defaults", "models", "algorithm", "permissions", "sources"];
+const shown = (name) => { const el = $(`#setup-aspect > [data-panel="${name}"]`); return { show(on) { el.hidden = !on; } }; };
+const panels = { study: studyPanel(lent), view_defaults: viewDefaultsPanel(lent), models: modelsPanel(lent), algorithm: algorithmPanel(lent),
+  sources: sourcesPanel(lent), permissions: permissionsPanel(lent), images: imagesPanel(lent), literature: shown("literature"), results: shown("results") };
+for (const p of Object.values(panels)) attach(p);
+const showPanel = (word) => {
+  const tab = SUBS.includes(word) ? "settings" : word;
+  $("#setup-aspect").dataset.aspect = tab;
+  for (const [name, p] of Object.entries(panels)) p.show(name === word);
+  for (const b of $("#setup-rail").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.sub ? b.dataset.sub === word : b.dataset.aspect === tab));
   if (word === "literature") literature.show();
 };
-$("#setup-rail").onclick = (e) => { const b = e.target.closest("button[data-aspect]"); if (b) showAspect(b.dataset.aspect); };
+$("#setup-rail").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (b) showPanel(b.dataset.sub || (b.dataset.aspect === "settings" ? SUBS[0] : b.dataset.aspect));
+};
 // the page's own layout shows to those the store lets write the root
 attach({ open(on) { $("#setup").hidden = !on; } });
 

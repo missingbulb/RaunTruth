@@ -85,13 +85,13 @@ await check((await seen(page, "#data-tree")) && !(await seen(page, "#sharing-box
 // nothing chosen: Images' boxes stand empty, each saying what it waits for, their controls disabled
 const empty = await page.evaluate(() => ({
   view: !!$("#folder-view").checkVisibility({ visibilityProperty: true }), title: $("#folder-title").textContent,
-  boxes: ["#folder-box", "#image-panel", "#tags-box", "#marks-box"].map((s) => document.querySelector(s).checkVisibility({ visibilityProperty: true })),
-  says: ["#folder-name", "#image-panel-name", "#tags-for", "#marks-for"].map((s) => document.querySelector(s).textContent),
+  boxes: ["#folder-box", "#image-panel", "#tags-box"].map((s) => document.querySelector(s).checkVisibility({ visibilityProperty: true })),
+  says: ["#folder-name", "#image-panel-name", "#tags-for"].map((s) => document.querySelector(s).textContent),
   off: ["#update-previews", "#tags-add", "#tags-add-go", "#batch-all"].map((s) => document.querySelector(s).disabled),
   open: $("#image-open").checkVisibility({ visibilityProperty: true }),
   hint: !!document.querySelector("#side-hint"),
 }));
-await check(empty.view && empty.title === "No folder chosen" && empty.boxes.every(Boolean) && empty.says.join() === "No folder chosen,No image chosen,No folder or image chosen,No image chosen"
+await check(empty.view && empty.title === "No folder chosen" && empty.boxes.every(Boolean) && empty.says.join() === "No folder chosen,No image chosen,No folder or image chosen"
   && empty.off.every(Boolean) && !empty.open && !empty.hint, "with nothing chosen, the folder view and every box beside it show, empty, their controls disabled and no Open image…", empty);
 const opening = await page.evaluate(() => $("#status").textContent);
 await check(opening === "Ready.", "the status line asks for no image: the page has no Load", opening);
@@ -199,6 +199,7 @@ for (const sub of SUBS) {
   await check(got.panels.join() === sub && got.top.join() === "Study Settings" && got.nested.join() === sub, `the ${sub} sub-tab shows its own panel and hides the others, one pressed at each level`, got);
   await shot(page, "5-" + sub);
 }
+await page.click('#setup-rail button[data-sub="permissions"]');
 await check(await seen(page, "#sharing-box") && !(await seen(page, "#data-tree")), "Permissions holds the sharing, none of the images' folders");
 const tab = async (word, shows, hides) => {
   await page.click(`#setup-rail button[data-aspect="${word}"]`);
