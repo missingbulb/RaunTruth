@@ -21,7 +21,7 @@ const OTHER = "someone@example.com";
 const names = fs.readdirSync(rootDir).filter((n) => n.endsWith(".png")).sort();
 // the images are in a data folder of their own, which the study file lists and Drive lets a tagger write, as it does not the root
 const DATA = w.of(ROOT).folder("Data").public().id;
-for (const f of FILES.filter((g) => g.parent === ROOT && names.includes(g.name))) f.parent = DATA;
+for (const f of FILES.filter((g) => g.parent === ROOT && names.includes(g.name))) w.moveFile(f, DATA);
 w.of(DATA).writableOnlyBy("tester@example.com", OTHER);
 const fileOf = (n) => FILES.find((f) => f.parent === DATA && f.name === n);
 const shaOf = (n) => createHash("sha256").update(fileOf(n).bytes).digest("hex");

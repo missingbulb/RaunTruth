@@ -22,7 +22,7 @@ export function folderImages(files, folder, name = "Study folder") {
 // Returns the folder's id.
 export function moveToData({ w, drive, root, ROOT, writers = [] }) {
   const DATA = w.of(ROOT).folder("Data").public().id;
-  for (const f of drive.files) if (f.parent === ROOT && !f.folder && IMAGE.test(f.name)) f.parent = DATA;
+  for (const f of drive.files) if (f.parent === ROOT && !f.folder && IMAGE.test(f.name)) w.moveFile(f, DATA);
   w.of(DATA).writableOnlyBy(...writers);
   root.saysStudy({ folders: [DATA] });
   root.indexes(folderImages(drive.files, DATA));

@@ -114,9 +114,10 @@ export function foldersOn(drive) {
     // bySite: one the site made, as holds() says
     folder(name, { in: parent, id, bySite = false } = {}) { return folderOf(drive.folder({ name, parent: parent?.id ?? parent ?? null, mine: bySite, ...(id ? { id } : {}) })); },
     studyFolder: (study) => folderOf(drive.rootOf(study)),
-    // a file someone removes from Drive, or renames, elsewhere than on the page
+    // a file someone removes from Drive, renames, or moves to another folder (a folder handle or an id), elsewhere than on the page
     removeFile(file) { drive.files.splice(drive.files.indexOf(file), 1); },
     renameFile(file, name) { file.name = name; file.modified = drive.tick(); },
+    moveFile(file, folder) { file.parent = folder.id ?? folder; },
     // a file someone saves anew elsewhere than on the page, another person's session, say: its bytes replaced, the old kept
     // as a revision
     rewriteFile(file, bytes) {
@@ -137,7 +138,7 @@ export function world(browser, origin) {
     browser, drive, google, site: settingsIn(shared), studies: studiesIn(shared),
 
     folder: folders.folder, studyFolder: folders.studyFolder, file: folders.file, of: folders.of,
-    removeFile: folders.removeFile, renameFile: folders.renameFile, rewriteFile: folders.rewriteFile,
+    removeFile: folders.removeFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
 
     // a Google account, the one Google's window signs in next
     user(email) {
