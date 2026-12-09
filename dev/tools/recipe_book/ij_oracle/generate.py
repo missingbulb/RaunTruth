@@ -2,10 +2,12 @@
 
 Run by hand, once per ImageJ version the dictionary pins; the tests read only the recorded fixtures and need no Java:
 
-    python3 dev/tools/recipe_book/ij_oracle/generate.py --ij-source <checkout of imagej/ImageJ at the pinned commit>
+    python3 dev/tools/recipe_book/ij_oracle/generate.py --ij-source <checkout of imagej/ImageJ at the pinned commit> \
+        [--plugins-dir <folder holding the plugin jars a case names, e.g. MorphoLibJ_-1.6.5.jar and jama-1.0.3.jar>]
 
 It compiles ImageJ from that checkout, runs one macro of ours per case under a virtual display (xvfb-run; plain ImageJ
-cannot build its menus headless), and writes fixtures/<case>.npz plus fixtures/manifest.json.
+cannot build its menus headless), and writes fixtures/<case>.npz plus fixtures/manifest.json. A case that names a plugin
+runs only when its jar is in --plugins-dir; otherwise its recorded fixture is kept as it was.
 No third-party macro is ever run here.
 """
 import argparse
@@ -101,21 +103,26 @@ def build_jar(src, work):
     return jar
 
 
-def run_case(jar, work, name, arr, depth, body):
+def run_case(jar, plugins_dir, work, name, arr, depth, body):
     kind, dt = DTYPES[depth]
+    n, h, w = (1,) + arr.shape if arr.ndim == 2 else arr.shape
     inp = os.path.join(work, name + '.in.raw')
     out = os.path.join(work, name + '.out.raw')
     arr.astype(dt).tofile(inp)
     macro = os.path.join(work, name + '.ijm')
     with open(macro, 'w') as fh:
-        fh.write('run("Raw...", "open=[%s] image=[%s] width=%d height=%d number=1");\n' % (inp, kind, SIZE, SIZE))
+        fh.write('run("Raw...", "open=[%s] image=[%s] width=%d height=%d number=%d");\n' % (inp, kind, w, h, n))
         fh.write(body + '\n')
-        fh.write('print("@@depth "+bitDepth()); saveAs("Raw Data", "%s");\n' % out)
-    p = subprocess.run(['xvfb-run', '-a', 'java', '-jar', jar, '-batch', macro], capture_output=True, text=True, timeout=120)
+        fh.write('getDimensions(w, h, c, z, t); print("@@depth "+bitDepth()+" "+nSlices+" "+h+" "+w);'
+                 ' saveAs("Raw Data", "%s");\n' % out)
+    java = ['java'] + (['-Dplugins.dir=' + plugins_dir] if plugins_dir else []) + ['-jar', jar, '-batch', macro]
+    p = subprocess.run(['xvfb-run', '-a'] + java, capture_output=True, text=True, timeout=120)
     lines = [l[2:] for l in p.stdout.splitlines() if l.startswith('@@')]
-    out_depth = int([l for l in lines if l.startswith('depth ')][-1].split()[1])
+    out_depth, *shape = [int(x) for x in [l for l in lines if l.startswith('depth ')][-1].split()[1:]]
     numbers = [[float(x) for x in l.split()] for l in lines if not l.startswith('depth ')]
-    image = np.fromfile(out, DTYPES[out_depth][1]).reshape(SIZE, SIZE)
+    image = np.fromfile(out, DTYPES[out_depth][1]).reshape(shape)
+    if image.shape[0] == 1 and arr.ndim == 2:
+        image = image[0]
     return image, numbers
 
 
@@ -129,13 +136,23 @@ def ij_version(src):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ij-source', required=True)
+    ap.add_argument('--plugins-dir')
     a = ap.parse_args()
     os.makedirs(FIXTURES, exist_ok=True)
+    path = os.path.join(FIXTURES, 'manifest.json')
+    old = json.load(open(path))['cases'] if os.path.exists(path) else {}
+    jars = sorted(os.listdir(a.plugins_dir)) if a.plugins_dir else []
     manifest = {'ij_version': ij_version(a.ij_source), 'cases': {}}
     with tempfile.TemporaryDirectory() as work:
         jar = build_jar(a.ij_source, work)
-        for name, arr, depth, body, kind in cases():
-            image, numbers = run_case(jar, work, name, arr, depth, body)
+        for name, arr, depth, body, kind, *plugin in cases():
+            plugin_jars = [j for j in jars if plugin and j.startswith(plugin[0] + '-')]
+            if plugin and not plugin_jars:
+                if name in old:
+                    manifest['cases'][name] = old[name]
+                print(name, 'kept: no %s jar given' % plugin[0], file=sys.stderr)
+                continue
+            image, numbers = run_case(jar, a.plugins_dir, work, name, arr, depth, body)
             rec = {'input': arr, 'output': image}
             if name == 'skeletonize':
                 rec['tables'] = np.array(load_tables(os.path.join(a.ij_source, 'ij', 'process', 'BinaryProcessor.java')))
@@ -143,8 +160,10 @@ def main():
                 rec['numbers'] = np.array(numbers, dtype=float).reshape(-1, max((len(n) for n in numbers), default=0))
             np.savez_compressed(os.path.join(FIXTURES, name + '.npz'), **rec)
             manifest['cases'][name] = {'input_depth': depth, 'macro': body, 'recorded': kind}
+            if plugin:
+                manifest['cases'][name]['plugin'] = plugin_jars[0][:-len('.jar')]
             print(name, 'recorded', file=sys.stderr)
-    with open(os.path.join(FIXTURES, 'manifest.json'), 'w') as fh:
+    with open(path, 'w') as fh:
         json.dump(manifest, fh, indent=1)
         fh.write('\n')
 
