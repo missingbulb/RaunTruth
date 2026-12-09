@@ -97,9 +97,6 @@
     "name": "wide scan.png",
     "sample": "large"
    }
-  ],
-  "extractionsWriters": [
-   "owner@acme.example"
   ]
  }
 }

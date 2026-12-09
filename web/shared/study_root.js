@@ -21,7 +21,7 @@ export const PREVIEWS = "RaunTruth-previews.tiff";
 const OLD_INDEX = "rauntruth-index.json", OLD_INDEX_FORMAT = "rauntruth-index/1";
 const OLD_TAGS = "rauntruth-tags.json", OLD_TAGS_FORMAT = "rauntruth-tags/1";
 // the names a folder is found by, lower-cased, best first, while the settings file does not name it
-const NAMES = { data: ["data"], extractions: ["analysis", "extractions"] };
+const NAMES = { data: ["data"] };
 const KEEP_MS = 60e3;
 const known = new Map();
 // per root, the listing of the root and the settings file's document, shared by every read of the minute that needs no more of the
@@ -74,19 +74,18 @@ function readHead(reader, root, fresh) {
   return value;
 }
 
-// The folders the settings file names, {data, extractions, folders}, with the same pick read() makes of them, from the head alone:
+// The folders the settings file names, {data, folders}, with the same pick read() makes of them, from the head alone:
 // nothing waits on the index file, the previews or the summaries (req/shell/study/reads)
 export async function readFolders(reader, root, { fresh = false } = {}) {
   const { items, doc } = await readHead(reader, root, fresh);
   const pick = (k) => doc?.[k] || byName(items, NAMES[k]);
   const data = pick("data"), listed = Array.isArray(doc?.folders) ? doc.folders.filter((id) => typeof id === "string") : null;
-  return { data, extractions: pick("extractions"), folders: listed || [data || root] };
+  return { data, folders: listed || [data || root] };
 }
 
-// {root, data, extractions, extractionsName, set, file, doc, folders, group, hide, stage, tags, marks, index, old,
+// {root, data, file, doc, folders, group, hide, stage, tags, marks, index, old,
 // indexFile, legacy, tagsHeld, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
-// under root by id, each null while there is none (extractionsName the Analysis folder's name in the root, null where it is not
-// there); set whether the settings file named them; file its id or null and
+// under root by id, each null while there is none; file its id or null and
 // doc what it holds; folders the listed folders (req/shell/data/folders), the data folder or else the root while the file
 // names none; group and hide its grouping tag and hide rules; stage its stage or null; tags {images, folders} and marks {} as
 // they are held; index the study index {folders, images, built_by, built_at, next} or null; indexFile the index file's id or
@@ -122,9 +121,8 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   const pick = (k) => doc?.[k] || byName(items, NAMES[k]);
   const data = pick("data"), listed = Array.isArray(doc?.folders) ? doc.folders.filter((id) => typeof id === "string") : null;
   literatureIn.set(root, byName(items, ["literature"]));
-  const extractions = pick("extractions");
   const text = (v) => (typeof v === "string" ? v : null);
-  const value = { root, data, extractions, extractionsName: items.find((x) => x.id === extractions)?.name ?? null, set: !!doc?.extractions, file: file?.id ?? null,
+  const value = { root, data, file: file?.id ?? null,
     doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: doc?.marks && typeof doc.marks === "object" ? doc.marks : {},
     stage: typeof doc?.stage === "string" ? doc.stage : null, old: { index: oldIndex?.id ?? null, tags: oldTags?.id ?? null }, indexFile,
     legacy: !!(inlineIndex || inlineTags || doc?.index || doc?.tags || oldIndex || oldTags),

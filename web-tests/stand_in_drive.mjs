@@ -89,12 +89,10 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   add(rootDir, root);
   if (members) root.readableBy(...members);
   const SUB = FILES.find((f) => f.folder && f.parent === ROOT)?.id ?? null;
-  // gt: the study set up, its study file in ROOT, the page's own as its set-up wrote it, naming the extractions folder kept outside ROOT,
-  // which Drive's sharing lets anyone signed in write to (req/shell/data/roles)
+  // gt: the study set up, its study file in ROOT, the page's own as its set-up wrote it
   const GT = {};
   if (gt) {
-    GT.extractions = w.folder("Extractions", { in: "elsewhere", id: "dmextractions0000000001" }).writableByAnyone().id;
-    root.saysStudy({ data: null, extractions: GT.extractions }, { id: "dmsettings00000000001" });
+    root.saysStudy({ data: null }, { id: "dmsettings00000000001" });
   }
   const settings = root.studyFile();
   // the study file's keys changed, as the owner's Study Setup would have written them (the marks, the stage), the rest kept
