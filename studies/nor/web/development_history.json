@@ -1,0 +1,14 @@
+{
+  "format": "rauntruth-development-history/1",
+  "pseudocode": {
+    "algorithm": "- Slide a green-red-green stencil over the whole image, at every angle and a few spacings\n- Mark the spots where all three windows show their own colour\n- Keep only spots with both greens already in place: these are the candidates\n- For each candidate, colour in the red and the two greens under the stencil\n- Drop a candidate that is stick-like: the one check left on, the rest being filters to turn on",
+    "scorer": "- A NoR is a node a model lists, placed at the middle of its red rectangle\n- Two are close by how near their places are, in red lengths\n- Pair them one-to-one, the closest first\n- A pair's quality is its closeness, and where the truth carries lengths, how well the lengths agree\n- tp: the sum of the pairs' qualities\n- fn: the rest of each paired truth NoR, and 1 for each unpaired one\n- fp: the rest of each paired answer NoR, and 1 for each unpaired one"
+  },
+  "versions": [
+    {"key": "rf", "date": "2026-09-27", "idea": "Red-first: find red-only peaks, grow the red, and take the greens touching it, several pairs per red (the owner's idea).", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "tl", "date": "2026-09-26", "idea": "Traffic light: slide a green-red-green stamp at 16 angles and 5 spacings so every peak has both greens by construction.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "fill", "date": "2026-09-26", "idea": "Walk along the structure-tensor direction from each red dot, land on the green peak and colour in to half peak.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "walk", "date": "2026-09-25", "idea": "Walk along the fibre from red peaks in a narrow strip, through the red and onto the green on each side.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "blobs", "date": "2026-09-25", "idea": "Each red blob is a candidate, paired with the green blobs that touch it: the simplest finder.", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null}
+  ]
+}

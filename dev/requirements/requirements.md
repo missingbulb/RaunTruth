@@ -3285,7 +3285,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. A study that keeps a development
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study that keeps a development
   history keeps it in `web/development_history.json` (`req/setup/algorithm/history`), one more place the layout file
   fixes.
 
@@ -3769,7 +3769,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/algorithm/history` A study keeps its algorithm's development history in one file, created or updated whenever the algorithm is, by the skills that make a version.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet.
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370).
   `studies/<id>/web/development_history.json` (format `rauntruth-development-history/1`), published with the study's
   page part (`req/shell/site/published-files`, `req/shell/study/layout`). It holds, for the current algorithm, its
   pseudocode, about eight lines, and the scorer's; and one entry per version, newest first: the version's key as the

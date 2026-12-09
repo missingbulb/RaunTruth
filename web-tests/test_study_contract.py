@@ -181,7 +181,7 @@ def test_a_study_offering_algorithms_lists_them_for_the_shell(path):
     if 'algorithms' not in m:
         return
     named = m['algorithms']
-    assert set(named) <= {'list', 'metrics'} and 'list' in named, f"{m['id']}: algorithms names its list, and its numbers if any: {named}"
+    assert set(named) <= {'list', 'metrics', 'history'} and 'list' in named, f"{m['id']}: algorithms names its list, and its numbers and history if any: {named}"
     own = json.load(open(os.path.join(base, named['list'])))
     assert len(own) >= 2, f"{m['id']} lists {len(own)} algorithms"
     marked = [a['key'] for a in own if a.get('default') is True]
@@ -403,3 +403,69 @@ def test_the_areas_map_is_the_shells():
             scripts += 1
             assert not re.search(r'\bareas\.map\(', open(js, encoding='utf8').read()), f'{js}: the shell draws the areas map'
     assert scripts >= 15, f'read only {scripts} study scripts'
+
+
+HISTORY_COUNTS = ('cycles', 'tokens', 'owner_prompts', 'options', 'images_tagged')
+LOCKED_METRICS = {'precision', 'recall', 'f1', 'F1'}
+
+
+def history_of(path):
+    """A study's manifest, folder and the keys its list of algorithms names; None for a study that lists none."""
+    m, base = manifest(path), os.path.dirname(path)
+    if 'algorithms' not in m:
+        return None
+    keys = [a['key'] for a in json.load(open(os.path.join(base, m['algorithms']['list'])))]
+    return m, base, keys
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_study_listing_algorithms_keeps_their_development_history(path):
+    """req/setup/algorithm/history: the file is where the layout puts it, in its format, with the current algorithm's and
+    the scorer's pseudocode, each at most ten lines, and a list of versions."""
+    got = history_of(path)
+    if got is None:
+        return
+    m, base, keys = got
+    assert m['algorithms'].get('history') == 'web/development_history.json', f"{m['id']}: the layout names the history"
+    doc = json.load(open(os.path.join(base, m['algorithms']['history'])))
+    assert doc['format'] == 'rauntruth-development-history/1', doc.get('format')
+    for part in ('algorithm', 'scorer'):
+        text = doc['pseudocode'][part]
+        assert isinstance(text, str) and 0 < len(text.strip().splitlines()) <= 10, f"{m['id']}: pseudocode.{part}"
+    assert isinstance(doc['versions'], list) and doc['versions']
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_every_listed_algorithm_has_a_history_entry_with_every_count_present(path):
+    """req/setup/algorithm/history: one entry per version, with its key, date, idea and the five counts, each a number or
+    null, the key always there; a count nobody recorded is null, never 0."""
+    got = history_of(path)
+    if got is None:
+        return
+    m, base, keys = got
+    versions = json.load(open(os.path.join(base, 'web', 'development_history.json')))['versions']
+    by_key = {v['key']: v for v in versions}
+    assert len(by_key) == len(versions), 'one entry per version'
+    assert set(keys) <= set(by_key), f"{m['id']}: no history entry for {sorted(set(keys) - set(by_key))}"
+    dates = [v['date'] for v in versions]
+    assert dates == sorted(dates, reverse=True), f"{m['id']}: the entries stand newest first: {dates}"
+    for v in versions:
+        assert all(isinstance(v.get(k), str) and v[k] for k in ('key', 'date', 'idea')), v
+        assert re.fullmatch(r'\d{4}-\d{2}-\d{2}', v['date']), v['date']
+        for c in HISTORY_COUNTS:
+            assert c in v, f"{v['key']}: the count {c} is present, null where nobody recorded it"
+            assert v[c] is None or (isinstance(v[c], int) and not isinstance(v[c], bool) and v[c] >= 0), (v['key'], c, v[c])
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_history_entry_holds_no_metric_against_locked_models(path):
+    """req/setup/algorithm/history: precision, recall and F1 against the owner's locked models are the metrics file's;
+    the lab's own grade, with what judged it, may stand."""
+    got = history_of(path)
+    if got is None:
+        return
+    m, base, keys = got
+    for v in json.load(open(os.path.join(base, 'web', 'development_history.json')))['versions']:
+        assert not LOCKED_METRICS & set(v), f"{v['key']}: {sorted(LOCKED_METRICS & set(v))} belong to the metrics file"
+        if 'lab_grade' in v:
+            assert set(v['lab_grade']) == {'f1', 'judged_by'}, v['lab_grade']
