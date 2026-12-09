@@ -11,4 +11,4 @@ pytestmark = pytest.mark.full
 def test_add_my_study_walks_to_the_study_file_and_the_email(answers, tmp_path):
     root = tmp_path / 'drive'
     folder(root)
-    run('study_request_driver.mjs', answers[0], answers[1], str(root), timeout=240)
+    run('study_request_driver.mjs', answers[0], answers[1], str(root))
