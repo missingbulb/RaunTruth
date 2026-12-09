@@ -5,6 +5,7 @@ pillow-heif
 matplotlib
 gdown
 scikit-image
+scikit-learn
 tifffile
 pytest
 pyyaml
