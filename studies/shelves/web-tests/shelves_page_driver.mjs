@@ -26,7 +26,7 @@ import { pw, launch, expecting, check } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
-import { readHistory as readLines, canonical } from "../../../web/shared/truth_actions.js";
+import { readHistory as readLines, writeHistory, canonical } from "../../../web/shared/truth_actions.js";
 import { COLUMNS } from "../web/ground-truth-tasks/gt_actions.js";
 const readHistory = (h) => readLines(h, { columns: COLUMNS });
 import { parseModel } from "../../../web/shared/model_file.js";
@@ -644,6 +644,18 @@ try {
     await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read"));
     check((await books(page)).length === 4 && (await rowsOf(page))[0] === "0/4 Books" && (await history(page))[0] === "Algorithm ran: 3 books" && !(await history(page)).some((h) => /carry over/.test(h)),
       "Find books then keeps the book added beside the three it finds", [await books(page), await rowsOf(page), await history(page)]);
+    await page.context().close();
+    // a photo with no book on it, none missed: its draft continued is found and read, as one with books is
+    const last = logged.at(-1), emptied = [...logged, ...gt.doc.books.map((b) => ({ type: "delete", book: b.id, at: last.at, by: last.by }))];
+    const bare = { ...drafts[0], model: { ...drafts[0].model, books: [] }, log: await writeHistory(emptied, { columns: COLUMNS }) };
+    page = await open("tagger", KEPT, {}, [bare], null, { start: false });
+    await until(page, () => !!$("#annotate-local")?.checkVisibility());
+    await page.click("#annotate-local");
+    await until(page, () => shellForTests.page.get("analysis") === "edit");
+    await idle(page);
+    const stepped = await page.evaluate(() => shellForTests.steps.filter((p) => p.key === "find" || p.key === "read").map((p) => p.done));
+    check((await books(page)).length === 0 && stepped.join() === "true,true",
+      "a draft of a photo with no book and none missed, continued, has Find books and Read titles done", [await books(page), stepped]);
     await page.context().close();
 
     // a draft kept before Edit History, under its own key: offered once after Find books, as a base, and forgotten once a draft holds it
