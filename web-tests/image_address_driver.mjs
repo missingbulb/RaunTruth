@@ -46,7 +46,12 @@ const imageIs = (page, name) => page.waitForFunction((n) => st.fileName === n &&
 const opened = async (page, file) => { await openFromDrive(page, file, { in: DATA }); await imageIs(page, path.basename(file)); await idle(page); };
 const modelOn = async (page) => { await loadStored(page); await page.waitForFunction(() => shellForTests.page.get("analysis") === "view"); await idle(page); };
 const noImage = async (page) => { await page.waitForFunction(() => !shellForTests.page.get("image") && !st.fileName && $("#busy").hidden); await idle(page); };
-const goes = async (page, how, hash) => { await idle(page); await page.evaluate((h) => history[h](), how); await page.waitForFunction((h) => location.hash === h, hash); await idle(page); };
+const goes = async (page, how, hash) => {
+  await idle(page);
+  await page.evaluate((h) => history[h](), how);
+  await page.waitForFunction((h) => location.hash === h, hash);
+  await idle(page).catch(async (e) => { throw new Error(e.message.split("\n")[0] + "; the page was doing " + await page.evaluate(() => JSON.stringify(shellForTests.work.doing))); });
+};
 // the page as its own state says it, for two ways to the same place to be compared
 const state = (page) => page.evaluate(() => {
   const image = shellForTests.page.get("image"), { planes: _, ...rest } = image ?? {};
