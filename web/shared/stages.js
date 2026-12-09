@@ -5,7 +5,7 @@
 
 export const STAGES = ["Setup", "Develop", "Analyze", "Review", "Public"];
 // the name a person reads of each stage; the keys above are what the study file and the code keep
-export const NAME = { Setup: "Build Tools", Develop: "Tag and Improve", Analyze: "Finalize Models and Analysis", Review: "Submitted for Review", Public: "Published" };
+export const NAME = { Setup: "Initialize", Develop: "Tag & Optimize", Analyze: "Finalize & Analyze", Review: "Submitted", Public: "Published" };
 
 // per action, open (1) or closed (0) in each stage, in the order of STAGES. view and own-images are open in every stage: who may use them
 // is the store's sharing (members, anyone with the address, everyone), not the stage

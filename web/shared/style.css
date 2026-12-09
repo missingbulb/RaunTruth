@@ -1231,7 +1231,7 @@ html:not(.offline) #welcome-offline { display: none; }
 #stage-menu .pop .item[hidden] { display: none; }
 #stage-box.busy #stage-steps { opacity: .6; }
 #stage-steps { flex: 1; min-width: 0; contain: inline-size; list-style: none; margin: 0; padding: 0; display: flex; align-items: center; height: 44px; }
-#stage-steps > li { --c: var(--dim); --notch: 18px; flex: 1; min-width: 0; height: 36px; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
+#stage-steps > li { --c: var(--dim); --notch: 18px; flex: 1 1 auto; min-width: 0; height: 36px; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
   padding: 0 26px 0 30px; margin-right: -10px; color: #fff; opacity: .7; cursor: default; }
 #stage-steps > li::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--c);
   clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%, var(--notch) 50%); }
@@ -1244,6 +1244,13 @@ html:not(.offline) #welcome-offline { display: none; }
   filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 2px 4px #0005); }
 .stage-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #stage-steps > li[aria-current] .stage-name { font-weight: 700; font-size: 22px; }
+/* narrow windows keep every name whole: smaller names, tighter blocks */
+@media (max-width: 1180px) {
+  #stage-steps > li { --notch: 14px; padding: 0 18px 0 22px; }
+  #stage-steps > li:first-child { padding-left: 14px; }
+  .stage-name { font-size: 14px; }
+  #stage-steps > li[aria-current] .stage-name { font-size: 18px; }
+}
 #stage-msg { margin: 6px 2px 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* the calls in flight (req/shell/status-bar/calls): each server's logo turning beside what is read from it; and a place a call fills */
