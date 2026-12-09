@@ -14,11 +14,9 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 
-## 2026-12-09 · changed · verify rows most-used first, and a round without images verifies
-- **Source:** the round of 2026-12-09, run unattended with no `RAUNTRUTH_STUDY_*` value, so no study
-  try was possible; the verify step alone found a real gotcha (Bin... median) in one pass.
-- **Mechanism:** step 3 of the skill names how rows are chosen and what a round without images does.
-- **Rejected:** a script that ranks rows; a one-line count is enough.
-- **Retire when:** step 3's ranking no longer changes which rows a round reads.
-- **Actor:** Claude, in the scheduled improvement round for #1404.
+## 2026-12-09 · reworded · step 3 ranks rows by recipe count
+- **Reason:** an unattended round had no study images, and verifying the most-used docs row alone
+  found a real gotcha (Bin... median).
+- **Actor:** the improvement round for #1404, awaiting the owner's merge of #1405.
 - **Model:** claude-sonnet-5-5
+- **Landed:** #1405
