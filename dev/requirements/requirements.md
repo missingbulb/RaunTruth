@@ -476,7 +476,8 @@ nobody has decided: what the page does there is not a requirement yet.
   channel at that place, the study's rule having put the file's channels in its order
   (`req/shell/image/open`), else from what the file says, else from its place: red,
   green and blue, then more colours, a lone channel grey; a channel the file colours but does not name
-  is named for its colour. The rows start over with every image, and before any image there are none (set by
+  is named for its colour. A study may leave a channel's colour to the file, as Microglia does (set by the owner on
+  2026-12-09: the study's colours should come from the files). The rows start over with every image, and before any image there are none (set by
   the owner on 2026-11-04). Test:
   `web-tests/test_image_box_page.py`, `studies/viewer/web-tests/test_viewer.py`.
   Set by the owner on 2026-11-10, a study may show no channel rows at all, naming `channels` in its
