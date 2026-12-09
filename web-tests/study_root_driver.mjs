@@ -28,6 +28,9 @@ function memory() {
 }
 const AT = new Date("2026-11-07T10:00:00Z");
 const out = {};
+const IMAGES = sr.IMAGES ?? "RaunTruth-images.json";
+// a case that throws is told as its own failure, not the whole file
+const attempt = async (name, run) => { try { await run(); } catch (e) { out[name] = { threw: String(e?.message ?? e) }; } };
 
 // a root with only its data folder: found by name, nothing set up
 {
@@ -139,7 +142,8 @@ const out = {};
   const hand = memory(); hand.add({ parent: "R5", name: sr.SETTINGS, body: "{}" });
   const handOut = await sr.writeIndex({ reader: hand.reader, writer: hand.writer, root: "R5", index, by: "dm@acme.example", at: AT });
   const none = await sr.readIndex(memory().reader, "R6");
-  out.index = { first, same, changed, format: doc.format, by: doc.index.built_by, at: doc.index.built_at, images: read.images.length,
+  const images = JSON.parse(m.files.find((f) => f.name === IMAGES)?.body ?? "{}");
+  out.index = { first, same, changed, format: doc.format, by: images.built_by, at: images.built_at, images: read.images.length,
     files: m.files.map((f) => f.name),
     writes: m.calls.filter(([k]) => k === "create" || k === "replace"), hand: handOut, handWrites: hand.calls.filter(([k]) => k === "create" || k === "replace").length, none };
 }
@@ -202,10 +206,157 @@ const out = {};
   const after = await sr.read(m.reader, "ROOT", { fresh: true });
   const hand = make(false);
   await sr.setStudy({ reader: hand.reader, writer: hand.writer, root: "ROOT", changes: { stage: "Develop" } });
+  const held = JSON.parse(m.files.find((f) => f.name === IMAGES)?.body ?? "{}");
   out.migration = { before, writes: m.calls.filter(([k]) => ["create", "replace", "trash"].includes(k)),
-    one: { format: doc.format, index: doc.index.images.length, tags: Object.keys(doc.tags.images), stage: doc.stage, group: doc.group },
+    one: { format: doc.format, inline: ["index", "tags"].filter((k) => k in doc), index: (held.images?.length ?? 0), tags: Object.keys((held.tags?.images ?? {})), stage: doc.stage, group: doc.group },
     after: { old: after.old, index: after.index.images.length, tags: Object.keys(after.tags.images) },
     hand: { trashes: hand.calls.filter(([k]) => k === "trash").length, files: hand.files.filter((f) => !f.trashed).map((f) => f.name).sort() } };
 }
+
+// the settings file's own keys (req/shell/study/settings), each null where the file holds none; a fallback given to read
+// is returned, causes no write, and is folded into the next ordinary write of the file, once
+await attempt("keys", async () => {
+  const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
+  m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: data.id, folders: [data.id], group: "group",
+    title: "A study", article: "https://example.org/a", channels: [{ name: "DAPI" }], truth: { areas: 3 }, measures: { count: "Cells" } }) });
+  const s = await sr.read(m.reader, "ROOT", { fresh: true });
+  const bare = memory(); bare.add({ parent: "R", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3" }) });
+  const b = await sr.read(bare.reader, "R", { fresh: true });
+  out.keys = { held: { title: s.title, description: s.description, article: s.article, channels: s.channels, truth: s.truth, measures: s.measures },
+    absent: { title: b.title, description: b.description, article: b.article, channels: b.channels, truth: b.truth, measures: b.measures } };
+
+  const f = memory(); const d = f.add({ parent: "F", name: "Data", folder: true });
+  f.add({ parent: "F", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", data: d.id, folders: [d.id], stage: "Develop" }) });
+  const got = await sr.read(f.reader, "F", { fresh: true, fallback: { title: "T", truth: { ring: "#0f0" } } });
+  const readWrites = f.calls.filter(([k]) => ["create", "replace", "trash"].includes(k)).length;
+  await sr.setStudy({ reader: f.reader, writer: f.writer, root: "F", changes: { group: "g" } });
+  const first = f.files.find((x) => x.name === sr.SETTINGS).body;
+  await sr.setStudy({ reader: f.reader, writer: f.writer, root: "F", changes: { group: "g" } });
+  const second = f.files.find((x) => x.name === sr.SETTINGS).body;
+  const doc = JSON.parse(first);
+  out.fallback = { value: { title: got.title, ring: got.truth.ring, areas: got.truth.areas }, readWrites,
+    doc: { title: doc.title, ring: doc.truth?.ring, group: doc.group, stage: doc.stage, folders: doc.folders.length }, again: first === second };
+});
+
+// two files (req/shell/study/one-file): the settings file with no index or tags in it, naming the index file, which holds the images
+await attempt("twoFiles", async () => {
+  const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
+  const index = { folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"], size: 3, sha: "ab", modified: null }] };
+  await sr.writeStudyData({ reader: m.reader, writer: m.writer, root: "ROOT", index, tags: { images: { I1: { tags: ["group:sick"] } }, folders: {} }, by: "dm@acme.example", at: AT });
+  const settings = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body), file = m.files.find((f) => f.name === IMAGES);
+  const held = JSON.parse(file.body);
+  out.twoFiles = { settings: { format: settings.format, named: settings.index_file === file.id, inline: ["index", "tags"].filter((k) => k in settings) },
+    images: { format: held.format, count: (held.images?.length ?? 0), tags: held.tags.images.I1.tags } };
+  m.calls.length = 0;
+  const s = await sr.read(m.reader, "ROOT", { fresh: true });
+  out.splitRead = { index: s.index.images.length, folders: s.index.folders.length, tags: s.tags.images.I1.tags, marks: s.marks, group: s.group, hide: s.hide, spacing: s.spacing, stage: s.stage,
+    texts: m.calls.filter(([k]) => k === "text").length };
+});
+
+// a study file of the format before, holding its index and tags inside, is read as it was and split on the next write
+await attempt("formerFormat", async () => {
+  const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
+  m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/2", data: data.id, folders: [data.id], stage: "Review",
+    index: { built_by: "dm@acme.example", built_at: AT.toISOString(), folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"] }] },
+    tags: { images: { I1: { tags: ["group:sick"] } }, folders: {} } }) });
+  const s = await sr.read(m.reader, "ROOT", { fresh: true });
+  const before = { index: s.index.images.length, tags: Object.keys(s.tags.images), stage: s.stage };
+  m.calls.length = 0;
+  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { group: "g" } });
+  const doc = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body), held = JSON.parse(m.files.find((f) => f.name === IMAGES)?.body ?? "{}");
+  out.formerFormat = { before, writes: m.calls.filter(([k]) => ["create", "replace", "trash"].includes(k)),
+    settings: { format: doc.format, inline: ["index", "tags"].filter((k) => k in doc), stage: doc.stage, group: doc.group, named: doc.index_file === m.files.find((f) => f.name === IMAGES).id },
+    images: { count: (held.images?.length ?? 0), tags: Object.keys((held.tags?.images ?? {})) } };
+});
+
+// the images' numbers: given once by the image's id in the store, never reused, kept through a rename and a move
+await attempt("numbers", async () => {
+  const m = memory();
+  const image = (id, name, folder = "F") => ({ id, name, folder, path: ["Data"], size: 1, sha: id, modified: null });
+  const write = (images) => sr.writeStudyData({ reader: m.reader, writer: m.writer, root: "ROOT", index: { folders: [{ id: "F", name: "Data" }, { id: "G", name: "More" }], images }, by: "dm@acme.example", at: AT });
+  const numbers = async () => Object.fromEntries((await sr.readIndex(m.reader, "ROOT")).images.map((i) => [i.id, i.n]));
+  await write([image("I1", "a.png"), image("I2", "b.png"), image("I3", "c.png")]);
+  const first = await numbers();
+  await write([image("I1", "a.png"), image("I2", "b.png"), image("I4", "d.png")]);
+  const added = await numbers();
+  await write([image("I1", "renamed.png", "G"), image("I2", "b.png"), image("I4", "d.png")]);
+  const moved = await numbers();
+  const next = JSON.parse(m.files.find((f) => f.name === IMAGES)?.body ?? "{}").next;
+  const same = await write([image("I1", "renamed.png", "G"), image("I2", "b.png"), image("I4", "d.png")]);
+  out.numbers = { first, added, moved, next, same };
+});
+
+// no double hop (req/shell/study/reads), against the Drive fake with every answer held and released by hand
+await attempt("reads", async () => {
+  const { driveUnderNode } = await import(path.join(repo, "web-tests", "fakes", "google_drive_under_node.mjs"));
+  const { foldersOn } = await import(path.join(repo, "web-tests", "world.mjs"));
+  const { drive } = driveUnderNode({ apiKey: "stand-in-key" });
+  const { remote } = await import(path.join(repo, "web", "shared", "drive.js"));
+  const folders = foldersOn(drive), root = folders.studyFolder("teststudy");
+  const one = root.folder("One").public(), two = root.folder("Two").public();
+  const put = (f, name, text) => f.holds({ name, bytes: Buffer.from(text) }).id;
+  const pre1 = put(one, "RaunTruth-previews.tiff", "tiff1"), pre2 = put(two, "RaunTruth-previews.tiff", "tiff2");
+  const sum1 = put(one, "RaunTruth-models.json", "{}"), sum2 = put(two, "RaunTruth-models.json", "{}");
+  root.indexes([{ id: "I1", name: "a.png", folder: one.id, path: ["One"], size: 1, sha: "x", modified: null }]);
+  root.saysStudy({ folders: [one.id, two.id] }).namesPreviews(one, pre1).namesPreviews(two, pre2).namesSummary(one, sum1).namesSummary(two, sum2);
+  const place = sr.studyPlace(remote, () => ({ root: `https://drive.google.com/drive/folders/${root.id}` }));
+  const gate = [];
+  drive.hold = (call) => new Promise((ok) => gate.push({ call, ok }));
+  const until = async (ready) => { for (let i = 0; i < 2000 && !ready(); i++) await new Promise((r) => setTimeout(r, 5)); };
+  const reading = place.settings({ fresh: true, previews: true, summaries: true });
+  await until(() => gate.length >= 1);
+  gate.splice(0).forEach((g) => g.ok());
+  await until(() => gate.length >= 1);
+  await new Promise((r) => setTimeout(r, 50));
+  const alone = gate.length;
+  gate.splice(0).forEach((g) => g.ok());
+  await until(() => gate.length >= 5);
+  await new Promise((r) => setTimeout(r, 50));
+  const together = gate.map((g) => g.call);
+  gate.splice(0).forEach((g) => g.ok());
+  const s = await reading;
+  const began = together.map((c) => c.began), answered = together.map((c) => c.answered);
+  out.reads = { alone, together: together.length,
+    inFlightTogether: began.every((b) => typeof b === "string") && answered.every((a) => typeof a === "string") && began.every((b) => answered.every((a) => b < a)),
+    index: s.index?.images.length, previews: Object.keys(s.previewData || {}).length, summaries: Object.keys(s.summaryData || {}).length };
+});
+
+// roles (req/shell/data/roles): a tagger writes every listed folder; there is no Analysis folder to ask about
+await attempt("roles", async () => {
+  const make = (writable, signedIn = true) => {
+    const m = memory(); const a = m.add({ parent: "ROOT", name: "One", folder: true }), b = m.add({ parent: "ROOT", name: "Two", folder: true });
+    m.add({ parent: "ROOT", name: "Analysis", folder: true });
+    m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id] }) });
+    const asked = [];
+    const remote = { study: () => ({ root: "ROOT" }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => signedIn, indexed() {},
+      file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }),
+      canWrite: async (id) => { asked.push(id); return writable({ root: "ROOT", one: a.id, two: b.id }).includes(id); } };
+    return { place: sr.studyPlace(remote, () => ({ root: "x" })), asked, ids: { one: a.id, two: b.id } };
+  };
+  const both = make((x) => [x.one, x.two]), oneOnly = make((x) => [x.root, x.one]), signedOut = make((x) => [x.one, x.two], false);
+  const roles = [await both.place.roles(), await oneOnly.place.roles(), await signedOut.place.roles()];
+  out.roles = { roles, askedOnlyListed: both.asked.every((id) => ["ROOT", both.ids.one, both.ids.two].includes(id)), signedOutAsked: signedOut.asked.length };
+});
+
+// where a data folder's previews file is: named by the settings file, no listing; named by the next write where only a listing shows it
+await attempt("previewsPlace", async () => {
+  const m = memory(); const a = m.add({ parent: "ROOT", name: "One", folder: true }), b = m.add({ parent: "ROOT", name: "Two", folder: true });
+  const old = m.add({ parent: "ROOT", name: "Previews", folder: true }); m.add({ parent: old.id, name: a.id + ".tiff", body: "old" });
+  const file = m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id], previews: { [a.id]: "P1" } }) });
+  const remote = { study: () => ({ root: "ROOT" }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => true, indexed() {},
+    file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }), canWrite: async () => true };
+  const place = sr.studyPlace(remote, () => ({ root: "x" }));
+  await place.settings();
+  const mark = m.calls.length;
+  const named = await place.previewsOf(a.id), none = await place.previewsOf(b.id);
+  const quiet = m.calls.length === mark;
+  const listed = await place.previewsOf(b.id, { listed: [{ id: "P2", name: "RAUNTRUTH-previews.tiff", folder: false }] });
+  place.nameSummary(a.id, "S1");
+  m.calls.length = 0;
+  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { group: "g" } });
+  const doc = JSON.parse(file.body);
+  out.previewsPlace = { named: named?.id ?? null, none, quiet, listed: listed?.id ?? null, previewsFolderListed: m.calls.some(([k, id]) => k === "all" && id === old.id),
+    written: { previews: doc.previews[a.id], summaries: doc.summaries?.[a.id], other: doc.previews[b.id], group: doc.group } };
+});
 
 console.log(JSON.stringify(out));

@@ -97,6 +97,27 @@ try {
   check(w.of(shared.record).id === shared.id, "a handle on a folder the fake holds is that folder");
   await asker.close();
 
+  // the study's two files and where its other files are named, as a root's own folder holds them (req/shell/study/one-file)
+  {
+    const root = w.studyFolder("teststudy");
+    const data = root.folder("Data"), more = root.folder("More");
+    const pre = data.holds({ name: "RaunTruth-previews.tiff", bytes: Buffer.from("t") }), sum = more.holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") });
+    root.saysStudy({ folders: [data.id, more.id], stage: "Develop" }).namesPreviews(data, pre.id).namesSummary(more, sum);
+    const images = [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"], size: 1, sha: "x", modified: null }];
+    root.indexes(images);
+    const file = root.study(), held = JSON.parse(root.studyFile() && w.drive.get(file.index_file).bytes.toString());
+    check(file.format === "rauntruth-study/3" && file.stage === "Develop" && file.previews[data.id] === pre.id && file.summaries[more.id] === sum.id,
+      "a root says its study file in the format of today, naming a data folder's previews file and a folder's model summary by id", file);
+    check(w.drive.get(file.index_file)?.name === "RaunTruth-images.json" && held.format === "rauntruth-images/1" && held.images.length === 1 && "index" in file === false,
+      "and indexes its images in the index file, which the study file names, with no index in the study file", [file, held]);
+    root.indexes(images);
+    check(w.drive.files.filter((f) => f.name === "RaunTruth-images.json").length === 1, "indexing again replaces the index file, never makes a second");
+    const tagger = w.user("listed@acme.example").annotates("teststudy");
+    check(w.drive.writers.get(data.id)?.has(tagger.email) && w.drive.writers.get(more.id)?.has(tagger.email) && !w.drive.writers.get(root.id)?.has(tagger.email)
+      && !w.drive.files.some((f) => f.parent === root.id && f.name === "Extractions"),
+    "a user who annotates a study may write its listed data folders, not its root, and no Extractions folder is made", [...w.drive.writers.keys()]);
+  }
+
   const keyOnly = w.device();
   const bare = await keyOnly.opens("teststudy", { until: "title" });
   check(await bare.evaluate(() => document.querySelector("#sign-in").hidden), "a deploy with no Google client offers no sign-in");
