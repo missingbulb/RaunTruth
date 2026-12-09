@@ -47,19 +47,26 @@ const chips = (page) => page.evaluate(() => [...document.querySelectorAll("#imag
 const listed = (page, n = 5) => page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, n);
 const pick = (n) => `#images-rows .img-row:has(.name:text-is("${n}")) .pick`;
 
-const page = await open(true, { setup: true, study: KINDS });
+// every answer the study file's own read waits for is held until all of them are asked: the two summaries and the index file, past the page's
+// first read of the index file, which the page's start needs answered
+const indexId = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json" && f.parent === root.id).bytes).index_file;
+const downloads = (id) => drive.calls.filter((c) => c.kind === "download" && c.id === id);
+const gate = [];
+let indexReads = 0;
+drive.hold = (call) => (call.kind === "download" && ([sumA.id, sumB.id].includes(call.id) || (call.id === indexId && ++indexReads > 1)) ? new Promise((ok) => gate.push({ call, ok })) : null);
+const opening = open(true, { setup: true, study: KINDS });
+for (let k = 0; k < 200 && !(gate.some((g) => g.call.id === sumA.id) && gate.some((g) => g.call.id === sumB.id) && gate.some((g) => g.call.id === indexId)); k++) await new Promise((ok) => setTimeout(ok, 50)); // polls the fake until the reads are all asked: no event to wait on
+const held = gate.map((g) => g.call);
+await check([sumA.id, sumB.id, indexId].every((id) => held.some((c) => c.id === id)), "the two summaries and the index file are all asked before any is answered: none waited on another's answer", held.map((c) => [c.id === indexId ? "index" : "summary", c.began]));
+drive.hold = () => null;
+gate.splice(0).forEach((g) => g.ok());
+const page = await opening;
 await listed(page);
 await idle(page);
 
-// 8: no model's file is read to list the rows; each summary once, in flight with the index file
-const downloads = (id) => drive.calls.filter((c) => c.kind === "download" && c.id === id);
+// 8: no model's file is read to list the rows; each summary once
 await check(!Object.values(models).flatMap((m) => downloads(m.id)).length, "no model's file was requested: counts, last edits and drawings come from the summaries", Object.values(models).flatMap((m) => downloads(m.id)).map((c) => c.id));
 await check([sumA, sumB].every((s) => downloads(s.id).length === 1), "each folder's summary was read once", [sumA, sumB].map((s) => downloads(s.id).length));
-const indexId = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json" && f.parent === root.id).bytes).index_file;
-const together = [...[sumA, sumB].map((s) => downloads(s.id)[0]), ...downloads(indexId)].filter(Boolean);
-const meets = (c) => together.filter((d) => d.began < c.answered && c.began < d.answered);
-await check(meets(downloads(sumA.id)[0]).includes(downloads(sumB.id)[0]) && meets(downloads(sumA.id)[0]).some((d) => d.id === indexId), "in flight together with the index file: none waited on another's answer",
-  together.map((c) => [c.id === indexId ? "index" : "summary", c.began, c.answered]));
 await page.mouse.wheel(0, 2000);
 await idle(page);
 await check(!Object.values(models).flatMap((m) => downloads(m.id)).length, "nor after scrolling");

@@ -85,7 +85,7 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
         if (!im.sha) { came.set(im.id, "its SHA-256 is not known"); draw(); continue; }
         const image = { name: im.name, sha256: im.sha }, folder = im.folder, names = namesIn.get(folder) ?? [im.name];
         if (!folder) { came.set(im.id, "its folder is not known"); draw(); continue; }
-        if (tf.sharesName(names, image)) { came.set(im.id, "another image in its folder has its name"); draw(); continue; }
+        if (tf.sharesName(names, image)) { came.set(im.id, tf.REPEATED(remote)); draw(); continue; }
         if ((await tf.lookup(reader, folder, image)).model) { had++; came.set(im.id, "already has a model"); draw(); continue; }
         if (!account.token()) throw new Error("Your sign-in has run out: click Run again to renew it");
         came.set(im.id, "running…"); draw();

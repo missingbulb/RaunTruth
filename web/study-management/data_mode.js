@@ -1,24 +1,27 @@
-// Data Management (req/shell/data/mode, req/shell/data/drive-access, req/shell/data/folder,
-// req/shell/data/update-previews, req/shell/data/preview-images, req/shell/ground-truth/setup): Study Setup's
-// folders and images (setup.js, req/setup/aspects), for a signed-in user the store lets write to the study's root: its listed folders
-// (req/shell/data/folders) as a tree, the root's other folders under it to add, and the study index written from them
-// (req/shell/data/index); a folder chosen fills the grid with its images and the side with their sums, and its actions; an image
-// chosen links to the study page opening it, its folder staying chosen. The tree's head asks for the folders' access, and it writes only
+// Data Management (req/shell/data/mode, req/shell/data/drive-access, req/setup/images-models, req/shell/data/update-previews,
+// req/shell/extractions/summary, req/shell/data/preview-images): the engine of Study Setup's Images & Models (setup.js,
+// req/setup/aspects), for a signed-in user the store lets write the study's root. It lists the study's folders (req/shell/data/folders)
+// with every file in them, reads each folder's previews and model summary, writes the study index from them (req/shell/data/index),
+// and keeps the tags, the hide rules, the grouping and what is done to the images selected; images_list.js draws it. It writes only
 // files it creates.
 "use strict";
 import { PREVIEWS } from "../shared/previews.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
 import { writeTiff } from "../shared/tiff_file.js";
 import { readImage } from "../shared/image_open.js";
-import { CONNECTION, holdOwns } from "../shared/connection.js";
+import { CONNECTION } from "../shared/connection.js";
 import { asLoaded } from "../shared/as_loaded.js";
+import { holdOwns } from "../shared/connection.js";
 import { work } from "../shared/pending.js";
 import { accepts, previewedHere, keptByPage } from "../shared/accepts.js";
 import { etsPath, isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
-import { lockedFile, lockIcon } from "../shared/lock.js";
+import { lockedFile } from "../shared/lock.js";
+import { modelName } from "../shared/image_names.js";
 import * as tf from "../shared/truth_folders.js";
-import { SETTINGS as SETTINGS_NAME, setFolders, setStudy, writeStudyData, readTags, writeTags } from "../shared/study_root.js";
+import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags, writeTags } from "../shared/study_root.js";
 import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "../shared/tags.js";
+import { imagesList, lockState } from "./images_list.js";
+import { SUMMARY, SUMMARY_FORMAT, entriesOf, currentEntry, entryOf, studyDrawing } from "./model_summary.js";
 
 const MAX_FOLDERS = 200;
 // the tag Hide gives the images selected, and the hide rule that goes with it
@@ -51,31 +54,26 @@ export function dataMode(ctx) {
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace, share: sd.share, ours: sd.ours };
   // the study file's marks, by image SHA-256
   let marks = {};
-  // the study's Analysis folder of before, which is not its data: the tree leaves it out, unlisted and unread
-  let aside = null;
   const root = document.documentElement;
-  // the study's folders, by id: {id, name, parent, files, folders (ids), access, el}; roots their ids
-  // unlisted: the root's folders no listed folder is, [{id, name}]
-  let unlisted = [];
+  // the study's folders, by id: {id, name, parent, files, folders (ids), access, error}; roots their ids
+  let nodes = new Map(), roots = [], manifest = null, who = null, epoch = 0, loaded = null;
   // the tags file (req/shell/data/tags) and the study file's grouping and hiding (req/shell/data/hidden), as last read
   let tagsDoc = { images: {}, folders: {} }, look = { group: null, hide: [], spacing: null };
-  let nodes = new Map(), roots = [], manifest = null, who = null, epoch = 0, loaded = null, chosen = null, layout = "grid";
-  // the folder whose images the grid shows, by id, and their states as last drawn
-  let gridOf = null, shown = [];
+  // per folder: its previews as the page reads them, its model summary's entries, what it last said, and its Update previews under way
+  let previews = new Map(), summaries = new Map(), says = new Map(), pressing = new Set();
+  // what the list shows: the folder chosen in the rail (null for all), the chip, the image opened, and the image's own words
+  let folderChosen = null, chip = "all", opened = null, imageSays = null;
+  // the study's drawing of a model, once its module is loaded: undefined before, null for a study giving none
+  let drawing;
   const on = () => root.dataset.mode === "data";
-  // the folder chosen, or the one the image chosen is in
-  const folderChosen = () => (chosen?.kind === "folder" ? chosen.id : chosen?.folder) ?? null;
   // whether the stage still lets the owner change the study's data (req/shell/study/stage): closed in Review and Public, where every
   // control that writes is gone and nothing here writes the study
   const editable = () => ctx.stageAllows("setup-data");
   const showFrozen = () => root.toggleAttribute("data-frozen", !!manifest && !editable());
-  // what the root of before holds beside the study's data and the tree leaves out: its Analysis folder, and a Previews folder, which is
-  // never read nor written
-  const isAside = (f, parent) => f.id === aside || (parent === place.root() && /^previews$/i.test(f.name));
   const offline = () => root.classList.contains("offline");
   const msg = (el, text, err) => { el.textContent = text; el.classList.toggle("err", !!err); };
   // what a study's folders change on the page, as it loaded: put back when another study comes in
-  const asStarted = asLoaded(["#data-body", "#folder-box", "#folder-view", "#tags-box", "#image-panel", "#sharing-box"].map((s) => $(s)), holdOwns);
+  const asStarted = asLoaded(["#data-msg", "#data-index", "#study-set", "#images-rows", "#sharing-box"].map((s) => $(s)), holdOwns);
 
   // ---------- the folders and their access ----------
   // every folder under the study's own, listed with every file in it; once per study
@@ -83,17 +81,18 @@ export function dataMode(ctx) {
     if (loaded) return loaded;
     if (offline()) { msg($("#data-msg"), "You are offline: the study's folders can be read once you are back online."); return Promise.resolve(); }
     msg($("#data-msg"), "");
-    const of = epoch, slot = calls.fill($("#data-tree"), "store", "the study's folders");
+    const of = epoch, slot = calls.fill($("#images-rows"), "store", "the study's folders");
     return (loaded = work.during((async () => { try {
-      // the root's study file names the data folder
-      const s = await place.settings({ fresh: true }).catch((e) => { msg($("#data-msg"), e.message || String(e), true); return null; });
+      // the root's study file names the data folder, the model summaries and the rest, which are read in one go
+      const s = await place.settings({ fresh: true, summaries: true }).catch((e) => { msg($("#data-msg"), e.message || String(e), true); return null; });
       if (of !== epoch) return;
       const top = place.root();
       roots = top ? (s?.folders || [s?.data || top]) : [];
       look = { group: s?.group || null, hide: s?.hide || [], spacing: s?.spacing || null };
       if (top) try { tagsDoc = await readTags(reader, top); } catch (e) { console.warn("the tags file was not read:", e); tagsDoc = { images: {}, folders: {}, unread: true }; }
       if (of !== epoch) return;
-      marks = s?.marks || {}; aside = s?.extractions || null;
+      marks = s?.marks || {};
+      summaries = new Map(Object.entries(s?.summaryData || {}).map(([folder, doc]) => [folder, entriesOf(doc)]));
       const queue = roots.map((id) => ({ id, parent: null, name: null }));
       while (queue.length && nodes.size < MAX_FOLDERS) {
         const at = queue.shift();
@@ -102,33 +101,24 @@ export function dataMode(ctx) {
         try { all = await remote.all(at.id, { pictures: true }); } catch (e) { if (of !== epoch) return; all = []; at.error = e.message || String(e); }
         if (of !== epoch) return;
         const node = { id: at.id, name: at.name || "Study folder", parent: at.parent, error: at.error || null, files: all.filter((f) => !f.folder),
-          folders: all.filter((f) => f.folder && !isAside(f, at.id)).map((f) => f.id), access: null, el: null };
+          folders: all.filter((f) => f.folder).map((f) => f.id), access: null };
         nodes.set(at.id, node);
-        for (const f of all) if (f.folder && !isAside(f, at.id)) queue.push({ id: f.id, parent: at.id, name: f.name });
+        for (const f of all) if (f.folder) queue.push({ id: f.id, parent: at.id, name: f.name });
       }
       cellsensPairs();
       // a study folder's own name, which its listing does not give
       await Promise.all(roots.map(async (id) => {
         try { const n = nodes.get(id), r = await remote.name(id); if (n && r) n.name = r; } catch { /* keeps "Study folder" */ }
       }));
-      // the Data folder's own folders that no listed folder is, to add (the Data folder listed holds them all); the root's others,
-      // such as its Literature folder, are not the study's images
-      unlisted = [];
-      const data = s?.data || null;
-      if (data && !roots.includes(data)) {
-        try {
-          const held = await remote.all(data), pairFolders = new Set(held.filter((f) => !f.folder && isVsi(f.name)).map((f) => etsPath(f.name).split("/")[0]));
-          unlisted = held.filter((f) => f.folder && !roots.includes(f.id) && !isAside(f, data) && !pairFolders.has(f.name)).map((f) => ({ id: f.id, name: f.name }));
-        } catch (e) { console.warn("the Data folder's folders were not listed:", e); }
-        if (of !== epoch) return;
-      }
-      await checkAccess();
+      await Promise.all([checkAccess(), ...[...nodes.values()].map(async (n) => { previews.set(n.id, await previewsOf(n).catch((e) => { console.warn(`${n.name}'s previews were not read:`, e); return null; })); })]);
+      if (of !== epoch) return;
       slot.done();
+      draw();
       await index(of, nodes.size >= MAX_FOLDERS);
     } finally { slot.done(); } })(), "the study's folders listed"));
   }
   // a cellSens image's _<name>_ folder is part of the image, not a folder of the study (req/shell/image/cellsens): it
-  // leaves the tree, and its .vsi carries the .ets in it and the pair's size
+  // leaves the list, and its .vsi carries the .ets in it and the pair's size
   function cellsensPairs() {
     const sub = (n, name) => n?.folders.map((id) => nodes.get(id)).find((c) => c?.name === name);
     const drop = (id) => { const c = nodes.get(id); if (!c) return; nodes.delete(id); c.folders.forEach(drop); };
@@ -146,7 +136,6 @@ export function dataMode(ctx) {
     await Promise.all([...nodes.values()].map(async (n) => {
       try { n.access = (await sd.access(n.id)) || "unknown"; } catch (e) { console.warn("access not read:", e); n.access = "unknown"; }
     }));
-    drawTree();
   }
 
   // ---------- the study's listed folders and its index (req/shell/data/folders, req/shell/data/index) ----------
@@ -195,6 +184,7 @@ export function dataMode(ctx) {
       if (of === epoch) indexSaid(done, ix);
     } catch (e) { if (of === epoch) say("Study index: not written: " + (e.message || e), true); }
   }
+
   // ---------- tags, descriptions, grouping and hiding (req/shell/data/tags, req/shell/data/hidden) ----------
   const folderTags = (id) => tagsDoc.folders[id]?.tags || [];
   // [{tags, from}] the tags the folders holding the chosen folder or image give it, nearest first
@@ -206,12 +196,26 @@ export function dataMode(ctx) {
     }
     return out;
   };
+  // the tags the folders give, as [{tag, from}], those the image or folder holds itself left out
+  const givenTo = (folderId, self, own) => {
+    const seen = new Set(own), out = [];
+    for (const l of inheritedOf(folderId, self)) for (const t of l.tags) if (!seen.has(t)) { seen.add(t); out.push({ tag: t, from: l.from }); }
+    return out;
+  };
+  // what is said beside a folder or an image's facts: where the person is looking
+  const say = (target, text, err = false) => {
+    if (target?.kind === "image") { imageSays = { id: target.id, text, err }; const p = $("#images-rows .img-open .tags-msg"); if (p) msg(p, text, err); return; }
+    const id = target?.id ?? target;
+    says.set(id, text ? { text, err } : null);
+    const p = $(`#images-rows section[data-id="${CSS.escape(id)}"] .folder-msg`);
+    if (p) msg(p, text, err);
+  };
   // the tags and the index written after an edit; what the edit said, or why it was not saved
   // line: the status line's sentence once the change is in the study file
-  const saveTags = work.counting("tags saved", async (next, line, said) => {
+  const saveTags = work.counting("tags saved", async (next, line, said, target) => {
     const top = place.root(), was = tagsDoc;
     if (!top || offline() || !editable()) return;
-    tagsDoc = next; drawTags();
+    tagsDoc = next; draw();
     // the tags and the index are one write of the study file
     const of = epoch, why = indexBlocked(false), ix = why ? null : indexOf();
     let done;
@@ -221,37 +225,11 @@ export function dataMode(ctx) {
         if (r === "not ours") throw new Error(`${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`);
         return r;
       });
-    } catch (e) { tagsDoc = was; drawTags(); return msg($("#tags-msg"), e.message || String(e), true); }
-    msg($("#tags-msg"), said || "");
+    } catch (e) { tagsDoc = was; draw(); return say(target, e.message || String(e), true); }
+    say(target, said || "");
     if (of !== epoch) return;
     if (why) msg($("#data-index"), why, true); else indexSaid(done, ix);
   });
-  // the Tags box: the chosen folder's or image's own tags, those its folders give it dimmed, and an image's description
-  function drawTags() {
-    drawTileTags();
-    const box = $("#tags-box"), c = chosen;
-    box.hidden = !on();
-    $("#tags-for").classList.toggle("none-chosen", !c); $("#tags-add").disabled = $("#tags-add-go").disabled = !c;
-    if (!c) { $("#tags-for").textContent = "No folder or image chosen"; $("#tags-list").replaceChildren(); $("#tags-desc-row").hidden = true; return; }
-    if (box.hidden) return;
-    const image = c.kind === "image", own = (image ? tagsDoc.images[c.id]?.tags : folderTags(c.id)) || [];
-    const n = nodes.get(image ? c.folder : c.id), name = image ? (n?.files.find((f) => f.id === c.id)?.name || "This image") : n?.name || "This folder";
-    $("#tags-for").textContent = image ? `Image ${name}` : `Folder ${name}: its tags apply to every image in it`;
-    const chip = (t, from) => {
-      const b = Object.assign(document.createElement("span"), { className: "tag-chip" + (from ? " inherited" : "") });
-      b.textContent = t; b.dataset.tag = t;
-      if (from) b.append(Object.assign(document.createElement("small"), { className: "from", textContent: ` from folder ${from}` }));
-      else {
-        const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", textContent: "×" }); x.dataset.help = `Take ${t} off`;
-        x.dataset.needsNetwork = ""; x.onclick = () => untag(t); b.append(x);
-      }
-      return b;
-    };
-    const given = inheritedOf(image ? c.folder : c.id, !image).flatMap((l) => l.tags.filter((t) => !own.includes(t)).map((t) => chip(t, l.from)));
-    $("#tags-list").replaceChildren(...own.map((t) => chip(t)), ...given);
-    $("#tags-desc-row").hidden = !image;
-    if (image && document.activeElement !== $("#tags-desc")) $("#tags-desc").value = tagsDoc.images[c.id]?.description || "";
-  }
   const withImage = (doc, id, change) => {
     const was = doc.images[id] || {}, next = { ...was, ...change };
     for (const k of ["tags", "damaged", "interest"]) if (!next[k]?.length) delete next[k];
@@ -265,27 +243,23 @@ export function dataMode(ctx) {
     if (tags.length) folders[id] = { tags }; else delete folders[id];
     return { ...doc, folders };
   };
-  function tag() {
-    const c = chosen, got = parseTag($("#tags-add").value);
-    if (!c) return;
-    if (got.error) return msg($("#tags-msg"), got.error, true);
-    $("#tags-add").value = "";
-    if (c.kind === "image") saveTags(withImage(tagsDoc, c.id, { tags: addTag(tagsDoc.images[c.id]?.tags || [], got.tag) }), `Saved the tag ${got.tag} to the study.`);
-    else saveTags(withFolder(tagsDoc, c.id, addTag(folderTags(c.id), got.tag)), `Saved the tag ${got.tag} to the study.`);
+  function tag(target, text, input) {
+    const got = parseTag(text);
+    if (got.error) return say(target, got.error, true);
+    if (input) input.value = "";
+    const line = `Saved the tag ${got.tag} to the study.`;
+    if (target.kind === "image") saveTags(withImage(tagsDoc, target.id, { tags: addTag(tagsDoc.images[target.id]?.tags || [], got.tag) }), line, "", target);
+    else saveTags(withFolder(tagsDoc, target.id, addTag(folderTags(target.id), got.tag)), line, "", target);
   }
-  function untag(t) {
-    const c = chosen;
-    if (!c) return;
-    if (c.kind === "image") saveTags(withImage(tagsDoc, c.id, { tags: (tagsDoc.images[c.id]?.tags || []).filter((x) => x !== t) }), "Removed the tag from the study.");
-    else saveTags(withFolder(tagsDoc, c.id, folderTags(c.id).filter((x) => x !== t)), "Removed the tag from the study.");
+  function untag(target, t) {
+    const line = "Removed the tag from the study.";
+    if (target.kind === "image") saveTags(withImage(tagsDoc, target.id, { tags: (tagsDoc.images[target.id]?.tags || []).filter((x) => x !== t) }), line, "", target);
+    else saveTags(withFolder(tagsDoc, target.id, folderTags(target.id).filter((x) => x !== t)), line, "", target);
   }
-  $("#tags-add-go").onclick = tag;
-  $("#tags-add").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); tag(); } };
-  $("#tags-desc").onchange = () => {
-    const c = chosen, text = $("#tags-desc").value.trim();
-    if (c?.kind !== "image" || text === (tagsDoc.images[c.id]?.description || "")) return;
-    saveTags(withImage(tagsDoc, c.id, { description: text }), "Saved the description to the study.", "Description saved.");
-  };
+  function describe(id, text) {
+    if (text === (tagsDoc.images[id]?.description || "")) return;
+    saveTags(withImage(tagsDoc, id, { description: text }), "Saved the description to the study.", "Description saved.", { kind: "image", id });
+  }
   // Study images: how Load groups the study's images, and which tags hide one
   function drawStudySet(ix) {
     $("#study-set").hidden = !place.root();
@@ -300,7 +274,6 @@ export function dataMode(ctx) {
       return b;
     }));
     const hidden = (ix?.images || []).filter((i) => isHidden(i.tags || [], look.hide)).length;
-    $("#study-zstep").value = look.spacing ? String(look.spacing.um) : "";
     $("#study-hide-count").textContent = look.hide.length ? `${hidden === 1 ? "1 image" : hidden + " images"} hidden from viewers and taggers.` : "";
   }
   const setLook = work.counting("the study set saved", async (change) => {
@@ -315,14 +288,6 @@ export function dataMode(ctx) {
     msg($("#study-msg"), "");
     await index(epoch);
   });
-  // the z-step (req/setup/z-step), for a stack whose file does not record it; emptied, the study states none
-  $("#study-zstep").onchange = () => {
-    const text = $("#study-zstep").value.trim(), um = Number(text.replace(",", "."));
-    if (!text) return look.spacing && setLook({ spacing: null });
-    if (!Number.isFinite(um) || um <= 0) return msg($("#study-msg"), "A z-step is a number of µm above 0.", true);
-    if (um !== look.spacing?.um) setLook({ spacing: { um, by: account.email() } });
-  };
-  $("#study-zstep").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("#study-zstep").onchange(); } };
   $("#study-group").onchange = () => setLook({ group: $("#study-group").value === FOLDER ? null : $("#study-group").value });
   const hideAdd = () => {
     const got = parseTag($("#study-hide-add").value);
@@ -333,203 +298,96 @@ export function dataMode(ctx) {
   $("#study-hide-go").onclick = hideAdd;
   $("#study-hide-add").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); hideAdd(); } };
 
-  // the listed folders changed in the study file, the tree read again, and anything to say after
-  const setListed = work.counting("the study's folders changed", async (next, said = "") => {
-    const top = place.root();
-    if (!top || offline() || !editable()) return;
-    $("#data-tree").classList.add("busy");
-    try { await calls.saving("store", "Saved the study's folders.", () => setFolders({ reader, writer, root: top, folders: next })); }
-    catch (e) { $("#data-tree").classList.remove("busy"); return msg($("#data-msg"), e.message || String(e), true); }
-    nodes = new Map(); loaded = null; chosen = null; gridOf = null; roots = next; msg($("#data-index"), "");
-    await load();
-    $("#data-tree").classList.remove("busy");
-    if (said) msg($("#data-msg"), said);
-  });
-  async function addLink() {
-    if (!editable()) return;
-    const ref = remote.parse($("#data-add-link").value || "");
-    if (ref?.kind !== "folder") return msg($("#data-msg"), "Paste the link of a folder.", true);
-    if (roots.includes(ref.id)) return msg($("#data-msg"), "That folder is in the study already.");
-    let open = null;
-    try { open = await remote.publicly(ref.id); } catch { open = null; }
-    $("#data-add-link").value = "";
-    await setListed([...roots, ref.id], open === false ? `Added. It is not shared as "Anyone with the link", so a viewer cannot read its images: share it so in ${remote.label}.` : "");
-  }
-  $("#data-add").onclick = addLink;
-  $("#data-add-link").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addLink(); } };
-
-
-  // ---------- the tree ----------
+  // ---------- a folder's images, previews and models ----------
   // a folder's images, the kinds the study opens
   const imagesOf = (n) => {
     const opens = accepts(manifest.files.accept);
     return n.files.filter((f) => opens(f.name) && !keptByPage(f.name));
   };
-  function drawTree() {
-    if (!on()) return;
-    const make = (id) => {
-      const n = nodes.get(id);
-      if (!n) return document.createDocumentFragment();
-      const el = n.el ||= Object.assign(document.createElement("div"), { className: "tree-folder" });
-      el.dataset.id = id; el.setAttribute("role", "treeitem"); el.setAttribute("aria-expanded", "true");
-      const ims = imagesOf(n), a = ACCESS[n.access || "unknown"];
-      if (!el.firstChild) {
-        el.innerHTML = `<div class="row"><button type="button" class="name"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M1.75 2.5h4l1.5 1.5h7a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-12.5a.75.75 0 0 1-.75-.75v-10a.75.75 0 0 1 .75-.75Z"/></svg><span></span></button><span class="access"></span><button type="button" class="count" aria-expanded="false"></button></div><div class="tree-images" role="group" hidden></div><div class="tree-children" role="group"></div>`;
-        el.querySelector(".name").onclick = () => chooseFolder(n);
-        el.querySelector(".count").onclick = (e) => { e.stopPropagation(); toggleImages(n); };
-      }
-      el.querySelector(".name span").textContent = n.name;
-      const acc = el.querySelector(".access");
-      acc.dataset.access = n.access || "unknown"; acc.textContent = a[0]; acc.dataset.help = n.error ? "The store did not list it: " + n.error : a[1];
-      const count = el.querySelector(".count");
-      count.textContent = ims.length === 1 ? "1 image" : `${ims.length} images`; count.disabled = !ims.length;
-      el.classList.toggle("chosen", folderChosen() === id);
-      el.querySelector(".tree-children").replaceChildren(...n.folders.map(make));
-      return el;
-    };
-    $("#data-tree").replaceChildren(...roots.map((id) => {
-      const el = make(id), row = el.querySelector?.(":scope > .row");
-      if (row && !row.querySelector(".unlist")) {
-        const b = Object.assign(document.createElement("button"), { type: "button", className: "unlist" }); b.dataset.help = "Remove from study: take this folder out of the study's folders";
-        b.setAttribute("aria-label", "Remove from study");
-        b.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
-        b.dataset.needsNetwork = "";
-        b.onclick = (e) => { e.stopPropagation(); setListed(roots.filter((r) => r !== id)); };
-        row.querySelector(".name").after(b);
-      }
-      return el;
-    }));
-    drawTags();
-    $("#data-unlisted").hidden = !unlisted.length;
-    $("#data-unlisted-list").replaceChildren(...unlisted.map((f) => {
-      const d = Object.assign(document.createElement("div"), { className: "unlisted-folder" });
-      d.innerHTML = `<span class="name"></span><button type="button" class="link add" data-needs-network>Add to study</button>`;
-      d.querySelector(".name").textContent = f.name;
-      d.querySelector(".add").onclick = () => setListed([...roots, f.id]);
-      return d;
-    }));
-  }
-  // a folder's images, each with a small preview, folded under it until its count is clicked
-  async function toggleImages(n) {
-    const box = n.el.querySelector(".tree-images"), b = n.el.querySelector(".count");
-    box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden));
-    if (box.hidden || box.childElementCount) return;
-    const pv = await previewsOf(n);
-    box.replaceChildren(...imagesOf(n).map((f) => {
-      const row = document.createElement("button");
-      row.type = "button"; row.className = "tree-image"; row.dataset.id = f.id; row.setAttribute("role", "treeitem");
-      row.innerHTML = `<span class="pic"></span><span class="name">${esc(f.name)}</span>`;
-      row.onclick = () => chooseImage(n, f);
-      picture(row.querySelector(".pic"), pv, f);
-      return row;
-    }));
-  }
-
-  // ---------- a folder's previews and sums ----------
   // the folder's previews file, beside its images (req/shell/drive/previews), null for none, undefined unknown
-  // fresh: read past the minute's copy, as choosing a folder does
-  // one the settings file names and the folder no longer holds is none
+  // fresh: read past the minute's copy; one the settings file names and the folder no longer holds is none
   const previewsFile = async (n, fresh = false) => { const f = await place.previewsOf(n.id, { fresh, listed: n.files }); return f && !n.files.some((x) => x.id === f.id) ? null : f; };
   const previewsOf = async (n, fresh = false) => { const f = await previewsFile(n, fresh); return f ? ctx.folderPreviews(n, f) : null; };
-  // a TIFF's from the previews file, a photo's the store's own
-  async function picture(pic, pv, f) {
+  // a TIFF's picture from the previews file, a photo's the store's own
+  async function pictureOf(pv, f) {
     const e = pv?.entry(f.name, f.sha);
     let src = previewedHere(f.name) ? null : f.preview;
     if (e) try { src = await pv.picture(e); } catch (err) { console.warn(`${f.name}'s preview could not be read:`, err); }
-    if (!src) { pic.classList.add("none"); return; }
-    const i = new Image(); i.alt = ""; i.src = src; pic.replaceChildren(i);
+    return src || null;
   }
-  // each image's state in the folder: {f, entry, shown, stale, locked}, shown whether it has a preview, its entry's or the store's,
-  // locked whether its owner locked its model (req/shell/extractions/lock)
+  // an image's model as its folder lists it, {id, modified, lock, by}, or null; lock is the owner's (req/shell/extractions/lock)
+  function modelOf(n, f) {
+    const file = n.files.find((x) => x.name === modelName(f.name));
+    if (!file) return null;
+    const mark = tf.marksOf(marks, f.sha), locked = !!lockedFile(mark);
+    return { id: file.id, modified: file.modified, lock: locked ? "locked" : "unlocked", by: locked ? mark.locked.by ?? null : null };
+  }
+  const firstMeasure = () => manifest?.results?.measures?.find((m) => m?.key && m.title) ?? null;
+  // each image of the folder with what its row shows: {f, entry, shown, stale, model}
   function states(n, pv) {
+    const kept = summaries.get(n.id) || {};
     return imagesOf(n).map((f) => {
-      const entry = pv?.entry(f.name, f.sha) || null;
+      const entry = pv?.entry(f.name, f.sha) || null, model = modelOf(n, f);
       return { f, entry, shown: !!entry || (!previewedHere(f.name) && !!f.preview), stale: !entry && previewedHere(f.name) && !!pv?.index.images.some((e) => e.name === f.name),
-        locked: !!lockedFile(tf.marksOf(marks, f.sha)) };
+        model, made: currentEntry(kept[f.id], model) };
     });
   }
   // an image Update previews makes a preview for: one the store does not picture, with none up to date
   const unpreviewed = (s) => previewedHere(s.f.name) && !s.entry;
-  // keep: the image chosen in the folder, which stays chosen while the folder is read again
-  const chooseFolder = work.counting("the folder's listing", async (n, keep = null) => {
-    ctx.setup?.folderGone();
-    chosen = keep || { kind: "folder", id: n.id }; root.dataset.sel = keep ? "image" : "folder"; ctx.relabel();
-    drawTree(); drawImagePanel();
-    $("#folder-name").textContent = n.name; $("#folder-title").textContent = n.name;
-    for (const s of ["#folder-name", "#folder-title"]) $(s).classList.remove("none-chosen");
-    msg($("#folder-msg"), "");
-    gridOf = n.id;
-    const of = epoch, slot = calls.fill($("#folder-items"), "store", `${n.name}'s images`, { also: [$("#folder-summary")] });
-    const still = () => of === epoch && folderChosen() === n.id && slot.current;
-    let pv;
-    try {
-      // read again: the folder may have changed in the store since
-      try { n.files = (await remote.all(n.id, { pictures: true })).filter((f) => !f.folder); } catch (e) { msg($("#folder-msg"), e.message || String(e), true); }
-      if (!still()) return void slot.superseded();
-      if (n.el) n.el.querySelector(".tree-images").replaceChildren();
-      drawTree();
-      pv = await previewsOf(n, true);
-    } catch (e) { slot.failed(e); throw e; }
-    if (!still()) return void slot.superseded();
-    slot.done();
-    const all = states(n, pv), count = (p) => all.filter(p).length;
-    shown = all;
-    const rows = [["images", "Images", all.length], ["previews", "With a preview", count((s) => s.shown)], ["stale", "Preview out of date", count((s) => s.stale)],
-      ["locked", "With a locked model", count((s) => s.locked)]];
-    $("#folder-summary").replaceChildren(...rows.flatMap(([k, label, v]) => {
-      const dt = Object.assign(document.createElement("dt"), { textContent: label }), dd = Object.assign(document.createElement("dd"), { textContent: String(v) });
-      dd.dataset.k = k; return [dt, dd];
-    }));
-    const todo = count(unpreviewed);
-    $("#update-previews").disabled = !todo || n.access !== "write";
-    $("#update-previews").dataset.help = !todo ? `Every TIFF and cellSens image has an up-to-date preview; ${remote.label} pictures the photos` : n.access !== "write" ? ACCESS[n.access || "unknown"][1] : `Make the ${todo} missing or out-of-date previews`;
-    drawItems(n, all, pv);
-    ctx.setup?.folderShown({ id: n.id, name: n.name, images: all.map((s) => ({ id: s.f.id, name: s.f.name, sha: s.f.sha, folder: n.id })) });
-  });
+  // what a press has to do for the summary: the models with no entry that counts, and the entries of images with no model
+  function summaryWork(n, all) {
+    const kept = summaries.get(n.id) || {}, had = new Set(all.filter((s) => s.model).map((s) => s.f.id));
+    return { read: all.filter((s) => s.model && !s.made), orphans: Object.keys(kept).filter((id) => !had.has(id)) };
+  }
 
-  // an image's own tags, then those its folders give it, as its tile shows them
-  function tileChips(folderId, fileId) {
-    const own = tagsDoc.images[fileId]?.tags || [], given = [...new Set(inheritedOf(folderId, false).flatMap((l) => l.tags))].filter((t) => !own.includes(t));
-    return own.map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("") + given.map((t) => `<span class="tag-chip inherited">${esc(t)}</span>`).join("");
+  // ---------- the list ----------
+  // the folders in the order they list: each, then its subfolders
+  function ordered() {
+    const out = [], walk = (id) => { const n = nodes.get(id); if (!n) return; out.push(n); n.folders.forEach(walk); };
+    roots.forEach(walk);
+    return out;
   }
-  function drawTileTags() {
-    if (!gridOf) return;
-    for (const cell of $("#folder-items").querySelectorAll(".cell")) {
-      const tags = cell.querySelector(".tags");
-      for (const c of tags.querySelectorAll(".tag-chip")) c.remove();
-      tags.insertAdjacentHTML("beforeend", tileChips(gridOf, cell.dataset.id));
-    }
-  }
-  // the folder's images in the main area, a grid of previews or a list
-  function drawItems(n, all, pv) {
-    $("#folder-items").dataset.layout = layout;
-    $("#folder-items").replaceChildren(...all.map((s, k) => {
-      const cell = document.createElement("div");
-      cell.className = "cell"; cell.dataset.id = s.f.id; cell.tabIndex = 0;
-      const tag = s.shown ? "" : s.stale ? "Preview out of date" : "No preview";
-      const chips = tileChips(n.id, s.f.id);
-      cell.innerHTML = `<span class="pic"></span><span class="name">${esc(s.f.name)}</span><span class="meta">${esc(s.f.size == null ? "" : sizeText(s.f.size))}</span>` +
-        `<span class="tags">${tag ? `<span class="tag warn">${tag}</span>` : ""}${s.locked ? `<span class="tag yes lock" role="img" aria-label="Locked" data-help="Its model is locked by the study's owner">${lockIcon()}</span>` : ""}${chips}</span>` +
-        `<input type="checkbox" class="pick" data-needs-network data-id="${esc(s.f.id)}" aria-label="Select ${esc(s.f.name)}" data-help="Select it, to act on the images selected together">`;
-      cell.onclick = (e) => { if (!e.target.closest(".pick")) chooseImage(n, s.f); };
-      cell.onkeydown = (e) => { if (e.key === "Enter" && e.target === cell) chooseImage(n, s.f); };
-      picture(cell.querySelector(".pic"), pv, s.f);
-      return cell;
-    }));
-    drawImagePanel();
-  }
-  const setLayout = (l) => {
-    layout = l;
-    for (const b of document.querySelectorAll("#folder-layout button")) b.setAttribute("aria-pressed", String(b.dataset.layout === l));
-    const go = () => { $("#folder-items").dataset.layout = l; };
-    if (ctx.still() || !document.startViewTransition) return go();
-    root.dataset.cells = ""; const t = document.startViewTransition(go);
-    t.ready.catch(() => {}); t.finished.finally(() => delete root.dataset.cells);
+  const rowOf = (n, s, pv) => {
+    const { f } = s, own = tagsDoc.images[f.id] || {}, first = firstMeasure(), value = s.made?.measures?.[first?.key];
+    return { id: f.id, name: f.name, sha: f.sha, size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? "p" : "d"}`,
+      picture: () => pictureOf(pv, f), model: s.model, entry: s.made, count: value, address: ctx.imageAddress({ id: f.id }), modelAddress: ctx.imageAddress({ id: f.id }, { model: true }),
+      tags: own.tags || [], inherited: givenTo(n.id, false, own.tags || []), description: own.description || "", msg: imageSays?.id === f.id ? imageSays : null, locked: s.model?.lock === "locked" };
   };
-  for (const b of document.querySelectorAll("#folder-layout button")) b.onclick = () => setLayout(b.dataset.layout);
-
-  // the folder again, after the page wrote into it
-  const relist = (n) => chooseFolder(n, chosen?.kind === "image" && chosen.folder === n.id ? chosen : null);
+  const kinds = (row) => lockState(row);
+  function draw() {
+    if (!on() || !manifest) return;
+    const all = ordered(), writable = (n) => n.access === "write";
+    const built = all.map((n) => {
+      const pv = previews.get(n.id) ?? null, st = states(n, pv), rows = st.map((s) => rowOf(n, s, pv)), models = summaryWork(n, st);
+      const todo = st.filter(unpreviewed).length + models.read.length + models.orphans.length, a = ACCESS[n.access || "unknown"];
+      return { n, rows, st, todo, section: { id: n.id, name: n.name, access: { key: n.access || "unknown", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows: [],
+        updatable: !!todo && writable(n) && !pressing.has(n.id),
+        updateHelp: !todo ? `Every image has an up-to-date preview and model summary; ${remote.label} pictures the photos` : !writable(n) ? ACCESS[n.access || "unknown"][1] : `Make the missing or out-of-date previews and read the models saved since`,
+        tags: folderTags(n.id), inherited: givenTo(n.id, true, folderTags(n.id)), msg: says.get(n.id) || null } };
+    });
+    const inScope = built.filter((b) => !folderChosen || b.n.id === folderChosen);
+    const counts = { all: 0, locked: 0, unlocked: 0, none: 0 };
+    for (const b of inScope) for (const r of b.rows) { counts.all++; counts[kinds(r)]++; }
+    const listed = [];
+    const sections = inScope.map((b) => {
+      b.section.rows = b.rows.filter((r) => chip === "all" || kinds(r) === chip);
+      for (const r of b.section.rows) listed.push({ id: r.id, name: r.name, sha: r.sha, folder: b.n.id, locked: r.locked });
+      return b.section;
+    });
+    if (opened && !listed.some((r) => r.id === opened)) opened = null;
+    list.draw({ sections, opened, chip, counts });
+    list.drawRail(built.map((b) => ({ id: b.n.id, name: b.n.name, images: b.rows.length, locked: b.rows.filter((r) => r.locked).length })), folderChosen);
+    ctx.setup?.listed({ images: listed });
+  }
+  const list = imagesList({ $, esc, sizeText, on: {
+    open(id) { opened = opened === id ? null : id; imageSays = null; draw(); },
+    tag, untag, describe, update: (id, btn) => update(id, btn),
+    folder(id) { choose(id); ctx.setup?.folderChosen(id); },
+    chip(name) { chip = name; draw(); },
+  } });
+  list.wire();
+  // a folder chosen in the rail, or none: lists its images alone, and reads nothing
+  function choose(id) { folderChosen = id && nodes.has(id) ? id : null; opened = null; draw(); }
 
   // ---------- the folder's actions ----------
   // the images given taken out of what the study shows: each tagged with the tag that hides, made one of the hide rules first
@@ -542,81 +400,104 @@ export function dataMode(ctx) {
     }
     let next = tagsDoc;
     for (const i of images) next = withImage(next, i.id, { tags: addTag(next.images[i.id]?.tags || [], HIDDEN) });
-    await saveTags(next, `Hid ${images.length} image${images.length === 1 ? "" : "s"} from the study.`);
-    const n = nodes.get(gridOf);
-    if (n) await relist(n);
+    await saveTags(next, `Hid ${images.length} image${images.length === 1 ? "" : "s"} from the study.`, "", null);
   }
-  $("#update-previews").onclick = () => ctx.working($("#update-previews"), async () => {
-    const n = nodes.get(chosen?.id);
-    if (!n || !editable()) return;
-    const say = (t, err) => msg($("#folder-msg"), t, err);
-    try {
-      const f = await previewsFile(n, true);
-      if (f === undefined) return say(`The study's previews could not be read from ${remote.label}. Try again.`, true);
-      if (f && !(await sd.ours(f.id))) return say(`This folder's previews file, ${f.name}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true);
-      const pv = f ? await ctx.folderPreviews(n, f) : null, all = states(n, pv, new Map()), kept = [], made = [];
-      for (const s of all) if (s.entry) kept.push({ entry: s.entry, pages: await pv.pages(s.entry) });
-      const todo = all.filter(unpreviewed);
-      for (const [k, s] of todo.entries()) {
-        say(`Making previews: ${k + 1} of ${todo.length}, ${s.f.name}…`);
-        const kept = await ctx.savedImage(s.f.id), got = (kept && !isVsiAlone(new Uint8Array(kept.bytes)) ? kept : null) || (await remote.file(s.f.id, s.f.name));
-        const src = await readImage(got.bytes);
-        made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...(await makePreview(src)) });
-      }
-      say(`Saving the previews to ${remote.label}…`);
-      const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
-      await calls.saving("store", `Saved ${n.name}'s previews to ${remote.label}.`, async () => {
-        const saved = f ? await sd.replace(f.id, blob) : await sd.create(n.id, PREVIEWS, blob), id = f ? f.id : saved.id, sha = saved?.sha256Checksum || null;
-        place.namePreviews(n.id, id, sha);
+  // a model asked for each of the images given: its index entry flagged `requested`, in one write; a locked model is not asked for again
+  async function requestModels(images) {
+    const top = place.root(), ask = images.filter((i) => !i.locked);
+    if (!top || offline() || !editable() || !ask.length) return;
+    const line = `Asked for a model of ${ask.length} image${ask.length === 1 ? "" : "s"}.`;
+    await calls.saving("store", line, () => writeRequested({ reader, writer, root: top, ids: ask.map((i) => i.id) }));
+    place.forgetIndex();
+  }
+  // a folder's listing read again, what the page knows of each file the listing does not give kept
+  async function relist(n) {
+    const was = new Map(n.files.map((f) => [f.id, f]));
+    n.files = (await remote.all(n.id, { pictures: true })).filter((f) => !f.folder).map((f) => (was.get(f.id)?.ets ? { ...f, ets: was.get(f.id).ets, size: was.get(f.id).size } : f));
+  }
+  // Update previews: the previews of the images with none up to date, and the model summary brought up to date with the models saved since
+  // (req/shell/data/update-previews, req/shell/extractions/summary)
+  function update(id, btn) {
+    const n = nodes.get(id);
+    if (!n || !editable() || pressing.has(id)) return;
+    return ctx.working(btn, async () => {
+      pressing.add(id);
+      const tell = (t, err) => say(id, t, err);
+      try {
+        await relist(n);
+        const f = await previewsFile(n, true);
+        if (f === undefined) return tell(`The study's previews could not be read from ${remote.label}. Try again.`, true);
+        if (f && !(await sd.ours(f.id))) return tell(`This folder's previews file, ${f.name}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true);
+        const pv = f ? await ctx.folderPreviews(n, f) : null, all = states(n, pv), kept = [], made = [];
+        const todo = all.filter(unpreviewed), wanted = summaryWork(n, all);
+        let named = null;
+        if (todo.length) {
+          for (const s of all) if (s.entry) kept.push({ entry: s.entry, pages: await pv.pages(s.entry) });
+          for (const [k, s] of todo.entries()) {
+            tell(`Making previews: ${k + 1} of ${todo.length}, ${s.f.name}…`);
+            const saved = await ctx.savedImage(s.f.id), got = (saved && !isVsiAlone(new Uint8Array(saved.bytes)) ? saved : null) || (await remote.file(s.f.id, s.f.name));
+            const src = await readImage(got.bytes);
+            made.push({ name: s.f.name, sha256: await ctx.sha256(storedPart(got.bytes)), ...(await makePreview(src)) });
+          }
+          tell(`Saving the previews to ${remote.label}…`);
+          const blob = new Blob([await buildPreviews(kept, made)], { type: "image/tiff" });
+          await calls.saving("store", `Saved ${n.name}'s previews to ${remote.label}.`, async () => {
+            const saved = f ? await sd.replace(f.id, blob) : await sd.create(n.id, PREVIEWS, blob), fid = f ? f.id : saved.id, sha = saved?.sha256Checksum || null;
+            named = { id: fid, sha };
+            place.namePreviews(n.id, fid, sha);
+          });
+        }
+        const tried = wanted.read.length || wanted.orphans.length ? await updateSummary(n, wanted, tell) : null, filed = tried || null;
+        // what the settings file does not name yet is named in one ordinary write
         const held = await place.settings();
-        if (held?.previewFiles?.[n.id] !== id || (sha && held?.previewShas?.[id] !== sha)) await setStudy({ reader, writer, root: place.root(), changes: {} });
-      });
-      place.forgetPreviews();
-      await relist(n);
-      say(`${made.length} preview${made.length === 1 ? "" : "s"} made, ${kept.length} kept.`);
-    } catch (e) {
-      if (e.throttled) ctx.throttle();
-      say(e.message || String(e), true);
+        if ((named && (held?.previewFiles?.[n.id] !== named.id || (named.sha && held?.previewShas?.[named.id] !== named.sha))) || (filed?.created && held?.summaryFiles?.[n.id] !== filed.id)) await setStudy({ reader, writer, root: place.root(), changes: {} });
+        place.forgetPreviews();
+        await relist(n);
+        previews.set(n.id, await previewsOf(n, true));
+        if (filed) summaries.set(n.id, filed.entries);
+        list.forget();
+        const parts = [];
+        if (todo.length || !wanted.read.length) parts.push(`${made.length} preview${made.length === 1 ? "" : "s"} made, ${kept.length} kept`);
+        if (wanted.read.length) parts.push(`${wanted.read.length} model${wanted.read.length === 1 ? "" : "s"} read`);
+        pressing.delete(id);
+        draw();
+        if (tried !== false) tell(parts.join(", ") + ".");
+      } catch (e) {
+        if (e.throttled) ctx.throttle();
+        tell(e.message || String(e), true);
+      } finally { if (pressing.delete(id)) draw(); }
+    });
+  }
+  // the folder's model summary written from the entries that still count and those read now: {id, created, entries}, or false where
+  // the file there is not the page's
+  async function updateSummary(n, wanted, tell) {
+    const s = await place.settings({ fresh: true });
+    let file = s?.summaryFiles?.[n.id] ? { id: s.summaryFiles[n.id] } : n.files.find((x) => x.name.toLowerCase() === SUMMARY.toLowerCase()) || null;
+    if (file && !(await sd.ours(file.id))) { tell(`This folder's model summary, ${SUMMARY}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true); return false; }
+    let entries = {};
+    if (file) try { entries = entriesOf(JSON.parse(await reader.text(file.id))); } catch { entries = {}; }
+    if (drawing === undefined) drawing = await studyDrawing(manifest);
+    const measures = (manifest.results?.measures || []).filter((m) => m?.key && m.title && (m.path || Array.isArray(m.count)));
+    for (const id of wanted.orphans) delete entries[id];
+    for (const [k, s2] of wanted.read.entries()) {
+      tell(`Reading models: ${k + 1} of ${wanted.read.length}, ${s2.f.name}…`);
+      const got = await remote.file(s2.model.id, modelName(s2.f.name));
+      try { entries[s2.f.id] = await entryOf({ text: new TextDecoder().decode(got.bytes), modified: s2.model.modified, measures, draw: drawing }); }
+      catch (e) { console.warn(`the model of ${s2.f.name} was not read:`, e); delete entries[s2.f.id]; }
     }
-  });
-
-  // ---------- an image ----------
-  // the image chosen, beside the grid: its name, its cell outlined, and Open image…, its link to the study page (req/setup/image)
-  function drawImagePanel(name) {
-    const image = chosen?.kind === "image";
-    $("#image-panel-name").classList.toggle("none-chosen", !image);
-    if (!image) $("#image-panel-name").textContent = "No image chosen"; else if (name != null) $("#image-panel-name").textContent = name;
-    $("#image-open").hidden = !image;
-    if (image) $("#image-open").href = ctx.imageAddress(chosen.id); else $("#image-open").removeAttribute("href");
-    for (const c of $("#folder-items").querySelectorAll(".cell")) c.classList.toggle("chosen", image && c.dataset.id === chosen.id);
+    const blob = new Blob([JSON.stringify({ format: SUMMARY_FORMAT, images: entries }, null, 1)], { type: "application/json" });
+    return calls.saving("store", `Saved ${n.name}'s model summary to ${remote.label}.`, async () => {
+      const saved = file ? await sd.replace(file.id, blob) : await sd.create(n.id, SUMMARY, blob), id = file ? file.id : saved.id;
+      place.nameSummary(n.id, id);
+      return { id, created: !s?.summaryFiles?.[n.id], entries };
+    });
   }
-  // an image chosen, in the grid or in the tree: its folder stays the one chosen and on show, read first where another's was
-  async function chooseImage(n, f) {
-    if (gridOf !== n.id) {
-      await chooseFolder(n);
-      if (chosen?.kind !== "folder" || chosen.id !== n.id) return;
-    }
-    chosen = { kind: "image", id: f.id, folder: n.id }; root.dataset.sel = "image"; ctx.relabel();
-    drawTree(); drawImagePanel(f.name);
-  }
-
-  // no folder chosen: the folder's place and its box stand empty
-  function noFolder() {
-    for (const s of ["#folder-name", "#folder-title"]) { $(s).textContent = "No folder chosen"; $(s).classList.add("none-chosen"); }
-    $("#folder-summary").replaceChildren(); $("#folder-items").replaceChildren(); msg($("#folder-msg"), "");
-    $("#update-previews").disabled = true; delete $("#update-previews").dataset.help;
-    drawTags();
-  }
-
   // ---------- entering and leaving ----------
   function enter(open) {
     if (open === on()) return;
-    const go = () => {
-      if (open) root.dataset.mode = "data"; else { delete root.dataset.mode; delete root.dataset.sel; chosen = null; gridOf = null; noFolder(); drawImagePanel(); }
-      ctx.modeChanged(open);
-    };
-    go();
-    if (open) { drawTree(); load(); }
+    if (open) root.dataset.mode = "data"; else { delete root.dataset.mode; folderChosen = null; opened = null; list.clear(); }
+    ctx.modeChanged(open);
+    if (open) { draw(); load(); }
   }
   // the network back: the folders read afresh, if they could not be read before
   addEventListener(CONNECTION, (e) => {
@@ -627,20 +508,26 @@ export function dataMode(ctx) {
   return {
     // a study comes in (or the user signs in or out): who may do what in it
     mount(m) {
-      // the same study again, for the same person (Unload): the mode and the tree stay as they were
+      // the same study again, for the same person (Unload): the mode and the list stay as they were
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
-      epoch++; manifest = m; who = account.email(); nodes = new Map(); loaded = null; chosen = null; gridOf = null;
+      epoch++; manifest = m; who = account.email(); nodes = new Map(); loaded = null; folderChosen = null; opened = null; drawing = undefined;
+      previews = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); imageSays = null; chip = "all";
       showFrozen();
       ctx.setup?.leave();
       if (on()) enter(false);
       asStarted();
-      roots = []; unlisted = []; tagsDoc = { images: {}, folders: {} }; look = { group: null, hide: [], spacing: null }; marks = {}; aside = null;
-      $("#data-tree").replaceChildren(); msg($("#data-msg"), ""); msg($("#data-index"), ""); $("#data-unlisted").hidden = true; $("#study-set").hidden = true;
+      list.clear(); list.forget();
+      if ($("#setup-aspect").dataset.aspect === "images") $('#setup-rail [data-aspect="images"]')?.setAttribute("aria-pressed", "true");
+      roots = []; tagsDoc = { images: {}, folders: {} }; look = { group: null, hide: [], spacing: null }; marks = {};
+      msg($("#data-msg"), ""); msg($("#data-index"), ""); $("#study-set").hidden = true;
     },
-    // the selection's own write (req/setup/batch)
-    hideImages,
+    // the selection's own writes (req/setup/batch)
+    hideImages, requestModels,
+    // a folder chosen in the rail, or none
+    choose,
+    get folder() { return folderChosen; },
     // the stage changed, by a promotion or a move back: what it opens and closes of the data shows at once
-    stageChanged() { showFrozen(); drawTree(); drawTags(); },
+    stageChanged() { showFrozen(); draw(); },
     // whoever is signed in may have changed: the study's roles again, if so
     signedIn() { if (manifest && account.email() !== who) this.mount(manifest); },
     // Study Setup's page opened for someone the store lets write the root, or not

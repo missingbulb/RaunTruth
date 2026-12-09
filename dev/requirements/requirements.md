@@ -622,7 +622,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/hidden` A study owner hides images by their tags; hidden images are left out of Load study images.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Hide images tagged is set on Study
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Hide images tagged is set on Study
   Setup's Images & Models, as a setting of the image list (`req/setup/images-models`).
 
   Set by the owner on 2026-11-17. The study file keeps tag rules (`req/shell/data/tags`), under `hide`, set in Data
@@ -769,8 +769,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/update-previews` Update previews makes the folder's previews for the images that lack one or changed, and keeps the rest.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: the folder's model summary is
-  not brought up to date. Update previews writes the folder's
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Update previews writes the folder's
   previews file into that data folder itself, as `RaunTruth-previews.tiff` (`req/shell/drive/previews`), replacing the
   one there where the page made it, and names its id in the settings file in the same act; it makes no Previews folder
   and writes to none. The same press brings the folder's model summary up
@@ -1382,7 +1381,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/summary` Each data folder keeps one summary of its models, written only by Study Setup as the folder's previews are, so Study Setup shows every row's count and drawing from one read per folder and reads no model to list them.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The owner approved Study Setup showing
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The owner approved Study Setup showing
   each model on its row on the condition that the models are not read row by row ("batch read", 2026-12-09); Drive
   carries no file contents in a batched request, so what a row needs is kept ready, and the owner chose how: "Summary
   file, like the image previews, but for models. Similarly to images - it's only ever updated in the management site,
@@ -3803,9 +3802,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the rail, its sub-tabs, a panel
-  each, and one column on a narrow window. Not built yet: the image folders in the rail under Images & Models, and
-  Images & Models as one column on a wide window, where it still stands as Data Management's three
-  (`req/setup/images-models`). The rail holds four tabs: **Study
+  each, and one column on a narrow window. The image folders stand in the rail under Images & Models, and Images & Models is one
+  column on a wide window (`req/setup/images-models`). The rail holds four tabs: **Study
   Settings**, **Images & Models**, **Literature** and **Results**. Sub-tabs nest inside the rail under their tab,
   indented, never as a second column: under Study Settings, Study · Image View Defaults · Models · Algorithm ·
   Permissions · Sources (`req/setup/settings`, `req/setup/settings/view-defaults`, `req/setup/settings/models`,
@@ -3846,7 +3844,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/batch` On Study Setup the owner selects images of Images & Models and acts on the selection: hides them, or requests their model.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The selection is of rows of Images &
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The selection is of rows of Images &
   Models (`req/setup/images-models`): each row has its checkbox, and the bar of a selection keeps **Hide** and the
   request. Approved by the owner on 2026-12-09: the request
   reads **Request a model**; with no Analysis folder to keep a marker file in, a request is a flag on the image's
@@ -3943,7 +3941,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/image` An image on Study Setup links to the study page at the image's own address, which opens it.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Open ↗ on an image's row of Images &
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: Open ↗ on the row and the two links, at the address `#image=<its id in the store>` still. Not built yet: the address `/app/<study>#<n>`. Open ↗ on an image's row of Images &
   Models (`req/setup/images-models`) opens the study page in a new page at the image's own address, `/app/<study>#<n>`
   (`req/shell/image/address`), which stays in the address; `#image=<its id in the store>` is gone, and no id of the
   store is in any address. The row opened in place offers a copyable link to the image, and one to the image with its
@@ -3963,7 +3961,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/images-models` Images & Models lists the study's images one row each with its model: thumbnail with the model drawn over it, lock state, last edited, the study's count, Open ↗; a row opens in place, chips filter by model state, and the rail lists the folders with their progress.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Set on the combined mock-up, 2026-12-09.
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built but for the marking of repeated names (`req/setup/images-models/repeated-names`). Set on the combined mock-up, 2026-12-09.
   **Rows**: one row per image and its model, holding the image's thumbnail with the model drawn over it, the model's
   lock state, when the model was last edited, the study's count (its first result measure: branch segments for
   Vascular) and Open ↗ (`req/setup/image`). An image with no model shows its thumbnail alone and no count. **A row

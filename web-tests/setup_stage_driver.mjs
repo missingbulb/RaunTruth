@@ -32,6 +32,8 @@ const extraction = async (name, who) => {
 const y1 = await extraction("img1.png", Y);
 await extraction("img2.png", Y);
 await extraction("img1.png", Z);
+// the model the lock is on, saved beside the image as the main app saves it
+FILES.push({ id: "stagemodel0000000001", name: "img1_model.json", parent: ROOT, folder: false, bytes: Buffer.from("{}"), mine: true, props: {}, modified: "2026-11-02T10:00:00Z" });
 studyFile({ stage: "Develop", marks: { [shaOf("img1.png")]: { locked: { file: y1.id, by: Y } } } });
 const study = () => root.study();
 

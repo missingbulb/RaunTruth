@@ -292,7 +292,7 @@ const attach = (d) => { parts.push(d); };
 // a button's action, counted as the page's work from the press until it is done, the button held meanwhile
 function working(btn, action) {
   if (btn.classList.contains("working")) return;
-  return work.during(holding(btn, action), `#${btn.id} at work`);
+  return work.during(holding(btn, action), `${btn.id ? "#" + btn.id : "." + btn.className.split(" ")[0]} at work`);
 }
 async function holding(btn, action) {
   btn.classList.add("working"); btn.disabled = true;
@@ -312,17 +312,18 @@ async function sha256(bytes) {
 const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage, stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => folderPreviews(folder, f, { spacing: manifest?.spacing?.um || null, study: manifest?.id, throttle }),
-  // the study page's address opening an image of the study's store, by its id (req/setup/image)
-  imageAddress: (id) => `${studyAddress(manifest.id)}#image=${encodeURIComponent(id)}` };
+  // the study page's address opening an image of the study's store (req/setup/image), or its model (the lock's link)
+  imageAddress: (image, { model = false } = {}) => `${studyAddress(manifest.id)}#image=${encodeURIComponent(image.id)}${model ? "&model" : ""}` };
 
 // the selection's actions (req/setup/batch), told what Data Management has chosen
 const sd = remote.writer(signIn), reader = place.reader;
 let stage = null;
-const batch = setupBatch({ $, data: { hide: (images) => dm.hideImages(images) }, allows: stageAllows });
+const batch = setupBatch({ $, data: { hide: (images) => dm.hideImages(images), request: (images) => dm.requestModels(images) }, allows: stageAllows });
 const setup = {
-  // the folder whose images are on show, read; or being read again
-  folderShown: (info) => batch.chose("folder", info),
-  folderGone: () => batch.chose(null),
+  // the images listed now: those of the folders and the chip chosen
+  listed: (info) => batch.chose("folder", info),
+  // a folder chosen in the rail shows the Images & Models panel
+  folderChosen: () => showPanel("images"),
   // the study file's index or marks were written: what the stage box lists of them is read again
   indexed: () => stage?.stageChanged(),
   leave() { batch.leave(); },
@@ -364,12 +365,18 @@ const showPanel = (word) => {
   const tab = SUBS.includes(word) ? "settings" : word;
   $("#setup-aspect").dataset.aspect = tab;
   for (const [name, p] of Object.entries(panels)) p.show(name === word);
-  for (const b of $("#setup-rail").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.sub ? b.dataset.sub === word : b.dataset.aspect === tab));
+  for (const b of $("#setup-rail").querySelectorAll("button:not([data-folder])")) {
+    b.setAttribute("aria-pressed", String(b.dataset.sub ? b.dataset.sub === word : b.dataset.aspect === tab && !(tab === "images" && dm.folder)));
+  }
   if (word === "literature") literature.show();
 };
 $("#setup-rail").onclick = (e) => {
   const b = e.target.closest("button");
-  if (b) showPanel(b.dataset.sub || (b.dataset.aspect === "settings" ? SUBS[0] : b.dataset.aspect));
+  if (!b || b.dataset.folder !== undefined) return;
+  const word = b.dataset.sub || (b.dataset.aspect === "settings" ? SUBS[0] : b.dataset.aspect);
+  // the Images & Models tab lists every folder's images
+  if (word === "images") dm.choose(null);
+  showPanel(word);
 };
 // the page's own layout shows to those the store lets write the root
 attach({ open(on) { $("#setup").hidden = !on; } });

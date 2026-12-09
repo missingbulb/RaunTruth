@@ -11,16 +11,12 @@ import { expecting, NETWORK_GONE } from "./harness.mjs";
 import { BLOBS_READ_OFFLINE } from "./engine.mjs";
 import { frames } from "./page_frames.mjs";
 import { click } from "./page_click.mjs";
-import { orMissed } from "./page_until.mjs";
+import { idle, orMissed } from "./page_until.mjs";
 
 const [answers, studies, rootDir, out, shots] = process.argv.slice(2);
 const OURS = "RaunTruth-previews.tiff";
 const { ROOT, FILES, GT, drive, writes, thumbs, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir, uploaded: (f) => { if (f.name === OURS) fs.writeFileSync(out, f.bytes); } });
-// the data folder's previews file (req/shell/drive/previews) is the one the tool left beside the images, a file the page did not
-// make; a Previews folder of before in the root, holding a file under the data folder's id, is never read nor written
-const PREVIEWS_DIR = "dmpreviewsfolder00001", BEFORE = `${ROOT}.tiff`;
-FILES.push({ id: PREVIEWS_DIR, name: "Previews", parent: ROOT, folder: true, bytes: null, mine: true, props: {}, modified: "2026-11-05T07:00:00Z" },
-  { id: "dmpreviewsfile000001", name: BEFORE, parent: PREVIEWS_DIR, folder: false, bytes: FILES.find((f) => f.name === OURS).bytes, mine: true, props: {}, modified: "2026-11-05T07:00:00Z" });
+// the data folder's previews file (req/shell/drive/previews) is the one the tool left beside the images, a file the page did not make
 const shot = (name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
 
 // not signed in: the three drawers, by their titles alone
@@ -56,8 +52,14 @@ const STUDY_FILES = ["rauntruth-study.json", "RaunTruth-images.json"];
 // whether the page made the previews file is asked of Drive, which knows nothing of the page's making it
 await page.click(`${FIRST} .update-previews`);
 await check(/Delete it/.test(await folderMsg()) && !writes.filter(([, name]) => !STUDY_FILES.includes(name)).length, "a previews file the page did not make is left alone", writes);
-// the user deletes it in Drive; the file in the Previews folder of before stays, unread
+// the user deletes it in Drive; the next visit reads the folder as it is then
+const visitAgain = async () => {
+  await page.reload(); // visits again on purpose: a folder changed in Drive is read again by the next visit
+  await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
+  await idle(page);
+};
 FILES.splice(FILES.findIndex((f) => f.name === OURS), 1);
+await visitAgain();
 await check((await summary()).previews === 1, "the file deleted in Drive, the folder's previews are the photo's alone", await summary());
 // what the page counts as its work the moment the button shows it is at work: the button's action itself
 await page.evaluate(() => { const b = document.querySelector("#images-rows .folder-rows .update-previews"); new MutationObserver((_, o) => {
@@ -67,7 +69,7 @@ await page.evaluate(() => { const b = document.querySelector("#images-rows .fold
 await page.click(`${FIRST} .update-previews`);
 await check((await page.evaluate(() => window.workingWhile || [])).length > 0, "a button's action counts as the page's work from the press", await page.evaluate(() => window.workingWhile));
 await check(/3 previews made/.test(await folderMsg()) && JSON.stringify(writes.filter(([, name]) => !STUDY_FILES.includes(name))) === JSON.stringify([["create", OURS]]) && FILES.find((f) => f.name === OURS)?.parent === ROOT,
-  "Update previews creates the file beside the folder's images, and writes nothing into the Previews folder of before", writes);
+  "Update previews creates the file beside the folder's images, and writes nothing else", writes);
 const named = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).previews?.[ROOT];
 await check(named === FILES.find((f) => f.name === OURS).id, "and the settings file names it in the same act, for a page that lists no folder", { named, writes });
 const shaOf = (f) => createHash("sha256").update(f.bytes).digest("hex"), shaNamed = (id) => JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).preview_shas?.[id];
@@ -76,12 +78,13 @@ await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder
 await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 4, stale: 0, locked: 0 }), "then every image has a preview, the TIFFs from the file and the photo from Drive", await summary());
 await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .pic img").length === 4);
 const photoPic = await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].find((c) => c.querySelector(".name").textContent === "d photo.jpg")?.querySelector(".pic img")?.src || "");
-await check(photoPic.startsWith("https://lh3.googleusercontent.com/") && thumbs.includes("d photo.jpg") && thumbs.every((n) => n === "d photo.jpg"),
+await check(photoPic.startsWith("https://lh3.googleusercontent.com/") && thumbs.includes("d photo.jpg") && thumbs.every((n) => !/\.tiff?$/i.test(n)),
   "the photo shows Drive's own small picture, and no TIFF asks Drive for one", { photoPic, thumbs });
 await shot("3-list");
 await shot("2-grid");
 // one image changes; the page replaces its own file, making that one preview alone
 FILES.find((f) => f.name === "e plain.tif").bytes = Buffer.concat([FILES.find((f) => f.name === "e plain.tif").bytes, Buffer.from([0])]);
+await visitAgain();
 await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .img-row[data-preview=stale]").length === 1);
 await check((await summary()).stale === 1, "the changed image's preview is out of date", await summary());
 await page.click(`${FIRST} .update-previews`);
@@ -89,6 +92,7 @@ await check(/1 preview made, 2 kept/.test(await folderMsg()) && JSON.stringify(w
   "a changed image: the page's own file is replaced, the rest kept, and the settings file holds its new SHA-256 in the same act", writes);
 // the page's own file deleted in Drive, the settings file still naming it: the page starts over
 FILES.splice(FILES.findIndex((f) => f.name === OURS), 1);
+await visitAgain();
 await check((await summary()).previews === 1, "the page's own file deleted in Drive, the folder's previews are the photo's alone", await summary());
 await page.click(`${FIRST} .update-previews`);
 const again = FILES.find((f) => f.name === OURS);

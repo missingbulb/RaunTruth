@@ -660,7 +660,11 @@
         },
         {"name": "Rail and aspect", "select": "#setup-body", "req": "req/setup/aspects",
           "children": [
-            {"name": "Aspects rail", "select": "#setup-rail", "req": "req/setup/aspects"},
+            {"name": "Aspects rail", "select": "#setup-rail", "req": "req/setup/aspects",
+              "children": [
+                {"name": "Rail's folders", "select": "#rail-folders", "made": "by Study Setup, under Images & Models, one button for each folder listed", "req": "req/setup/images-models"}
+              ]
+            },
             {"name": "Aspect on show", "select": "#setup-aspect", "req": "req/setup/aspects",
               "children": [
                 {"name": "Images and Models column", "select": "#data-col", "req": "req/setup/images-models",
@@ -677,11 +681,6 @@
                       "children": [
                         {"name": "Study images' title", "select": "#study-set-title", "req": "req/shell/data/hidden"},
                         {"name": "Group Load by", "select": "#study-group", "control": true, "req": "req/shell/load/study-images",
-                          "rule": [
-                            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
-                          ]
-                        },
-                        {"name": "Z-step", "select": "#study-zstep", "control": true, "req": "req/setup/z-step",
                           "rule": [
                             {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
                           ]

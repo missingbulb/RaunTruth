@@ -24,7 +24,7 @@ const controls = (page) => page.evaluate(() => {
   // rows of a list, tabs, the cells of a map, a rail's entries, the status bar's items and the keys legend's rows are not buttons of a rank
   const ROWS = "[role=option], [role=tab], [role=listbox] *, [role=list] > *, [role=tree] *, nav *, #statusbar *, .mm-areas *, .mm-head *, #gt-counters *, #gt-bar *, .zoom *, .chip *, .keys-legend *, summary";
   // a bar, or a row among other things: the toolbar, a box's header, the stage band, an image's tile or row
-  const place = (e) => (e.closest(".toolbar, .sec-head, #stage-steps, #images-rows") ? "bar" : e.closest("body > header") ? "header" : "panel");
+  const place = (e) => (e.closest(".toolbar, .sec-head, #stage-steps, #images-rows .img-row") ? "bar" : e.closest("body > header") ? "header" : "panel");
   const words = (e) => (e.textContent || "").replace(/\s+/g, " ").trim();
   const out = [];
   for (const e of scope.querySelectorAll("button, input[type=text], input[type=search], input[type=number], input:not([type]), select, a[href]")) {

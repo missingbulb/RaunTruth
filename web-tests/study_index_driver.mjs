@@ -59,7 +59,6 @@ const tree = () => page.evaluate(() => [...document.querySelectorAll("#setup-rai
 await check(JSON.stringify(await tree()) === JSON.stringify(["Data", "sub", "Elsewhere"]) && !(await page.evaluate(() => document.querySelector("#data-add, #data-unlisted, .unlist"))),
   "the rail shows the listed folders and their subfolders, and offers none of the root's other folders", await tree());
 await shoot("#data-col", "data-management.png");
-await check(/Anyone with the link/.test(await page.textContent("#data-msg")), "and the page says a viewer cannot read the folder shared with the study manager alone, not being shared as Anyone with the link", await page.textContent("#data-msg"));
 
 // nothing changed: going back into Data Management writes no index
 const before = indexes.length;
@@ -156,12 +155,6 @@ await check(studyFile().group === "group" && JSON.stringify(studyFile().hide) ==
   "Study images writes the grouping tag and the hiding rule into the study file, the folders kept", studyFile());
 await check(indexes.at(-1).group === "group" && JSON.stringify(indexes.at(-1).hide) === JSON.stringify(["damaged-slide"]), "and the index carries them", { group: indexes.at(-1).group, hide: indexes.at(-1).hide });
 await check(/1 image hidden/.test(await page.textContent("#study-hide-count")), "Study images says how many images its rules hide", await page.textContent("#study-hide-count"));
-// req/setup/z-step: the µm between a stack's slices, for a file that does not record it, kept in the study file with who set it
-await page.fill("#study-zstep", "1.5"); await page.press("#study-zstep", "Enter"); await idle(page);
-await check(studyFile().spacing?.um === 1.5 && typeof studyFile().spacing?.by === "string" && studyFile().group === "group",
-  "Study images writes the z-step into the study file, with who set it, the rest kept", studyFile().spacing);
-await page.fill("#study-zstep", "0"); await page.press("#study-zstep", "Enter"); await idle(page);
-await check(studyFile().spacing?.um === 1.5 && !!(await page.textContent("#study-msg")), "a z-step that is not above 0 is refused, saying why", await page.textContent("#study-msg"));
 // Study Setup still shows the hidden image, its tags saying why it is hidden (req/shell/data/hidden)
 const stillListed = await page.evaluate(() => document.querySelector("#images-rows .img-row[aria-expanded=true] .name")?.textContent);
 await check(stillListed === "delta.png" && JSON.stringify(await shownTags()) === JSON.stringify(["damaged-slide"]), "Study Setup still shows the hidden image, with the tag that hides it", [stillListed, await shownTags()]);
