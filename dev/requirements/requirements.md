@@ -2401,7 +2401,7 @@ nobody has decided: what the page does there is not a requirement yet.
   staying kept; a signed-in user's settings sync, the version is checked and the site's copy brought up to date.
   What needs the network says so in
   its tooltip and does nothing: Sign in with Google, opening a new GitHub issue, Submit New Study
-  Request and Data Management (`req/shell/data/mode`). A change to a setting that follows the user (`req/shell/account/sign-in`) waits and is saved once the network is
+  Request, Add my Study and Data Management (`req/shell/data/mode`). A change to a setting that follows the user (`req/shell/account/sign-in`) waits and is saved once the network is
   back. A visit the browser cannot reach a copy for, never opened online, shows the browser's own
   offline page: no site opens there. Nothing here installs the site as an app or asks the browser
   for anything. Test: `web-tests/test_offline_page.py`, `web-tests/test_background_tab_page.py` (a hidden tab).
@@ -3163,15 +3163,30 @@ nobody has decided: what the page does there is not a requirement yet.
   whose page is split into every part.
   </details>
 
-- `req/shell/study/request-form` The switcher ends with Submit New Study Request, a GitHub issue form for proposing a study.
+- `req/shell/study/request-form` The switcher ends with Submit New Study Request, which opens Add my Study: a walk asking for a name, a root folder and a summary, then emailing the request.
   <details>
 
-  Below the studies, apart from the search, "Submit New Study Request" opens, in a new tab, a new
-  issue on the repo from its `new-study` form, labelled `new-study-request`: the research proposal
-  (a link, or a document attached in the box), a public Google Drive link to sample images, one to
-  ground truth if any, the literature, and the submitter's name and email, which the form warns
-  are public. Test: `web-tests/test_study_runs.py` (the link opens the form the repo carries),
-  `web-tests/test_study_request.py` (the form asks for each of these).
+  Set by the owner on 2026-12-09, replacing the GitHub issue form the item opened before (its template is gone). Below the
+  studies, apart from the search, Submit New Study Request opens the Add my Study dialog in place, on the study page and on
+  Study Setup alike (`req/setup/add-study` opens the same dialog). The dialog walks four steps, one at a time, Back and Next
+  between them:
+  1. Name: the study's name, under it "The name the study is listed under."
+  2. Root folder: the link of a Google Drive folder, under it "A Google Drive folder you can edit, holding a Data folder of
+     images and a Literature folder." Check lists that folder once with the signed-in user's token, signing in first where
+     nobody is, and ticks Data and Literature, found by name in any case; Next waits for both. A link that is not a Drive
+     folder's says so and asks Drive nothing.
+  3. Summary: the study's summary, under it "A document describing the scientific study, the hypothesis, biological
+     manipulations, technical microscopy details, and desired numeric analysis of the images/models."
+  4. Send: what was given, and "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with
+     these details." Send writes the root's study file (`rauntruth-study.json`) where the root has none, with every key a
+     study file needs (the study_root module's `initial`; the format is about to change, so the dialog names no key itself),
+     and leaves a study file already there as it is; then opens a `mailto:` email to ariel@rauntruth.com, its subject
+     "New study request: " and the name, its body the name, the root's, Data's and Literature's links, whether the study
+     file was written or already there, the requester's email and the summary. A write Drive refuses says why and sends
+     nothing. Each Drive call here was approved by the owner on 2026-12-09.
+  Offline, the item and the button say so in their tooltip and do nothing (`req/shell/offline/default`). Test:
+  `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`, and `web-tests/test_study_request.py`
+  (the dialog is one on both pages).
   </details>
 
 - `req/shell/study/review-link` A study in Review opens at its address for anyone, signed out, but is not listed.
@@ -3467,6 +3482,14 @@ nobody has decided: what the page does there is not a requirement yet.
   </details>
 
 ## `req/setup` Study Setup, the study owner's page
+
+- `req/setup/add-study` Study Setup's top bar holds a prominent Add my Study button beside the study switcher, opening the walk Submit New Study Request opens.
+  <details>
+
+  Set by the owner on 2026-12-09. The button is the page's primary colour, right of the switcher, and opens the dialog of
+  `req/shell/study/request-form`. The study page has no such button: its way in is the switcher's last item. Test:
+  `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`.
+  </details>
 
 - `req/setup/aspects` Study Setup is a layout of its own: the five stages across the top, a rail of the study's aspects at the left, the chosen aspect filling the rest, and no image viewer or left bar.
   <details>
