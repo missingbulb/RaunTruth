@@ -665,9 +665,11 @@
   docs: https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.gaussian_filter.html
 - id: gaussian-fit-particle-detector
   kind: filter
-  does: 'Particle detector of the ComDet type: convolve with a Gaussian of the expected size, threshold in SDs of noise, fit a 2D Gaussian
-    per candidate.'
-  python: trackpy.locate(img, diameter, minmass) is the closest equivalent
+  does: 'Particle detector of the ComDet type: matched-filter with the expected spot profile, threshold at mean + k SD of a Gaussian
+    fitted to the filtered image''s histogram, keep connected components of a size band away from the border, each located by its
+    raw-intensity centroid. No per-spot Gaussian fit.'
+  python: psf-matched-filter, then img_f > mu + k*sd; label; size filter; ndi.center_of_mass(img, lab, ids) - the dictionary's Detect
+    Particles row has the constants
   docs: http://soft-matter.github.io/trackpy/
 - id: gaussian-gradient-magnitude
   kind: filter
