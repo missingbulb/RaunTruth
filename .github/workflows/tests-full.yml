@@ -96,17 +96,33 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: write
+      contents: read
+    outputs:
+      ships: ${{ steps.ships.outputs.ships }}
     steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # the release's own precondition, asked here: a push that ships nothing wakes no release, and no live check waits for one
+      - name: Ask whether anything is left for the release to ship
+        id: ships
+        run: |
+          said=$(node .claudinite/local/packs/nor-finder/release/ships.mjs "$GITHUB_SHA")
+          echo "$said" >> "$GITHUB_STEP_SUMMARY"
+          echo "ships=${said%%:*}" >> "$GITHUB_OUTPUT"
       - name: Wake the site release
+        if: steps.ships.outputs.ships == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run claudinite-scheduler.yml -R "$GITHUB_REPOSITORY" -f wake=cloudflare-site/site-release
 
   # The released site checked as a visitor meets it, the real Google and CDNs under it (req/checks/live-site): after
-  # each push to main, once the site serves a release holding it, whichever run woke that release, and nightly on what it serves
+  # each push to main that ships something, once the site serves a release holding it, whichever run woke that release,
+  # and nightly on what it serves
   live:
     needs: [image, release]
-    if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && ((needs.release.result == 'success' && needs.release.outputs.ships == 'yes') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -123,7 +139,7 @@ jobs:
         run: |
           said=$(sh dev/tools/live-site/released.sh "$GITHUB_SHA" "https://$(jq -r '.routes[0].pattern' wrangler.json)/")
           echo "$said" >> "$GITHUB_STEP_SUMMARY"
-          # a push that changed nothing the site ships releases nothing: the site is as it was checked
+          # a release that parks or fails leaves the site as it was checked
           case "$said" in none*) echo "none=1" >> "$GITHUB_OUTPUT" ;; esac
       - if: steps.released.outputs.none != '1'
         run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin && docker pull -q "$IMAGE"
