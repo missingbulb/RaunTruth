@@ -107,10 +107,10 @@ def test_a_study_names_files_that_exist(path):
     py = m.get('python') or {'paths': [], 'entry': None}
     assert not m['phases'] or any(os.path.isfile(os.path.join(base, d, py['entry'] + '.py')) for d in py['paths']), py
     for c in m['channels']:
-        # what the viewer can draw (web/study/channels.js): a name, a #rrggbb colour, shown or not, a description short
-        # enough for its (?), and black and white points on the 8-bit planes
+        # what the viewer can draw (web/study/channels.js): a name, a #rrggbb colour or none (the file's then), shown or
+        # not, a description short enough for its (?), and black and white points on the 8-bit planes
         assert isinstance(c.get('name'), str) and c['name'], c
-        assert re.fullmatch(r'#[0-9a-fA-F]{6}', c.get('colour', '')), c
+        assert 'colour' not in c or re.fullmatch(r'#[0-9a-fA-F]{6}', c['colour']), c
         assert isinstance(c.get('shown'), bool), c
         assert len(c.get('about', '').split()) <= 100, f"{c['name']}: about runs past 100 words"
         # coloured by depth in 3D from the start: true (a palette no other channel has) or a palette's name

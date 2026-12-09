@@ -476,7 +476,8 @@ nobody has decided: what the page does there is not a requirement yet.
   channel at that place, the study's rule having put the file's channels in its order
   (`req/shell/image/open`), else from what the file says, else from its place: red,
   green and blue, then more colours, a lone channel grey; a channel the file colours but does not name
-  is named for its colour. The rows start over with every image, and before any image there are none (set by
+  is named for its colour. A study may leave a channel's colour to the file, as Microglia does (set by the owner on
+  2026-12-09: the study's colours should come from the files). The rows start over with every image, and before any image there are none (set by
   the owner on 2026-11-04). Test:
   `web-tests/test_image_box_page.py`, `studies/viewer/web-tests/test_viewer.py`.
   Set by the owner on 2026-11-10, a study may show no channel rows at all, naming `channels` in its
@@ -723,8 +724,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/update-previews` Update previews makes the folder's previews for the images that lack one or changed, and keeps the rest.
   <details>
 
-  Set by the owner on 2026-11-02. Under the folder's summary, Update previews is on while a TIFF
-  lacks a preview or has an out-of-date one. It downloads only those TIFFs, makes their previews in
+  Set by the owner on 2026-11-02. Under the folder's summary, Update previews is on while a TIFF or a cellSens image
+  lacks a preview or has an out-of-date one. It downloads only those images, a cellSens image with its `.ets`, makes their previews in
   the browser as `dev/tools/previews/make_previews.py` does (`req/shell/drive/previews`; a flat image at
   most 256 px a side, a stack at most 96 px and 24 slices), keeps every still-valid preview of a TIFF as it was,
   and writes the folder's previews file (`req/shell/drive/previews`) into the study root's `Previews` folder, made
@@ -912,8 +913,10 @@ nobody has decided: what the page does there is not a requirement yet.
   on a computer that has the folder's TIFFs and uploaded under that name: a multi-page TIFF, its pages
   deflate-compressed, whose first page's description is a JSON index naming each image, its SHA-256
   and its pages. A flat image has one colour page; a stack has a mini-volume, one 8-bit page per
-  slice and channel. Only TIFFs have one: a photo is shown by Drive's own small picture of it, and a picture of
-  one in an older file is ignored (set by the owner on 2026-11-10). The dialog never lists the file; when a folder has one it downloads it at
+  slice and channel, each channel in the file's own colour rounded to the nearest pure one (set by the owner on
+  2026-12-09). TIFFs and cellSens images have one, a cellSens image's SHA-256 its `.vsi`'s (set by the owner on
+  2026-12-09: the Microglia images had no previews); a photo is shown by Drive's own small picture of it, and a
+  picture of one in an older file is ignored (set by the owner on 2026-11-10). The dialog never lists the file; when a folder has one it downloads it at
   once, in one request, and keeps it in the browser until Drive gives the file a different SHA-256.
   An image the index names with the SHA-256 Drive gives for it now shows its preview and, a TIFF, what it
   holds (`req/shell/drive/stacks`; a PNG or JPEG shows no 2D or channel tags) with no read of its own: a flat image's colour picture, a stack's mini-volume drawn

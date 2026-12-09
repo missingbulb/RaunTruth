@@ -84,9 +84,10 @@ volume wait for z-stacks (`docs/STATE.md`).
 - `req/microglia/truth/marks` While annotating, a candidate waiting is a faint white ring, a decided one's ring goes, an added cell keeps a thin magenta ring, and the walk's cell and area are ringed and framed in magenta.
   <details>
 
-  **Tentative**. Magenta because the image's own colours, Iba1 green and CD68 red, sit farthest from it: on a section's
-  brightest 5% of pixels (as shown, DAPI hidden) its median cosine similarity in RGB is 0.39, against 0.59 for cyan,
-  0.78 for white and 0.94 for yellow (measured 2026-12-08 on `112-3_current_3667.vsi`). It is also the ring of Edit
+  **Tentative**. Magenta because the image's own colours, the file's Iba1 green and CD68 yellow, sit farthest from it: on a
+  section's brightest 5% of pixels (as shown, DAPI hidden) its median cosine similarity in RGB is 0.33, against 0.63 for
+  cyan and 0.78 for white (measured 2026-12-09 on `112-3_current_3667.vsi`, once the study left the channels' colours to
+  the file). It is also the ring of Edit
   History (`groundTruth.ring`). The Model menu switches Candidates and Added cells while annotating, and Cells,
   Rejected by you and cell numbers while viewing. Test: `web-tests/test_microglia_truth_tasks_page.py`.
   </details>

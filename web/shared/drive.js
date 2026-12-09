@@ -9,7 +9,7 @@
 // Setup's sharing check (req/setup/sharing-check). Reading keeps nothing: a file goes to the study
 // like one loaded from the computer.
 "use strict";
-import { accepts, isTiff } from "./accepts.js";
+import { accepts, isTiff, previewedHere } from "./accepts.js";
 import { isVsi, pairBytes } from "./vsi.js";
 import { work } from "./pending.js";
 
@@ -173,7 +173,7 @@ export const remote = (() => {
   // names, a study's files.accept (".tif,.tiff,.png"); size in bytes (null for a folder), created a Date, preview the link of Drive's own small
   // picture of the file or null, served for every image but a TIFF (Drive draws a multi-channel TIFF grey, and a TIFF
   // may be a stack, which the page pictures in 3D), sha its SHA-256 or null when Drive gives none
-  const driveThumb = (f) => (f.thumbnailLink && !isTiff(f.name) ? f.thumbnailLink : null);
+  const driveThumb = (f) => (f.thumbnailLink && !previewedHere(f.name) ? f.thumbnailLink : null);
   async function list(id, accept) {
     need();
     const opens = accepts(accept);

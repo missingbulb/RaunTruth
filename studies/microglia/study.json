@@ -19,9 +19,9 @@
     "accept": ".vsi"
   },
   "channels": [
-    {"name": "DAPI", "colour": "#0000ff", "shown": false},
-    {"name": "Iba1", "colour": "#00ff00", "shown": true},
-    {"name": "CD68", "colour": "#ff0000", "shown": true}
+    {"name": "DAPI", "shown": false},
+    {"name": "Iba1", "shown": true},
+    {"name": "CD68", "shown": true}
   ],
   "progress": {
     "install": "Installing numpy and scipy…",
