@@ -312,8 +312,9 @@ async function sha256(bytes) {
 const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage, stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => folderPreviews(folder, f, { spacing: manifest?.spacing?.um || null, study: manifest?.id, throttle }),
-  // the study page's address opening an image of the study's store (req/setup/image), or its model (the lock's link)
-  imageAddress: (image, { model = false } = {}) => `${studyAddress(manifest.id)}#image=${encodeURIComponent(image.id)}${model ? "&model" : ""}` };
+  // the study page's address opening an image of the study's store (req/setup/image): the study page has no address for a model,
+  // so the lock's link opens the image
+  imageAddress: (image) => `${studyAddress(manifest.id)}#image=${encodeURIComponent(image.id)}` };
 
 // the selection's actions (req/setup/batch), told what Data Management has chosen
 const sd = remote.writer(signIn), reader = place.reader;
