@@ -89,7 +89,7 @@ export function imageDialog(shell) {
         return openBytes(kept.name, kept.bytes, remote.source(id));
       }
       if (throttled()) { if (!$("#remote-dlg").open) $("#remote-dlg").showModal(); return holdRemote(); }
-      // the study index names the folder a .vsi's pixels are found beside, which Drive tells the site's key alone of no file
+      // the study index names the folder a .vsi's pixels are found beside, which the store tells no visitor not signed in
       if (isVsi(name || "")) await place.index().catch(() => null);
       msg("Downloading " + (name || "the image") + "…");
       const mb = (n) => (n / 1048576).toFixed(1);
