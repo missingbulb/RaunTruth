@@ -1685,6 +1685,11 @@
     - '`ignore_black`/`ignore_white` zero the first/last histogram bin before the method runs - essential after background subtraction
       (many zeros) or with saturation; skimage has no such switch (mask the array instead).'
     - '`stack` thresholds every slice on its own histogram; `use_stack_histogram` uses one histogram for all slices.'
+    - 'Every method first checks for a bilevel image: with exactly two occupied histogram bins the threshold is the upper value minus
+      1 and the method is never run. The check comes BEFORE `ignore_black`/`ignore_white`, so a 0/255 mask stays split at 254 with
+      either flag set.'
+    - 'Output type: a 16-bit single image, or a whole 16-bit stack, comes back 8-bit with objects 255; one slice of a 16-bit stack stays
+      16-bit with objects 65535. An image no method could threshold is left unchanged.'
   java_ref: 'fiji/Auto_Threshold: src/main/java/fiji/threshold/Auto_Threshold.java'
   ij_version: fiji/Auto_Threshold@3cb8223
   verified: source
@@ -1879,8 +1884,9 @@
   gotchas:
     - Objects = pixels strictly GREATER than the threshold when `white` (white objects on black background) is set; without `white`
       the mask is inverted.
-    - Listed in macros as `MinError(I)`; the iterative version can fail to converge and then falls back to the Mean threshold with only
-      a log warning.
+    - 'Listed in macros as `MinError(I)`; it starts from the Mean threshold and, when the next iterate would be imaginary or NaN,
+      stops and returns the CURRENT iterate (the Mean threshold only if that happens on the first step) with only a log warning
+      (read in the Java at fiji/Auto_Threshold@3cb8223).'
   java_ref: 'fiji/Auto_Threshold: src/main/java/fiji/threshold/Auto_Threshold.java'
   ij_version: fiji/Auto_Threshold@3cb8223
   verified: docs
