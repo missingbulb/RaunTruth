@@ -56,7 +56,7 @@ export function stretch(a) {
 // each channel's colour as the file displays it: the top of its ImageJ LUT, else the defaults by count
 function colours(src) {
   const luts = src.meta?.luts || [];
-  if (luts.length >= src.C) return luts.slice(0, src.C).map((l) => [l[255], l[511], l[767]].map((v) => +(v > 0)));
+  if (luts.length >= src.C) return luts.slice(0, src.C).map((l) => [l[255], l[511], l[767]].map((v) => +(v > 127)));
   const cols = DEFAULT_COLOURS[src.C] || DEFAULT_COLOURS[3];
   return Array.from({ length: src.C }, (_, c) => cols[c % cols.length]);
 }
