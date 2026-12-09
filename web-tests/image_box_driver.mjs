@@ -219,7 +219,7 @@ const shared = await page.evaluate(async () => {
   const host = document.createElement("div"); document.body.append(host);
   const heard = [];
   channelRows({ host, channels, onChange: (c) => heard.push({ ...c }) });
-  const strip = (e) => e.outerHTML.replace(/ id="[^"]*"/g, "").replace(/ for="[^"]*"/g, "");
+  const strip = (e) => e.outerHTML.replace(/ id="[^"]*"/g, "").replace(/ for="[^"]*"/g, "").replace(/ (data-help-id|aria-describedby)="[^"]*"/g, "");
   const mine = [...host.querySelectorAll(".channel")];
   const out = { same: mine.map(strip).join("") === live.map(strip).join(""), n: mine.length };
   const r = mine[0];
