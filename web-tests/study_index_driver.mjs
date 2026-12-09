@@ -16,13 +16,13 @@ import { createHash } from "node:crypto";
 const [answers, studies, rootDir, shots] = process.argv.slice(2);
 const indexes = [], tagFiles = [];
 const { ROOT, FILES, hidden, writes, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir,
-  // the study file's index section (with the grouping and hiding it carries) and its tags section, each kept when it changes
+  // the index file's index (with the grouping and hiding the study file carries) and its tags, each kept when it changes
   uploaded: (f) => {
     if (f.name !== "rauntruth-study.json") return;
-    const doc = JSON.parse(f.bytes.toString());
-    const ix = doc.index && { ...doc.index, group: doc.group ?? null, hide: doc.hide ?? [] };
+    const doc = JSON.parse(f.bytes.toString()), held = doc.index_file && JSON.parse(FILES.find((g) => g.id === doc.index_file).bytes.toString());
+    const ix = held?.images && { built_by: held.built_by, built_at: held.built_at, folders: held.folders, images: held.images, group: doc.group ?? null, hide: doc.hide ?? [] };
     if (ix && JSON.stringify(ix) !== JSON.stringify(indexes.at(-1))) indexes.push(ix);
-    if (doc.tags && JSON.stringify(doc.tags) !== JSON.stringify(tagFiles.at(-1))) tagFiles.push(doc.tags);
+    if (held?.tags && JSON.stringify(held.tags) !== JSON.stringify(tagFiles.at(-1))) tagFiles.push(held.tags);
   } });
 const idOf = (name) => FILES.find((f) => f.name === name).id;
 // the study file names the Data folder, and is the page's own, as one its Set up wrote

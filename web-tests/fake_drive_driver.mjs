@@ -143,7 +143,7 @@ check((await get(INNER, stranger)).status === 404, "and a reader of one folder r
 {
   const gate = [];
   drive.hold = (call) => new Promise((ok) => gate.push({ call, ok }));
-  const wait = async (ready) => { for (let i = 0; i < 2000 && !ready(); i++) await new Promise((r) => setTimeout(r, 5)); };
+  const wait = async (ready) => { for (let i = 0; i < 100000 && !ready(); i++) await new Promise((r) => setImmediate(r)); };
   const first = get(STUDY, member), second = get(DATA, member);
   await wait(() => gate.length === 2);
   const [one, two] = gate.map((g) => g.call);

@@ -302,16 +302,17 @@ await attempt("reads", async () => {
   const place = sr.studyPlace(remote, () => ({ root: `https://drive.google.com/drive/folders/${root.id}` }));
   const gate = [];
   drive.hold = (call) => new Promise((ok) => gate.push({ call, ok }));
-  const until = async (ready) => { for (let i = 0; i < 2000 && !ready(); i++) await new Promise((r) => setTimeout(r, 5)); };
+  const turns = async (n, ready = () => false) => { for (let i = 0; i < n && !ready(); i++) await new Promise((r) => setImmediate(r)); };
+  const until = (ready) => turns(100000, ready);
   const reading = place.settings({ fresh: true, previews: true, summaries: true });
   await until(() => gate.length >= 1);
   gate.splice(0).forEach((g) => g.ok());
   await until(() => gate.length >= 1);
-  await new Promise((r) => setTimeout(r, 50));
+  await turns(200);
   const alone = gate.length;
   gate.splice(0).forEach((g) => g.ok());
   await until(() => gate.length >= 5);
-  await new Promise((r) => setTimeout(r, 50));
+  await turns(200);
   const together = gate.map((g) => g.call);
   gate.splice(0).forEach((g) => g.ok());
   const s = await reading;
@@ -323,27 +324,29 @@ await attempt("reads", async () => {
 
 // roles (req/shell/data/roles): a tagger writes every listed folder; there is no Analysis folder to ask about
 await attempt("roles", async () => {
+  let made = 0;
   const make = (writable, signedIn = true) => {
-    const m = memory(); const a = m.add({ parent: "ROOT", name: "One", folder: true }), b = m.add({ parent: "ROOT", name: "Two", folder: true });
-    m.add({ parent: "ROOT", name: "Analysis", folder: true });
-    m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id] }) });
+    const ROOT = "ROLES" + ++made;
+    const m = memory(); const a = m.add({ parent: ROOT, name: "One", folder: true }), b = m.add({ parent: ROOT, name: "Two", folder: true });
+    m.add({ parent: ROOT, name: "Analysis", folder: true });
+    m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id] }) });
     const asked = [];
-    const remote = { study: () => ({ root: "ROOT" }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => signedIn, indexed() {},
+    const remote = { study: () => ({ root: ROOT }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => signedIn, indexed() {},
       file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }),
-      canWrite: async (id) => { asked.push(id); return writable({ root: "ROOT", one: a.id, two: b.id }).includes(id); } };
-    return { place: sr.studyPlace(remote, () => ({ root: "x" })), asked, ids: { one: a.id, two: b.id } };
+      canWrite: async (id) => { asked.push(id); return writable({ root: ROOT, one: a.id, two: b.id }).includes(id); } };
+    return { place: sr.studyPlace(remote, () => ({ root: "x" })), asked, root: ROOT, ids: { one: a.id, two: b.id } };
   };
   const both = make((x) => [x.one, x.two]), oneOnly = make((x) => [x.root, x.one]), signedOut = make((x) => [x.one, x.two], false);
   const roles = [await both.place.roles(), await oneOnly.place.roles(), await signedOut.place.roles()];
-  out.roles = { roles, askedOnlyListed: both.asked.every((id) => ["ROOT", both.ids.one, both.ids.two].includes(id)), signedOutAsked: signedOut.asked.length };
+  out.roles = { roles, askedOnlyListed: both.asked.every((id) => [both.root, both.ids.one, both.ids.two].includes(id)), signedOutAsked: signedOut.asked.length };
 });
 
 // where a data folder's previews file is: named by the settings file, no listing; named by the next write where only a listing shows it
 await attempt("previewsPlace", async () => {
-  const m = memory(); const a = m.add({ parent: "ROOT", name: "One", folder: true }), b = m.add({ parent: "ROOT", name: "Two", folder: true });
-  const old = m.add({ parent: "ROOT", name: "Previews", folder: true }); m.add({ parent: old.id, name: a.id + ".tiff", body: "old" });
-  const file = m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id], previews: { [a.id]: "P1" } }) });
-  const remote = { study: () => ({ root: "ROOT" }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => true, indexed() {},
+  const m = memory(); const a = m.add({ parent: "PREV", name: "One", folder: true }), b = m.add({ parent: "PREV", name: "Two", folder: true });
+  const old = m.add({ parent: "PREV", name: "Previews", folder: true }); m.add({ parent: old.id, name: a.id + ".tiff", body: "old" });
+  const file = m.add({ parent: "PREV", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id], previews: { [a.id]: "P1" } }) });
+  const remote = { study: () => ({ root: "PREV" }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => true, indexed() {},
     file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }), canWrite: async () => true };
   const place = sr.studyPlace(remote, () => ({ root: "x" }));
   await place.settings();
@@ -353,7 +356,7 @@ await attempt("previewsPlace", async () => {
   const listed = await place.previewsOf(b.id, { listed: [{ id: "P2", name: "RAUNTRUTH-previews.tiff", folder: false }] });
   place.nameSummary(a.id, "S1");
   m.calls.length = 0;
-  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "ROOT", changes: { group: "g" } });
+  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "PREV", changes: { group: "g" } });
   const doc = JSON.parse(file.body);
   out.previewsPlace = { named: named?.id ?? null, none, quiet, listed: listed?.id ?? null, previewsFolderListed: m.calls.some(([k, id]) => k === "all" && id === old.id),
     written: { previews: doc.previews[a.id], summaries: doc.summaries?.[a.id], other: doc.previews[b.id], group: doc.group } };

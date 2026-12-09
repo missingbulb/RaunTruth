@@ -32,7 +32,10 @@ studyFile({
     { id: BETA, name: "beta.png", folder: DATA, path: ["Data"], sha: sha("beta.png"), tags: ["group:wild-type"] }] },
 });
 const masked = { summary: { mask: true } };
-const study = () => JSON.parse(settings.bytes.toString());
+const study = () => {
+  const doc = JSON.parse(settings.bytes.toString()), held = FILES.find((f) => f.id === doc.index_file);
+  return held ? { ...doc, index: JSON.parse(held.bytes.toString()), tags: JSON.parse(held.bytes.toString()).tags } : doc;
+};
 const record = () => study().tags?.images?.[ACME] ?? {};
 const entry = () => study().index.images.find((i) => i.id === ACME);
 const studyWrites = () => writes.filter(([, name]) => name === "rauntruth-study.json").length;

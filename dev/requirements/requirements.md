@@ -647,7 +647,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags, description and areas, in a file of its own that the settings file names; the settings file and one read more get it all.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The index leaves the settings file,
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The index leaves the settings file,
   which stays small, for a second file at the top of the study's root, the index file (**Tentative**: named
   `RaunTruth-images.json`, format `rauntruth-images/1`), which the settings file names by its id; the page and the lab reach it through that id, at once with everything else the settings file names
   (`req/shell/study/reads`), so it is shared by link as the settings file is (`req/shell/study/one-file`). It holds the
@@ -674,7 +674,7 @@ nobody has decided: what the page does there is not a requirement yet.
   study file, one read, and lists from it; an image added in Drive since the index was built is not listed until a Study
   Manager's page rebuilds it. The tags, descriptions and areas are kept here, in the file the page made, never on the
   images (`req/shell/data/drive-access`). Undecided: whether the index replaces each folder's previews file or sits
-  beside it. Test: `web-tests/test_study_index_page.py`, `web-tests/test_study_root.py`.
+  beside it. Test: `web-tests/test_study_index_page.py`, `web-tests/test_study_root.py`, `web-tests/test_world_page.py`.
   </details>
 
 - `req/shell/data/mode` Data Management: Study Setup's column of the study's folders, left of the left bar, open until folded.
@@ -3341,7 +3341,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/one-file` A study keeps two files in its Drive root: a small settings file with its folders, rules, stage, locks and the owner's settings, and an index file with its images and their tags.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. A study keeps two files at the top
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study keeps two files at the top
   of its root. The settings file, `rauntruth-study.json`, stays small: the listed folders, the grouping tag and hide
   rules, the µm between slices, the stage, the locks (`marks`, which only the owner writes), the settings the owner
   changes (`req/shell/study/settings`), and the id of every other file the page keeps for the study: the index file,
@@ -3361,7 +3361,7 @@ nobody has decided: what the page does there is not a requirement yet.
   file is read once per root a minute; each write reads it afresh and merges into what it finds, as two managers may edit
   at once. A study file the page did not make is left alone. The file is also readable by link on top of the root's
   sharing, its id kept only in the cloud environment (`RAUNTRUTH_STUDY_<STUDY>`). Test: `web-tests/test_study_root.py`,
-  `web-tests/test_study_index_page.py`.
+  `web-tests/test_study_index_page.py`, `web-tests/test_fake_drive.py`.
   </details>
 
 - `req/shell/study/parts` A study's page is split by the parts of the shell's page it adds, each mounted by the shell into its own slot.

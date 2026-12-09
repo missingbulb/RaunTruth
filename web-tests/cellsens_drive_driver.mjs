@@ -18,7 +18,11 @@ import { createHash } from "node:crypto";
 const [answers, studies, rootDir] = process.argv.slice(2);
 let written = null;
 const { open, check, done, studyFile, dataManagement, FILES, ROOT } = await standIn({ answers, studies, rootDir,
-  uploaded: (f) => { if (f.name === "rauntruth-study.json") written = JSON.parse(f.bytes.toString()).index ?? written; } });
+  uploaded: (f) => {
+    if (f.name !== "rauntruth-study.json") return;
+    const held = FILES.find((g) => g.id === JSON.parse(f.bytes.toString()).index_file);
+    written = (held && JSON.parse(held.bytes.toString())) ?? written;
+  } });
 const STUDY = { study: { files: { from: ["drive"], accept: ".vsi,.tif,.tiff" } } };
 
 // the dialog's one image row, opened, shows the pair whole
