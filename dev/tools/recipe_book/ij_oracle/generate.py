@@ -1,0 +1,153 @@
+"""Record ImageJ's own answers on small drawn images, so the dictionary's Python is tested against ImageJ itself.
+
+Run by hand, once per ImageJ version the dictionary pins; the tests read only the recorded fixtures and need no Java:
+
+    python3 dev/tools/recipe_book/ij_oracle/generate.py --ij-source <checkout of imagej/ImageJ at the pinned commit>
+
+It compiles ImageJ from that checkout, runs one macro of ours per case under a virtual display (xvfb-run; plain ImageJ
+cannot build its menus headless), and writes fixtures/<case>.npz plus fixtures/manifest.json.
+No third-party macro is ever run here.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from ij_semantics import load_tables  # noqa: E402
+FIXTURES = os.path.join(HERE, 'fixtures')
+SIZE = 64
+DTYPES = {8: ('8-bit', np.dtype('u1')), 16: ('16-bit Unsigned', np.dtype('>u2')), 32: ('32-bit Real', np.dtype('>f4'))}
+
+
+def _discs():
+    yy, xx = np.mgrid[:SIZE, :SIZE]
+    m = np.zeros((SIZE, SIZE), np.uint8)
+    for cy, cx, r in [(12, 12, 3), (12, 40, 5.5), (40, 14, 8), (44, 46, 12.3)]:
+        m[(yy - cy) ** 2 + (xx - cx) ** 2 <= r * r] = 255
+    return m
+
+
+def _bimodal(rng):
+    v = np.where(rng.random((SIZE, SIZE)) < 0.25, rng.normal(180, 10, (SIZE, SIZE)), rng.normal(60, 8, (SIZE, SIZE)))
+    return v.clip(0, 255).astype(np.uint8)
+
+
+def _peaks(rng):
+    yy, xx = np.mgrid[:SIZE, :SIZE]
+    v = rng.normal(20, 2, (SIZE, SIZE))
+    for cy, cx, a, s in [(10, 10, 100, 2), (10, 30, 30, 3), (30, 20, 60, 2.5), (50, 50, 15, 2), (52, 12, 45, 4)]:
+        v += a * np.exp(-((yy - cy) ** 2 + (xx - cx) ** 2) / (2 * s * s))
+    return v.astype(np.float32)
+
+
+def _blobs(rng):
+    yy, xx = np.mgrid[:SIZE, :SIZE]
+    m = np.zeros((SIZE, SIZE), np.uint8)
+    m[(abs(yy - 20) < 6) & (xx > 6) & (xx < 58)] = 255
+    m[((yy - 45) ** 2 / 100 + (xx - 30) ** 2 / 400) < 1] = 255
+    m[(abs(xx - 50) < 4) & (yy > 10) & (yy < 60)] = 255
+    return m
+
+
+def cases():
+    """(name, input array, bit depth, macro body acting on the opened input, what is recorded)."""
+    rng = np.random.default_rng(20261209)
+    noise8 = rng.integers(0, 256, (SIZE, SIZE), dtype=np.uint8)
+    ramp16 = (np.add.outer(np.arange(SIZE), np.arange(SIZE)) * 31 + rng.integers(0, 40, (SIZE, SIZE))).astype(np.uint16)
+    bim = _bimodal(rng)
+    return [
+        ('gaussian_32bit_sigma2', noise8.astype(np.float32), 32, 'run("Gaussian Blur...", "sigma=2");', 'image'),
+        ('gaussian_32bit_sigma1', noise8.astype(np.float32), 32, 'run("Gaussian Blur...", "sigma=1");', 'image'),
+        ('gaussian_8bit_sigma2', noise8, 8, 'run("Gaussian Blur...", "sigma=2");', 'image'),
+        ('median_8bit_r2', noise8, 8, 'run("Median...", "radius=2");', 'image'),
+        ('mean_32bit_r2', noise8.astype(np.float32), 32, 'run("Mean...", "radius=2");', 'image'),
+        ('minimum_8bit_r1_5', noise8, 8, 'run("Minimum...", "radius=1.5");', 'image'),
+        ('threshold_default', bim, 8, 'setAutoThreshold("Default dark"); getThreshold(lo, hi); print("@@"+lo+" "+hi);', 'numbers'),
+        ('threshold_default_light', bim, 8, 'setAutoThreshold("Default"); getThreshold(lo, hi); print("@@"+lo+" "+hi);', 'numbers'),
+        ('find_maxima_prominence10', _peaks(rng), 32,
+         'run("Find Maxima...", "prominence=10 output=[Point Selection]"); getSelectionCoordinates(xs, ys);'
+         ' for (i=0; i<xs.length; i++) print("@@"+ys[i]+" "+xs[i]);', 'numbers'),
+        ('find_maxima_prominence10_strict_exclude', _peaks(rng), 32,
+         'run("Find Maxima...", "prominence=10 strict exclude output=[Point Selection]"); getSelectionCoordinates(xs, ys);'
+         ' for (i=0; i<xs.length; i++) print("@@"+ys[i]+" "+xs[i]);', 'numbers'),
+        ('skeletonize', _blobs(rng), 8,
+         'setOption("BlackBackground", true); run("Convert to Mask"); run("Skeletonize");', 'image'),
+        ('particle_perimeters', _discs(), 8,
+         'setOption("BlackBackground", true); run("Convert to Mask"); run("Set Measurements...", "area perimeter shape redirect=None decimal=9");'
+         ' run("Analyze Particles...", "display clear"); for (i=0; i<nResults; i++)'
+         ' print("@@"+d2s(getResult("Area", i), 9)+" "+d2s(getResult("Perim.", i), 9)+" "+d2s(getResult("Circ.", i), 9));', 'numbers'),
+        ('to_8bit_display_range', ramp16, 16, 'setMinAndMax(500, 3000); run("8-bit");', 'image'),
+    ]
+
+
+def build_jar(src, work):
+    classes = os.path.join(work, 'classes')
+    os.makedirs(classes)
+    javas = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(src, 'ij')) for f in fs if f.endswith('.java')]
+    with open(os.path.join(work, 'srcs.txt'), 'w') as fh:
+        fh.write('\n'.join(javas))
+    subprocess.run(['javac', '-nowarn', '-encoding', 'UTF-8', '-d', classes, '@' + os.path.join(work, 'srcs.txt')],
+                   check=True, cwd=src, capture_output=True)
+    subprocess.run(['cp', os.path.join(src, 'IJ_Props.txt'), classes], check=True)
+    jar = os.path.join(work, 'ij.jar')
+    subprocess.run(['jar', 'cfe', jar, 'ij.ImageJ', '.'], check=True, cwd=classes, capture_output=True)
+    return jar
+
+
+def run_case(jar, work, name, arr, depth, body):
+    kind, dt = DTYPES[depth]
+    inp = os.path.join(work, name + '.in.raw')
+    out = os.path.join(work, name + '.out.raw')
+    arr.astype(dt).tofile(inp)
+    macro = os.path.join(work, name + '.ijm')
+    with open(macro, 'w') as fh:
+        fh.write('run("Raw...", "open=[%s] image=[%s] width=%d height=%d number=1");\n' % (inp, kind, SIZE, SIZE))
+        fh.write(body + '\n')
+        fh.write('print("@@depth "+bitDepth()); saveAs("Raw Data", "%s");\n' % out)
+    p = subprocess.run(['xvfb-run', '-a', 'java', '-jar', jar, '-batch', macro], capture_output=True, text=True, timeout=120)
+    lines = [l[2:] for l in p.stdout.splitlines() if l.startswith('@@')]
+    out_depth = int([l for l in lines if l.startswith('depth ')][-1].split()[1])
+    numbers = [[float(x) for x in l.split()] for l in lines if not l.startswith('depth ')]
+    image = np.fromfile(out, DTYPES[out_depth][1]).reshape(SIZE, SIZE)
+    return image, numbers
+
+
+def ij_version(src):
+    m = re.search(r'VERSION\s*=\s*"([^"]+)"', open(os.path.join(src, 'ij', 'ImageJ.java')).read())
+    b = re.search(r'BUILD\s*=\s*"([^"]*)"', open(os.path.join(src, 'ij', 'ImageJ.java')).read())
+    commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=src, capture_output=True, text=True).stdout.strip()
+    return '%s%s (imagej/ImageJ@%s)' % (m.group(1), b.group(1) if b else '', commit[:7])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--ij-source', required=True)
+    a = ap.parse_args()
+    os.makedirs(FIXTURES, exist_ok=True)
+    manifest = {'ij_version': ij_version(a.ij_source), 'cases': {}}
+    with tempfile.TemporaryDirectory() as work:
+        jar = build_jar(a.ij_source, work)
+        for name, arr, depth, body, kind in cases():
+            image, numbers = run_case(jar, work, name, arr, depth, body)
+            rec = {'input': arr, 'output': image}
+            if name == 'skeletonize':
+                rec['tables'] = np.array(load_tables(os.path.join(a.ij_source, 'ij', 'process', 'BinaryProcessor.java')))
+            if kind == 'numbers':
+                rec['numbers'] = np.array(numbers, dtype=float).reshape(-1, max((len(n) for n in numbers), default=0))
+            np.savez_compressed(os.path.join(FIXTURES, name + '.npz'), **rec)
+            manifest['cases'][name] = {'input_depth': depth, 'macro': body, 'recorded': kind}
+            print(name, 'recorded', file=sys.stderr)
+    with open(os.path.join(FIXTURES, 'manifest.json'), 'w') as fh:
+        json.dump(manifest, fh, indent=1)
+        fh.write('\n')
+
+
+if __name__ == '__main__':
+    main()

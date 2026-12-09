@@ -1,0 +1,70 @@
+{
+ "ij_version": "1.54u9 (imagej/ImageJ@a376e43)",
+ "cases": {
+  "gaussian_32bit_sigma2": {
+   "input_depth": 32,
+   "macro": "run(\"Gaussian Blur...\", \"sigma=2\");",
+   "recorded": "image"
+  },
+  "gaussian_32bit_sigma1": {
+   "input_depth": 32,
+   "macro": "run(\"Gaussian Blur...\", \"sigma=1\");",
+   "recorded": "image"
+  },
+  "gaussian_8bit_sigma2": {
+   "input_depth": 8,
+   "macro": "run(\"Gaussian Blur...\", \"sigma=2\");",
+   "recorded": "image"
+  },
+  "median_8bit_r2": {
+   "input_depth": 8,
+   "macro": "run(\"Median...\", \"radius=2\");",
+   "recorded": "image"
+  },
+  "mean_32bit_r2": {
+   "input_depth": 32,
+   "macro": "run(\"Mean...\", \"radius=2\");",
+   "recorded": "image"
+  },
+  "minimum_8bit_r1_5": {
+   "input_depth": 8,
+   "macro": "run(\"Minimum...\", \"radius=1.5\");",
+   "recorded": "image"
+  },
+  "threshold_default": {
+   "input_depth": 8,
+   "macro": "setAutoThreshold(\"Default dark\"); getThreshold(lo, hi); print(\"@@\"+lo+\" \"+hi);",
+   "recorded": "numbers"
+  },
+  "threshold_default_light": {
+   "input_depth": 8,
+   "macro": "setAutoThreshold(\"Default\"); getThreshold(lo, hi); print(\"@@\"+lo+\" \"+hi);",
+   "recorded": "numbers"
+  },
+  "find_maxima_prominence10": {
+   "input_depth": 32,
+   "macro": "run(\"Find Maxima...\", \"prominence=10 output=[Point Selection]\"); getSelectionCoordinates(xs, ys); for (i=0; i<xs.length; i++) print(\"@@\"+ys[i]+\" \"+xs[i]);",
+   "recorded": "numbers"
+  },
+  "find_maxima_prominence10_strict_exclude": {
+   "input_depth": 32,
+   "macro": "run(\"Find Maxima...\", \"prominence=10 strict exclude output=[Point Selection]\"); getSelectionCoordinates(xs, ys); for (i=0; i<xs.length; i++) print(\"@@\"+ys[i]+\" \"+xs[i]);",
+   "recorded": "numbers"
+  },
+  "skeletonize": {
+   "input_depth": 8,
+   "macro": "setOption(\"BlackBackground\", true); run(\"Convert to Mask\"); run(\"Skeletonize\");",
+   "recorded": "image"
+  },
+  "particle_perimeters": {
+   "input_depth": 8,
+   "macro": "setOption(\"BlackBackground\", true); run(\"Convert to Mask\"); run(\"Set Measurements...\", \"area perimeter shape redirect=None decimal=9\"); run(\"Analyze Particles...\", \"display clear\"); for (i=0; i<nResults; i++) print(\"@@\"+d2s(getResult(\"Area\", i), 9)+\" \"+d2s(getResult(\"Perim.\", i), 9)+\" \"+d2s(getResult(\"Circ.\", i), 9));",
+   "recorded": "numbers"
+  },
+  "to_8bit_display_range": {
+   "input_depth": 16,
+   "macro": "setMinAndMax(500, 3000); run(\"8-bit\");",
+   "recorded": "image"
+  }
+ }
+}
