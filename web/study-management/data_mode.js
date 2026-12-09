@@ -180,7 +180,7 @@ export function dataMode(ctx) {
   // what writing the index came to, as the Study index line says it
   function indexSaid(done, ix) {
     place.forgetIndex(); drawStudySet(ix); ctx.setup?.indexed();
-    if (done === "written") work.during(learnNumbers(epoch), "the images' numbers");
+    if (done === "written" && ix.images.some((i) => !numbered.has(i.id))) work.during(learnNumbers(epoch), "the images' numbers");
     const n = ix.images.length === 1 ? "1 image" : `${ix.images.length} images`;
     msg($("#data-index"), done === "not ours" ? `Study index: ${SETTINGS_NAME} in the study's root was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page manage it.`
       : `Study index: ${n}, ${done === "same" ? "up to date" : "written now"}.`, done === "not ours");
