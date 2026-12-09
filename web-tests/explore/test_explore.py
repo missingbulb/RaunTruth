@@ -105,9 +105,9 @@ def replayed(tmp_path, world, steps):
 def test_confirming_a_sharing_correction_may_write_the_sharing_it_names(tmp_path):
     # the owner fixes the root's link sharing: the root is unshared and the study file given its own link, in one press
     run = replayed(tmp_path, 'owner-setup', [
-        {'kind': 'click', 'key': '#setup-rail > button:nth-of-type(4)', 'text': 'People'},
-        {'kind': 'click', 'key': '#sharing-corrections > li:nth-of-type(1) > div > button', 'text': 'Fix: Make it shared with named people only'},
-        {'kind': 'click', 'key': '#sharing-corrections > li:nth-of-type(1) > div > button:nth-of-type(1)', 'text': 'Confirm'}])
+        {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(1) > button:nth-of-type(5)', 'text': 'Permissions'},
+        {'kind': 'click', 'key': '#sharing-corrections > li > button', 'text': 'Fix: Make it shared with named people only'},
+        {'kind': 'click', 'key': '#sharing-corrections > li > details > div > div > button:nth-of-type(1)', 'text': 'Confirm'}])
     assert sorted(op for op, _ in run['steps'][2]['writes']) == ['share', 'unshare'], 'the correction wrote nothing, so the case proves nothing'
     assert not run['findings'], run['findings']
 
