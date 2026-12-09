@@ -470,7 +470,8 @@ export function dataMode(ctx) {
   // ---------- a folder's previews and sums ----------
   // the folder's previews file, beside its images (req/shell/drive/previews), null for none, undefined unknown
   // fresh: read past the minute's copy, as choosing a folder does
-  const previewsFile = (n, fresh = false) => place.previewsOf(n.id, { fresh, listed: n.files });
+  // one the settings file names and the folder no longer holds is none
+  const previewsFile = async (n, fresh = false) => { const f = await place.previewsOf(n.id, { fresh, listed: n.files }); return f && !n.files.some((x) => x.id === f.id) ? null : f; };
   const previewsOf = async (n, fresh = false) => { const f = await previewsFile(n, fresh); return f ? ctx.folderPreviews(n, f) : null; };
   // a TIFF's from the previews file, a photo's the store's own
   async function picture(pic, pv, f) {
