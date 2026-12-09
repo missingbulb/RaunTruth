@@ -33,39 +33,25 @@ const IMAGES = sr.IMAGES ?? "RaunTruth-images.json";
 // a case that throws is told as its own failure, not the whole file
 const attempt = async (name, run) => { try { await run(); } catch (e) { out[name] = { threw: String(e?.message ?? e) }; } };
 
-// a root with only its data folder: found by name, nothing set up
+// a root with only its data folder: found by name, nothing set up; the answer has no Extractions or Analysis folder in it
 {
   const m = memory(); m.add({ parent: "ROOT", name: "Data", folder: true });
   const s = await sr.read(m.reader, "ROOT", { fresh: true });
-  out.bare = { data: !!s.data, extractions: s.extractions, set: s.set, calls: m.calls.length };
+  out.bare = { data: !!s.data, keys: ["extractions", "extractionsName", "set"].filter((k) => k in s), calls: m.calls.length };
 }
 
-// a folder made by hand, no study file: found by name, any case
+// a root holding folders named Analysis and Extractions, and a study file that says one: none is read, listed or downloaded
 {
   const m = memory(); m.add({ parent: "ROOT", name: "data", folder: true });
+  const a = m.add({ parent: "ROOT", name: "Analysis", folder: true });
   const e = m.add({ parent: "ROOT", name: "EXTRACTIONS", folder: true });
   m.add({ parent: "ROOT", name: "GT curated", folder: true });
+  m.add({ parent: a.id, name: "x_model.json", body: "{}" });
+  m.add({ parent: "ROOT", name: sr.SETTINGS, body: JSON.stringify({ format: sr.FORMAT, data: null, extractions: e.id }) });
   const s = await sr.read(m.reader, "ROOT", { fresh: true });
-  out.byName = { extractions: s.extractions === e.id, set: s.set, old: "curated" in s || "submissions" in s, named: s.extractionsName };
-}
-
-// the folder under its name of today, found by it, and before one still named as before
-{
-  const m = memory();
-  m.add({ parent: "ROOT", name: "Extractions", folder: true });
-  const a = m.add({ parent: "ROOT", name: "Analysis", folder: true });
-  const s = await sr.read(m.reader, "ROOT", { fresh: true });
-  out.byNewName = { extractions: s.extractions === a.id, named: s.extractionsName };
-}
-
-// a study file naming the folder by id wins over the names, so a renamed folder still counts
-{
-  const m = memory(); m.add({ parent: "ROOT", name: "Data", folder: true });
-  const renamed = m.add({ parent: "ROOT", name: "Old GT", folder: true });
-  m.add({ parent: "ROOT", name: "Extractions", folder: true });
-  m.add({ parent: "ROOT", name: sr.SETTINGS, body: JSON.stringify({ format: sr.FORMAT, data: null, extractions: renamed.id }) });
-  const s = await sr.read(m.reader, "ROOT", { fresh: true });
-  out.byFile = { extractions: s.extractions === renamed.id, set: s.set };
+  const f = await sr.readFolders(m.reader, "ROOT", { fresh: true });
+  out.byName = { keys: ["extractions", "extractionsName", "set", "curated", "submissions"].filter((k) => k in s), folderKeys: Object.keys(f).sort(),
+    touched: m.calls.filter(([k, id]) => id === a.id || id === e.id).length };
 }
 
 // read twice within the minute: one listing; fresh reads again
