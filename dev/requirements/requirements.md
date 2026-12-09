@@ -3990,7 +3990,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/images-models/repeated-names` While a data folder holds two or more images of one name, Images & Models shows a banner above the rows and a ⚠ on each such row and on the folder in the rail.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Option A, chosen by the owner on
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Option A, chosen by the owner on
   2026-12-09: the visible side of the rule that the page refuses to save a model for an image whose name repeats in
   its folder (`req/shell/extractions/unique-names`). Until the names are unique, both show. **A banner above the
   rows**, one per affected folder: "<folder>: 2 images share the name r_4. Rename them in Drive so each can have its
