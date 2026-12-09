@@ -231,11 +231,12 @@ export function dataMode(ctx) {
     if (p) msg(p, text, err);
   };
   // the tags and the index written after an edit; what the edit said, or why it was not saved
-  // line: the status line's sentence once the change is in the study file
-  const saveTags = work.counting("tags saved", async (next, line, said, target) => {
+  // line: the status line's sentence once the change is in the study file; drawn: false leaves the rows as they are while it is written,
+  // for a field the row already shows as typed, whose leaving may be the press on a control of the row
+  const saveTags = work.counting("tags saved", async (next, line, said, target, { drawn = true } = {}) => {
     const top = place.root(), was = tagsDoc;
     if (!top || offline() || !editable()) return;
-    tagsDoc = next; draw();
+    tagsDoc = next; if (drawn) draw();
     // the tags and the index are one write of the study file
     const of = epoch, why = indexBlocked(false), ix = why ? null : indexOf();
     let done;
@@ -278,7 +279,7 @@ export function dataMode(ctx) {
   }
   function describe(id, text) {
     if (text === (tagsDoc.images[id]?.description || "")) return;
-    saveTags(withImage(tagsDoc, id, { description: text }), "Saved the description to the study.", "Description saved.", { kind: "image", id });
+    saveTags(withImage(tagsDoc, id, { description: text }), "Saved the description to the study.", "Description saved.", { kind: "image", id }, { drawn: false });
   }
   // Study images: how Load groups the study's images, and which tags hide one
   function drawStudySet(ix) {
