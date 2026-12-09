@@ -3171,19 +3171,26 @@ nobody has decided: what the page does there is not a requirement yet.
   Study Setup alike (`req/setup/add-study` opens the same dialog). The dialog walks four steps, one at a time, Back and Next
   between them:
   1. Name: the study's name, under it "The name the study is listed under."
-  2. Root folder: the link of a Google Drive folder, under it "A Google Drive folder you can edit, holding a Data folder of
-     images and a Literature folder." Check lists that folder once with the signed-in user's token, signing in first where
-     nobody is, and ticks Data and Literature, found by name in any case, and Anyone with the link where the site's key
-     alone reads the root (one read); Next waits for all three. A root closed to the link offers Fix, which shares it with
-     anyone with the link to view, as Study Setup's Fix does (one sharing write); a change Drive refuses says why, with a
-     link to the root's sharing in Drive (added by the owner on 2026-12-09, who asks for editing rights on the root
-     separately afterwards, so the walk asks for none). A link that is not a Drive
-     folder's says so and asks Drive nothing.
+  From the Root folder step on, the dialog keeps what was given before in sight: the name, and a drawing of the root folder
+  with its Data folder, Literature folder and summary document under it. The drawing says what the root must hold, so the
+  step carries no line of its own (set by the owner on 2026-12-09); each of its rows is one check, its own line, pending
+  until checked, a green check where it passes, and where it fails a label in the error style saying what is wrong or how
+  to fix it, the words approved by the owner on 2026-12-09.
+  2. Root folder: the link of a Google Drive folder. Check lists that folder once with the signed-in user's token, signing
+     in first where nobody is, finding Data and Literature by name in any case, and asks with the site's key whether the root
+     opens by its link (one read). The Data row fails "Missing: add a folder named Data, holding the study's images", the
+     Literature row "Missing: add a folder named Literature, holding the papers the study builds on", and the root's row
+     "Not open to anyone with the link", with Fix beside it, which shares the root with anyone with the link to view, as
+     Study Setup's Fix does (one sharing write); a change Drive refuses says why on that row, with a link to the root's
+     sharing in Drive, Fix staying to try again. The walk asks for no editing rights: the owner asks for those separately
+     afterwards. A link that is not a Drive folder's says so on the root's row and asks Drive nothing. Next waits for the
+     three rows to pass.
   3. Summary: the link of the study's summary, a document of some 500 to 1000 words in the root (corrected by the owner on
-     2026-12-09: a document, not a few words typed here), under it "A document describing the scientific study, the hypothesis, biological
-     manipulations, technical microscopy details, and desired numeric analysis of the images/models." Next waits for a link to
-     one of the files Check found in the root; a link to anything else says so, and asks Drive nothing.
-  4. Send: what was given, and "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with
+     2026-12-09: a document, not a few words typed here), typed on the summary's row, under it "A document describing the
+     scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis
+     of the images/models." The row passes, naming the document, for one of the files Check found in the root, and fails
+     "Not a document in this root folder" for any other, asking Drive nothing; Next waits for it to pass.
+  4. Send: the name and the drawing, every row passing, and "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with
      these details." Send writes the root's study file (`rauntruth-study.json`) where the root has none, with every key a
      study file needs (the study_root module's `startStudy`; the format is about to change, so the dialog names no key itself),
      and leaves a study file already there as it is; then opens a `mailto:` email to ariel@rauntruth.com, its subject

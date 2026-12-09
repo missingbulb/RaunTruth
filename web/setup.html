@@ -213,6 +213,7 @@
   <form method="dialog">
     <h2 id="request-title">Add my Study</h2>
     <ol id="request-steps"><li data-step="name">Name</li><li data-step="root">Root folder</li><li data-step="summary">Summary</li><li data-step="send">Send</li></ol>
+    <dl id="request-given" hidden><dt>Study name</dt><dd id="request-given-name"></dd></dl>
     <section data-step="name">
       <label for="request-name">Study name</label>
       <input id="request-name" type="text" autocomplete="off" spellcheck="false">
@@ -221,16 +222,17 @@
     <section data-step="root" hidden>
       <label for="request-root">Root folder</label>
       <div class="dlg-row"><input id="request-root" type="text" autocomplete="off" spellcheck="false"><button id="request-check" type="button" data-needs-network>Check</button></div>
-      <p class="hint" id="request-root-hint"></p>
-      <ul id="request-folders"><li data-folder="data">Data</li><li data-folder="literature">Literature</li><li data-folder="open">Anyone with the link<button id="request-share" type="button" data-needs-network hidden>Fix</button></li></ul>
     </section>
-    <section data-step="summary" hidden>
-      <label for="request-summary">Study summary</label>
-      <input id="request-summary" type="text" autocomplete="off" spellcheck="false">
-      <p class="hint">A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.</p>
-    </section>
+    <section data-step="summary" hidden></section>
+    <ul id="request-tree" hidden>
+      <li data-item="root"><span class="item-name"><svg class="item-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.5 3.5h4.5l1.5 1.5h7v8.5h-13z"/></svg><a id="request-root-name" target="_blank" rel="noopener">Root folder</a></span><span class="verdict"></span><button id="request-share" type="button" data-needs-network hidden>Fix</button></li>
+      <li data-item="data" class="inside"><span class="item-name"><svg class="item-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.5 3.5h4.5l1.5 1.5h7v8.5h-13z"/></svg>Data</span><span class="verdict"></span></li>
+      <li data-item="literature" class="inside"><span class="item-name"><svg class="item-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.5 3.5h4.5l1.5 1.5h7v8.5h-13z"/></svg>Literature</span><span class="verdict"></span></li>
+      <li data-item="summary" class="inside"><span class="item-name"><svg class="item-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M5.5 8h5M5.5 10.5h5"/></svg>Study summary</span><span class="verdict"></span>
+        <div id="request-summary-box" hidden><input id="request-summary" type="text" autocomplete="off" spellcheck="false" aria-label="Study summary">
+          <p class="hint">A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.</p></div></li>
+    </ul>
     <section data-step="send" hidden>
-      <dl id="request-recap"></dl>
       <p class="hint">Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these details.</p>
     </section>
     <p id="request-msg" class="hint" role="status"></p>
