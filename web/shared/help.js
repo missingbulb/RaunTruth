@@ -1,10 +1,18 @@
 // The page's one way to explain a control (req/shell/help), on both pages: a [data-help] element's help, while it is hovered, has the
-// keyboard's focus or was tapped, in the tip box beside it, or above it in the status bar; a hover shows it once the pointer has rested a
-// moment, or at once while another help shows. The pointer may move onto the box and rest there, the box taking no clicks from what it
-// covers; a press or Escape closes it, and a screen reader reads the help as the element's description, after its name.
+// keyboard's focus or was tapped, in the tip box to its right where it fits there beside its row, else below it (always, for one with
+// data-help-side="below"), or above it in the status bar; a hover shows it once the pointer has rested a moment, or at once while another
+// help shows. The pointer may move onto the box and rest there, the box taking no clicks from what it covers; a press or Escape closes it,
+// and a screen reader reads the help as the element's description, after its name.
 "use strict";
 import { popup } from "./placement.js";
 import { settle as debounce } from "./pacing.js";
+
+// the controls beside el in its row: its siblings shown level with it
+const rowOf = (el) => {
+  const r = el.getBoundingClientRect();
+  return [...(el.parentElement?.children ?? [])].filter((c) => c !== el && c.checkVisibility()).map((c) => c.getBoundingClientRect())
+    .filter((c) => c.width && c.top < r.bottom && c.bottom > r.top);
+};
 
 export function helps($) {
   const box = $("#tip"), helped = (e) => e.target.closest?.("[data-help]");
@@ -16,7 +24,8 @@ export function helps($) {
   const close = () => { stay(); owner = null; resting = false; box.hidden = true; };
   const open = (el) => {
     stay(); owner = el; resting = false; box.textContent = el.dataset.help; box.hidden = false;
-    popup(box, el.closest("#statusbar") ? { anchor: el, side: "top", gap: 6 } : { anchor: el, side: "right", gap: 8 }).place();
+    popup(box, el.closest("#statusbar") ? { anchor: el, side: "top", gap: 6 } : el.dataset.helpSide === "below" ? { anchor: el, side: "bottom", gap: 8 }
+      : { anchor: el, side: "right", gap: 8, row: () => rowOf(el) }).place();
   };
   // over the box, or the gap between it and its element
   const onBox = (e) => {

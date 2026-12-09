@@ -16,7 +16,7 @@ export function setupStage({ $, reader, writer, place, changed, calls }) {
   const menu = $("#stage-menu"), cog = menu.querySelector(":scope > summary"), up = $("#stage-up"), back = $("#stage-back");
   steps.replaceChildren(...STAGES.map((name) => {
     const li = document.createElement("li");
-    li.dataset.stage = name; li.dataset.light = LIGHT[name]; li.dataset.help = `${WHAT[name]} ${NEXT[name]}`;
+    li.dataset.stage = name; li.dataset.light = LIGHT[name]; li.dataset.help = `${WHAT[name]} ${NEXT[name]}`; li.dataset.helpSide = "below";
     li.innerHTML = '<span class="stage-name"></span>';
     li.querySelector(".stage-name").textContent = name;
     return li;
