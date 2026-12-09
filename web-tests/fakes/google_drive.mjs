@@ -264,7 +264,8 @@ export function driveAnswers(drive, google) {
     }
     if (fields.includes("appProperties")) return json(200, { id: f.id, ...(f.mine && who ? { appProperties: { rauntruth: "made" } } : {}) });
     // with no fields asked, Drive answers the few it always gives
-    if (call.kind !== "download") return json(200, fields ? meta(f, fields) : { id: f.id, name: f.name, mimeType: type(f) });
+    // a file's parents Drive gives only to someone signed in, never to the site's key alone
+    if (call.kind !== "download") return json(200, fields ? (({ parents, ...m }) => (who ? { parents, ...m } : m))(meta(f, fields)) : { id: f.id, name: f.name, mimeType: type(f) });
     const range = call.range?.match(/^bytes=(\d+)-(\d+)$/);
     const body = range ? f.bytes.subarray(+range[1], +range[2] + 1) : f.bytes;
     return { status: range ? 206 : 200, headers: { ...CORS, "content-length": String(body.length) }, contentType: type(f), body };
