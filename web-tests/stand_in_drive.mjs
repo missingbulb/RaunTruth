@@ -90,7 +90,6 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   if (members) root.readableBy(...members);
   const SUB = FILES.find((f) => f.folder && f.parent === ROOT)?.id ?? null;
   // gt: the study set up, its study file in ROOT, the page's own as its set-up wrote it
-  const GT = {};
   if (gt) {
     root.saysStudy({ data: null }, { id: "dmsettings00000000001" });
   }
@@ -172,5 +171,5 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     if (on) await page.waitForFunction(() => document.documentElement.dataset.mode === "data");
   }
 
-  return { w, root, drive, google, python, ROOT, FILES, SUB, GT, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, dataManagement, check: mustHold, done, close, origin, EMAIL };
+  return { w, root, drive, google, python, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, dataManagement, check: mustHold, done, close, origin, EMAIL };
 }

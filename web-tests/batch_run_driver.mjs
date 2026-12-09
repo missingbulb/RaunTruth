@@ -15,7 +15,7 @@ import { unsettled } from "./page_acts.mjs";
 import { RUN } from "./deadlines.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, drive, ROOT, FILES, GT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });
+const { w, drive, ROOT, FILES, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });
 const OTHER = "someone@example.com";
 
 const names = fs.readdirSync(rootDir).filter((n) => n.endsWith(".png")).sort();

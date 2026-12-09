@@ -23,7 +23,7 @@ import { modelText, parseModel } from "../web/shared/model_file.js";
 import * as fx from "./studies/teststudy/web/ground-truth-tasks/gt_actions.js";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
-const { w, drive, GT, ROOT, root, studyFile, writes, keptForever, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { w, drive, ROOT, root, studyFile, writes, keptForever, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
 // a root of the earlier layout still holds an Analysis folder: nothing reads it
 const leftover = w.of(ROOT).folder("Analysis", { bySite: true }).writableByAnyone();
 const ME = "someone@example.com", YAEL = "yael@lab.org";

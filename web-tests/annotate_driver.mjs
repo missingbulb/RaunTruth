@@ -21,7 +21,7 @@ import { modelName } from "../web/shared/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
-const { w, google, drive, GT, ROOT, root, studyFile, writes, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { w, google, drive, ROOT, root, studyFile, writes, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
 // a root of the earlier layout still holds an Analysis folder: nothing reads it
 const leftover = w.of(ROOT).folder("Analysis", { bySite: true }).writableByAnyone();
 const OTHER = "someone@example.com", OWNER = "owner@acme.example";

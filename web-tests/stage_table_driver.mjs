@@ -18,14 +18,14 @@ import { modelName } from "../web/shared/image_names.js";
 import { fromScratch } from "./annotating.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, GT, FILES, ROOT, root, drive, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { w, FILES, ROOT, root, drive, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
 // a root of the earlier layout still holds an Analysis folder: nothing reads it
 const leftover = w.of(ROOT).folder("Analysis", { bySite: true }).writableByAnyone();
 const TABLE = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "stage_table.json"), "utf8"));
 const Y = "y@lab.example";
 
-// img1's common model, beside which the owner's lock stands, in the extractions folder, and a person's extraction in the image's own
-// folder there, both as the site makes them
+// img1's common model in the Analysis folder of before, and a person's extraction in the image's own folder
+// there, both as the site made them
 const image = path.join(rootDir, "img1.png"), sha = createHash("sha256").update(fs.readFileSync(image)).digest("hex");
 const img1 = w.of(leftover.id).folder(`img1__${sha.slice(0, 8)}`, { bySite: true });
 const extraction = (tagger) => Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger,

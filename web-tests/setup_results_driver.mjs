@@ -14,7 +14,7 @@ import { personFile } from "./old_extractions.mjs";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { ROOT, w, drive, GT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { ROOT, w, drive, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
 // a root of the earlier layout still holds an Analysis folder: nothing reads it
 const leftover = w.of(ROOT).folder("Analysis", { bySite: true }).writableByAnyone();
 const Y = "y@lab.example";

@@ -15,7 +15,7 @@ import { idle, orMissed } from "./page_until.mjs";
 
 const [answers, studies, rootDir, out, shots] = process.argv.slice(2);
 const OURS = "RaunTruth-previews.tiff";
-const { ROOT, FILES, GT, drive, writes, thumbs, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir, uploaded: (f) => { if (f.name === OURS) fs.writeFileSync(out, f.bytes); } });
+const { ROOT, FILES, drive, writes, thumbs, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir, uploaded: (f) => { if (f.name === OURS) fs.writeFileSync(out, f.bytes); } });
 // the data folder's previews file (req/shell/drive/previews) is the one the tool left beside the images, a file the page did not make
 const shot = (name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
 
