@@ -13,7 +13,7 @@
 
 export const MARGIN = 8;
 const OTHER = { top: "bottom", bottom: "top", left: "right", right: "left" };
-// each popup registered: {anchor, side, align, gap, width, watch}
+// each popup registered: {anchor, side, align, gap, width (at least its anchor's), watch}
 const all = new Map();
 
 // the anchor as a rectangle in the window, null where it is none or not on the page
@@ -43,7 +43,7 @@ function across(lo, hi, size, view, align) {
 }
 const clamp = (x, size, view) => Math.max(MARGIN, Math.min(x, view - MARGIN - size));
 
-const PLACED = ["position", "inset", "left", "top", "margin", "width", "max-width", "max-height", "overflow", "visibility", "--anchor-x", "--anchor-y"];
+const PLACED = ["position", "inset", "left", "top", "margin", "width", "min-width", "max-width", "max-height", "overflow", "visibility", "--anchor-x", "--anchor-y"];
 // an element anchor, or a function of one, which can leave the page while the popup is open
 const follows = (s) => s.anchor instanceof Element || typeof s.anchor === "function";
 
@@ -60,7 +60,7 @@ function place(pop, s) {
   if (!a) { if (follows(s)) st.visibility = "hidden"; return; }
   st.visibility = "";
   const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
-  Object.assign(st, { position: "fixed", inset: "auto", left: "0px", top: "0px", margin: "0px", width: s.width ? `${a.width}px` : "", maxWidth: "", maxHeight: "", overflow: "" });
+  Object.assign(st, { position: "fixed", inset: "auto", left: "0px", top: "0px", margin: "0px", width: "", minWidth: s.width ? `${a.width}px` : "", maxWidth: "", maxHeight: "", overflow: "" });
   // its width as it is at the window's left, kept wherever it goes: a box that shrinks to fit would wrap at the right
   st.width = `${Math.min(pop.offsetWidth, vw - 2 * MARGIN)}px`;
   if (pop.offsetHeight > vh - 2 * MARGIN) st.maxHeight = `${vh - 2 * MARGIN}px`;
