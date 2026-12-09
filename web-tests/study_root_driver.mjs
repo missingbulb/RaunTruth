@@ -392,4 +392,20 @@ await attempt("previewsPlace", async () => {
     shas: { named: named?.sha ?? null, written: doc.preview_shas ?? null } };
 });
 
+// writes asked for at once, by parts of the page that know nothing of each other: each keeps what the others wrote
+await attempt("together", async () => {
+  const m = memory(), args = { reader: m.reader, writer: m.writer, root: "TOG" };
+  const images = [{ id: "I1", name: "a.png", folder: "F", path: ["F"], size: 1, sha: "s1", modified: null }, { id: "I2", name: "b.png", folder: "F", path: ["F"], size: 1, sha: "s2", modified: null }];
+  await sr.writeStudyData({ ...args, index: { folders: [{ id: "F", name: "F" }], images }, by: "o@x" });
+  await Promise.all([
+    sr.setStudy({ ...args, changes: { group: "g" } }),
+    sr.writeRequested({ ...args, ids: ["I1"] }),
+    sr.setStudy({ ...args, changes: { hide: ["x"] } }),
+    sr.writeStudyData({ ...args, index: { folders: [{ id: "F", name: "F" }], images: images.map((i) => ({ ...i, size: 2 })) }, by: "o@x" }),
+    sr.setStudy({ ...args, changes: { title: "T" } }),
+  ]);
+  const s = await sr.read(m.reader, "TOG", { fresh: true });
+  out.together = { group: s.group, hide: s.hide, title: s.title, requested: s.index.images.map((i) => i.requested ?? null), sizes: s.index.images.map((i) => i.size) };
+});
+
 console.log(JSON.stringify(out));
