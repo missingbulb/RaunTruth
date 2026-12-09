@@ -4107,14 +4107,15 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/permissions` Study Settings' Permissions sub-tab shows the sharing corrections as one-line cards, above a table of people against Sees, Hands in models and Manages.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. It replaces the People tab
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). It replaces the People tab
   (`req/setup/people`). The three levels are Drive's sharing alone (`req/shell/data/roles`): **Sees**, reading the
   root; **Hands in models**, writing the data folders; **Manages**, writing the root. Above, each correction the
   sharing check finds (`req/setup/sharing-check`) is a card of one line: the item, what to change, and its Fix or its
   link; a card unfolds to the picture of Drive's own dialog. Below, a table with a row per person and the three levels
   as columns, a mark where the person holds the level; a person who holds none is not listed; anyone with the link is
   said once, beside the table. **Tentative**: someone who may write some of the data folders and not all holds Hands
-  in models in part, the mark saying how many of the folders; the links to Drive's sharing forms are one for the root
+  in models in part, the mark saying how many of the folders, a folder whose sharing could not be read being one they
+  are not known to write; the links to Drive's sharing forms are one for the root
   and one per data folder. Test: `web-tests/test_setup_sharing_page.py`, `web-tests/test_setup_sharing_rules.py`.
   </details>
 
@@ -4245,7 +4246,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/sharing-check` Study Setup checks the study's Drive sharing against what its stage needs and lists each correction, with what to change, where and pictures; Fix changes one item's sharing only when the owner presses it and confirms.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. With models beside their images
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). With models beside their images
   (`req/shell/extractions/layout`) the items checked are the root, each data folder, the settings file and the index
   file; the Analysis folder and the Previews folder are no longer checked. What a stage needs: the settings file, the
   index file and each data folder readable by link in every stage, as before; while people annotate (Setup, Develop,
