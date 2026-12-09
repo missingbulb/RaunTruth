@@ -273,5 +273,10 @@ await goes(page, "back", "#1");
 at = await where(page);
 await check(at.analysis === "none" && at.image === path.basename(image) && at.hash === "#1" && !drive.calls.slice(asked2).some((c) => c.id === other.id),
   "Back from it unloads the model and never retries image 2", { at, retried: drive.calls.slice(asked2).filter((c) => c.id === other.id).map((c) => c.url) });
+await page.evaluate(() => { location.hash = "#99"; });
+await page.waitForFunction(() => $("#status").textContent === "This study has no image numbered 99.");
+await idle(page);
+at = await where(page);
+await check(at.image === path.basename(image) && at.hash === "#1", "a number the index does not hold, asked for with image 1 open, leaves it open and the address naming it", at);
 await page.context().close();
 await done(0);

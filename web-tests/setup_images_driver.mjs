@@ -298,8 +298,11 @@ const stored = JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "
 await check(typed.text === "half a sentence" && typed.focused && stored.tags.includes("acme-kept") && !("description" in stored),
   "a description being typed stays as typed, unsaved, while the tag added before it is written: the rows already numbered are not drawn again", { typed, stored });
 
-// a link pressed while a description is still being typed opens, though leaving the field saves it and draws the rows again
+// a link pressed while a description is still being typed opens, and leaving the field saves the description
 const [tab] = await Promise.all([fresh.context().waitForEvent("page"), fresh.click(".img-open a.lock-link")]);
-await check(!!tab, "pressing the lock link with a description still being typed opens the study page, the description saved by leaving the field", { described: await fresh.evaluate(() => document.querySelector(".img-open .desc")?.value) });
+await idle(fresh);
+const described = JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").bytes.toString()).tags.images[FILES.find((f) => f.name === "new.png").id];
+await check(!!tab && described.description === "half a sentence" && await fresh.evaluate(() => document.querySelector(".img-open .desc")?.value) === "half a sentence",
+  "pressing the lock link with a description still being typed opens the study page, the description saved by leaving the field and still shown", described);
 await tab.close();
 await done(0);
