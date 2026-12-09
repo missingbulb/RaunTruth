@@ -301,11 +301,12 @@ def test_the_site_and_the_app_each_carry_their_own_icon_and_poster(tmp_path):
 def test_a_studys_address_carries_its_own_icon_and_poster_or_the_apps(tmp_path):
     """req/shell/site/icons: a study's icon and poster, at their fixed places under its web/ (req/shell/study/layout), and the name and
     description its settings file gives the Study Directory reach its address."""
+    import fetch
     files, env = {}, {}
     for path in glob.glob(os.path.join(ROOT, 'studies', '*', 'study.json')):
         m = build.study_layout.read(os.path.dirname(path))
         if m.get('root'):
-            files['file-' + m['id']], env[build.fetch.env_name(m['id'])] = {'title': m['title'], 'description': m.get('description')}, 'file-' + m['id']
+            files['file-' + m['id']], env[fetch.env_name(m['id'])] = {'title': m['title'], 'description': m.get('description')}, 'file-' + m['id']
 
     class Served:
         def download(self, drive_id, out):

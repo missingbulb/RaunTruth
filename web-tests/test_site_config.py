@@ -75,7 +75,7 @@ def test_a_study_the_build_cannot_read_is_listed_by_its_id_in_setup_and_the_rele
         assert (got[sid]['title'], got[sid]['stage']) == (sid, 'Setup'), got[sid]
         assert 'description' not in got[sid] and 'settings' not in got[sid]
         assert got[sid]['root']
-    said = capsys.readouterr().out
+    said = capsys.readouterr().err
     assert 'beta' in said and 'gamma' in said, said
     assert 'FILEBETA' not in said
 

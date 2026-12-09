@@ -24,7 +24,6 @@ import version_history
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'lab'))
 import study_layout  # noqa: E402  (the lab's, which the build shares)
-import fetch  # noqa: E402  (the lab's transport, and how a study's environment variable is named)
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 # the tests' own studies, which the shell's tests open and the site never publishes
@@ -84,9 +83,10 @@ STAGES = ('Setup', 'Develop', 'Analyze', 'Review', 'Public')
 def settings_file(sid, transport, env):
     """A study's settings file as the release reads it (req/shell/study/directory), by the id its environment variable holds:
     (the file's JSON, its id), or (None, None) where there is no variable or the read fails, said by the study's id alone."""
+    import fetch  # the lab's, which names the variable; imported here as the image's build of the wheel list runs without the lab's other files
     fid = env.get(fetch.env_name(sid))
     if not fid:
-        print(f'build: study "{sid}": no id in the environment, so it is listed by its id')
+        print(f'build: study "{sid}": no id in the environment, so it is listed by its id', file=sys.stderr)
         return None, None
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, 'settings.json')
@@ -94,12 +94,12 @@ def settings_file(sid, transport, env):
             transport.download(fid, out)
             doc = json.load(open(out, encoding='utf-8'))
         except Exception as e:
-            print(f'build: study "{sid}": its settings file was not read ({type(e).__name__}), so it is listed by its id')
+            print(f'build: study "{sid}": its settings file was not read ({type(e).__name__}), so it is listed by its id', file=sys.stderr)
             return None, None
     if not isinstance(doc, dict):
-        print(f'build: study "{sid}": its settings file is not JSON, so it is listed by its id')
+        print(f'build: study "{sid}": its settings file is not JSON, so it is listed by its id', file=sys.stderr)
         return None, None
-    print(f'build: study "{sid}": its settings file was read')
+    print(f'build: study "{sid}": its settings file was read', file=sys.stderr)
     return doc, fid
 
 
@@ -109,6 +109,7 @@ def studies(root, transport=None, env=os.environ):
     for it, its name, stage, description and that file's id; a key the file lacks is the study.json's, and a study whose file
     is not read is listed by its id, in Setup. A study with no root, the Image Viewer, is listed from its study.json. Which of
     them a visitor is offered the page decides at run time (shell/study/members)."""
+    import fetch
     transport = transport or fetch.GoogleDrive()
     found = [study_layout.read(os.path.dirname(p)) for p in glob.glob(os.path.join(root, 'studies', '*', 'study.json'))]
     folder = lambda m: re.search(r'/folders/([\w-]+)', m.get('root') or '')
