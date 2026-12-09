@@ -78,3 +78,14 @@ def test_stat_shift_is_unknown_without_ground_truth_measurements():
     assert S.stat_shift([None, None], [1, 2, 3], [1, 2, 3]) is None
     s = S.stat_shift([1, 2, 3, 4], [1, 1, 1, 9], [1, 2, 3, 4])
     assert s['w1_mutant'] < s['w1_base']
+
+
+STUDIES = set(os.listdir(os.path.join(HERE, '..', '..', '..', 'studies')))
+
+
+def test_readings_name_a_study_a_date_and_what_was_seen():
+    for e in POOL:
+        for r in e.get('readings', []):
+            assert set(r) == {'study', 'date', 'seen'}, (e['id'], r)
+            assert r['study'] in STUDIES, (e['id'], r['study'])
+            assert str(r['date'])[:2] == '20' and len(str(r['date'])) == 10, (e['id'], r['date'])
