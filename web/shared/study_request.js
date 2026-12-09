@@ -27,11 +27,11 @@ const counted = ({ files, deeper }, [one, many]) => `${files}${deeper ? "+" : ""
 
 export function studyRequest({ $, remote, signIn }) {
   const dlg = $("#request-dlg"), reader = rootReader(remote), writer = remote.writer(signIn);
-  // named: the name's Next pressed since it was last empty; found: the root as its last check found it, {id, data, literature, files,
+  // found: the root as its last check found it, {id, data, literature, files,
   // open}, open whether the site's key reads it (null where the store cannot say), null until one is checked; rootFailed: what the
   // root's row says went wrong, a string or nodes; checking: a check under way; asked: which check is the latest, an older one's answer
   // dropped
-  let named = false, found = null, rootFailed = null, checking = false, asked = 0;
+  let found = null, rootFailed = null, checking = false, asked = 0;
   let rest = null; // the root's typing waiting out its rest: {timer, end}
   const msg = (t) => { $("#request-msg").textContent = t; };
   const folderLink = (id) => remote.sharing.link("folder", id);
@@ -49,7 +49,7 @@ export function studyRequest({ $, remote, signIn }) {
     line(n).querySelector(".verdict").replaceChildren(...words);
   }
   function draw() {
-    const passes = { name: named && !!name(), root: rootPasses(), summary: !!summary() };
+    const passes = { name: !!name(), root: rootPasses(), summary: !!summary() };
     let open = true;
     for (const n of ["name", "root", "summary"]) {
       line(n).dataset.state = !open ? "waiting" : passes[n] ? "passed" : "open";
@@ -57,8 +57,6 @@ export function studyRequest({ $, remote, signIn }) {
       open &&= passes[n];
     }
     for (const n of ["data", "literature"]) line(n).dataset.state = line("root").dataset.state;
-    $("#request-name-next").hidden = passes.name;
-    $("#request-name-next").disabled = !name();
     verdict("name", passes.name ? "pass" : "pending");
 
     if (checking) verdict("root", "checking");
@@ -143,16 +141,14 @@ export function studyRequest({ $, remote, signIn }) {
     mail.href = `mailto:${TO}?subject=${encodeURIComponent("New study request: " + name())}&body=${encodeURIComponent(body)}`;
     mail.click();
     for (const f of ["#request-name", "#request-root", "#request-summary"]) $(f).value = "";
-    named = false; found = null; rootFailed = null;
+    found = null; rootFailed = null;
     dlg.close();
   });
 
-  const pass = () => { if (!name()) return; named = true; draw(); $("#request-root").focus(); };
   $("#request-root").placeholder = remote.words.folderLink;
   $("#request-summary").placeholder = remote.words.placeholder;
-  $("#request-name-next").onclick = pass;
-  $("#request-name").oninput = () => { if (!name()) named = false; draw(); };
-  $("#request-name").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); pass(); } };
+  $("#request-name").oninput = draw;
+  $("#request-name").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (name()) $("#request-root").focus(); } };
   let pasted = false;
   $("#request-root").onpaste = () => { pasted = true; };
   $("#request-root").oninput = () => { rootTyped(pasted); pasted = false; };

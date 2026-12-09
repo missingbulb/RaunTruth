@@ -3171,17 +3171,18 @@ nobody has decided: what the page does there is not a requirement yet.
   studies, apart from the search, Submit New Study Request opens the Add my Study dialog in place, on the study page and on
   Study Setup alike (`req/setup/add-study` opens the same dialog). The dialog is one form, not steps (set by the owner on
   2026-12-09, as a stepped walk repeated each step's label beside the drawing of what was given): its lines are all in sight
-  from the start, each named once, then its mark, then its field and, at the line's end, its button. A row's mark stands at its
+  from the start, each named once, then its mark, then its field, running to the form's edge: no
+  control on a line takes a column of its own beside the fields (set by the owner on 2026-12-09). A row's mark stands at its
   start: a green check where it passes, a cross where it fails, the Drive logo spinning while Drive answers (set by the
   owner on 2026-12-09, the check on the same side as the cross). The form carries no line of explanation text: an
-  explanation is a (?) beside the line's name, said on hover (set by the owner on 2026-12-09). A line opens once every line above it has passed; until then its field and button are disabled. A line that has
-  passed is greyed out but stays editable (set by the owner on 2026-12-09): changing it checks it again, and the lines below
+  explanation is a (?) beside the line's name, said on hover (set by the owner on 2026-12-09). A line opens once every line above it has passed; until then its field is disabled. A line that has
+  passed is greyed out once the focus leaves it, and stays editable (set by the owner on 2026-12-09): changing it checks it again, and the lines below
   it wait while it does not pass. The root folder is drawn as a tree, its Data folder, Literature folder and summary
   document under it, so the form says what the root must hold with no line of its own; each row of the tree is one check,
   its mark, and where it fails a label in the error style saying what is wrong or how to fix it, the
   words approved by the owner on 2026-12-09. The lines:
   1. Study name, with no explanation (removed by the owner on 2026-12-09), its empty field reading "e.g. Vascular
-     Measurements"; its Next passes it.
+     Measurements"; any name passes it, with no Next to press (set by the owner on 2026-12-09).
   2. Root folder, beside the Google Drive logo, its empty field reading "Google Drive folder link" (set by the owner on
      2026-12-09: the root is on Drive, said where it is asked for): the link of a Google Drive folder, checked as it is pasted or typed, with no button to press (set by the
      owner on 2026-12-09). The check lists that folder once

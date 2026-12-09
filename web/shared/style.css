@@ -92,19 +92,17 @@ h1 { font-size: 16px; font-weight: 600; margin: 0; }
 #add-study { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; font-weight: 600; }
 #add-study svg { fill: currentColor; flex: none; }
 #request-lines { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 10px; }
-#request-lines li { display: grid; grid-template-columns: 150px 16px 1fr 64px; align-items: center; gap: 4px 6px; min-height: 28px; }
-#request-lines li.inside { margin-left: 10px; padding-left: 16px; border-left: 1px solid var(--line); grid-template-columns: 123px 16px 1fr 64px; }
+#request-lines li { display: grid; grid-template-columns: 180px 16px 1fr; align-items: center; gap: 4px 6px; min-height: 28px; }
+#request-lines li.inside { margin-left: 10px; padding-left: 16px; border-left: 1px solid var(--line); grid-template-columns: 153px 16px 1fr; }
 #request-lines .line-name { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600; }
 #request-lines li.inside .line-name { font-weight: normal; }
 #request-lines input { width: 100%; box-sizing: border-box; font: inherit; grid-column: 3; }
-#request-lines .line-end { grid-column: 4; display: flex; align-items: center; justify-content: flex-end; }
-#request-lines .line-end button { height: 28px; padding: 0 10px; }
 #request-lines .item-icon { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; flex: none; color: var(--dim); }
-#request-lines .say { grid-column: 3 / 5; margin: 0; }
+#request-lines .say { grid-column: 3; margin: 0; }
 #request-lines .say { display: flex; align-items: center; gap: 8px; min-width: 0; }
 #request-lines .say:not(:has(.verdict:not(:empty), #request-share:not([hidden]))) { display: none; }
 #request-lines .verdict { font-size: 12px; min-width: 0; overflow-wrap: anywhere; justify-self: start; }
-#request-lines li > .verdict { grid-column: 3 / 5; }
+#request-lines li > .verdict { grid-column: 3; }
 #request-lines li > .verdict:empty { display: none; }
 /* a row's mark at its start: a green check where it passes, a cross where it fails, the store's logo spinning while it is checked */
 #request-lines .mark { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; }
@@ -124,7 +122,7 @@ h1 { font-size: 16px; font-weight: 600; margin: 0; }
 #request-lines .checking { animation: spin 1.2s linear infinite; }
 /* a line waits, its field disabled, until the lines above it pass; a line that has passed is greyed out, its field still editable */
 #request-lines li[data-state="waiting"] { opacity: .4; }
-#request-lines li[data-state="passed"] { opacity: .6; }
+#request-lines li[data-state="passed"]:not(:focus-within) { opacity: .6; }
 #request-lines li[data-verdict="fail"] .verdict { color: var(--err); padding: 2px 8px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--err) 12%, transparent); }
 #request-lines #request-share { flex: none; }
 #request-msg { margin: 8px 0 0; font-size: 12px; }
