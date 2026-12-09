@@ -219,11 +219,12 @@ for (const [word, sub] of [["images"], ["settings", "permissions"], ["literature
   await page.click(sub ? `#setup-rail button[data-sub="${sub}"]` : `#setup-rail button[data-aspect="${word}"]`);
   const col = await page.evaluate(() => {
     const panel = [...document.querySelectorAll("#setup-aspect > [data-panel]")].find((p) => p.checkVisibility({ visibilityProperty: true }));
-    const parts = [...panel.children].filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => e.getBoundingClientRect()).sort((a, b) => a.top - b.top);
-    return { panel: panel.dataset.panel, left: parts.map((r) => Math.round(r.left)), stacked: parts.every((r, i) => !i || r.top >= parts[i - 1].bottom - 1), n: parts.length,
+    const els = [...panel.children].filter((e) => e.checkVisibility({ visibilityProperty: true }));
+    const parts = els.map((e) => e.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+    return { spills: els.filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.id || e.tagName), panel: panel.dataset.panel, left: parts.map((r) => Math.round(r.left)), stacked: parts.every((r, i) => !i || r.top >= parts[i - 1].bottom - 1), n: parts.length,
       inside: parts.every((r) => r.right <= innerWidth + 1) };
   });
-  await check(new Set(col.left).size <= 1 && col.stacked && col.inside, `at 600 px ${col.panel} is one column: every section's left edge equal, none beside another`, col);
+  await check(new Set(col.left).size <= 1 && col.stacked && col.inside && !col.spills.length, `at 600 px ${col.panel} is one column: every section's left edge equal, none beside another, none spilling over the next`, col);
   await shot(page, "5-narrow-" + col.panel);
 }
 await page.setViewportSize({ width: 1400, height: 900 });
