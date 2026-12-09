@@ -1,6 +1,6 @@
 // Drives Data Management (web/study-management/data_mode.js) in headless Chromium on TestStudy, against the stand-in Google
 // of stand_in_drive.mjs serving ROOT. Checks req/shell/data/drive-access, req/shell/data/mode,
-// req/shell/data/folder, req/shell/data/update-previews and req/shell/data/preview-images; the previews file the page writes is saved to OUT.
+// req/shell/data/folder, req/shell/data/update-previews and req/shell/data/preview-images (no Request GT, no Analysis Files); the previews file the page writes is saved to OUT.
 // Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/data_mode_driver.mjs ANSWERS STUDIES ROOT OUT [SHOTS]
 import fs from "node:fs";
@@ -15,16 +15,12 @@ import { orMissed } from "./page_until.mjs";
 
 const [answers, studies, rootDir, out, shots] = process.argv.slice(2);
 const OURS = "RaunTruth-previews.tiff";
-const { ROOT, FILES, GT, writes, thumbs, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir, uploaded: (f) => { if (f.name === OURS) fs.writeFileSync(out, f.bytes); } });
+const { ROOT, FILES, GT, drive, writes, thumbs, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir, uploaded: (f) => { if (f.name === OURS) fs.writeFileSync(out, f.bytes); } });
 // the data folder's previews file (req/shell/drive/previews) is the one the tool left beside the images, a file the page did not
 // make; a Previews folder of before in the root, holding a file under the data folder's id, is never read nor written
 const PREVIEWS_DIR = "dmpreviewsfolder00001", BEFORE = `${ROOT}.tiff`;
 FILES.push({ id: PREVIEWS_DIR, name: "Previews", parent: ROOT, folder: true, bytes: null, mine: true, props: {}, modified: "2026-11-05T07:00:00Z" },
   { id: "dmpreviewsfile000001", name: BEFORE, parent: PREVIEWS_DIR, folder: false, bytes: FILES.find((f) => f.name === OURS).bytes, mine: true, props: {}, modified: "2026-11-05T07:00:00Z" });
-// an image's Needs GT marker, in the extractions folder, named as its image's subfolder
-const neededOf = (name) => { const f = FILES.find((g) => g.name === name); return `${name.replace(/\.[^.]*$/, "")}__${createHash("sha256").update(f.bytes).digest("hex").slice(0, 8)}.needs_gt`; };
-// someone else marked the stack as needing ground truth
-FILES.push({ id: "dmmarker000000000001", name: neededOf("b stack.tif"), parent: GT.extractions, folder: false, bytes: Buffer.alloc(0), mine: false, props: {}, modified: "2026-11-05T07:00:00Z" });
 const shot = (name) => shots && page.screenshot({ path: path.join(shots, name + ".png") });
 
 // not signed in: the three drawers, by their titles alone
@@ -53,7 +49,7 @@ await check(await page.evaluate(() => [...document.querySelectorAll(".tree-image
 const summary = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#folder-summary dd")].map((d) => [d.dataset.k, +d.textContent])));
 const folderMsg = () => page.textContent("#folder-msg");
 await page.click("#data-tree .tree-folder .name");
-await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 2, stale: 1, extracted: 0, locked: 0, missing: 1 }), "the folder's sums, its photo among its images and pictured by Drive", await summary());
+await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 2, stale: 1, locked: 0 }), "the folder's sums, its photo among its images and pictured by Drive, and no sum of Analysis Files or of requests", await summary());
 await page.click('#folder-layout button[data-layout="list"]');
 await check(await page.evaluate(() => $("#folder-items").dataset.layout === "list"), "the list button lays the images out as a list");
 
@@ -80,7 +76,7 @@ await check(named === FILES.find((f) => f.name === OURS).id, "and the settings f
 const shaOf = (f) => createHash("sha256").update(f.bytes).digest("hex"), shaNamed = (id) => JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).preview_shas?.[id];
 await check(shaNamed(named) === shaOf(FILES.find((f) => f.name === OURS)), "with the file's SHA-256 beside its id, for a page that lists no folder to know its kept copy by", shaNamed(named));
 await page.waitForFunction(() => document.querySelector('#folder-summary dd[data-k="previews"]')?.textContent === "4");
-await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 4, stale: 0, extracted: 0, locked: 0, missing: 1 }), "then every image has a preview, the TIFFs from the file and the photo from Drive", await summary());
+await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 4, stale: 0, locked: 0 }), "then every image has a preview, the TIFFs from the file and the photo from Drive", await summary());
 await page.waitForFunction(() => document.querySelectorAll("#folder-items .pic img").length === 4);
 const photoPic = await page.evaluate(() => [...document.querySelectorAll("#folder-items .cell")].find((c) => c.querySelector(".name").textContent === "d photo.jpg")?.querySelector(".pic img")?.src || "");
 await check(photoPic.startsWith("https://lh3.googleusercontent.com/") && thumbs.includes("d photo.jpg") && thumbs.every((n) => n === "d photo.jpg"),
@@ -112,14 +108,8 @@ await page.waitForFunction(() => document.querySelector('#folder-summary dd[data
 fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
 
 const cell = (name) => `#folder-items .cell:has(.name:text-is("${name}"))`;
-await page.click(cell("e plain.tif") + " .mark-gt");
-const eMarker = neededOf("e plain.tif");
-await check((await summary()).missing === 2 && JSON.stringify(writes.at(-1)) === JSON.stringify(["create", eMarker]) && FILES.find((f) => f.name === eMarker)?.parent === GT.extractions,
-  "marking an image creates its marker in the extractions folder, not beside the image", writes);
-await page.click(cell("e plain.tif") + " .mark-gt");
-await check((await summary()).missing === 1 && JSON.stringify(writes.at(-1)) === JSON.stringify(["trash", eMarker]), "unmarking trashes the page's own marker", writes);
-await page.click(cell("b stack.tif") + " .mark-gt");
-await check(/Someone else/.test(await folderMsg()) && writes.at(-1)[1] !== neededOf("b stack.tif"), "a marker someone else made is left alone");
+await check(await page.evaluate(() => !document.querySelector("#folder-items .mark-gt, #gt-setup, #gt-box, #setup-dlg")) && !drive.calls.some((c) => c.kind === "list" && c.parent === GT.extractions)
+  && !writes.some(([, name]) => /\.needs_gt$/.test(name)), "no image has a Request GT button, the Analysis folder is never listed and no marker is written", writes);
 
 await page.click("#data-tree .tree-folder .count");
 await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder .tree-image .pic img").length === 4);
@@ -140,10 +130,10 @@ await expecting(gone, async () => {
   await page.context().setOffline(true);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
   // the list as the page shows it offline, whatever it drew again as the network went
-  await page.waitForSelector(cell("e plain.tif") + " .mark-gt", { state: "visible" });
-  await click(page, cell("e plain.tif") + " .mark-gt", { force: true });
+  await page.fill("#tags-add", "offline-tag");
+  await click(page, "#tags-add-go", { force: true });
   await turned();
-  await check(writes.length === before, "offline, marking an image does nothing", writes.slice(before));
+  await check(writes.length === before, "offline, adding a tag does nothing", writes.slice(before));
   await page.context().setOffline(false);
   await page.waitForFunction(() => !document.documentElement.classList.contains("offline"));
 }, { maybe: true });

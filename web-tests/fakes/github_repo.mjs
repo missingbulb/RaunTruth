@@ -7,19 +7,20 @@
 //   githubRepo(ctx).calls                             [{study, file}], oldest first, one per request that reached it
 const fakes = new WeakMap();
 export const githubRepo = (ctx) => fakes.get(ctx);
+// the repo's files, one for a browser's every context (world.mjs says it in a test's terms)
+export const githubIn = (world) => (world.githubRepo ||= {
+  files: new Map(), outage: false, hold: () => null, calls: [],
+  serves(study, { schema, scorer }) {
+    if (schema !== undefined) this.files.set(`${study}/model.schema.json`, typeof schema === "string" ? schema : JSON.stringify(schema));
+    if (scorer !== undefined) this.files.set(`${study}/scorer.py`, scorer);
+  },
+});
 
 const RAW = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[^/]+\/studies\/([\w-]+)\/(model\.schema\.json|scorer\.py)(\?|$)/;
 const cors = { "access-control-allow-origin": "*" };
 
 export async function fakeGithubRepo(ctx, world, outside) {
-  const files = new Map();
-  const repo = {
-    outage: false, hold: () => null, calls: [],
-    serves(study, { schema, scorer }) {
-      if (schema !== undefined) files.set(`${study}/model.schema.json`, typeof schema === "string" ? schema : JSON.stringify(schema));
-      if (scorer !== undefined) files.set(`${study}/scorer.py`, scorer);
-    },
-  };
+  const repo = githubIn(world);
   fakes.set(ctx, repo);
   outside.route(RAW, async (route) => {
     const [, study, file] = route.request().url().match(RAW);
@@ -27,7 +28,7 @@ export async function fakeGithubRepo(ctx, world, outside) {
     repo.calls.push({ study, file });
     await repo.hold({ study, file });
     if (repo.outage) return route.fulfill({ status: 503, headers: cors, body: "unavailable" });
-    const body = files.get(`${study}/${file}`);
+    const body = repo.files.get(`${study}/${file}`);
     if (body === undefined) return route.fulfill({ status: 404, headers: cors, contentType: "text/plain", body: "404: Not Found" });
     return route.fulfill({ status: 200, headers: cors, contentType: file.endsWith(".json") ? "application/json" : "text/plain; charset=utf-8", body });
   });

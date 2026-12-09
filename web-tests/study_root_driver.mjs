@@ -40,22 +40,6 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   out.bare = { data: !!s.data, extractions: s.extractions, set: s.set, calls: m.calls.length };
 }
 
-// set up: the one Analysis folder made, shared to view by link, the study file naming it; read back from the file
-{
-  const m = memory(); const data = m.add({ parent: "ROOT", name: "Data", folder: true });
-  const s = await sr.setup({ reader: m.reader, writer: m.writer, root: "ROOT", by: "dm@acme.example", at: AT });
-  const file = m.files.find((f) => f.name === sr.SETTINGS);
-  const doc = JSON.parse(file.body);
-  const again = await sr.read(m.reader, "ROOT", { fresh: true });
-  out.setup = { writes: m.calls.filter(([k]) => k !== "all" && k !== "text"), doc: { ...doc, extractions: !!doc.extractions, data: doc.data === data.id },
-    readBack: again.extractions === s.extractions && again.data === data.id && again.set };
-  // run again: nothing made twice, the file rewritten
-  const before = m.files.filter((f) => f.folder).length;
-  m.calls.length = 0;
-  await sr.setup({ reader: m.reader, writer: m.writer, root: "ROOT", by: "dm@acme.example", at: AT });
-  out.rerun = { folders: m.files.filter((f) => f.folder).length - before, writes: m.calls.filter(([k]) => k !== "all" && k !== "text") };
-}
-
 // a folder made by hand, no study file: found by name, any case
 {
   const m = memory(); m.add({ parent: "ROOT", name: "data", folder: true });
@@ -84,17 +68,6 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   out.byFile = { extractions: s.extractions === renamed.id, set: s.set };
 }
 
-// the root's Previews folder (req/shell/drive/previews): found by name, made once when missing, a data folder's file
-// named by its id
-{
-  const m = memory(); m.add({ parent: "ROOT", name: "Data", folder: true });
-  const none = (await sr.read(m.reader, "ROOT", { fresh: true })).previews;
-  const made = await sr.previewsFolder({ reader: m.reader, writer: m.writer, root: "ROOT" });
-  const again = await sr.previewsFolder({ reader: m.reader, writer: m.writer, root: "ROOT" });
-  out.previews = { none, made: made === again, folders: m.calls.filter(([k]) => k === "folder"), found: (await sr.read(m.reader, "ROOT", { fresh: true })).previews === made,
-    name: sr.previewsName("1AbCdataFolderId") };
-}
-
 // read twice within the minute: one listing; fresh reads again
 {
   const m = memory(); m.add({ parent: "R2", name: "Data", folder: true });
@@ -111,11 +84,10 @@ const attempt = async (name, run) => { try { await run(); } catch (e) { out[name
   const implicit = (await sr.read(m.reader, "ROOT", { fresh: true })).folders;
   const bare = memory();
   const rootOnly = (await sr.read(bare.reader, "BARE", { fresh: true })).folders;
-  await sr.setup({ reader: m.reader, writer: m.writer, root: "ROOT", by: "dm@acme.example", at: AT });
+  m.add({ parent: "ROOT", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, data: data.id, extractions: "EXTRACTIONS01", set_by: "dm@acme.example" }) });
   m.calls.length = 0;
   const s = await sr.setFolders({ reader: m.reader, writer: m.writer, root: "ROOT", folders: [data.id, other.id] });
   const doc = JSON.parse(m.files.find((f) => f.name === sr.SETTINGS).body);
-  await sr.setup({ reader: m.reader, writer: m.writer, root: "ROOT", by: "sm@acme.example", at: AT });
   const kept = (await sr.read(m.reader, "ROOT", { fresh: true })).folders;
   const fresh = memory(); const d2 = fresh.add({ parent: "R3", name: "Data", folder: true });
   await sr.setFolders({ reader: fresh.reader, writer: fresh.writer, root: "R3", folders: [d2.id] });

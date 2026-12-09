@@ -23,18 +23,6 @@ def test_a_root_with_only_its_data_is_not_set_up(out):
     assert out['bare'] == {'data': True, 'extractions': None, 'set': False, 'calls': 1}
 
 
-def test_set_up_makes_the_one_extractions_folder_shares_it_by_link_and_writes_the_file(out):
-    r = out['setup']
-    assert r['writes'] == [['folder', 'Analysis'], ['share', 'Analysis'], ['create', 'rauntruth-study.json']]
-    assert r['doc'] == {'format': 'rauntruth-study/3', 'data': True, 'extractions': True,
-                        'set_by': 'dm@acme.example', 'set_at': '2026-11-07T10:00:00.000Z'}
-    assert r['readBack'] is True
-
-
-def test_set_up_again_makes_nothing_twice(out):
-    assert out['rerun'] == {'folders': 0, 'writes': [['share', 'Analysis'], ['replace', 'rauntruth-study.json']]}
-
-
 def test_a_folder_made_by_hand_is_found_by_name_and_the_old_ground_truth_folders_are_not_read(out):
     # any case: the names a person would type
     assert out['byName'] == {'extractions': True, 'set': False, 'old': False, 'named': 'EXTRACTIONS'}
@@ -51,13 +39,6 @@ def test_the_study_file_names_the_folder_by_id(out):
 
 def test_a_second_read_within_the_minute_lists_nothing(out):
     assert out['cache'] == {'cached': 1, 'fresh': 1}
-
-
-def test_the_previews_folder_is_found_by_name_and_made_once(out):
-    p = out['previews']
-    assert p['none'] is None and p['made'] and p['found']
-    assert p['folders'] == [['folder', 'Previews']]
-    assert p['name'] == '1AbCdataFolderId.tiff'
 
 
 def test_the_listed_folders_default_to_the_data_folder_and_are_written_keeping_every_other_key(out):

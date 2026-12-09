@@ -1,6 +1,6 @@
-"""req/shell/extractions/file, req/shell/extractions/save, req/shell/extractions/list, req/shell/extractions/outsiders, req/shell/data/folder (Needs GT),
+"""req/shell/extractions/save, req/shell/extractions/list,
 req/shell/extractions/model, req/shell/extractions/layout, req/shell/extractions/save-safe, req/shell/batch (its model):
-the study's extractions folder (web/shared/truth_folders.js, under Node by truth_folders_driver.mjs against an in-memory Drive). The
+the study's models (web/shared/truth_folders.js, under Node by truth_folders_driver.mjs against an in-memory Drive). The
 in-memory Drive stands in for Google's, so these cases cannot catch Drive refusing a write the page sends; the page tests against
 the stand-in Drive do."""
 import json
@@ -20,64 +20,10 @@ def out():
     return json.loads(r.stdout)
 
 
-def test_an_image_has_a_subfolder_and_a_person_a_file(out):
-    # the image's stem with its SHA's first 8 hex; the first 16 hex of the SHA-256 of the person's lower-cased email, so a
-    # listing of the link-shared folder names no one
-    assert out['names'] == {'sub': 'slide3_s2__a1b2c3d4', 'model': 'slide3_s2_model.json', 'file': 'x_f0ef16d2c36001ad.json'}
-
-
-def test_a_study_names_one_extractions_folder_never_a_guess(out):
-    assert out['folder'] == {'named': 'EXTRACTIONS01', 'none': None, 'unset': None}
-
-
-def test_a_listing_passes_over_what_is_no_extraction_and_reads_a_runs_name(out):
-    listing = out['listing']
-    assert listing['names'] == ['x_8ec849bf2a1b1af2.json', 'run_find_nodes__0.11121.154+ab12.json']
-    assert listing['run'] == {'algorithm': 'find_nodes', 'version': '0.11121.154+ab12'} and listing['by'] == '8ec849bf2a1b1af2'
-    assert listing['other'] == []
-
-
-def test_a_file_of_the_older_name_is_that_persons_until_they_have_an_x_file(out):
-    # req/shell/extractions/list: gt_<email>.json, saved before x_ names, is read as the person whose email it holds
-    o = out['older']
-    assert o['alone'] == [['gt_Old@X.org.json', o['key']]]
-    x = 'x_' + o['key'] + '.json'
-    assert o['both'] == [x] and o['inSub'] == [x]
-
-
-def test_the_list_is_mine_then_the_locked_one_then_others_and_names_no_one(out):
-    # who made another's shows once it is opened, from the file itself; the list has only its name's hash
-    assert out['list']['member'] == [['Yours', 'mine', False], ['by hand', 'marked', True], ['count 1.2', 'other', False],
-                                     ['by hand', 'other', False], ['count 1.3', 'other', False]]
-    assert '@' not in out['list']['memberNames']
-    assert out['list']['mineMarked'] == [['Yours', 'mine', True]]
-
-
-def test_someone_who_is_not_a_member_is_listed_only_the_locked_one_with_no_persons_name(out):
-    marked = [['by hand', 'marked', True]]
-    assert out['list']['outsider'] == marked
-    # someone signed in who is not a member is listed their own file too, and nobody else's unlocked one
-    assert out['list']['signedInNonMember'] == [['Yours', 'mine', False]] + marked
-    assert '@' not in out['list']['outsiderNames'] and 'lab.org' not in out['list']['outsiderNames']
-    # a mark that names no file the image holds lists nothing
-    assert out['list']['staleMark'] == []
-    # req/shell/extractions/lock: a GT or official mark of before locks nothing, so an outsider is listed nothing for it
-    assert out['list']['oldMarks'] == []
-    assert out['list']['marksOf'] == [{'locked': {'file': 'B'}}, {}, {}]
-
-
-def test_needing_ground_truth_is_a_marker_in_the_extractions_folder_named_as_the_images_subfolder(out):
-    n = out['needed']
-    assert n['name'] == 'a__11111111.needs_gt'
-    assert n['writes'] == [['create', 'a__11111111.needs_gt'], ['create', 'b__22222222.needs_gt'], ['create', 'dup__33333333.needs_gt']]
-    # nothing written anywhere but the extractions folder, read from the one listing of it
-    assert n['parents'] == ['EXT']
-    assert n['listed'] == ['EXT']
-    assert n['a'] == {'needed': n['aId']} and n['aId']
-    # its subfolder is there: still held, the marker still named
-    assert n['b'] == {'held': True, 'needed': n['bId']}
-    # two images of one name: only the one marked
-    assert n['d1'] == {'needed': n['d1Id']} and n['d2'] is None
+def test_an_image_has_a_subfolder_name_and_a_model_name(out):
+    # the image's stem with its SHA's first 8 hex; the model is <stem>_model.json
+    assert out['names'] == {'sub': 'slide3_s2__a1b2c3d4', 'model': 'slide3_s2_model.json'}
+    assert out['marksOf'] == [{'locked': {'file': 'B'}}, {}, {}]
 
 
 def test_an_image_has_one_model_beside_it_that_every_save_adds_to(out):

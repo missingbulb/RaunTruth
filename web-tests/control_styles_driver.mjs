@@ -99,9 +99,9 @@ await page.click("#data-tree .tree-folder > .row .name");
 await check(await page.evaluate(() => document.querySelectorAll("#folder-items .cell").length > 0), "the folder's images listed");
 await page.check("#batch-all");
 await held(page, "Study Setup, a folder");
-await aspect(page, "people");
-await page.waitForFunction(() => document.querySelector('#setup-rail button[data-aspect="people"]').getAttribute("aria-pressed") === "true");
-await held(page, "Study Setup, People");
+await aspect(page, "permissions");
+await page.waitForFunction(() => document.querySelector('#setup-rail button[data-sub="permissions"]').getAttribute("aria-pressed") === "true");
+await held(page, "Study Setup, Permissions");
 
 // the sweep covered the views it names: their controls, and the dialogs among them
 await check(!unlike.length, "the controls of a kind and place share one look", unlike);

@@ -1,4 +1,4 @@
-// Runs the extractions folder (web/shared/truth_folders.js) under Node against an in-memory Drive, case by case, and
+// Runs the study's models (web/shared/truth_folders.js) under Node against an in-memory Drive, case by case, and
 // prints each case's outcome as one JSON object for test_truth_folders.py to judge.
 //   node web-tests/truth_folders_driver.mjs
 import path from "node:path";
@@ -33,72 +33,10 @@ function memoryDrive() {
 }
 
 const out = {};
-const JANE = await tf.personFile("jane@lab.org"), key = tf.personKey;
-const doc = (who, created, n = 1) => ({ format: "norfinder-ground-truth/2", created, tagger: who,
-  image: { name: "slide3_s2.tif", sha256: "a1b2c3d4" + "0".repeat(56) }, labels: Array(n).fill({ label: 1 }) });
 const IMG = { name: "slide3_s2.tif", sha256: "a1b2c3d4" + "0".repeat(56) };
 
-out.names = { sub: tf.analysisName(IMG.name, IMG.sha256), model: tf.modelFile(IMG), file: await tf.personFile("Jane@Lab.org") };
-out.folder = { named: tf.folderOf({ extractions: "EXTRACTIONS01", curated: "OLD" }), none: tf.folderOf(null), unset: tf.folderOf({ data: "D" }) };
-
-// a listing passes over what is no extraction, and reads a batch run's name as its algorithm and version
-{
-  const d = memoryDrive(), sub = d.add({ parent: "EXT", name: tf.analysisName(IMG.name, IMG.sha256), folder: true });
-  d.add({ parent: sub.id, name: await tf.personFile("new@x.org"), body: "{}" });
-  d.add({ parent: sub.id, name: "run_find_nodes__0.11121.154+ab12.json", body: "{}" });
-  d.add({ parent: sub.id, name: "notes.txt", body: "not an extraction" });
-  d.add({ parent: sub.id, name: "x_nested.json", folder: true });
-  const listed = await tf.files(d.reader, "EXT", IMG);
-  out.listing = { names: listed.map((f) => f.name), run: listed.find((f) => f.run)?.run, by: listed.find((f) => f.by)?.by,
-    other: await tf.files(d.reader, "EXT", { name: "other.tif", sha256: "f".repeat(64) }) };
-}
-
-// a file of the name before x_, gt_<email>.json, read as that person's; passed over once they also have an x_ file
-{
-  const d = memoryDrive(), sub = d.add({ parent: "EXT", name: tf.analysisName(IMG.name, IMG.sha256), folder: true });
-  d.add({ parent: sub.id, name: "gt_Old@X.org.json", body: "{}" });
-  const alone = await tf.files(d.reader, "EXT", IMG);
-  d.add({ parent: sub.id, name: await tf.personFile("old@x.org"), body: "{}" });
-  const both = await tf.files(d.reader, "EXT", IMG);
-  out.older = { alone: alone.map((f) => [f.name, f.by]), key: await tf.personKey("old@x.org"),
-    both: both.map((f) => f.name), sub: sub.id,
-    inSub: (await tf.files(d.reader, "EXT", IMG)).map((f) => f.name) };
-}
-
-// the list: mine, then the locked one, then the others, each labelled; a member sees who made each, an outsider only the locked one
-{
-  const f = (id, by, run) => ({ id, name: by ? "x_" + by + ".json" : `${tf.analysisName(IMG.name, IMG.sha256)}.${run[0]}__${run[1]}.json`, modified: `2026-11-05T10:0${id.length}:00Z`, by, run: run ? { algorithm: run[0], version: run[1] } : null });
-  const files = [f("A", await key("jane@lab.org")), f("B", await key("yael@lab.org")), f("C", null, ["count", "1.2"]), f("D", await key("dan@lab.org")), f("E", null, ["count", "1.3"])];
-  const marks = { locked: { file: "B", by: "owner@lab.org" } };
-  const view = (r) => r.map((x) => [x.label, x.group, x.locked]);
-  out.list = {
-    member: view(tf.rows({ files, marks, key: await key("Jane@lab.org"), member: true })),
-    memberNames: JSON.stringify(tf.rows({ files, marks, key: await key("Jane@lab.org"), member: true })),
-    outsider: view(tf.rows({ files, marks, key: null, member: false })),
-    outsiderNames: JSON.stringify(tf.rows({ files, marks, key: null, member: false })),
-    signedInNonMember: view(tf.rows({ files, marks, key: await key("dan@lab.org"), member: false })),
-    mineMarked: view(tf.rows({ files, marks: { locked: { file: "A" } }, key: await key("jane@lab.org"), member: true })).slice(0, 1),
-    staleMark: view(tf.rows({ files, marks: { locked: { file: "gone" } }, key: null, member: false })),
-    oldMarks: view(tf.rows({ files, marks: { gt: { file: "B" }, official: { file: "C" } }, key: null, member: false })),
-    marksOf: [tf.marksOf({ abc: { locked: { file: "B" } } }, "abc"), tf.marksOf({}, "abc"), tf.marksOf(null, "abc")],
-  };
-}
-
-// needing ground truth: a marker in the extractions folder named as the image's subfolder, read from the folder's one listing;
-// two images of one name marked apart
-{
-  const d = memoryDrive();
-  const A = { name: "a.jpg", sha256: "1".repeat(64) }, B = { name: "b.jpg", sha256: "2".repeat(64) };
-  const D1 = { name: "dup.jpg", sha256: "3".repeat(64) }, D2 = { name: "dup.jpg", sha256: "4".repeat(64) };
-  for (const x of [A, B, D1]) await tf.markNeeded({ writer: d.writer, folder: "EXT", image: x });
-  d.add({ parent: "EXT", name: tf.analysisName(B.name, B.sha256), folder: true });
-  d.lists.length = 0;
-  const s = await tf.held(d.reader, "EXT"), listed = [...d.lists];
-  const pick = (x) => s.get(tf.analysisName(x.name, x.sha256)) ?? null;
-  const id = (x) => d.files.find((f) => f.name === tf.neededName(x.name, x.sha256))?.id ?? null;
-  out.needed = { name: tf.neededName(A.name, A.sha256), writes: d.writes, parents: [...new Set(d.files.filter((f) => !f.folder).map((f) => f.parent))],
-    a: pick(A), aId: id(A), b: pick(B), bId: id(B), d1: pick(D1), d1Id: id(D1), d2: pick(D2), listed };
-}
+out.names = { sub: tf.analysisName(IMG.name, IMG.sha256), model: tf.modelFile(IMG) };
+out.marksOf = [tf.marksOf({ abc: { locked: { file: "B" } } }, "abc"), tf.marksOf({}, "abc"), tf.marksOf(null, "abc")];
 
 // one model per image, beside it (req/shell/extractions/model, req/shell/extractions/layout) and a save that never replaces newer work
 // (req/shell/extractions/save-safe)

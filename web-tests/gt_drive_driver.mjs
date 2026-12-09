@@ -1,6 +1,5 @@
 // Drives TestStudy's extractions in headless Chromium, against the stand-in Google of stand_in_drive.mjs
-// serving ROOT, the study's root, set up from Data Management. Checks req/shell/ground-truth/setup (Set up makes the
-// Extractions folder, shares it by link and writes the study file), req/shell/data/roles (who may save: where the store lets
+// serving ROOT, the study's root, set up from Data Management. Checks req/shell/data/roles (who may save: where the store lets
 // the user write the extractions folder), req/shell/annotate/no-save, req/shell/extractions/save (Save writes the image's model into
 // the extractions folder, and saving again replaces it keeping the old version), req/shell/ground-truth/clear (the Edit History
 // window's), req/shell/extractions/marks-shown, req/shell/extractions/list and req/shell/data/folder's Needs GT (a marker in the
@@ -8,17 +7,15 @@
 import { createHash } from "node:crypto";
 import { fromScratch } from "./annotating.mjs";
 import { standIn } from "./stand_in_drive.mjs";
-import { orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { readHistory, lastBy } from "../web/shared/truth_actions.js";
 import { parseModel } from "../web/shared/model_file.js";
-import { aspect } from "./setup_page.mjs";
 import { modelName } from "../web/shared/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, gt: false, rooted: true, editHistory: true });
-const { ROOT, FILES, writes, keptForever, viewOnly, sharedOut, studyFile, open, dataManagement, check, done } = drive;
+const { ROOT, FILES, writes, keptForever, viewOnly, studyFile, open, dataManagement, check, done } = drive;
 // the study index says which folder each image is in, which is where its model is saved
 drive.root.indexes(folderImages(FILES, ROOT));
 const id = (name) => FILES.find((f) => f.folder && f.name === name)?.id;
@@ -31,65 +28,25 @@ const openPng = async (page) => {
   await check(await page.evaluate((n) => st.fileName === n && !$("#run").disabled, png.name), "the study's image opened from its folder");
 };
 const asTagger = async (page) => { await openPng(page); await fromScratch(page, "#run"); return line(page); };
-// an image's ground-truth subfolder, and what Needs GT writes for it
+// an image's ground-truth subfolder of before
 const subOf = (f) => `${f.name.replace(/\.[^.]*$/, "")}__${createHash("sha256").update(f.bytes).digest("hex").slice(0, 8)}`;
-const neededOf = (f) => subOf(f) + ".needs_gt";
 const [png, beta] = FILES.filter((f) => /\.png$/.test(f.name));
 // the folder's model summary, which only Study Setup writes: no save reads or writes it (req/shell/extractions/summary)
 const summary = drive.w.of(ROOT).holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true });
-// Needs GT pressed on an image in Data Management's folder view, the marker's write landed
-const markNeeded = async (page, f) => {
-  await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
-  await page.click("#data-tree .tree-folder .name");
-  const b = `#folder-items .cell[data-id="${f.id}"] .mark-gt`;
-  await page.waitForSelector(b + ":not([disabled])");
-  const n = writes.length;
-  await page.click(b);
-  return writes.slice(n);
-};
-const pressed = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#folder-items .cell")].map((c) => [c.dataset.id, c.querySelector(".mark-gt").getAttribute("aria-pressed")])));
 // whether the page offers Save, and the line it gives
 const saves = (page) => page.evaluate(() => ({ save: !$("#gt-submit").hidden, download: !$("#analysis-dl").hidden, access: $("#left .gt-access").dataset.access || "" }));
 
-// no Analysis folder set up: a model is saved beside its image, so whoever Drive lets write the image's folder may save
-// (req/shell/extractions/layout), and the study manager is still offered Set up Analysis Files
+// no Analysis folder: a model is saved beside its image, so whoever Drive lets write the image's folder may save
+// (req/shell/extractions/layout), and Study Setup has no Analysis folder to make (req/shell/ground-truth/setup)
 let page = await open(true);
 const first = await asTagger(page);
 await check(first.access === "write" && (await saves(page)).save, "with no Analysis folder, whoever may write the image's folder may save: there is an Upload", { first, saves: await saves(page) });
 await dataManagement(page);
-const nudge = () => page.evaluate(() => getComputedStyle(document.querySelector('#setup-rail button[data-aspect="truth"]'), "::after").content);
-await page.waitForFunction(() => !$("#gt-setup").hidden);
-const dotted = await nudge();
-await aspect(page, "truth");
-await page.waitForSelector("#gt-setup:not([hidden])");
-const top = await page.evaluate(() => ({ first: document.querySelector("#truth-panel").firstElementChild?.id, nudged: $("#gt-setup").classList.contains("nudge"), text: $("#gt-setup").textContent.trim() }));
-await check(dotted !== "none" && dotted !== "normal", "while the folder is missing, the rail marks Ground Truth", dotted);
-await check(top.text === "Set up Analysis Files…" && top.first === "gt-setup" && top.nudged, "a study manager is offered Set up Analysis Files at the top of Ground Truth, highlighted while the folder is missing", top);
-await check(await page.isHidden("#gt-box"), "with no extractions folder, there is no Extractions box");
-await page.click("#gt-setup");
-await page.click("#setup-go");
-await check(!(await page.evaluate(() => $("#setup-dlg").open)), "confirming sets it up and closes the dialog", await page.textContent("#setup-msg"));
-const EXT = id("Analysis");
+await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
+await check(await page.evaluate(() => !document.querySelector("#gt-setup, #gt-box, #setup-dlg, .mark-gt") && !/Analysis Files/.test(document.body.textContent)),
+  "Study Setup offers no Set up Analysis Files, no Analysis Files box and no Needs GT", await page.evaluate(() => document.body.textContent.match(/.{0,40}Analysis Files.{0,40}/)?.[0] ?? null));
+await check(!id("Analysis") && !FILES.some((f) => /\.needs_gt$/.test(f.name)), "and nothing it did made an Analysis folder or a Needs GT marker", FILES.map((f) => f.name));
 const settings = FILES.find((f) => f.parent === ROOT && f.name === "rauntruth-study.json");
-const doc = settings && JSON.parse(settings.bytes.toString());
-await check(!!EXT && doc?.extractions === EXT && doc.set_by === "tester@example.com" && !("curated" in doc) && !("submissions" in doc),
-  "Set up makes the Analysis folder in the root and names it in its study file", { msg: await page.textContent("#setup-msg"), doc });
-const link = { type: "anyone", role: "reader" };
-await check(JSON.stringify([...sharedOut].sort()) === JSON.stringify([["Analysis", link]]), "and shares it with anyone with the link to view; the index file, there already and read by anyone with the link, is left as it is", [...sharedOut]);
-const tree = await page.evaluate(() => [...document.querySelectorAll("#data-tree .tree-folder .name")].map((n) => n.textContent));
-await check(!tree.some((n) => /^Analysis/.test(n)), "the tree leaves the Analysis folder out of the data", tree);
-await check(await orMissed(page.waitForSelector("#gt-setup", { state: "hidden", timeout: 5000 })), "set up, nothing offers to set it up again");
-await page.waitForFunction(() => /No image/.test($("#gt-box").textContent));
-const box = await page.evaluate(() => ({ text: $("#gt-box").textContent, above: !!$("#gt-box").closest("#truth-panel") && $("#gt-box").checkVisibility() }));
-await aspect(page, "images");
-await check(box.above && /its Analysis folder,/.test(box.text) && !(await page.$("#gt-switch")), "an Analysis Files box in Ground Truth says where they are kept and that no image has one yet, with no switch between reviewed and not", box);
-// Needs GT: a marker in the extractions folder named as the image's subfolder, nothing written beside the image
-let marked = await markNeeded(page, png);
-const marker = FILES.find((f) => f.name === neededOf(png));
-await check(JSON.stringify(marked) === JSON.stringify([["create", neededOf(png)]]) && marker?.parent === EXT,
-  "Needs GT creates the image's marker in the extractions folder, and nothing else", { marked, parent: marker?.parent });
-let on = await pressed(page);
-await check(on[png.id] === "true" && on[beta.id] === "false", "only the image marked shows Needs GT pressed", on);
 await page.context().close();
 
 // a user the store lets only view the image's folder may not save
@@ -143,7 +100,7 @@ await check(msg.before.includes(png.name) && /Analysis Files/.test(msg.before) &
 await check(/^Uploaded/.test(msg.status) && msg.status.includes(png.name), "once the dialog is closed the status line still says it was uploaded", msg.status);
 await check(!FILES.some((f) => f.folder && f.name === subOf(png)), "Save makes no subfolder of the image's", sub);
 const file = FILES.find((f) => f.parent === ROOT && f.name === sub);
-await check(!!file && !FILES.some((f) => f.parent === EXT && f.name === `${subOf(png)}.json`), "the file is the image's model beside it, `<stem>_model.json`, named the same whoever saves it, and nothing is written in the Analysis folder", FILES.filter((f) => f.parent === ROOT).map((f) => f.name));
+await check(!!file && !id("Analysis"), "the file is the image's model beside it, `<stem>_model.json`, named the same whoever saves it, and nothing is written in the Analysis folder", FILES.filter((f) => f.parent === ROOT).map((f) => f.name));
 const gtDoc = parseModel(file.bytes.toString()), gtLast = await lastBy(gtDoc.history);
 await check(gtLast.by === "tester@example.com" && !Number.isNaN(Date.parse(gtLast.at)) && !("tagger" in gtDoc) && !("created" in gtDoc) && gtDoc.image.sha256 === createHash("sha256").update(png.bytes).digest("hex") && gtDoc.labels.length === 1,
   "the file's history names who made it and when, and the file the image's SHA-256, and holds the study's marks", gtDoc);
@@ -211,7 +168,7 @@ await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-fol
 await page.click("#data-tree .tree-folder .name");
 await page.waitForSelector(cell);
 await page.waitForFunction(() => +document.querySelector('#folder-summary dd[data-k="locked"]')?.textContent === 1, null, { timeout: 8000 });
-await check(await page.isDisabled(cell + " .mark-gt") && !!(await page.$(cell + " .tag.lock .lock-icon")), "an image whose model is locked shows the lock and needs no marker");
+await check(!!(await page.$(cell + " .tag.lock .lock-icon")), "an image whose model is locked shows the lock");
 // the tag's state once it is want, the lock drawn in it; or its state and text once the step's time is up
 const stateAs = (row, want) => page.waitForFunction(([r, w]) => { const t = document.querySelector(r); return t?.dataset.state === w && !!t.querySelector(".lock-icon"); }, [row, want], { timeout: STEP })
   .then(() => want, () => page.evaluate((r) => { const t = document.querySelector(r); return `${t?.dataset.state ?? ""}: ${t?.textContent ?? ""}`; }, row));
@@ -278,13 +235,4 @@ await page.waitForFunction(() => /^Uploaded|Another image|not uploaded/.test($("
 await check(/^Uploaded/.test(await page.textContent("#gt-msg")) && !!FILES.find((f) => f.parent === ROOT && f.name === sub), "once the names differ the save goes through", await page.textContent("#gt-msg"));
 await page.context().close();
 
-// a study whose folder still has its name of before: Ground Truth says the name it has in the store
-FILES.find((f) => f.id === EXT).name = "Extractions";
-page = await open(true);
-await dataManagement(page);
-await aspect(page, "truth");
-await page.waitForFunction(() => !$("#gt-box").hidden && $("#gt-mode").textContent);
-const named = await page.textContent("#gt-mode");
-await check(/its Analysis folder \(named Extractions in [^)]*Drive\)/.test(named), "a folder still named Extractions is the Analysis folder, its name in the store said", named);
-await page.context().close();
 await done(0);

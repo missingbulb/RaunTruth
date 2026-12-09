@@ -41,7 +41,7 @@ const shown = (page) => page.evaluate(() => ({
 // the index file the page makes is shared by link as it is made (req/shell/study/one-file), which is no correction of the study's sharing
 const permissionWrites = () => drive.writes.filter((w) => (w[0] === "share" || w[0] === "unshare") && w[1] !== "RaunTruth-images.json");
 const opened = async (seeds) => { seed(seeds); const page = await open(true, { setup: true });
-await aspect(page, "people"); await aspect(page, "people"); await checked(page); return page; };
+await aspect(page, "permissions"); await aspect(page, "permissions"); await checked(page); return page; };
 const recheck = async (page) => { const n = await checks(page); await page.click("#sharing-recheck"); await settled(page, n); };
 
 // a Develop root shared by link: one correction, naming the root; the pictures and the link to its sharing dialog with it
@@ -80,7 +80,7 @@ await check(s.corrections.length === 0 && /Sharing is as this stage needs/.test(
 await page.context().close();
 seed({ members: [Z, Y], writers: [Y] });
 page = await open(true, { setup: true });
-await aspect(page, "people");
+await aspect(page, "permissions");
 await checked(page);
 const people = await page.evaluate(() => ({
   rows: Object.fromEntries([...document.querySelectorAll("#people-list [data-email]")].map((li) => [li.dataset.email, [...li.querySelectorAll(".holds")].map((x) => x.textContent)])),
@@ -137,7 +137,7 @@ await page.context().close();
 // a study file with no link of its own would lose the root's: the root's confirmation says so, and the one Confirm shares it by link too
 seed({ root: "link" }); study.sharedAsItsFolder();
 page = await open(true, { setup: true });
-await aspect(page, "people"); await aspect(page, "people"); await checked(page);
+await aspect(page, "permissions"); await aspect(page, "permissions"); await checked(page);
 const both = await checks(page), wroteBefore = permissionWrites().length;
 await page.click("#sharing-corrections .sharing-fix");
 const foretold = await page.textContent("#sharing-corrections .sharing-confirm p");

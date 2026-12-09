@@ -11,7 +11,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
 import { until, idle } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
-import { personFile } from "../web/shared/truth_folders.js";
+import { personFile } from "./old_extractions.mjs";
 import { aspect, stageAct } from "./setup_page.mjs";
 import { WHAT, NEXT } from "../web/shared/stages.js";
 

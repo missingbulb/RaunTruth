@@ -6,6 +6,8 @@
 //   const w = world(browser, origin);
 //   w.site.withGoogle();                                  the deploy's variables (fakes/site_settings.mjs)
 //   w.studies.atStage("nor", "Analyze");                  the studies as served (fakes/studies.mjs)
+//   w.github.serves("nor", { schema, scorer });           the repo's public files GitHub answers with (fakes/github_repo.mjs);
+//     .down(true) makes it fail as a server error, .holds((call) => promise) keeps an answer back, .calls are the requests it got
 //   const ada = w.user("ada@acme.example").named("Ada").without(DRIVE_FILE).savedSettings({ "nor-theme": "dark" }).annotates("nor");
 //   w.studyFolder("nor").readableBy(ada)                  a study's members, Drive's readers of its root
 //   const tagger = w.tagger("nor");                       someone who may save the study's ground truth
@@ -31,6 +33,7 @@ import { driveIn } from "./fakes/google_drive.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
+import { githubIn } from "./fakes/github_repo.mjs";
 import { pw, keptContext, worldOf, atRest } from "./harness.mjs";
 import { STEP } from "./deadlines.mjs";
 import { settle } from "./page_acts.mjs";
@@ -136,6 +139,15 @@ export function world(browser, origin) {
   const shared = worldOf(browser), drive = driveIn(shared), google = signInIn(shared), folders = foldersOn(drive);
   const w = {
     browser, drive, google, site: settingsIn(shared), studies: studiesIn(shared),
+    github: (() => {
+      const repo = githubIn(shared), github = {
+        serves(study, files) { repo.serves(study, files); return github; },
+        down(on = true) { repo.outage = on; return github; },
+        holds(fn) { repo.hold = fn; return github; },
+        get calls() { return repo.calls; },
+      };
+      return github;
+    })(),
 
     folder: folders.folder, studyFolder: folders.studyFolder, file: folders.file, of: folders.of,
     removeFile: folders.removeFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,

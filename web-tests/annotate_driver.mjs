@@ -16,7 +16,7 @@ import { storedDrafts, seedDrafts } from "./device_storage.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { edgeColours } from "./left_bar_edges.mjs";
 
-import { personFile } from "../web/shared/truth_folders.js";
+import { personFile } from "./old_extractions.mjs";
 import { modelName } from "../web/shared/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 

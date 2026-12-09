@@ -55,6 +55,11 @@ try {
   await read("alpha");
   check(before === 2 && repo.calls.length === 2, `a second read of the study in the visit makes no request: ${before} then ${repo.calls.length}`);
 
+  // no read without the chip that shows it: facts() asks for the page's network calls and, without them, asks GitHub nothing
+  const unshown = repo.calls.length;
+  const bare = await page.evaluate(() => { try { gh.facts("gamma"); return null; } catch (e) { return e.message; } });
+  check(/calls/.test(bare ?? "") && repo.calls.length === unshown, `a read with no network calls to show it is refused, and asks GitHub nothing: ${bare}`);
+
   // while GitHub is held, its logo turns in the status bar; released, it goes
   const hold = held();
   repo.hold = () => hold.hold();

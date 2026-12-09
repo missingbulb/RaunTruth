@@ -10,7 +10,8 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
-import { personFile, analysisName } from "../web/shared/truth_folders.js";
+import { analysisName } from "../web/shared/truth_folders.js";
+import { personFile } from "./old_extractions.mjs";
 import { aspect, aspectOf } from "./setup_page.mjs";
 import { folderImages } from "./folder_index.mjs";
 import { modelName } from "../web/shared/image_names.js";
@@ -93,7 +94,7 @@ for (const [k, stage] of TABLE.stages.entries()) {
   for (const [action, a] of where("setup").filter(([, x]) => !x.control.after)) await holds(a, action);
   await aspect(page, "images");
   await page.click('#folder-items .cell:has(.name:text-is("img1.png")) .name');
-  await check(await page.evaluate(() => document.querySelectorAll("#marks-list .mark-row").length === 2), `${stage}: the image chosen lists its two Analysis Files`);
+  await check(await page.evaluate(() => !document.querySelector("#marks-box, #marks-list")), `${stage}: the image chosen lists no Analysis Files: Study Setup has none to list`);
   for (const [action, a] of where("setup").filter(([, x]) => x.control.after)) await holds(a, action);
   // the tree's own way of taking a folder out of the study, a data action too
   await check(await here(page, "#data-tree .unlist") === want("setup-data"), `${stage}: setup-data: a folder's remove button follows it`);

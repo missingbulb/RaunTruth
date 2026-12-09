@@ -170,6 +170,10 @@ def test_the_setup_page_ships_under_app_and_is_left_out_of_the_offline_list(tmp_
     assert (tmp_path / 'app' / 'setup.html').is_file()
     listed = {f['path'] for f in json.load(open(tmp_path / 'app' / 'offline.json'))['files']}
     assert not listed & {'setup.html', 'study-management/setup.js', 'study-management/data_mode.js'}, listed
+    # each tab's panel, a module and a stylesheet of its own, is Study Setup's alone
+    panels = {f'study-management/panels/{n}.{ext}' for n in ('study', 'view_defaults', 'models', 'algorithm', 'sources', 'permissions', 'images') for ext in ('js', 'css')}
+    assert {f[len('web/'):] for f in published() if f.startswith('web/study-management/panels/')} == panels
+    assert not listed & panels, listed
     assert {'index.html', 'study/shell.js'} <= listed
 
 

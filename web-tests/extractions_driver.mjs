@@ -15,7 +15,7 @@ import { until, idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { fromScratch } from "./annotating.mjs";
-import { personFile } from "../web/shared/truth_folders.js";
+import { personFile } from "./old_extractions.mjs";
 import { modelName } from "../web/shared/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import * as ta from "../web/shared/truth_actions.js";

@@ -1,7 +1,7 @@
 """req/shell/data/drive-access, req/shell/data/mode, req/shell/data/folder, req/shell/data/update-previews,
 req/shell/data/preview-images: Data Management on TestStudy, in headless Chromium against a stand-in Google
 (data_mode_driver.mjs): the strip for a study manager only, the tree with each folder's access, the folder's view and
-sums, Update previews, the ground-truth marker, and an image chosen opening nothing."""
+sums, Update previews, and an image chosen opening nothing; no Request GT and no Analysis Files."""
 import json
 import os
 import subprocess
