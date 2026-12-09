@@ -104,7 +104,7 @@ export function imageDialog(shell) {
         if (f.folder) { trail = [f]; return show(); }
         if (autoSave() && !isVsiAlone(new Uint8Array(f.bytes))) saveImage(id, f.name, f.bytes, { path, study: shell.manifest.id });
         remember(id, f.name, path); picture(id, f.name, f.bytes);
-        openBytes(f.name, f.bytes, remote.source(id));
+        return openBytes(f.name, f.bytes, remote.source(id));
       } catch (err) {
         busy(false); if (!$("#remote-dlg").open) $("#remote-dlg").showModal();
         // what the download had painted goes: the image open before, or none
@@ -150,7 +150,7 @@ export function imageDialog(shell) {
     });
     openRecent = (r) => take(r.id, r.name, r.path || [], undefined, true);
     // an image of the store by its id, as a link to it opens it (req/setup/image): path, its folders under the study's root
-    openStored = (id, path) => take(id, "", path || [], undefined, false);
+    openStored = (id, path, name = "") => take(id, name, path || [], undefined, false);
     // the studies whose index is kept on this device, the latest read first
     const KEEP_INDEXES = 5;
     // the folders as last listed, kept on this device so the dialog opens offline too (req/shell/drive/offline-listing),

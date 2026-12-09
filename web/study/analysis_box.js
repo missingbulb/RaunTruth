@@ -163,7 +163,7 @@ export function analysisBox(shell) {
       return;
     }
     if (shell.viewing !== v || shell.annotating) return;
-    shell.viewing = null; shell.editBase = v.id; shell.route = v.from;
+    shell.editBase = v.id; shell.route = v.from; shell.viewing = null;
     log.add(`Entered edit mode on ${v.label}`);
     editing(true); drawAnnotate();
   }

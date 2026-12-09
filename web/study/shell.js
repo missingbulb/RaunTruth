@@ -1665,12 +1665,15 @@ let looked = Promise.resolve();
 let applying = null;
 // the request that last named the open image in the address, the older ones' answers dropped
 let naming = 0;
-const modelOpen = () => viewing?.from === "stored" && !!viewing.id;
+// a stored model is open on view, or taken into edit mode
+const modelOpen = () => (viewing?.from === "stored" && !!viewing.id) || (route === "stored" && !!editBase);
 const hashAt = (hash) => location.pathname + location.search + hash;
-// an image's number in the study index, or null for one with none or from this computer
+const keptIndex = () => readJSON(STUDY_INDEX)[place.root()]?.index ?? null;
+// an image's number in the study index, or null for one with none or from this computer; the index kept on this device
+// answers when the store's cannot be read
 async function numberOf(source) {
   if (!source || !remote.owns(source)) return null;
-  const ix = await place.index().catch(() => null);
+  const ix = await place.index().catch(keptIndex);
   return ix?.images?.find((i) => i.id === source.id)?.n ?? null;
 }
 // an entry pushed for what the user has just loaded, naming it
@@ -1728,10 +1731,16 @@ async function openAddress() {
     else if (want.model && !modelOpen()) { applying = { id: st.source.id, model: true }; await addressModel(); }
     return;
   }
-  const ix = await place.index().catch(() => null), entry = ix?.images?.find((i) => i.n === want.n);
-  if (!entry) return status(`This study has no image numbered ${want.n}.`, true);
+  let unread = false;
+  const ix = await place.index().catch(() => { unread = true; return null; });
+  const entry = (unread ? keptIndex() : ix)?.images?.find((i) => i.n === want.n);
+  if (!entry) {
+    history.replaceState(null, "", hashAt(imageAddress.format({ n: now, model: now != null && modelOpen() })));
+    return status(unread ? `Could not read the study's images to find image ${want.n}.` : `This study has no image numbered ${want.n}.`, true);
+  }
   applying = { id: entry.id, model: want.model };
-  await openStored(entry.id, entry.path);
+  try { await openStored(entry.id, entry.path, entry.name); } catch (e) { applying = null; throw e; }
+  if (st.source?.id !== entry.id) applying = null;
 }
 // an old address, ?study=<id> or index.html, becomes the study's own
 if ((new URLSearchParams(location.search).has("study") || location.pathname.endsWith("/index.html"))) history.replaceState(null, "", addressOf(studyOf(location)) + location.hash);
