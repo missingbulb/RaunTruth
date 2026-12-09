@@ -266,3 +266,10 @@ def test_the_images_a_world_draws_of_one_sample_differ(tmp_path):
     acme = tmp_path / 'acme'
     prepare.tree([{'name': f'slide {k}.png', 'sample': 'png'} for k in range(3)], str(acme))
     assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in acme.iterdir()}) == 3
+
+
+def test_a_study_of_the_repo_has_its_model_schema_where_the_walk_reads_it_from_github(tmp_path):
+    # Sources reads the model's format from the public repo, which holds every study's schema
+    run = replayed(tmp_path, 'owner-setup', [
+        {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(1) > button:nth-of-type(6)', 'text': 'Sources'}])
+    assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
