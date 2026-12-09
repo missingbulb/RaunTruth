@@ -24,7 +24,7 @@ await check(page.url() === here, "it opens in a new page, the study's own stayin
 page = setup;
 await page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready"));
 await check(await page.evaluate(() => location.pathname === "/web/setup" && location.search === "?study=teststudy"), "it opens /setup?study=teststudy", await page.evaluate(() => location.href));
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2);
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
 await check(await page.evaluate(() => document.documentElement.dataset.mode === "data" && !$("#data-col").hidden), "the setup page shows the study's folders");
 await check(await page.evaluate(() => $("#title").textContent !== "" && document.title !== ""), "under the study's own title");
 await check(await page.evaluate(() => !document.querySelector("#sb-res, #usage-dlg, #memory-dlg, #offline-dlg, #settings-dlg, #open-settings, #manage-storage")
@@ -45,7 +45,7 @@ await page.context().close();
   const says = await late.evaluate(() => [location.pathname, $("#setup-note").textContent, $("#data-col").hidden]);
   await check(says[0] === "/web/setup" && !/may not/.test(says[1]) && says[2], "with a token run out, Study Setup opens waiting for Renew sign-in, with no verdict", says);
   await late.click("#setup-note button");
-  await late.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
+  await late.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
     .catch(async () => check(false, "Renew sign-in renews the token and the folders show", await late.evaluate(() => $("#setup-note").textContent)));
   await idle(late);
   await check(!refused.length, "no read was refused", refused);
@@ -89,7 +89,7 @@ const ran = await page.evaluate(() => ({ text: $("#setup-note").textContent, but
 await check(!/may not/.test(ran.text) && /sign-in/.test(ran.text) && ran.button === "Renew sign-in" && ran.data,
   "with the token run out, the note waits for a renewed sign-in, offering Renew sign-in, and says no verdict", ran);
 await page.click("#setup-note button");
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden, null, { timeout: 20000 })
   .catch(async () => check(false, "Renew sign-in renews the token and the folders show", await page.evaluate(() => $("#setup-note").textContent)));
 await page.context().close();
 
@@ -102,13 +102,13 @@ await check(off[0] && !off[1] && /needs the internet/i.test(off[2]), "offline, t
 await check(drive.calls.length === was, "and it makes no Drive call", drive.calls.slice(was).map((c) => [c.kind, c.id]));
 // the network back: the page reads the study's folders, as one opened with it does
 await page.evaluate(() => { window.down = false; window.dispatchEvent(new Event("online")); });
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2 && $("#setup-note").hidden);
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2 && $("#setup-note").hidden);
 await check(await page.evaluate(() => !$("#data-col").hidden), "once the network is back, the page shows the study's folders");
 await page.context().close();
 
 // the network gone and back while the folders are on show: they stay on show
 page = await open(true, { setup: true });
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length === 2);
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
 await expecting(NETWORK_GONE, async () => {
   await page.context().setOffline(true);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));

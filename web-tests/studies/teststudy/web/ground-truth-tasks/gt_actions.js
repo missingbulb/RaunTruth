@@ -52,11 +52,17 @@ export function where(a, model) {
 export const final = (model) => !!model?.checked;
 
 export function document(model) {
-  return { labels: [{ threshold: model.threshold, count: model.count }], marks: model.marks.map(({ id, x, y }) => ({ id, x, y })), checked: model.checked };
+  return { labels: [{ threshold: model.threshold, count: model.count }], marks: model.marks.map(({ id, x, y }) => ({ id, x, y })), checked: model.checked,
+    ...(model.size ? { size: model.size } : {}) };
+}
+
+// what a thumbnail draws of a model (req/shell/extractions/summary): the extent of the image the model was made on and a dot for each mark
+export function summary(model) {
+  return model.size ? { size: model.size, dots: model.marks.map(({ x, y }) => [x, y]) } : null;
 }
 
 export function load(doc) {
   const marks = (doc.marks ?? []).map(({ id, x, y }) => ({ id, x, y }));
   return { threshold: doc.labels?.[0]?.threshold, count: doc.labels?.[0]?.count, marks, checked: !!doc.checked, edited: marks.map((m) => m.id),
-    next: marks.reduce((n, m) => Math.max(n, idNumber(m.id) + 1), 1) };
+    next: marks.reduce((n, m) => Math.max(n, idNumber(m.id) + 1), 1), ...(doc.size ? { size: doc.size } : {}) };
 }

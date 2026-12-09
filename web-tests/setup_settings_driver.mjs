@@ -22,10 +22,14 @@ const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootD
 const Y = "y@lab.example";
 const model = (name) => ({ created: "2026-11-01T10:00:00Z", tagger: Y, image: { name, sha256: shaOf(name) }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true });
 const m1 = w.of(DATA).holds({ name: "img1_model.json", bytes: Buffer.from(JSON.stringify(model("img1.png"))) }, { bySite: true });
-w.of(DATA).holds({ name: "img2_model.json", bytes: Buffer.from(JSON.stringify(model("img2.png"))) }, { bySite: true });
+// the folder's model summary, as Study Setup's Update previews left it: two of the three images have an entry
+const idOf = (n) => drive.files.find((f) => f.parent === DATA && f.name === n).id;
+const summary = w.of(DATA).holds({ name: "RaunTruth-models.json", bytes: Buffer.from(JSON.stringify({ format: "rauntruth-models/1",
+  images: Object.fromEntries(["img1.png", "img2.png"].map((n) => [idOf(n), { modified: "2026-11-01T10:00:00.000Z", measures: {}, started: "by hand", made_by: Y, edits: 1, reviewed: true }])) })) }, { bySite: true });
 const TWO = [{ name: "Alpha", colour: "#ff0000", shown: true, about: "The first." }, { name: "Beta", colour: "#00ff00", shown: false, black: 10, white: 200 }];
 studyFile({ title: "Widgets", description: "About widgets", article: "https://example.org/widgets", kept: { other: "key" }, marks: { [shaOf("img1.png")]: { locked: { file: m1.id, by: Y } } } });
 
+root.namesSummary(DATA, summary);
 // what the study's code says of it, which stands in only where the settings file says nothing
 w.studies.edit("teststudy", (m) => ({ ...m, description: "From the code" }));
 
@@ -41,7 +45,7 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
 const without = (o, ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)).sort(([a], [b]) => (a < b ? -1 : 1)));
 const settingsOpen = async (options = {}) => {
   const page = await open(true, { setup: true, ...options });
-  await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
+  await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
   await idle(page);
   return page;
 };
@@ -193,11 +197,16 @@ await section("Models", async () => {
   // a measure the study's code gives no title of its own, as every one is once the titles live in the settings file alone
   w.studies.edit("teststudy", (m) => ({ ...m, results: { ...m.results, measures: [...m.results.measures, { key: "bright", path: "labels.0.threshold" }] } }));
   page = await settingsOpen();
+  await idle(page);
+  const chosenAt = drive.calls.length;
   await aspect(page, "models");
   const rowsOf = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("[data-panel=models] .set-row")].map((r) => [r.querySelector(".set-label").textContent.trim(), r.querySelector(".set-value, select, input")?.value ?? r.querySelector(".set-value").textContent.trim()])));
   await page.waitForFunction(() => /of/.test(document.querySelector("[data-panel=models] .set-value")?.textContent ?? ""));
   const counts = await rowsOf();
   await check(counts["Images with a model"] === "2 of 3" && counts["Locked"] === "1", "the Models sub-tab counts the images with a model and the locked ones: 2 of 3, 1", counts);
+  await idle(page);
+  const asked = drive.calls.slice(chosenAt).filter((c) => (c.kind === "list" && c.parent === DATA) || (c.kind === "download" && c.id === m1.id));
+  await check(!asked.length, "from the folders' model summaries: choosing Models lists no folder and reads no model", asked.map((c) => [c.kind, c.parent ?? c.id]));
   await check(await text(page, 'label[for="set-measure-bright"]') === "Label of bright" && await value(page, "#set-measure-bright") === "",
     "a measure with no title has its row too, named by its key", await text(page, 'label[for="set-measure-bright"]'));
   // another study chosen with Models on show: its counts are read, and the first study's again once it is back

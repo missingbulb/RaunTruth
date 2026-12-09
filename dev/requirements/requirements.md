@@ -622,7 +622,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/hidden` A study owner hides images by their tags; hidden images are left out of Load study images.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Hide images tagged is set on Study
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Hide images tagged is set on Study
   Setup's Images & Models, as a setting of the image list (`req/setup/images-models`).
 
   Set by the owner on 2026-11-17. The study file keeps tag rules (`req/shell/data/tags`), under `hide`, set in Data
@@ -636,7 +636,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/hidden-files` The files the page itself keeps beside a study's images are never listed as images: those named `RaunTruth-…`, in any letter case, and those ending `_model.json`.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the name rules (`web/shared/image_names.js`) and the study page's loaders, which hide them; not built yet: Study Setup's lists and counts. A study's data folders hold, beside the
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's data folders hold, beside the
   images, what the page keeps there: each image's model (`req/shell/extractions/model`) and the folder's previews file
   (`req/shell/drive/previews`). Study Setup's lists and counts and the study page's image loader (Load study images,
   the Drive dialog on a study's folders, the recents) leave out every file whose name starts with `RaunTruth-`,
@@ -769,8 +769,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/update-previews` Update previews makes the folder's previews for the images that lack one or changed, and keeps the rest.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: the folder's model summary is
-  not brought up to date. Update previews writes the folder's
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Update previews writes the folder's
   previews file into that data folder itself, as `RaunTruth-previews.tiff` (`req/shell/drive/previews`), replacing the
   one there where the page made it, and names its id in the settings file in the same act; it makes no Previews folder
   and writes to none. The same press brings the folder's model summary up
@@ -1186,9 +1185,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/marks-shown` Load study images shows, per image, a lock where its model is locked, else whether you saved its model from this device, else whether ground truth is wanted.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the study page reads whether ground
-  truth is wanted from the index entry; not built yet: Study Setup keeping the request there, and its read of whether an
-  image has a model. Whether an image has a model is read
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Whether an image has a model is read
   from its folder's listing, a file named `<stem>_model.json` beside it (`req/shell/extractions/layout`).
   Whether ground truth is wanted is read
   from the image's entry in the study index, where a request is kept (`req/setup/batch`). Test: `web-tests/test_gt_drive_page.py`.
@@ -1382,7 +1379,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/summary` Each data folder keeps one summary of its models, written only by Study Setup as the folder's previews are, so Study Setup shows every row's count and drawing from one read per folder and reads no model to list them.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The owner approved Study Setup showing
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The owner approved Study Setup showing
   each model on its row on the condition that the models are not read row by row ("batch read", 2026-12-09); Drive
   carries no file contents in a batched request, so what a row needs is kept ready, and the owner chose how: "Summary
   file, like the image previews, but for models. Similarly to images - it's only ever updated in the management site,
@@ -3406,7 +3403,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage goes out at once: the settings file names each file by id, and no read waits on what another read holds.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the study page and Study Setup read the settings file and, at once, the index file and the roles. Not built yet: the previews and summaries on the pages, and the lab's reads (`req/lab/study-file`). The owner's rule of 2026-12-09: no
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the study page and Study Setup read the settings file and, at once, the index file and the roles; Study Setup reads the model summaries with them, and each listed folder's previews file the settings file names with its SHA-256 beside the folders' listings. Not built yet: the lab's reads (`req/lab/study-file`). The owner's rule of 2026-12-09: no
   double hop, no "read a file and, from what it says, read another". The settings file (`req/shell/study/one-file`)
   names, by id, the index file and each data folder's previews file and model summary (`req/shell/data/index`,
   `req/shell/drive/previews`, `req/shell/extractions/summary`), beside the listed folders. Bringing a study in is
@@ -3804,9 +3801,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the rail, its sub-tabs, a panel
-  each, and one column on a narrow window. Not built yet: the image folders in the rail under Images & Models, and
-  Images & Models as one column on a wide window, where it still stands as Data Management's three
-  (`req/setup/images-models`). The rail holds four tabs: **Study
+  each, and one column on a narrow window. The image folders stand in the rail under Images & Models, and Images & Models is one
+  column on a wide window (`req/setup/images-models`). The rail holds four tabs: **Study
   Settings**, **Images & Models**, **Literature** and **Results**. Sub-tabs nest inside the rail under their tab,
   indented, never as a second column: under Study Settings, Study · Image View Defaults · Models · Algorithm ·
   Permissions · Sources (`req/setup/settings`, `req/setup/settings/view-defaults`, `req/setup/settings/models`,
@@ -3847,7 +3843,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/batch` On Study Setup the owner selects images of Images & Models and acts on the selection: hides them, or requests their model.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The selection is of rows of Images &
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The selection is of rows of Images &
   Models (`req/setup/images-models`): each row has its checkbox, and the bar of a selection keeps **Hide** and the
   request. Approved by the owner on 2026-12-09: the request
   reads **Request a model**; with no Analysis folder to keep a marker file in, a request is a flag on the image's
@@ -3904,7 +3900,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/data` Study Setup holds everything Data Management did: folders, Drive access, previews, tags and descriptions, hide rules, the grouping tag, requests for a model; the areas are marked on the study page.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: Data Management stands in Images & Models, with no Set up Analysis Files, no Analysis Files box and no Request GT. Not built yet: the rest of the spreading below. What Data Management held is spread
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: Images & Models holds a folder's images, their tags and descriptions, Group Load by, Hide images tagged, the previews and the requests, with no Set up Analysis Files and no Analysis Files box. Not built yet: the folders and the files accepted on Sources, and the z-distance on Image View Defaults. What Data Management held is spread
   over the new tabs: the folders to add and to take out, and the files accepted, on Sources (`req/setup/sources`); a
   folder's images, their tags and descriptions, Group Load by, Hide images tagged, the previews and the requests on
   Images & Models (`req/setup/images-models`); Drive access on Permissions (`req/setup/permissions`); the z-distance
@@ -3943,7 +3939,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/image` An image on Study Setup links to the study page at the image's own address, which opens it.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Open ↗ on an image's row of Images &
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: Open ↗ on the row and, in the row opened, Lock on the study page ↗, at the address `#image=<its id in the store>` still. Not built yet: the address `/app/<study>#<n>`, and the two copyable links of the row opened. Open ↗ on an image's row of Images &
   Models (`req/setup/images-models`) opens the study page in a new page at the image's own address, `/app/<study>#<n>`
   (`req/shell/image/address`), which stays in the address; `#image=<its id in the store>` is gone, and no id of the
   store is in any address. The row opened in place offers a copyable link to the image, and one to the image with its
@@ -3963,7 +3959,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/images-models` Images & Models lists the study's images one row each with its model: thumbnail with the model drawn over it, lock state, last edited, the study's count, Open ↗; a row opens in place, chips filter by model state, and the rail lists the folders with their progress.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Set on the combined mock-up, 2026-12-09.
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built but for the marking of repeated names (`req/setup/images-models/repeated-names`). Set on the combined mock-up, 2026-12-09.
   **Rows**: one row per image and its model, holding the image's thumbnail with the model drawn over it, the model's
   lock state, when the model was last edited, the study's count (its first result measure: branch segments for
   Vascular) and Open ↗ (`req/setup/image`). An image with no model shows its thumbnail alone and no count. **A row
@@ -4217,7 +4213,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Rows as drawn on the mock-up, less the
   models folder, which the storage of the same day took away (`req/shell/extractions/layout`): **images with a model,
-  and locked**, two counts over the study's images, from the folders' listings and the settings file's locks, read
+  and locked**, two counts over the study's images, from the folders' model summaries (`req/shell/extractions/summary`), which list no folder and read no model and so count a model only once Update previews has read it, and the settings file's locks, read
   when Models is chosen, or a study comes in with it on show, and "—" until then and for a study whose images are not
   indexed; **areas
   per image**, how many areas the ground truth's walk cuts an image into (`req/shell/ground-truth/areas`); **ring
@@ -4284,8 +4280,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/sources` Study Settings' Sources sub-tab lists where the study's things live: its Drive folders and files, its GitHub repo, its algorithm and its UI controls, with one Open ↗ per section.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: the Images & Models panel reading the
-  folders again after a folder is added or taken out here (it reads them when the page opens). Approved by the owner as drawn on
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Images & Models lists the folders again after one is added or taken out here. Approved by the owner as drawn on
   2026-12-09, with one change: Open ↗ appears once per section, not on every row. **Google Drive**: the root, the data
   folders, the Literature folder, the settings file, the index file, and the files accepted (`study.json`'s
   `files.accept`), as rows of plain names, with one Open ↗, to the root folder in Drive. **GitHub**: the study's

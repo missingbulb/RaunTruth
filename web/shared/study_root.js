@@ -183,7 +183,16 @@ const imagesDocument = (index, tags) => ({ format: IMAGES_FORMAT,
 // the document to write (or changing it in place), whose index and tags go to the index file, written first where it
 // changed, a new file when the root has none. The index and tags files of before are trashed where the page made them.
 // guard: a settings file the page did not make is left alone. Returns read()'s answer afresh.
-async function save({ reader, writer, root, change, guard = true }) {
+// the write of a root's files under way: each reads the files and writes them whole, so two at once would each undo the other's change
+const writing = new Map();
+// run() once every write asked for before it, of the same root, has ended
+function inTurn(root, run) {
+  const next = (writing.get(root) ?? Promise.resolve()).then(run, run);
+  writing.set(root, next.catch(() => {}));
+  return next;
+}
+const save = (args) => inTurn(args.root, () => saveNow(args));
+async function saveNow({ reader, writer, root, change, guard = true }) {
   const was = await read(reader, root, { fresh: true });
   if (guard && was.file && !(await writer.ours(was.file))) throw new Error(`The study file, ${SETTINGS} in the study's root, was not made by this page, so the page leaves it alone. Delete it to let the page manage it.`);
   const start = whole(was), before = JSON.stringify([start.index ?? null, start.tags ?? null]);
@@ -249,17 +258,24 @@ export async function readTags(reader, root) {
   return { format: OLD_TAGS_FORMAT, images: t.images, folders: t.folders };
 }
 
+// the keys of an index entry the page computes from the listing and the tags: every other key is carried through a rebuild
+const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modified", "ets", "tags", "description", "damaged", "interest", "n"]);
+
 // The tags written into the index file from doc ({images, folders}), with the study index too where index is given
 // ({folders, images}; by: whose page built it, at: when): one write of each file that changed. "written" when anything differs
 // from what is held, "same" when nothing does, "not ours" when the settings file there is not the page's.
-export async function writeStudyData({ reader, writer, root, tags, index, by, at = new Date() }) {
+export const writeStudyData = (args) => inTurn(args.root, () => writeStudyDataNow(args));
+async function writeStudyDataNow({ reader, writer, root, tags, index: computed, by, at = new Date() }) {
   const was = await read(reader, root, { fresh: true });
   if (was.file && !(await writer.ours(was.file))) return "not ours";
+  // what an entry carries beside what the page computes for it (`requested`, and what a later page adds) stays with it
+  const extras = new Map((was.index?.images ?? []).map((i) => [i.id, Object.fromEntries(Object.entries(i).filter(([k]) => !COMPUTED.has(k)))]));
+  const index = computed && { ...computed, images: computed.images.map((i) => ({ ...i, ...extras.get(i.id) })) };
   const held = (d) => JSON.stringify({ folders: d.folders, images: d.images.map(({ n, ...i }) => i), group: d.group ?? null, hide: d.hide ?? [] });
   const sameIndex = !index || (was.index && was.index.images.every((i) => Number.isInteger(i.n)) && held({ ...was.index, group: was.group, hide: was.hide }) === held(index));
   const sameTags = !tags || (was.tagsHeld && JSON.stringify(tagsOf(was.tags)) === JSON.stringify(tagsOf(tags)));
   if (sameIndex && sameTags && !was.legacy && was.doc?.format === FORMAT) return "same";
-  await save({ reader, writer, root, change: (d) => ({ ...d,
+  await saveNow({ reader, writer, root, change: (d) => ({ ...d,
     ...(tags ? { tags: { images: tags.images, folders: tags.folders } } : {}),
     ...(index ? { index: { built_by: by, built_at: at.toISOString(), folders: index.folders, images: index.images } } : {}) }) });
   return "written";
@@ -287,6 +303,13 @@ export function writeImage({ reader, writer, root, id, own, entry }) {
     if (d.index?.images?.some((i) => i.id === id)) out.index = { ...d.index, images: d.index.images.map((i) => (i.id === id ? entry({ ...i }, was, now) : i)) };
     return out;
   } });
+}
+
+// A model asked for each of the images with an id in ids (req/setup/batch): their index entries given `requested: true`, in one write that
+// leaves every other key of the entry as it is. Returns read()'s answer afresh.
+export function writeRequested({ reader, writer, root, ids }) {
+  const asked = new Set(ids);
+  return save({ reader, writer, root, change: (d) => (d.index ? { ...d, index: { ...d.index, images: d.index.images.map((i) => (asked.has(i.id) ? { ...i, requested: true } : i)) } } : d) });
 }
 
 // The study index in the index file (req/shell/data/index), {folders, images, group, hide}, or null while there is none

@@ -15,7 +15,7 @@ const BEFORE = "openid email profile https://www.googleapis.com/auth/drive.appda
 
 // the tree's folders and what each reads, once every one has been read
 const access = (page, all) => orMissed(page.waitForFunction((all) => {
-  const a = [...document.querySelectorAll("#data-tree .tree-folder")].map((f) => f.querySelector(":scope > .row .access")?.textContent);
+  const a = [...document.querySelectorAll("#images-rows .folder-rows")].map((f) => f.querySelector(":scope > header .access")?.textContent);
   return a.length && a.every((x) => x === all) && a;
 }, all, { timeout: 5000 })).then((h) => h && h.jsonValue());
 
@@ -38,7 +38,7 @@ page = await open(true, { scopes: BEFORE });
 await dataManagement(page);
 const viewOnly = await access(page, "No permission");
 await check(!!viewOnly, "a sign-in without the per-file permission reads every folder as No permission", viewOnly);
-const why = await page.getAttribute("#data-tree .tree-folder .access", "data-help");
+const why = await page.getAttribute("#images-rows .folder-rows .access", "data-help");
 await check(/sign out/i.test(why || "") && /tick/i.test(why || "") && !/owner/.test(why || ""), "saying to sign in again ticking the box, not to ask the folder's owner", why);
 await check(await orMissed(page.waitForFunction(() => /not written/.test($("#data-index").textContent), null, { timeout: 5000 })) && !writes.length,
   "and writes nothing, saying the study index was not written", writes);

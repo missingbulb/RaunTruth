@@ -70,6 +70,8 @@ await idle(page);
 await check(JSON.stringify(saved()) === JSON.stringify([alpha.id, beta.id, gamma.id]) && JSON.stringify(await folderRows()) === JSON.stringify(["Alpha", "Beta", "Gamma"]) && !(await unlisted()).length,
   "Add to study writes the folder into the study file and lists it in the section", { saved: saved(), shown: await folderRows() });
 await check(!since().names.length, "with no name asked for again: the listing named the folder, and the rest were known", since());
+const railFolders = () => page.evaluate(() => [...document.querySelectorAll("#setup-rail [data-folder]")].map((b) => b.querySelector(".name").textContent.trim()));
+await check(JSON.stringify(await railFolders()) === JSON.stringify(["Alpha", "Beta", "Gamma"]), "and Images & Models lists the folder added, in the rail", await railFolders());
 await page.click('[data-panel="sources"] li[data-id="' + beta.id + '"] button[aria-label="Remove from study"]');
 await until(page, (n) => document.querySelectorAll('[data-panel="sources"] li[data-row="data"]').length === n, 2);
 await idle(page);

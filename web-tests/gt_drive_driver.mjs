@@ -42,7 +42,7 @@ let page = await open(true);
 const first = await asTagger(page);
 await check(first.access === "write" && (await saves(page)).save, "with no Analysis folder, whoever may write the image's folder may save: there is an Upload", { first, saves: await saves(page) });
 await dataManagement(page);
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
 await check(await page.evaluate(() => !document.querySelector("#gt-setup, #gt-box, #setup-dlg, .mark-gt") && !/Analysis Files/.test(document.body.textContent)),
   "Study Setup offers no Set up Analysis Files, no Analysis Files box and no Needs GT", await page.evaluate(() => document.body.textContent.match(/.{0,40}Analysis Files.{0,40}/)?.[0] ?? null));
 await check(!id("Analysis") && !FILES.some((f) => /\.needs_gt$/.test(f.name)), "and nothing it did made an Analysis folder or a Needs GT marker", FILES.map((f) => f.name));
@@ -153,22 +153,21 @@ await check(tag === "yours: saved", "and so does the image selector's list of re
 
 // Data Management shows the owner's lock in the study file (req/shell/extractions/lock)
 await dataManagement(page);
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
-await page.click("#data-tree .tree-folder .name");
-const cell = `#folder-items .cell[data-id="${png.id}"]`;
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
+await page.click("#setup-rail [data-folder]");
+const cell = `#images-rows .img-row[data-id="${png.id}"]`;
 await page.waitForSelector(cell);
-const sums = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#folder-summary dd")].map((d) => [d.dataset.k, +d.textContent])));
-let s = await sums();
-await check(s.locked === 0 && s.pending === undefined && !(await page.$(cell + " .review-gt")), "Data Management counts no image with a locked model, and offers no review", s);
+const locked = () => page.evaluate(() => +document.querySelector('#images-chips button[data-chip="locked"] .n').textContent);
+await check((await locked()) === 0 && !(await page.$(cell + " .review-gt")), "Study Setup counts no image with a locked model, and offers no review", await locked());
 await page.context().close();
 studyFile({ marks: { [createHash("sha256").update(png.bytes).digest("hex")]: { locked: { file: file.id, by: "tester@example.com" } } } });
 page = await open(true);
 await dataManagement(page);
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
-await page.click("#data-tree .tree-folder .name");
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
+await page.click("#setup-rail [data-folder]");
 await page.waitForSelector(cell);
-await page.waitForFunction(() => +document.querySelector('#folder-summary dd[data-k="locked"]')?.textContent === 1, null, { timeout: 8000 });
-await check(!!(await page.$(cell + " .tag.lock .lock-icon")), "an image whose model is locked shows the lock");
+await page.waitForFunction(() => +document.querySelector('#images-chips button[data-chip="locked"] .n')?.textContent === 1, null, { timeout: 8000 });
+await check(!!(await page.$(cell + " .lock[data-state=locked] .lock-icon")), "an image whose model is locked shows the lock");
 // the tag's state once it is want, the lock drawn in it; or its state and text once the step's time is up
 const stateAs = (row, want) => page.waitForFunction(([r, w]) => { const t = document.querySelector(r); return t?.dataset.state === w && !!t.querySelector(".lock-icon"); }, [row, want], { timeout: STEP })
   .then(() => want, () => page.evaluate((r) => { const t = document.querySelector(r); return `${t?.dataset.state ?? ""}: ${t?.textContent ?? ""}`; }, row));

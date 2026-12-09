@@ -293,7 +293,7 @@ const attach = (d) => { parts.push(d); };
 // a button's action, counted as the page's work from the press until it is done, the button held meanwhile
 function working(btn, action) {
   if (btn.classList.contains("working")) return;
-  return work.during(holding(btn, action), `#${btn.id} at work`);
+  return work.during(holding(btn, action), `${btn.id ? "#" + btn.id : "." + btn.className.split(" ")[0]} at work`);
 }
 async function holding(btn, action) {
   btn.classList.add("working"); btn.disabled = true;
@@ -311,36 +311,39 @@ async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 const numbers = new Map();
-let asked = null;
-const addressOfImage = (id) => studyAddress(manifest.id) + imageAddress.format({ n: numbers.get(id) });
+const addressOfImage = (id, model = false) => studyAddress(manifest.id) + imageAddress.format({ n: numbers.get(id), model });
 function learnNumbers() {
-  const id = asked, study = manifest?.id;
+  const study = manifest?.id;
   return place.index().catch(() => null).then((ix) => {
     if (manifest?.id !== study) return;
-    let numbered = false;
-    for (const i of ix?.images ?? []) if (Number.isInteger(i.n) && numbers.get(i.id) !== i.n) { numbers.set(i.id, i.n); numbered ||= i.id === id; }
-    if (numbered && id === asked && $("#image-open").hasAttribute("href")) $("#image-open").href = addressOfImage(id);
+    let learned = false;
+    for (const i of ix?.images ?? []) if (Number.isInteger(i.n) && numbers.get(i.id) !== i.n) { numbers.set(i.id, i.n); learned = true; }
+    if (!learned) return;
+    for (const a of document.querySelectorAll("a[data-image]")) a.href = addressOfImage(a.dataset.image, "model" in a.dataset);
   });
 }
 const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage, stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => folderPreviews(folder, f, { spacing: manifest?.spacing?.um || null, study: manifest?.id, throttle }),
-  // the study page's address opening an image of the study's store, by its number in the study index (req/setup/image); an image
-  // not numbered yet is the study's own address, and the link on show is made again once the index says its number
-  imageAddress: (id) => {
-    asked = id;
+  // the study's folders were changed on Sources: Images & Models lists them again; names the folders' names already read, by id
+  foldersChanged: (names) => dm.foldersChanged(names),
+  // the study page's address opening an image of the study's store, by its number in the study index, with its common model
+  // where model is set (req/setup/image); an image not numbered yet is the study's own address, and the links on show are made
+  // again once the index says its number
+  imageAddress: ({ id }, { model = false } = {}) => {
     learnNumbers();
-    return addressOfImage(id);
+    return addressOfImage(id, model);
   } };
 
 // the selection's actions (req/setup/batch), told what Data Management has chosen
 const sd = remote.writer(signIn), reader = place.reader;
 let stage = null;
-const batch = setupBatch({ $, data: { hide: (images) => dm.hideImages(images) }, allows: stageAllows });
+const batch = setupBatch({ $, data: { hide: (images) => dm.hideImages(images), request: (images) => dm.requestModels(images) }, allows: stageAllows });
 const setup = {
-  // the folder whose images are on show, read; or being read again
-  folderShown: (info) => batch.chose("folder", info),
-  folderGone: () => batch.chose(null),
+  // the images listed now: those of the folders and the chip chosen
+  listed: (info) => batch.chose("folder", info),
+  // a folder chosen in the rail shows the Images & Models panel
+  folderChosen: () => showPanel("images"),
   // the study file's index or marks were written: what the stage box lists of them is read again
   indexed: () => stage?.stageChanged(),
   leave() { batch.leave(); },
@@ -348,7 +351,7 @@ const setup = {
 const dm = dataMode({ ...lent, setup, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
 attach(dm);
 
-// Study Setup's sharing (req/setup/sharing-check, req/setup/people): what the study's stage needs of its sharing in the store, and who holds
+// Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what the study's stage needs of its sharing in the store, and who holds
 // which of the three shares
 const sharing = sharingPanel(lent);
 attach(sharing);
@@ -382,12 +385,18 @@ const showPanel = (word) => {
   const tab = SUBS.includes(word) ? "settings" : word;
   $("#setup-aspect").dataset.aspect = tab;
   for (const [name, p] of Object.entries(panels)) p.show(name === word);
-  for (const b of $("#setup-rail").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.sub ? b.dataset.sub === word : b.dataset.aspect === tab));
+  for (const b of $("#setup-rail").querySelectorAll("button:not([data-folder])")) {
+    b.setAttribute("aria-pressed", String(b.dataset.sub ? b.dataset.sub === word : b.dataset.aspect === tab && !(tab === "images" && dm.folder)));
+  }
   if (word === "literature") literature.show();
 };
 $("#setup-rail").onclick = (e) => {
   const b = e.target.closest("button");
-  if (b) showPanel(b.dataset.sub || (b.dataset.aspect === "settings" ? SUBS[0] : b.dataset.aspect));
+  if (!b || b.dataset.folder !== undefined) return;
+  const word = b.dataset.sub || (b.dataset.aspect === "settings" ? SUBS[0] : b.dataset.aspect);
+  // the Images & Models tab lists every folder's images
+  if (word === "images") dm.choose(null);
+  showPanel(word);
 };
 // the page's own layout shows to those the store lets write the root
 attach({ open(on) { $("#setup").hidden = !on; } });

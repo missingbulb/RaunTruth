@@ -162,3 +162,8 @@ def test_the_index_file_is_shared_by_link_as_it_is_made_and_one_found_unshared_i
     assert r['mendedOnce'] == [['replace', 'rauntruth-study.json']]
     # whether the file is shared is asked once a visit at most, and never of a file the page has just shared
     assert r['asked'] == [0, 1, 0]
+
+
+def test_writes_asked_for_at_once_each_keep_what_the_others_wrote(out):
+    """req/shell/study/one-file: one write of the study's files after another, whoever asks"""
+    assert out['together'] == {'group': 'g', 'hide': ['x'], 'title': 'T', 'requested': [True, None], 'sizes': [2, 2]}
