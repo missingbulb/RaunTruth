@@ -2328,7 +2328,8 @@ nobody has decided: what the page does there is not a requirement yet.
   computer's button, else Drive's, is filled and glowing, as Load is (`req/shell/load/button`). Set by the owner
   on 2026-11-24: the line holds no Unload button, so its controls stand where they stood before the image; the box's
   header carries "Unload image" (`req/shell/load/button`). The selector's list
-  stays inside the left bar, a long name cut short. The references to files on this computer stay with this
+  is as wide as the selector at least, and wider where a name or a place needs it, up to 480px (set by the owner
+  on 2026-12-09, where it stayed inside the left bar), past which a long one is cut short. The references to files on this computer stay with this
   device, listed in Settings among what is kept on this device only (`req/shell/account/settings`), and the
   privacy policy says they are kept. Test: `web-tests/test_image_line_page.py`, `web-tests/test_storage_page.py`.
   </details>
