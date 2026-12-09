@@ -457,9 +457,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/channels/rows` Each channel has its row: shown or not, its black and white points, its name and its description.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the study page draws its rows with
-  the shared control, from what the settings file says of the channels, `study.json`'s standing in. Not built yet: Study
-  Setup showing them. The rows are one control the study
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built: the study page and Study Setup's Image View
+  Defaults draw their rows with the shared control, from what the settings file says of the channels, `study.json`'s
+  standing in; two mounts on one page keep their checkboxes' labels apart. The rows are one control the study
   page and Study Setup share (`req/setup/settings/view-defaults`): the same rows, drawn by the same code, wherever
   they show. What a study says of its channels (name, colour, whether it shows at first, its first points, depth
   colouring and description) is read from the study's settings file (`req/shell/study/settings`), no longer from
@@ -4192,14 +4192,17 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings` Study Settings is one column of stacked sections per sub-tab; its Study sub-tab sets the study's name, description and article, kept in the settings file.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Each sub-tab (`req/setup/aspects`) is
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built for the Study, Image View Defaults, Models and Permissions
+  sub-tabs; Algorithm and Sources are still to build. Each sub-tab (`req/setup/aspects`) is
   one long column of rows, a label and its control or value, with no badge on a row. **Study**: the study's name, its
   description and its article's link (`req/shell/study/settings`, `req/shell/study/article`), each a field with its
   value as the settings file holds it. A change is written to the settings file when the field is left or Enter is
   pressed, in one write that keeps every other key, and said on the status line once saved
-  (`req/shell/status-bar/saved`); the page takes it at once, the header's title and the switcher's row following. A
+  (`req/shell/status-bar/saved`); changes made one straight after another, on any of the sub-tabs, are written one after
+  another, so that none undoes another; the page takes it at once, the header's title and the switcher's row following. A
   name left empty is refused, saying why, and the value before stays; an article that is not a link is refused the
-  same way. While the stage closes the study's data (`req/setup/promote`) the fields show their values and cannot be
+  same way. A description or an article emptied is written as empty and stays none when the study comes in again, the
+  `study.json`'s standing in only where the file says nothing. While the stage closes the study's data (`req/setup/promote`) the fields show their values and cannot be
   changed. The refusals read "A study needs a name." and "An article is a link, starting https://."
   (approved by the owner on 2026-12-09, who minds text that is always on show, not a line that explains an error).
   **Tentative**: the rows' labels are Name, Description and Article. Test: `web-tests/test_setup_settings_page.py`.
@@ -4208,12 +4211,15 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings/models` Study Settings' Models sub-tab shows how many images have a model and how many a locked one, and sets the areas per image, the ring colour and each measure's label.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Rows as drawn on the mock-up, less the
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Rows as drawn on the mock-up, less the
   models folder, which the storage of the same day took away (`req/shell/extractions/layout`): **images with a model,
-  and locked**, two counts over the study's images, from the folders' listings and the settings file's locks; **areas
+  and locked**, two counts over the study's images, from the folders' listings and the settings file's locks, read
+  when Models is chosen, or a study comes in with it on show, and "—" until then and for a study whose images are not
+  indexed; **areas
   per image**, how many areas the ground truth's walk cuts an image into (`req/shell/ground-truth/areas`); **ring
   colour**, the colour of the ring around a ground-truth item; **measure label**, the label of each result measure,
-  one row per measure the study's `study.json` counts (`req/setup/results`). The three settings are the settings
+  one row per measure the study's `study.json` counts (`req/setup/results`), named by the measure's key where the
+  code gives it no title. The three settings are the settings
   file's (`req/shell/study/settings`), written as the Study sub-tab's are (`req/setup/settings`); the study page takes
   them the next time the study comes in. Areas per image takes the counts the shell's Areas menu offers; a label left
   empty is refused. **Tentative**: the two counts are rows labelled Images with a model, its value "n of m", and Locked, its value
@@ -4223,14 +4229,15 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/settings/view-defaults` Study Settings' Image View Defaults sub-tab holds the study page's channel control exactly as it is, setting how each channel first shows, and the z-distance.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. It replaces Channels. The control is the
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: depth colouring, which the control draws only where a viewer adds it to its
+  rows. It replaces Channels. The control is the
   study page's own (`req/shell/channels/rows`), the same code: one row per channel the study names, with its checkbox
   for whether it shows at first, its name, its slider's black and white points, its colour picker, and depth colouring
   where the study page offers it; so there are no separate View, Black point or White point rows, and the brightest
   projection stays a matter of the code, in `study.json`. The control is as narrow as on the study page, not the width
   of the column. What is set there is what an image first shows with on the study page: it is written to the settings
   file's `channels` (`req/shell/study/settings`), in one write a moment after the last change, and said on the status
-  line. Under it, the **z-distance**, the µm between a stack's slices (`req/setup/z-step`). **Tentative**: with no
+  line; a point moved and put back where it was writes nothing. Under it, the **z-distance**, the µm between a stack's slices (`req/setup/z-step`). **Tentative**: with no
   image open the control has no pixels to show, so it shows the rows alone; a channel's name and description are
   edited in fields under the control, the control itself having none; a study that hides its channel rows
   (`view.hide`) shows the z-distance alone. Test: `web-tests/test_setup_settings_page.py`,
@@ -4292,14 +4299,14 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/z-step` Study Setup's Image View Defaults sets the µm between a stack's slices, kept in the settings file with who set it, for a stack whose file does not record it.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The field sits on Study Settings'
-  Image View Defaults sub-tab, under the channel control, as the z-distance (`req/setup/settings/view-defaults`); what
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: the earlier field of Images & Models goes with that panel.
+  The field sits on Study Settings' Image View Defaults sub-tab, under the channel control, as the z-distance (`req/setup/settings/view-defaults`); what
   it keeps and refuses is unchanged.
 
   Set by the owner on 2026-12-07, moving the z-step out of `study.json` (Vascular's was 1 µm, given by the owner on
   2026-10-29): the z-step describes the study's images, so it is the study file's, `spacing: {um, by}`. A value not above
   0 is refused, saying why; an empty field takes it out. The 3D view, a stack's thumbnail and its preview read it where
-  the file records none. Test: `web-tests/test_study_index_page.py`.
+  the file records none. Test: `web-tests/test_setup_settings_page.py`.
   </details>
 
 ## `req/checks` The repo's checks

@@ -21,10 +21,12 @@ const settingsOf = (m) => {
 };
 
 // The study on show drawn by what its study file says (req/shell/study/settings): its name, description, article, channels and
-// the ground truth's areas and ring colour overlay what its study.json holds; a key the file lacks leaves the study.json's
+// the ground truth's areas and ring colour overlay what its study.json holds; a key the file lacks leaves the study.json's. A
+// description or an article the file holds as empty is one the owner took out, so it is none; a name is never empty.
 export function applySettings(manifest, file) {
   if (!file) return;
-  for (const k of ["title", "description", "article"]) if (typeof file[k] === "string" && file[k]) manifest[k] = file[k];
+  if (typeof file.title === "string" && file.title) manifest.title = file.title;
+  for (const k of ["description", "article"]) if (typeof file[k] === "string") manifest[k] = file[k];
   if (Array.isArray(file.channels) && file.channels.length) manifest.channels = file.channels;
   const truth = file.truth ?? {};
   if (truth.areas != null || truth.ring != null) {
