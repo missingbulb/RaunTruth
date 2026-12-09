@@ -129,6 +129,8 @@ await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
 const copies = await page.evaluate(() => [...document.querySelectorAll(".img-open a.copy-link")].map((a) => ({ text: a.textContent, hash: new URL(a.href).hash })));
 await check(copies.length === 2 && copies[0].hash === `#${n}` && copies[1].hash === `#${n}+model` && copies.every((c) => c.text.endsWith(c.hash)),
   "the opened row offers a link to the image and one to the image with its model, each showing its address", copies);
+const apart = await page.evaluate(() => { const [a, b] = [...document.querySelectorAll(".img-open a.copy-link")].map((x) => x.getBoundingClientRect()); return { gap: b.left - a.right, below: b.top >= a.bottom }; });
+await check(apart.below || apart.gap >= 8, "the two links stand apart, never read as one address", apart);
 await page.click(".img-open a.copy-link >> nth=1");
 await page.waitForFunction(() => $("#status").textContent === "Link copied.");
 await check((await page.evaluate(() => navigator.clipboard.readText())) === new URL(f.link.href).href, "a click copies the link to the clipboard, the status line saying Link copied.");

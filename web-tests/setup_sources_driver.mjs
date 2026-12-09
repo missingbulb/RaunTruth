@@ -72,6 +72,8 @@ await check(JSON.stringify(saved()) === JSON.stringify([alpha.id, beta.id, gamma
 await check(!since().names.length, "with no name asked for again: the listing named the folder, and the rest were known", since());
 const railFolders = () => page.evaluate(() => [...document.querySelectorAll("#setup-rail [data-folder]")].map((b) => b.querySelector(".name").textContent.trim()));
 await check(JSON.stringify(await railFolders()) === JSON.stringify(["Alpha", "Beta", "Gamma"]), "and Images & Models lists the folder added, in the rail", await railFolders());
+const cross = await page.evaluate((id) => getComputedStyle(document.querySelector(`[data-panel="sources"] li[data-id="${id}"] button[aria-label="Remove from study"] path`)).stroke, beta.id);
+await check(cross !== "none", "Remove from study shows its cross: the icon's lines are drawn", cross);
 await page.click('[data-panel="sources"] li[data-id="' + beta.id + '"] button[aria-label="Remove from study"]');
 await until(page, (n) => document.querySelectorAll('[data-panel="sources"] li[data-row="data"]').length === n, 2);
 await idle(page);
