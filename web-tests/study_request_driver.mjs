@@ -1,15 +1,18 @@
 // Drives req/shell/study/request-form and req/setup/add-study in headless Chromium against the stand-in Google of stand_in_drive.mjs:
-// Study Setup's Add my Study beside the switcher and the switcher's Submit New Study Request on the study page open the one walk; its
-// name step with its line; the root, its Data and Literature folders and its summary document drawn as a tree from the Root folder
-// step on, each row pending, passing with a green check, or failing with the words that say what is wrong, the name given shown on every
-// later step; Check lists the pasted root once and asks whether it opens by its link, a closed root shared by Fix or the refusal said on
-// its row; the summary a link to a document in the root; Drive asked nothing of a link that is no folder's; Send writes the root's study file where it has none and then opens the email, leaves
-// one already there as it is, and sends nothing when Drive refuses the write; signed out, Check signs in first. Exits 1 on a failed
-// check, 2 when it cannot run.
+// Study Setup's Add my Study beside the switcher and the switcher's Submit New Study Request on the study page open the one form; its
+// lines all in sight, each opening once the lines above it pass, a passed line greyed out but still editable; the root, its Data and
+// Literature folders and its summary document drawn as a tree, each row pending, passing with a green check, or failing with the words
+// that say what is wrong; the root checked as it is typed, the store's logo spinning while it is, listed once and asked whether it opens
+// by its link, a closed root shared by Fix or the refusal said on its row; the summary a link to a document in the root; Drive asked
+// nothing of a link that is no folder's; Send writes the root's study file where it has none and then opens the email, leaves one already
+// there as it is, and sends nothing when Drive refuses the write; signed out, Check stands at the root's line and signs in first. Exits
+// 1 on a failed check, 2 when it cannot run.
 //   node web-tests/study_request_driver.mjs ANSWERS STUDIES ROOT
 import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
 import { expecting } from "./harness.mjs";
+import { held } from "./held.mjs";
+import { unsettled } from "./page_acts.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, drive, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
@@ -42,56 +45,60 @@ const mailbox = (ctx) => ctx.addInitScript(() => {
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () { if (this.protocol === "mailto:") window.mailed.push(this.href); else click.call(this); };
 });
-const step = (page) => page.evaluate(() => ({
-  at: [...document.querySelectorAll("#request-dlg section[data-step]")].filter((s) => !s.hidden).map((s) => s.dataset.step).join(),
-  current: document.querySelector("#request-steps [aria-current=step]")?.dataset.step,
-  next: !document.querySelector("#request-next").disabled && !document.querySelector("#request-next").hidden,
-  send: !document.querySelector("#request-send").hidden,
-}));
-const hint = (page, s) => page.evaluate((s) => document.querySelector(`#request-dlg section[data-step="${s}"] .hint`)?.textContent.trim(), s);
-// each row of the tree: its verdict (pending, pass, fail) and what it says, and whether the tree and the name given are in sight
-const rows = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#request-tree li")].map((li) => [li.dataset.item, li.dataset.verdict])));
-const says = (page, item) => page.evaluate((item) => document.querySelector(`#request-tree [data-item="${item}"] .verdict`).textContent.trim(), item);
+// each line of the form: waiting (its field disabled), open, or passed (greyed out, its field still editable); and the tree's verdicts
+const lines = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#request-lines > li[data-state]")].map((li) => {
+  const field = li.querySelector("input");
+  return [li.dataset.line, li.dataset.state + (field.disabled ? ":disabled" : "")];
+})));
+const rows = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#request-lines > li")].filter((li) => li.dataset.line !== "name").map((li) => [li.dataset.line, li.dataset.verdict])));
+const says = (page, line) => page.evaluate((line) => document.querySelector(`#request-lines [data-line="${line}"] .verdict`).textContent.trim(), line);
+// what stands at the root line's end: the store's logo spinning, Check, or neither
+const rootEnd = (page) => page.evaluate(() => {
+  const shown = (el) => !!el && !el.hidden && el.getBoundingClientRect().width > 0;
+  const logo = document.querySelector('#request-lines [data-line="root"] .checking');
+  return { spinning: shown(logo) && !!logo.querySelector(`use[href="#remote-logo"]`) && getComputedStyle(logo).animationName !== "none", check: shown(document.querySelector("#request-check")) };
+});
+const sendOpen = (page) => page.evaluate(() => !document.querySelector("#request-send").disabled);
+const hint = (page, line) => page.evaluate((line) => document.querySelector(`#request-lines [data-line="${line}"] .hint`)?.textContent.trim(), line);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const given = (page) => page.evaluate(() => ({ tree: !document.querySelector("#request-tree").hidden && document.querySelector("#request-tree").getBoundingClientRect().height > 0,
-  name: !document.querySelector("#request-given").hidden ? document.querySelector("#request-given-name").textContent : null }));
 const MISSING_LIT = "Missing: add a folder named Literature, holding the papers the study builds on";
 
-// the walk from its first step to Send, root the folder pasted
+// the whole form, from its first line to Send, root the folder typed
 async function walk(page, { name, root, summary }) {
-  await page.fill("#request-name", "");
-  const first = await step(page);
-  await check(first.at === "name" && first.current === "name" && !first.next, "the walk opens on its Name step, Next held while the name is empty", first);
-  await check((await hint(page, "name")) === "The name the study is listed under.", "the Name step's line", await hint(page, "name"));
+  for (const f of ["#request-summary", "#request-root", "#request-name"]) await page.fill(f, "");
+  await check(same(await lines(page), { name: "open", root: "waiting:disabled", summary: "waiting:disabled" }) && !(await sendOpen(page)),
+    "every line is in sight from the start, the first open, the others waiting with their fields disabled, Send held", await lines(page));
+  await check((await page.evaluate(() => document.querySelectorAll("#request-dlg section[data-step], #request-steps, #request-next, #request-back").length)) === 0,
+    "one form: no steps, no Back or Next under it");
+  await check((await hint(page, "name")) === "The name the study is listed under.", "the name's line", await hint(page, "name"));
+  await check(await page.evaluate(() => document.querySelector("#request-name-next").disabled), "the name's Next waits for a name");
   await page.fill("#request-name", name);
-  await page.click("#request-next");
-  const second = await step(page);
-  await check(second.at === "root" && !second.next, "Next leads to the Root folder step, Next held until the folders are found", second);
-  await check(same(await given(page), { tree: true, name }) && same(await rows(page), { root: "pending", data: "pending", literature: "pending", summary: "pending" }),
-    "the Root folder step shows the name given and draws the root, its two folders and its summary, none checked yet", { given: await given(page), rows: await rows(page) });
-  await page.fill("#request-root", link(root));
-  await page.click("#request-check");
+  await page.click("#request-name-next");
+  await check(same(await lines(page), { name: "passed", root: "open", summary: "waiting:disabled" }) && same(await rows(page), { root: "pending", data: "pending", literature: "pending", summary: "pending" }),
+    "Next passes the name, greyed out, and opens the root's line, its tree not yet checked", { lines: await lines(page), rows: await rows(page) });
+  // typed, the root is checked with no button pressed, the logo spinning while Drive answers
+  const list = held();
+  drive.hold = (c) => (c.kind === "list" && c.parent === root.id ? list.hold() : null);
+  await unsettled(page).fill("#request-root", link(root));
+  await list.asked;
+  const during = await rootEnd(page);
+  drive.hold = () => null; list.release();
   await idle(page);
-  await check((await step(page)).next && same(await rows(page), { root: "pass", data: "pass", literature: "pass", summary: "pending" }), "with the root open by its link and Data and Literature found, each a green check, Next is offered", await rows(page));
-  await page.click("#request-next");
-  await check((await step(page)).at === "summary" && !(await step(page)).next, "then the Summary step, Next held while it is empty", await step(page));
-  await check(same(await given(page), { tree: true, name }) && (await rows(page)).data === "pass", "the Summary step shows the name given and the root's folders as checked", await given(page));
-  // a document in no root the walk checked: said, Next held, Drive asked nothing
+  await check(during.spinning && !during.check, "typed, the root is checked unasked, the store's logo spinning at the line's end while Drive answers", during);
+  await check(same(await rows(page), { root: "pass", data: "pass", literature: "pass", summary: "pending" }) && same(await lines(page), { name: "passed", root: "passed", summary: "open" }) && !(await rootEnd(page)).spinning,
+    "with the root open by its link and Data and Literature found, each a green check, the root's line passes and the summary's opens", { rows: await rows(page), lines: await lines(page) });
+  // a document in no root the form checked: said, Send held, Drive asked nothing
   const before = drive.calls.length;
   await page.fill("#request-summary", docLink(elsewhere));
-  await check(!(await step(page)).next && (await rows(page)).summary === "fail" && (await says(page, "summary")) === "Not a document in this root folder" && drive.calls.length === before,
-    "a summary that is not in the root says so on its row, holds Next and asks Drive nothing", await says(page, "summary"));
-  await check((await page.evaluate(() => document.querySelector("#request-summary-box .hint")?.textContent.trim())) === "A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.",
-    "the Summary step's line", await page.evaluate(() => document.querySelector("#request-summary-box .hint")?.textContent.trim()));
+  await check(!(await sendOpen(page)) && (await rows(page)).summary === "fail" && (await says(page, "summary")) === "Not a document in this root folder" && drive.calls.length === before,
+    "a summary that is not in the root says so on its row, holds Send and asks Drive nothing", await says(page, "summary"));
+  await check((await hint(page, "summary")) === "A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.",
+    "the summary's line", await hint(page, "summary"));
   await page.fill("#request-summary", docLink(summary));
-  await check((await rows(page)).summary === "pass" && (await says(page, "summary")) === summary.name, "a summary in the root passes, its row naming it", await says(page, "summary"));
-  await page.click("#request-next");
-  const last = await step(page);
-  await check(last.at === "send" && last.send && !last.next, "then the Send step, Send in place of Next", last);
-  await check((await hint(page, "send")) === "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these details.", "the Send step's line", await hint(page, "send"));
-  const shown = await page.evaluate(() => ({ root: document.querySelector("#request-root-name").href, box: !document.querySelector("#request-summary-box").hidden }));
-  await check(same(await given(page), { tree: true, name }) && same(await rows(page), { root: "pass", data: "pass", literature: "pass", summary: "pass" }) && shown.root.includes(root.id) && !shown.box,
-    "the Send step shows what was given: the name, and the tree, every row passing, the root a link to it", { given: await given(page), rows: await rows(page), shown });
+  await check((await rows(page)).summary === "pass" && (await says(page, "summary")) === summary.name && (await lines(page)).summary === "passed" && await sendOpen(page),
+    "a summary in the root passes, its row naming it, and Send opens", await says(page, "summary"));
+  await check((await page.evaluate(() => document.querySelector("#request-send-hint")?.textContent.trim())) === "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these details.",
+    "Send's line");
 }
 const mail = (href) => {
   const u = new URL(href);
@@ -109,51 +116,54 @@ await check(button?.text === "Add my Study" && button.after === "study-menu" && 
 await page.click("#add-study");
 await check(await page.$eval("#request-dlg", (d) => d.open), "Add my Study opens the walk");
 await page.fill("#request-name", "Widget census");
-await page.click("#request-next");
+await page.click("#request-name-next");
 
 // a link that is no folder's says so, asking Drive nothing
 let before = drive.calls.length;
 await page.fill("#request-root", "my folder");
-await page.click("#request-check");
-await idle(page);
 await check((await rows(page)).root === "fail" && /does not look like a .* folder link/.test(await says(page, "root")) && !drive.calls.slice(before).some((c) => c.kind === "list"),
   "a link that is no folder's says so on the root's row and asks Drive nothing", await says(page, "root"));
-// a root with no Literature folder: Data ticked, Literature not, Next held
+// a root with no Literature folder: Data ticked, Literature not, the summary waiting; Check stands to check again
 await page.fill("#request-root", link(half));
+await check(same(await rows(page), { root: "pass", data: "pass", literature: "fail", summary: "pending" }) && (await says(page, "literature")) === MISSING_LIT && (await lines(page)).summary === "waiting:disabled" && listings(half) === 1,
+  "a root without Literature: Data found by name in any case, Literature's row saying what to add, the summary waiting, from one listing", { rows: await rows(page), listings: listings(half) });
+await check((await rootEnd(page)).check, "where the root fails, Check stands at its line's end to check again", await rootEnd(page));
+half.folder("Literature");
 await page.click("#request-check");
-await idle(page);
-await check(same(await rows(page), { root: "pass", data: "pass", literature: "fail", summary: "pending" }) && (await says(page, "literature")) === MISSING_LIT && !(await step(page)).next && listings(half) === 1,
-  "a root without Literature: Data found by name in any case, Literature's row saying what to add, Next held, from one listing", { rows: await rows(page), listings: listings(half) });
-await page.click("#request-back");
-await check((await step(page)).at === "name" && (await page.inputValue("#request-name")) === "Widget census", "Back returns to the step before, as it was left");
-await page.click("#request-next");
+await check(same(await rows(page), { root: "pass", data: "pass", literature: "pass", summary: "pending" }) && (await lines(page)).root === "passed" && listings(half) === 2,
+  "Check lists the root again, and finds what was added since", await rows(page));
+// a passed line is greyed out, not disabled: changing it checks it again, and the lines below wait while it does not pass
+const look = await page.evaluate(() => { const l = (n) => getComputedStyle(document.querySelector(`#request-lines [data-line="${n}"]`)).opacity; return { name: l("name"), root: l("root"), summary: l("summary") }; });
+await check(+look.name < 1 && +look.root < 1, "passed lines are greyed out", look);
+await page.fill("#request-name", "");
+await check(same(await lines(page), { name: "open", root: "waiting:disabled", summary: "waiting:disabled" }) && (await page.inputValue("#request-root")) === link(half),
+  "emptying the name, a passed line, opens it again and the lines below wait, keeping what they hold", await lines(page));
+await page.fill("#request-name", "Widget census");
+await page.click("#request-name-next");
+await check((await lines(page)).root === "passed" && listings(half) === 2, "passed again, the root's line is as it was, not listed again", await lines(page));
 await page.fill("#request-root", "");
-await page.click("#request-back");
 await page.keyboard.press("Escape");
 await idle(page);
 
-// a root closed to its link: unticked, Fix offered and Next held; Drive refusing the change says so, with the root's sharing in Drive;
-// Fix shares it with anyone with the link, which then opens Next
+// a root closed to its link: unticked, Fix offered, the summary waiting; Drive refusing the change says so, with the root's sharing in
+// Drive; Fix shares it with anyone with the link, which then opens the summary
 await page.click("#add-study");
 await page.fill("#request-name", "Closed");
-await page.click("#request-next");
-await page.fill("#request-root", link(closed));
-await expecting(/404/, async () => { await page.click("#request-check"); await idle(page); });
+await page.click("#request-name-next");
+await expecting(/404/, async () => { await page.fill("#request-root", link(closed)); });
 const shareShown = () => page.evaluate(() => !document.querySelector("#request-share").hidden);
-await check((await rows(page)).root === "fail" && (await says(page, "root")) === "Not open to anyone with the link" && await shareShown() && !(await step(page)).next,
-  "a root closed to its link says so on its row, offers Fix and holds Next", await says(page, "root"));
+await check((await rows(page)).root === "fail" && (await says(page, "root")) === "Not open to anyone with the link" && await shareShown() && (await lines(page)).summary === "waiting:disabled",
+  "a root closed to its link says so on its row, offers Fix and keeps the summary waiting", await says(page, "root"));
 drive.refuseSharing = true;
-await expecting(/403/, async () => { await page.click("#request-share"); await idle(page); });
-const refusal = await page.evaluate(() => { const v = document.querySelector('#request-tree [data-item="root"] .verdict'); return { text: v.textContent, href: v.querySelector("a")?.href }; });
-await check(/refused/i.test(refusal.text) && refusal.href?.includes(closed.id) && !(await step(page)).next && closed.record.access === "private",
-  "a change of sharing Drive refuses says why on the root's row, links the root's sharing in Drive, and holds Next", refusal);
+await expecting(/403/, async () => { await page.click("#request-share"); });
+const refusal = await page.evaluate(() => { const v = document.querySelector('#request-lines [data-line="root"] .verdict'); return { text: v.textContent, href: v.querySelector("a")?.href }; });
+await check(/refused/i.test(refusal.text) && refusal.href?.includes(closed.id) && (await lines(page)).summary === "waiting:disabled" && closed.record.access === "private" && await shareShown(),
+  "a change of sharing Drive refuses says why on the root's row, links the root's sharing in Drive, and keeps Fix", refusal);
 drive.refuseSharing = false;
 await page.click("#request-share");
-await idle(page);
-await check(closed.record.access === "public" && (await rows(page)).root === "pass" && !(await shareShown()) && (await step(page)).next && listings(closed) === 1,
-  "Fix shares the root with anyone with the link, and Next opens, the root not listed again", { access: closed.record.access, rows: await rows(page) });
+await check(closed.record.access === "public" && (await rows(page)).root === "pass" && !(await shareShown()) && (await lines(page)).summary === "open" && listings(closed) === 1,
+  "Fix shares the root with anyone with the link, and the summary's line opens, the root not listed again", { access: closed.record.access, rows: await rows(page) });
 await page.fill("#request-root", "");
-await page.click("#request-back");
 await page.keyboard.press("Escape");
 await idle(page);
 
@@ -199,18 +209,21 @@ await check(!theirs.studyFile() && (await page.evaluate(() => window.mailed.leng
   "a write Drive refuses says why and sends nothing", await page.textContent("#request-msg"));
 await page.context().close();
 
-// ---- signed out, Check signs in first ----
+// ---- signed out, Check stands at the root's line and signs in first ----
 page = await open(false, { prepare: mailbox });
 await idle(page);
 await page.click("#study-menu summary");
 await page.click("#study-request");
 await page.fill("#request-name", "Signed out");
-await page.click("#request-next");
+await page.click("#request-name-next");
+before = drive.calls.length;
 await page.fill("#request-root", link(ours));
+await check((await rootEnd(page)).check && (await rows(page)).root === "pending" && drive.calls.length === before && !(await page.$("#guide-dlg[open]")),
+  "signed out, typing the root asks nobody to sign in: Check stands at its line's end", await rootEnd(page));
 await page.click("#request-check");
 await page.waitForSelector("#guide-dlg[open]");
 await page.click("#guide-go");
-await page.waitForFunction(() => document.querySelector('#request-tree [data-item="data"]').dataset.verdict === "pass");
+await page.waitForFunction(() => document.querySelector('#request-lines [data-line="data"]').dataset.verdict === "pass");
 await idle(page);
-await check(same(await rows(page), { root: "pass", data: "pass", literature: "pass", summary: "pending" }) && (await step(page)).next, "signed out, Check signs in first, then lists the root", await rows(page));
+await check(same(await rows(page), { root: "pass", data: "pass", literature: "pass", summary: "pending" }) && (await lines(page)).summary === "open", "Check signs in first, then lists the root", await rows(page));
 await done(0);

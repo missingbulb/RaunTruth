@@ -3163,40 +3163,45 @@ nobody has decided: what the page does there is not a requirement yet.
   whose page is split into every part.
   </details>
 
-- `req/shell/study/request-form` The switcher ends with Submit New Study Request, which opens Add my Study: a walk asking for a name, a root folder and the study's summary document in it, then emailing the request.
+- `req/shell/study/request-form` The switcher ends with Submit New Study Request, which opens Add my Study: one form asking, line by line, for a name, a root folder and the study's summary document in it, then emailing the request.
   <details>
 
   Set by the owner on 2026-12-09, replacing the GitHub issue form the item opened before (its template is gone). Below the
   studies, apart from the search, Submit New Study Request opens the Add my Study dialog in place, on the study page and on
-  Study Setup alike (`req/setup/add-study` opens the same dialog). The dialog walks four steps, one at a time, Back and Next
-  between them:
-  1. Name: the study's name, under it "The name the study is listed under."
-  From the Root folder step on, the dialog keeps what was given before in sight: the name, and a drawing of the root folder
-  with its Data folder, Literature folder and summary document under it. The drawing says what the root must hold, so the
-  step carries no line of its own (set by the owner on 2026-12-09); each of its rows is one check, its own line, pending
-  until checked, a green check where it passes, and where it fails a label in the error style saying what is wrong or how
-  to fix it, the words approved by the owner on 2026-12-09.
-  2. Root folder: the link of a Google Drive folder. Check lists that folder once with the signed-in user's token, signing
-     in first where nobody is, finding Data and Literature by name in any case, and asks with the site's key whether the root
-     opens by its link (one read). The Data row fails "Missing: add a folder named Data, holding the study's images", the
-     Literature row "Missing: add a folder named Literature, holding the papers the study builds on", and the root's row
-     "Not open to anyone with the link", with Fix beside it, which shares the root with anyone with the link to view, as
-     Study Setup's Fix does (one sharing write); a change Drive refuses says why on that row, with a link to the root's
-     sharing in Drive, Fix staying to try again. The walk asks for no editing rights: the owner asks for those separately
-     afterwards. A link that is not a Drive folder's says so on the root's row and asks Drive nothing. Next waits for the
-     three rows to pass.
-  3. Summary: the link of the study's summary, a document of some 500 to 1000 words in the root (corrected by the owner on
-     2026-12-09: a document, not a few words typed here), typed on the summary's row, under it "A document describing the
-     scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis
-     of the images/models." The row passes, naming the document, for one of the files Check found in the root, and fails
-     "Not a document in this root folder" for any other, asking Drive nothing; Next waits for it to pass.
-  4. Send: the name and the drawing, every row passing, and "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with
-     these details." Send writes the root's study file (`rauntruth-study.json`) where the root has none, with every key a
-     study file needs (the study_root module's `startStudy`; the format is about to change, so the dialog names no key itself),
-     and leaves a study file already there as it is; then opens a `mailto:` email to ariel@rauntruth.com, its subject
-     "New study request: " and the name, its body the name, the root's, Data's and Literature's links, whether the study
-     file was written or already there, the summary document's name and link, and the requester's email. A write Drive refuses says why and sends
-     nothing. Each Drive call here was approved by the owner on 2026-12-09.
+  Study Setup alike (`req/setup/add-study` opens the same dialog). The dialog is one form, not steps (set by the owner on
+  2026-12-09, as a stepped walk repeated each step's label beside the drawing of what was given): its lines are all in sight
+  from the start, each named once, its field beside its name and, at the line's end, its button, its progress or its green
+  check. A line opens once every line above it has passed; until then its field and button are disabled. A line that has
+  passed is greyed out but stays editable (set by the owner on 2026-12-09): changing it checks it again, and the lines below
+  it wait while it does not pass. The root folder is drawn as a tree, its Data folder, Literature folder and summary
+  document under it, so the form says what the root must hold with no line of its own; each row of the tree is one check,
+  a green check where it passes, and where it fails a label in the error style saying what is wrong or how to fix it, the
+  words approved by the owner on 2026-12-09. The lines:
+  1. Study name, under it "The name the study is listed under."; its Next passes it.
+  2. Root folder: the link of a Google Drive folder, checked as it is pasted or typed, with no button to press (set by the
+     owner on 2026-12-09), while Drive answers the Drive logo spinning at the line's end. The check lists that folder once
+     with the signed-in user's token, finding Data and Literature by name in any case, and asks with the site's key
+     whether the root opens by its link (one read). Signed out, Check stands at the line's end instead, and signs in first.
+     Where the check fails, Check stands there to check again (the root changed in Drive). The Data row fails "Missing: add
+     a folder named Data, holding the study's images", the Literature row "Missing: add a folder named Literature, holding
+     the papers the study builds on", and the root's "Not open to anyone with the link", with Fix beside it, which shares
+     the root with anyone with the link to view, as Study Setup's Fix does (one sharing write); a change Drive refuses says
+     why on that row, with a link to the root's sharing in Drive, Fix staying to try again. The walk asks for no editing
+     rights: the owner asks for those separately afterwards. A link that is not a Drive folder's says so on the root's row
+     and asks Drive nothing. The line passes when its three rows do.
+  3. Study summary, the tree's last row: the link of the study's summary, a document of some 500 to 1000 words in the
+     root (corrected by the owner on 2026-12-09: a document, not a few words typed here), under it "A document describing
+     the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric
+     analysis of the images/models." It passes, naming the document, for one of the files the check found in the root, and
+     fails "Not a document in this root folder" for any other, asking Drive nothing.
+  Under the lines, "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these
+  details.", and Send, open once every line passes. Send writes the root's study file (`rauntruth-study.json`) where the
+  root has none, with every key a study file needs (the study_root module's `startStudy`; the format is about to change, so
+  the dialog names no key itself), and leaves a study file already there as it is; then opens a `mailto:` email to
+  ariel@rauntruth.com, its subject "New study request: " and the name, its body the name, the root's, Data's and
+  Literature's links, whether the study file was written or already there, the summary document's name and link, and the
+  requester's email. A write Drive refuses says why and sends nothing. Each Drive call here was approved by the owner on
+  2026-12-09.
   Offline, the item and the button say so in their tooltip and do nothing (`req/shell/offline/default`). Test:
   `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`, and `web-tests/test_study_request.py`
   (the dialog is one on both pages).
