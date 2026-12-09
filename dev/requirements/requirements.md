@@ -4213,7 +4213,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Rows as drawn on the mock-up, less the
   models folder, which the storage of the same day took away (`req/shell/extractions/layout`): **images with a model,
-  and locked**, two counts over the study's images, from the folders' listings and the settings file's locks, read
+  and locked**, two counts over the study's images, from the folders' model summaries (`req/shell/extractions/summary`), which list no folder and read no model and so count a model only once Update previews has read it, and the settings file's locks, read
   when Models is chosen, or a study comes in with it on show, and "—" until then and for a study whose images are not
   indexed; **areas
   per image**, how many areas the ground truth's walk cuts an image into (`req/shell/ground-truth/areas`); **ring

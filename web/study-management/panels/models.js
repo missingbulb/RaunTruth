@@ -2,10 +2,10 @@
 // image, the ring colour and each measure's label, the last three kept in the settings file.
 "use strict";
 import { COUNTS, countLabel } from "../../shared/area_counts.js";
-import { modelName } from "../../shared/image_names.js";
 import { lockedFile } from "../../shared/lock.js";
 import { work } from "../../shared/pending.js";
 import { row, refusal, settingsWriter } from "../settings_rows.js";
+import { entriesOf } from "../model_summary.js";
 
 const NO_LABEL = "A measure needs a label.";
 const UNKNOWN = "—";
@@ -78,13 +78,12 @@ export function panel(lent) {
     const mine = ++counting;
     uncounted = false;
     try {
-      const [index, s] = await calls.during("store", "the models", () => Promise.all([place.index(), place.settings()]));
-      if (!index) return;
+      const [index, s] = await calls.during("store", "the models", () => Promise.all([place.index(), place.settings({ summaries: true })]));
+      if (!index || mine !== counting) return;
       const images = index.images ?? [];
-      const folders = [...new Set(images.map((i) => i.folder))];
-      const names = new Map(await calls.during("store", "the models", () => Promise.all(folders.map(async (f) => [f, new Set((await place.reader.all(f)).map((x) => x.name))]))));
-      if (mine !== counting) return;
-      modelled.textContent = `${images.filter((i) => names.get(i.folder)?.has(modelName(i.name))).length} of ${images.length}`;
+      // an image has a model where its folder's model summary holds an entry for it
+      const entries = new Map(Object.entries(s?.summaryData ?? {}).map(([folder, doc]) => [folder, entriesOf(doc)]));
+      modelled.textContent = `${images.filter((i) => entries.get(i.folder)?.[i.id]).length} of ${images.length}`;
       locked.textContent = String(images.filter((i) => i.sha && lockedFile(s?.marks?.[i.sha])).length);
     } catch (e) { console.warn("the models were not counted:", e); }
   });
