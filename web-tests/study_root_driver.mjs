@@ -322,6 +322,25 @@ await attempt("reads", async () => {
     index: s.index?.images.length, previews: Object.keys(s.previewData || {}).length, summaries: Object.keys(s.summaryData || {}).length };
 });
 
+// roles (req/shell/data/roles): a tagger writes every listed folder; there is no Analysis folder to ask about
+await attempt("roles", async () => {
+  let made = 0;
+  const make = (writable, signedIn = true) => {
+    const ROOT = "ROLES" + ++made;
+    const m = memory(); const a = m.add({ parent: ROOT, name: "One", folder: true }), b = m.add({ parent: ROOT, name: "Two", folder: true });
+    m.add({ parent: ROOT, name: "Analysis", folder: true });
+    m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id] }) });
+    const asked = [];
+    const remote = { study: () => ({ root: ROOT }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => signedIn, indexed() {},
+      file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }),
+      canWrite: async (ids) => { asked.push(...ids); return ids.map((id) => writable({ root: ROOT, one: a.id, two: b.id }).includes(id)); } };
+    return { place: sr.studyPlace(remote, () => ({ root: "x" })), asked, root: ROOT, ids: { one: a.id, two: b.id } };
+  };
+  const both = make((x) => [x.one, x.two]), oneOnly = make((x) => [x.root, x.one]), signedOut = make((x) => [x.one, x.two], false);
+  const roles = [await both.place.roles(), await oneOnly.place.roles(), await signedOut.place.roles()];
+  out.roles = { roles, askedOnlyListed: both.asked.every((id) => [both.root, both.ids.one, both.ids.two].includes(id)), signedOutAsked: signedOut.asked.length };
+});
+
 // the last tag taken off in a root with no index: the index file holds none after
 await attempt("tagsCleared", async () => {
   const m = memory();
@@ -331,25 +350,24 @@ await attempt("tagsCleared", async () => {
   out.tagsCleared = { set, cleared: (await sr.read(m.reader, "ROOT", { fresh: true })).tags.images };
 });
 
-// the roles asked of Drive itself (req/shell/data/roles): the root and the Analysis folder in one batched request
+// the roles asked of Drive itself (req/shell/data/roles): the root and every listed folder in one batched request
 await attempt("rolesAsked", async () => {
   const { driveUnderNode } = await import(path.join(repo, "web-tests", "fakes", "google_drive_under_node.mjs"));
   const { foldersOn } = await import(path.join(repo, "web-tests", "world.mjs"));
   const { drive, signIn: google } = driveUnderNode({ apiKey: "stand-in-key" });
   const { remote } = await import(path.join(repo, "web", "shared", "drive.js"));
   const folders = foldersOn(drive), who = google.signedIn({ email: "tagger@acme.example" });
-  const session = (signedIn) => remote.use(signedIn ? { signedIn: () => true, forRead: async () => who.token, refused() {} } : null);
-  const asked = async ({ writes, signedIn = true }) => {
-    const root = folders.folder("Roles root").public().viewableOnly(), analysis = root.folder("Analysis").public();
-    if (writes) analysis.writableBy(who.user); else analysis.viewableOnly();
-    root.saysStudy({ extractions: analysis.id });
+  remote.use({ signedIn: () => true, forRead: async () => who.token, refused() {} });
+  const asked = async (writable) => {
+    const root = folders.folder("Roles root").public().viewableOnly(), listed = ["One", "Two", "Three"].map((name) => root.folder(name).public());
+    root.saysStudy({ folders: listed.map((f) => f.id) });
+    listed.forEach((f, k) => (writable.includes(k) ? f.writableBy(who.user) : f.viewableOnly()));
     const place = sr.studyPlace(remote, () => ({ root: `https://drive.google.com/drive/folders/${root.id}` }));
-    session(signedIn);
     await place.settings();
     const from = drive.calls.length, roles = await place.roles(), calls = drive.calls.slice(from);
     return { roles, requests: calls.filter((c) => !c.batched).map((c) => c.kind), parts: calls.filter((c) => c.batched).length };
   };
-  try { out.rolesAsked = { writes: await asked({ writes: true }), views: await asked({ writes: false }), signedOut: await asked({ writes: true, signedIn: false }) }; } finally { session(false); }
+  try { out.rolesAsked = { all: await asked([0, 1, 2]), some: await asked([0, 2]) }; } finally { remote.use(null); }
 });
 
 // where a data folder's previews file is: named by the settings file, no listing; named by the next write where only a listing shows it;

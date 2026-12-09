@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
-import { personFile, modelFile } from "../web/shared/truth_folders.js";
+import { personFile, analysisName } from "../web/shared/truth_folders.js";
 import { aspect, aspectOf } from "./setup_page.mjs";
 import { fromScratch } from "./annotating.mjs";
 
@@ -26,7 +26,7 @@ const img1 = w.of(GT.extractions).folder(`img1__${sha.slice(0, 8)}`, { bySite: t
 const extraction = (tagger) => Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger,
   image: { name: "img1.png", sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true }));
 img1.holds({ name: await personFile(Y), bytes: extraction(Y) }, { bySite: true });
-w.of(GT.extractions).holds({ name: modelFile({ name: "img1.png", sha256: sha }), bytes: extraction(Y) }, { bySite: true });
+w.of(GT.extractions).holds({ name: `${analysisName("img1.png", sha)}.json`, bytes: extraction(Y) }, { bySite: true });
 
 // an image of the study opened the way a person does, from the study's own list in the Drive dialog
 const openFromStudy = async (page, file) => {

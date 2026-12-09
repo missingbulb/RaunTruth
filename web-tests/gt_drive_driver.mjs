@@ -13,6 +13,7 @@ import { STEP } from "./deadlines.mjs";
 import { readHistory, lastBy } from "../web/shared/truth_actions.js";
 import { parseModel } from "../web/shared/model_file.js";
 import { aspect } from "./setup_page.mjs";
+import { modelName } from "../web/shared/image_names.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, gt: false, rooted: true, editHistory: true });
@@ -31,6 +32,8 @@ const asTagger = async (page) => { await openPng(page); await fromScratch(page, 
 const subOf = (f) => `${f.name.replace(/\.[^.]*$/, "")}__${createHash("sha256").update(f.bytes).digest("hex").slice(0, 8)}`;
 const neededOf = (f) => subOf(f) + ".needs_gt";
 const [png, beta] = FILES.filter((f) => /\.png$/.test(f.name));
+// the folder's model summary, which only Study Setup writes: no save reads or writes it (req/shell/extractions/summary)
+const summary = drive.w.of(ROOT).holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true });
 // Needs GT pressed on an image in Data Management's folder view, the marker's write landed
 const markNeeded = async (page, f) => {
   await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
@@ -45,11 +48,11 @@ const pressed = (page) => page.evaluate(() => Object.fromEntries([...document.qu
 // whether the page offers Save, and the line it gives
 const saves = (page) => page.evaluate(() => ({ save: !$("#gt-submit").hidden, download: !$("#analysis-dl").hidden, access: $("#left .gt-access").dataset.access || "" }));
 
-// not set up: nobody may save, and the study manager is offered Set up ground truth
+// no Analysis folder set up: a model is saved beside its image, so whoever Drive lets write the image's folder may save
+// (req/shell/extractions/layout), and the study manager is still offered Set up Analysis Files
 let page = await open(true);
-await asTagger(page);
-await page.waitForFunction(() => $("#left .gt-access").dataset.access === "nosave");
-await check(!(await saves(page)).save && (await saves(page)).download, "with no extractions folder, no one may save: there is no Upload, and Download Analysis is there", await saves(page));
+const first = await asTagger(page);
+await check(first.access === "write" && (await saves(page)).save, "with no Analysis folder, whoever may write the image's folder may save: there is an Upload", { first, saves: await saves(page) });
 await dataManagement(page);
 const nudge = () => page.evaluate(() => getComputedStyle(document.querySelector('#setup-rail button[data-aspect="truth"]'), "::after").content);
 await page.waitForFunction(() => !$("#gt-setup").hidden);
@@ -85,14 +88,14 @@ let on = await pressed(page);
 await check(on[png.id] === "true" && on[beta.id] === "false", "only the image marked shows Needs GT pressed", on);
 await page.context().close();
 
-// a user the store lets only view the extractions folder may not save
-viewOnly.add(EXT);
+// a user the store lets only view the image's folder may not save
+viewOnly.add(ROOT);
 page = await open(true);
 await asTagger(page);
 await page.waitForFunction(() => $("#left .gt-access").dataset.access === "nosave");
-await check(!(await saves(page)).save && (await saves(page)).download, "where the store lets the user only view the extractions folder, there is no Save, and Download is there", await saves(page));
+await check(!(await saves(page)).save && (await saves(page)).download, "where the store lets the user only view the image's folder, there is no Save, and Download is there", await saves(page));
 await page.context().close();
-viewOnly.delete(EXT);
+viewOnly.delete(ROOT);
 
 // writable: open the image from the study's folder, annotate from scratch, count, submit
 page = await open(true);
@@ -103,7 +106,7 @@ await page.evaluate(() => document.querySelector("#load-remote").click());
 await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
 const wanted = await page.waitForFunction((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .gt-tag`)?.textContent || null, png.id, { timeout: 5000 }).then((h) => h.jsonValue(), () => "");
 const other = await page.evaluate((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .gt-tag`)?.textContent || "", beta.id);
-await check(wanted === "GT wanted" && !other, "to the tagger, the Drive dialog tags the marked image GT wanted, the other nothing", { wanted, other });
+await check(!wanted && !other, "a Needs GT marker in the Analysis folder of before is no longer read: the Drive dialog tags neither image GT wanted", { wanted, other });
 await page.keyboard.press("Escape");
 // a study that says nothing of what is left: Upload's tooltip names the tasks still open, from the tasks the shell draws
 const openTitle = await page.evaluate(() => $("#gt-submit").dataset.help);
@@ -128,14 +131,14 @@ const submit = async () => {
   return Object.assign(new String(msg), { before, status: await page.textContent("#status") });
 };
 let msg = await submit();
-const sub = subOf(png);
+const sub = modelName(png.name);
 await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
 await check(msg.before.includes(png.name) && /Analysis Files/.test(msg.before) && !/adding to/.test(msg.before),
   "before the first upload the dialog says where the analysis goes and of which image, and names nothing it replaces", msg.before);
 await check(/^Uploaded/.test(msg.status) && msg.status.includes(png.name), "once the dialog is closed the status line still says it was uploaded", msg.status);
-await check(!FILES.some((f) => f.folder && f.name === sub), "Save makes no subfolder of the image's", sub);
-const file = FILES.find((f) => f.parent === EXT && f.name === `${sub}.json`);
-await check(!!file, "the file is the image's model in the extractions folder, `<stem>__<sha8>.json`, named the same whoever saves it", FILES.filter((f) => f.parent === EXT).map((f) => f.name));
+await check(!FILES.some((f) => f.folder && f.name === subOf(png)), "Save makes no subfolder of the image's", sub);
+const file = FILES.find((f) => f.parent === ROOT && f.name === sub);
+await check(!!file && !FILES.some((f) => f.parent === EXT && f.name.startsWith(subOf(png))), "the file is the image's model beside it, `<stem>_model.json`, named the same whoever saves it, and nothing is written in the Analysis folder", FILES.filter((f) => f.parent === ROOT).map((f) => f.name));
 const gtDoc = parseModel(file.bytes.toString()), gtLast = await lastBy(gtDoc.history);
 await check(gtLast.by === "tester@example.com" && !Number.isNaN(Date.parse(gtLast.at)) && !("tagger" in gtDoc) && !("created" in gtDoc) && gtDoc.image.sha256 === createHash("sha256").update(png.bytes).digest("hex") && gtDoc.labels.length === 1,
   "the file's history names who made it and when, and the file the image's SHA-256, and holds the study's marks", gtDoc);
@@ -146,9 +149,10 @@ await check(run?.version?.site === (await page.evaluate(() => $("#site-version")
 await check(await page.evaluate(() => $("#gt-submit").disabled), "just uploaded, Update Model is off: the store has the model in hand");
 await page.click("#fx-add");
 msg = await submit();
-await check(/^Uploaded/.test(msg) && !writes.some(([w, n]) => w === "folder" && n === sub) && JSON.stringify(writes.slice(-1)) === JSON.stringify([["replace", file.name]]) && keptForever.includes(file.name),
+await check(/^Uploaded/.test(msg) && !writes.some(([w, n]) => w === "folder" && n === subOf(png)) && JSON.stringify(writes.slice(-1)) === JSON.stringify([["replace", file.name]]) && keptForever.includes(file.name),
   "saving again replaces the model, keeping the old version, and writes nothing else", writes);
 await check(/adding to the one there/.test(msg.before), "before uploading again the dialog says it adds to the model there", msg.before);
+await check(!drive.drive.calls.some((c) => c.id === summary.id) && !writes.some(([, n]) => n === summary.name), "saving reads and writes no model summary: the folder's RaunTruth-models.json is not touched", writes);
 
 // Clear all history, at the Edit History window's foot: asks first, naming the image, then forgets the draft Submit kept
 let asked = null;
@@ -185,17 +189,15 @@ const recentTag = async (want) => {
 tag = await recentTag("yours: saved");
 await check(tag === "yours: saved", "and so does the image selector's list of recent images", tag);
 
-// Data Management counts it, and the owner's lock in the study file (req/shell/extractions/lock) shows
+// Data Management shows the owner's lock in the study file (req/shell/extractions/lock)
 await dataManagement(page);
-await orMissed(page.waitForFunction(() => /1 image has an Analysis File/.test($("#gt-box").textContent), null, { timeout: 5000 }));
-await check(/1 image has an Analysis File/.test(await page.textContent("#gt-box")), "the Analysis Files box counts it", await page.textContent("#gt-box"));
 await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
 await page.click("#data-tree .tree-folder .name");
 const cell = `#folder-items .cell[data-id="${png.id}"]`;
 await page.waitForSelector(cell);
 const sums = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#folder-summary dd")].map((d) => [d.dataset.k, +d.textContent])));
 let s = await sums();
-await check(s.extracted === 1 && s.locked === 0 && s.pending === undefined && !(await page.$(cell + " .review-gt")), "Data Management counts one image with an extraction, none with a locked model, and offers no review", s);
+await check(s.locked === 0 && s.pending === undefined && !(await page.$(cell + " .review-gt")), "Data Management counts no image with a locked model, and offers no review", s);
 await page.context().close();
 studyFile({ marks: { [createHash("sha256").update(png.bytes).digest("hex")]: { locked: { file: file.id, by: "tester@example.com" } } } });
 page = await open(true);
@@ -234,6 +236,40 @@ await check(/^Ground truth: \d+ pixels/.test(shown) && await page.evaluate(() =>
 // ground truth loaded or the algorithm run, never both: Processing is not shown
 const afterGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden, image: !$("#image-view").hidden }));
 await check(!afterGt.processing && afterGt.image, "with an extraction loaded, Processing is gone, the image in view", afterGt);
+await page.context().close();
+
+// req/shell/extractions/unique-names: a second image of the same name once the extension is dropped, in the same folder: Update Common
+// Model writes nothing and says why; once it is renamed (and the index says so) the save goes through
+const twin = drive.w.of(ROOT).holds({ name: png.name.replace(/\.png$/, ".jpg"), bytes: Buffer.from(png.bytes) });
+const indexed = (images) => studyFile({ index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00:00Z", folders: [{ id: ROOT, name: "Study folder" }],
+  images: images.map((f) => ({ id: f.id, name: f.name, folder: ROOT, path: ["Study folder"], sha: createHash("sha256").update(f.bytes).digest("hex"), tags: [] })) } });
+indexed([png, beta, twin]);
+FILES.splice(FILES.indexOf(FILES.find((f) => f.parent === ROOT && f.name === sub)), 1);
+page = await open(true);
+await asTagger(page);
+const before = writes.length;
+await page.click("#fx-add");
+const refused = await (async () => {
+  await page.evaluate(() => $("#gt-submit").click());
+  await page.waitForFunction(() => $("#gt-dlg").open);
+  await page.click("#gt-send");
+  await page.waitForFunction(() => /Another image|Uploaded|not uploaded/.test($("#gt-msg").textContent));
+  return page.textContent("#gt-msg");
+})();
+await check(refused === "Another image in this folder has this name. Rename one in Drive so each can have its own model." && writes.length === before,
+  "an image whose name another image in its folder shares gets no model: nothing is written and the approved sentence is said", { refused, writes: writes.slice(before) });
+await page.click("#gt-close");
+await page.context().close();
+drive.w.renameFile(twin, "other_name.jpg");
+indexed([png, beta, twin]);
+page = await open(true);
+await asTagger(page);
+await page.click("#fx-add");
+await page.evaluate(() => $("#gt-submit").click());
+await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
+await page.click("#gt-send");
+await page.waitForFunction(() => /^Uploaded|Another image|not uploaded/.test($("#gt-msg").textContent));
+await check(/^Uploaded/.test(await page.textContent("#gt-msg")) && !!FILES.find((f) => f.parent === ROOT && f.name === sub), "once the names differ the save goes through", await page.textContent("#gt-msg"));
 await page.context().close();
 
 // a study whose folder still has its name of before: Ground Truth says the name it has in the store

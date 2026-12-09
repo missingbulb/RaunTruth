@@ -112,6 +112,15 @@ try {
       "and indexes its images in the index file, which the study file names, with no index in the study file", [file, held]);
     root.indexes(images);
     check(w.drive.files.filter((f) => f.name === "RaunTruth-images.json").length === 1, "indexing again replaces the index file, never makes a second");
+    const tagger = w.user("listed@acme.example").annotates("teststudy");
+    check(w.drive.writers.get(data.id)?.has(tagger.email) && w.drive.writers.get(more.id)?.has(tagger.email) && !w.drive.writers.get(root.id)?.has(tagger.email)
+      && !w.drive.files.some((f) => f.parent === root.id && f.name === "Extractions"),
+    "a user who annotates a study may write its listed data folders, not its root, and no Extractions folder is made", [...w.drive.writers.keys()]);
+    const bareRoot = w.studyFolder("nor"), before = w.drive.files.length;
+    const lone = w.user("alone@acme.example").annotates("nor"), named = bareRoot.study()?.folders ?? [], made = w.drive.files.slice(before);
+    check(named.length === 1 && w.drive.writers.get(named[0])?.has(lone.email) && !w.drive.writers.get(bareRoot.id)?.has(lone.email)
+      && !made.some((f) => f.parent === bareRoot.id && f.folder),
+    "a study that lists no folder is given a data folder of its own, listed in its study file, apart from its root: the root holds no Data folder and the annotator may not write it", [named, made.map((f) => [f.name, f.parent])]);
   }
 
   const keyOnly = w.device();

@@ -147,17 +147,22 @@ def test_every_read_after_the_settings_file_goes_out_at_once(out):
     assert out['reads'] == {'alone': 1, 'together': 5, 'inFlightTogether': True, 'index': 1, 'previews': 2, 'summaries': 2}
 
 
+def test_a_tagger_is_who_may_write_every_listed_folder_with_no_analysis_folder_asked(out):
+    """req/shell/data/roles"""
+    assert out['roles'] == {'roles': [{'manager': False, 'tagger': True}, {'manager': True, 'tagger': False}, {'manager': False, 'tagger': False}],
+                            'askedOnlyListed': True, 'signedOutAsked': 0}
+
+
 def test_the_last_tag_taken_off_leaves_the_index_file_holding_none(out):
     """req/shell/data/tags"""
     assert out['tagsCleared'] == {'set': {'I1': {'tags': ['x']}}, 'cleared': {}}
 
 
-def test_the_root_and_the_analysis_folder_are_asked_of_drive_in_one_batched_request(out):
+def test_the_root_and_every_listed_folder_are_asked_of_drive_in_one_batched_request(out):
     """req/shell/data/roles"""
     assert out['rolesAsked'] == {
-        'writes': {'roles': {'manager': False, 'tagger': True}, 'requests': ['batch'], 'parts': 2},
-        'views': {'roles': {'manager': False, 'tagger': False}, 'requests': ['batch'], 'parts': 2},
-        'signedOut': {'roles': {'manager': False, 'tagger': False}, 'requests': [], 'parts': 0}}
+        'all': {'roles': {'manager': False, 'tagger': True}, 'requests': ['batch'], 'parts': 4},
+        'some': {'roles': {'manager': False, 'tagger': False}, 'requests': ['batch'], 'parts': 4}}
 
 
 def test_a_previews_file_is_the_one_the_settings_file_names_with_no_listing_and_a_listed_one_is_named_by_the_next_write(out):

@@ -12,12 +12,13 @@ import { openFromDrive } from "./drive_open.mjs";
 import { until, idle, orMissed } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { STEP } from "./deadlines.mjs";
+import { modelName } from "../web/shared/image_names.js";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);
-const { drive, GT, studyFile, root, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
+const { drive, ROOT, studyFile, root, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
 const OTHER = "someone@example.com";
 const sha = createHash("sha256").update(fs.readFileSync(image)).digest("hex");
-const modelOf = () => drive.files.find((f) => f.parent === GT.extractions && f.name === `${path.basename(image).replace(/\.[^.]*$/, "")}__${sha.slice(0, 8)}.json`);
+const modelOf = () => drive.files.find((f) => f.parent === ROOT && f.name === modelName(path.basename(image)));
 const marks = () => root.study()?.marks?.[sha] ?? {};
 
 const opened = async (page) => {
@@ -62,7 +63,7 @@ await page.waitForFunction(() => /^Uploaded/.test($("#gt-msg").textContent));
 await page.click("#gt-close");
 await idle(page);
 const model = modelOf();
-await check(!!model, "the model is saved to the Analysis folder");
+await check(!!model, "the model is saved beside the image");
 let l = await orMissed(page.waitForFunction(() => document.querySelector("#gt-lock").checkVisibility(), null, { timeout: STEP })) && await lock(page);
 await check(l && l.shown && l.help && !l.disabled && l.pressed === "false" && l.icon && l.label === "Lock the model",
   "to the study's owner, right after the upload, the lock shows beside Update Common Model, open, with its (?)", l);
