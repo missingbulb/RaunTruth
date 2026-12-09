@@ -1761,8 +1761,10 @@ nobody has decided: what the page does there is not a requirement yet.
   pinned version only when such an image is first opened (owner, 2026-11-16, as libheif is for a HEIC). A stack
   opens in 3D, a single plane in 2D, both through `req/shell/image/open`'s contrast and channel rows. A `.vsi`
   whose pixels are stored otherwise (JPEG, PNG, a slide scanner's tiled pyramid) says why it cannot be read.
-  Opening one from this computer is not offered yet (owner, 2026-11-16: Google Drive only for now): a `.vsi` opened
-  from this computer says it opens only together with its folder. Test:
+  From this computer, where a study opens local files (owner, 2026-12-09): the browser hands the page the one file
+  chosen and never its neighbours, so a `.vsi` chosen alone waits, the status bar naming its `_<name>_/stack1/frame_t_0.ets`,
+  and the next Load offers `.ets` files alone, opening at the `.vsi`'s folder where the browser's own picker can; the two
+  then open as one image. Test:
   `web-tests/test_cellsens.py`.
   </details>
 

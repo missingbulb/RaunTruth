@@ -6,6 +6,7 @@
 //     picks(name, bytes) hands over those bytes under that name
 //   filePicker(ctx).cancels()     the next showing is closed unanswered, as before any file is chosen
 //   filePicker(ctx).shown         how many times the page showed it
+//   filePicker(ctx).asked         what its last showing offered: {accept: the extensions, startIn: whether it opened at a file's folder}
 import fs from "node:fs";
 import path from "node:path";
 
@@ -16,18 +17,19 @@ export async function fakeFilePicker(ctx) {
   let chosen = null;
   const picker = {
     shown: 0,
+    asked: null,
     picks(file, bytes) { chosen = bytes ? { name: file, bytes: Buffer.from(bytes) } : { name: path.basename(file), path: file }; return picker; },
     cancels() { chosen = null; return picker; },
   };
   fakes.set(ctx, picker);
-  await ctx.exposeBinding("__fakeFilePicker", () => {
-    picker.shown++;
+  await ctx.exposeBinding("__fakeFilePicker", (_, asked) => {
+    picker.shown++; picker.asked = asked;
     return chosen && { name: chosen.name, bytes: (chosen.bytes || fs.readFileSync(chosen.path)).toString("base64") };
   });
   await ctx.addInitScript(() => {
     if (typeof window.showOpenFilePicker !== "function") return;
-    window.showOpenFilePicker = async () => {
-      const file = await window.__fakeFilePicker();
+    window.showOpenFilePicker = async (options = {}) => {
+      const file = await window.__fakeFilePicker({ accept: (options.types || []).flatMap((t) => Object.values(t.accept || {}).flat()), startIn: !!options.startIn });
       if (!file) throw new DOMException("The user aborted a request.", "AbortError");
       const dir = await navigator.storage.getDirectory(), h = await dir.getFileHandle(file.name, { create: true }), w = await h.createWritable();
       await w.write(Uint8Array.from(atob(file.bytes), (c) => c.charCodeAt(0)));

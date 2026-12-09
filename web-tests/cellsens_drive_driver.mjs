@@ -3,11 +3,13 @@
 // _scan_/stack1/frame_t_0.ets. Checks req/shell/image/cellsens: the Google Drive dialog lists the pair as one image row
 // and not its folder, and opening that row shows the image whole, its slices and its channels; and so does the row of a
 // study index naming the .vsi alone, as Study Setup wrote one before it named the .ets; Study Setup's index now names the
-// pair's .ets and keeps its folder out of the study's folders, and its row opens with no lookup of the .vsi's folder.
+// pair's .ets and keeps its folder out of the study's folders, and its row opens with no lookup of the .vsi's folder. From
+// this computer, a .vsi chosen alone opens once its .ets is chosen too, the picker offering .ets files from the .vsi's folder.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/cellsens_drive_driver.mjs ANSWERS STUDIES ROOT
 import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
+import { filePicker } from "./fakes/file_picker.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 let written = null;
@@ -58,4 +60,18 @@ fromIndex.on("request", (r) => { if (/googleapis/.test(r.url())) asked.push(deco
 await pressDrive(fromIndex);
 await opensWhole(fromIndex, "an index row naming the .ets");
 check(!asked.some((u) => /fields=[^&]*parents|'[^']+' in parents/.test(u) && !u.includes(ROOT)), "with no lookup of the .vsi's folder or of the pair's", asked);
+
+const local = await open(false, { study: { files: { from: ["local", "drive"], accept: ".vsi" } } }), picker = filePicker(local.context());
+if (await local.evaluate(() => typeof window.showOpenFilePicker === "function")) {
+  picker.picks("scan.vsi", vsi.bytes);
+  await local.click("#load-main");
+  await local.waitForFunction(() => /^Choose _scan_\/stack1\/frame_t_0\.ets/.test(document.querySelector("#status").textContent));
+  check(!(await local.evaluate(() => !!shellForTests.page.get("image"))), "from this computer, a .vsi chosen alone waits for its .ets");
+  picker.picks("frame_t_0.ets", ets.bytes);
+  await local.click("#load-main");
+  check(picker.asked?.accept.join() === ".ets" && picker.asked.startIn, "Load then offers .ets files alone, from the .vsi's folder", picker.asked);
+  await local.waitForFunction(() => shellForTests.page.get("image"));
+  const got = await local.evaluate(() => { const i = shellForTests.page.get("image"); return { W: i.W, H: i.H, Z: i.Z }; });
+  check(got.W === 32 && got.H === 32 && got.Z === 3, "and the pair opens whole", got);
+}
 await done();
