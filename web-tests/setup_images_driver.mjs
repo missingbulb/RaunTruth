@@ -53,9 +53,16 @@ const indexId = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json" &
 const downloads = (id) => drive.calls.filter((c) => c.kind === "download" && c.id === id);
 const gate = [];
 let indexReads = 0;
-drive.hold = (call) => (call.kind === "download" && ([sumA.id, sumB.id].includes(call.id) || (call.id === indexId && ++indexReads > 1)) ? new Promise((ok) => gate.push({ call, ok })) : null);
+let allAsked;
+const whenAsked = new Promise((ok) => { allAsked = ok; });
+drive.hold = (call) => {
+  if (!(call.kind === "download" && ([sumA.id, sumB.id].includes(call.id) || (call.id === indexId && ++indexReads > 1)))) return null;
+  const kept = new Promise((ok) => gate.push({ call, ok }));
+  if ([sumA.id, sumB.id, indexId].every((id) => gate.some((g) => g.call.id === id))) allAsked(true);
+  return kept;
+};
 const opening = open(true, { setup: true, study: KINDS });
-for (let k = 0; k < 200 && !(gate.some((g) => g.call.id === sumA.id) && gate.some((g) => g.call.id === sumB.id) && gate.some((g) => g.call.id === indexId)); k++) await new Promise((ok) => setTimeout(ok, 50)); // polls the fake until the reads are all asked: no event to wait on
+await Promise.race([whenAsked, new Promise((ok) => setTimeout(ok, 10000))]); // bounds a hang: a page that waits on one read never asks for the next, and the check below says so
 const held = gate.map((g) => g.call);
 await check([sumA.id, sumB.id, indexId].every((id) => held.some((c) => c.id === id)), "the two summaries and the index file are all asked before any is answered: none waited on another's answer", held.map((c) => [c.id === indexId ? "index" : "summary", c.began]));
 drive.hold = () => null;

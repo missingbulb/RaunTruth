@@ -54,7 +54,7 @@ await page.click(`${FIRST} .update-previews`);
 await check(/Delete it/.test(await folderMsg()) && !writes.filter(([, name]) => !STUDY_FILES.includes(name)).length, "a previews file the page did not make is left alone", writes);
 // the user deletes it in Drive; the next visit reads the folder as it is then
 const visitAgain = async () => {
-  await page.reload(); // visits again on purpose: a folder changed in Drive is read again by the next visit
+  await page.reload(); // visits again on purpose (a reload is the subject): a folder changed in Drive is read again by the next visit
   await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
   await idle(page);
 };
@@ -106,9 +106,14 @@ fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
 // (req/shell/study/reads), and once
 {
   const asked = () => drive.calls.filter((c) => c.kind === "download" && c.id === again.id), had = asked().length, gate = [];
-  drive.hold = (call) => (call.kind === "list" && /thumbnailLink/.test(call.url) ? new Promise((ok) => gate.push(ok)) : null);
+  let previewsAsked;
+  const whenAsked = new Promise((ok) => { previewsAsked = ok; });
+  drive.hold = (call) => {
+    if (call.kind === "download" && call.id === again.id) previewsAsked(true);
+    return call.kind === "list" && /thumbnailLink/.test(call.url) ? new Promise((ok) => gate.push(ok)) : null;
+  };
   const opening = open(true, { setup: true, study: { files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } } });
-  for (let k = 0; k < 200 && !(gate.length && asked().length > had); k++) await new Promise((ok) => setTimeout(ok, 50)); // polls the fake until both are asked: no event to wait on
+  await Promise.race([whenAsked, new Promise((ok) => setTimeout(ok, 10000))]); // bounds a hang: a page that waits for the listing never asks, and the check below says so
   await check(gate.length > 0 && asked().length === had + 1, "the named previews file is asked for while the folder's listing is still unanswered: it waits on no other read", { listingsHeld: gate.length, asked: asked().length - had });
   drive.hold = () => null;
   gate.splice(0).forEach((ok) => ok());

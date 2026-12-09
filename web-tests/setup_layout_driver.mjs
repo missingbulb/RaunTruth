@@ -114,7 +114,7 @@ await check((await cells(page)).join() === first.join(), "choosing Images & Mode
 // the study's folders read: their place emptied and marked loading while the store is read, the call in the status bar
 {
   const h = holdListing(sub);
-  await page.reload(); // visits again on purpose, with the listing held: what the place shows while the store is read is the subject
+  await page.reload(); // visits again on purpose (a reload is the subject): what the place shows while the store is read, the listing held
   await h.asked;
   const waiting = await page.evaluate(() => ({ rows: document.querySelectorAll("#images-rows .img-row").length, wait: document.querySelector("#images-rows .net-wait")?.textContent.trim() || null, busy: $("#images-rows").getAttribute("aria-busy") }));
   await check(waiting.rows === 0 && /Loading the study's folders from Google Drive/.test(waiting.wait || "") && waiting.busy === "true", "while the folders are read the rows' place is empty and says what is loading", waiting);

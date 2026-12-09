@@ -54,7 +54,7 @@ r = await rows(page);
 await check(r["a1.png"].count === "7" && r["a2.png"].count === "3" && r["a1.png"].mark && !r["a1.png"].dots, "the counts are back, and each row shows the small mark of a model in place of a drawing", r);
 await check(await updateOff(page), "with nothing changed Update previews is off");
 const marked = writes.length;
-await page.reload(); // visits again on purpose: that a visit reads no model nor writes is the case
+await page.reload(); // visits again on purpose (a reload is the subject): that a visit reads no model nor writes is the case
 await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length === 2);
 await idle(page);
 await check(JSON.stringify(reads(m1, m2)) === "[1,1]" && writes.length === marked, "and a visit again reads no model and writes nothing", { reads: reads(m1, m2), writes: writes.slice(marked) });
