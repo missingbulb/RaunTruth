@@ -61,6 +61,8 @@ export function dataMode(ctx) {
   let tagsDoc = { images: {}, folders: {} }, look = { group: null, hide: [], spacing: null };
   // per folder: its previews as the page reads them, its model summary's entries, what it last said, and its Update previews under way
   let previews = new Map(), summaries = new Map(), says = new Map(), pressing = new Set();
+  // the previews files asked for as the study came in, by folder: {id, sha, read}
+  let early = new Map();
   // what the list shows: the folder chosen in the rail (null for all), the chip, the image opened, and the image's own words
   let folderChosen = null, chip = "all", opened = null, imageSays = null;
   // the study's drawing of a model, once its module is loaded: undefined before, null for a study giving none
@@ -93,6 +95,10 @@ export function dataMode(ctx) {
       if (of !== epoch) return;
       marks = s?.marks || {};
       summaries = new Map(Object.entries(s?.summaryData || {}).map(([folder, doc]) => [folder, entriesOf(doc)]));
+      // each listed folder's previews file the settings file names with its SHA-256 is asked for now, beside the listings
+      const names = new Map((s?.index?.folders || []).map((f) => [f.id, f.name]));
+      early = new Map(Object.entries(s?.previewFiles || {}).filter(([folder, id]) => names.has(folder) && s.previewShas?.[id])
+        .map(([folder, id]) => [folder, { id, sha: s.previewShas[id], read: ctx.folderPreviews({ id: folder, name: names.get(folder) }, { id, name: PREVIEWS, sha: s.previewShas[id] }) }]));
       const queue = roots.map((id) => ({ id, parent: null, name: null }));
       while (queue.length && nodes.size < MAX_FOLDERS) {
         const at = queue.shift();
@@ -307,7 +313,11 @@ export function dataMode(ctx) {
   // the folder's previews file, beside its images (req/shell/drive/previews), null for none, undefined unknown
   // fresh: read past the minute's copy; one the settings file names and the folder no longer holds is none
   const previewsFile = async (n, fresh = false) => { const f = await place.previewsOf(n.id, { fresh, listed: n.files }); return f && !n.files.some((x) => x.id === f.id) ? null : f; };
-  const previewsOf = async (n, fresh = false) => { const f = await previewsFile(n, fresh); return f ? ctx.folderPreviews(n, f) : null; };
+  const previewsOf = async (n, fresh = false) => {
+    const f = await previewsFile(n, fresh), asked = fresh ? null : early.get(n.id);
+    if (!f) return null;
+    return asked && asked.id === f.id && asked.sha === f.sha ? asked.read : ctx.folderPreviews(n, f);
+  };
   // a TIFF's picture from the previews file, a photo's the store's own
   async function pictureOf(pv, f) {
     const e = pv?.entry(f.name, f.sha);
@@ -511,7 +521,7 @@ export function dataMode(ctx) {
       // the same study again, for the same person (Unload): the mode and the list stay as they were
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
       epoch++; manifest = m; who = account.email(); nodes = new Map(); loaded = null; folderChosen = null; opened = null; drawing = undefined;
-      previews = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); imageSays = null; chip = "all";
+      previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); imageSays = null; chip = "all";
       showFrozen();
       ctx.setup?.leave();
       if (on()) enter(false);
