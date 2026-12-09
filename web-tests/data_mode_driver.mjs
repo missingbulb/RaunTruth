@@ -102,6 +102,23 @@ await check(shaNamed(again.id) === shaOf(again), "with the new file's SHA-256", 
 await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .img-row[data-preview=ok]").length === 4);
 fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
 
+// a device that keeps nothing: the previews file the settings file names is asked for beside the folder's listing, never after its answer
+// (req/shell/study/reads), and once
+{
+  const asked = () => drive.calls.filter((c) => c.kind === "download" && c.id === again.id), had = asked().length, gate = [];
+  drive.hold = (call) => (call.kind === "list" && /thumbnailLink/.test(call.url) ? new Promise((ok) => gate.push(ok)) : null);
+  const opening = open(true, { setup: true, study: { files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } } });
+  for (let k = 0; k < 200 && !(gate.length && asked().length > had); k++) await new Promise((ok) => setTimeout(ok, 50)); // polls the fake until both are asked: no event to wait on
+  await check(gate.length > 0 && asked().length === had + 1, "the named previews file is asked for while the folder's listing is still unanswered: it waits on no other read", { listingsHeld: gate.length, asked: asked().length - had });
+  drive.hold = () => null;
+  gate.splice(0).forEach((ok) => ok());
+  const fresh = await opening;
+  await fresh.waitForFunction(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .img-row[data-preview=ok]").length === 4);
+  await idle(fresh);
+  await check(asked().length === had + 1, "and it is read once", asked().length - had);
+  await fresh.context().close();
+}
+
 const cell = (name) => `#images-rows .img-row:has(.name:text-is("${name}"))`;
 await check(await page.evaluate(() => !document.querySelector("#images-rows .mark-gt, #gt-setup, #gt-box, #setup-dlg")) && !drive.calls.some((c) => c.kind === "list" && c.parent === GT.extractions)
   && !writes.some(([, name]) => /\.needs_gt$/.test(name)), "no image has a Request GT button, the Analysis folder is never listed and no marker is written", writes);
