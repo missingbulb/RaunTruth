@@ -196,6 +196,17 @@ def test_a_walk_whose_page_said_only_what_the_explorer_allows_passes(tmp_path):
     assert any('404' in m['line'] for s in run['steps'] for m in s['heard']), 'Drive refused nothing, so the case proves nothing'
     assert not run['findings'] and r.returncode == 0, r.stdout + r.stderr
 
+
+def test_what_the_page_says_of_a_refusal_the_world_caused_is_not_found_wrong(tmp_path):
+    # the owner stops sharing the study's folder with this member, and the page, opened again, says the account cannot see it
+    run = replayed(tmp_path, 'member', [
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'},
+        {'kind': 'event', 'event': 'accessRemoved'},
+        {'kind': 'event', 'event': 'reload'},
+        {'kind': 'click', 'key': '#load-remote', 'text': 'Open from Google Drive'}])
+    assert any('cannot see this' in m['line'] for s in run['steps'] for m in s['heard']), 'the page said nothing of the refusal, so the case proves nothing'
+    assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']
+
 SESSION = os.path.join(HERE, 'session.mjs')
 
 
