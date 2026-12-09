@@ -6,10 +6,12 @@ import { fileURLToPath } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const names = await import(path.join(repo, "web", "shared", "image_names.js"));
+const { keptByPage } = await import(path.join(repo, "web", "shared", "accepts.js"));
 
 console.log(JSON.stringify({
   kept: Object.fromEntries(["RaunTruth-previews.tiff", "rauntruth-previews.tiff", "RAUNTRUTH-x.json", "a_model.json", "a.tif", "model.json", "my_model.json.tif", "xRaunTruth-a.json"]
     .map((n) => [n, names.kept(n)])),
+  oneRule: keptByPage === names.kept,
   model: names.modelName("r_4.tif"),
   dotted: names.modelName("a.b.tif"),
   bare: names.modelName("noext"),

@@ -24,6 +24,11 @@ def test_a_file_the_page_keeps_beside_the_images_is_one_named_raun_truth_in_any_
                            'a.tif': False, 'model.json': False, 'my_model.json.tif': False, 'xRaunTruth-a.json': False}
 
 
+def test_the_loaders_hide_by_the_same_rule_not_a_copy_of_it(out):
+    """req/shell/data/hidden-files"""
+    assert out['oneRule'] is True
+
+
 def test_a_model_is_named_for_its_image_without_the_extension(out):
     """req/shell/extractions/model"""
     assert out['model'] == 'r_4_model.json' and out['dotted'] == 'a.b_model.json' and out['bare'] == 'noext_model.json'
