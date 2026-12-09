@@ -1,6 +1,6 @@
 // Drives req/shell/study/request-form and req/setup/add-study in headless Chromium against the stand-in Google of stand_in_drive.mjs:
 // Study Setup's Add my Study beside the switcher and the switcher's Submit New Study Request on the study page open the one walk; its
-// name, root folder and summary steps, each with its line, the summary a link to a document in the root; Check lists the pasted root once, ticking Data and Literature, and asks
+// name, root folder and summary steps, each with its line, a root closed to its link shared by Fix or the refusal said, the summary a link to a document in the root; Check lists the pasted root once, ticking Data and Literature, and asks
 // Drive nothing of a link that is no folder's; Send writes the root's study file where it has none and then opens the email, leaves
 // one already there as it is, and sends nothing when Drive refuses the write; signed out, Check signs in first. Exits 1 on a failed
 // check, 2 when it cannot run.
@@ -15,13 +15,18 @@ const { w, drive, open, check, done, EMAIL } = await standIn({ answers, studies,
 // the roots a requester points at: one holding both folders (named in any case), one with no Literature folder, one Drive does not let
 // them write
 const ours = w.folder("Our new study"), data = ours.folder("Data"), literature = ours.folder("literature");
-ours.writableBy(EMAIL);
+ours.writableBy(EMAIL).public();
 const half = w.folder("Half a study");
 half.folder("DATA");
-half.writableBy(EMAIL);
+half.writableBy(EMAIL).public();
 const theirs = w.folder("Someone else's study");
 theirs.folder("Data"); theirs.folder("Literature");
 theirs.writableOnlyBy("someone@else.example");
+theirs.public();
+// a root whole but closed to its link, which the requester may share
+const closed = w.folder("A closed study");
+closed.folder("Data"); closed.folder("Literature");
+closed.writableBy(EMAIL).private();
 // each root's summary, a document in it, and one that is in no root
 const doc = (f, name) => f.holds({ name, mimeType: "application/vnd.google-apps.document", bytes: Buffer.from(name) });
 const oursSummary = doc(ours, "Widget census summary"), theirsSummary = doc(theirs, "Their summary"), elsewhere = doc(w.folder("Elsewhere"), "Stray summary");
@@ -105,11 +110,36 @@ await check(/does not look like a .* folder link/.test(await page.textContent("#
 await page.fill("#request-root", link(half));
 await page.click("#request-check");
 await idle(page);
-await check(JSON.stringify(await ticks(page)) === JSON.stringify({ data: true, literature: false }) && !(await step(page)).next && listings(half) === 1,
+await check(JSON.stringify(await ticks(page)) === JSON.stringify({ data: true, literature: false, open: true }) && !(await step(page)).next && listings(half) === 1,
   "a root without Literature: Data ticked by name in any case, Literature not, Next held, from one listing", { ticks: await ticks(page), listings: listings(half) });
 await page.click("#request-back");
 await check((await step(page)).at === "name" && (await page.inputValue("#request-name")) === "Widget census", "Back returns to the step before, as it was left");
 await page.click("#request-next");
+await page.fill("#request-root", "");
+await page.click("#request-back");
+await page.keyboard.press("Escape");
+await idle(page);
+
+// a root closed to its link: unticked, Fix offered and Next held; Drive refusing the change says so, with the root's sharing in Drive;
+// Fix shares it with anyone with the link, which then opens Next
+await page.click("#add-study");
+await page.fill("#request-name", "Closed");
+await page.click("#request-next");
+await page.fill("#request-root", link(closed));
+await expecting(/404/, async () => { await page.click("#request-check"); await idle(page); });
+const shareShown = () => page.evaluate(() => !document.querySelector("#request-share").hidden);
+await check(JSON.stringify(await ticks(page)) === JSON.stringify({ data: true, literature: true, open: false }) && await shareShown() && !(await step(page)).next,
+  "a root closed to its link is not ticked Anyone with the link, offers Fix and holds Next", await ticks(page));
+drive.refuseSharing = true;
+await expecting(/403/, async () => { await page.click("#request-share"); await idle(page); });
+const refusal = await page.evaluate(() => ({ text: document.querySelector("#request-msg").textContent, href: document.querySelector("#request-msg a")?.href }));
+await check(/refused/i.test(refusal.text) && refusal.href?.includes(closed.id) && !(await step(page)).next && closed.record.access === "private",
+  "a change of sharing Drive refuses says why, links the root's sharing in Drive, and holds Next", refusal);
+drive.refuseSharing = false;
+await page.click("#request-share");
+await idle(page);
+await check(closed.record.access === "public" && (await ticks(page)).open && !(await shareShown()) && (await step(page)).next && listings(closed) === 1,
+  "Fix shares the root with anyone with the link, and Next opens, the root not listed again", { access: closed.record.access, ticks: await ticks(page) });
 await page.fill("#request-root", "");
 await page.click("#request-back");
 await page.keyboard.press("Escape");
@@ -170,5 +200,5 @@ await page.waitForSelector("#guide-dlg[open]");
 await page.click("#guide-go");
 await page.waitForFunction(() => document.querySelector("#request-folders li.found"));
 await idle(page);
-await check(JSON.stringify(await ticks(page)) === JSON.stringify({ data: true, literature: true }) && (await step(page)).next, "signed out, Check signs in first, then lists the root", await ticks(page));
+await check(JSON.stringify(await ticks(page)) === JSON.stringify({ data: true, literature: true, open: true }) && (await step(page)).next, "signed out, Check signs in first, then lists the root", await ticks(page));
 await done(0);

@@ -3173,7 +3173,11 @@ nobody has decided: what the page does there is not a requirement yet.
   1. Name: the study's name, under it "The name the study is listed under."
   2. Root folder: the link of a Google Drive folder, under it "A Google Drive folder you can edit, holding a Data folder of
      images and a Literature folder." Check lists that folder once with the signed-in user's token, signing in first where
-     nobody is, and ticks Data and Literature, found by name in any case; Next waits for both. A link that is not a Drive
+     nobody is, and ticks Data and Literature, found by name in any case, and Anyone with the link where the site's key
+     alone reads the root (one read); Next waits for all three. A root closed to the link offers Fix, which shares it with
+     anyone with the link to view, as Study Setup's Fix does (one sharing write); a change Drive refuses says why, with a
+     link to the root's sharing in Drive (added by the owner on 2026-12-09, who asks for editing rights on the root
+     himself afterwards, so the walk asks for none). A link that is not a Drive
      folder's says so and asks Drive nothing.
   3. Summary: the link of the study's summary, a document of some 500 to 1000 words in the root (corrected by the owner on
      2026-12-09: a document, not a few words typed here), under it "A document describing the scientific study, the hypothesis, biological

@@ -1,6 +1,6 @@
 // Add my Study (req/shell/study/request-form, req/setup/add-study): the walk a person asks for a new study by, on both pages, opened by
 // the switcher's Submit New Study Request and, on Study Setup, by Add my Study beside it. Its name, its root folder in the remote store,
-// checked to hold Data and Literature, and its summary, a document in that root; then the root's study file written where it has none, and an email asking for
+// checked to hold Data and Literature and to open by its link (offering to share it so), and its summary, a document in that root; then the root's study file written where it has none, and an email asking for
 // the study. What it needs of the page: the store, the sign-in, and the button that opens it beside the switcher's item, where the page
 // has one.
 import { holds, rootReader, startStudy } from "./study_root.js";
@@ -11,14 +11,15 @@ const STEPS = ["name", "root", "summary", "send"];
 
 export function studyRequest({ $, remote, signIn }) {
   const dlg = $("#request-dlg"), reader = rootReader(remote), writer = remote.writer(signIn);
-  // where the walk is, and the root as its last Check found it: {id, data, literature, files}, null until one is checked
+  // where the walk is, and the root as its last Check found it: {id, data, literature, files, open}, open whether the site's key reads it
+  // (null where the store cannot say), null until one is checked
   let at = 0, found = null;
   const msg = (t) => { $("#request-msg").textContent = t; };
   const folderLink = (id) => remote.sharing.link("folder", id);
   // the summary the link names, one of the root's files as Check listed them, or null
   const summary = () => { const l = remote.parse($("#request-summary").value); return (l?.kind === "file" && found?.files.find((f) => f.id === l.id)) || null; };
   const given = () => ({ name: $("#request-name").value.trim(), summary: summary() });
-  const ready = () => [() => !!given().name, () => !!(found?.data && found.literature), () => !!given().summary, () => true][at]();
+  const ready = () => [() => !!given().name, () => !!(found?.data && found.literature && found.open), () => !!given().summary, () => true][at]();
 
   function draw() {
     for (const s of dlg.querySelectorAll("section[data-step]")) s.hidden = s.dataset.step !== STEPS[at];
@@ -26,6 +27,7 @@ export function studyRequest({ $, remote, signIn }) {
       if (li.dataset.step === STEPS[at]) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
     }
     for (const li of $("#request-folders").children) li.classList.toggle("found", !!found?.[li.dataset.folder]);
+    $("#request-share").hidden = found?.open !== false;
     const last = at === STEPS.length - 1;
     $("#request-back").disabled = at === 0;
     $("#request-next").hidden = last; $("#request-next").disabled = !ready();
@@ -57,10 +59,20 @@ export function studyRequest({ $, remote, signIn }) {
     if (!signIn.signedIn()) try { await signIn.signIn(); } catch (e) { return msg(e.cancelled ? "" : e.message); }
     try {
       const items = await work.during(remote.all(link.id), "a new study's root listed");
-      found = { id: link.id, ...holds(items), files: items.filter((f) => !f.folder) };
+      found = { id: link.id, ...holds(items), files: items.filter((f) => !f.folder), open: await work.during(remote.publicly(link.id), "whether a new study's root opens by its link") };
     } catch (e) { msg(e.message); }
     draw();
   }
+
+  // the root shared with anyone with its link to view, as Study Setup's Fix does; a refusal says so, with the root's sharing in the store
+  const share = work.counting("a new study's root shared by its link", async () => {
+    $("#request-share").disabled = true;
+    try { await writer.share(found.id); found.open = true; msg(""); } catch (e) {
+      msg(`${e.message}. `);
+      $("#request-msg").append(Object.assign(document.createElement("a"), { href: remote.sharing.link("folder", found.id), target: "_blank", rel: "noopener", textContent: remote.sharing.open }));
+    } finally { $("#request-share").disabled = false; }
+    draw();
+  });
 
   const send = work.counting("a new study asked for", async () => {
     const { name, summary } = given(), by = signIn.email();
@@ -83,6 +95,7 @@ export function studyRequest({ $, remote, signIn }) {
   $("#request-back").onclick = () => go(-1);
   $("#request-check").onclick = check;
   $("#request-send").onclick = send;
+  $("#request-share").onclick = share;
   $("#request-root").oninput = () => { found = null; draw(); };
   $("#request-name").oninput = draw;
   $("#request-summary").oninput = () => { msg($("#request-summary").value.trim() && !summary() ? "That is not a document in the root folder." : ""); draw(); };

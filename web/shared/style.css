@@ -99,9 +99,11 @@ h1 { font-size: 16px; font-weight: 600; margin: 0; }
 #request-dlg section .dlg-row { margin-top: 0; }
 #request-dlg section .dlg-row input { flex: 1; }
 #request-folders { display: flex; gap: 16px; list-style: none; padding: 0; margin: 4px 0 0; color: var(--dim); }
-#request-folders li::before { content: "○ "; }
+#request-folders li::before { content: "○"; }
 #request-folders li.found { color: var(--text); }
-#request-folders li.found::before { content: "✓ "; color: var(--accent); }
+#request-folders #request-share { margin-left: 8px; height: 22px; padding: 0 8px; font-size: 12px; }
+#request-folders li { display: flex; align-items: center; gap: 4px; }
+#request-folders li.found::before { content: "✓"; color: var(--accent); }
 #request-recap { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 8px; }
 #request-recap dt { color: var(--dim); }
 #request-recap dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow: auto; }
