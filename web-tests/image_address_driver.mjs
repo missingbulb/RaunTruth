@@ -264,8 +264,14 @@ await expecting(/not found|404|Failed to load/i, async () => {
 await page.waitForFunction(() => !$("#remote-dlg").open);
 await check((await where(page)).image === path.basename(image), "image 2 could not be loaded: image 1 stays open", await where(page));
 const failed = await where(page);
+await check(failed.hash === "#1", "and the address is replaced by what is open, #1, not left naming image 2", failed);
 await modelOn(page);
 at = await where(page);
 await check(at.analysis === "view" && at.hash === "#1+model" && at.pushes === failed.pushes + 1, "Load Common Model on it works and names itself in an entry of its own", { failed, at });
+const asked2 = drive.calls.length;
+await goes(page, "back", "#1");
+at = await where(page);
+await check(at.analysis === "none" && at.image === path.basename(image) && at.hash === "#1" && !drive.calls.slice(asked2).some((c) => c.id === other.id),
+  "Back from it unloads the model and never retries image 2", { at, retried: drive.calls.slice(asked2).filter((c) => c.id === other.id).map((c) => c.url) });
 await page.context().close();
 await done(0);
