@@ -3696,6 +3696,9 @@
   python: trick `ilastik-headless` in the trick pool
   gotchas:
     - the Syn_Bot macro calls its own renamed copy of this command
+    - 'Stays `unverified` on purpose: the output is decided by the trained model file the macro names, not by code a port can
+      restate, so there is no numpy translation to check. Port it by running the same model (a gated route, research-project §10)
+      and validate against the owner''s labels.'
   verified: unverified
 - ij_command: Minimum 3D...
   kind: run
@@ -4062,6 +4065,10 @@
   syntax: run("Segment Image With Labkit", "input=img segmenter_file=c.classifier use_gpu=false");
   op: learned-model
   python: model-specific predict call
+  gotchas:
+    - 'Stays `unverified` on purpose: the output is decided by the trained model file the macro names, not by code a port can
+      restate, so there is no numpy translation to check. Port it by running the same model (a gated route, research-project §10)
+      and validate against the owner''s labels.'
   verified: unverified
 - ij_command: DeepImageJ Run
   kind: run
@@ -4069,6 +4076,10 @@
   syntax: run("DeepImageJ Run", "model=m patch=832 overlap=47");
   op: learned-model
   python: model-specific predict call
+  gotchas:
+    - 'Stays `unverified` on purpose: the output is decided by the trained model file the macro names, not by code a port can
+      restate, so there is no numpy translation to check. Port it by running the same model (a gated route, research-project §10)
+      and validate against the owner''s labels.'
   verified: unverified
 - ij_command: Detect Particles
   kind: run
