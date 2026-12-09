@@ -90,7 +90,7 @@ let before = drive.calls.length;
 await page.fill("#request-root", "my folder");
 await page.click("#request-check");
 await idle(page);
-await check(/does not look like a Google Drive folder/.test(await page.textContent("#request-msg")) && !drive.calls.slice(before).some((c) => c.kind === "list"),
+await check(/does not look like a .* folder link/.test(await page.textContent("#request-msg")) && !drive.calls.slice(before).some((c) => c.kind === "list"),
   "a link that is no folder's says so and asks Drive nothing", await page.textContent("#request-msg"));
 // a root with no Literature folder: Data ticked, Literature not, Next held
 await page.fill("#request-root", link(half));

@@ -49,9 +49,9 @@ export function studyRequest({ $, remote, signIn }) {
   async function check() {
     const link = remote.parse($("#request-root").value);
     found = null; draw();
-    if (link?.kind !== "folder") return msg("That does not look like a Google Drive folder link.");
+    if (link?.kind !== "folder") return msg(`That does not look like a ${remote.label} folder link.`);
     msg("");
-    // a person in Google's sign-in is not the page's work
+    // a person signing in is not the page's work
     if (!signIn.signedIn()) try { await signIn.signIn(); } catch (e) { return msg(e.cancelled ? "" : e.message); }
     try {
       found = { id: link.id, ...holds(await work.during(remote.all(link.id), "a new study's root listed")) };
@@ -74,6 +74,8 @@ export function studyRequest({ $, remote, signIn }) {
     dlg.close();
   });
 
+  $("#request-root").placeholder = remote.words.placeholder;
+  $("#request-root-hint").textContent = `A ${remote.label} folder you can edit, holding a Data folder of images and a Literature folder.`;
   $("#request-next").onclick = () => go(1);
   $("#request-back").onclick = () => go(-1);
   $("#request-check").onclick = check;
