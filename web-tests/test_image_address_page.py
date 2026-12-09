@@ -26,4 +26,4 @@ def second(tmp_path_factory):
 def test_the_address_names_what_is_open(answers, png, second, tmp_path):
     root = tmp_path / 'drive'
     os.makedirs(root)
-    run('image_address_driver.mjs', answers[0], answers[1], str(root), png, second, timeout=300)
+    run('image_address_driver.mjs', answers[0], answers[1], str(root), png, second)

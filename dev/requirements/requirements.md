@@ -3939,7 +3939,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/image` An image on Study Setup links to the study page at the image's own address, which opens it.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: an image the index has not numbered yet still shows Open ↗ and its links, at the study's own address, until the index says its number. Open ↗ on an image's row of Images &
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Open ↗ on an image's row of Images &
   Models (`req/setup/images-models`) opens the study page in a new page at the image's own address, `/app/<study>#<n>`
   (`req/shell/image/address`), which stays in the address; `#image=<its id in the store>` is gone, and no id of the
   store is in any address. The row opened in place offers a copyable link to the image, and one to the image with its
