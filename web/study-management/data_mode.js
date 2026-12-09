@@ -16,7 +16,7 @@ import { work } from "../shared/pending.js";
 import { accepts, previewedHere, keptByPage } from "../shared/accepts.js";
 import { etsPath, isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
 import { lockedFile } from "../shared/lock.js";
-import { modelName } from "../shared/image_names.js";
+import { modelName, repeated } from "../shared/image_names.js";
 import * as tf from "../shared/truth_folders.js";
 import { SETTINGS as SETTINGS_NAME, setStudy, writeStudyData, writeRequested, readTags, writeTags } from "../shared/study_root.js";
 import { parseTag, addTag, effective, isHidden, multiNames, FOLDER } from "../shared/tags.js";
@@ -359,20 +359,26 @@ export function dataMode(ctx) {
     roots.forEach(walk);
     return out;
   }
-  const rowOf = (n, s, pv) => {
+  const rowOf = (n, s, pv, shared) => {
     const { f } = s, own = tagsDoc.images[f.id] || {}, first = firstMeasure(), value = s.made?.measures?.[first?.key];
-    return { id: f.id, name: f.name, sha: f.sha, size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? "p" : "d"}`,
+    return { id: f.id, name: f.name, sha: f.sha, repeated: shared.some((g) => g.files.includes(f.name)), size: f.size, preview: s.shown ? "ok" : s.stale ? "stale" : "none", pictureKey: `${f.id}:${f.sha}:${s.entry ? "p" : "d"}`,
       picture: () => pictureOf(pv, f), model: s.model, entry: s.made, count: value, address: ctx.imageAddress({ id: f.id }), modelAddress: ctx.imageAddress({ id: f.id }, { model: true }),
       tags: own.tags || [], inherited: givenTo(n.id, false, own.tags || []), description: own.description || "", msg: imageSays?.id === f.id ? imageSays : null, locked: s.model?.lock === "locked" };
   };
   const kinds = (row) => lockState(row);
+  // the names a folder's images share (req/setup/images-models/repeated-names): one per name held twice or more
+  function sharedNames(n) {
+    const groups = new Map();
+    for (const name of repeated(imagesOf(n).map((f) => f.name))) groups.set(modelName(name), [...(groups.get(modelName(name)) || []), name]);
+    return [...groups.values()].map((files) => ({ name: files[0].replace(/\.[^.]*$/, ""), count: files.length, files }));
+  }
   function draw() {
     if (!on() || !manifest) return;
     const all = ordered(), writable = (n) => n.access === "write";
     const built = all.map((n) => {
-      const pv = previews.get(n.id) ?? null, st = states(n, pv), rows = st.map((s) => rowOf(n, s, pv)), models = summaryWork(n, st);
+      const pv = previews.get(n.id) ?? null, st = states(n, pv), shared = sharedNames(n), rows = st.map((s) => rowOf(n, s, pv, shared)), models = summaryWork(n, st);
       const todo = st.filter(unpreviewed).length + models.read.length + models.orphans.length, a = ACCESS[n.access || "unknown"];
-      return { n, rows, st, todo, section: { id: n.id, name: n.name, access: { key: n.access || "unknown", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows: [],
+      return { n, rows, st, todo, shared, section: { id: n.id, name: n.name, shared: shared.map(({ name, count }) => ({ name, count })), storeLink: remote.sharing.link("folder", n.id), storeName: remote.short, repeatHelp: tf.REPEATED(remote), access: { key: n.access || "unknown", text: a[0], help: n.error ? "The store did not list it: " + n.error : a[1] }, rows: [],
         updatable: !!todo && writable(n) && !pressing.has(n.id),
         updateHelp: !todo ? `Every image has an up-to-date preview and model summary; ${remote.label} pictures the photos` : !writable(n) ? ACCESS[n.access || "unknown"][1] : `Make the missing or out-of-date previews and read the models saved since`,
         tags: folderTags(n.id), inherited: givenTo(n.id, true, folderTags(n.id)), msg: says.get(n.id) || null } };
@@ -388,7 +394,7 @@ export function dataMode(ctx) {
     });
     if (opened && !listed.some((r) => r.id === opened)) opened = null;
     list.draw({ sections, opened, chip, counts });
-    list.drawRail(built.map((b) => ({ id: b.n.id, name: b.n.name, images: b.rows.length, locked: b.rows.filter((r) => r.locked).length })), folderChosen);
+    list.drawRail(built.map((b) => ({ id: b.n.id, name: b.n.name, images: b.rows.length, locked: b.rows.filter((r) => r.locked).length, repeated: !!b.shared.length, repeatHelp: tf.REPEATED(remote) })), folderChosen);
     ctx.setup?.listed({ images: listed });
   }
   const list = imagesList({ $, esc, sizeText, on: {

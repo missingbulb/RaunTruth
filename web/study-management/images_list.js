@@ -117,13 +117,26 @@ export function imagesList({ $, esc, sizeText, on }) {
     return box;
   }
 
+  // the ⚠ on an image, or a folder, that holds a name twice (req/setup/images-models/repeated-names)
+  const repeatMark = (help) => { const m = el("span", "repeat-mark", "⚠"); m.dataset.help = help; return m; };
+  // a folder's banner for a name it holds twice or more: what it says, and the way to the folder in the store
+  function banner(section, { name, count }) {
+    const b = el("div", "repeat-banner");
+    b.setAttribute("role", "status");
+    b.append(el("p", "", `${section.name}: ${count} images share the name ${name}. Rename them in ${section.storeName} so each can have its own model.`),
+      Object.assign(el("a", "", `Open the folder in ${section.storeName} ↗`), { href: section.storeLink, target: "_blank", rel: "noopener" }));
+    return b;
+  }
+
   function rowEl(row, section, opened) {
     const r = el("div", "img-row"); r.dataset.id = row.id; r.dataset.preview = row.preview === "ok" && pictures.get(row.pictureKey) === null ? "none" : row.preview; r.setAttribute("role", "row"); r.tabIndex = 0;
     r.setAttribute("aria-expanded", String(opened));
     const pick = Object.assign(el("input", "pick"), { type: "checkbox" });
     pick.dataset.id = row.id; pick.dataset.needsNetwork = ""; pick.setAttribute("aria-label", `Select ${row.name}`); pick.dataset.help = "Select it, to act on the images selected together";
     const name = el("span", "name", row.name);
-    r.append(pick, pic(row), name);
+    const thumb = pic(row);
+    if (row.repeated) thumb.append(repeatMark(section.repeatHelp));
+    r.append(pick, thumb, name);
     const m = row.model;
     if (m) {
       const lock = el("span", "lock"); lock.dataset.state = m.lock;
@@ -173,7 +186,7 @@ export function imagesList({ $, esc, sizeText, on }) {
           rows.append(rowEl(row, s, row.id === opened));
           if (row.id === opened) rows.append(facts(row, s));
         }
-        sec.append(head(s), rows);
+        sec.append(head(s), ...s.shared.map((g) => banner(s, g)), rows);
         return sec;
       }));
       for (const [id, kind, value, focus] of was) {
@@ -195,7 +208,7 @@ export function imagesList({ $, esc, sizeText, on }) {
         bar.setAttribute("aria-valuenow", String(f.locked)); bar.setAttribute("aria-valuemax", String(f.images));
         bar.setAttribute("aria-label", `${f.name}: ${f.locked} of ${f.images} images have a locked model`);
         const fill = el("span"); fill.style.width = f.images ? `${(100 * f.locked) / f.images}%` : "0"; bar.append(fill);
-        b.append(el("span", "name", f.name), bar);
+        b.append(el("span", "name", f.name), ...(f.repeated ? [repeatMark(f.repeatHelp)] : []), bar);
         return b;
       }));
     },

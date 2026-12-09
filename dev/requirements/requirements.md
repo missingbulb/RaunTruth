@@ -3958,7 +3958,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/images-models` Images & Models lists the study's images one row each with its model: thumbnail with the model drawn over it, lock state, last edited, the study's count, Open ↗; a row opens in place, chips filter by model state, and the rail lists the folders with their progress.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built but for the marking of repeated names (`req/setup/images-models/repeated-names`). Set on the combined mock-up, 2026-12-09.
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Set on the combined mock-up, 2026-12-09.
   **Rows**: one row per image and its model, holding the image's thumbnail with the model drawn over it, the model's
   lock state, when the model was last edited, the study's count (its first result measure: branch segments for
   Vascular) and Open ↗ (`req/setup/image`). An image with no model shows its thumbnail alone and no count. **A row
@@ -3989,7 +3989,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/images-models/repeated-names` While a data folder holds two or more images of one name, Images & Models shows a banner above the rows and a ⚠ on each such row and on the folder in the rail.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Option A, chosen by the owner on
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Option A, chosen by the owner on
   2026-12-09: the visible side of the rule that the page refuses to save a model for an image whose name repeats in
   its folder (`req/shell/extractions/unique-names`). Until the names are unique, both show. **A banner above the
   rows**, one per affected folder: "<folder>: 2 images share the name r_4. Rename them in Drive so each can have its
