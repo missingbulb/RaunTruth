@@ -199,11 +199,14 @@ await expecting(new RegExp(NETWORK_GONE.source + "|sign-in did not load"), async
   await imageIs(page, path.basename(second)); await idle(page);
   at = await where(page);
   await check(at.image === path.basename(second) && at.hash === "#2", "with the index unreadable, #2 opens image 2 from the index kept on this device", at);
+  await goes(page, "back", "");
+  await noImage(page);
+  await check((await where(page)).image === null, "and Back unloads it: the kept index says its number too", await where(page));
   await page.context().setOffline(false);
 });
 await page.context().close();
 
-drive.outage = "down";
+w.driveDown();
 await expecting(/ERR_FAILED|Failed to fetch|could not|not read/i, async () => {
   page = await visit("#2");
   await page.waitForFunction(() => $("#status").textContent === "Could not read the study's images to find image 2.");
@@ -211,7 +214,7 @@ await expecting(/ERR_FAILED|Failed to fetch|could not|not read/i, async () => {
   at = await where(page);
   await check(at.image === null && at.hash === "", "with no index kept either, the status says the images could not be read, not that there is no image 2, and the address names what is open", at);
 });
-drive.outage = null;
+w.driveDown(false);
 await page.context().close();
 
 // the old address naming an image by its id in the store is no longer honoured

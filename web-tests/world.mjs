@@ -21,6 +21,7 @@
 //   w.studyFolder("nor").holds(image.tiff("s.tif", {...}))  a study's own folder, as its study.json names it
 //   w.file(image.png("b.png"))                            a file at Drive's top, in no folder
 //   w.of(id).viewableOnly()                              a folder the fake already holds, by its record or id
+//   w.driveDown()                                        Drive answers nothing; w.driveDown(false), it is back
 //   const page = await w.device().signedInAs(ada).keeps({ "nor-motion": "false" }).opens("nor");
 //   w.device().kept()                                     a browser profile of its own, for what Playwright's WebKit
 //     empties from a throwaway context (harness.mjs's keptContext)
@@ -151,6 +152,8 @@ export function world(browser, origin) {
 
     folder: folders.folder, studyFolder: folders.studyFolder, file: folders.file, of: folders.of,
     removeFile: folders.removeFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
+    // Drive answering nothing, every request to it failing, until told it is back
+    driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
 
     // a Google account, the one Google's window signs in next
     user(email) {

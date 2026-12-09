@@ -279,7 +279,7 @@ await check(/^\d+$/.test(nNew) && given.lock === `#${nNew}+model` && given.copie
   "once the index is written the row has its number: Open ↗, the lock link and the copy links appear, each copy link's text the address it copies", given);
 
 // a clipboard that refuses is told on the status line as an error
-await fresh.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException("denied", "NotAllowedError")); });
+await fresh.context().clearPermissions();
 await fresh.click(".img-open a.copy-link >> nth=0");
 await fresh.waitForFunction(() => $("#status").textContent === "Could not copy the link." && $("#status").classList.contains("err"));
 await check(true, "a clipboard that refuses is told as an error on the status line: Could not copy the link.");
