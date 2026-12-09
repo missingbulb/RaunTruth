@@ -96,6 +96,8 @@ await check(!(await page.evaluate(() => !!document.querySelector('[data-panel="s
 await check(since().listings === 0 && since().batches === 1, "and the Data folder is not listed, there being nobody to offer its folders to", since());
 // the stage moved back to one that lets the data change: the folders to add are listed then
 await stageAct(page, "#stage-back");
+await page.waitForSelector("#stage-change-dlg[open]");
+await page.click("#stage-change-go");
 await until(page, () => document.querySelector('[data-panel="sources"] [data-row="unlisted"] button'));
 await idle(page);
 await check(since().listings === 1, "once the stage lets the study's data change again, the Data folder is listed, once, and its folders offered", since());

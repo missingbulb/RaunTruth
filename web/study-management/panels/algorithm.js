@@ -1,9 +1,8 @@
 // Study Setup's Algorithm panel (req/setup/algorithm): the study's algorithm versions scored, the current algorithm and its scorer in
-// pseudocode, and the development history as a timeline. Everything is read the first time the panel is shown for a study in a visit
-// (req/setup/algorithm/history, req/setup/github-facts), and never before.
+// pseudocode, and the development history as a timeline. Everything is the site's own, read the first time the panel is shown for a study
+// in a visit (req/setup/algorithm/history), and never before.
 "use strict";
 import { work } from "../../shared/pending.js";
-import { facts } from "../../shared/github.js";
 
 const DASH = "—";
 const COUNTS = ["cycles", "tokens", "owner_prompts", "options", "images_tagged"];
@@ -88,8 +87,6 @@ export function panel({ $, calls, status }) {
     const mine = ++epoch, named = manifest.algorithms;
     draw({});
     if (named) {
-      // the model format is asked for here, as the Sources sub-tab asks, once per study in a visit
-      facts(manifest.id, { calls }).catch(() => null);
       try {
         const [history, metrics, list] = await Promise.all([named.history ? fetched(named.history) : null, named.metrics ? fetched(named.metrics) : null, named.list ? fetched(named.list) : null]);
         if (mine === epoch) draw({ history, metrics, list });

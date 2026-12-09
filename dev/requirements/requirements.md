@@ -3770,8 +3770,9 @@ nobody has decided: what the page does there is not a requirement yet.
   idea, and how much it took to reach that performance: cycles, tokens, owner prompts, options considered, images
   tagged, and its F1. A count nobody recorded shows "—", under the dim note "Counts recorded from the next version
   on." (approved by the owner, 2026-12-09), which shows only while a row lacks a count. All of it is read from the
-  study's development-history file and its metrics (`req/setup/algorithm/history`), as the site publishes them, when
-  the sub-tab is first chosen in a visit and never before; a study with no such file shows the three parts empty, their heads standing, and no line in their place.
+  study's development-history file, its metrics (`req/setup/algorithm/history`) and its list of algorithms
+  (`web/algorithms.json`), which says which version is the current one, as the site publishes them, each asked for once, when
+  the sub-tab is first chosen in a visit and never before; the sub-tab shows nothing of GitHub's and asks it for nothing; a study with no such file shows the three parts empty, their heads standing, and no line in their place.
   **Tentative**: the file's reads go through the page's calls,
   the site's logo turning (`req/setup/loading`). Test: `web-tests/test_setup_algorithm_page.py`.
   </details>
@@ -3930,13 +3931,13 @@ nobody has decided: what the page does there is not a requirement yet.
   branch, with no sign-in and no token, sending nothing but the request. The scorer's own words on how it scores are
   the site's published `scoring` (`web/algorithm_metrics.json`), which holds them evaluated; the scorer itself is a plain
   link to its file on GitHub and is never fetched (the orchestrator's decision of 2026-12-09, keeping within the owner's
-  approval). Approved by the owner on 2026-12-09: one request, to `raw.githubusercontent.com`, the first time the Algorithm or the Sources sub-tab is
-  chosen for a study in a visit, and not again in that visit; nothing is read on opening Study Setup, and the study's
-  own page never reads GitHub. The fact shows with a link to its file on GitHub. Where GitHub does not answer, the
+  approval). Approved by the owner on 2026-12-09: one request, to `raw.githubusercontent.com`, the first time the Sources sub-tab is
+  chosen for a study in a visit (the Algorithm sub-tab shows nothing of it, so it asks for nothing), and not again in that visit; nothing is read on opening Study Setup, and the study's
+  own page never reads GitHub. The fact shows as a row of plain text, as the section's other rows do (`req/setup/sources`). Where GitHub does not answer, the
   fact's place says so and everything else on the
   sub-tab stands. Test: `web-tests/test_github_facts_page.py` with `web-tests/github_facts_driver.mjs`, for the read, its fake
-  (`web-tests/fakes/github_repo.mjs`) and its call in the status bar; `web-tests/test_setup_algorithm_page.py`,
-  `web-tests/test_setup_sources_page.py`, for the facts' places.
+  (`web-tests/fakes/github_repo.mjs`) and its call in the status bar; `web-tests/test_setup_sources_page.py`, for the fact's place; `web-tests/test_setup_algorithm_page.py`, for the Algorithm
+  sub-tab asking GitHub for nothing.
   </details>
 
 - `req/setup/image` An image on Study Setup links to the study page at the image's own address, which opens it.
@@ -4287,7 +4288,10 @@ nobody has decided: what the page does there is not a requirement yet.
   section, while the stage lets the study's data change. **Tentative**: the sections' heads read Google Drive and
   GitHub; each row is a name and, where it has one, a value (the files accepted, the model format's title); adding a
   folder keeps the controls it had (the folders of the Data folder not listed, each with Add to study, a listed one
-  with Remove from study, and a pasted link). Test: `web-tests/test_setup_sources_page.py`.
+  with Remove from study, and a pasted link). **Tentative, for the owner to approve as network calls**: when the sub-tab is
+  first chosen, the names of the root, the data folders and the Literature folder are asked of Drive in one batched
+  request, whatever their number, and a name is asked for once in a visit; the Data folder is listed, for its folders to
+  add, only for someone the stage and Drive let add one, and again after each change of the folders. Test: `web-tests/test_setup_sources_page.py`.
   </details>
 
 - `req/setup/z-step` Study Setup's Image View Defaults sets the µm between a stack's slices, kept in the settings file with who set it, for a stack whose file does not record it.
