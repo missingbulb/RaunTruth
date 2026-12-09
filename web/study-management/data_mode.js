@@ -283,7 +283,7 @@ export function dataMode(ctx) {
   }
   // Study images: how Load groups the study's images, and which tags hide one
   function drawStudySet(ix) {
-    $("#study-set").hidden = !place.root();
+    $("#study-set").hidden = !place.root(); $("#study-set").removeAttribute("data-waiting");
     const names = multiNames(ix?.images || []), sel = $("#study-group");
     const want = [FOLDER, ...new Set([...names, ...(look.group && look.group !== FOLDER ? [look.group] : [])])];
     sel.replaceChildren(...want.map((v) => Object.assign(document.createElement("option"), { value: v, textContent: v })));
@@ -550,7 +550,7 @@ export function dataMode(ctx) {
       list.clear(); list.forget();
       if ($("#setup-aspect").dataset.aspect === "images") $('#setup-rail [data-aspect="images"]')?.setAttribute("aria-pressed", "true");
       roots = []; tagsDoc = { images: {}, folders: {} }; look = { group: null, hide: [], spacing: null }; marks = {};
-      msg($("#data-msg"), ""); msg($("#data-index"), ""); $("#study-set").hidden = true;
+      msg($("#data-msg"), ""); msg($("#data-index"), ""); $("#study-set").hidden = false; $("#study-set").setAttribute("data-waiting", "");
     },
     // the study's folders changed elsewhere on the page: they are listed again; known: the names already read, by id
     foldersChanged(known) {

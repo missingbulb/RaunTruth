@@ -277,8 +277,8 @@ const given = await fresh.evaluate(() => {
     copies: [...document.querySelectorAll(".img-open a.copy-link")].map((a) => ({ hash: new URL(a.href).hash, same: a.textContent === new URL(a.href).pathname + new URL(a.href).hash })), opened: r.getAttribute("aria-expanded") };
 });
 const nNew = given.open.slice(1);
-await check(/^\d+$/.test(nNew) && given.lock === `#${nNew}+model` && given.copies.map((c) => c.hash).join() === `#${nNew},#${nNew}+model` && given.copies.every((c) => c.same) && given.opened === "true",
-  "once the index is written the row has its number: Open ↗, the lock link and the copy links appear, each copy link's text the address it copies", given);
+await check(/^\d+$/.test(nNew) && given.lock === null && given.copies.map((c) => c.hash).join() === `#${nNew},#${nNew}+model` && given.copies.every((c) => c.same) && given.opened === "true",
+  "once the index is written the row has its number: Open ↗ and the copy links appear, no lock link as it has no model, each copy link's text the address it copies", given);
 
 // a clipboard that refuses is told on the status line as an error
 await fresh.context().clearPermissions();
@@ -301,10 +301,10 @@ await check(typed.text === "half a sentence" && typed.focused && stored.tags.inc
   "a description being typed stays as typed, unsaved, while the tag added before it is written: the rows already numbered are not drawn again", { typed, stored });
 
 // a link pressed while a description is still being typed opens, and leaving the field saves the description
-const [tab] = await Promise.all([fresh.context().waitForEvent("page"), fresh.click(".img-open a.lock-link")]);
+const [tab] = await Promise.all([fresh.context().waitForEvent("page"), fresh.click("#images-rows .img-row[aria-expanded=true] a.open")]);
 await idle(fresh);
 const described = JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").bytes.toString()).tags.images[FILES.find((f) => f.name === "new.png").id];
 await check(!!tab && described.description === "half a sentence" && await fresh.evaluate(() => document.querySelector(".img-open .desc")?.value) === "half a sentence",
-  "pressing the lock link with a description still being typed opens the study page, the description saved by leaving the field and still shown", described);
+  "pressing the row's Open ↗ with a description still being typed opens the study page, the description saved by leaving the field and still shown", described);
 await tab.close();
 await done(0);

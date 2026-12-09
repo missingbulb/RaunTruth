@@ -109,8 +109,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
       ["History", "history", cur && Number.isInteger(cur.edits) ? `${cur.edits} ${cur.edits === 1 ? "edit" : "edits"}` : NONE],
     ]));
     if (row.address) {
-      const link = Object.assign(el("a", "lock-link", "Lock on the study page ↗"), { href: row.modelAddress, target: "_blank", rel: "noopener" });
-      model.append(link);
+      if (m) model.append(Object.assign(el("a", "lock-link", "Lock on the study page ↗"), { href: row.modelAddress, target: "_blank", rel: "noopener" }));
       image.append(copyLink(row.address, false), copyLink(row.modelAddress, true));
     }
     box.append(image, model);
@@ -174,12 +173,14 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     return h;
   }
 
+  let shownOpen = null;
   const kept = () => [...rowsEl.querySelectorAll(".tags-add")].map((i) => [i.closest("section").dataset.id, i.closest(".img-open") ? "image" : "folder", i.value, i === document.activeElement]);
 
   return {
     // sections: [{id, name, access, updatable, updateHelp, tags, inherited, msg, rows}]; opened the image id open, or null
     draw({ sections, opened, chip, counts }) {
-      const was = kept();
+      const was = kept(), coming = opened && opened !== shownOpen;
+      shownOpen = opened;
       rowsEl.replaceChildren(...sections.map((s) => {
         const sec = el("section", "folder-rows"); sec.dataset.id = s.id;
         const rows = el("div", "rows");
@@ -195,6 +196,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
         const scope = kind === "folder" ? rowsEl.querySelector(`section[data-id="${CSS.escape(id)}"] > header .tags-add`) : rowsEl.querySelector(".img-open .tags-add");
         if (scope) { scope.value = value; if (focus) scope.focus(); }
       }
+      if (coming) rowsEl.querySelector(`.img-row[data-id="${CSS.escape(opened)}"]`)?.scrollIntoView({ block: "nearest" });
       for (const [name] of CHIPS) {
         const b = chipsEl.querySelector(`[data-chip="${name}"]`);
         b.querySelector(".n").textContent = String(counts[name]); b.setAttribute("aria-pressed", String(name === chip));

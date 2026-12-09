@@ -11,8 +11,9 @@ import { image } from "./images.mjs";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { root, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
+const { w, root, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
 
+w.github.serves("teststudy", { schema: { title: "Test model", description: "version 1 of the format" } });
 const sha = (img) => createHash("sha256").update(img.bytes).digest("hex");
 const A = root.folder("Slides"), B = root.folder("Fields");
 const names = Array.from({ length: 12 }, (_, k) => `a${String(k + 1).padStart(2, "0")}.png`);
@@ -57,11 +58,12 @@ const pressed = (p) => p.evaluate(() => [...document.querySelectorAll("#setup-ra
 await page.click(`#setup-rail [data-folder="${A.id}"]`);
 let got = await pressed(page);
 await check(got.length === 1 && got[0].startsWith("Slides"), "a folder chosen in the rail is the one item pressed", got);
-for (const word of ["study", "models", "permissions", "images", "literature"]) {
+const SHOWN = { study: "Study Settings,Study", models: "Study Settings,Models", permissions: "Study Settings,Permissions", images: "Images & Models", literature: "Literature" };
+for (const [word, rail] of Object.entries(SHOWN)) {
   await page.click(`#setup-rail [data-folder="${A.id}"]`);
   await aspect(page, word);
   got = await pressed(page);
-  await check(got.length === 1, `with a folder chosen, choosing ${word} leaves exactly one rail item pressed`, got);
+  await check(got.join() === rail, `with a folder chosen, choosing ${word} leaves one item pressed at each level and not the folder`, got);
 }
 
 // a row opened comes into view

@@ -369,8 +369,9 @@ const showPanel = (word) => {
   const tab = SUBS.includes(word) ? "settings" : word;
   $("#setup-aspect").dataset.aspect = tab;
   for (const [name, p] of Object.entries(panels)) p.show(name === word);
-  for (const b of $("#setup-rail").querySelectorAll("button:not([data-folder])")) {
-    b.setAttribute("aria-pressed", String(b.dataset.sub ? b.dataset.sub === word : b.dataset.aspect === tab && !(tab === "images" && dm.folder)));
+  for (const b of $("#setup-rail").querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.folder !== undefined ? word === "images" && b.dataset.folder === dm.folder
+      : b.dataset.sub ? b.dataset.sub === word : b.dataset.aspect === tab && !(tab === "images" && dm.folder)));
   }
   if (word === "literature") literature.show();
 };

@@ -1229,7 +1229,7 @@ html:not(.offline) #welcome-offline { display: none; }
 
 /* ---------- Study Setup's own layout (req/setup/aspects): the stages across the top, a rail of tabs, the chosen panel beside it ---------- */
 #left { grid-column: 2; } #gutter-left { grid-column: 3; } #view { grid-column: 4; }
-:root[data-page=setup] body { grid-template-rows: 64px minmax(0, 1fr) 1cm; }
+:root[data-page=setup] body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 64px minmax(0, 1fr) 1cm; }
 :root[data-page=setup] #statusbar { grid-row: 3; }
 #setup-note { grid-row: 2; margin: var(--pad) 16px; }
 #setup { grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding: var(--pad) 16px 0; gap: var(--pad); }

@@ -199,7 +199,7 @@ await expecting(/could not be (read|counted)|is corrupted/, async () => {
   await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder-rows:first-of-type .img-row[data-preview=none]").length === 3);
   await check(true, "a previews file that cannot be read: each TIFF shows no preview, the photo still Drive's");
   await page.click(cell("a flat.tif"));
-  await check(await page.evaluate(() => document.querySelector("#images-rows .img-row[aria-expanded=true] .name")?.textContent === "a flat.tif" && !!document.querySelector("#images-rows .img-open a.lock-link")), "and an image chosen is chosen, its row opened with its links");
+  await check(await page.evaluate(() => document.querySelector("#images-rows .img-row[aria-expanded=true] .name")?.textContent === "a flat.tif" && !!document.querySelector("#images-rows .img-open a.copy-link")), "and an image chosen is chosen, its row opened with its links");
   // the test's last case, which lasts until it closes: the page says each preview it cannot read, and what it cannot
   // count, until then
   await done(0);
