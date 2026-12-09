@@ -64,6 +64,7 @@ const page = await opening;
 await listed(page);
 await idle(page);
 
+await check(!drive.calls.some((c) => c.fields === "name" && !c.batched) && drive.calls.filter((c) => c.fields === "name" && c.id === A.id).length === 1, "the folders' names are asked for together in one request, each once", drive.calls.filter((c) => c.fields === "name").map((c) => [c.id, !!c.batched]));
 // 8: no model's file is read to list the rows; each summary once
 await check(!Object.values(models).flatMap((m) => downloads(m.id)).length, "no model's file was requested: counts, last edits and drawings come from the summaries", Object.values(models).flatMap((m) => downloads(m.id)).map((c) => c.id));
 await check([sumA, sumB].every((s) => downloads(s.id).length === 1), "each folder's summary was read once", [sumA, sumB].map((s) => downloads(s.id).length));
