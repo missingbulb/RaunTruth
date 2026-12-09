@@ -1,0 +1,88 @@
+{
+ "about": "The study's owner on Study Setup, the study's root still holding the Analysis folders of the earlier layout beside its images.",
+ "goals": {
+  "person": "the researcher who runs a study stored in the earlier layout",
+  "goals": [
+   "Open the study's images and see that their models are found.",
+   "Find out what Study Setup says of the old Analysis folders."
+  ]
+ },
+ "page": "setup",
+ "study": "teststudy",
+ "stage": "Develop",
+ "user": {
+  "email": "owner@acme.example",
+  "name": "Acme Owner"
+ },
+ "drive": {
+  "access": "public",
+  "writers": [
+   "owner@acme.example"
+  ],
+  "gt": true,
+  "tree": [
+   {
+    "name": "Cohort A",
+    "children": [
+     {
+      "name": "Day 1",
+      "children": [
+       {
+        "name": "mouse01_slice02.png",
+        "sample": "png"
+       },
+       {
+        "name": "mouse01_slice03.png",
+        "sample": "png"
+       },
+       {
+        "name": "mouse02 slice1 (copy).png",
+        "sample": "png"
+       }
+      ]
+     },
+     {
+      "name": "Day 7",
+      "children": [
+       {
+        "name": "mouse01_slice02.png",
+        "sample": "png"
+       },
+       {
+        "name": "bench notes.jpg",
+        "sample": "photo"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Empty folder",
+    "children": []
+   },
+   {
+    "name": "2026-03-14 two channels.tif",
+    "sample": "tif"
+   },
+   {
+    "name": "z-stack 40x.tif",
+    "sample": "stack"
+   },
+   {
+    "name": "upload cut short.png",
+    "sample": "broken"
+   },
+   {
+    "name": "\u00dcberblick \u00f6lf\u00e4rbung.png",
+    "sample": "png"
+   },
+   {
+    "name": "wide scan.png",
+    "sample": "large"
+   }
+  ],
+  "extractionsWriters": [
+   "owner@acme.example"
+  ]
+ }
+}
