@@ -15,8 +15,6 @@ const { w, root, drive, ROOT, studyFile, open, check, done } = await standIn({ a
 const SETTINGS = "rauntruth-study.json";
 const read = (page, sel, attr) => page.evaluate(([s, a]) => { const e = document.querySelector(s); return !e ? null : a ? e.getAttribute(a) : e.textContent.trim(); }, [sel, attr]);
 const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
-// waits, in the test, for what the page has asked of Drive so far to hold something
-const asked = async (fn, timeout = 10000) => { for (const end = Date.now() + timeout; !fn() && Date.now() < end;) await new Promise((ok) => setTimeout(ok, 50)); return fn(); };
 
 // the study's settings file, as its owner left it: every setting the page shows is the file's, not study.json's
 {
@@ -121,11 +119,18 @@ const asked = async (fn, timeout = 10000) => { for (const end = Date.now() + tim
   const gate = new Promise((ok) => { free = ok; });
   const rootListing = (c) => c.kind === "list" && c.parent === ROOT;
   // the switcher's members batch is let through, as the page waits for it before it reads the study; every other answer waits
-  let batches = 0;
-  drive.hold = async (c) => { if (letting && (rootListing(c) || (c.id === settingsId && c.kind === "download") || (c.batched && c.fields === "id") || (c.kind === "batch" && ++batches === 1))) return; await gate; };
+  let batches = 0, together;
+  const bothAsked = new Promise((ok) => { together = ok; });
+  const arrived = [];
+  drive.hold = async (c) => {
+    arrived.push(c);
+    if (arrived.some((a) => a.id === indexId && a.kind === "download") && arrived.filter((a) => a.kind === "batch").length >= 2) together();
+    if (letting && (rootListing(c) || (c.id === settingsId && c.kind === "download") || (c.batched && c.fields === "id") || (c.kind === "batch" && ++batches === 1))) return;
+    await gate;
+  };
   const n = drive.calls.length;
   const opening = open(true);
-  await asked(() => drive.calls.slice(n).some((c) => c.id === indexId && c.kind === "download") && drive.calls.slice(n).filter((c) => c.kind === "batch").length >= 2);
+  await bothAsked;
   const pending = drive.calls.slice(n).filter((c) => !c.answered);
   const named = (c) => c.kind === "download" && c.id === indexId;
   const roles = pending.filter((c) => c.kind === "batch");
