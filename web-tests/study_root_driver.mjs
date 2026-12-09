@@ -16,7 +16,7 @@ function memory({ publicly = false } = {}) {
     all: async (parent) => { calls.push(["all", parent]); return files.filter((f) => f.parent === parent && !f.trashed).map((f) => ({ id: f.id, name: f.name, folder: !!f.folder })); },
     text: async (id) => { calls.push(["text", id]); return files.find((f) => f.id === id).body; },
   };
-  if (publicly) reader.publicly = async (id) => !!files.find((f) => f.id === id)?.shared;
+  if (publicly) reader.publicly = async (id) => { calls.push(["publicly", id]); return !!files.find((f) => f.id === id)?.shared; };
   const writer = {
     folder: async (parent, name) => { calls.push(["folder", name]); return add({ parent, name, folder: true }).id; },
     create: async (parent, name, blob) => { calls.push(["create", name]); return { id: add({ parent, name, body: await blob.text(), ours: true }).id }; },
@@ -333,15 +333,15 @@ await attempt("indexShared", async () => {
   const created = writes(made);
   made.calls.length = 0;
   await sr.setStudy({ reader: made.reader, writer: made.writer, root: "ROOT", changes: { group: "g" } });
-  const again = writes(made);
+  const again = writes(made), askedAgain = made.calls.filter(([k]) => k === "publicly").length;
   const old = memory({ publicly: true }); old.add({ parent: "ROOT2", name: "Data", folder: true });
   const file = old.add({ parent: "ROOT2", name: IMAGES, ours: true, body: JSON.stringify({ format: "rauntruth-images/1", tags: { images: {}, folders: {} } }) });
   old.add({ parent: "ROOT2", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, index_file: file.id }) });
   await sr.setStudy({ reader: old.reader, writer: old.writer, root: "ROOT2", changes: { group: "g" } });
-  const mended = writes(old);
+  const mended = writes(old), askedOnce = old.calls.filter(([k]) => k === "publicly").length;
   old.calls.length = 0;
   await sr.setStudy({ reader: old.reader, writer: old.writer, root: "ROOT2", changes: { group: "h" } });
-  out.indexShared = { created, again, mended, mendedOnce: writes(old) };
+  out.indexShared = { created, again, mended, mendedOnce: writes(old), asked: [askedAgain, askedOnce, old.calls.filter(([k]) => k === "publicly").length] };
 });
 
 // the last tag taken off in a root with no index: the index file holds none after

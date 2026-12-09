@@ -174,3 +174,5 @@ def test_the_index_file_is_shared_by_link_as_it_is_made_and_one_found_unshared_i
     assert r['again'] == [['replace', 'rauntruth-study.json']]
     assert r['mended'] == [['share', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']]
     assert r['mendedOnce'] == [['replace', 'rauntruth-study.json']]
+    # whether the file is shared is asked once a visit at most, and never of a file the page has just shared
+    assert r['asked'] == [0, 1, 0]

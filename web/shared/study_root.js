@@ -162,7 +162,9 @@ function settled(doc, root) {
 
 // the index file shared by link, as readers with no sign-in need it (req/shell/study/one-file); a refusal is told and the file
 // shared by the next ordinary write that finds it unshared
-const shared = async (writer, id) => { try { await writer.share(id); } catch (e) { console.warn("the index file was not shared by link:", e); } };
+const shared = async (writer, root, id) => { try { await writer.share(id); sharedIndex.set(root, id); } catch (e) { console.warn("the index file was not shared by link:", e); } };
+// per root, the index file known this visit to be shared by link, so that it is asked of once
+const sharedIndex = new Map();
 
 // The document a save changes: the settings file's, the index and tags it keeps, the index and tags files of before folded in,
 // in the one format.
@@ -194,9 +196,12 @@ async function save({ reader, writer, root, change, guard = true }) {
   if ((index || hasTags(tags) || indexFile) && (was.legacy || !indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
     const body = json(imagesDocument(index, tags));
     if (indexFile) await writer.replace(indexFile, body);
-    else { indexFile = (await writer.create(root, IMAGES, body)).id; await shared(writer, indexFile); }
+    else { indexFile = (await writer.create(root, IMAGES, body)).id; await shared(writer, root, indexFile); }
   }
-  if (was.indexFile && reader.publicly && (await reader.publicly(was.indexFile).catch(() => null)) === false) await shared(writer, was.indexFile);
+  if (was.indexFile && reader.publicly && sharedIndex.get(root) !== was.indexFile) {
+    const open = await reader.publicly(was.indexFile).catch(() => null);
+    if (open === false) await shared(writer, root, was.indexFile); else if (open) sharedIndex.set(root, was.indexFile);
+  }
   const doc = settled({ ...rest, ...(indexFile ? { index_file: indexFile } : {}), format: FORMAT }, root);
   if (was.file) await writer.replace(was.file, json(doc)); else await writer.create(root, SETTINGS, json(doc));
   learned.delete(root);
