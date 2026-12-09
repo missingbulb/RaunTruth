@@ -164,3 +164,12 @@ def test_a_previews_file_is_the_one_the_settings_file_names_with_no_listing_and_
     """req/shell/drive/previews"""
     assert out['previewsPlace'] == {'named': 'P1', 'none': None, 'quiet': True, 'before': True, 'listed': 'P2',
                                     'written': {'previews': 'P1', 'summaries': 'S1', 'other': 'P2', 'group': 'g'}}
+
+
+def test_the_index_file_is_shared_by_link_as_it_is_made_and_one_found_unshared_is_shared_by_the_next_write(out):
+    """req/shell/study/one-file"""
+    r = out['indexShared']
+    assert r['created'] == [['create', 'RaunTruth-images.json'], ['share', 'RaunTruth-images.json'], ['create', 'rauntruth-study.json']]
+    assert r['again'] == [['replace', 'rauntruth-study.json']]
+    assert r['mended'] == [['share', 'RaunTruth-images.json'], ['replace', 'rauntruth-study.json']]
+    assert r['mendedOnce'] == [['replace', 'rauntruth-study.json']]

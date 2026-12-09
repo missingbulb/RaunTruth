@@ -8,7 +8,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sr = await import(path.join(repo, "web", "shared", "study_root.js"));
 
 // an in-memory store: the reader's calls (all, text) and the writer's (folder, create, replace, share), each counted
-function memory() {
+function memory({ publicly = false } = {}) {
   let n = 0;
   const files = [], calls = [];
   const add = (f) => { const g = { id: "id" + n++, ...f }; files.push(g); return g; };
@@ -16,11 +16,12 @@ function memory() {
     all: async (parent) => { calls.push(["all", parent]); return files.filter((f) => f.parent === parent && !f.trashed).map((f) => ({ id: f.id, name: f.name, folder: !!f.folder })); },
     text: async (id) => { calls.push(["text", id]); return files.find((f) => f.id === id).body; },
   };
+  if (publicly) reader.publicly = async (id) => !!files.find((f) => f.id === id)?.shared;
   const writer = {
     folder: async (parent, name) => { calls.push(["folder", name]); return add({ parent, name, folder: true }).id; },
     create: async (parent, name, blob) => { calls.push(["create", name]); return { id: add({ parent, name, body: await blob.text(), ours: true }).id }; },
     replace: async (id, blob) => { calls.push(["replace", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).body = await blob.text(); return { id }; },
-    share: async (id) => { calls.push(["share", files.find((f) => f.id === id).name]); },
+    share: async (id) => { calls.push(["share", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).shared = true; },
     trash: async (id) => { calls.push(["trash", files.find((f) => f.id === id).name]); files.find((f) => f.id === id).trashed = true; },
     ours: async (id) => !!files.find((f) => f.id === id)?.ours,
   };
@@ -320,6 +321,27 @@ await attempt("reads", async () => {
   out.reads = { alone, together: together.length,
     inFlightTogether: began.every((b) => typeof b === "string") && answered.every((a) => typeof a === "string") && began.every((b) => answered.every((a) => b < a)),
     index: s.index?.images.length, previews: Object.keys(s.previewData || {}).length, summaries: Object.keys(s.summaryData || {}).length };
+});
+
+// the index file is shared by link as it is made, as the settings file is shared for readers with no sign-in (req/shell/study/one-file), and
+// one the page finds unshared is shared by the next ordinary write; one already shared is left alone
+await attempt("indexShared", async () => {
+  const writes = (m) => m.calls.filter(([k]) => ["create", "replace", "share"].includes(k));
+  const made = memory({ publicly: true }); const data = made.add({ parent: "ROOT", name: "Data", folder: true });
+  const index = { folders: [{ id: data.id, name: "Data" }], images: [{ id: "I1", name: "a.png", folder: data.id, path: ["Data"], size: 3, sha: "ab", modified: null }] };
+  await sr.writeStudyData({ reader: made.reader, writer: made.writer, root: "ROOT", index, tags: { images: {}, folders: {} }, by: "dm@acme.example", at: AT });
+  const created = writes(made);
+  made.calls.length = 0;
+  await sr.setStudy({ reader: made.reader, writer: made.writer, root: "ROOT", changes: { group: "g" } });
+  const again = writes(made);
+  const old = memory({ publicly: true }); old.add({ parent: "ROOT2", name: "Data", folder: true });
+  const file = old.add({ parent: "ROOT2", name: IMAGES, ours: true, body: JSON.stringify({ format: "rauntruth-images/1", tags: { images: {}, folders: {} } }) });
+  old.add({ parent: "ROOT2", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, index_file: file.id }) });
+  await sr.setStudy({ reader: old.reader, writer: old.writer, root: "ROOT2", changes: { group: "g" } });
+  const mended = writes(old);
+  old.calls.length = 0;
+  await sr.setStudy({ reader: old.reader, writer: old.writer, root: "ROOT2", changes: { group: "h" } });
+  out.indexShared = { created, again, mended, mendedOnce: writes(old) };
 });
 
 // the last tag taken off in a root with no index: the index file holds none after
