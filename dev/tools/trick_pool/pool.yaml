@@ -3697,6 +3697,10 @@
   try_when: 'Hand-designed score maps plateau; let GT choose the combination of filter responses.
 
     '
+  readings:
+  - study: vascular
+    date: '2026-12-09'
+    seen: 'Leave-one-stack-out over 4 stacks, Fable''s labels (111 vessel / 74 not / 9 missed), 16 features at 0.25-2x vessel scale, 100 trees: the probability map is clean, but as v6''s candidate masks F1 fell 0.769 to 0.681 (vessels found 101 to 86, missed found 1 to 3) because the mask breaks at junctions, tips and thin stretches and v6''s pruning drops the pieces; as the ridge map, no change. ~7.5 s to train and ~2 s to predict per 1200 px stack; the model is 40-55 MB.'
 - id: haar-like-features
   name: Haar-like rectangle features
   family: detection
@@ -7704,6 +7708,10 @@
   verified: false
   try_when: A learned map has beaten the study's default on held-out ground truth in the lab and the page should
     give the same answer; adding the package to a study is a network-call approval.
+  readings:
+  - study: vascular
+    date: '2026-12-09'
+    seen: 'A 100-tree forest trained on 4 stacks pickles to 40-55 MB, too big for a page download as is; fewer, shallower trees or a boosted model would be the route.'
 - id: ufish-spot-enhancer
   name: U-FISH spot enhancement map
   family: enhancement
@@ -7782,9 +7790,13 @@
   invoke: m = skimage.graph.MCP_Geometric(cost); costs, tb = m.find_costs(starts, ends, max_step_cost=cap)
   docs: https://scikit-image.org/docs/stable/release_notes/release_0.26.html
   cost: light
-  verified: false
+  verified: true
   try_when: A geodesic bridge joins segments through a dark gap whose total cost is low only because it is
     short.
+  readings:
+  - study: vascular
+    date: '2026-12-09'
+    seen: 'Cap as a quantile q of the stack''s cost map on v3''s bridges, Fable''s labels: joins fall only from q 0.25 down, and F1 (0.762-0.763) and item counts are unchanged at every q; v3''s dimmest-stretch check already rejects what it blocks, and these labels hold almost no gaps. In skimage 0.26 the cap bounds a pixel''s cost, not a step''s mean.'
 - id: zero-shot-noise2noise
   name: Single-image denoising (ZS-N2N / Noise2Detail)
   family: enhancement

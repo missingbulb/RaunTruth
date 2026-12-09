@@ -1,0 +1,211 @@
+- id: fiji-skill-recipes
+  kind: tool
+  state: tried
+  added: '2026-12-09'
+  why: A Claude skill for Fiji macros might hold reusable recipes or a better ImageJ-to-Python route.
+  outcome: No recipes; tracked as a source row (sources.yaml, no-recipes).
+- id: imagej-oracle-core
+  kind: verify
+  state: tried
+  added: '2026-12-09'
+  why: Dictionary rows marked docs-level could be checked against real ImageJ output.
+  outcome: 13 core cases built from ImageJ 1.54u9 source all match the dictionary Python (exact or float32
+    rounding).
+- id: imagej-oracle-morpholibj
+  kind: verify
+  state: tried
+  added: '2026-12-09'
+  why: MorphoLibJ rows are the plugin rows recipes call most.
+  outcome: 8 MorphoLibJ 1.6.5 cases match; 11 rows raised to source.
+- id: learned-tools-research
+  kind: process
+  state: tried
+  added: '2026-12-09'
+  why: ilastik, Labkit and deepImageJ stayed unverified; are there learned tools we can run?
+  outcome: Research notes in trick_pool/research/learned-tools.md; every candidate got a pool entry.
+- id: bioimageio-zoo-scan
+  kind: tool
+  state: tried
+  added: '2026-12-09'
+  why: A zoo model might fit a study zero-shot, the one learned route scorable on thin labels.
+  pool:
+  - bioimageio-model-runner
+  outcome: 185 models, none for vessels, microglia or nodes; the 9 nearest have bmz-* pool entries.
+- id: ufish-nor-red
+  kind: use
+  state: tried
+  added: '2026-12-09'
+  why: A learned spot enhancer might separate real nodes from specks better than red intensity.
+  studies:
+  - nor
+  pool:
+  - ufish-spot-enhancer
+  outcome: 'Reading on the pool entry: worse than smoothed red at native scale, fair at 0.5x.'
+- id: forest-vascular-candidates
+  kind: use
+  state: tried
+  added: '2026-12-09'
+  why: The ilastik/Labkit method, held out by stack, as v6's candidate source.
+  studies:
+  - vascular
+  pool:
+  - multiscale-basic-features-rf
+  outcome: 'Reading on the pool entry: clean map, lower F1 through lost recall.'
+- id: max-step-cost-v3-bridges
+  kind: use
+  state: tried
+  added: '2026-12-09'
+  why: Cap a geodesic bridge's worst step so it cannot cross a dark gap.
+  studies:
+  - vascular
+  pool:
+  - mcp-max-step-cost-bridge
+  outcome: 'Reading on the pool entry: inert on these labels down to the median cap.'
+- id: learned-runtimes-as-installs
+  kind: tool
+  state: dropped
+  added: '2026-12-09'
+  why: Install ilastik, Labkit or deepImageJ themselves in the lab.
+  pool:
+  - ilastik-headless
+  - labkit-pixel-classifier
+  - deepimagej-runner
+  outcome: 'Dropped from the list, not the pool: the pool''s forest and bioimageio-model-runner run the same
+    methods without the 650 MB app or Fiji.'
+- id: forest-junction-aware-pruning
+  kind: use
+  state: to-try
+  added: '2026-12-09'
+  why: The forest map is clean but its mask breaks at junctions and thin stretches, and v6's short-island and
+    dead-end rules drop the pieces.
+  studies:
+  - vascular
+  pool:
+  - multiscale-basic-features-rf
+  next: Hysteresis on the held-out probability, or re-tune the short-island and dead-end rules for forest masks;
+    score held out by stack.
+- id: supervised-trick-kind
+  kind: process
+  state: to-try
+  added: '2026-12-09'
+  why: 'A sweep cannot splice a learned map: every runnable trick takes only (image, scale).'
+  pool:
+  - multiscale-basic-features-rf
+  next: Add a supervised kind to tricks.py taking the study's labels (curves drawn as tubes, points as discs),
+    trained per held-out fold.
+- id: owner-ground-truth
+  kind: data
+  state: to-try
+  added: '2026-12-09'
+  why: Every label in the lab is Claude's or Fable's; a trained model learns its labeller, and 1-3 item differences
+    are noise.
+  studies:
+  - nor
+  - vascular
+  - microglia
+  next: 'Ask the owner each run what marking is planned; rerun every tried learned item on owner truth when
+    it lands (vascular: --truth drive).'
+- id: ufish-green-paranode-cue
+  kind: use
+  state: to-try
+  added: '2026-12-09'
+  why: U-FISH on green scored 0.67 against 0.55 for raw green on NoR.
+  studies:
+  - nor
+  pool:
+  - ufish-spot-enhancer
+  next: Test it as a paranode-present cue beside the red score, on Claude's labels, and say so beside the number.
+- id: ufish-half-scale-candidates
+  kind: use
+  state: to-try
+  added: '2026-12-09'
+  why: At 0.5x the U-FISH red map is a fair blob detector (AUC 0.76).
+  studies:
+  - nor
+  pool:
+  - ufish-spot-enhancer
+  next: Splice it as a candidate source in a sweep; look for nodes no finder finds.
+- id: kimimaro-ca1-loops
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: Thinning leaves twin traces and short loops on CA1 vessels.
+  studies:
+  - vascular
+  pool:
+  - kimimaro-teasar-skeleton
+  next: 'One CA1 stack: count short loops and twin traces against v6; confirm the licence first.'
+- id: vesselfm-2026-08
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: A zero-shot vessel model is honestly scorable on any labels.
+  studies:
+  - vascular
+  pool:
+  - vesselfm-zero-shot
+  next: 'By hand (torch, heavy): one tile on CPU, timed; does it add any judged-missed vessel?'
+- id: pretrained-features-forest-vascular
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: Deep features might keep thin stretches the filter bank loses.
+  studies:
+  - vascular
+  pool:
+  - pretrained-features-forest
+  next: 'After forest-junction-aware-pruning: same folds, swap the feature bank.'
+- id: small-boosted-model-for-page
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: A 100-tree forest pickles to 40-55 MB, too big for the page.
+  pool:
+  - forest-in-pyodide
+  - gradient-boosted-pixel-classifier
+  next: Train lightgbm with few shallow trees on the same folds; record size and held-out F1.
+- id: spotmax-nor
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: The nearest zoo spot model.
+  studies:
+  - nor
+  pool:
+  - bmz-spotmax-ai
+  next: Run it on the NoR reference slide's red channel; AUC on the labelled spots as for U-FISH.
+- id: cellpose-microglia-proposals
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: Microglia has no ground truth; zero-shot soma proposals could speed the owner's marking.
+  studies:
+  - microglia
+  pool:
+  - bmz-cellpose-cyto3
+  - cellpose-sam
+  next: Run cyto3 on one section and show the proposals to the owner as a marking aid.
+- id: denoise-before-detect
+  kind: tool
+  state: to-try
+  added: '2026-12-09'
+  why: Noise, not blur, may limit the faint end of every detector.
+  pool:
+  - bmz-dncnn-denoise
+  - zero-shot-noise2noise
+  - noise2void-careamics
+  next: Splice DnCNN as a pre step in the NoR and vascular sweeps.
+- id: dictionary-docs-to-source
+  kind: verify
+  state: to-try
+  added: '2026-12-09'
+  why: 67 dictionary rows rest on docs alone.
+  next: Read the Java of the most-used docs rows (by recipe count) and raise them to source; add oracle cases
+    where a plugin jar is reachable.
+- id: weekly-process-review
+  kind: process
+  state: to-try
+  added: '2026-12-09'
+  why: 'The improvement process itself is the target: which step finds the most per hour?'
+  next: At each weekly run, log the census and the run's process change in runs.yaml, and judge last week's
+    change.
