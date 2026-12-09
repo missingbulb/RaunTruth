@@ -6,7 +6,7 @@
 //   const w = world(browser, origin);
 //   w.site.withGoogle();                                  the deploy's variables (fakes/site_settings.mjs)
 //   w.studies.atStage("nor", "Analyze");                  the studies as served (fakes/studies.mjs)
-//   w.github.serves("nor", { schema, scorer });           the repo's public files GitHub answers with (fakes/github_repo.mjs);
+//   w.github.serves("nor", { schema });                   the repo's public file GitHub answers with (fakes/github_repo.mjs);
 //     .down(true) makes it fail as a server error, .holds((call) => promise) keeps an answer back, .calls are the requests it got
 //   const ada = w.user("ada@acme.example").named("Ada").without(DRIVE_FILE).savedSettings({ "nor-theme": "dark" }).annotates("nor");
 //   w.studyFolder("nor").readableBy(ada)                  a study's members, Drive's readers of its root

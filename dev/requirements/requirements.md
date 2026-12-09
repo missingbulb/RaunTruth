@@ -3760,7 +3760,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/algorithm` Study Settings' Algorithm sub-tab shows the algorithm's measured scores per version, the current algorithm and the scorer in pseudocode, and the development history as a timeline.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Three parts, in one column. **Scores**:
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Three parts, in one column. **Scores**:
   a table of the study's algorithm versions with both kinds of score: the lab's grade, F1 on tiles judged by a model,
   and precision, recall and F1 against the owner's locked models. The current algorithm is the centre of the table, in
   full weight; the older versions are less prominent, there for context. A score nobody measured shows "—". Beside each kind of score the table's head says what it was
@@ -3918,23 +3918,22 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_data_mode_page.py`, `web-tests/test_study_index_page.py`.
   </details>
 
-- `req/setup/github-facts` Study Setup reads the study's facts that live only in the public repo (its model format and its scorer) from GitHub, once per study in a visit, shown as a call in the status bar.
+- `req/setup/github-facts` Study Setup reads the study's fact that lives only in the public repo (its model format) from GitHub, once per study in a visit, shown as a call in the status bar.
   <details>
 
   Approved by the owner on 2026-12-08 (missingbulb/RaunTruth#1370) as a network call, on two conditions: a GitHub fake
   in `web-tests/fakes/` like Drive's, and the call shown in the status bar with GitHub's logo turning, as Drive's
-  calls are (`req/shell/status-bar/calls`; the indicator as drawn approved on 2026-12-09). Not built yet: the
-  sub-tabs' part (when the read is made, the facts' places and links, what they say where GitHub does not answer);
-  the read, its fake and its call in the status bar are built. The site
-  publishes a study's `study.json`, its page part and its algorithm's modules, but neither its model schema nor its
-  scorer (`req/shell/site/published-files`), so those two are read from the repo itself: the model format (the
-  schema's title and the version of the study's model) from `studies/<id>/model.schema.json` and the scorer's own
-  words on how it scores from `studies/<id>/scorer.py`, each on the repo's default branch, with no sign-in and no
-  token, sending nothing but the request. Approved by the owner on 2026-12-09: both are read from `raw.githubusercontent.com`, two
-  requests, the first time the Algorithm or the Sources sub-tab is
+  calls are (`req/shell/status-bar/calls`; the indicator as drawn approved on 2026-12-09). The site
+  publishes a study's `study.json`, its page part and its algorithm's modules, but not its model schema
+  (`req/shell/site/published-files`), so that is read from the repo itself: the model format (the
+  schema's title and the version of the study's model) from `studies/<id>/model.schema.json`, on the repo's default
+  branch, with no sign-in and no token, sending nothing but the request. The scorer's own words on how it scores are
+  the site's published `scoring` (`web/algorithm_metrics.json`), which holds them evaluated; the scorer itself is a plain
+  link to its file on GitHub and is never fetched (the orchestrator's decision of 2026-12-09, keeping within the owner's
+  approval). Approved by the owner on 2026-12-09: one request, to `raw.githubusercontent.com`, the first time the Algorithm or the Sources sub-tab is
   chosen for a study in a visit, and not again in that visit; nothing is read on opening Study Setup, and the study's
-  own page never reads GitHub. Each fact shows with a link to its file on GitHub. Where GitHub does not answer, the
-  facts' places say so in the page's waiting control's own way (`req/setup/loading`) and everything else on the
+  own page never reads GitHub. The fact shows with a link to its file on GitHub. Where GitHub does not answer, the
+  fact's place says so and everything else on the
   sub-tab stands. Test: `web-tests/test_github_facts_page.py` with `web-tests/github_facts_driver.mjs`, for the read, its fake
   (`web-tests/fakes/github_repo.mjs`) and its call in the status bar; `web-tests/test_setup_algorithm_page.py`,
   `web-tests/test_setup_sources_page.py`, for the facts' places.
@@ -4276,7 +4275,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/sources` Study Settings' Sources sub-tab lists where the study's things live: its Drive folders and files, its GitHub repo, its algorithm and its UI controls, with one Open ↗ per section.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Approved by the owner as drawn on
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: the Images & Models panel reading the
+  folders again after a folder is added or taken out here (it reads them when the page opens). Approved by the owner as drawn on
   2026-12-09, with one change: Open ↗ appears once per section, not on every row. **Google Drive**: the root, the data
   folders, the Literature folder, the settings file, the index file, and the files accepted (`study.json`'s
   `files.accept`), as rows of plain names, with one Open ↗, to the root folder in Drive. **GitHub**: the study's

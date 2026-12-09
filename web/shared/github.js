@@ -1,5 +1,5 @@
-// The public repo's files the site does not publish (req/setup/github-facts): a study's model schema and its scorer, read from
-// GitHub's raw files on the default branch with no sign-in, sending nothing but the request. The only file that names GitHub's hosts.
+// The public repo's file the site does not publish (req/setup/github-facts): a study's model schema, read from GitHub's raw files on the
+// default branch with no sign-in, sending nothing but the request. The only file that names GitHub's hosts.
 "use strict";
 import { work } from "./pending.js";
 
@@ -24,22 +24,6 @@ async function text(study, file) {
   return r.text();
 }
 
-// A Python string literal's value where the source starts with one written as a plain string (triple-quoted or on one line),
-// a line continued by a backslash joined; else null
-function literal(src) {
-  const m = src.match(/^\s*(?:[rRfF]{0,2})("""|''')([\s\S]*?)\1|^\s*(?:[rRfF]{0,2})"((?:[^"\\\n]|\\.)*)"/);
-  if (!m) return null;
-  return (m[2] ?? m[3]).replace(/\\\r?\n/g, "").trim();
-}
-
-function words(py) {
-  const set = py.match(/^SCORING\s*=\s*([^]*)/m);
-  const said = set && literal(set[1]);
-  if (said) return said;
-  const doc = literal(py.replace(/^(?:\s*#[^\n]*\n)*/, ""));
-  return doc ? doc.split(/\n\s*\n/)[0].replace(/\s*\n\s*/g, " ").trim() || null : null;
-}
-
 function formatOf(schemaText, study) {
   if (schemaText == null) return null;
   let schema;
@@ -50,16 +34,13 @@ function formatOf(schemaText, study) {
 
 const known = new Map();
 
-// {format: {title, version, link} | null, scorer: {words, link} | null} of the study, once per study in a visit; calls: the page's
-// network calls, which show the read (a read with none to show it is refused); unknown is null, never a guess
+// {format: {title, version, link} | null} of the study, once per study in a visit; calls: the page's network calls, which show the read
+// (a read with none to show it is refused); unknown is null, never a guess. The scorer is a link (see link()), never read.
 export function facts(study, { calls } = {}) {
   if (!calls) throw new Error("facts() needs the page's network calls, which show the read");
   if (known.has(study)) return known.get(study);
-  const read = () => Promise.all([text(study, "model.schema.json"), text(study, "scorer.py")]).then(([schema, scorer]) => ({
-    format: formatOf(schema, study),
-    scorer: scorer == null ? null : { words: words(scorer), link: link(study, "scorer.py") },
-  }));
-  const shown = calls.during("github", "the model format and the scorer", read);
+  const read = () => text(study, "model.schema.json").then((schema) => ({ format: formatOf(schema, study) }));
+  const shown = calls.during("github", "the model format", read);
   const counted = work.during(shown, "GitHub facts");
   known.set(study, counted);
   counted.catch(() => known.delete(study));

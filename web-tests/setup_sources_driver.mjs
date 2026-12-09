@@ -35,15 +35,15 @@ const s = await sections(page);
 await shot(page, "sources");
 
 // 6. two sections, each with exactly one link with its arrow, rows of plain text
-await check(Object.keys(s).join() === "drive,github" && s.drive.head === "Google Drive" && s.github.head === "GitHub", "Sources has two sections, Google Drive and GitHub", s);
-await check(s.drive.links.length === 1 && /↗/.test(s.drive.links[0].text) && s.drive.links[0].href === `https://drive.google.com/drive/folders/${ROOT}?usp=sharing` && s.drive.links[0].target === "_blank",
-  "Google Drive has one Open ↗, to the root folder in Drive", s.drive.links);
+await check(Object.keys(s).join() === "store,github" && s.store.head === "Google Drive" && s.github.head === "GitHub", "Sources has two sections, Google Drive and GitHub", s);
+await check(s.store.links.length === 1 && /↗/.test(s.store.links[0].text) && s.store.links[0].href === `https://drive.google.com/drive/folders/${ROOT}?usp=sharing` && s.store.links[0].target === "_blank",
+  "Google Drive has one Open ↗, to the root folder in Drive", s.store.links);
 await check(s.github.links.length === 1 && /↗/.test(s.github.links[0].text) && s.github.links[0].href === "https://github.com/missingbulb/RaunTruth/tree/HEAD/studies/teststudy",
   "GitHub has one Open ↗, to the study's folder in the repo", s.github.links);
-await check(s.drive.rowLinks === 0 && s.github.rowLinks === 0, "and no row is a link");
-await check(/Alpha/.test(s.drive.rows["data:" + alpha.id] ?? "") && /Beta/.test(s.drive.rows["data:" + beta.id] ?? "") && "root" in s.drive.rows && "literature" in s.drive.rows
-  && /rauntruth-study\.json/.test(s.drive.rows.settings ?? "") && "index" in s.drive.rows, "the Drive rows name the root, the data folders, the Literature folder, the settings file and the index file", s.drive.rows);
-await check(/\.png/.test(s.drive.rows.accepted ?? ""), "Files accepted is a row of the Drive section, with study.json's files.accept", s.drive.rows.accepted);
+await check(s.store.rowLinks === 0 && s.github.rowLinks === 0, "and no row is a link");
+await check(/Alpha/.test(s.store.rows["data:" + alpha.id] ?? "") && /Beta/.test(s.store.rows["data:" + beta.id] ?? "") && "root" in s.store.rows && "literature" in s.store.rows
+  && /rauntruth-study\.json/.test(s.store.rows.settings ?? "") && "index" in s.store.rows, "the Drive rows name the root, the data folders, the Literature folder, the settings file and the index file", s.store.rows);
+await check(/\.png/.test(s.store.rows.accepted ?? ""), "Files accepted is a row of the Drive section, with study.json's files.accept", s.store.rows.accepted);
 await check(/Fake model format/.test(s.github.rows.format ?? "") && ["folder", "study", "algorithm", "scorer", "ui"].every((k) => k in s.github.rows),
   "the GitHub rows name the folder, study.json, the algorithm, the scorer and the UI controls, and the model format row shows the schema's title", s.github.rows);
 await check(w.github.calls.length - reads === 1 && w.github.calls.every((c) => c.file === "model.schema.json"), "GitHub is asked for the schema alone, once", w.github.calls);
@@ -86,6 +86,6 @@ w.github.down();
 page = await open(true, { setup: true });
 await expecting(/503|GitHub|Failed to load/, async () => { await chosen(page); });
 const down = await sections(page);
-await check(/GitHub did not answer/.test(down.github.rows.format ?? "") && /\.png/.test(down.drive.rows.accepted ?? "") && "root" in down.drive.rows,
+await check(/GitHub did not answer/.test(down.github.rows.format ?? "") && /\.png/.test(down.store.rows.accepted ?? "") && "root" in down.store.rows,
   "with GitHub down the model format's place says GitHub did not answer, and the Drive section stands", down);
 await done(0);
