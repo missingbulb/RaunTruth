@@ -14,6 +14,7 @@ import { CONNECTION, holdOwns } from "../shared/connection.js";
 import { asLoaded } from "../shared/as_loaded.js";
 import { work } from "../shared/pending.js";
 import { accepts, isTiff } from "../shared/accepts.js";
+import { etsPath, isVsi } from "../shared/vsi.js";
 import { lockedFile, lockIcon } from "../shared/lock.js";
 import * as tf from "../shared/truth_folders.js";
 import { SETTINGS as SETTINGS_NAME, setup as setUp, previewsFolder, previewsName, setFolders, setStudy, writeStudyData, readTags, writeTags } from "../shared/study_root.js";
@@ -109,6 +110,7 @@ export function dataMode(ctx) {
         nodes.set(at.id, node);
         for (const f of all) if (f.folder && !isTruth(f.id)) queue.push({ id: f.id, parent: at.id, name: f.name });
       }
+      cellsensPairs();
       // a study folder's own name, which its listing does not give
       await Promise.all(roots.map(async (id) => {
         try { const n = nodes.get(id), r = await remote.name(id); if (n && r) n.name = r; } catch { /* keeps "Study folder" */ }
@@ -118,13 +120,31 @@ export function dataMode(ctx) {
       unlisted = [];
       const data = s?.data || null;
       if (data && !roots.includes(data)) {
-        try { unlisted = (await remote.all(data)).filter((f) => f.folder && !roots.includes(f.id) && !isTruth(f.id)).map((f) => ({ id: f.id, name: f.name })); } catch (e) { console.warn("the Data folder's folders were not listed:", e); }
+        try {
+          const held = await remote.all(data), pairFolders = new Set(held.filter((f) => !f.folder && isVsi(f.name)).map((f) => etsPath(f.name).split("/")[0]));
+          unlisted = held.filter((f) => f.folder && !roots.includes(f.id) && !isTruth(f.id) && !pairFolders.has(f.name)).map((f) => ({ id: f.id, name: f.name }));
+        } catch (e) { console.warn("the Data folder's folders were not listed:", e); }
         if (of !== epoch) return;
       }
       await checkAccess();
       slot.done();
       await index(of, nodes.size >= MAX_FOLDERS);
     } finally { slot.done(); } })(), "the study's folders listed"));
+  }
+  // a cellSens image's _<name>_ folder is part of the image, not a folder of the study (req/shell/image/cellsens): it
+  // leaves the tree, and its .vsi carries the .ets in it and the pair's size
+  function cellsensPairs() {
+    const sub = (n, name) => n?.folders.map((id) => nodes.get(id)).find((c) => c?.name === name);
+    const drop = (id) => { const c = nodes.get(id); if (!c) return; nodes.delete(id); c.folders.forEach(drop); };
+    for (const n of [...nodes.values()]) for (const f of n.files) {
+      if (!isVsi(f.name) || !nodes.has(n.id)) continue;
+      const [folderName, stackName, etsName] = etsPath(f.name).split("/"), folder = sub(n, folderName);
+      if (!folder) continue;
+      const ets = sub(folder, stackName)?.files.find((g) => g.name === etsName);
+      if (ets) Object.assign(f, { ets: ets.id, size: f.size != null && ets.size != null ? f.size + ets.size : null });
+      n.folders = n.folders.filter((id) => id !== folder.id);
+      drop(folder.id);
+    }
   }
   async function checkAccess() {
     await Promise.all([...nodes.values(), ...gtNodes].map(async (n) => {
@@ -144,7 +164,7 @@ export function dataMode(ctx) {
       const here = [...path, n.name], held = [folderTags(id), ...inherited];
       for (const f of imagesOf(n)) {
         const own = tagsDoc.images[f.id] || {};
-        images.push({ id: f.id, name: f.name, folder: n.id, path: here, size: f.size, sha: f.sha, modified: f.modified,
+        images.push({ id: f.id, name: f.name, folder: n.id, path: here, size: f.size, sha: f.sha, modified: f.modified, ...(f.ets ? { ets: f.ets } : {}),
           tags: effective(own.tags || [], held), ...(own.description ? { description: own.description } : {}),
           ...(own.damaged?.length ? { damaged: own.damaged } : {}), ...(own.interest?.length ? { interest: own.interest } : {}) });
       }

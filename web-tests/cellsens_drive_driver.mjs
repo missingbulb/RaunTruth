@@ -2,14 +2,17 @@
 // Google fakes as stand_in_drive.mjs sets them up, serving ROOT, which holds one cellSens pair: scan.vsi and its folder
 // _scan_/stack1/frame_t_0.ets. Checks req/shell/image/cellsens: the Google Drive dialog lists the pair as one image row
 // and not its folder, and opening that row shows the image whole, its slices and its channels; and so does the row of a
-// study index naming the .vsi, as Study Setup writes one.
+// study index naming the .vsi alone, as Study Setup wrote one before it named the .ets; Study Setup's index now names the
+// pair's .ets and keeps its folder out of the study's folders, and its row opens with no lookup of the .vsi's folder.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/cellsens_drive_driver.mjs ANSWERS STUDIES ROOT
 import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { open, check, done, studyFile, FILES, ROOT } = await standIn({ answers, studies, rootDir });
+let written = null;
+const { open, check, done, studyFile, dataManagement, FILES, ROOT } = await standIn({ answers, studies, rootDir,
+  uploaded: (f) => { if (f.name === "rauntruth-study.json") written = JSON.parse(f.bytes.toString()).index ?? written; } });
 const STUDY = { study: { files: { from: ["drive"], accept: ".vsi,.tif,.tiff" } } };
 
 // the dialog's one image row, opened, shows the pair whole
@@ -30,11 +33,29 @@ const listed = await open(false, STUDY);
 await pressDrive(listed);
 await opensWhole(listed, "a folder listed");
 
-// the study index as Study Setup writes it, naming the .vsi alone
+// the study index as Study Setup wrote it before it named the .ets: the .vsi alone
 const vsi = FILES.find((f) => f.parent === ROOT && f.name === "scan.vsi");
 studyFile({ index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00:00Z", folders: [{ id: ROOT, name: "Study folder one" }],
   images: [{ id: vsi.id, name: "scan.vsi", folder: ROOT, path: ["Study folder one"], size: vsi.bytes.length, sha: null, tags: [] }] } });
 const indexed = await open(false, STUDY);
 await pressDrive(indexed);
-await opensWhole(indexed, "a study index's row");
+await opensWhole(indexed, "an index row of before");
+
+// Study Setup writes the index again: the .vsi with its .ets and the pair's size; the pair's folder no folder of the study
+const setup = await open(true, STUDY);
+await dataManagement(setup);
+await setup.waitForFunction(() => !document.querySelector("#data-tree.busy") && /^Study index/.test(document.querySelector("#data-index").textContent));
+const ets = FILES.find((f) => f.name === "frame_t_0.ets");
+const im = written?.images?.[0];
+check(written?.images?.length === 1 && im.name === "scan.vsi" && im.ets === ets.id && im.size === vsi.bytes.length + ets.bytes.length,
+  "Study Setup's index names the pair's .ets and its size, the .vsi's and the .ets's", written);
+const folders = await setup.$$eval("#data-tree .tree-folder .name", (e) => e.map((x) => x.textContent));
+check(!folders.some((n) => n === "_scan_" || n === "stack1"), "and its tree shows no folder of the pair's", folders);
+await setup.context().close();
+
+const fromIndex = await open(false, STUDY), asked = [];
+fromIndex.on("request", (r) => { if (/googleapis/.test(r.url())) asked.push(decodeURIComponent(r.url())); });
+await pressDrive(fromIndex);
+await opensWhole(fromIndex, "an index row naming the .ets");
+check(!asked.some((u) => /fields=[^&]*parents|'[^']+' in parents/.test(u) && !u.includes(ROOT)), "with no lookup of the .vsi's folder or of the pair's", asked);
 await done();
