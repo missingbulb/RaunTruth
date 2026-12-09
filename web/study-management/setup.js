@@ -331,7 +331,7 @@ const setup = {
 const dm = dataMode({ ...lent, setup, modeChanged() { $("#tip").hidden = true; }, relabel() {} });
 attach(dm);
 
-// Study Setup's sharing (req/setup/sharing-check, req/setup/people): what the study's stage needs of its sharing in the store, and who holds
+// Study Setup's sharing (req/setup/sharing-check, req/setup/permissions): what the study's stage needs of its sharing in the store, and who holds
 // which of the three shares
 const sharing = sharingPanel(lent);
 attach(sharing);

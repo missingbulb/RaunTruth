@@ -636,7 +636,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/hidden-files` The files the page itself keeps beside a study's images are never listed as images: those named `RaunTruth-…`, in any letter case, and those ending `_model.json`.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the name rules (`web/shared/image_names.js`) and the study page's loaders, which hide them; not built yet: Study Setup's lists and counts. A study's data folders hold, beside the
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's data folders hold, beside the
   images, what the page keeps there: each image's model (`req/shell/extractions/model`) and the folder's previews file
   (`req/shell/drive/previews`). Study Setup's lists and counts and the study page's image loader (Load study images,
   the Drive dialog on a study's folders, the recents) leave out every file whose name starts with `RaunTruth-`,
@@ -1185,9 +1185,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/marks-shown` Load study images shows, per image, a lock where its model is locked, else whether you saved its model from this device, else whether ground truth is wanted.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the study page reads whether ground
-  truth is wanted from the index entry; not built yet: Study Setup keeping the request there, and its read of whether an
-  image has a model. Whether an image has a model is read
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Whether an image has a model is read
   from its folder's listing, a file named `<stem>_model.json` beside it (`req/shell/extractions/layout`).
   Whether ground truth is wanted is read
   from the image's entry in the study index, where a request is kept (`req/setup/batch`). Test: `web-tests/test_gt_drive_page.py`.
@@ -3405,7 +3403,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage goes out at once: the settings file names each file by id, and no read waits on what another read holds.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the study page and Study Setup read the settings file and, at once, the index file and the roles. Not built yet: the previews and summaries on the pages, and the lab's reads (`req/lab/study-file`). The owner's rule of 2026-12-09: no
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the study page and Study Setup read the settings file and, at once, the index file and the roles; Study Setup reads the model summaries with them, and each listed folder's previews file the settings file names with its SHA-256 beside the folders' listings. Not built yet: the lab's reads (`req/lab/study-file`). The owner's rule of 2026-12-09: no
   double hop, no "read a file and, from what it says, read another". The settings file (`req/shell/study/one-file`)
   names, by id, the index file and each data folder's previews file and model summary (`req/shell/data/index`,
   `req/shell/drive/previews`, `req/shell/extractions/summary`), beside the listed folders. Bringing a study in is
@@ -3901,7 +3899,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/data` Study Setup holds everything Data Management did: folders, Drive access, previews, tags and descriptions, hide rules, the grouping tag, requests for a model; the areas are marked on the study page.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: Data Management stands in Images & Models, with no Set up Analysis Files, no Analysis Files box and no Request GT. Not built yet: the rest of the spreading below. What Data Management held is spread
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: Images & Models holds a folder's images, their tags and descriptions, Group Load by, Hide images tagged, the previews and the requests, with no Set up Analysis Files and no Analysis Files box. Not built yet: the folders and the files accepted on Sources, and the z-distance on Image View Defaults. What Data Management held is spread
   over the new tabs: the folders to add and to take out, and the files accepted, on Sources (`req/setup/sources`); a
   folder's images, their tags and descriptions, Group Load by, Hide images tagged, the previews and the requests on
   Images & Models (`req/setup/images-models`); Drive access on Permissions (`req/setup/permissions`); the z-distance
@@ -3941,7 +3939,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/image` An image on Study Setup links to the study page at the image's own address, which opens it.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: Open ↗ on the row and the two links, at the address `#image=<its id in the store>` still. Not built yet: the address `/app/<study>#<n>`. Open ↗ on an image's row of Images &
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: Open ↗ on the row and, in the row opened, Lock on the study page ↗, at the address `#image=<its id in the store>` still. Not built yet: the address `/app/<study>#<n>`, and the two copyable links of the row opened. Open ↗ on an image's row of Images &
   Models (`req/setup/images-models`) opens the study page in a new page at the image's own address, `/app/<study>#<n>`
   (`req/shell/image/address`), which stays in the address; `#image=<its id in the store>` is gone, and no id of the
   store is in any address. The row opened in place offers a copyable link to the image, and one to the image with its
