@@ -46,7 +46,7 @@ const mailbox = (ctx) => ctx.addInitScript(() => {
   HTMLAnchorElement.prototype.click = function () { if (this.protocol === "mailto:") window.mailed.push(this.href); else click.call(this); };
 });
 // each line of the form: waiting (its field disabled), open, or passed (greyed out, its field still editable); and the tree's verdicts
-const lines = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#request-lines > li[data-state]")].map((li) => {
+const lines = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#request-lines > li[data-state]")].filter((li) => li.querySelector("input")).map((li) => {
   const field = li.querySelector("input");
   return [li.dataset.line, li.dataset.state + (field.disabled ? ":disabled" : "")];
 })));
@@ -65,7 +65,7 @@ const MISSING_LIT = "Missing: add a folder named Literature, holding the papers 
 
 // the whole form, from its first line to Send, root the folder typed
 async function walk(page, { name, root, summary }) {
-  for (const f of ["#request-summary", "#request-root", "#request-name"]) await page.fill(f, "");
+  for (const f of ["#request-summary", "#request-root", "#request-name"]) if (await page.isEnabled(f)) await page.fill(f, "");
   await check(same(await lines(page), { name: "open", root: "waiting:disabled", summary: "waiting:disabled" }) && !(await sendOpen(page)),
     "every line is in sight from the start, the first open, the others waiting with their fields disabled, Send held", await lines(page));
   await check((await page.evaluate(() => document.querySelectorAll("#request-dlg section[data-step], #request-steps, #request-next, #request-back").length)) === 0,
@@ -148,6 +148,7 @@ await idle(page);
 // a root closed to its link: unticked, Fix offered, the summary waiting; Drive refusing the change says so, with the root's sharing in
 // Drive; Fix shares it with anyone with the link, which then opens the summary
 await page.click("#add-study");
+await page.fill("#request-name", "");
 await page.fill("#request-name", "Closed");
 await page.click("#request-name-next");
 await expecting(/404/, async () => { await page.fill("#request-root", link(closed)); });

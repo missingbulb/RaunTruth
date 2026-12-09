@@ -91,31 +91,34 @@ h1 { font-size: 16px; font-weight: 600; margin: 0; }
 /* req/setup/add-study, req/shell/study/request-form: Add my Study beside the switcher, and its walk */
 #add-study { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; font-weight: 600; }
 #add-study svg { fill: currentColor; flex: none; }
-#request-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 14px; font-size: 12px; color: var(--dim); }
-#request-steps li { flex: 1; padding-top: 6px; border-top: 3px solid var(--line); }
-#request-steps li[aria-current] { border-top-color: var(--accent); color: var(--text); font-weight: 600; }
-#request-dlg section > label { display: block; font-weight: 600; margin-bottom: 4px; }
-#request-dlg section input, #request-dlg section textarea { width: 100%; box-sizing: border-box; font: inherit; }
-#request-dlg section .dlg-row { margin-top: 0; }
-#request-dlg section .dlg-row input { flex: 1; }
-#request-given { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 12px; }
-#request-given dt { color: var(--dim); } #request-given dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-#request-tree { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 6px; }
-#request-tree li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 24px; }
-#request-tree li.inside { margin-left: 10px; padding-left: 16px; border-left: 1px solid var(--line); }
-#request-tree .item-name { display: inline-flex; align-items: center; gap: 6px; width: 162px; flex: none; white-space: nowrap; }
-#request-tree li.inside .item-name { width: 135px; }
-#request-tree .item-icon { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; flex: none; color: var(--dim); }
-#request-tree a:not([href]) { color: inherit; text-decoration: none; }
-#request-tree .verdict { font-size: 12px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-#request-tree li[data-verdict="pending"] .verdict::before { content: "·"; color: var(--dim); font-size: 16px; }
-#request-tree li[data-verdict="pass"] .verdict { color: var(--text); }
-#request-tree li[data-verdict="pass"] .verdict::before { content: "✓ "; color: var(--yes); font-weight: 700; font-size: 14px; }
-#request-tree li[data-verdict="fail"] .verdict { color: var(--err); padding: 2px 8px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--err) 12%, transparent); }
-#request-tree li[data-verdict="fail"] .verdict::before { content: "✗ "; font-weight: 700; }
-#request-tree #request-share { height: 22px; padding: 0 8px; font-size: 12px; }
-#request-summary-box { flex-basis: 100%; }
-#request-summary-box input { width: 100%; box-sizing: border-box; font: inherit; }
+#request-lines { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 10px; }
+#request-lines li { display: grid; grid-template-columns: 150px 1fr 64px; align-items: center; gap: 4px 10px; min-height: 28px; }
+#request-lines li.inside { margin-left: 10px; padding-left: 16px; border-left: 1px solid var(--line); grid-template-columns: 124px 1fr 64px; }
+#request-lines .line-name { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600; }
+#request-lines li.inside .line-name { font-weight: normal; }
+#request-lines input { width: 100%; box-sizing: border-box; font: inherit; grid-column: 2; }
+#request-lines .line-end { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; }
+#request-lines .line-end button { height: 28px; padding: 0 10px; }
+#request-lines .item-icon { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; flex: none; color: var(--dim); }
+#request-lines .hint, #request-lines .verdict { grid-column: 2 / 4; margin: 0; }
+#request-lines .verdict { font-size: 12px; min-width: 0; overflow-wrap: anywhere; justify-self: start; }
+#request-lines .verdict:empty { display: none; }
+/* a line waits, its field disabled, until the lines above it pass; a line that has passed is greyed out, its field still editable */
+#request-lines li[data-state="waiting"] { opacity: .4; }
+#request-lines li[data-state="passed"] { opacity: .6; }
+#request-lines li[data-state="passed"] .line-end::after { content: "✓"; color: var(--yes); font-weight: 700; font-size: 16px; }
+#request-lines .checking { animation: spin 1.2s linear infinite; }
+#request-lines li.inside:not([data-line="summary"]) .verdict { grid-column: 2 / 4; }
+#request-lines li.inside[data-verdict="pending"]:not([data-line="summary"]) .verdict::before { content: "·"; color: var(--dim); font-size: 16px; }
+#request-lines li.inside[data-verdict="pending"]:not([data-line="summary"]) .verdict { display: inline; }
+#request-lines li.inside[data-verdict="pass"]:not([data-line="summary"]) .verdict::before { content: "✓"; color: var(--yes); font-weight: 700; font-size: 16px; }
+#request-lines li.inside[data-verdict="pass"]:not([data-line="summary"]) .verdict { display: inline; }
+#request-lines li[data-line="summary"][data-verdict="pass"] .verdict { color: var(--dim); }
+#request-lines li[data-verdict="fail"] .verdict { color: var(--err); padding: 2px 8px; border-radius: var(--r-chip); background: color-mix(in srgb, var(--err) 12%, transparent); }
+#request-lines li[data-verdict="fail"] .verdict::before { content: "✗ "; font-weight: 700; }
+#request-lines #request-share { grid-column: 3; height: 24px; padding: 0 8px; font-size: 12px; justify-self: end; }
+#request-lines li[data-line="root"] .verdict { grid-column: 2; }
+#request-send-hint { margin: 14px 0 0; }
 #request-msg:not(:empty) { color: var(--err); }
 slot-here { display: none; }
 h2 { font-size: 15px; margin: 0 0 6px; }
