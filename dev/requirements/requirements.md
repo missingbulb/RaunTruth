@@ -636,7 +636,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/hidden-files` The files the page itself keeps beside a study's images are never listed as images: those named `RaunTruth-…`, in any letter case, and those ending `_model.json`.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. A study's data folders hold, beside the
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet in Study Setup's lists and counts (the study page's loaders hide them). A study's data folders hold, beside the
   images, what the page keeps there: each image's model (`req/shell/extractions/model`) and the folder's previews file
   (`req/shell/drive/previews`). Study Setup's lists and counts and the study page's image loader (Load study images,
   the Drive dialog on a study's folders, the recents) leave out every file whose name starts with `RaunTruth-`,
@@ -769,7 +769,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/update-previews` Update previews makes the folder's previews for the images that lack one or changed, and keeps the rest.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Update previews writes the folder's
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: the folder's model summary is
+  not brought up to date. Update previews writes the folder's
   previews file into that data folder itself, as `RaunTruth-previews.tiff` (`req/shell/drive/previews`), replacing the
   one there where the page made it, and names its id in the settings file in the same act; it makes no Previews folder
   and writes to none. The same press brings the folder's model summary up
@@ -956,7 +957,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/drive/previews` A folder's previews file gives every image it covers a preview at once, a stack turning on hover.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. A study's previews file is
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's previews file is
   `RaunTruth-previews.tiff` in each data folder that holds images, beside them, and the settings file names it by id,
   per data folder, so it is read at once with everything else the settings file names (`req/shell/study/reads`); a
   file named `rauntruth-previews.tiff` is the same thing, the name compared without regard to letter case. The root's
@@ -988,7 +989,7 @@ nobody has decided: what the page does there is not a requirement yet.
   An image the index lacks, or names with another SHA-256 (it changed since the file was made), is
   read as without the file (`req/shell/drive/dialog`, `req/shell/drive/stacks`). The download waits, like every other, while Drive
   throttles the site (`req/shell/drive/throttle`). Manage storage counts each folder's file with its study's thumbnails. Test:
-  `web-tests/test_drive_previews_page.py`.
+  `web-tests/test_drive_previews_page.py`, `web-tests/test_previews_writer.py`, `web-tests/test_study_root.py`.
   </details>
 
 - `req/shell/drive/renewal` Any click that reads Google Drive renews a run-out sign-in and carries on with the new token; a click in the token's last ten minutes renews it early.

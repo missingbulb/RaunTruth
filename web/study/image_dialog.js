@@ -12,10 +12,10 @@ import { holdOwns, CONNECTION } from "../shared/connection.js";
 import { isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
 import { HOLDS } from "./image_keeping.js";
 import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY } from "../shared/kept_images.js";
-import { PREVIEWS } from "../shared/previews.js";
+import { isPreviews } from "../shared/previews.js";
 import { isHidden, groupsOf } from "../shared/tags.js";
 import { shape, holds } from "../shared/stack.js";
-import { isTiff } from "../shared/accepts.js";
+import { isTiff, keptByPage } from "../shared/accepts.js";
 import { REMOTE_LINK, REMOTE_LINKS, THUMBS } from "../shared/follows.js";
 import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../shared/drive_throttle.js";
 
@@ -167,12 +167,12 @@ export function imageDialog(shell) {
     const draw = async (at, all, off, asked, seen = null) => {
       const kept = await keptIds();
       if (asked !== listing) return;
-      const beside = all.find((f) => !f.folder && f.name === PREVIEWS), items = all.filter((f) => f !== beside);
+      const beside = all.find((f) => !f.folder && isPreviews(f.name)), items = all.filter((f) => f.folder || !keptByPage(f.name));
       const opened = Object.fromEntries(recentHere(readJSON(RECENT, [])).map((r) => [r.id, r.at])), listings = readJSON(LISTINGS);
       $("#remote-list").replaceChildren(); choose(null); thumbs.reset();
-      // a study with a root keeps each folder's previews in the root's Previews folder; one with none, beside its images
+      // a study with a root names each folder's previews file in its settings file; one with none, beside its images
       thumbs.cover((async () => {
-        const file = place.root() ? await place.previewsOf(at.id) : beside;
+        const file = place.root() ? await place.previewsOf(at.id, { listed: all }) : beside;
         return file === undefined ? keptPreviews(at) : file ? folderPreviews(at, file) : null;
       })());
       msg(items.length ? "" : "No TIFF or PNG images here.");

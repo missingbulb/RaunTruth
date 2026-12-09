@@ -10,3 +10,5 @@ export function accepts(accept) {
 export const isTiff = (name) => /\.tiff?$/i.test(name);
 // whether an image is one the remote store cannot picture, which the page previews itself: a TIFF, a cellSens .vsi
 export const previewedHere = (name) => isTiff(name) || /\.vsi$/i.test(name);
+// whether a file is one the page keeps beside a study's images, never listed as an image (req/shell/data/hidden-files)
+export const keptByPage = (name) => /^rauntruth-/i.test(name) || /_model\.json$/.test(name);

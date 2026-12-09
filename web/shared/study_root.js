@@ -290,8 +290,6 @@ export function studyPlace(remote, manifest) {
     bytes: async (id) => (await remote.file(id, PREVIEWS)).bytes };
   const root = () => remote.study(manifest()).root;
   const settings = async (options = {}) => (root() ? read(reader, root(), options) : null);
-  // the listing of the root's Previews folder of before, once a minute at most: {at, folder, items}
-  let before = null;
   return {
     reader, root, settings,
     // the root's Literature folder (req/setup/literature), by id, null for none: from the root's listing the page last made, read only
@@ -303,24 +301,22 @@ export function studyPlace(remote, manifest) {
     },
     // the store's entry for a data folder's previews file, null for none, undefined when the store could not say: the file
     // the settings file names, with no listing (req/shell/drive/previews); where it names none, the one in listed, a listing
-    // of the folder the page made anyway, which the next ordinary write of the settings file then names; with neither, the
-    // one in the root's Previews folder of before, where the page still writes them. fresh: read past the minute's copy
+    // of the folder the page made anyway, which the next ordinary write of the settings file then names; with neither, none.
+    // fresh: read past the minute's copy
     async previewsOf(folder, { fresh = false, listed } = {}) {
       try {
         const s = await settings({ fresh }), id = s?.previewFiles?.[folder];
-        if (id) return { id, name: PREVIEWS, folder: false };
+        if (id) return listed?.find((f) => f.id === id) ?? { id, name: PREVIEWS, folder: false };
         const found = listed?.find((f) => !f.folder && f.name.toLowerCase() === PREVIEWS.toLowerCase()) ?? null;
         if (found) namePreviews(root(), folder, found.id);
-        if (found || listed || !s?.previews) return found;
-        if (fresh || !before || before.folder !== s.previews || Date.now() - before.at >= KEEP_MS) before = { at: Date.now(), folder: s.previews, items: await reader.all(s.previews) };
-        return before.items.find((f) => !f.folder && f.name === previewsName(folder)) || null;
+        return found;
       } catch (e) { console.warn("the study's previews could not be found:", e); return undefined; }
     },
     // the ids of a data folder's previews file and model summary, for the next ordinary write of the settings file to name
     namePreviews: (folder, id) => namePreviews(root(), folder, id),
     nameSummary: (folder, id) => nameSummary(root(), folder, id),
     // what was written into the root or beside its images, read afresh next time
-    forgetPreviews() { before = null; if (root()) known.delete(root()); },
+    forgetPreviews() { if (root()) known.delete(root()); },
     // the folders Load browses: the listed folders (req/shell/data/folders); [] for a study with no root
     async dataFolders() {
       if (!root()) return [];
