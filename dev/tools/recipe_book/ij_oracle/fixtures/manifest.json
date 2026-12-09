@@ -65,6 +65,54 @@
    "input_depth": 16,
    "macro": "setMinAndMax(500, 3000); run(\"8-bit\");",
    "recorded": "image"
+  },
+  "mlj_remove_border_labels": {
+   "input_depth": 16,
+   "macro": "run(\"Remove Border Labels\", \"left right top bottom\");",
+   "recorded": "image",
+   "plugin": "MorphoLibJ_-1.6.5"
+  },
+  "mlj_keep_largest_label": {
+   "input_depth": 16,
+   "macro": "run(\"Keep Largest Label\");",
+   "recorded": "image",
+   "plugin": "MorphoLibJ_-1.6.5"
+  },
+  "mlj_label_boundaries": {
+   "input_depth": 16,
+   "macro": "run(\"Label Boundaries\");",
+   "recorded": "image",
+   "plugin": "MorphoLibJ_-1.6.5"
+  },
+  "mlj_dilate_labels_r2": {
+   "input_depth": 16,
+   "macro": "run(\"Dilate Labels\", \"radius=2\");",
+   "recorded": "image",
+   "plugin": "MorphoLibJ_-1.6.5"
+  },
+  "mlj_geodesic_distance_map": {
+   "input_depth": 8,
+   "macro": "rename(\"k\"); newImage(\"m\", \"8-bit black\", 64, 64, 1); setPixel(10, 20, 255); run(\"Geodesic Distance Map\", \"marker=m mask=k distances=[Chessknight (5,7,11)] output=[32 bits] normalize\");",
+   "recorded": "image",
+   "plugin": "MorphoLibJ_-1.6.5"
+  },
+  "mlj_regional_max_3d": {
+   "input_depth": 32,
+   "macro": "run(\"Regional Min & Max 3D\", \"operation=[Regional Maxima] connectivity=26\");",
+   "recorded": "image",
+   "plugin": "MorphoLibJ_-1.6.5"
+  },
+  "mlj_region_adjacency_graph": {
+   "input_depth": 16,
+   "macro": "rename(\"lbl\"); run(\"Region Adjacency Graph\", \"image=lbl\"); for (i=0; i<Table.size(\"lbl-RAG\"); i++) print(\"@@\"+d2s(Table.get(\"Label 1\", i, \"lbl-RAG\"), 9)+\" \"+d2s(Table.get(\"Label 2\", i, \"lbl-RAG\"), 9));",
+   "recorded": "numbers",
+   "plugin": "MorphoLibJ_-1.6.5"
+  },
+  "mlj_analyze_regions_3d": {
+   "input_depth": 16,
+   "macro": "rename(\"l3\"); run(\"Properties...\", \"pixel_width=0.5 pixel_height=0.5 voxel_depth=2\"); run(\"Analyze Regions 3D\", \"volume centroid surface_area_method=[Crofton (13 dirs.)] euler_connectivity=6\"); for (i=0; i<Table.size(\"l3-morpho\"); i++) print(\"@@\"+d2s(Table.get(\"Label\", i, \"l3-morpho\"), 9)+\" \"+d2s(Table.get(\"Volume\", i, \"l3-morpho\"), 9)+\" \"+d2s(Table.get(\"Centroid.X\", i, \"l3-morpho\"), 9)+\" \"+d2s(Table.get(\"Centroid.Y\", i, \"l3-morpho\"), 9)+\" \"+d2s(Table.get(\"Centroid.Z\", i, \"l3-morpho\"), 9));",
+   "recorded": "numbers",
+   "plugin": "MorphoLibJ_-1.6.5"
   }
  }
 }

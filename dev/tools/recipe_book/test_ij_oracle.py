@@ -22,7 +22,7 @@ def case(name):
 def test_every_recorded_case_has_a_test_here():
     recorded = set(json.load(open(os.path.join(FIXTURES, 'manifest.json')))['cases'])
     tested = {n[len('test_'):] for n in globals() if n.startswith('test_') and n[len('test_'):] in recorded}
-    assert len(recorded) >= 13
+    assert len(recorded) >= 21
     assert recorded == tested
 
 
@@ -114,3 +114,95 @@ def test_every_recorded_case_is_named_by_the_dictionary_entry_it_checks():
     named = [c for e in yaml.safe_load(open(os.path.join(HERE, 'imagej_dictionary.yaml'))) for c in e.get('oracle', [])]
     assert len(named) == len(set(named))
     assert set(named) == recorded
+
+
+def _pairs(lab, step):
+    pairs = set()
+    for a, b in ((lab[:, :-step], lab[:, step:]), (lab[:-step], lab[step:])):
+        m = (a != 0) & (b != 0) & (a != b)
+        pairs.update(map(tuple, np.sort(np.stack([a[m], b[m]], 1), 1).tolist()))
+    return pairs
+
+
+def test_mlj_remove_border_labels():
+    d = case('mlj_remove_border_labels')
+    lab = d['input']
+    edge = np.concatenate([lab[:, 0], lab[:, -1], lab[0, :], lab[-1, :]])
+    assert (np.where(np.isin(lab, edge[edge != 0]), 0, lab) == d['output']).all()
+
+
+def test_mlj_keep_largest_label():
+    d = case('mlj_keep_largest_label')
+    lab = d['input'].astype(int)
+    n = np.bincount(lab.ravel())
+    n[0] = 0
+    assert (np.where(lab == n.argmax(), 255, 0) == d['output']).all()
+
+
+def test_mlj_label_boundaries():
+    d = case('mlj_label_boundaries')
+    lab = d['input']
+    v = lab[:-1, :-1]
+    b = np.zeros(lab.shape, np.uint8)
+    b[:-1, :-1] = 255 * ((v != lab[1:, :-1]) | (v != lab[:-1, 1:]))
+    assert (b == d['output']).all()
+
+
+def test_mlj_dilate_labels_r2():
+    from skimage.segmentation import expand_labels
+    d = case('mlj_dilate_labels_r2')
+    grown, out = expand_labels(d['input'], 2.5), d['output']
+    assert ((grown > 0) == (out > 0)).all()
+    disagree = ((grown != out) & (out > 0)).sum()
+    assert 0 < disagree < 0.02 * ((out > 0) & (d['input'] == 0)).sum()
+
+
+def test_mlj_geodesic_distance_map():
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    d = case('mlj_geodesic_distance_map')
+    mask = d['input'] > 0
+    h, w = mask.shape
+    idx = np.arange(h * w).reshape(h, w)
+    rows, cols, weights = [], [], []
+    for dy, dx, wt in [(0, 1, 5), (1, 0, 5), (1, 1, 7), (1, -1, 7), (1, 2, 11), (2, 1, 11), (1, -2, 11), (2, -1, 11)]:
+        ys, xs = np.nonzero(mask)
+        y2, x2 = ys + dy, xs + dx
+        ok = (y2 >= 0) & (y2 < h) & (x2 >= 0) & (x2 < w)
+        ys, xs, y2, x2 = ys[ok], xs[ok], y2[ok], x2[ok]
+        ok = mask[y2, x2]
+        rows += list(idx[ys[ok], xs[ok]])
+        cols += list(idx[y2[ok], x2[ok]])
+        weights += [wt] * int(ok.sum())
+    graph = coo_matrix((weights, (rows, cols)), shape=(h * w, h * w)).tocsr()
+    dist = dijkstra(graph, directed=False, indices=[idx[20, 10]], min_only=True).reshape(h, w) / 5
+    out = d['output']
+    assert np.isnan(out[~mask]).all()
+    assert np.abs(dist[mask] - out[mask]).max() < FLOAT32
+
+
+def test_mlj_regional_max_3d():
+    from skimage.morphology import local_maxima
+    d = case('mlj_regional_max_3d')
+    assert d['output'].shape == (12, 32, 32)
+    assert (local_maxima(d['input'], connectivity=3, allow_borders=True) * 255 == d['output']).all()
+
+
+def test_mlj_region_adjacency_graph():
+    d = case('mlj_region_adjacency_graph')
+    recorded = set(map(tuple, d['numbers'].astype(int).tolist()))
+    assert len(recorded) >= 20
+    assert _pairs(d['input'], 2) == recorded
+    assert _pairs(d['input'], 1) != recorded
+
+
+def test_mlj_analyze_regions_3d():
+    from skimage.measure import regionprops_table
+    d = case('mlj_analyze_regions_3d')
+    spacing = (2, 0.5, 0.5)
+    t = regionprops_table(d['input'], spacing=spacing, properties=('label', 'area', 'centroid'))
+    got = d['numbers']
+    assert len(got) == len(t['label']) >= 10
+    assert np.allclose(got[:, 1], t['area'])
+    for col, axis in ((2, 2), (3, 1), (4, 0)):
+        assert np.allclose(got[:, col], t['centroid-%d' % axis] + 0.5 * spacing[axis], atol=1e-6)

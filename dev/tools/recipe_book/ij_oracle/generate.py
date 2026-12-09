@@ -19,6 +19,7 @@ import sys
 import tempfile
 
 import numpy as np
+from scipy import ndimage as ndi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -58,8 +59,48 @@ def _blobs(rng):
     return m
 
 
+def _labels(rng, shape, n):
+    """A Voronoi label image of n random seeds, with a few labels zeroed to leave background."""
+    seeds = np.stack([rng.integers(0, d, n) for d in shape], 1)
+    grid = np.stack(np.meshgrid(*[np.arange(d) for d in shape], indexing='ij'), -1)
+    lab = (np.argmin(((grid[..., None, :] - seeds) ** 2).sum(-1), -1) + 1).astype(np.uint16)
+    lab[np.isin(lab, rng.choice(np.arange(1, n + 1), n // 4, replace=False))] = 0
+    return lab
+
+
+def _morpholibj_cases():
+    rng = np.random.default_rng(16)
+    lab = _labels(rng, (SIZE, SIZE), 24)
+    sparse = lab.copy()
+    sparse[np.isin(sparse, rng.choice(np.arange(1, 25), 14, replace=False))] = 0
+    lab3 = _labels(rng, (12, 32, 32), 20)
+    vol = ndi.gaussian_filter(rng.random((12, 32, 32)), 1.5).astype(np.float32)
+    mask = (_blobs(rng) > 0).astype(np.uint8) * 255
+    table = lambda title, cols: (' for (i=0; i<Table.size("%s"); i++) print("@@"+%s);'
+                                 % (title, '+" "+'.join('d2s(Table.get("%s", i, "%s"), 9)' % (c, title) for c in cols)))
+    return [
+        ('mlj_remove_border_labels', lab, 16, 'run("Remove Border Labels", "left right top bottom");', 'image', 'MorphoLibJ_'),
+        ('mlj_keep_largest_label', lab, 16, 'run("Keep Largest Label");', 'image', 'MorphoLibJ_'),
+        ('mlj_label_boundaries', lab, 16, 'run("Label Boundaries");', 'image', 'MorphoLibJ_'),
+        ('mlj_dilate_labels_r2', sparse, 16, 'run("Dilate Labels", "radius=2");', 'image', 'MorphoLibJ_'),
+        ('mlj_geodesic_distance_map', mask, 8,
+         'rename("k"); newImage("m", "8-bit black", %d, %d, 1); setPixel(10, 20, 255);'
+         ' run("Geodesic Distance Map", "marker=m mask=k distances=[Chessknight (5,7,11)] output=[32 bits] normalize");'
+         % (SIZE, SIZE), 'image', 'MorphoLibJ_'),
+        ('mlj_regional_max_3d', vol, 32, 'run("Regional Min & Max 3D", "operation=[Regional Maxima] connectivity=26");',
+         'image', 'MorphoLibJ_'),
+        ('mlj_region_adjacency_graph', lab, 16,
+         'rename("lbl"); run("Region Adjacency Graph", "image=lbl");' + table('lbl-RAG', ['Label 1', 'Label 2']),
+         'numbers', 'MorphoLibJ_'),
+        ('mlj_analyze_regions_3d', lab3, 16,
+         'rename("l3"); run("Properties...", "pixel_width=0.5 pixel_height=0.5 voxel_depth=2");'
+         ' run("Analyze Regions 3D", "volume centroid surface_area_method=[Crofton (13 dirs.)] euler_connectivity=6");'
+         + table('l3-morpho', ['Label', 'Volume', 'Centroid.X', 'Centroid.Y', 'Centroid.Z']), 'numbers', 'MorphoLibJ_'),
+    ]
+
+
 def cases():
-    """(name, input array, bit depth, macro body acting on the opened input, what is recorded)."""
+    """(name, input array, bit depth, macro body acting on the opened input, what is recorded[, plugin jar])."""
     rng = np.random.default_rng(20261209)
     noise8 = rng.integers(0, 256, (SIZE, SIZE), dtype=np.uint8)
     ramp16 = (np.add.outer(np.arange(SIZE), np.arange(SIZE)) * 31 + rng.integers(0, 40, (SIZE, SIZE))).astype(np.uint16)
@@ -86,7 +127,7 @@ def cases():
          ' run("Analyze Particles...", "display clear"); for (i=0; i<nResults; i++)'
          ' print("@@"+d2s(getResult("Area", i), 9)+" "+d2s(getResult("Perim.", i), 9)+" "+d2s(getResult("Circ.", i), 9));', 'numbers'),
         ('to_8bit_display_range', ramp16, 16, 'setMinAndMax(500, 3000); run("8-bit");', 'image'),
-    ]
+    ] + _morpholibj_cases()
 
 
 def build_jar(src, work):

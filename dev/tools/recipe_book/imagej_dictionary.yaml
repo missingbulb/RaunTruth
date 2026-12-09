@@ -3984,81 +3984,291 @@
   verified: unverified
 - ij_command: Remove Border Labels
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Remove Border Labels", "left right top bottom");
+  args:
+    left/right/top/bottom: 'flags: remove labels on that side'
+    front/back: 'flags, stacks only: first/last slice'
   op: remove-border-objects
-  python: skimage.segmentation.clear_border(lab)
-  verified: unverified
+  python: 'edge = np.concatenate([lab[:, 0], lab[:, -1], lab[0, :], lab[-1, :]]); out = np.where(np.isin(lab, edge[edge != 0]), 0, lab)   #
+    one term per ticked side; 3D (z,y,x): faces lab[:, :, 0] .. lab[0] / lab[-1]'
+  gotchas:
+    - 'Removes every pixel of each LABEL VALUE that occurs on a ticked side, even the parts of that label that are elsewhere in the image.
+      skimage.segmentation.clear_border is not this: it relabels connected components first, so a non-contiguous label keeps its pieces that
+      do not touch the border; it also always clears all sides.'
+    - Sides are separate flags `left right top bottom`, plus `front back` (z = first / last slice) on a stack; all default on in the dialog,
+      but in a macro an omitted key is off - so this syntax on a stack keeps labels touching the first and last slice.
+    - 'Only labels lying ON the outermost row/column/slice count: no buffer margin. Label 0 is background and never removed; pixel values
+      are read as (int), so a 32-bit label image is truncated.'
+    - Output is a new image, same bit depth, titled `<short title>-killBorders`, and becomes the active window; the input is untouched and
+      the remaining labels are not renumbered.
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/RemoveBorderLabelsPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_remove_border_labels]
 - ij_command: Keep Largest Label
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Keep Largest Label");
   op: keep-largest-label
-  python: labels == np.argmax(np.bincount(labels.ravel())[1:]) + 1
-  verified: unverified
+  python: 'n = np.bincount(lab.astype(int).ravel()); n[0] = 0; out = np.where(lab.astype(int) == n.argmax(), 255, 0).astype(np.uint8)   #
+    error if n.max() == 0'
+  gotchas:
+    - 'Largest = most pixels (voxels in 3D) with the same label VALUE, not the largest connected component: a label split into pieces counts
+      all of them; label 0 is background and never chosen. Run Connected Components Labeling first on a binary image.'
+    - Ties go to the SMALLEST label value (labels scanned in ascending order, strict >), as np.argmax gives.
+    - Output is a BINARY 8-bit image (255 = kept label, 0 elsewhere), not a label image; title `<short title>-largest`, calibration copied,
+      shown as the active window. An image with no non-zero label raises "Can not select a label in an empty image".
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/KeepLargestLabelPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_keep_largest_label]
 - ij_command: Dilate Labels
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Dilate Labels", "radius=2");
+  args:
+    radius: px, default 2
   op: expand-labels-voronoi
-  python: trick `expand-labels-voronoi` in the trick pool
-  verified: unverified
+  python: 'skimage.segmentation.expand_labels(lab, distance=radius + 0.5)   # approximation of the chamfer propagation; see gotchas for the
+    measured gap'
+  gotchas:
+    - 'Deprecated: the command sits under Plugins > MorphoLibJ > _Deprecated > Label Images; the current Label Images menu has `Expand Labels`
+      and `Label Morphological Filters` instead (not compared here).'
+    - 'Grows each label into background (0) only - labels never overwrite each other; each background pixel takes the label of the nearest
+      label by a CHAMFER distance, in one forward and one backward raster pass: 2D Chessknight (5,7,11), 3D Svensson <3,4,5,7>, fixed, not
+      selectable.'
+    - 'A pixel is filled when its chamfer distance d (weights / first weight) satisfies d < radius + 0.5, so `radius=2` reaches further than
+      expand_labels(lab, 2), which uses Euclidean d <= 2: a single seed grows to 21 px vs 13 px. Measured against a port of the 2D Java (not
+      MorphoLibJ itself) on 25 random 96x96 seed images, radius 1-8: expand_labels(lab, radius + 0.5) fills exactly the same pixels, and
+      0.44% of the grown pixels (203 of 46354) get a different label where two fronts meet; at radius 10 a single seed covers 341 px vs 349.'
+    - Radius is in PIXELS (calibration ignored). Output keeps the input type and LUT, titled `<short title>-dilated`, shown as the active
+      window.
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/DilateLabelsPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_dilate_labels_r2]
 - ij_command: Label Boundaries
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Label Boundaries");
   op: label-boundaries
-  python: skimage.segmentation.find_boundaries(labels)
-  verified: unverified
+  python: 'v = lab[:-1, :-1]; b = np.zeros(lab.shape, np.uint8); b[:-1, :-1] = 255 * ((v != lab[1:, :-1]) | (v != lab[:-1, 1:]))   # exact;
+    3D: v = lab[:-1, :-1, :-1] compared with its +1 neighbour on each of the 3 axes'
+  gotchas:
+    - 'One-pixel boundary on ONE side: a pixel is marked when its RIGHT or LOWER neighbour (and in 3D the next slice) holds a different value,
+      so the line sits on the upper/left region and touching labels share a single line. skimage.segmentation.find_boundaries has no such
+      mode: on a 39-region 128x128 Voronoi-like label image the MorphoLibJ rule marked 1637 px, all inside the 2598 of mode="thick"; mode="inner"
+      shares 998 and "outer" 1226 (measured against a numpy port).'
+    - Background 0 counts as a value, so region/background edges are marked too.
+    - The last row and last column (and in 3D the last slice) are always 0 - the loops stop one short of the edge.
+    - Output is a new 8-bit binary image (255 = boundary), titled `<short title>-bnd`, calibration copied, shown as the active window. Values
+      are compared as floats, so a 32-bit label image is not truncated here.
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/LabelBoundariesPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_label_boundaries]
 - ij_command: Geodesic Distance Map
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Geodesic Distance Map", "marker=m mask=k distances=[Chessknight (5,7,11)] output=[16 bits] normalize");
+  args:
+    marker: image name (8-bit, non-zero = seed)
+    mask: image name (8-bit)
+    distances: chamfer mask label, e.g. [Chessknight (5,7,11)]
+    output: '[32 bits] | [16 bits]'
+    normalize: 'flag: divide by the first weight'
   op: mcp-geodesic-distance
-  python: trick `mcp-geodesic-distance` in the trick pool
-  verified: unverified
+  python: 'G = graph on pixels with chamfer edges (+-1,0),(0,+-1) w=5, (+-1,+-1) w=7, (+-1,+-2),(+-2,+-1) w=11 between pixels of equal non-zero
+    mask value; d = scipy.sparse.csgraph.dijkstra(G, directed=False, indices=np.flatnonzero((marker > 0) & (mask > 0)), min_only=True).reshape(mask.shape)
+    / 5; d[mask == 0] = np.nan   # exact for Chessknight + normalize, 32 bits'
+  gotchas:
+    - Distance is a chamfer geodesic distance, weights from `distances` (default Chessknight (5,7,11); also Chessboard (1,1), City-Block
+      (1,2), Quasi-Euclidean (1,1.41), Borgefors (3,4), Verwer (12,17,27,38)); `normalize` (default on) divides by the first weight so values
+      are ~pixels. Knight moves (+-1,+-2) jump without needing the pixels between them to be in the mask.
+    - The Dijkstra form above matched a port of the Java (sweeps + priority queue) to 1.5e-6 on an 80x80 winding mask. skimage.graph.MCP_Geometric(fully_connected=True)
+      is EXACTLY the Quasi-Euclidean (1,1.41) option (max diff 0.0), but against the default Chessknight it reads up to 4.97 px (7% at the
+      far end, mean +1.5 px) longer on that mask; Borgefors differs from Chessknight by up to 4.5% (all measured against ports, not MorphoLibJ
+      itself).
+    - 'Both marker and mask must be 8-bit, else a message and nothing runs; marker = any non-zero pixel, and a marker pixel outside the mask
+      is ignored. The mask is read as a label image: the front only spreads between pixels with the SAME mask value (for a 0/255 mask, just
+      "inside").'
+    - '32 bits (default): pixels outside the mask are NaN and mask pixels the front cannot reach are +Infinity. 16 bits: outside = 0 (same
+      as a marker pixel), unreachable = 32767, normalized values rounded to integers, and a raw (unnormalized) distance beyond 32767 stays
+      32767 - indistinguishable from unreachable (about 6553 px with Chessknight).'
+    - 'Calibration is ignored (pixels). Output titled `<mask short title>-geoddist` with a Fire LUT, shown as the active window. Macro keys:
+      marker, mask, distances, output, normalize.'
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/GeodesicDistanceMapPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_geodesic_distance_map]
 - ij_command: Geodesic Diameter
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Geodesic Diameter", "label=lbl distances=[Chessknight (5,7,11)] export");
+  args:
+    label: label image name
+    distances: chamfer mask for the geodesic paths
+    show: 'flag: overlay the paths'
+    image: image to overlay
+    export: 'flag: paths to ROI Manager'
   op: geodesic-diameter
-  python: 'two-pass geodesic distance: skimage.graph.MCP_Geometric from an arbitrary point, then from the farthest point'
-  verified: unverified
+  python: 'per label: c = first row-major argmax of the Chessknight distance-to-background map; e1 = first argmax of the geodesic map from
+    c; diameter = max of the geodesic map from e1 + sqrt(2)   # geodesic maps: the Geodesic Distance Map dijkstra form restricted to that
+    label'
+  gotchas:
+    - 'Not "an arbitrary point": the first pass starts from the centre of the largest inscribed disc (max of a Chessknight (5,7,11) distance
+      map, whatever `distances` says); then the farthest point e1, then the farthest point from e1. Ties are the first pixel in row-major
+      (y, then x) order.'
+    - GeodesicDiameter = that maximum geodesic distance (normalized by the first weight) PLUS sqrt(2) (a constant, whatever the chamfer mask).
+      Radius = the inscribed-disc distance; GeodesicElongation = max(diameter / (2 * Radius), 1).
+    - 'The inscribed-disc map treats only 0 pixels as background: touching labels are not separated there, and the image edge is not background
+      (a region cut by the edge gets a larger Radius).'
+    - Measured against ports (not MorphoLibJ itself), the old recipe - two-pass skimage MCP_Geometric from the first pixel, no + sqrt(2)
+      - gives -1.1% on a 10x25 ellipse, +2.8% on a radius-20 disc, +6.0% on a 20x40 rectangle and +8.6% on a bent tube 5 px wide.
+    - 'Calibration: requires square pixels (else an exception); diameter, radius and extremity coordinates are multiplied by pixelWidth (coordinates
+      also offset by the origin). A label made of several pieces gets an infinite diameter (the warning only appears when paths are computed,
+      i.e. with `show` or `export`).'
+    - Output is a results table `<short title>-GeodDiameters` (Label, GeodesicDiameter, Radius, InitPoint.X/Y, GeodesicElongation, Extremity1.X/Y,
+      Extremity2.X/Y); `export` adds the paths to the ROI Manager, `show` draws them on `image`. In a macro an omitted flag is off, so this
+      syntax does not draw the overlay. 2D only (Geodesic Diameter 3D is a separate command).
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/GeodesicDiameterPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
 - ij_command: Distance Transform Watershed 3D
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Distance Transform Watershed 3D", "distances=[Borgefors (3,4,5)] output=[16 bits] normalize dynamic=2 connectivity=6");
+  args:
+    distances: chamfer mask label, default [Borgefors (3,4,5)]
+    output: '[32 bits] | [16 bits]'
+    normalize: flag
+    dynamic: h, int
+    connectivity: 6 | 26
   op: marker-watershed-distance
-  python: trick `marker-watershed-distance` in the trick pool
-  verified: unverified
+  python: 'd = distance_transform_edt(mask); fp = ndi.generate_binary_structure(3, 1); markers = label(h_maxima(d, dynamic, footprint=fp),
+    connectivity=1); lab = skimage.segmentation.watershed(-d, markers, mask=mask, connectivity=1, watershed_line=True)   # approximation:
+    the distance is a chamfer map, not the EDT'
+  gotchas:
+    - 'Defaults differ from the 2D command: distances Borgefors (3,4,5), output 16 bits, normalize on, dynamic 2, connectivity 6 - and they
+      are static fields, so the GUI (and a macro omitting a key) reuses the values of the previous run in the session.'
+    - '`dynamic` is cast to int (2.5 -> 2) and is the h of the extended minima of the inverted distance map, in normalized distance units.
+      `connectivity` (6 or 26) is used for the minima, their labelling and the flooding.'
+    - In 16 bits the normalized distance is ROUNDED to integers before the watershed (more plateaus), and the labels are 16-bit; 32 bits
+      keeps float distances and gives a 32-bit label image.
+    - 'Measured against a port of the 16-bit Borgefors (3,4,5) map on a 24x48x48 stack of 10 overlapping balls: it differs from scipy EDT
+      by up to 0.84 (mean 0.19) voxels, and the skimage pipeline above found 5 seeds on the chamfer map vs 4 on the EDT (2 connected components).'
+    - 'Output is a label image with 0 on 1-voxel dams and background, titled `<short title>dist-watershed` (no hyphen, unlike the 2D `-dist-watershed`),
+      calibration copied. Voxels are isotropic: z-step calibration is ignored.'
+    - An 8-bit input with values other than 0/255 only shows an error and the command still runs, every non-zero voxel being foreground.
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/DistanceTransformWatershed3D.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
 - ij_command: Regional Min & Max 3D
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Regional Min & Max 3D", "operation=[Regional Maxima] connectivity=26");
+  args:
+    operation: '[Regional Maxima] | [Regional Minima]'
+    connectivity: 6 | 26
   op: h-maxima
-  python: trick `h-maxima` in the trick pool
-  verified: unverified
+  python: 'skimage.morphology.local_maxima(vol, connectivity=1, allow_borders=True).astype(np.uint8) * 255   # connectivity=26 -> 3; Regional
+    Minima -> local_minima; exact except on a constant image'
+  gotchas:
+    - Regional maxima = plateaus (connected sets of equal value, 6 or 26 connectivity) with no strictly higher neighbour; border voxels can
+      be maxima (outside the image is ignored). A numpy port matched skimage local_maxima / local_minima voxel for voxel on 20 random integer
+      volumes for both connectivities.
+    - 'One difference: on a constant image MorphoLibJ marks EVERY voxel 255, skimage local_maxima marks none.'
+    - Default operation is Regional MINIMA (dialog default), so an omitted `operation` gives minima; connectivity defaults to 6.
+    - Output is a new 8-bit binary stack (255 / 0) titled `<short title>-rmax` or `-rmin`, calibration copied, shown as the active window.
+      A single image shows "Requires a Stack" but is still processed.
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/RegionalMinAndMax3DPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_regional_max_3d]
 - ij_command: Analyze Regions 3D
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Analyze Regions 3D", "volume sphericity centroid surface_area_method=[Crofton (13 dirs.)] euler_connectivity=6");
+  args:
+    volume / surface_area / sphericity / centroid / ...: 'flags: features'
+    surface_area_method: '[Crofton (13 dirs.)] | [Crofton  (3 dirs.)]'
+    euler_connectivity: 6 | 26
   op: measure-regions
-  python: skimage.measure.regionprops_table(labels, intensity_image, properties=[...])
-  verified: unverified
+  python: 'regionprops_table(lab, spacing=(dz, dy, dx), properties=(''label'', ''area'', ''centroid''))   # area = Volume exactly; Centroid.X/Y/Z
+    = centroid-2/-1/-0 + 0.5 * spacing + origin; SurfaceArea has no skimage equivalent (see gotchas)'
+  gotchas:
+    - 'One row per non-zero label value (row label = the value), in CALIBRATED units (pixelWidth/Height/Depth). Results table titled `<short
+      title>-morpho`. Requires a stack (2D images: Analyze Regions).'
+    - Volume = voxel count x voxel volume (each voxel shares 1/8 to its eight 2x2x2 tiles) - regionprops `area` with spacing, exactly.
+    - 'SurfaceArea is a Crofton estimate counting inside/outside voxel pairs in 3 or 13 directions (`surface_area_method`, default [Crofton
+      (13 dirs.)]; the 3-direction label has TWO spaces: [Crofton  (3 dirs.)]). The image outside is background, so a region cut by the stack
+      edge gets a surface there.'
+    - 'Sphericity = 36 pi V^2 / S^3. Measured on digital balls against a port of the 13-direction Crofton count (not MorphoLibJ itself):
+      S within +0.6% / +0.5% / -0.3% of 4 pi r^2 at r = 5 / 10 / 20, sphericity 0.95 / 0.98 / 1.00; skimage marching_cubes + mesh_surface_area
+      overestimates S by 8-9% on the same balls and gives sphericity 0.76-0.78.'
+    - 'Centroid is at voxel CENTRES: (mean index + 0.5) x spacing + origin, columns in X, Y, Z order; skimage centroid is the mean index
+      x spacing in (z, y, x) order.'
+    - '`euler_connectivity` (6 | 26, default 6) only affects Euler_Number. In a macro only the named features are computed; others: voxel_count,
+      mean_breadth, euler_number, bounding_box, equivalent_ellipsoid, ellipsoid_elong., max._feret_diameter, geodesic_diameter (Svensson
+      <3,4,5,7>), max._inscribed_ball, geodesic_elong., tortuosity.'
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/AnalyzeRegions3D.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_analyze_regions_3d]
 - ij_command: Intensity Measurements 2D/3D
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Intensity Measurements 2D/3D", "input=img labels=lbl mean max");
-  op: measure-regions
-  python: skimage.measure.regionprops_table(labels, intensity_image, properties=[...])
-  verified: unverified
+  args:
+    input: intensity image name
+    labels: label image name
+    mean / max / ...: 'flags: measures'
+  op: measure-object-intensity
+  python: 'idx = np.unique(lab[lab != 0]).astype(int); ndi.mean(img, lab, idx), ndi.maximum(img, lab, idx), ndi.standard_deviation(img, lab,
+    idx)   # median: np.sort(v)[len(v) // 2], not np.median'
+  gotchas:
+    - One row per non-zero label value of `labels`; values are the RAW pixel values of `input` (no calibration function). Table titled `<input
+      short title>-intensity-measurements`.
+    - 'StdDev is the POPULATION standard deviation (divides by n), as scipy.ndimage.standard_deviation and np.std - not ImageJ Measure (n-1).
+      Skewness and Kurtosis are the population moments, kurtosis in excess form (-3): scipy.stats.skew / kurtosis with bias=True; a constant
+      region gives 0 and -1.2.'
+    - 'Median is the UPPER median, sorted[n // 2], for an even count - np.median / ndi.median average the two middle values. Mode: most frequent
+      exact value; among equal counts the winner follows Java HashMap order, and when every value is unique it is the region minimum if Median
+      was also computed (it sorts the list), else the first pixel in COLUMN-major (x outer) scan order.'
+    - Volume = pixel count x pixelWidth x pixelHeight x pixelDepth of the INPUT image calibration; NumberOfVoxels is the raw count. CenterOfMass
+      (off by default) is intensity-weighted, in pixels, with no +0.5.
+    - Neighbors* columns pool the pixels of the labels adjacent in Region Adjacency Graph (labels 2 px apart along an axis); NaN when a label
+      has none.
+    - 'In a macro only the named measures are computed (all but CenterOfMass are on in the GUI); keys: mean stddev max min median mode skewness
+      kurtosis numberofvoxels volume neighborsmean ... centerofmass. Needs two open images of the same width, height and dimensionality.'
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/IntensityMeasures3D.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
 - ij_command: Region Adjacency Graph
   kind: run
-  plugin: MorphoLibJ
+  plugin: IJPB-plugins (MorphoLibJ)
   syntax: run("Region Adjacency Graph", "image=lbl");
+  args:
+    show: 'flag: overlay the graph (2D)'
+    image: image to overlay
   op: region-adjacency-graph
-  python: skimage.graph.RAG(labels) (networkx graph)
-  verified: unverified
+  python: 'pairs = set(); [pairs.update(map(tuple, np.sort(np.stack([a[m], b[m]], 1), 1).tolist())) for a, b in ((lab[:, :-2], lab[:, 2:]),
+    (lab[:-2], lab[2:])) for m in [(a != 0) & (b != 0) & (a != b)]]   # exact; 3D adds the z pair'
+  gotchas:
+    - 'Two labels are adjacent when they occur TWO pixels apart along x or y (or z): built for watershed output with 1-pixel dams. Diagonal-only
+      contact is not an edge, and two labels separated by any 1-pixel-wide strip - background or a THIRD label - are linked.'
+    - 'skimage.graph.RAG(lab) compares direct neighbours and adds background 0 as a node. Measured against a numpy port on 10 random 40-seed
+      128x128 watersheds: with dams the port found 667 edges and RAG (minus node 0) 3; without dams the port found 679, RAG 665, 15 port-only
+      (across thin regions) and 1 RAG-only.'
+    - Label 0 is never a node; labels are read as (int). Output is a results table `<short title>-RAG` with columns `Label 1`, `Label 2`
+      (label1 < label2, sorted, no duplicates). No graph object or image is produced.
+    - '2D only: `show` (Show RAG, default on in the dialog) draws green centroid-to-centroid lines on `image`; in a macro an omitted `show`
+      is off, so this syntax only makes the table. On a stack there is no dialog and the 3D table is produced directly.'
+  java_ref: 'ijpb/MorphoLibJ: src/main/java/inra/ijpb/plugins/RegionAdjacencyGraphPlugin.java'
+  ij_version: ijpb/MorphoLibJ@b9da065
+  verified: source
+  oracle: [mlj_region_adjacency_graph]
 - ij_command: Segment Image With Labkit
   kind: run
   plugin: Labkit
