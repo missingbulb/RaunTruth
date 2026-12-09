@@ -8,6 +8,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
 import { image } from "./images.mjs";
 import { unsettled } from "./page_acts.mjs";
+import { held as answerHeld } from "./held.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, FILES, writes, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
@@ -282,4 +283,18 @@ await fresh.evaluate(() => { navigator.clipboard.writeText = () => Promise.rejec
 await fresh.click(".img-open a.copy-link >> nth=0");
 await fresh.waitForFunction(() => $("#status").textContent === "Could not copy the link." && $("#status").classList.contains("err"));
 await check(true, "a clipboard that refuses is told as an error on the status line: Could not copy the link.");
+
+// what is being typed in the row opened stays through the index write an edit just before it set off
+const tagged = answerHeld();
+drive.hold = (call) => (call.kind === "write" ? tagged.hold() : null);
+await fresh.fill(".img-open .tags-add", "acme-kept");
+await unsettled(fresh).click(".img-open .tags-add-go");
+await tagged.asked;
+await unsettled(fresh).type(".img-open .desc", "half a sentence");
+drive.hold = () => null; tagged.release();
+await idle(fresh);
+const typed = await fresh.evaluate(() => ({ text: document.querySelector(".img-open .desc")?.value, focused: document.activeElement === document.querySelector(".img-open .desc") }));
+const stored = JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").bytes.toString()).tags.images[FILES.find((f) => f.name === "new.png").id];
+await check(typed.text === "half a sentence" && typed.focused && stored.tags.includes("acme-kept") && !("description" in stored),
+  "a description being typed stays as typed, unsaved, while the tag added before it is written: the rows already numbered are not drawn again", { typed, stored });
 await done(0);
