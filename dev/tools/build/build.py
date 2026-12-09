@@ -108,14 +108,24 @@ def settings_file(sid, transport, env):
     return doc, fid
 
 
+class SettingsRead:
+    """The release's read of a link-shared settings file, with the standard library alone: its runner has no gdown."""
+
+    def download(self, drive_id, out):
+        import urllib.parse
+        import urllib.request
+        url = 'https://drive.google.com/uc?' + urllib.parse.urlencode({'export': 'download', 'id': drive_id})
+        with urllib.request.urlopen(url, timeout=60) as got, open(out, 'wb') as f:
+            f.write(got.read())
+
+
 def studies(root, transport=None, env=os.environ):
     """The Study Directory (req/shell/study/directory), [{id, title, stage, description?, settings?, icon?, root?}] by title: every
     study under studies/, with its icon, its Drive root's id and, read at the release from its settings file by the id env holds
     for it, its name, stage, description and that file's id; a key the file lacks is the study.json's, and a study whose file
     is not read is listed by its id, in Setup. A study with no root, the Image Viewer, is listed from its study.json. Which of
     them a visitor is offered the page decides at run time (shell/study/members)."""
-    import fetch
-    transport = transport or fetch.GoogleDrive()
+    transport = transport or SettingsRead()
     found = [study_layout.read(os.path.dirname(p)) for p in glob.glob(os.path.join(root, 'studies', '*', 'study.json'))]
     folder = lambda m: re.search(r'/folders/([\w-]+)', m.get('root') or '')
     listing = []
