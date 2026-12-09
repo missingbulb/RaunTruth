@@ -3179,7 +3179,7 @@ nobody has decided: what the page does there is not a requirement yet.
      manipulations, technical microscopy details, and desired numeric analysis of the images/models."
   4. Send: what was given, and "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with
      these details." Send writes the root's study file (`rauntruth-study.json`) where the root has none, with every key a
-     study file needs (the study_root module's `initial`; the format is about to change, so the dialog names no key itself),
+     study file needs (the study_root module's `startStudy`; the format is about to change, so the dialog names no key itself),
      and leaves a study file already there as it is; then opens a `mailto:` email to ariel@rauntruth.com, its subject
      "New study request: " and the name, its body the name, the root's, Data's and Literature's links, whether the study
      file was written or already there, the requester's email and the summary. A write Drive refuses says why and sends
