@@ -170,6 +170,7 @@ export function driveAnswers(drive, google) {
     ...(f.folder ? {} : { size: String(f.bytes.length) }),
     ...(!f.folder && drive.checksums && fields.includes("sha256Checksum") ? { sha256Checksum: sha(f.bytes) } : {}),
     ...(!f.folder && fields.includes("thumbnailLink") ? { thumbnailLink: THUMB + f.id } : {}),
+    ...(fields.includes("parents") ? { parents: [f.parent, ...(f.also || [])].filter(Boolean) } : {}),
   });
 
   async function answer(req, call) {
