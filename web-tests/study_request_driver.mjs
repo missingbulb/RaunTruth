@@ -13,6 +13,7 @@ import { idle } from "./page_until.mjs";
 import { expecting } from "./harness.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
+import { helpTip } from "./help_tip.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, drive, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
@@ -97,6 +98,9 @@ async function walk(page, { name, root, summary }) {
     "one form: no steps, no Back or Next under it");
   await check(same(await textLines(page), []), "the dialog carries no line of explanation text", await textLines(page));
   await check(same(await summaryHelp(page), { mark: "?", help: SUMMARY_HINT }), "the summary's explanation is a (?) beside its name, said on hover", await summaryHelp(page));
+  const tip = await helpTip(page, '#request-lines [data-line="summary"] .help');
+  await check(tip.text === SUMMARY_HINT && tip.seen && tip.inside, "hovered, the (?) shows its explanation, above the dialog", tip);
+  await page.mouse.move(0, 0);
   const near = await page.evaluate(() => {
     const li = document.querySelector('#request-lines [data-line="name"]');
     return li.querySelector("input").getBoundingClientRect().left - li.querySelector(".mark").getBoundingClientRect().right;

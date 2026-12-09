@@ -1740,6 +1740,7 @@ nobody has decided: what the page does there is not a requirement yet.
     waited, or at once while another control's help already shows (set by the owner on 2026-12-01);
   - the pointer may move from the control onto the box and rest there without it closing;
   - Escape closes it without moving the pointer or the focus;
+  - over a control in an open dialog, the box shows above the dialog, not under it;
   - the box has role `tooltip`, and a screen reader hears the control's name (its text, or a short `aria-label`) and
     then its help, as its description (`aria-describedby`).
 
@@ -3172,8 +3173,8 @@ nobody has decided: what the page does there is not a requirement yet.
   2026-12-09, as a stepped walk repeated each step's label beside the drawing of what was given): its lines are all in sight
   from the start, each named once, then its mark, then its field and, at the line's end, its button. A row's mark stands at its
   start: a green check where it passes, a cross where it fails, the Drive logo spinning while Drive answers (set by the
-  owner on 2026-12-09, the check on the same side as the cross). A line's explanation shows only while that line is
-  being filled in (set by the owner on 2026-12-09: a wizard hides what is still to come). A line opens once every line above it has passed; until then its field and button are disabled. A line that has
+  owner on 2026-12-09, the check on the same side as the cross). The form carries no line of explanation text: an
+  explanation is a (?) beside the line's name, said on hover (set by the owner on 2026-12-09). A line opens once every line above it has passed; until then its field and button are disabled. A line that has
   passed is greyed out but stays editable (set by the owner on 2026-12-09): changing it checks it again, and the lines below
   it wait while it does not pass. The root folder is drawn as a tree, its Data folder, Literature folder and summary
   document under it, so the form says what the root must hold with no line of its own; each row of the tree is one check,
@@ -3187,9 +3188,9 @@ nobody has decided: what the page does there is not a requirement yet.
      with the signed-in user's token, finding Data and Literature by name in any case, and asks with the site's key
      whether the root opens by its link (one read). Data and Literature say beside their checks how many files they hold,
      "12 images" and "3 articles", counted two levels deep, one listing of each and of each folder in it, and "12+ images"
-     where a folder lies deeper, not looked into (set and approved by the owner on 2026-12-09). Signed out, Check stands left of the field instead, and signs in first.
-     Where the check fails, Check stands there to check again (the root changed in Drive). Check is a refresh icon,
-     saying on hover what it does, so the fields keep their edges (set by the owner on 2026-12-09). The Data row fails "Missing: add
+     where a folder lies deeper, not looked into (set and approved by the owner on 2026-12-09). Signed out, Check stands at the end of the field, inside it, instead, and signs in first.
+     Where the check fails, Check stands there to check again (the root changed in Drive). Check is a refresh icon inside the
+     field's end, saying on hover what it does, so the fields keep their edges (set by the owner on 2026-12-09). The Data row fails "Missing: add
      a folder named Data, holding the study's images", the Literature row "Missing: add a folder named Literature, holding
      the papers the study builds on", and the root's "Not open to anyone with the link", with Fix, a link right after the words (set by the owner on 2026-12-09),
      which shares
@@ -3198,9 +3199,9 @@ nobody has decided: what the page does there is not a requirement yet.
      rights: the owner asks for those separately afterwards. A link that is not a Drive folder's says so on the root's row
      and asks Drive nothing. The line passes when its three rows do.
   3. Study summary, the tree's last row: the link of the study's summary, a document of some 500 to 1000 words in the
-     root (corrected by the owner on 2026-12-09: a document, not a few words typed here), under it "A document describing
-     the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric
-     analysis of the images/models." It passes for one of the files the check found in the root, and
+     root (corrected by the owner on 2026-12-09: a document, not a few words typed here), its (?) saying on hover "A document
+     describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired
+     numeric analysis of the images/models." It passes for one of the files the check found in the root, and
      fails "Not a document in this root folder" for any other, asking Drive nothing.
   Under the lines, Send Request Email, open once every line passes, saying on hover what it does, with no line of its
   own (set by the owner on 2026-12-09). It writes the root's study file (`rauntruth-study.json`) where the
