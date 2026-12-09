@@ -13,7 +13,7 @@ from test_study_runs import answers, png, run  # noqa: F401  (fixtures)
 pytestmark = pytest.mark.full
 
 
-def test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it(tmp_path, answers):  # noqa: F811
+def test_every_study_opens_each_format_it_accepts_every_way_a_visitor_reaches_it(tmp_path, answers):  # noqa: F811  (pytest passes the imported fixture by its name)
     root = tmp_path / 'drive'
     root.mkdir()
     samples = {e: study_samples.draw(str(root), e) for e in study_samples.FORMATS}

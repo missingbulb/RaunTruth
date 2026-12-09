@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive, pickRecent, unfoldTo } from "./drive_open.mjs";
-import { idle } from "./page_until.mjs";
+import { idle, orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [answers, studies, rootDir, samplesFile, ...only] = process.argv.slice(2);
@@ -30,8 +30,8 @@ const fileOf = (name) => FILES.find((f) => f.parent === ROOT && f.name === name)
 
 // the image shown, once the page has opened the one asked for or said it could not
 async function shown(page, name) {
-  const ended = await page.waitForFunction((name) => window.shellForTests?.page.get("image")?.name === name
-    || /could not be read|Error|cannot/.test(document.querySelector("#status")?.textContent || ""), name, { timeout: STEP * 2 }).then(() => true, () => false);
+  const ended = await orMissed(page.waitForFunction((name) => window.shellForTests?.page.get("image")?.name === name
+    || /could not be read|Error|cannot/.test(document.querySelector("#status")?.textContent || ""), name, { timeout: STEP * 2 })) !== null;
   return page.evaluate((ended) => {
     const i = window.shellForTests?.page.get("image");
     return { ended, name: i?.name, W: i?.W, H: i?.H, Z: i?.Z, status: document.querySelector("#status")?.textContent };
