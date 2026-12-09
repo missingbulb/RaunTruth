@@ -60,3 +60,6 @@ checks:
     - rule: "claudinite-isolation"
       path: "dev/tools/test-image/test_inputs.py"
       reason: "proves the test image's tag moves with the engine pin in that file, and with nothing else in it"
+    - rule: "nor-finder/page-through-device"
+      path: "web-tests/live/check_site.mjs"
+      reason: "the live check opens the released site itself, as a visitor does; the World's device opens the page on the tests' fakes, which this check exists to go without"
