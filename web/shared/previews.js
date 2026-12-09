@@ -1,11 +1,13 @@
-// A remote folder's rauntruth-previews.tiff (req/shell/drive/previews), its TIFFs' previews: its index, the first page's description, and its
+// A remote folder's RaunTruth-previews.tiff (req/shell/drive/previews), its TIFFs' previews: its index, the first page's description, and its
 // pages, each deflate-compressed with the horizontal predictor; a flat image's preview is a colour picture of
 // its page, a stack's a mini-volume drawn by drawVolume.
 "use strict";
 import { drawVolume, depthOf, TURN } from "./stack.js";
 import { previewedHere } from "./accepts.js";
 
-export const PREVIEWS = "rauntruth-previews.tiff";
+export const PREVIEWS = "RaunTruth-previews.tiff";
+// whether a file is a folder's previews file, whatever the letter case of its name
+export const isPreviews = (name) => name.toLowerCase() === PREVIEWS.toLowerCase();
 
 // {index, entry(name, sha), picture(entry), volume(entry)} from the file's bytes, `spacing` the µm between a stack's
 // slices when its entry does not record it; null when they are not one

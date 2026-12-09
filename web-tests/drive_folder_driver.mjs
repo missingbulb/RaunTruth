@@ -31,7 +31,7 @@ w.studies.rootedAt("teststudy", teststudy.id);
 const hiddenOnes = teststudy;
 hiddenOnes.holds(image.tiff("a.tif", { width: 8 }));
 for (const name of ["a_model.json", "RaunTruth-previews.tiff", "rauntruth-IMAGES.json", "RaunTruth-images.json", "b_model.json"]) hiddenOnes.holds({ name, bytes: Buffer.from("{}") });
-w.studies.edit("teststudy", (own) => ({ ...own, files: { ...own.files, accept: `${own.files.accept},.json` } }));
+w.studies.edit("teststudy", (own) => ({ ...own, files: { ...own.files, accept: ".tif,.tiff,.json" } }));
 const drive = w.drive;
 let listedFrom = 0;
 const listed = () => drive.calls.slice(listedFrom).filter((c) => c.kind === "list").map((c) => c.parent);

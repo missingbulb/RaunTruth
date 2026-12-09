@@ -155,6 +155,7 @@ try {
     const former = old?.holds({ name: `${data.id}.tiff`, bytes: pvFile });
     root.saysStudy({ folders: [data.id] });
     w.studies.rootedAt("teststudy", root.id);
+    w.studies.edit("teststudy", (own) => ({ ...own, files: { ...own.files, accept: ".tif,.tiff,.png" } }));
     const own = w.device(), p = await own.opens("teststudy", { until: "title" }), from = drive.calls.length;
     await pressDrive(p);
     await p.waitForFunction(() => document.querySelectorAll("#remote-list .item").length > 0);
