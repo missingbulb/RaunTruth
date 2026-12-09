@@ -26,6 +26,10 @@ const NAMES = { data: ["data"], extractions: ["analysis", "extractions"], previe
 const MADE = { extractions: "Analysis", previews: "Previews" };
 const KEEP_MS = 60e3;
 const known = new Map();
+// per root, the listing of the root and the settings file's document, shared by every read of the minute that needs no more of the
+// root than where its folders are
+const heads = new Map();
+const forget = (root) => { known.delete(root); heads.delete(root); };
 // per root, its Literature folder as the root's last listing had it, kept past the minute: null for none
 const literatureIn = new Map();
 // per root, the values the page selected in place of ones the settings file lacks, and the ids it learned of files the
@@ -59,6 +63,28 @@ function numbered(index, held) {
   return { ...index, images: index.images.map((i) => ({ ...i, n: mine(i) ?? next++ })), next };
 }
 
+// The root's listing and its settings file's document, read once for every caller of the minute: {items, file, doc}
+function readHead(reader, root, fresh) {
+  const kept = heads.get(root);
+  if (!fresh && kept && Date.now() - kept.at < KEEP_MS) return kept.value;
+  const value = (async () => {
+    const items = await reader.all(root), file = items.find((f) => !f.folder && f.name === SETTINGS) || null;
+    return { items, file, doc: file ? await parsed(reader, file.id) : null };
+  })();
+  heads.set(root, { at: Date.now(), value });
+  value.catch(() => { if (heads.get(root)?.value === value) heads.delete(root); });
+  return value;
+}
+
+// The folders the settings file names, {data, extractions, folders}, with the same pick read() makes of them, from the head alone:
+// nothing waits on the index file, the previews or the summaries (req/shell/study/reads)
+export async function readFolders(reader, root, { fresh = false } = {}) {
+  const { items, doc } = await readHead(reader, root, fresh);
+  const pick = (k) => doc?.[k] || byName(items, NAMES[k]);
+  const data = pick("data"), listed = Array.isArray(doc?.folders) ? doc.folders.filter((id) => typeof id === "string") : null;
+  return { data, extractions: pick("extractions"), folders: listed || [data || root] };
+}
+
 // {root, data, extractions, extractionsName, previews, set, file, doc, folders, group, hide, stage, tags, marks, index, old,
 // indexFile, legacy, tagsHeld, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
 // under root by id, each null while there is none (extractionsName the Analysis folder's name in the root, null where it is not
@@ -76,9 +102,8 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
   if (fallback) fallbacks.set(root, fallback);
   const kept = known.get(root);
   if (!fresh && kept && Date.now() - kept.at < KEEP_MS && (!previews || kept.previews) && (!summaries || kept.summaries)) return withFallback(kept.value, fallbacks.get(root));
-  const items = await reader.all(root), file = items.find((f) => !f.folder && f.name === SETTINGS) || null;
+  const { items, file, doc } = await readHead(reader, root, fresh);
   const oldIndex = items.find((f) => !f.folder && f.name === OLD_INDEX) || null, oldTags = items.find((f) => !f.folder && f.name === OLD_TAGS) || null;
-  const doc = file ? await parsed(reader, file.id) : null;
   const indexFile = typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null;
   const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries);
   const inlineIndex = indexOf(doc?.index), inlineTags = !!doc?.tags;
@@ -134,6 +159,10 @@ function settled(doc, root) {
   return out;
 }
 
+// the index file shared by link, as readers with no sign-in need it (req/shell/study/one-file); a refusal is told and the file
+// shared by the next ordinary write that finds it unshared
+const shared = async (writer, id) => { try { await writer.share(id); } catch (e) { console.warn("the index file was not shared by link:", e); } };
+
 // The document a save changes: the settings file's, the index and tags it keeps, the index and tags files of before folded in,
 // in the one format.
 const whole = (was) => {
@@ -163,8 +192,10 @@ async function save({ reader, writer, root, change, guard = true }) {
   let indexFile = was.indexFile;
   if ((index || hasTags(tags) || indexFile) && (was.legacy || !indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
     const body = json(imagesDocument(index, tags));
-    if (indexFile) await writer.replace(indexFile, body); else indexFile = (await writer.create(root, IMAGES, body)).id;
+    if (indexFile) await writer.replace(indexFile, body);
+    else { indexFile = (await writer.create(root, IMAGES, body)).id; await shared(writer, indexFile); }
   }
+  if (was.indexFile && reader.publicly && (await reader.publicly(was.indexFile).catch(() => null)) === false) await shared(writer, was.indexFile);
   const doc = settled({ ...rest, ...(indexFile ? { index_file: indexFile } : {}), format: FORMAT }, root);
   if (was.file) await writer.replace(was.file, json(doc)); else await writer.create(root, SETTINGS, json(doc));
   learned.delete(root);
@@ -172,7 +203,7 @@ async function save({ reader, writer, root, change, guard = true }) {
     if (!id) continue;
     try { if (await writer.ours(id)) await writer.trash(id); } catch (e) { console.warn("a file of before the two study files was not trashed:", e); }
   }
-  known.delete(root);
+  forget(root);
   return read(reader, root, { fresh: true });
 }
 
@@ -279,7 +310,7 @@ export async function previewsFolder({ reader, writer, root }) {
   const was = await read(reader, root, { fresh: true });
   if (was.previews) return was.previews;
   const id = await writer.folder(root, MADE.previews);
-  known.delete(root);
+  forget(root);
   return id;
 }
 
@@ -287,9 +318,10 @@ export async function previewsFolder({ reader, writer, root }) {
 // Its reads are the store's own, as the signed-in user where anyone is (req/shell/drive/credentials).
 export function studyPlace(remote, manifest) {
   const reader = { all: (id) => remote.all(id), named: (folder, names) => remote.named(folder, names), text: async (id) => new TextDecoder().decode((await remote.file(id, SETTINGS)).bytes),
-    bytes: async (id) => (await remote.file(id, PREVIEWS)).bytes };
+    bytes: async (id) => (await remote.file(id, PREVIEWS)).bytes, publicly: (id) => remote.publicly(id) };
   const root = () => remote.study(manifest()).root;
   const settings = async (options = {}) => (root() ? read(reader, root(), options) : null);
+  const folders = async (options = {}) => (root() ? readFolders(reader, root(), options) : null);
   // the listing of the root's Previews folder of before, once a minute at most: {at, folder, items}
   let before = null;
   return {
@@ -320,7 +352,7 @@ export function studyPlace(remote, manifest) {
     namePreviews: (folder, id) => namePreviews(root(), folder, id),
     nameSummary: (folder, id) => nameSummary(root(), folder, id),
     // what was written into the root or beside its images, read afresh next time
-    forgetPreviews() { before = null; if (root()) known.delete(root()); },
+    forgetPreviews() { before = null; if (root()) forget(root()); },
     // the folders Load browses: the listed folders (req/shell/data/folders); [] for a study with no root
     async dataFolders() {
       if (!root()) return [];
@@ -334,12 +366,12 @@ export function studyPlace(remote, manifest) {
       return ix;
     },
     // what was written into the settings or index file, read afresh next time
-    forgetIndex() { if (root()) known.delete(root()); },
+    forgetIndex() { if (root()) forget(root()); },
     // {manager, tagger}: whether the store lets the signed-in user write to the root and to the Analysis folder, where a
     // model is saved, both asked in one request (req/shell/data/roles); both false for nobody signed in or a study with no root
     async roles() {
       if (!root() || !remote.signedIn()) return { manager: false, tagger: false };
-      const s = await settings().catch(() => null), asked = [root(), ...(s?.extractions ? [s.extractions] : [])];
+      const s = await folders().catch(() => null), asked = [root(), ...(s?.extractions ? [s.extractions] : [])];
       const [manager, tagger] = await remote.canWrite(asked);
       return { manager: !!manager, tagger: !!tagger };
     },
