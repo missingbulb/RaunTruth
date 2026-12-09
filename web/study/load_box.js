@@ -139,6 +139,7 @@ export function loadBox(shell) {
   $("#image-menu").addEventListener("keydown", (e) => {
     const rows = [...$("#recent").querySelectorAll(".recent:not(:disabled)")], at = rows.indexOf(document.activeElement);
     if (e.key === "Escape") { e.preventDefault(); $("#image-menu").open = false; $("#image-pick").focus(); }
+    else if (e.key === "Delete" && at >= 0) { e.preventDefault(); forgetRecent(rows[at]); }
     else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && rows.length) {
       e.preventDefault(); rows[(at + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length].focus();
     }
@@ -240,8 +241,12 @@ export function loadBox(shell) {
       b.type = "button"; b.className = "item recent"; b.dataset.help = `${where} / ${r.name}`; b.dataset.id = r.id; if (r.local) b.dataset.local = "";
       b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(r.id === on));
       const logo = r.local ? "computer-logo" : remote.logo.id;
-      b.innerHTML = `<svg class="${logo}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${esc(r.name)}</span><span class="where">${esc(where)}</span></span>${r.local ? "" : '<span class="gt-tag"></span><span class="kept"></span>'}${agoTag(r.at)}`;
-      b.onclick = () => { $("#image-menu").open = false; r.local ? openLocalRecent(r) : shell.openRecent(r); };
+      b.innerHTML = `<svg class="${logo}" aria-hidden="true"><use href="#${logo}"/></svg><span class="what"><span class="name">${esc(r.name)}</span><span class="where">${esc(where)}</span></span>${r.local ? "" : '<span class="gt-tag"></span><span class="kept"></span>'}${agoTag(r.at)}<span class="forget" aria-hidden="true" data-help="Remove from this list">×</span>`;
+      b.onclick = (e) => {
+        // the × is gone from the list once the click reaches the page, which would read it as one outside the menu
+        if (e.target.closest(".forget")) { e.stopPropagation(); return forgetRecent(b); }
+        $("#image-menu").open = false; r.local ? openLocalRecent(r) : shell.openRecent(r);
+      };
       return b;
     }));
     const tags = (shell.manifest && readJSON(RECENT_TAGS, {})[shell.manifest.id]) || {};
@@ -252,6 +257,19 @@ export function loadBox(shell) {
     imageBox();
     const s = shell.steps.find((p) => p.key === "load");
     if (s && s.button !== loadButton()) { s.button = loadButton(); drawSteps(); }
+  }
+  // a row taken off the selector, with its × or Delete (req/shell/load/selector): off the recents of every device the user signs in
+  // on, or, for a file of this computer, with the browser's reference to it; the list stays open, the focus on the row that takes its place
+  function forgetRecent(row) {
+    const id = row.dataset.id, local = row.hasAttribute("data-local"), study = shell.manifest.id;
+    const at = [...$("#recent").querySelectorAll(".recent")].indexOf(row), gone = (r) => r.id === id && r.study === study;
+    if (local) {
+      writeJSON(LOCAL_RECENT, readJSON(LOCAL_RECENT, []).filter((r) => !gone(r)));
+      if (!readJSON(LOCAL_RECENT, []).some((r) => r.id === id)) work.during(handles("readwrite", (s) => s.delete(id)).catch((e) => console.warn("a file's reference not let go:", e)), "a file's reference let go");
+    } else writeJSON(RECENT, readJSON(RECENT, []).filter((r) => !gone(r)));
+    showRecent();
+    const rows = [...$("#recent").querySelectorAll(".recent")];
+    (rows[Math.min(at, rows.length - 1)] || $("#image-pick")).focus();
   }
   // the recents are those of every device the user signs in on: an image from the remote store kept on this one carries
   // the offline mark (req/shell/offline/mark); offline, one not kept opens nothing, and is greyed

@@ -149,6 +149,11 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 #recent .item .kept { display: contents; }
 #recent .item .kept .offline-mark { margin-left: 0; }
 #recent .where { color: var(--dim); font-size: 11px; }
+/* a row's ×, at its right edge, shown on the row under the mouse or with the focus; hidden, it keeps its place */
+#recent .forget { flex: none; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  color: var(--dim); font-size: 14px; line-height: 1; visibility: hidden; }
+#recent .item:hover .forget, #recent .item:focus .forget { visibility: visible; }
+#recent .forget:hover { color: var(--text); background: color-mix(in srgb, var(--text) 12%, transparent); }
 .menu .pop .item { text-align: left; border: 0; background: none; padding: 4px 2px; white-space: nowrap; }
 .menu .pop .item:not(:disabled):hover { color: var(--accent); }
 .menu .pop a.item { display: block; color: var(--text); text-decoration: none; }
