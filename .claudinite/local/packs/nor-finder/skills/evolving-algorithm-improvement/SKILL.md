@@ -46,6 +46,10 @@ Three files in `dev/tools/improvement/` carry it, and their test keeps their sha
 3. **Verify.** Raise dictionary rows from `docs` to `source` by reading the plugin's Java, and add
    ImageJ oracle cases where a jar is reachable, as borrowing-published-pipelines §3 says.
 
+   Pick the rows by how many recipes name the command (count its `ij_command` over `recipes/`), most
+   first; the Java is fetched from `raw.githubusercontent.com` at the row's `ij_version` commit. When
+   no study's images can be fetched, this step and the scouting are the round's work.
+
 4. **Try** the two to four open items most likely to teach something, on a study's real data:
    held-out folds for anything trained, a side-by-side picture of the original and the result, and
    the numbers after it with their caveat beside them. Record what each did as a `readings` item on

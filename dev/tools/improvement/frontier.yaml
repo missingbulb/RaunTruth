@@ -200,8 +200,8 @@
   state: to-try
   added: '2026-12-09'
   why: 67 dictionary rows rest on docs alone.
-  next: Read the Java of the most-used docs rows (by recipe count) and raise them to source; add oracle cases
-    where a plugin jar is reachable.
+  next: 'Continue by recipe count: Threshold... (18 recipes), FFT (10) and Macro... (8) are next; Bin... is done
+    (2026-12-09); add oracle cases where a plugin jar is reachable.'
 - id: weekly-process-review
   kind: process
   state: to-try
@@ -209,3 +209,9 @@
   why: 'The improvement process itself is the target: which step finds the most per hour?'
   next: At each weekly run, log the census and the run's process change in runs.yaml, and judge last week's
     change.
+- id: imagej-bin-median-oracle
+  kind: verify
+  state: to-try
+  added: '2026-12-09'
+  why: Reading Binner.java shows bin=median returns a value below the median (the 2x2 minimum); that is from the source, not an ImageJ run.
+  next: Add an oracle case for run("Bin...", "x=2 y=2 bin=median") where a jar is reachable, and for the 8-bit average rounding.

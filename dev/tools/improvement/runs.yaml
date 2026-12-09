@@ -20,3 +20,25 @@
     fit, and a tried trick keeps a per-study reading instead of a verdict.'
   gain: 'Baseline. Since the session began: 25 pool entries (296 to 321), 4 readings over 2 studies, 21 oracle
     cases, the dictionary at 197 source / 67 docs / 3 unverified, 24 items on the live list.'
+- date: '2026-12-09'
+  census:
+    pool_entries: 321
+    pool_runnable: 32
+    pool_invoke_verified: 255
+    pool_readings: 4
+    pool_studies_read: 2
+    recipes: 98
+    dictionary_rows: 267
+    dictionary_source: 198
+    dictionary_docs: 66
+    dictionary_unverified: 3
+    oracle_cases: 21
+    frontier_to_try: 15
+    frontier_trying: 0
+    frontier_tried: 8
+    frontier_dropped: 1
+  process_change: Step 3 now ranks docs rows by recipe count and says a round with no fetchable images is a verify-and-scout
+    round.
+  gain: 'Since the baseline entry the same day: dictionary source 197 to 198 (Bin... raised; its median is the block
+    minimum in ImageJ 1.54u, read from the Java and not run), 1 frontier item added. No study try: no image could
+    be fetched, so no pool readings changed.'
