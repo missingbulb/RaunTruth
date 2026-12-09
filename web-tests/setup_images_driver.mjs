@@ -201,4 +201,41 @@ const hid = study(), hidEntries = Object.fromEntries((hid.index?.images || []).m
 await check(hidEntries["a3.png"]?.requested === true && hidEntries["b2.png"]?.requested === true, "an entry's request survives the index being rebuilt by another change", hidEntries);
 await check((hid.hide || []).includes("hidden") && (hid.tags?.images?.[rec.a2.id]?.tags || []).includes("hidden") && /^Hid 1 image from the study\./.test(await page.textContent("#status")), "Hide tags the selected image hidden and makes hidden a tag that hides", { hide: hid.hide, tags: hid.tags });
 
+// 9: names a folder holds twice (req/setup/images-models/repeated-names): two images named r_4 and three named u_7 in Slides, none in Fields
+const twinned = [A.holds(picture("r_4.png", 6)), A.holds(picture("r_4.png", 7)), ...[8, 9, 10].map((seed) => A.holds(picture("u_7.png", seed)))];
+const SAYS = "Another image in this folder has this name. Rename one in Drive so each can have its own model.";
+const banners = () => page.evaluate(() => [...document.querySelectorAll("#images-rows .repeat-banner")].map((b) => ({ text: b.firstElementChild?.textContent ?? "", folder: b.closest(".folder-rows").dataset.id,
+  link: b.querySelector("a") && { text: b.querySelector("a").textContent.trim(), href: b.querySelector("a").href, target: b.querySelector("a").target }, below: b.compareDocumentPosition(b.closest(".folder-rows").querySelector(".rows")) & Node.DOCUMENT_POSITION_FOLLOWING })));
+const marks = () => page.evaluate(() => ({ rows: [...document.querySelectorAll("#images-rows .img-row")].filter((r) => r.querySelector(".repeat-mark")).map((r) => r.dataset.id),
+  help: [...document.querySelectorAll("#images-rows .repeat-mark, #rail-folders .repeat-mark")].map((m) => m.dataset.help), titled: document.querySelectorAll(".repeat-mark[title]").length,
+  rail: [...document.querySelectorAll("#rail-folders [data-folder]")].filter((b) => b.querySelector(".repeat-mark")).map((b) => b.dataset.folder) }));
+await page.reload(); // visits again on purpose (a listing read again is the subject): the folder's files changed in Drive while the page was open
+await listed(page, 10);
+await idle(page);
+let said = await banners();
+await check(said.map((b) => b.text).sort().join("|") === "Slides: 2 images share the name r_4. Rename them in Drive so each can have its own model.|Slides: 3 images share the name u_7. Rename them in Drive so each can have its own model.",
+  "a banner for each name the folder holds twice or more, saying how many share it", said);
+await check(said.every((b) => b.folder === A.id && b.below && b.link?.text === "Open the folder in Drive ↗" && b.link.target === "_blank" && b.link.href.includes(A.id)),
+  "above Slides' rows, with a link that opens the folder in Drive in a new page", said);
+let seen = await marks();
+await check(seen.rows.length === 5 && twinned.every((t) => seen.rows.includes(t.id)) && !seen.rows.some((id) => [rec.a1, rec.a2, rec.a3, rec.b1, rec.b2].some((r) => r.id === id)),
+  "a ⚠ on each repeated row and on no other, in Slides or in Fields", seen);
+await check(seen.rail.join() === A.id, "and on Slides in the rail, not on Fields", seen.rail);
+await check(seen.help.length === 6 && seen.help.every((h) => h === SAYS) && seen.titled === 0, "each ⚠ explains itself in the page's own help box, with no title attribute", seen);
+await check(!(await page.evaluate((id) => !!document.querySelector(`#images-rows section[data-id="${id}"] .repeat-banner, #images-rows section[data-id="${id}"] .repeat-mark`), B.id)), "Fields' rows carry no banner and no mark");
+
+w.renameFile(twinned[1], "r_4_other.png");
+w.renameFile(twinned[2], "u_7_other.png");
+await page.reload(); // visits again on purpose (a listing read again is the subject)
+await listed(page, 10);
+await idle(page);
+said = await banners();
+await check(said.map((b) => b.text).join() === "Slides: 2 images share the name u_7. Rename them in Drive so each can have its own model.", "once one name is unique the banner of it goes and the other counts what is left", said);
+w.renameFile(twinned[3], "u_7_third.png");
+await page.reload(); // visits again on purpose (a listing read again is the subject)
+await listed(page, 10);
+await idle(page);
+seen = await marks();
+await check(!(await banners()).length && !seen.rows.length && !seen.rail.length, "once every name is unique the banners and the marks are gone", { seen, banners: await banners() });
+
 await done(0);
