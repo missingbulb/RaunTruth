@@ -1749,14 +1749,22 @@ nobody has decided: what the page does there is not a requirement yet.
   lists the pair as one image row, named after the `.vsi`, and does not list the `_<name>_` folder. Opening it
   downloads the `.vsi`, lists the `_<name>_` folder and its `stack1` folder, and downloads the `.ets`: three requests
   more than a TIFF takes, all to Drive (approved by the owner on 2026-11-16); the two files are kept together as one
-  image (`req/shell/drive/kept-images`). The page reads the `.vsi`'s own details, never a guess: the pixel size, the
+  image (`req/shell/drive/kept-images`). However the pair is reached, it opens whole, the shell's one way for every study
+  (owner, 2026-12-09, after the Microglia Finder opened no image from its study index): Study Setup's index names each
+  `.vsi`'s `.ets` and the pair's size, the two files' together, and keeps its `_<name>_` folder out of the study's
+  folders, so a row of the index downloads the two with no listing; a `.vsi` reached by its id alone (a recent image
+  with no copy on this device, an `#image=` address, a pasted file link, an index written before it named the
+  `.ets`) asks Drive for its folder and lists it for the `_<name>_` folder, two requests more (approved by the owner
+  on 2026-12-09); a copy kept on this device opens with none. The page reads the `.vsi`'s own details, never a guess: the pixel size, the
   z-step, each channel's name and its display colour; and the `.ets`'s slices, every channel of every one, stored
   uncompressed or as JPEG 2000. JPEG 2000 is decoded by OpenJPEG's WebAssembly build, fetched from jsDelivr at a
   pinned version only when such an image is first opened (owner, 2026-11-16, as libheif is for a HEIC). A stack
   opens in 3D, a single plane in 2D, both through `req/shell/image/open`'s contrast and channel rows. A `.vsi`
   whose pixels are stored otherwise (JPEG, PNG, a slide scanner's tiled pyramid) says why it cannot be read.
-  Opening one from this computer is not offered yet (owner, 2026-11-16: Google Drive only for now): a `.vsi` opened
-  from this computer says it opens only together with its folder. Test:
+  From this computer, where a study opens local files (owner, 2026-12-09): the browser hands the page the one file
+  chosen and never its neighbours, so a `.vsi` chosen alone waits, the status bar naming its `_<name>_/stack1/frame_t_0.ets`,
+  and the next Load offers `.ets` files alone, opening at the `.vsi`'s folder where the browser's own picker can; the two
+  then open as one image. Test:
   `web-tests/test_cellsens.py`.
   </details>
 

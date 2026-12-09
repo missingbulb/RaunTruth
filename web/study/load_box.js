@@ -10,6 +10,7 @@ import { markOffline } from "./offline.js";
 import { CONNECTION } from "../shared/connection.js";
 import { RECENT } from "../shared/follows.js";
 import { work } from "../shared/pending.js";
+import { etsPath, isVsi, isVsiAlone, pairBytes } from "../shared/vsi.js";
 
 export const LOCAL_RECENT = "nor-local-recent"; // [{id, name, study, at}], newest first: files opened from this computer, each the browser's reference to it kept in FILE_HANDLES under id; on this device only
 // {study: {id: standing}}: each recent's extraction tag as last read from the study file, drawn at once the next time
@@ -72,14 +73,42 @@ export function loadBox(shell) {
   }
   page.watch("image", imageBox); page.watch("opening", imageBox);
 
+  // a cellSens .vsi chosen from this computer alone, {name, vsi, handle}, waiting for its .ets, which the browser lets the
+  // page read only once chosen too (req/shell/image/cellsens): the next Load chooses it, among .ets files, from the .vsi's folder
+  let wantsEts = null;
+  // a file of this computer's bytes opened; a lone .vsi waits for its .ets, the .ets it waited for opens the pair
+  function openLocalBytes(name, bytes, handle = null) {
+    const b = new Uint8Array(bytes);
+    if (isVsi(name) && isVsiAlone(b)) {
+      wantsEts = { name, vsi: b, handle };
+      $("#file").accept = ".ets";
+      return status(`Choose ${etsPath(name)} to open ${name}`);
+    }
+    if (wantsEts && /\.ets$/i.test(name)) {
+      const { name: vsiName, vsi } = wantsEts;
+      wantsEts = null; $("#file").accept = shell.manifest.files.accept;
+      return pairBytes(vsiName, vsi, b).then((pair) => { peek()(pair.buffer, pair.byteLength); shell.openBytes(vsiName, pair.buffer, { kind: "local" }); });
+    }
+    peek()(bytes, bytes.byteLength);
+    shell.openBytes(name, bytes, { kind: "local" });
+  }
+  page.watch("image", () => { if (page.get("image") && wantsEts) { wantsEts = null; $("#file").accept = shell.manifest.files.accept; } });
   $("#file").onchange = work.counting("a file of this computer opening", async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    const bytes = await f.arrayBuffer(); peek()(bytes, bytes.byteLength);
-    shell.openBytes(f.name, bytes, { kind: "local" }); e.target.value = "";
+    await openLocalBytes(f.name, await f.arrayBuffer()); e.target.value = "";
   });
   // a file from this computer: through the browser's own picker where it keeps a reference to the file, so the file
   // opens again from the recents (req/shell/load/selector); else through the file chooser
   $("#load-main").onclick = async () => {
+    if (wantsEts && remembersFiles()) {
+      let ets;
+      try { [ets] = await showOpenFilePicker({ types: [{ description: "cellSens pixels", accept: { "application/octet-stream": [".ets"] } }], ...(wantsEts.handle ? { startIn: wantsEts.handle } : {}) }); } catch (e) {
+        if (e.name !== "AbortError") status("Error: " + (e.message || e), true);
+        return;
+      }
+      const file = await ets.getFile();
+      return openLocalBytes(file.name, await file.arrayBuffer());
+    }
     if (!remembersFiles() || !fromRemote()) return $("#file").click();
     let handle;
     try { [handle] = await showOpenFilePicker({ types: [{ description: "Images", accept: { "image/*": shell.manifest.files.accept.split(",") } }] }); } catch (e) {
@@ -188,8 +217,7 @@ export function loadBox(shell) {
       await handles("readwrite", (s) => { s.put(handle, id); s.getAllKeys().onsuccess = (e) => e.target.result.forEach((k) => keep.has(k) || s.delete(k)); });
     } catch (e) { console.warn("this file is not kept among the recent ones:", e); }
     showRecent();
-    peek()(bytes, bytes.byteLength);
-    shell.openBytes(file.name, bytes, { kind: "local" });
+    openLocalBytes(file.name, bytes, handle);
   }
   async function openLocalRecent(r) {
     const h = await handles("readonly", (s) => s.get(r.id)).catch(() => null);
