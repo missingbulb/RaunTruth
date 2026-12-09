@@ -1913,7 +1913,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/address` The study page's address names what is open: `/app/<study>#<n>` with an image loaded, `/app/<study>#<n>+model` once its common model is loaded too; Back unloads them, and opening such an address loads them.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. `<n>` is the image's number in the study
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). `<n>` is the image's number in the study
   index (`req/shell/data/index`): a short whole number given once and never reused, so an address survives the image's
   rename and its move. No id of the store is ever in an address: other stores will come, and where an image is kept is
   the page's own matter; this replaces `#image=<Drive id>` (`req/setup/image`). The part after `#` is the page's
