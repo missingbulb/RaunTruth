@@ -1062,6 +1062,4 @@
   status: no-recipes
   recipes: 0
   gaps: Not a git source - `commit` is the date read, no git commit. Built-in macro function reference (page dated 2025-02-15) for
-    the dictionary's macro-function rows, no pipeline; the G-S section read only as a summary. Functions met there with no dictionary
-    row yet - getRawStatistics, changeValues, floodFill, toScaled, calibrate, Stack.getStatistics, Roi.getContainedPoints, is("binary"),
-    setOption("ScaleConversions")
+    the dictionary's macro-function rows, no pipeline; the G-S section read only as a summary.

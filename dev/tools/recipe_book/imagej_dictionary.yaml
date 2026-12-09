@@ -355,6 +355,433 @@
   java_ref: ij/process/ByteProcessor.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
   verified: source
+- ij_command: Stack to Hyperstack...
+  kind: run
+  plugin: core
+  syntax: run("Stack to Hyperstack...", "order=xyczt(default) channels=2 slices=10 frames=1 display=Composite");
+  args:
+    order: 'plane order of the flat stack: xyczt(default), xyctz, xyzct, xyztc, xytcz, xytzc (first letter after xy varies fastest)'
+    channels: C
+    slices: Z
+    frames: T
+    display: Composite, Color or Grayscale (display only)
+  op: control-noop
+  python: 'hs = flat.reshape(T, Z, C, Y, X)   # xyczt; for order=xyzct: flat.reshape(T, C, Z, Y, X).transpose(0, 2, 1, 3, 4)'
+  gotchas:
+    - 'Flat index of plane (c, z, t) in the default order is c + z*C + t*C*Z (0-based): c varies fastest, so the numpy view is reshape(T,
+      Z, C, Y, X), not (C, Z, T, ...). Any other `order` names the input interleaving; the planes are physically shuffled into xyczt.'
+    - 'The choice must be spelled `xyczt(default)`; plain `xyczt` is rejected as an invalid choice. Without `order=` the dialog falls
+      back to the order last used in the session (a static), not to the default.'
+    - 'channels*slices*frames must equal the stack size, or the command errors and nothing changes.'
+    - 'Without `display=` a macro gets Grayscale (the dialog default). With channels > 1 the result is a NEW CompositeImage (new image
+      ID, same title) and the original is hidden: re-fetch the ID with getImageID() after the call.'
+    - 'An RGB stack cannot take channels > 1; its `convert` checkbox instead splits RGB into a 3-channel hyperstack.'
+  java_ref: ij/plugin/HyperStackConverter.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Hyperstack to Stack
+  kind: run
+  plugin: core
+  syntax: run("Hyperstack to Stack");
+  op: control-noop
+  python: 'flat = hs.reshape(-1, Y, X)   # hs is (T, Z, C, Y, X); planes stay in c-fastest order'
+  gotchas:
+    - 'No pixel is moved: the flat stack keeps the czt interleaving (c fastest), so slice n of the result is plane (c, z, t) with n-1
+      = c + z*C + t*C*Z.'
+    - 'A composite becomes a new image with the default grey LUT and dimensions (1, n, 1), or (1, 1, n) frames when the calibration has
+      a frame interval > 0; a non-composite hyperstack keeps its channel/slice/frame counts.'
+    - 'Does nothing on an image that is neither a hyperstack nor a composite.'
+  java_ref: ij/plugin/HyperStackConverter.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Reslice [/]...
+  kind: run
+  plugin: core
+  syntax: run("Reslice [/]...", "output=1.000 start=Top avoid");
+  args:
+    output: 'spacing between output slices, CALIBRATED units (divided by pixelWidth to get pixels)'
+    start: Top, Left, Bottom or Right (no selection or a rectangle)
+    flip: 'flag: reverse z within each output slice'
+    rotate: 'flag: transpose each output slice'
+    avoid: 'flag: avoid interpolation (use 1-pixel spacing)'
+  op: anisotropic-z-resample
+  python: 'out = vol.transpose(1, 0, 2)   # start=Top, `avoid`: out[k] = vol[:, k, :], shape (Y, Z, X); Left: vol.transpose(2, 0, 1)'
+  gotchas:
+    - 'start=Top: output slice k is row y=k of every z plane, rows = z (slice 1 on top), columns = x. Bottom = vol[:, ::-1, :].transpose(1,
+      0, 2); Left: slice k is column x=k, columns = y; Right = vol[:, :, ::-1].transpose(2, 0, 1). `flip` reverses z (rows), `rotate`
+      transposes each output slice (z becomes columns).'
+    - 'Without `avoid`, when pixelDepth != pixelWidth each output slice is bilinearly resized to int(nZ * pixelDepth/pixelWidth) rows,
+      so z is stretched to square pixels (output pixelHeight = pixelWidth). With `avoid` the calibration is treated as 1 and no row
+      is interpolated: rows = nZ.'
+    - 'A macro starts with `avoid` OFF unless the keyword is given (the GUI preference is ignored); also a missing `start=` means Top
+      in a macro.'
+    - 'Number of output slices = int(height/outputSpacing_px) (Top/Bottom) or int(width/outputSpacing_px) (Left/Right). A non-integer
+      pixel spacing is truncated to whole rows for Top/Bottom (rows int(k*s)) but bilinearly interpolated for Left/Right - the two
+      directions are not symmetric.'
+    - 'A rectangle selection limits the reslice to its bounds; without one the whole image is used and no ROI is left behind. The
+      result is a new window `Reslice of <title>` that becomes the active image, with the source''s display range.'
+    - 'A hyperstack is resliced channel by channel and frame by frame, keeping C and T.'
+  java_ref: ij/plugin/Slicer.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Reslice [/]...
+  kind: run
+  plugin: core
+  syntax: run("Reslice [/]...", "output=1.000 slice_count=1");
+  args:
+    output: spacing between parallel lines, calibrated units
+    slice_count: number of parallel lines (output slices)
+  op: kymograph
+  python: 'np.stack([profile_line(vol[z], p0, p1, order=1) for z in range(nZ)])   # one output slice: rows = z, columns = distance along the line'
+  gotchas:
+    - 'With a straight-line selection each output slice is the line profile through every z plane (rows = z, slice 1 on top); slice k
+      is the line shifted k*output px along the normal (-dy, dx)/|d|.'
+    - 'Samples are int(round(length)) points spaced length/n apart, bilinear unless the line is axis-aligned on integer coordinates (then
+      exact pixels; points falling outside are 0).'
+    - 'The z stretch to square pixels applies as for a rectangle (int(nZ*pixelDepth/pixelWidth) rows) unless `avoid`; on a polyline
+      or freehand line the spatial calibration is ignored and the sampling is in 1-pixel steps.'
+    - 'On a time series this is a kymograph (rows = frames).'
+  java_ref: ij/plugin/Slicer.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Apply LUT
+  kind: run
+  plugin: core
+  syntax: run("Apply LUT", "stack");
+  args:
+    stack: 'flag: all slices'
+  op: rescale-intensity
+  python: 'out = np.where(v <= lo, 0, np.where(v >= hi, R - 1, ((v - lo) / (hi - lo) * R).astype(int)))   # lo, hi = int(display min/max); R = 256 or 65536'
+  gotchas:
+    - 'Rewrites the pixels from the DISPLAY range: lo and hi are the display min/max truncated to int; v <= lo -> 0, v >= hi -> R-1,
+      otherwise int((v-lo)/(hi-lo)*R) with R = 256 (8-bit) or 65536 (16-bit). The image keeps its bit depth.'
+    - '16-bit: R is 65536 unless a default 16-bit range is set (Edit>Options>Appearance, e.g. 12-bit), then R = 2^bits - 1, so the top
+      value is 2^bits - 2 (4094, not 4095); afterwards the display range is set to 0..R-1.'
+    - '32-bit images are not supported (the command refuses them).'
+    - 'If a threshold is set on the image, Apply LUT instead applies the threshold and turns the image into a binary mask.'
+    - 'On a stack a macro processes only the current slice unless `stack` is in the options; a composite in Composite mode does every
+      slice anyway. A non-rectangular selection limits the change to its mask.'
+    - 'RGB images get the display range applied channel-wise (ColorProcessor.setMinAndMax), not the table above.'
+  java_ref: ij/plugin/filter/LutApplier.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Rename...
+  kind: run
+  plugin: core
+  syntax: run("Rename...", "title=mask");
+  args:
+    title: new window title
+  op: control-noop
+  python: 'pass   # names are dict keys in a port'
+  gotchas:
+    - 'Sets the title as given, with no uniqueness check: two windows can share a title, and selectWindow(title) then picks the oldest
+      open one (first in the window list).'
+  java_ref: ij/plugin/SimpleCommands.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: rename
+  kind: macro-function
+  plugin: core
+  syntax: rename("mask");
+  op: control-noop
+  python: images['mask'] = images.pop(old)
+  gotchas:
+    - 'Renames the ACTIVE image (getImage().setTitle) - not a window you name; select it first. No uniqueness check, as for `Rename...`.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Close
+  kind: run
+  plugin: core
+  syntax: run("Close");
+  op: control-noop
+  python: del images[current]
+  gotchas:
+    - 'Closes the active WINDOW, which outside batch mode may be a Results/Log text window, the ROI Manager or a plug-in dialog rather
+      than the current image. In batch mode it closes the current image.'
+    - '`Close-` (trailing hyphen) is the binary closing filter, a different command.'
+  java_ref: ij/plugin/Commands.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: close
+  kind: macro-function
+  plugin: core
+  syntax: close("C1-*");
+  op: control-noop
+  python: 'for t in fnmatch.filter(list(images), pattern): del images[t]'
+  gotchas:
+    - 'close() with no argument closes the current image, discarding unsaved changes. In batch mode the current image then becomes the
+      most recently activated remaining batch-mode image (else the last opened); outside batch mode it is whichever window the OS
+      brings to front - select explicitly after a close.'
+    - 'close(pattern) matches titles case-INsensitively with * and ? wildcards and closes every match; the front image survives the call
+      as current if it did not match. "\\Others" closes all images except the front one; close(pattern, "keep") spares changed images.'
+    - 'A pattern without a wildcard also closes non-image windows of that title: close("Results") clears and closes the Results table,
+      close("Log"), close("ROI Manager") likewise.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: saveAs
+  kind: macro-function
+  plugin: core
+  syntax: saveAs("Tiff", dir + title);
+  op: control-noop
+  python: 'tifffile.imwrite(path, img, imagej=True, resolution=(1/pw, 1/ph), metadata={''spacing'': pd, ''unit'': unit})'
+  gotchas:
+    - 'Saving as TIFF (or PNG, ZIP, BMP, PGM, FITS, raw) RENAMES the image window to the file name (e.g. `out.tif`): a later selectWindow
+      with the old title fails. JPEG does not rename.'
+    - 'TIFF keeps the raw pixel values, bit depth, calibration (pixel size, unit, z spacing, frame interval), hyperstack dimensions,
+      display ranges and overlay.'
+    - 'JPEG is lossy (quality 85 by default, chroma-subsampled below 90) and writes the DISPLAYED 8-bit rendering: 16/32-bit data are
+      scaled through the display range, LUTs and a visible overlay are burnt in. Never measure a JPEG saved this way.'
+    - 'PNG keeps 16 bits only for a 16-bit grey image with the default LUT and no visible overlay; every other image is written as
+      its 8-bit/RGB display rendering (8-bit through its current display range, 32-bit scaled, composites and overlays flattened).'
+    - 'The format is matched by substring (`tif`, `jpeg`/`jpg`, `png`...) and the extension is replaced to match; with one argument
+      holding a path, saveAs(path) infers the format from the extension.'
+  java_ref: ij/IJ.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: open
+  kind: macro-function
+  plugin: core
+  syntax: open(dir + list[i]);
+  op: control-noop
+  python: img = tifffile.imread(path)
+  gotchas:
+    - 'A signed 16-bit TIFF is stored with 32768 ADDED to every raw value and a calibration function (-32768 + v) on top: getPixel and
+      Image Calculator see the offset values, getValue/Measure see the calibrated ones. tifffile returns the int16 values directly.'
+    - 'open(path, n) opens only image n of a multi-image TIFF (no Bio-Formats fallback); open(folder) opens the folder as one stack
+      (FolderOpener), `virtual` in the second argument making it a virtual stack.'
+    - 'The opened image becomes the current image, titled with the file name; formats ImageJ does not read natively go to the HandleExtraFileTypes
+      plug-in (Bio-Formats in Fiji).'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: getFileList
+  kind: macro-function
+  plugin: core
+  syntax: list = getFileList(dir);
+  op: control-noop
+  python: 'names = sorted(n + (''/'' if os.path.isdir(os.path.join(d, n)) else '''') for n in os.listdir(d) if not n.startswith(''.'') and n != ''Thumbs.db'')'
+  gotchas:
+    - 'Sorted by Java String order (case-sensitive, uppercase first, `img10` before `img2`) on macOS/Linux - same as Python sorted();
+      on Windows the OS order is kept unsorted. Batch outputs that depend on file order differ between platforms.'
+    - 'Sub-directories are returned with a trailing `/`; names starting with `.` and Thumbs.db are dropped; a missing directory returns
+      an empty array, not an error.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Brightness/Contrast...
+  kind: run
+  plugin: core
+  syntax: run("Brightness/Contrast...");
+  op: display-range-only
+  python: 'pass   # opens the B&C panel; no pixel changes'
+  gotchas:
+    - 'Opening the panel changes nothing. What a user does in it is recorded as setMinAndMax(lo, hi) (display only) and, if they press
+      Apply, run("Apply LUT") - see that row for the pixel rewrite; 32-bit images cannot be applied.'
+    - 'The panel is a non-image window: outside batch mode a following run("Close") may close the panel instead of the image.'
+  java_ref: ij/plugin/frame/ContrastAdjuster.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Make Montage...
+  kind: run
+  plugin: core
+  syntax: run("Make Montage...", "columns=4 rows=3 scale=1");
+  args:
+    columns: tiles per row
+    rows: tile rows
+    scale: tile scale factor
+    first: first slice (1-based)
+    last: last slice
+    increment: slice step
+    border: border width px
+    label: 'flag: draw slice labels into the pixels'
+  op: control-noop
+  python: 'mont = tiles.reshape(rows, cols, h, w).transpose(0, 2, 1, 3).reshape(rows * h, cols * w)   # scale=1, no border, n == rows*cols'
+  gotchas:
+    - 'Tiles run row-major (left to right, then down) from `first` to `last` in steps of `increment`; empty cells and borders are filled
+      with black, or white when the bottom 12-px strip of an 8-bit/RGB slice has mode >= 200.'
+    - 'Without `scale=`, a macro still gets the automatic default: 0.5 when width*columns > 800 and 0.25 when > 1600, applied with bilinear
+      resizing (averaged when the tile is < 200 px wide). Pixel size is divided by the scale.'
+    - '`label` draws text into the pixel data; border, font and label options reset to off/0/12 for every macro call.'
+    - 'A multichannel composite that is not a hyperstack (C > 1 only) is montaged as RGB renderings of each channel through its LUT
+      and display range - the montage holds no raw values. A C x Z or C x T hyperstack is montaged per channel along Z (or T) and merged
+      back into channels; a 5D hyperstack is refused.'
+  java_ref: ij/plugin/MontageMaker.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: getRawStatistics
+  kind: macro-function
+  plugin: core
+  syntax: getRawStatistics(nPixels, mean, min, max, std, histogram);
+  op: measure-regions
+  python: v = img[roi_mask]; n = v.size; mean, mn, mx, std = v.mean(), v.min(), v.max(), v.std(ddof=1)
+  gotchas:
+    - 'Same as getStatistics but UNcalibrated: the first value is a pixel count (not an area) and values ignore the calibration function,
+      so a signed 16-bit image reports raw values offset by +32768.'
+    - 'Current slice and current selection only (whole image if none); a line selection gives statistics of its profile values. std
+      is the sample SD (n-1).'
+    - 'Histogram: 8-bit 256 bins; 16-bit an integer histogram of length max+1 (bin i = count of value i, so its length depends on the
+      data); 32-bit 256 bins between min and max.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: changeValues
+  kind: macro-function
+  plugin: core
+  syntax: changeValues(0, 0, NaN);
+  op: image-arithmetic
+  python: 'img[(img >= lo) & (img <= hi)] = new   # within the selection mask'
+  gotchas:
+    - 'The range is INCLUSIVE on both ends; changeValues(NaN, NaN, v) replaces NaNs (32-bit). Integer images compare RAW values (no calibration)
+      and write int(new) clipped to the type range (0..255 / 0..65535).'
+    - 'Current slice only; an area selection limits the change to its mask, a line or no selection means the whole image.'
+    - 'On RGB the comparison is on the packed 24-bit value (v & 0xffffff), not per channel.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: floodFill
+  kind: macro-function
+  plugin: core
+  syntax: floodFill(x, y, "8-connected");
+  op: flood-tolerance
+  python: 'skimage.segmentation.flood_fill(img, (y, x), fg_value, connectivity=1)   # connectivity=2 for "8-connected"'
+  gotchas:
+    - 'Fills the region of pixels EXACTLY equal to the seed''s raw value (bit-exact for 32-bit) with the current drawing colour (setColor
+      / foreground colour) - no tolerance.'
+    - '4-connected by default; any third argument containing "8" makes it 8-connected (skimage connectivity=1 vs 2).'
+    - 'Current slice only; the selection does not limit it. If the fill colour equals the seed value nothing happens.'
+  java_ref: ij/process/FloodFiller.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: toScaled
+  kind: macro-function
+  plugin: core
+  syntax: toScaled(x, y, z);
+  op: derived-measure
+  python: xc = (x - x_origin) * pw; yc = (y - y_origin) * ph; zc = (z - z_origin) * pd
+  gotchas:
+    - 'With one argument it converts a LENGTH (x * pixelWidth, no origin); with two or three it converts coordinates and subtracts the
+      origin. Arrays are converted element-wise.'
+    - 'y is flipped to (height - y - 1)*pixelHeight (or (yOrigin - y)*ph) when the image has invertY or Set Measurements `invert` is on.'
+    - 'z is multiplied as given; macro slice numbers are 1-based, so pass slice-1 for the position of a plane.'
+  java_ref: ij/macro/Functions.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: calibrate
+  kind: macro-function
+  plugin: core
+  syntax: v = calibrate(raw);
+  op: derived-measure
+  python: 'v = a + b * raw   # signed 16-bit: a = -32768, b = 1; uncalibrated: v = raw'
+  gotchas:
+    - 'Applies the image''s VALUE calibration (Analyze>Calibrate / signed 16-bit offset), not the spatial one. Fitted functions are
+      evaluated at the real value (negative results clipped to 0 if zero-clip is set); table functions index the table at int(raw).'
+  java_ref: ij/measure/Calibration.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Stack.getStatistics
+  kind: macro-function
+  plugin: core
+  syntax: Stack.getStatistics(voxelCount, mean, min, max, stdDev);
+  op: measure-regions
+  python: v = vol[:, roi_mask]; n = v.size; v.mean(), v.min(), v.max(), v.std(ddof=1)
+  gotchas:
+    - 'Over EVERY plane of the stack - all channels and frames of a hyperstack together - with the current selection applied to each
+      plane. The first value is a voxel count, not a calibrated volume; values are calibrated.'
+    - 'Honours Set Measurements `limit` (only thresholded pixels) when a threshold is set. The histogram has 256 bins: 0..255 for 8-bit,
+      min..max for 16/32-bit.'
+  java_ref: ij/process/StackStatistics.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Roi.getContainedPoints
+  kind: macro-function
+  plugin: core
+  syntax: Roi.getContainedPoints(xpoints, ypoints);
+  op: roi-to-mask
+  python: 'ys, xs = np.nonzero(mask)   # same row-major order as ImageJ'
+  gotchas:
+    - 'Area selection: integer pixel coordinates of every pixel inside the mask, row by row (y outer, x inner) - np.nonzero order.'
+    - 'A 1-px-wide line returns points interpolated at 1-px spacing along it as FLOATS, not pixels; a wider line is first converted to
+      its area. A point selection returns its stored (sub-pixel) coordinates.'
+  java_ref: ij/gui/Roi.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: is("binary")
+  kind: macro-function
+  plugin: core
+  syntax: if (!is("binary")) exit("8-bit binary image required");
+  op: control-noop
+  python: ok = img.dtype == np.uint8 and np.isin(img, (0, 255)).all()
+  gotchas:
+    - 'True only for an 8-bit image whose CURRENT slice holds nothing but 0 and 255 (the selection is ignored); a 0/1 mask, a 16-bit
+      mask or another slice that is not binary are not caught. It says nothing about which value is foreground (inverted LUT, black
+      background).'
+  java_ref: ij/process/ByteProcessor.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: setOption("ScaleConversions")
+  kind: macro-function
+  plugin: core
+  syntax: setOption("ScaleConversions", false);
+  op: control-noop
+  python: 'out = np.clip(img16, 0, 255).astype(np.uint8)   # the conversion it governs, when false'
+  gotchas:
+    - 'Changes no pixel itself, but every later 8-bit/16-bit conversion: with false, 16->8 clips at 255 instead of scaling by the
+      display range, 32->8 and 32->16 round (+0.5) and clip to the type range.'
+    - 'It is a static setting that persists for the rest of the session (default true) and also turns off Edit>Options>Conversions
+      `calibrate`; reset it at the end of a macro that sets it.'
+  java_ref: ij/process/TypeConverter.java
+  ij_version: 1.54u (imagej/ImageJ@a376e43)
+  verified: source
+- ij_command: Bio-Formats Importer
+  kind: plugin
+  plugin: bio-formats
+  syntax: run("Bio-Formats Importer", "open=[path] autoscale color_mode=Default view=Hyperstack stack_order=XYCZT series_2");
+  args:
+    open: file path
+    autoscale: 'flag: display range from the data min/max'
+    color_mode: Default, Composite, Colorized, Grayscale or Custom (display only)
+    view: Hyperstack, Standard ImageJ, ...
+    stack_order: plane order, XYCZT for a hyperstack
+    series_N: 'flag: open series N (1-based)'
+    open_all_series: 'flag'
+    use_virtual_stack: 'flag'
+  op: control-noop
+  python: 'arr = tifffile.imread(path)   # CZI/LIF/ND2: a reader such as bioio; read axes from the metadata'
+  gotchas:
+    - 'In a macro every checkbox absent from the options is OFF: `autoscale` is false unless written, and only series 1 opens unless
+      a `series_N` key (1-based) or `open_all_series` is given. Each series opens as its own window titled `<file> - <series name>`.'
+    - 'autoscale only sets the DISPLAY range (from the channel min/max); without it integer data get the full bit-depth range (0..4095
+      for 12-bit, 0..65535 for 16-bit), which a later `8-bit` conversion or Apply LUT then uses. Float data are always autoscaled.'
+    - 'color_mode changes LUTs and display mode only; Composite keeps one display range per channel, a non-composite image one global
+      range over all channels.'
+    - 'Planes are read in `stack_order` and then labelled as ImageJ''s c,z,t (czt, c fastest): keep stack_order=XYCZT with view=Hyperstack
+      (what the recorder writes) or the dimensions come out scrambled.'
+    - 'Signed 8/16-bit data are stored offset by +2^(bits-1) with a calibration function undoing it (as ImageJ''s own signed 16-bit);
+      32-bit integer and 64-bit float data become 32-bit float.'
+    - 'The physical pixel sizes and frame interval from the metadata become the image calibration (unit micron).'
+  java_ref: 'ome/bioformats: components/bio-formats-plugins/src/loci/plugins/in/ImporterOptions.java'
+  ij_version: ome/bioformats@6437d6e
+  verified: source
+- ij_command: Bio-Formats Importer
+  kind: plugin
+  plugin: bio-formats
+  syntax: run("Bio-Formats Importer", "open=[path] color_mode=Default split_channels view=Hyperstack stack_order=XYCZT");
+  args:
+    split_channels: 'flag: one window per channel'
+    split_focal: 'flag: one window per z'
+    split_timepoints: 'flag: one window per frame'
+  op: split-channels
+  python: 'chans = [arr[:, :, c] for c in range(C)]   # arr (T, Z, C, Y, X)'
+  gotchas:
+    - 'Window titles are `<file> - C=0`, `<file> - C=1`, ... with a 0-BASED channel index (Z= and T= likewise, in the order Z, T, C
+      when several splits are set) - unlike Split Channels'' C1-<title>. `<file>` is the file name with extension, plus ` - <series
+      name>` for a multi-series file.'
+    - 'The windows are shown in channel order, so the LAST channel is the active image after the call.'
+  java_ref: 'ome/bioformats: components/bio-formats-plugins/src/loci/plugins/Slicer.java'
+  ij_version: ome/bioformats@6437d6e
+  verified: source
 - ij_command: Sharpen
   kind: run
   plugin: core
