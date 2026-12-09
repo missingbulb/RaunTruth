@@ -67,6 +67,7 @@ export function studyRequest({ $, remote, signIn }) {
     const typed = $("#request-summary").value.trim(), doc = summary();
     if (doc) verdict("summary", "pass", doc.name); else if (typed && found) verdict("summary", "fail", NOT_IN_ROOT); else verdict("summary", "pending");
     $("#request-send").disabled = !open;
+    $("#request-send-hint").hidden = !open;
   }
 
   function open() {

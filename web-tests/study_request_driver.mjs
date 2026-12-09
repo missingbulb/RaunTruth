@@ -67,8 +67,9 @@ const hint = (page, line) => page.evaluate((line) => {
 // a row's mark: the glyph its verdict shows, standing at the row's start, left of its field or of what it says
 const mark = (page, line) => page.evaluate((line) => {
   const li = document.querySelector(`#request-lines [data-line="${line}"]`), m = li.querySelector(".mark");
-  const glyph = getComputedStyle(m, "::before").content.replace(/"/g, ""), after = li.querySelector("input") || li.querySelector(".verdict");
-  return { glyph, start: m.getBoundingClientRect().right <= after.getBoundingClientRect().left + 1, words: li.querySelector(".verdict").textContent };
+  const glyph = getComputedStyle(m, "::before").content.replace(/"/g, ""), r = m.getBoundingClientRect();
+  const after = li.querySelector("input") || (li.querySelector(".verdict").textContent ? li.querySelector(".verdict") : null);
+  return { glyph, start: r.left >= li.querySelector(".line-name").getBoundingClientRect().right - 1 && (!after || r.right <= after.getBoundingClientRect().left + 1), words: li.querySelector(".verdict").textContent };
 }, line);
 // Fix, where offered: a link right after the root's error, on its row
 const fixBeside = (page) => page.evaluate(() => {
