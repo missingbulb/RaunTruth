@@ -3170,21 +3170,24 @@ nobody has decided: what the page does there is not a requirement yet.
   studies, apart from the search, Submit New Study Request opens the Add my Study dialog in place, on the study page and on
   Study Setup alike (`req/setup/add-study` opens the same dialog). The dialog is one form, not steps (set by the owner on
   2026-12-09, as a stepped walk repeated each step's label beside the drawing of what was given): its lines are all in sight
-  from the start, each named once, its field beside its name and, at the line's end, its button, its progress or its green
-  check. A line opens once every line above it has passed; until then its field and button are disabled. A line that has
+  from the start, each named once, then its mark, then its field and, at the line's end, its button. A row's mark stands at its
+  start: a green check where it passes, a cross where it fails, the Drive logo spinning while Drive answers (set by the
+  owner on 2026-12-09, the check on the same side as the cross). A line's explanation shows only while that line is
+  being filled in (set by the owner on 2026-12-09: a wizard hides what is still to come). A line opens once every line above it has passed; until then its field and button are disabled. A line that has
   passed is greyed out but stays editable (set by the owner on 2026-12-09): changing it checks it again, and the lines below
   it wait while it does not pass. The root folder is drawn as a tree, its Data folder, Literature folder and summary
   document under it, so the form says what the root must hold with no line of its own; each row of the tree is one check,
-  a green check where it passes, and where it fails a label in the error style saying what is wrong or how to fix it, the
+  its mark, and where it fails a label in the error style saying what is wrong or how to fix it, the
   words approved by the owner on 2026-12-09. The lines:
-  1. Study name, under it "The name the study is listed under."; its Next passes it.
+  1. Study name, with no explanation (removed by the owner on 2026-12-09); its Next passes it.
   2. Root folder: the link of a Google Drive folder, checked as it is pasted or typed, with no button to press (set by the
-     owner on 2026-12-09), while Drive answers the Drive logo spinning at the line's end. The check lists that folder once
+     owner on 2026-12-09). The check lists that folder once
      with the signed-in user's token, finding Data and Literature by name in any case, and asks with the site's key
      whether the root opens by its link (one read). Signed out, Check stands at the line's end instead, and signs in first.
      Where the check fails, Check stands there to check again (the root changed in Drive). The Data row fails "Missing: add
      a folder named Data, holding the study's images", the Literature row "Missing: add a folder named Literature, holding
-     the papers the study builds on", and the root's "Not open to anyone with the link", with Fix beside it, which shares
+     the papers the study builds on", and the root's "Not open to anyone with the link", with Fix, a link right after the words (set by the owner on 2026-12-09),
+     which shares
      the root with anyone with the link to view, as Study Setup's Fix does (one sharing write); a change Drive refuses says
      why on that row, with a link to the root's sharing in Drive, Fix staying to try again. The walk asks for no editing
      rights: the owner asks for those separately afterwards. A link that is not a Drive folder's says so on the root's row
@@ -3194,7 +3197,7 @@ nobody has decided: what the page does there is not a requirement yet.
      the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric
      analysis of the images/models." It passes, naming the document, for one of the files the check found in the root, and
      fails "Not a document in this root folder" for any other, asking Drive nothing.
-  Under the lines, "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these
+  Under the lines, once every line passes, "Writes the study file into the root folder, then opens an email to ariel@rauntruth.com with these
   details.", and Send, open once every line passes. Send writes the root's study file (`rauntruth-study.json`) where the
   root has none, with every key a study file needs (the study_root module's `startStudy`; the format is about to change, so
   the dialog names no key itself), and leaves a study file already there as it is; then opens a `mailto:` email to
