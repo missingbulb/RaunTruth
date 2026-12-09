@@ -97,7 +97,8 @@ FILES.find((f) => f.name === "e plain.tif").bytes = Buffer.concat([FILES.find((f
 await page.click("#data-tree .tree-folder .name");
 await check((await summary()).stale === 1, "the changed image's preview is out of date", await summary());
 await page.click("#update-previews");
-await check(/1 preview made, 2 kept/.test(await folderMsg()) && JSON.stringify(writes.at(-1)) === JSON.stringify(["replace", OURS]), "a changed image: the page's own file is replaced, the rest kept", writes);
+await check(/1 preview made, 2 kept/.test(await folderMsg()) && JSON.stringify(writes.slice(-2)) === JSON.stringify([["replace", OURS], ["replace", "rauntruth-study.json"]]) && shaNamed(named) === shaOf(FILES.find((f) => f.name === OURS)),
+  "a changed image: the page's own file is replaced, the rest kept, and the settings file holds its new SHA-256 in the same act", writes);
 // the page's own file deleted in Drive, the settings file still naming it: the page starts over
 FILES.splice(FILES.findIndex((f) => f.name === OURS), 1);
 await page.click("#data-tree .tree-folder .name");

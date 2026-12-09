@@ -331,6 +331,13 @@ def test_a_study_running_python_names_its_packages_and_wheels(path):
         assert isinstance(py.get('packages'), list) and isinstance(py.get('wheels'), list), 'python.packages and python.wheels: lists, [] for none'
 
 
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_each_result_measure_has_a_key_of_its_own(path):
+    """req/shell/study/settings: the settings file holds a measure's label under the measure's key, which the study.json keeps."""
+    keys = [m.get('key') for m in (manifest(path).get('results') or {}).get('measures') or []]
+    assert all(isinstance(k, str) and k for k in keys) and len(set(keys)) == len(keys), keys
+
+
 def test_the_build_vendors_every_studys_wheels():
     assert set(build.wheels()) >= {w for p in STUDIES for w in manifest(p).get('python', {}).get('wheels', [])}
 

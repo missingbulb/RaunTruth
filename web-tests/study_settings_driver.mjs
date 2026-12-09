@@ -6,6 +6,7 @@
 //   node web-tests/study_settings_driver.mjs ANSWERS ROOT IMAGE.png
 import { standIn } from "./stand_in_drive.mjs";
 import { idle, until } from "./page_until.mjs";
+import { expecting } from "./harness.mjs";
 import { NAME } from "../web/shared/stages.js";
 import { stageAct } from "./setup_page.mjs";
 import { openFromDrive } from "./drive_open.mjs";
@@ -53,10 +54,10 @@ const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
 // the file lacks a key: study.json's stands in, and nothing is written for it; the next ordinary write carries it
 {
   studyFile({ title: null, description: null, article: null, channels: null, truth: null, stage: "Develop" });
-  const before = writesOfSettings().length;
+  const before = writesOfSettings().length, every = drive.writes.length;
   const page = await open(true);
   await idle(page);
-  await check(await read(page, "#title") === "TestStudy" && writesOfSettings().length === before, "a study whose file lacks a title shows study.json's, and opening the study page as its owner writes no setting into the file", [await read(page, "#title"), writesOfSettings()]);
+  await check(await read(page, "#title") === "TestStudy" && drive.writes.length === every, "a study whose file lacks a title shows study.json's, and opening the study page as its owner writes nothing to the store", [await read(page, "#title"), drive.writes.slice(every)]);
   await page.context().close();
   const setup = await open(true, { setup: true });
   await idle(setup);
@@ -72,6 +73,15 @@ const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
   await check(wrote.length === 1 && doc.stage === "Analyze" && doc.title === "TestStudy" && Array.isArray(doc.channels) && doc.channels[0]?.name === "Grey",
     "the owner changing a setting makes one write, which holds the title and the other fallbacks beside the change", { wrote, doc });
   await setup.context().close();
+  // the images indexed already, the file lacking a title again: opening Study Setup fills nothing in
+  studyFile({ title: null });
+  const quiet = drive.writes.length;
+  const again = await open(true, { setup: true });
+  await again.waitForFunction(() => /up to date|written now/.test(document.querySelector("#data-index").textContent));
+  await idle(again);
+  await check(drive.writes.length === quiet && root.study().title == null && await read(again, "#title") === "TestStudy",
+    "Study Setup opened on a study whose index is up to date writes nothing to the store: the title the file lacks waits for an ordinary write", [drive.writes.slice(quiet), await read(again, "#data-index")]);
+  await again.context().close();
   studyFile({ stage: "Develop" });
 }
 
@@ -140,6 +150,25 @@ const writesOfSettings = () => drive.writes.filter((x) => x[1] === SETTINGS);
   drive.hold = () => null;
   const page = await opening;
   await idle(page);
+  await page.context().close();
+}
+
+// a previews file the settings file names and Drive holds no longer: the folder has no previews, and nothing is warned of
+{
+  w.of(ROOT).indexes([{ id: "I-kept", name: "a.png", folder: ROOT, path: ["Study"], size: 1, sha: "x", modified: null }]).namesPreviews(ROOT, "gone-from-drive");
+  let asked;
+  const gone = new Promise((ok) => { asked = ok; });
+  drive.hold = (c) => { if (c.id === "gone-from-drive") asked(); return null; };
+  const page = await open(true);
+  await idle(page);
+  // the browser's own line for the answer, the only one: the page says nothing of its own
+  await expecting(/404/, async () => {
+    await page.evaluate(() => document.querySelector("#load-remote").click());
+    await gone;
+    await idle(page);
+  });
+  drive.hold = () => null;
+  await check(await page.evaluate(() => document.querySelector("#remote-dlg").open && !document.querySelector("#remote-list .pic img")), "a named previews file gone from Drive: the dialog lists the image with no preview, quietly");
   await page.context().close();
 }
 
