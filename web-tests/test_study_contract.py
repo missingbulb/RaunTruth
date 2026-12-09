@@ -447,6 +447,8 @@ def test_every_listed_algorithm_has_a_history_entry_with_every_count_present(pat
     by_key = {v['key']: v for v in versions}
     assert len(by_key) == len(versions), 'one entry per version'
     assert set(keys) <= set(by_key), f"{m['id']}: no history entry for {sorted(set(keys) - set(by_key))}"
+    dates = [v['date'] for v in versions]
+    assert dates == sorted(dates, reverse=True), f"{m['id']}: the entries stand newest first: {dates}"
     for v in versions:
         assert all(isinstance(v.get(k), str) and v[k] for k in ('key', 'date', 'idea')), v
         assert re.fullmatch(r'\d{4}-\d{2}-\d{2}', v['date']), v['date']
