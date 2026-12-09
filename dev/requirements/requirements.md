@@ -457,7 +457,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/channels/rows` Each channel has its row: shown or not, its black and white points, its name and its description.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The rows are one control the study
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the study page draws its rows with
+  the shared control. Not built yet: Study Setup showing them, and reading what a study says of its channels from
+  the settings file, which still comes from `study.json`. The rows are one control the study
   page and Study Setup share (`req/setup/settings/view-defaults`): the same rows, drawn by the same code, wherever
   they show. What a study says of its channels (name, colour, whether it shows at first, its first points, depth
   colouring and description) is read from the study's settings file (`req/shell/study/settings`), no longer from
