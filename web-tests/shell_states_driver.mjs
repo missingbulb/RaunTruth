@@ -8,7 +8,6 @@
 // STACK is the z-stack a path loads with its stack action; ANSWERS' files[study] may name a study's own image and stack, and names the large image of the large action. Exits 1 on a difference, 2 when it cannot run.
 //   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD [RENDERS]
 import fs from "node:fs";
-import { createHash } from "node:crypto";
 import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
@@ -20,9 +19,11 @@ import { read } from "./page_elements.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { fromScratch, loadStored } from "./annotating.mjs";
 import { studyDir } from "./repo_file.mjs";
+import { moveToData } from "./folder_index.mjs";
+import { modelName } from "../web/shared/image_names.js";
 
 const [answers, studies, rootDir, image, stack, expectFile, shard, renders] = process.argv.slice(2);
-const { w, FILES, GT, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
+const { w, drive, root, ROOT, EMAIL, FILES, viewOnly, open, dataManagement, check, done } = await standIn({ answers, studies, rootDir });
 // whether the study has an algorithm to run, which Start presses Run algorithm for (req/shell/processing/runner)
 const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), study), "study.json"), "utf8")).phases.some((p) => p.action);
 const { elements: trees, paths: every } = JSON.parse(fs.readFileSync(expectFile, "utf8"));
@@ -33,14 +34,15 @@ const paths = [...every.entries()].filter(([k]) => k % parts === part);
 const SWITCHERS = new Set([...new Map(every.map((p, k) => [`${p.study} ${p.root}`, k]).reverse()).values()]);
 // the files each study's paths load, where ANSWERS names its own
 const FILES_OF = JSON.parse(fs.readFileSync(answers, "utf8")).files ?? {};
-// who is signed in, but for the study's owner, whom Drive lets write its root: someone who may save to its extractions folder alone
+// who is signed in, but for the study's owner, whom Drive lets write its root: someone who may save to its data folder alone
 const OTHER = "someone@example.com";
+// the images are in a data folder the study lists, which Drive lets the owner and OTHER write, as it does not the root
+const DATA = moveToData({ w, drive, root, ROOT, writers: [EMAIL, OTHER] });
 
 // each image of the study's Drive folder has its common model there, the owner's, not locked, from before any page opens: found
 // as the image opens, it is what Load Common Model loads
 for (const image of FILES.filter((f) => !f.folder && /\.(png|jpe?g|tiff?)$/i.test(f.name))) {
-  const sha = createHash("sha256").update(image.bytes).digest("hex"), stem = `${image.name.replace(/\.[^.]*$/, "")}__${sha.slice(0, 8)}`;
-  w.of(GT.extractions).holds({ name: `${stem}.json`, bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: "owner@acme.example",
+  w.of(DATA).holds({ name: modelName(image.name), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: "owner@acme.example",
     labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 40, y: 30 }], checked: true })) });
 }
 const ready = (page) => page.waitForFunction(() => /^(Ready|Image loaded|Counted)/.test(document.querySelector("#status").textContent));
@@ -265,8 +267,8 @@ const walk = async (k, p) => {
   // what the study's states.json says stands in for what its page reaches off the site, and the keys that choose it
   const { standIn: own } = JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), "states.json"), "utf8"));
   const stood = own ? await import(path.join(studyDir(path.join(import.meta.dirname, ".."), p.study), own)) : {};
-  // signed in, but the store lets them only view the extractions folder
-  if (p.signedIn && !p.maySave) viewOnly.add(GT.extractions); else viewOnly.delete(GT.extractions);
+  // signed in, but the store lets them only view the data folder
+  if (p.signedIn && !p.maySave) viewOnly.add(DATA); else viewOnly.delete(DATA);
   const opened = {
     id: p.study, study: { stage: p.stage, ...opens }, ...(/owner/.test(p.root) ? {} : { email: OTHER }),
     // signed out, the switcher offers the released studies and those with no root alone (shell/study/members): NoR Finder is listed as one with none, for the switch away and back

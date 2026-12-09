@@ -16,3 +16,15 @@ export function folderImages(files, folder, name = "Study folder") {
   return files.filter((f) => f.parent === folder && !f.folder && IMAGE.test(f.name))
     .map((f) => ({ id: f.id, name: f.name, folder, path: [name], size: f.bytes.length, sha: createHash("sha256").update(f.bytes).digest("hex"), modified: null }));
 }
+
+// The images a stand-in study holds in its root, moved into a data folder of their own that the study file lists, the study index
+// saying so, and Drive letting only those named write it (the root they cannot): where a tagger's models are saved beside the images.
+// Returns the folder's id.
+export function moveToData({ w, drive, root, ROOT, writers = [] }) {
+  const DATA = w.of(ROOT).folder("Data").public().id;
+  for (const f of drive.files) if (f.parent === ROOT && !f.folder && IMAGE.test(f.name)) f.parent = DATA;
+  w.of(DATA).writableOnlyBy(...writers);
+  root.saysStudy({ folders: [DATA] });
+  root.indexes(folderImages(drive.files, DATA));
+  return DATA;
+}
