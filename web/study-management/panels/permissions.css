@@ -9,7 +9,6 @@
 #sharing-corrections .sharing-item { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #sharing-corrections .sharing-change { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #sharing-corrections .sharing-line > :is(button, a) { flex: none; margin: 0 0 0 auto; }
-#sharing-corrections .sharing-line > button { padding-block: 0; line-height: 18px; }
 #sharing-corrections .sharing-body { padding: 2px 0 4px 1.5em; }
 #sharing-corrections .sharing-body > * { margin: 4px 0; }
 

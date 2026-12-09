@@ -172,7 +172,7 @@ export function sharingPanel(ctx) {
       actions.querySelector(".sharing-confirm-cancel").onclick = () => { confirming = null; draw(); focusOn(c.key, ".sharing-fix"); };
       body.append(actions);
     } else if (fixable) {
-      const fixButton = h("button", { class: "sharing-fix", type: "button", "data-needs-network": "", "aria-label": `Fix: ${c.change}`, text: "Fix" });
+      const fixButton = h("button", { class: "sharing-fix link", type: "button", "data-needs-network": "", "aria-label": `Fix: ${c.change}`, text: "Fix" });
       fixButton.onclick = () => { confirming = c.key; draw(); focusOn(c.key, ".sharing-confirm-go"); };
       line.append(fixButton);
     }
