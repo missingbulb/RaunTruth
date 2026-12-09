@@ -3041,7 +3041,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/status-bar/calls` A call to another server shows in the status bar while it is in flight: that server's logo, turning, and what is being read from it.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. GitHub is one of the servers: while
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: a page naming GitHub among its
+  servers (the read shows through whichever calls it is handed, and its test hands it its own). GitHub is one of the servers: while
   the page reads the study's facts from the public repo (`req/setup/github-facts`) GitHub's logo turns in the status
   bar, saying what is read, as Drive's does; a read that fails says GitHub did not answer, as for any server.
 
@@ -3058,7 +3059,7 @@ nobody has decided: what the page does there is not a requirement yet.
   begins to answer; the offline download's Python shows the same way on jsDelivr's logo. Not yet through it, and so not shown:
   thumbnails, a study's list of algorithms and what the Python worker fetches itself. Test: `web-tests/test_offline_progress_page.py`
   with `web-tests/offline_progress_driver.mjs`, for the downloads. Test: `web-tests/test_setup_page.py` with
-  `web-tests/setup_layout_driver.mjs`.
+  `web-tests/setup_layout_driver.mjs`; `web-tests/test_github_facts_page.py` for GitHub's call.
   </details>
 
 - `req/shell/status-bar/cpu` The CPU, a processor icon and "12%", is how busy this tab's threads are now.
@@ -3907,7 +3908,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Approved by the owner on 2026-12-08 (missingbulb/RaunTruth#1370) as a network call, on two conditions: a GitHub fake
   in `web-tests/fakes/` like Drive's, and the call shown in the status bar with GitHub's logo turning, as Drive's
-  calls are (`req/shell/status-bar/calls`; the indicator as drawn approved on 2026-12-09). Not built yet. The site
+  calls are (`req/shell/status-bar/calls`; the indicator as drawn approved on 2026-12-09). Not built yet: the
+  sub-tabs' part (when the read is made, the facts' places and links, what they say where GitHub does not answer);
+  the read, its fake and its call in the status bar are built. The site
   publishes a study's `study.json`, its page part and its algorithm's modules, but neither its model schema nor its
   scorer (`req/shell/site/published-files`), so those two are read from the repo itself: the model format (the
   schema's title and the version of the study's model) from `studies/<id>/model.schema.json` and the scorer's own
@@ -3917,7 +3920,9 @@ nobody has decided: what the page does there is not a requirement yet.
   chosen for a study in a visit, and not again in that visit; nothing is read on opening Study Setup, and the study's
   own page never reads GitHub. Each fact shows with a link to its file on GitHub. Where GitHub does not answer, the
   facts' places say so in the page's waiting control's own way (`req/setup/loading`) and everything else on the
-  sub-tab stands. Test: `web-tests/test_setup_algorithm_page.py`, `web-tests/test_setup_sources_page.py`.
+  sub-tab stands. Test: `web-tests/test_github_facts_page.py` with `web-tests/github_facts_driver.mjs`, for the read, its fake
+  (`web-tests/fakes/github_repo.mjs`) and its call in the status bar; `web-tests/test_setup_algorithm_page.py`,
+  `web-tests/test_setup_sources_page.py`, for the facts' places.
   </details>
 
 - `req/setup/image` An image on Study Setup links to the study page at the image's own address, which opens it.
