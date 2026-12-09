@@ -333,7 +333,7 @@ await attempt("roles", async () => {
     const asked = [];
     const remote = { study: () => ({ root: ROOT }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => signedIn, indexed() {},
       file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }),
-      canWrite: async (id) => { asked.push(id); return writable({ root: ROOT, one: a.id, two: b.id }).includes(id); } };
+      canWrite: async (ids) => { asked.push(...ids); return ids.map((id) => writable({ root: ROOT, one: a.id, two: b.id }).includes(id)); } };
     return { place: sr.studyPlace(remote, () => ({ root: "x" })), asked, root: ROOT, ids: { one: a.id, two: b.id } };
   };
   const both = make((x) => [x.one, x.two]), oneOnly = make((x) => [x.root, x.one]), signedOut = make((x) => [x.one, x.two], false);
@@ -367,7 +367,7 @@ await attempt("previewsPlace", async () => {
   const old = m.add({ parent: "PREV", name: "Previews", folder: true }); m.add({ parent: old.id, name: a.id + ".tiff", body: "old" });
   const file = m.add({ parent: "PREV", name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: "rauntruth-study/3", folders: [a.id, b.id], previews: { [a.id]: "P1" } }) });
   const remote = { study: () => ({ root: "PREV" }), all: (id) => m.reader.all(id), named: async () => [], signedIn: () => true, indexed() {},
-    file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }), canWrite: async () => true };
+    file: async (id) => ({ bytes: new TextEncoder().encode(await m.reader.text(id)) }), canWrite: async (ids) => ids.map(() => true) };
   const place = sr.studyPlace(remote, () => ({ root: "x" }));
   await place.settings();
   const mark = m.calls.length;

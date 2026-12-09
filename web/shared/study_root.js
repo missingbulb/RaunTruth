@@ -336,7 +336,7 @@ export function studyPlace(remote, manifest) {
     async roles() {
       if (!root() || !remote.signedIn()) return { manager: false, tagger: false };
       const s = await settings().catch(() => null), asked = [...new Set([root(), ...(s?.folders ?? [])])];
-      const may = new Map(await Promise.all(asked.map(async (id) => [id, !!(await remote.canWrite(id))])));
+      const answers = await remote.canWrite(asked), may = new Map(asked.map((id, k) => [id, !!answers[k]]));
       return { manager: may.get(root()), tagger: !!s?.folders.length && s.folders.every((id) => may.get(id)) };
     },
   };
