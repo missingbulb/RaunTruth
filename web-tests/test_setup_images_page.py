@@ -19,3 +19,9 @@ def test_update_previews_keeps_the_folders_model_summary_and_a_newer_model_shows
     root = tmp_path / 'drive'
     root.mkdir()
     run('setup_images_summary_driver.mjs', answers[0], answers[1], str(root), timeout=300)
+
+
+def test_study_setup_presses_one_rail_item_scrolls_an_opened_row_into_view_keeps_the_list_still_offers_no_lock_without_a_model_and_fits_a_phone(answers, tmp_path):
+    root = tmp_path / 'drive'
+    root.mkdir()
+    run('setup_defects_driver.mjs', answers[0], answers[1], str(root), timeout=300)
