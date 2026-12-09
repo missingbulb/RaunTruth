@@ -1,1 +1,9 @@
-/* Study Setup's Study panel (data-panel=study): its own rules */
+/* Study Setup's Study panel (data-panel=study), and the rows every sub-tab of Study Settings shares */
+.set-section { display: grid; gap: 10px; align-content: start; max-width: 640px; }
+.set-row { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 12px; align-items: center; }
+.set-row > input[type=text], .set-row > select { min-width: 0; }
+.set-label { color: var(--dim); }
+.set-msg { margin: 0; font-size: 13px; }
+.set-msg[hidden] { display: none; }
+.set-row input[aria-invalid=true] { outline: 2px solid var(--err); }
+@media (max-width: 640px) { .set-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }

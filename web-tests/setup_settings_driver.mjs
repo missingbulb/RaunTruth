@@ -13,9 +13,10 @@ import { openFromDrive } from "./drive_open.mjs";
 import { idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { aspect } from "./setup_page.mjs";
+import { unsettled } from "./page_acts.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, root, drive, ROOT, EMAIL, studyFile, open, done } = await standIn({ answers, studies, rootDir });
+const { w, root, drive, ROOT, EMAIL, studyFile, open, done } = await standIn({ answers, studies, rootDir, rooted: true });
 const DATA = moveToData({ w, drive, root, ROOT, writers: [EMAIL] });
 const shaOf = (n) => createHash("sha256").update(fs.readFileSync(path.join(rootDir, n))).digest("hex");
 const Y = "y@lab.example";
@@ -33,7 +34,8 @@ const writes = () => drive.calls.filter((c) => c.kind === "write").length;
 const status = (page) => page.evaluate(() => $("#status").textContent);
 const value = (page, sel) => page.inputValue(sel);
 const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.textContent.trim() ?? null, sel);
-const without = (o, ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
+// what a file holds but for these keys, whatever order it keeps them in
+const without = (o, ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)).sort(([a], [b]) => (a < b ? -1 : 1)));
 const settingsOpen = async (options = {}) => {
   const page = await open(true, { setup: true, ...options });
   await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
@@ -54,7 +56,7 @@ await section("Study", async () => {
   await check(writes() === n + 1 && study().title === "Gadgets" && JSON.stringify(without(study(), "title")) === JSON.stringify(without(before, "title")),
     "a name typed and Enter pressed makes one write, which keeps every other key of the file", { writes: writes() - n, was: before, now: study() });
   await check(await text(page, "#title") === "Gadgets" && await page.evaluate(() => document.title.endsWith("Gadgets")) && await page.evaluate(() => [...document.querySelectorAll("#study-list a[data-id=teststudy] .name")].map((e) => e.textContent).join()) === "Gadgets",
-    "the header's title and the switcher's row follow");
+    "the header's title and the switcher's row follow", await page.evaluate(() => [$("#title").textContent, document.title, [...document.querySelectorAll("#study-list a")].map((a) => a.dataset.id + ":" + a.querySelector(".name")?.textContent)]));
   await check(/^Saved the name to the study\./.test(await status(page)), "and the status line says it was saved", await status(page));
   n = writes();
   await page.fill("#set-name", "   "); await page.press("#set-name", "Enter"); await idle(page);
@@ -79,7 +81,8 @@ studyFile({ stage: "Develop" });
 
 // ---------- Image View Defaults ----------
 await section("Image View Defaults", async () => {
-  page = await settingsOpen({ study: { channels: TWO } });
+  studyFile({ channels: TWO });
+  page = await settingsOpen();
   await aspect(page, "view_defaults");
   const rows = await page.evaluate(() => document.querySelectorAll("[data-panel=view_defaults] .channel").length);
   await check(rows === 2, "Image View Defaults holds one row per channel the study names", rows);
@@ -89,7 +92,7 @@ await section("Image View Defaults", async () => {
     const defs = [{ name: "Alpha", colour: "#ff0000", shown: true, about: "The first." }, { name: "Beta", colour: "#00ff00", shown: false, black: 10, white: 200 }];
     const bare = document.createElement("div"); document.body.append(bare);
     channelRows({ host: bare, channels: resolve(defs, null, 2).map((c) => ({ ...c, on: c.shown, base: { black: c.black, white: c.white } })) });
-    const strip = (h) => h.replace(/ (id|for)="[^"]*"/g, "");
+    const strip = (h) => h.replace(/ (id|for|data-help-id|aria-describedby)="[^"]*"/g, "");
     const mine = [...document.querySelectorAll("[data-panel=view_defaults] .channel")].map((r) => strip(r.outerHTML)).join("");
     const theirs = [...bare.querySelectorAll(".channel")].map((r) => strip(r.outerHTML)).join("");
     bare.remove();
@@ -124,7 +127,7 @@ await section("Image View Defaults", async () => {
   n = writes();
   before = study();
   await page.locator("[data-panel=view_defaults] .channel").first().locator("input.white").focus();
-  for (let k = 0; k < 3; k++) await page.keyboard.press("ArrowLeft");
+  for (let k = 0; k < 3; k++) await unsettled(page).keyboard.press("ArrowLeft");
   await write.asked;
   await check(drive.calls.filter((c) => c.kind === "write").length === n + 1, "dragging a white point asks the store for one write, after the drag", drive.calls.filter((c) => c.kind === "write").length - n);
   write.release(); drive.hold = () => null; await idle(page);
@@ -145,7 +148,7 @@ await section("Image View Defaults", async () => {
 
 // ---------- the z-distance ----------
 await section("z-distance", async () => {
-  page = await settingsOpen({ study: { channels: TWO } });
+  page = await settingsOpen();
   await aspect(page, "view_defaults");
   before = study(); n = writes();
   await page.fill("#view-zstep", "1.5"); await page.press("#view-zstep", "Enter"); await idle(page);

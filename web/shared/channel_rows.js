@@ -1,16 +1,17 @@
 // The rows of the channels control, one per channel, drawn the same wherever they show (req/shell/channels/rows).
-// channelRows({host, channels, onChange, help, withRow, added}) fills host with one row per channel in channels
+// channelRows({host, channels, onChange, help, withRow, added, idPrefix}) fills host with one row per channel in channels
 // [{name, colour, about, fileName, on, black, white, depth, base: {black, white}}], each kept up to date as its
 // controls change. onChange({k, shown, black, white, colour, depth}, {soon}) hears every change; soon is true while a
 // point is dragged or a colour is being picked, so a caller may fold a burst into one redraw. help(element, text)
 // puts a tooltip on an element, else its data-help holds the text. withRow(channel, k, {row, pick}) may return rows
-// to put under that channel's row; added are elements to put after the last row.
-export function channelRows({ host, channels, onChange = () => {}, help = (e, text) => { e.dataset.help = text; }, withRow = null, added = [] }) {
+// to put under that channel's row; added are elements to put after the last row. idPrefix goes before each checkbox's id, so that
+// two mounts on one page keep their labels apart.
+export function channelRows({ host, channels, onChange = () => {}, help = (e, text) => { e.dataset.help = text; }, withRow = null, added = [], idPrefix = "" }) {
   const html = (tag, { help: tip, ...props } = {}) => { const e = Object.assign(document.createElement(tag), props); if (tip) help(e, tip); return e; };
   host.replaceChildren(...channels.flatMap((c, k) => {
     const row = html("div", { className: "channel" + (c.on ? "" : " off") });
     row.dataset.colour = c.colour; row.style.setProperty("--ch", c.colour);
-    const box = html("input", { type: "checkbox", id: "show-" + k, checked: c.on });
+    const box = html("input", { type: "checkbox", id: `${idPrefix}show-${k}`, checked: c.on });
     const pick = html("input", { type: "color", value: c.colour, help: "The colour " + c.name + " is shown in" });
     pick.setAttribute("aria-label", c.name + " colour");
     const name = html("span", { className: "ch-name" });

@@ -185,12 +185,6 @@ await check(studyFile().group === "group" && JSON.stringify(studyFile().hide) ==
   "Study images writes the grouping tag and the hiding rule into the study file, the folders kept", studyFile());
 await check(indexes.at(-1).group === "group" && JSON.stringify(indexes.at(-1).hide) === JSON.stringify(["damaged-slide"]), "and the index carries them", { group: indexes.at(-1).group, hide: indexes.at(-1).hide });
 await check(/1 image hidden/.test(await page.textContent("#study-hide-count")), "Study images says how many images its rules hide", await page.textContent("#study-hide-count"));
-// req/setup/z-step: the µm between a stack's slices, for a file that does not record it, kept in the study file with who set it
-await page.fill("#study-zstep", "1.5"); await page.press("#study-zstep", "Enter"); await idle(page);
-await check(studyFile().spacing?.um === 1.5 && typeof studyFile().spacing?.by === "string" && studyFile().group === "group",
-  "Study images writes the z-step into the study file, with who set it, the rest kept", studyFile().spacing);
-await page.fill("#study-zstep", "0"); await page.press("#study-zstep", "Enter"); await idle(page);
-await check(studyFile().spacing?.um === 1.5 && !!(await page.textContent("#study-msg")), "a z-step that is not above 0 is refused, saying why", await page.textContent("#study-msg"));
 // Study Setup still shows the hidden image, chosen, its tags saying why it is hidden (req/shell/data/hidden)
 const listsHidden = await page.textContent("#tags-for");
 await check(listsHidden === "Image delta.png" && JSON.stringify(await shownTags()) === JSON.stringify(["damaged-slide"]), "Study Setup still shows the hidden image, with the tag that hides it", [listsHidden, await shownTags()]);
