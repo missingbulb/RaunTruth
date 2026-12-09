@@ -31,6 +31,7 @@ import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shared/account.js";
 import { remote } from "../shared/drive.js";
 import { networkCalls } from "../shared/network_calls.js";
 import { studyMenu } from "../shared/study_menu.js";
+import { studyRequest } from "../shared/study_request.js";
 import { STAGES, stageAllows as allows } from "../shared/stages.js";
 import { readStage as readStageOf, stageTag, showStage as showStageOf, stagePopup } from "../shared/study_stage.js";
 import { helps } from "../shared/help.js";
@@ -102,10 +103,8 @@ const PAGE_GB = 1, LOW_GB = 4;
 // what Chrome holds for the tab beyond what a page can read: the compiled code of Python and its packages, and the
 // browser's own share; measured once as Chrome's private memory for the tab against the readable total (2026-10-07)
 const UNREAD_MB = 190;
-// the repo the site's issues are opened on: a problem report, a new study's request
+// the repo the site's issues are opened on: a problem report
 const REPO = "missingbulb/RaunTruth";
-// the issue form a proposal for a new study is written on
-const STUDY_REQUEST = "new-study.yml";
 // the calls to other servers in flight, shown in the status bar (req/shell/status-bar/calls)
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
   store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>` },
@@ -1267,7 +1266,8 @@ const studyAddress = (id) => (id === DEFAULT_STUDY ? HOME : HOME + encodeURIComp
 const addressOf = studyAddress;
 
 const selector = studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current: () => manifest, storeUnasked: () => false, stageTag, stageHover: stages.hover,
-  showStage, stagePop: stages.pop, offlineCopy: () => offlineCopy, markOffline, markOf, REPO, STUDY_REQUEST });
+  showStage, stagePop: stages.pop, offlineCopy: () => offlineCopy, markOffline, markOf });
+studyRequest({ $, remote, signIn });
 
 // One study at a time: the one the address names. Switching pushes the new address and swaps the study in
 // place; Back and Forward swap too. Swaps run one after another, each to wherever the address is by then.

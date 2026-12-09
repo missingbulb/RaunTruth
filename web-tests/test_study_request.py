@@ -1,25 +1,17 @@
-"""req/shell/study/request-form: the form Submit New Study Request opens asks for everything a new study needs."""
+"""req/shell/study/request-form: the Add my Study dialog is one dialog, written out on the study page and on Study Setup alike, as
+each page carries its own markup and the walk's code (web/shared/study_request.js) serves both."""
 import os
+import re
 
-import yaml
-
-FORM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '.github', 'ISSUE_TEMPLATE', 'new-study.yml')
-
-
-def fields():
-    form = yaml.safe_load(open(FORM))
-    return form, {f['id']: f for f in form['body'] if 'id' in f}
+WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web')
 
 
-def test_the_form_asks_for_a_proposal_samples_ground_truth_literature_and_who_sent_it():
-    form, by_id = fields()
-    assert form['labels'] == ['new-study-request']
-    required = {k for k, f in by_id.items() if f.get('validations', {}).get('required')}
-    assert required == {'proposal', 'samples', 'literature', 'name', 'email'}, required
-    assert 'ground-truth' in by_id and 'ground-truth' not in required
+def dialog(page):
+    with open(os.path.join(WEB, page), encoding='utf-8') as f:
+        found = re.findall(r'<dialog id="request-dlg".*?</dialog>', f.read(), re.S)
+    assert len(found) == 1, f'{page} holds {len(found)} Add my Study dialogs'
+    return found[0]
 
 
-def test_the_proposal_takes_an_attachment():
-    """Only a textarea takes a file dropped into it; an input takes a link alone."""
-    _, by_id = fields()
-    assert by_id['proposal']['type'] == 'textarea'
+def test_both_pages_carry_the_same_dialog():
+    assert dialog('index.html') == dialog('setup.html')

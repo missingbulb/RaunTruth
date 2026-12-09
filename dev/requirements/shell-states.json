@@ -78,6 +78,12 @@
             {"name": "Study's name", "select": "#title", "req": "req/shell/header", "steady": "always shown"}
           ]
         },
+        {"name": "Add my Study", "select": "#add-study", "control": true, "req": "req/setup/add-study",
+          "rule": [
+            {"when": {"managing": [false]}, "is": "hidden"},
+            {"when": {"online": [false]}, "is": "held", "req": "req/shell/offline/default", "approval": "tentative"}
+          ]
+        },
         {"name": "Article link", "select": "#article-link", "req": "req/shell/study/article",
           "rule": [
             {"when": {"namesArticle": [false]}, "is": "hidden"}
