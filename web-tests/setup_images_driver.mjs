@@ -112,6 +112,8 @@ let f = await facts();
 await check(f.open.join() === "a2.png" && f.boxes === 1 && f.placed && f.folder === "Slides", "clicking a row opens it under itself, with the image's facts", f);
 await check(f.side?.sameTop && f.side.right, "at 1400 px the image's facts and the model's sit side by side", f.side);
 await check(f.link?.text === "Lock on the study page ↗" && f.link.target === "_blank" && new URL(f.link.href).pathname === link.pathname && f.buttons === 0, "and the model's lock is a link to the study page, with no Lock or Unlock button", f.link);
+// the study page reads everything after "#image=" as the image's id
+await check(decodeURIComponent(new URL(f.link.href).hash.slice("#image=".length)) === rec.a2.id, "the lock's link is an address the study page opens the image by", f.link.href);
 await page.click('#images-rows .img-row:has(.name:text-is("b1.png")) .name');
 f = await facts();
 await check(f.open.join() === "b1.png" && f.boxes === 1, "clicking another row closes the first: one is open at a time", f);
