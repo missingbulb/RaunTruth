@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
 import { idle } from "./page_until.mjs";
 import { image } from "./images.mjs";
+import { unsettled } from "./page_acts.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, FILES, writes, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
@@ -260,7 +261,7 @@ await listed(fresh, 11);
 const linked = () => fresh.evaluate(() => Object.fromEntries([...document.querySelectorAll("#images-rows .img-row")].map((r) => [r.querySelector(".name").textContent, !!r.querySelector("a.open")])));
 let has = await linked();
 await check(has["new.png"] === false && Object.entries(has).filter(([k]) => k !== "new.png").every(([, v]) => v), "an image the index has not numbered has no Open ↗ and the numbered ones keep theirs", has);
-await fresh.click('#images-rows .img-row:has(.name:text-is("new.png")) .name');
+await unsettled(fresh).click('#images-rows .img-row:has(.name:text-is("new.png")) .name');
 const bare = await fresh.evaluate(() => ({ lock: document.querySelectorAll(".img-open a.lock-link").length, copy: document.querySelectorAll(".img-open a.copy-link").length, box: document.querySelectorAll(".img-open").length }));
 await check(bare.box === 1 && bare.lock === 0 && bare.copy === 0, "opened, its row offers no lock link and no copy links", bare);
 drive.hold = () => null;

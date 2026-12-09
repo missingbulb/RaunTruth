@@ -310,30 +310,14 @@ async function holding(btn, action) {
 async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const numbers = new Map();
-const addressOfImage = (id, model = false) => studyAddress(manifest.id) + imageAddress.format({ n: numbers.get(id), model });
-function learnNumbers() {
-  const study = manifest?.id;
-  return place.index().catch(() => null).then((ix) => {
-    if (manifest?.id !== study) return;
-    let learned = false;
-    for (const i of ix?.images ?? []) if (Number.isInteger(i.n) && numbers.get(i.id) !== i.n) { numbers.set(i.id, i.n); learned = true; }
-    if (!learned) return;
-    for (const a of document.querySelectorAll("a[data-image]")) a.href = addressOfImage(a.dataset.image, "model" in a.dataset);
-  });
-}
 const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage, stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => folderPreviews(folder, f, { spacing: manifest?.spacing?.um || null, study: manifest?.id, throttle }),
   // the study's folders were changed on Sources: Images & Models lists them again; names the folders' names already read, by id
   foldersChanged: (names) => dm.foldersChanged(names),
-  // the study page's address opening an image of the study's store, by its number in the study index, with its common model
-  // where model is set (req/setup/image); an image not numbered yet is the study's own address, and the links on show are made
-  // again once the index says its number
-  imageAddress: ({ id }, { model = false } = {}) => {
-    learnNumbers();
-    return addressOfImage(id, model);
-  } };
+  // the study page's address opening the image numbered n in the study index, with its common model where model is set
+  // (req/setup/image); null for an image the index has not numbered
+  imageAddress: ({ n }, { model = false } = {}) => (Number.isInteger(n) ? studyAddress(manifest.id) + imageAddress.format({ n, model }) : null) };
 
 // the selection's actions (req/setup/batch), told what Data Management has chosen
 const sd = remote.writer(signIn), reader = place.reader;

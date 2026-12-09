@@ -11,7 +11,7 @@ export const CHIPS = [["all", "All"], ["locked", "Locked"], ["unlocked", "Unlock
 export const lockState = (row) => (row.model ? row.model.lock : "none");
 
 // ctx: $, esc, sizeText; on: {open(id), tag(target, text), untag(target, tag), describe(id, text), update(folderId, button), folder(id), chip(name)}
-export function imagesList({ $, esc, sizeText, on }) {
+export function imagesList({ $, esc, sizeText, status, on }) {
   const rowsEl = $("#images-rows"), chipsEl = $("#images-chips"), rail = $("#rail-folders");
   // a thumbnail's address once it is known, by the image's id and SHA-256: null for none
   const pictures = new Map();
@@ -77,7 +77,7 @@ export function imagesList({ $, esc, sizeText, on }) {
     a.setAttribute("aria-label", withModel ? "Copy the link to the image with its model" : "Copy the link to the image");
     a.onclick = (e) => {
       e.preventDefault();
-      navigator.clipboard.writeText(a.href).then(() => { const s = $("#status"); s.textContent = "Link copied."; s.classList.remove("err"); }, (err) => console.warn("the link was not copied:", err));
+      navigator.clipboard.writeText(a.href).then(() => status("Link copied."), () => status("Could not copy the link.", true));
     };
     return a;
   }
@@ -109,10 +109,12 @@ export function imagesList({ $, esc, sizeText, on }) {
       ["Started", "started", cur ? dash(cur.started) : NONE], ["Reviewed", "reviewed", cur && typeof cur.reviewed === "boolean" ? (cur.reviewed ? "Yes" : "No") : NONE],
       ["History", "history", cur && Number.isInteger(cur.edits) ? `${cur.edits} ${cur.edits === 1 ? "edit" : "edits"}` : NONE],
     ]));
-    const link = Object.assign(el("a", "lock-link", "Lock on the study page ↗"), { href: row.modelAddress, target: "_blank", rel: "noopener" });
-    link.dataset.image = row.id; link.dataset.model = "";
-    model.append(link);
-    image.append(copyLink(row.id, row.address, false), copyLink(row.id, row.modelAddress, true));
+    if (row.address) {
+      const link = Object.assign(el("a", "lock-link", "Lock on the study page ↗"), { href: row.modelAddress, target: "_blank", rel: "noopener" });
+      link.dataset.image = row.id; link.dataset.model = "";
+      model.append(link);
+      image.append(copyLink(row.id, row.address, false), copyLink(row.id, row.modelAddress, true));
+    }
     box.append(image, model);
     return box;
   }
@@ -147,10 +149,12 @@ export function imagesList({ $, esc, sizeText, on }) {
       const count = el("span", "count", row.entry ? dash(row.count) : NONE);
       r.append(lock, when, count);
     }
-    const open = Object.assign(el("a", "open", "Open ↗"), { href: row.address, target: "_blank", rel: "noopener" });
-    open.dataset.image = row.id;
-    open.dataset.logAs = "an image's link to the study page";
-    r.append(open);
+    if (row.address) {
+      const open = Object.assign(el("a", "open", "Open ↗"), { href: row.address, target: "_blank", rel: "noopener" });
+      open.dataset.image = row.id;
+      open.dataset.logAs = "an image's link to the study page";
+      r.append(open);
+    }
     r.onclick = (e) => { if (!e.target.closest(".pick, a, button")) on.open(row.id); };
     r.onkeydown = (e) => { if (e.key === "Enter" && e.target === r) on.open(row.id); };
     return r;
