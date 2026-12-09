@@ -2156,6 +2156,10 @@ nobody has decided: what the page does there is not a requirement yet.
   menu's 3D or 2D switch a stack between the two viewers, in any study, with a model or without; a flat image has no
   key 5. Which of the two a stack opens in is `req/shell/study/viewer-choice`'s. Test: `web-tests/test_viewer3d_page.py`.
 
+  Changed by the owner on 2026-12-09 (#1347): while the 3D view's Slices range is narrowed, the stack's 2D view
+  flattens only the slices in that range, each pixel the brightest of them, so what is drawn and annotated in 2D is
+  what the 3D view shows; the whole range, as a stack opens, flattens every slice. Test: `web-tests/test_viewer3d_page.py`.
+
   Changed by the owner on 2026-11-30: "make sure the view changes are done by the shell, and not the studies ... this is
   an image-viewer and rendering layers change." The toggles behind keys 1, 3 and 5, what is kept and what is held, their
   keys legend rows (3D | 2D as two halves) and the Show menu's Views and 3D or 2D are the shell's in the 3D viewer too;
