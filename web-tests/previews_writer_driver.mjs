@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { makePreview, buildPreviews } = await import(path.join(repo, "web", "study-management", "previews_writer.js"));
-const { readPreviews } = await import(path.join(repo, "web", "shared", "previews.js"));
+const { readPreviews, isPreviews } = await import(path.join(repo, "web", "shared", "previews.js"));
 const { previewTiff } = await import(path.join(repo, "web", "study-management", "data_mode.js"));
 const { readImage } = await import(path.join(repo, "web", "shared", "image_open.js"));
 const { isTiff } = await import(path.join(repo, "web", "shared", "accepts.js"));
@@ -20,7 +20,7 @@ const [images, out, oldArg, tiffsArg, spacing] = process.argv.slice(2), old = ol
 const pv = old ? readPreviews(new Uint8Array(fs.readFileSync(old)).buffer) : null;
 const kept = [], made = [];
 for (const name of fs.readdirSync(images).sort()) {
-  if (!isTiff(name) || name.startsWith("rauntruth-previews")) continue;
+  if (!isTiff(name) || isPreviews(name)) continue;
   const bytes = new Uint8Array(fs.readFileSync(path.join(images, name))), sha256 = createHash("sha256").update(bytes).digest("hex");
   const e = pv?.entry(name, sha256);
   if (e) { kept.push({ entry: e, pages: await pv.pages(e) }); continue; }

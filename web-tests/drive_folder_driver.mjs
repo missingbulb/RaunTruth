@@ -11,6 +11,7 @@ import path from "node:path";
 import { pressDrive, pickRecent } from "./drive_open.mjs";
 import { pw, launch, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
+import { image } from "./images.mjs";
 import { world } from "./world.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,6 +27,11 @@ w.site.withoutGoogleClient();
 const teststudy = w.folder("A folder").public(), pasted = w.folder("A folder").public();
 const TEST_STUDY_FOLDER = folder(teststudy.id), PASTED = folder(pasted.id);
 w.studies.rootedAt("teststudy", teststudy.id);
+// the files the page keeps beside a study's images, in a study that accepts .json, so the name and not the extension hides them
+const hiddenOnes = teststudy;
+hiddenOnes.holds(image.tiff("a.tif", { width: 8 }));
+for (const name of ["a_model.json", "RaunTruth-previews.tiff", "rauntruth-IMAGES.json", "RaunTruth-images.json", "b_model.json"]) hiddenOnes.holds({ name, bytes: Buffer.from("{}") });
+w.studies.edit("teststudy", (own) => ({ ...own, files: { ...own.files, accept: `${own.files.accept},.json` } }));
 const drive = w.drive;
 let listedFrom = 0;
 const listed = () => drive.calls.slice(listedFrom).filter((c) => c.kind === "list").map((c) => c.parent);
@@ -65,6 +71,13 @@ try {
   at = await opensOn("teststudy");
   check(at === TEST_STUDY_FOLDER, `a link pasted elsewhere leaves a study's folder: ${at}`);
   check(!(await page.evaluate(() => { $("#load-remote").click(); return $("#remote-link").checkVisibility(); })), "and a study's dialog has no link to paste");
+
+  // the files the page keeps beside the images are never listed as images (req/shell/data/hidden-files)
+  await visit("teststudy");
+  await pressDrive(page);
+  await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length > 0);
+  const names = await page.evaluate(() => [...document.querySelectorAll("#remote-list .item .name")].map((n) => n.textContent));
+  check(names.length === 1 && names[0] === "a.tif", `the dialog lists a.tif alone, none of the page's own files: ${names}`);
 } finally {
   await browser.close(); server.close();
 }
