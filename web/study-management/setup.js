@@ -312,6 +312,8 @@ async function sha256(bytes) {
 const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage, stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => folderPreviews(folder, f, { spacing: manifest?.spacing?.um || null, study: manifest?.id, throttle }),
+  // the study's folders were changed on Sources: Images & Models lists them again; names the folders' names already read, by id
+  foldersChanged: (names) => dm.foldersChanged(names),
   // the study page's address opening an image of the study's store (req/setup/image): the study page has no address for a model,
   // so the lock's link opens the image
   imageAddress: (image) => `${studyAddress(manifest.id)}#image=${encodeURIComponent(image.id)}` };

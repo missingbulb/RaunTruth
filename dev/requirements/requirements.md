@@ -4273,8 +4273,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/sources` Study Settings' Sources sub-tab lists where the study's things live: its Drive folders and files, its GitHub repo, its algorithm and its UI controls, with one Open ↗ per section.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: the Images & Models panel reading the
-  folders again after a folder is added or taken out here (it reads them when the page opens). Approved by the owner as drawn on
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Images & Models lists the folders again after one is added or taken out here. Approved by the owner as drawn on
   2026-12-09, with one change: Open ↗ appears once per section, not on every row. **Google Drive**: the root, the data
   folders, the Literature folder, the settings file, the index file, and the files accepted (`study.json`'s
   `files.accept`), as rows of plain names, with one Open ↗, to the root folder in Drive. **GitHub**: the study's

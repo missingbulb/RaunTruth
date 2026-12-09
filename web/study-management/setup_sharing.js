@@ -102,7 +102,7 @@ export function sharingPanel(ctx) {
     const top = place.root();
     if (!top || !s) return null;
     const folders = (s.folders || []).filter((id) => id !== top);
-    const names = await Promise.all(folders.map((id) => remote.name(id).catch(() => null)));
+    const names = await remote.names(folders).catch(() => folders.map(() => null));
     const spec = [{ kind: "root", id: top, label: "The study's root", data: (s.folders || []).includes(top) },
       ...folders.map((id, k) => ({ kind: "data", id, name: names[k] || "data", label: `The "${names[k] || "data"}" folder` })),
       ...(s.file ? [{ kind: "file", id: s.file, label: "The settings file" }] : []),

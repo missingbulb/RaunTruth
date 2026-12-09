@@ -61,6 +61,8 @@ export function dataMode(ctx) {
   let tagsDoc = { images: {}, folders: {} }, look = { group: null, hide: [], spacing: null };
   // per folder: its previews as the page reads them, its model summary's entries, what it last said, and its Update previews under way
   let previews = new Map(), summaries = new Map(), says = new Map(), pressing = new Set();
+  // the listed folders' own names as the store gave them, by id, which no listing gives
+  let folderNames = new Map();
   // the previews files asked for as the study came in, by folder: {id, sha, read}
   let early = new Map();
   // what the list shows: the folder chosen in the rail (null for all), the chip, the image opened, and the image's own words
@@ -113,9 +115,9 @@ export function dataMode(ctx) {
       }
       cellsensPairs();
       // a study folder's own name, which its listing does not give
-      await Promise.all(roots.map(async (id) => {
-        try { const n = nodes.get(id), r = await remote.name(id); if (n && r) n.name = r; } catch { /* keeps "Study folder" */ }
-      }));
+      const unnamed = roots.filter((id) => nodes.has(id) && !folderNames.has(id));
+      try { (await remote.names(unnamed)).forEach((r, k) => { if (r) folderNames.set(unnamed[k], r); }); } catch (e) { console.warn("the folders' names were not read:", e); }
+      for (const id of roots) if (nodes.has(id) && folderNames.has(id)) nodes.get(id).name = folderNames.get(id);
       await Promise.all([checkAccess(), ...[...nodes.values()].map(async (n) => { previews.set(n.id, await previewsOf(n).catch((e) => { console.warn(`${n.name}'s previews were not read:`, e); return null; })); })]);
       if (of !== epoch) return;
       slot.done();
@@ -520,7 +522,7 @@ export function dataMode(ctx) {
     mount(m) {
       // the same study again, for the same person (Unload): the mode and the list stay as they were
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
-      epoch++; manifest = m; who = account.email(); nodes = new Map(); loaded = null; folderChosen = null; opened = null; drawing = undefined;
+      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; folderChosen = null; opened = null; drawing = undefined;
       previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); imageSays = null; chip = "all";
       showFrozen();
       ctx.setup?.leave();
@@ -530,6 +532,13 @@ export function dataMode(ctx) {
       if ($("#setup-aspect").dataset.aspect === "images") $('#setup-rail [data-aspect="images"]')?.setAttribute("aria-pressed", "true");
       roots = []; tagsDoc = { images: {}, folders: {} }; look = { group: null, hide: [], spacing: null }; marks = {};
       msg($("#data-msg"), ""); msg($("#data-index"), ""); $("#study-set").hidden = true;
+    },
+    // the study's folders changed elsewhere on the page: they are listed again; known: the names already read, by id
+    foldersChanged(known) {
+      if (!manifest) return;
+      for (const [id, name] of known || []) folderNames.set(id, name);
+      epoch++; nodes = new Map(); loaded = null; previews = new Map(); early = new Map(); folderChosen = null; opened = null;
+      if (on()) return load();
     },
     // the selection's own writes (req/setup/batch)
     hideImages, requestModels,

@@ -12,7 +12,7 @@ const DASH = "—";
 const el_ = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 // ctx: what the page lends its parts ($, the store, the calls in flight, the stage's rules, among them)
-export function panel({ $, remote, account, place, calls, stageAllows, status }) {
+export function panel({ $, remote, account, place, calls, stageAllows, status, foldersChanged }) {
   const el = $('#setup-aspect > [data-panel="sources"]');
   let manifest = null, started = false, epoch = 0, managing = false, last = null;
   // the names the store gave, by id: a name is asked for once
@@ -49,6 +49,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status })
     catch (e) { store.classList.remove("busy"); return say(e.message || String(e), true); }
     say(said);
     await read({ fresh: true });
+    await foldersChanged(names);
   });
   async function addLink() {
     if (!editable()) return;
