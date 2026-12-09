@@ -17,3 +17,14 @@
   ranking a version against others needs that order, which a flat trick catalog does not hold.
 - **Retire when:** the research-project canon pack carries a corpus of published pipelines of its
   own.
+
+## 2026-12-09 · reworded · §3 collects a macro's inherited state, §4 scouts name dictionary misses (#1396)
+- **Source:** an analysis of YusukeKimata-Moo/fiji-skill against the recipe book, asked for by the
+  owner.
+- **Reason:** the dictionary already carried every inherited-state gotcha, but no step made a reader
+  of a macro collect them; 46 rows stayed `unverified` with no record of which were met most; a
+  dialog key matching no label is silently ignored; the owner's own Fiji output is a free check of a
+  port.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Rejected:** fiji-skill's own flow (propose, then drive a live Fiji): no study or page runs Fiji.

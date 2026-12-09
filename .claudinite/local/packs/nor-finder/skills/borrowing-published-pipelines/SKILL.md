@@ -90,10 +90,18 @@ output is what the first render shows the owner (State 2), and it becomes the fi
 
 ## 3. Reading an ImageJ macro or script
 
-Look up each `run("…")` command, macro function and API call in `imagej_dictionary.yaml`. For a
-miss, read the command's Java source once (`imagej/ImageJ`, or the Fiji plugin that owns it). Add
-its entry with `java_ref` and `ij_version`, then use it. A macro the owner hands in also becomes a
-recipe, in `recipes/owner-supplied.yaml`, so it ranks with the rest.
+1. Look up each `run("…")` command, macro function and API call in `imagej_dictionary.yaml`. For a
+   miss, read the command's Java source once (`imagej/ImageJ`, or the Fiji plugin that owns it). Add
+   its entry with `java_ref` and `ij_version`, then use it. A macro option key that matches no
+   dialog label in the Java is silently ignored, so check the keys too.
+2. Before translating, write down the state the macro inherits and never sets: black background
+   (`Options...`), `Set Measurements...` and its `redirect`, the display range before a bit-depth
+   conversion, a `global` scale, a leftover selection. Write the value you assumed for each. Trace which
+   window each line acts on, through the titles `Duplicate...`, `Split Channels` and `selectWindow`
+   leave behind. The dictionary's gotchas say what each one changes.
+3. A macro the owner hands in also becomes a recipe, in `recipes/owner-supplied.yaml`, so it ranks
+   with the rest. Where the port must match the owner's Fiji, ask the owner for the macro's output
+   on one image and diff the port against it.
 
 ## 4. Growing the book
 
@@ -104,7 +112,9 @@ recipe, in `recipes/owner-supplied.yaml`, so it ranks with the rest.
    git clone --depth 1 https://github.com/<owner>/<repo> <scratchpad>/ext/<source-id>
    ```
 
-2. Add its row to `sources.yaml` (URL, licence, `git rev-parse HEAD`). Write
+2. Add its row to `sources.yaml` (URL, licence, `git rev-parse HEAD`). In its `gaps`, name the
+   ImageJ commands it uses that the dictionary lacks or marks `unverified`, so Java reading goes to
+   the commands met most. Write
    `recipes/<source-id>.yaml`, one recipe per end-to-end chain from image to model, skipping UI
    helpers and wrappers around a single command.
 3. Write in your own words and link the source. No third-party code goes into the book beyond
