@@ -5,7 +5,8 @@
 // study index naming the .vsi alone, as Study Setup wrote one before it named the .ets, and the image chosen from the recently
 // opened, with no copy kept on this device or with the .vsi alone kept there, as the page kept one before #1365; Study Setup's index now names the
 // pair's .ets and keeps its folder out of the study's folders, and its row opens with no lookup of the .vsi's folder. From
-// this computer, a .vsi chosen alone opens once its .ets is chosen too, the picker offering .ets files from the .vsi's folder.
+// this computer, a .vsi chosen alone opens once its .ets is chosen too; Study Setup's Update previews makes the pair's
+// preview, which its grid and the Open Image dialog's row show, as Drive pictures no .vsi; the picker offering .ets files from the .vsi's folder.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/cellsens_drive_driver.mjs ANSWERS STUDIES ROOT
 import { standIn } from "./stand_in_drive.mjs";
@@ -69,11 +70,23 @@ check(written?.images?.length === 1 && im.name === "scan.vsi" && im.ets === ets.
   "Study Setup's index names the pair's .ets and its size, the .vsi's and the .ets's", written);
 const folders = await setup.$$eval("#data-tree .tree-folder .name", (e) => e.map((x) => x.textContent));
 check(!folders.some((n) => n === "_scan_" || n === "stack1"), "and its tree shows no folder of the pair's", folders);
+await setup.click("#data-tree .tree-folder .name");
+await setup.waitForFunction(() => document.querySelector("#folder-summary dd[data-k=images]")?.textContent === "1");
+check(!(await setup.isDisabled("#update-previews")), "Update previews offers the pair a preview, which Drive does not draw",
+  await setup.getAttribute("#update-previews", "data-help"));
+await setup.click("#update-previews");
+await setup.waitForFunction(() => /preview.* made|could not|Error/.test(document.querySelector("#folder-msg").textContent));
+const made = await setup.textContent("#folder-msg");
+check(/^1 preview made/.test(made), "and makes it", made);
+await setup.waitForFunction(() => document.querySelector("#folder-summary dd[data-k=previews]")?.textContent === "1" && document.querySelector("#folder-items .cell img"));
+check(true, "the grid shows the pair's preview, counted among the folder's previews");
 await setup.context().close();
 
 const fromIndex = await open(false, STUDY), asked = [];
 fromIndex.on("request", (r) => { if (/googleapis/.test(r.url())) asked.push(decodeURIComponent(r.url())); });
 await pressDrive(fromIndex);
+await fromIndex.waitForFunction(() => document.querySelector("#remote-list .item .pic img"), null, { timeout: 10000 }).catch(() => {});
+check(!!(await fromIndex.$("#remote-list .item .pic img")), "the Open Image dialog's row shows the pair's preview");
 await opensWhole(fromIndex, "an index row naming the .ets");
 const known = await fromIndex.evaluate(() => st.sha), vsiSha = createHash("sha256").update(vsi.bytes).digest("hex");
 check(known === vsiSha, "the image is known by its .vsi's SHA-256, as Drive and the index name it", { known, vsiSha });
