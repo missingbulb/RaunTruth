@@ -72,10 +72,10 @@ import { esc, sizeText } from "../shared/text.js";
 import { analysisBox, OUTBOX } from "./analysis_box.js";
 import { batchRun } from "./batch_run.js";
 import { statusResources } from "./status_resources.js";
+import { REPO } from "../shared/github.js";
+import { imageAddress } from "../shared/image_address.js";
 
 const $ = (s) => document.querySelector(s);
-// what an address's hash names an image by, the image's id after it
-const IMAGE_HASH = "image=";
 // the status line with nothing under way
 const READY = "Ready. Load an image.";
 // Batch run on the study's own page (req/shell/batch), once the page is built
@@ -102,8 +102,6 @@ const PAGE_GB = 1, LOW_GB = 4;
 // what Chrome holds for the tab beyond what a page can read: the compiled code of Python and its packages, and the
 // browser's own share; measured once as Chrome's private memory for the tab against the readable total (2026-10-07)
 const UNREAD_MB = 190;
-// the repo the site's issues are opened on: a problem report, a new study's request
-const REPO = "missingbulb/RaunTruth";
 // the issue form a proposal for a new study is written on
 const STUDY_REQUEST = "new-study.yml";
 // the calls to other servers in flight, shown in the status bar (req/shell/status-bar/calls)
@@ -676,7 +674,7 @@ function imageOpened(m) {
   viewing = null; storeList = null; listing++;
   if (resumed && annotating) tasks.tagging(true);
   showBoxes();
-  if (!resumed) { listedFor = null; wantList(); }
+  if (!resumed) { listedFor = null; looked = wantList(); }
   // a draft of the image on this device is offered with the tasks, Load draft in view (req/shell/ground-truth/draft-offer)
   gtSession.opened().then(async () => {
     if (resumed) await resumed.then?.();
@@ -687,12 +685,13 @@ function imageOpened(m) {
   truth.paint(); drawAnnotate(); drawWaiting();
   if (st.source && st.source.kind === "local" && makesTruth()) notice(LOCAL_GT(remote));
   if (remote.owns(st.source) && st.pictured !== st.source.id) saveThumb(st.source.id, st.fileName);
+  addressOfOpened();
 }
 
 const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
-const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds,
+const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds,
   get manifest() { return manifest; }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
   get openRecent() { return openRecent; }, get steps() { return steps; } });
@@ -1059,14 +1058,14 @@ const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hid
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; locked, whether its owner locked its model; a save, or another opening, lets it go
 let listing = 0, listedFor = null;
-const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
   holdView: (on, text) => busy(on, text), get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return selector.memberIds; },
   get listedReady() { return selector.listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
   set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; },
   get annotating() { return annotating; }, set annotating(v) { annotating = v; }, get study() { return study; },
-  get viewing() { return viewing; }, set viewing(v) { viewing = v; }, get route() { return route; }, set route(v) { route = v; },
+  get viewing() { return viewing; }, set viewing(v) { viewing = v; viewingChanged(); }, get route() { return route; }, set route(v) { route = v; },
   get resume() { return resume; }, set resume(v) { resume = v; }, get lifetime() { return lifetime; }, get gtSession() { return gtSession; },
   get editBase() { return editBase; }, set editBase(v) { editBase = v; }, get studyTables() { return studyTables; } });
 // whether the open image shows an Analysis File of the store read-only (req/shell/annotate/choice), which takes the place of the
@@ -1279,7 +1278,11 @@ function goTo(id) {
   history.pushState(null, "", addressOf(id));
   swap();
 }
-addEventListener("popstate", () => swap());
+addEventListener("popstate", () => {
+  swap();
+  // after the study the address names is in; not one of the swaps, as what it loads asks for swaps of its own
+  work.during(swapping.then(openAddress), "the address's image").catch((e) => status("Error: " + (e.message || e), true));
+});
 // the network back: a study whose Python could not load loads again, on a Python of its own, since a worker
 // keeps a module it failed to download failed; and the storage it then kept shows
 addEventListener(CONNECTION, (e) => {
@@ -1654,14 +1657,81 @@ $("#user-menu").addEventListener("toggle", () => { if ($("#user-menu").open) clo
 // for the page's tests, which drive it from outside
 window.st = st; window.$ = $; window.shellForTests = { saveThumb, page, work, calls, tasks, mask: summaryMasks.api, get viewer() { return view; }, get steps() { return steps.map(({ key, name, done }) => ({ key, name, done })); } };
 
-// an address naming an image of the study's store, #image=<id> (req/setup/image), opens it once the study is in, and the address
-// names it no more
-function openLinked() {
-  if (!location.hash.startsWith("#" + IMAGE_HASH)) return;
-  const id = decodeURIComponent(location.hash.slice(1 + IMAGE_HASH.length));
-  history.replaceState(null, "", location.pathname + location.search);
-  if (!id || !manifest) return;
-  return place.index().catch(() => null).then((ix) => openStored(id, ix?.images?.find((i) => i.id === id)?.path));
+// ---------- the address (req/shell/image/address) ----------
+// the opening's own look for the image's common model, which an address naming it waits on
+let looked = Promise.resolve();
+// the image an address asked for, {id, model}, from the moment it is asked until its model is loaded or given up on: what it
+// loads pushes no entry of its own
+let applying = null;
+// the request that last named the open image in the address, the older ones' answers dropped
+let naming = 0;
+const modelOpen = () => viewing?.from === "stored" && !!viewing.id;
+const hashAt = (hash) => location.pathname + location.search + hash;
+// an image's number in the study index, or null for one with none or from this computer
+async function numberOf(source) {
+  if (!source || !remote.owns(source)) return null;
+  const ix = await place.index().catch(() => null);
+  return ix?.images?.find((i) => i.id === source.id)?.n ?? null;
+}
+// an entry pushed for what the user has just loaded, naming it
+async function nameWhatIsOpen() {
+  const mine = ++naming, source = st.source;
+  const n = st.img ? await numberOf(source) : null;
+  if (mine !== naming || st.source !== source) return;
+  const want = imageAddress.format({ n, model: n != null && modelOpen() });
+  if (want !== location.hash) history.pushState(null, "", hashAt(want));
+}
+// an image has just opened: one an address asked for gets its model as Load Common Model does, any other is named in the address
+function addressOfOpened() {
+  if (applying && applying.id === st.source?.id) return void work.during(addressModel(), "the address's model");
+  applying = null;
+  work.during(nameWhatIsOpen(), "the address naming the image");
+}
+async function addressModel() {
+  const asked = applying;
+  try {
+    if (asked.model) {
+      await looked.catch(() => {});
+      await loadCommon();
+    }
+  } finally {
+    applying = null;
+    // a model the store does not hold leaves the image alone, and the address saying so
+    if (asked.model && !modelOpen()) history.replaceState(null, "", hashAt(imageAddress.format({ n: imageAddress.parse(location.hash)?.n })));
+  }
+}
+// the model leaving, by the page's own Unload analysis, takes +model out of the address, in the same entry
+function viewingChanged() {
+  if (applying) return;
+  if (modelOpen()) return void nameWhatIsOpen();
+  const at = imageAddress.parse(location.hash);
+  if (at?.model) history.replaceState(null, "", hashAt(imageAddress.format({ n: at.n })));
+}
+// Unload image: the study again with no image, and the address naming none
+function unloadImageHeld(again) {
+  return restudyHeld(again).then((r) => {
+    if (again === false && imageAddress.parse(location.hash)) history.replaceState(null, "", hashAt(""));
+    return r;
+  });
+}
+// the page made to be what the address names, at the start and after Back or Forward
+async function openAddress() {
+  applying = null;
+  if (!manifest) return;
+  const want = imageAddress.parse(location.hash), now = st.img ? await numberOf(st.source) : null;
+  if (!want) {
+    if (now != null && gtSession.leaving("unload it")) await restudyHeld(false);
+    return;
+  }
+  if (now === want.n) {
+    if (modelOpen() && !want.model) clearAnnotations();
+    else if (want.model && !modelOpen()) { applying = { id: st.source.id, model: true }; await addressModel(); }
+    return;
+  }
+  const ix = await place.index().catch(() => null), entry = ix?.images?.find((i) => i.n === want.n);
+  if (!entry) return status(`This study has no image numbered ${want.n}.`, true);
+  applying = { id: entry.id, model: want.model };
+  await openStored(entry.id, entry.path);
 }
 // an old address, ?study=<id> or index.html, becomes the study's own
 if ((new URLSearchParams(location.search).has("study") || location.pathname.endsWith("/index.html"))) history.replaceState(null, "", addressOf(studyOf(location)) + location.hash);
@@ -1670,4 +1740,4 @@ remoteDialog();
 // the study the address names comes in as the first of the swaps: one asked for meanwhile waits until it is in
 const first = mountStudy(studyOf(location));
 swapping = first.catch(() => {});
-first.then(start).then(openLinked).catch((e) => status("Error: " + (e.message || e), true));
+first.then(start).then(openAddress).catch((e) => status("Error: " + (e.message || e), true));

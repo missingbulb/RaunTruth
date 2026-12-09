@@ -48,6 +48,7 @@ import { panel as algorithmPanel } from "./panels/algorithm.js";
 import { panel as sourcesPanel } from "./panels/sources.js";
 import { panel as permissionsPanel } from "./panels/permissions.js";
 import { panel as imagesPanel } from "./panels/images.js";
+import { imageAddress } from "../shared/image_address.js";
 
 const $ = (s) => document.querySelector(s);
 const DEFAULT_STUDY = "viewer";
@@ -309,11 +310,28 @@ async function holding(btn, action) {
 async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+const numbers = new Map();
+let asked = null;
+const addressOfImage = (id) => studyAddress(manifest.id) + imageAddress.format({ n: numbers.get(id) });
+function learnNumbers() {
+  const id = asked, study = manifest?.id;
+  return place.index().catch(() => null).then((ix) => {
+    if (manifest?.id !== study) return;
+    let numbered = false;
+    for (const i of ix?.images ?? []) if (Number.isInteger(i.n) && numbers.get(i.id) !== i.n) { numbers.set(i.id, i.n); numbered ||= i.id === id; }
+    if (numbered && id === asked && $("#image-open").hasAttribute("href")) $("#image-open").href = addressOfImage(id);
+  });
+}
 const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage, stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
   folderPreviews: (folder, f) => folderPreviews(folder, f, { spacing: manifest?.spacing?.um || null, study: manifest?.id, throttle }),
-  // the study page's address opening an image of the study's store, by its id (req/setup/image)
-  imageAddress: (id) => `${studyAddress(manifest.id)}#image=${encodeURIComponent(id)}` };
+  // the study page's address opening an image of the study's store, by its number in the study index (req/setup/image); an image
+  // not numbered yet is the study's own address, and the link on show is made again once the index says its number
+  imageAddress: (id) => {
+    asked = id;
+    learnNumbers();
+    return addressOfImage(id);
+  } };
 
 // the selection's actions (req/setup/batch), told what Data Management has chosen
 const sd = remote.writer(signIn), reader = place.reader;
