@@ -75,6 +75,8 @@ await page.click("#update-previews");
 await check((await page.evaluate(() => window.workingWhile || [])).length > 0, "a button's action counts as the page's work from the press", await page.evaluate(() => window.workingWhile));
 await check(/3 previews made/.test(await folderMsg()) && JSON.stringify(writes.filter(([, name]) => !STUDY_FILES.includes(name))) === JSON.stringify([["create", OURS]]) && FILES.find((f) => f.name === OURS)?.parent === ROOT,
   "Update previews creates the file beside the folder's images, and writes nothing into the Previews folder of before", writes);
+const named = JSON.parse(FILES.find((f) => f.name === "rauntruth-study.json").bytes).previews?.[ROOT];
+await check(named === FILES.find((f) => f.name === OURS).id, "and the settings file names it in the same act, for a page that lists no folder", { named, writes });
 await page.waitForFunction(() => document.querySelector('#folder-summary dd[data-k="previews"]')?.textContent === "4");
 await check(JSON.stringify(await summary()) === JSON.stringify({ images: 4, previews: 4, stale: 0, extracted: 0, locked: 0, missing: 1 }), "then every image has a preview, the TIFFs from the file and the photo from Drive", await summary());
 await page.waitForFunction(() => document.querySelectorAll("#folder-items .pic img").length === 4);
