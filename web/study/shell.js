@@ -1735,12 +1735,18 @@ async function openAddress() {
   const ix = await place.index().catch(() => { unread = true; return null; });
   const entry = (unread ? keptIndex() : ix)?.images?.find((i) => i.n === want.n);
   if (!entry) {
-    history.replaceState(null, "", hashAt(imageAddress.format({ n: now, model: now != null && modelOpen() })));
+    putBackAddress(now);
     return status(unread ? `Could not read the study's images to find image ${want.n}.` : `This study has no image numbered ${want.n}.`, true);
   }
   applying = { id: entry.id, model: want.model };
-  try { await openStored(entry.id, entry.path, entry.name); } catch (e) { applying = null; throw e; }
-  if (st.source?.id !== entry.id) applying = null;
+  try { await openStored(entry.id, entry.path, entry.name); } catch (e) { applying = null; putBackAddress(await openNumber()); throw e; }
+  if (st.source?.id !== entry.id) { applying = null; putBackAddress(await openNumber()); }
+}
+// the address naming what is open, over one that named what could not be opened (req/shell/image/address)
+const openNumber = () => (st.img ? numberOf(st.source) : Promise.resolve(null));
+function putBackAddress(n) {
+  const want = imageAddress.format({ n, model: n != null && modelOpen() });
+  if (want !== location.hash) history.replaceState(null, "", hashAt(want));
 }
 // an old address, ?study=<id> or index.html, becomes the study's own
 if ((new URLSearchParams(location.search).has("study") || location.pathname.endsWith("/index.html"))) history.replaceState(null, "", addressOf(studyOf(location)) + location.hash);
