@@ -1215,16 +1215,19 @@ nobody has decided: what the page does there is not a requirement yet.
   neither the page nor the list's builder changes anything in Drive, and the owner is asked to run nothing.
   `dev/tools/storage-migration/propose.py` reads each study's settings file by link, by the id the environment holds
   for it (`RAUNTRUTH_STUDY_<STUDY>`, as the lab does, `req/lab/study-file`; no id is written into the repo or into the
-  list), then the listings of the folders that file names, which are shared by link (the data folders, the Analysis
-  folder, the Previews folder), and prints, by name and path and in the order to do it: each model to move from the
+  list), then the listing of the study's root, the one its `study.json` names, and the listings of the folders the file
+  names or, where it names none, the root holds by name, all shared by link (the data folders, the Analysis folder, the
+  Previews folder, which the file never names), and prints, by name and path and in the order to do it: each model to move from the
   Analysis folder to its image's folder and its new name, `<stem>_model.json`; each previews file to move from the
-  Previews folder to its data folder as `RaunTruth-previews.tiff`; the data folders taggers must be given write access
+  Previews folder to its data folder as `RaunTruth-previews.tiff`, in place of a `rauntruth-previews.tiff` of before
+  where the folder still holds one (one with no file in Previews to replace it is listed apart); the data folders taggers must be given write access
   to; the images whose names repeat in a folder, to rename first (`req/shell/extractions/unique-names`); and what is
   left behind unread (`Runs`, `Earlier`, the subfolders of before, the Needs GT markers). A folder it cannot list is
   named, with what could not be proposed for want of it. Drive keeps a file's id through a move and a rename, so a
   lock, which names its model by id, survives, and so does the page's right to replace a file it made. A model whose
   image the listing does not hold, or whose image's name repeats, is listed apart, with why, and proposed no move.
-  What follows is the migration of before, kept for the record. Test: `dev/tools/storage-migration/test_propose.py`.
+  Test: `dev/tools/storage-migration/test_propose.py`. What follows is the migration of before, kept for the record;
+  its tool, `dev/tools/extractions/propose_models.py`, and its test left the repo with this change.
 
   Changed by the owner on 2026-11-29, with the layout of no subfolder per image (`req/shell/extractions/layout`).
   `dev/tools/extractions/propose_models.py` proposes, for each image's subfolder of before, as a table to follow by hand
@@ -1246,7 +1249,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `gt_<email>.json`, by Drive's `modifiedTime`), else the newest batch run's; every other file is kept as an earlier
   file; a subfolder that has a model already, or holds no extraction, has nothing to do. `--json` gives the same as JSON.
   It reaches no store: the renames themselves are the owner's, one image at a time. Until an image is migrated the page reads
-  its files as before (`req/shell/extractions/model`). Test: `web-tests/test_model_migration.py`.
+  its files as before (`req/shell/extractions/model`).
   </details>
 
 - `req/shell/extractions/model` Each image has one model, `<stem>_model.json` beside the image in its folder, the same file for everyone, which every Upload adds to.

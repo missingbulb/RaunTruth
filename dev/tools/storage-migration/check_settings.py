@@ -1,7 +1,8 @@
 """Whether each study's settings file on Drive holds every value its study.json may stop holding
-(req/shell/study/settings): its name (`title`), `channels`, the ground truth's `truth.areas` and `truth.ring`, a label for
-each result measure (`measures`) and a `stage`. Exit 0 only when every study with a root passes; the output names keys
-and studies, never an id or an email address.
+(req/shell/study/settings): its name (`title`) and a `stage`, and, where the study.json holds one, its `description`, its
+`article`, its `channels`, the ground truth's `truth.areas` and `truth.ring` and a label for each result measure
+(`measures`, by the measure's title). Exit 0 only when every study with a root passes; the output names keys and
+studies, never an id or an email address.
 
     python3 dev/tools/storage-migration/check_settings.py [STUDY ...]
 
@@ -24,24 +25,24 @@ def text_of(v):
     return isinstance(v, str) and bool(v.strip())
 
 
-def label_of(v):
-    return text_of(v.get('label')) if isinstance(v, dict) else text_of(v)
-
-
-def lacking(doc, measures):
-    """The keys of the settings file that hold no usable value, `measures` being how many result measures the study's
-    study.json names."""
+def lacking(doc, manifest):
+    """The keys of the settings file that hold no usable value where the study's study.json, `manifest`, holds one to
+    lose; its name and its stage are asked for whatever the study.json holds."""
     truth = doc.get('truth') if isinstance(doc.get('truth'), dict) else {}
     held = doc.get('measures') if isinstance(doc.get('measures'), dict) else {}
+    was = manifest.get('groundTruth') if isinstance(manifest.get('groundTruth'), dict) else {}
+    measures = [m['title'] for m in (manifest.get('results') or {}).get('measures') or [] if isinstance(m, dict) and m.get('title')]
     checks = [
-        ('title', text_of(doc.get('title'))),
-        ('channels', isinstance(doc.get('channels'), list) and bool(doc['channels'])),
-        ('truth.areas', isinstance(truth.get('areas'), int) and not isinstance(truth.get('areas'), bool) and truth['areas'] > 0),
-        ('truth.ring', text_of(truth.get('ring'))),
-        ('measures', len(held) >= measures and all(label_of(v) for v in held.values()) and (held or not measures)),
-        ('stage', text_of(doc.get('stage')) and doc['stage'].strip().lower() in STAGES),
+        ('title', True, text_of(doc.get('title'))),
+        ('description', manifest.get('description'), text_of(doc.get('description'))),
+        ('article', manifest.get('article'), text_of(doc.get('article'))),
+        ('channels', manifest.get('channels'), isinstance(doc.get('channels'), list) and bool(doc['channels'])),
+        ('truth.areas', was.get('areas') is not None, isinstance(truth.get('areas'), int) and not isinstance(truth.get('areas'), bool) and truth['areas'] > 0),
+        ('truth.ring', was.get('ring'), text_of(truth.get('ring'))),
+        ('measures', measures, all(text_of(held.get(m)) for m in measures)),
+        ('stage', True, text_of(doc.get('stage')) and doc['stage'].strip().lower() in STAGES),
     ]
-    return [k for k, ok in checks if not ok]
+    return [k for k, asked, ok in checks if asked and not ok]
 
 
 def study_of(studies_dir, name):
@@ -75,8 +76,7 @@ def run(studies_dir, transport, env, only=None):
                 out.append(f'{name}: its settings file could not be read ({type(e).__name__})')
                 code = 1
                 continue
-            measures = len([m for m in (manifest.get('results') or {}).get('measures') or [] if isinstance(m, dict) and m.get('title')])
-            missing = lacking(sf.doc, measures)
+            missing = lacking(sf.doc, manifest)
             out.append(f'{name}: lacks {", ".join(missing)}' if missing else f'{name}: ok, holds every value')
             code = code or int(bool(missing))
     return '\n'.join(out), code
