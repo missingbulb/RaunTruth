@@ -153,6 +153,11 @@ def test_a_tagger_is_who_may_write_every_listed_folder_with_no_analysis_folder_a
                             'askedOnlyListed': True, 'signedOutAsked': 0}
 
 
+def test_the_last_tag_taken_off_leaves_the_index_file_holding_none(out):
+    """req/shell/data/tags"""
+    assert out['tagsCleared'] == {'set': {'I1': {'tags': ['x']}}, 'cleared': {}}
+
+
 def test_the_root_and_every_listed_folder_are_asked_of_drive_in_one_batched_request(out):
     """req/shell/data/roles"""
     assert out['rolesAsked'] == {

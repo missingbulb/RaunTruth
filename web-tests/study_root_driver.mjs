@@ -341,6 +341,15 @@ await attempt("roles", async () => {
   out.roles = { roles, askedOnlyListed: both.asked.every((id) => [both.root, both.ids.one, both.ids.two].includes(id)), signedOutAsked: signedOut.asked.length };
 });
 
+// the last tag taken off in a root with no index: the index file holds none after
+await attempt("tagsCleared", async () => {
+  const m = memory();
+  await sr.writeTags({ reader: m.reader, writer: m.writer, root: "ROOT", doc: { images: { I1: { tags: ["x"] } }, folders: {} } });
+  const set = (await sr.read(m.reader, "ROOT", { fresh: true })).tags.images;
+  await sr.writeTags({ reader: m.reader, writer: m.writer, root: "ROOT", doc: { images: {}, folders: {} } });
+  out.tagsCleared = { set, cleared: (await sr.read(m.reader, "ROOT", { fresh: true })).tags.images };
+});
+
 // the roles asked of Drive itself (req/shell/data/roles): the root and every listed folder in one batched request
 await attempt("rolesAsked", async () => {
   const { driveUnderNode } = await import(path.join(repo, "web-tests", "fakes", "google_drive_under_node.mjs"));
