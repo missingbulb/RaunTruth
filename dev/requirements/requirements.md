@@ -1940,7 +1940,7 @@ nobody has decided: what the page does there is not a requirement yet.
   (owner, 2026-12-09, after the Microglia Finder opened no image from its study index): Study Setup's index names each
   `.vsi`'s `.ets` and the pair's size, the two files' together, and keeps its `_<name>_` folder out of the study's
   folders, so a row of the index downloads the two with no listing; a `.vsi` reached by its id alone (a recent image
-  with no copy on this device, an `#image=` address, a pasted file link, an index written before it named the
+  with no copy on this device, a pasted file link, an index written before it named the
   `.ets`) asks Drive for its folder and lists it for the `_<name>_` folder, two requests more (approved by the owner
   on 2026-12-09); a copy kept on this device opens with none. The page reads the `.vsi`'s own details, never a guess: the pixel size, the
   z-step, each channel's name and its display colour; and the `.ets`'s slices, every channel of every one, stored
@@ -3939,7 +3939,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/setup/image` An image on Study Setup links to the study page at the image's own address, which opens it.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: Open ↗ on the row and, in the row opened, Lock on the study page ↗, at the address `#image=<its id in the store>` still. Not built yet: the address `/app/<study>#<n>`, and the two copyable links of the row opened. Open ↗ on an image's row of Images &
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet: an image the index has not numbered yet still shows Open ↗ and its links, at the study's own address, until the index says its number. Open ↗ on an image's row of Images &
   Models (`req/setup/images-models`) opens the study page in a new page at the image's own address, `/app/<study>#<n>`
   (`req/shell/image/address`), which stays in the address; `#image=<its id in the store>` is gone, and no id of the
   store is in any address. The row opened in place offers a copyable link to the image, and one to the image with its
@@ -3951,9 +3951,8 @@ nobody has decided: what the page does there is not a requirement yet.
   gone, its areas marked on the study page (`req/shell/data/annotations`). Choosing an image chooses it: in the grid, its cell is
   outlined and the grid stays; in the tree, the grid steps aside, as no folder is chosen. Its name, tags, description and Analysis
   Files show beside the grid, with Open image…, a link that opens the study page in a new page with the image open; choosing reads
-  nothing of the image itself. The study page's address names the image as `#image=<its id in the store>`: once the study is in,
-  the page opens it as Load study images does, and the address names it no more. Test: `web-tests/test_setup_page.py` with
-  `web-tests/setup_layout_driver.mjs`, `web-tests/test_image_study_data_page.py`.
+  nothing of the image itself. Test: `web-tests/test_setup_page.py` with
+  `web-tests/setup_layout_driver.mjs`, `web-tests/test_setup_images_page.py`, `web-tests/test_image_address_page.py`.
   </details>
 
 - `req/setup/images-models` Images & Models lists the study's images one row each with its model: thumbnail with the model drawn over it, lock state, last edited, the study's count, Open ↗; a row opens in place, chips filter by model state, and the rail lists the folders with their progress.

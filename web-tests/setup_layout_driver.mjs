@@ -22,9 +22,9 @@ const folders = (page) => page.waitForFunction(() => document.querySelectorAll("
 const seen = (page, sel) => page.evaluate((sel) => !!document.querySelector(sel)?.checkVisibility({ visibilityProperty: true }), sel);
 const cells = (page) => page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row .name")].map((n) => n.textContent));
 const chip = (page) => page.evaluate(() => { const c = document.querySelector('#sb-calls [data-server="store"]'); return c ? { text: c.textContent.trim(), turning: c.classList.contains("on"), logo: !!c.querySelector("svg") } : null; });
-// the listing of a folder's own files, kept back until released
 // an image's number in the study index file the page wrote
 const imageNumber = (id) => JSON.parse(drive.files.find((f) => f.name === "RaunTruth-images.json").bytes.toString()).images.find((i) => i.id === id)?.n;
+// the listing of a folder's own files, kept back until released
 const holdListing = (id) => { const h = held(); drive.hold = (call) => (call.kind === "list" && call.parent === id ? h.hold() : null); return h; };
 
 // the study's own page: its menu item opens Study Setup in a new page, and says so
