@@ -4205,7 +4205,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/status-bar/saved`); changes made one straight after another, on any of the sub-tabs, are written one after
   another, so that none undoes another; the page takes it at once, the header's title and the switcher's row following. A
   name left empty is refused, saying why, and the value before stays; an article that is not a link is refused the
-  same way. While the stage closes the study's data (`req/setup/promote`) the fields show their values and cannot be
+  same way. A description or an article emptied is written as empty and stays none when the study comes in again, the
+  `study.json`'s standing in only where the file says nothing. While the stage closes the study's data (`req/setup/promote`) the fields show their values and cannot be
   changed. The refusals read "A study needs a name." and "An article is a link, starting https://."
   (approved by the owner on 2026-12-09, who minds text that is always on show, not a line that explains an error).
   **Tentative**: the rows' labels are Name, Description and Article. Test: `web-tests/test_setup_settings_page.py`.
