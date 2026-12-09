@@ -14,10 +14,13 @@ import { readHistory, lastBy } from "../web/shared/truth_actions.js";
 import { parseModel } from "../web/shared/model_file.js";
 import { aspect } from "./setup_page.mjs";
 import { modelName } from "../web/shared/image_names.js";
+import { folderImages, holdImages } from "./folder_index.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, gt: false, rooted: true, editHistory: true });
 const { ROOT, FILES, writes, keptForever, viewOnly, sharedOut, studyFile, open, dataManagement, check, done } = drive;
+// the study index says which folder each image is in, which is where its model is saved
+drive.root.indexes(folderImages(FILES, ROOT));
 const id = (name) => FILES.find((f) => f.folder && f.name === name)?.id;
 // the access line once read: what it says, and whether it takes any room
 const line = (page) => page.waitForFunction(() => { const e = document.querySelector("#left .gt-access"); return e?.dataset.access ? { access: e.dataset.access, text: e.textContent.trim(), room: e.getClientRects().length > 0 && e.offsetHeight > 0 } : null; }).then((h) => h.jsonValue());
@@ -138,7 +141,7 @@ await check(msg.before.includes(png.name) && /Analysis Files/.test(msg.before) &
 await check(/^Uploaded/.test(msg.status) && msg.status.includes(png.name), "once the dialog is closed the status line still says it was uploaded", msg.status);
 await check(!FILES.some((f) => f.folder && f.name === subOf(png)), "Save makes no subfolder of the image's", sub);
 const file = FILES.find((f) => f.parent === ROOT && f.name === sub);
-await check(!!file && !FILES.some((f) => f.parent === EXT && f.name.startsWith(subOf(png))), "the file is the image's model beside it, `<stem>_model.json`, named the same whoever saves it, and nothing is written in the Analysis folder", FILES.filter((f) => f.parent === ROOT).map((f) => f.name));
+await check(!!file && !FILES.some((f) => f.parent === EXT && f.name === `${subOf(png)}.json`), "the file is the image's model beside it, `<stem>_model.json`, named the same whoever saves it, and nothing is written in the Analysis folder", FILES.filter((f) => f.parent === ROOT).map((f) => f.name));
 const gtDoc = parseModel(file.bytes.toString()), gtLast = await lastBy(gtDoc.history);
 await check(gtLast.by === "tester@example.com" && !Number.isNaN(Date.parse(gtLast.at)) && !("tagger" in gtDoc) && !("created" in gtDoc) && gtDoc.image.sha256 === createHash("sha256").update(png.bytes).digest("hex") && gtDoc.labels.length === 1,
   "the file's history names who made it and when, and the file the image's SHA-256, and holds the study's marks", gtDoc);
@@ -241,9 +244,9 @@ await page.context().close();
 // req/shell/extractions/unique-names: a second image of the same name once the extension is dropped, in the same folder: Update Common
 // Model writes nothing and says why; once it is renamed (and the index says so) the save goes through
 const twin = drive.w.of(ROOT).holds({ name: png.name.replace(/\.png$/, ".jpg"), bytes: Buffer.from(png.bytes) });
-const indexed = (images) => studyFile({ index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00:00Z", folders: [{ id: ROOT, name: "Study folder" }],
-  images: images.map((f) => ({ id: f.id, name: f.name, folder: ROOT, path: ["Study folder"], sha: createHash("sha256").update(f.bytes).digest("hex"), tags: [] })) } });
+const indexed = (images) => drive.root.indexes(images.map((f) => ({ id: f.id, name: f.name, folder: ROOT, path: ["Study folder"], size: f.bytes.length, sha: createHash("sha256").update(f.bytes).digest("hex"), modified: null })));
 indexed([png, beta, twin]);
+studyFile({ marks: {} });
 FILES.splice(FILES.indexOf(FILES.find((f) => f.parent === ROOT && f.name === sub)), 1);
 page = await open(true);
 await asTagger(page);
@@ -262,6 +265,7 @@ await page.click("#gt-close");
 await page.context().close();
 drive.w.renameFile(twin, "other_name.jpg");
 indexed([png, beta, twin]);
+studyFile({ marks: {} });
 page = await open(true);
 await asTagger(page);
 await page.click("#fx-add");

@@ -13,16 +13,24 @@ import { until, idle, orMissed } from "./page_until.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { STEP } from "./deadlines.mjs";
 import { modelName } from "../web/shared/image_names.js";
+import { folderImages, holdImages } from "./folder_index.mjs";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);
-const { drive, ROOT, studyFile, root, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
+const { w, drive, ROOT, studyFile, root, open, check, done, EMAIL } = await standIn({ answers, studies, rootDir });
 const OTHER = "someone@example.com";
+// the study index says which folder each image is in, which is where its model is saved
+// the images are in a data folder of their own, which the study file lists and Drive lets a tagger write, as it does not the root
+const DATA = w.of(ROOT).folder("Data").public().id;
+w.of(DATA).writableOnlyBy("tester@example.com", OTHER);
+holdImages(w.of(DATA), [image]);
+studyFile({ folders: [DATA] });
+root.indexes(folderImages(drive.files, DATA));
 const sha = createHash("sha256").update(fs.readFileSync(image)).digest("hex");
-const modelOf = () => drive.files.find((f) => f.parent === ROOT && f.name === modelName(path.basename(image)));
+const modelOf = () => drive.files.find((f) => f.parent === DATA && f.name === modelName(path.basename(image)));
 const marks = () => root.study()?.marks?.[sha] ?? {};
 
 const opened = async (page) => {
-  await openFromDrive(page, image);
+  await openFromDrive(page, image, { in: DATA });
   await page.waitForFunction((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && document.documentElement.dataset.gtLookup === "done", path.basename(image));
   await idle(page);
 };

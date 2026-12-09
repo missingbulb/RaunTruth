@@ -1,0 +1,22 @@
+// The name rules of a study's data folders, pure functions of names (req/shell/data/hidden-files, req/shell/extractions/model,
+// req/shell/extractions/unique-names): which files the page keeps beside the images, what an image's model is called, and which
+// image names share a model.
+"use strict";
+
+const MODEL_SUFFIX = "_model.json";
+const KEPT = /^rauntruth-/i;
+
+const stemOf = (name) => name.replace(/\.[^.]*$/, "");
+
+// whether a file is one the page keeps beside the images, never an image itself: named RaunTruth-… in any letter case, or ending _model.json
+export const kept = (name) => KEPT.test(name) || name.endsWith(MODEL_SUFFIX);
+
+// the name of an image's model, beside it in its folder
+export const modelName = (imageName) => stemOf(imageName) + MODEL_SUFFIX;
+
+// the names, among those of one folder's images, that another shares once the extension is dropped (letter case kept), each as given
+export function repeated(names) {
+  const images = names.filter((n) => !kept(n)), count = new Map();
+  for (const n of images) count.set(stemOf(n), (count.get(stemOf(n)) ?? 0) + 1);
+  return images.filter((n) => count.get(stemOf(n)) > 1);
+}

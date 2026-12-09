@@ -2,8 +2,8 @@
 // Google Drive dialog, from the Drive fake, on a deploy with a Google key (the World's w.site.withGoogle() or
 // withoutGoogleClient()): openFromDrive puts each file it is handed at Drive's top, listed in whichever folder the
 // dialog shows while it is being opened.
-// openFromDrive(page, file) takes a path or {name, mimeType, buffer}, as setInputFiles does, the same name and bytes
-// again being the same file on Drive; it pastes the file's link where the dialog takes one (req/shell/drive/dialog),
+// openFromDrive(page, file, { in: folder }) takes a path or {name, mimeType, buffer}, as setInputFiles does, the same name and bytes
+// again being the same file on Drive, in folder (a folder handle or id) where that is given, else at Drive's top; it pastes the file's link where the dialog takes one (req/shell/drive/dialog),
 // else opens it from the study's first folder, and returns once it is downloading.
 import fs from "node:fs";
 import path from "node:path";
@@ -14,7 +14,7 @@ import { world } from "./world.mjs";
 // per context, the files handed over: {name, buffer, id}
 const handed = new WeakMap();
 
-export async function openFromDrive(page, file) {
+export async function openFromDrive(page, file, { in: folder } = {}) {
   const ctx = page.context(), w = world(ctx.browser()), drive = w.drive;
   if (!siteSettings(ctx).env?.GOOGLE_API_KEY) throw new Error("openFromDrive needs a deploy with a Google key: w.site.withGoogle() or w.site.withoutGoogleClient()");
   if (!handed.has(ctx)) handed.set(ctx, []);
@@ -23,8 +23,11 @@ export async function openFromDrive(page, file) {
     ? { name: path.basename(file), mimeType: /\.png$/i.test(file) ? "image/png" : "image/tiff", buffer: fs.readFileSync(file) }
     : { ...file, buffer: Buffer.from(file.bytes ?? file.buffer) };
   // the same file handed again is the same file on Drive
+  const there = folder && drive.files.find((g) => g.parent === (folder.id ?? folder) && !g.folder && g.name === f.name && Buffer.from(g.bytes).equals(f.buffer));
   const again = mine.find((g) => g.name === f.name && g.buffer.equals(f.buffer));
-  if (again) f.id = again.id;
+  if (there) f.id = there.id;
+  else if (again) f.id = again.id;
+  else if (folder) f.id = w.of(folder).holds({ name: f.name, mimeType: f.mimeType, bytes: f.buffer }).id;
   else { f.id = w.file({ name: f.name, mimeType: f.mimeType, bytes: f.buffer }).id; mine.push(f); }
   drive.offered.add(f.id);
   try {

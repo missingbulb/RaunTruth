@@ -636,7 +636,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/hidden-files` The files the page itself keeps beside a study's images are never listed as images: those named `RaunTruth-…`, in any letter case, and those ending `_model.json`.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. A study's data folders hold, beside the
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the name rules (`web/shared/image_names.js`); not built yet: the loaders and Study Setup's lists. A study's data folders hold, beside the
   images, what the page keeps there: each image's model (`req/shell/extractions/model`) and the folder's previews file
   (`req/shell/drive/previews`). Study Setup's lists and counts and the study page's image loader (Load study images,
   the Drive dialog on a study's folders, the recents) leave out every file whose name starts with `RaunTruth-`,
@@ -723,13 +723,13 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/roles` A study names its Drive root; Drive's own sharing decides who sees it, who hands in work and who manages it.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. There are three levels, each Drive's
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). There are three levels, each Drive's
   sharing alone: seeing the study is reading its root; handing in work is writing its data folders, every listed
   folder (`req/shell/data/folders`), since a model is saved beside its image (`req/shell/extractions/model`); managing
   is writing the root. A tagger's write access to the data folders lets them change or delete images there too, which
   the owner accepts: Drive's bin keeps a deleted file for 30 days. Opening a study asks Drive whether the signed-in user may write the root and each listed
   folder, the folders in one batched request (approved by the owner, 2026-12-09); Update Common Model is offered for an image where Drive lets them
-  write that image's folder. There is no Analysis folder to write.
+  write that image's folder. There is no Analysis folder to write. Test: `web-tests/test_study_root.py`, `web-tests/test_gt_drive_page.py`.
 
   Set by the owner on 2026-11-02; moved to the study's root on 2026-11-07. A study's `root` is a link to its
   Google Drive root folder, the only folder the repo names; who may read it is Drive's sharing of it, members only
@@ -1060,11 +1060,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/layout` Each image's model is `<stem>_model.json` beside the image in its data folder; the Analysis folder of before, with its `Runs` and `Earlier`, is no longer read.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. A study has no Analysis folder. Each
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study has no Analysis folder. Each
   image's model sits beside the image, in the image's own folder, as `<stem>_model.json`, the image's name without its
   extension (`req/shell/extractions/model`). The page no longer reads the Analysis folder, its `Runs` or its
   `Earlier`, or any subfolder of before: they stay in Drive, untouched, and nothing on the page lists, counts or loads
-  from them. What follows is the layout of before, kept for the record.
+  from them. What follows is the layout of before, kept for the record. Test: `web-tests/test_truth_folders.py`, `web-tests/test_gt_drive_page.py`, `web-tests/test_extractions_page.py`.
 
   Changed by the owner on 2026-12-07 (`req/shell/batch`): a batch run writes no record of its run, only the image's
   model where it has none, so nothing new is written in `Runs`; the records already there are still read as earlier
@@ -1104,8 +1104,8 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/list` An image opening asks the store once whether it holds the image's model, so Load Common Model shows only where it does; the page lists no Analysis Files.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The one request as an image opens
-  asks the image's own folder for `<stem>_model.json` by name; nothing else is asked for, and no other folder.
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The one request as an image opens
+  asks the image's own folder for `<stem>_model.json` by name; nothing else is asked for, and no other folder. Test: `web-tests/test_extractions_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/test_truth_folders.py`.
 
   Changed by the owner on 2026-11-30 (`req/shell/annotate/choice`): Load Common Model loads the image's model directly, with
   no dialog; the list of an image's Analysis Files, and loading one of them, are gone. What follows is the list as it was.
@@ -1252,10 +1252,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/model` Each image has one model, `<stem>_model.json` beside the image in its folder, the same file for everyone, which every Upload adds to.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. The model is `<stem>_model.json` in
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The model is `<stem>_model.json` in
   the image's own folder, beside the image, the same file for everyone; it is found by that name there and by nothing
   else. A model in the Analysis folder of before is not the image's model until the owner has moved it
-  (`req/shell/extractions/migration`). What follows is the requirement before it.
+  (`req/shell/extractions/migration`). What follows is the requirement before it. Test: `web-tests/test_truth_folders.py`, `web-tests/test_extractions_page.py`, `web-tests/test_image_names.py`.
 
   Changed by the owner on 2026-11-29 (`req/shell/extractions/layout`): the model is `<stem>__<sha8>.json` in the
   extractions folder itself, not `model.json` in the image's subfolder; a subfolder's `model.json` is the image's model
@@ -1297,10 +1297,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/save` Upload writes the image's one model beside the image in its folder, keeping Drive's old revision; Download Analysis saves it as a file; a count says how many images wait to upload.
   <details>
 
-  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. Update Common Model writes
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Update Common Model writes
   `<stem>_model.json` into the image's own folder, which Drive must let the person write (`req/shell/data/roles`), and
   refuses for an image whose name repeats in its folder (`req/shell/extractions/unique-names`). The batch run writes
-  there too (`req/shell/batch`).
+  there too (`req/shell/batch`). Test: `web-tests/test_gt_drive_page.py`, `web-tests/test_batch_run_page.py`.
 
   Changed by the owner on 2026-11-30: the button reads **Update Common Model**.
 
@@ -1396,7 +1396,7 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/extractions/unique-names` An image's name is unique in its folder: the page refuses to save a model for an image whose name repeats there, and says why.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Not built yet. A model is named for its image, so two
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A model is named for its image, so two
   images of one name in one folder would share one model. Drive lets a folder hold two files of one name; the page
   does not rename them. Update Common Model, and the batch run for that image, write nothing for an image another
   image in its folder shares its name with, and say so, as the owner approved on 2026-12-09, in the words of the

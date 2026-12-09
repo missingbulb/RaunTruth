@@ -1,8 +1,8 @@
-// The annotator's side of the study's extractions folder (truth_folders.js): the line in the study's ground-truth box
-// (every `.gt-access` its panels hold) saying when the user may not save to it and how to get there
-// (req/shell/annotate/no-save), Save (req/shell/extractions/save) and the list of an image's extractions (req/shell/extractions/list).
+// The annotator's side of a study's models (truth_folders.js), each beside its image: the line in the study's ground-truth box
+// (every `.gt-access` its panels hold) saying when the user may not save to the image's folder and how to get there
+// (req/shell/annotate/no-save), Save (req/shell/extractions/save) and the look for an image's model (req/shell/extractions/list).
 "use strict";
-import { folderOf, saveModel, held, lookup, marksOf } from "../shared/truth_folders.js";
+import { analysisName, saveModel, lookup, marksOf, sharesName } from "../shared/truth_folders.js";
 import { asLoaded } from "../shared/as_loaded.js";
 import { writeMarks } from "../shared/study_root.js";
 import { LOCKED, lockedFile } from "../shared/lock.js";
@@ -11,8 +11,8 @@ import { parseModel } from "../shared/model_file.js";
 const SAY = {
   signedout: "You are not signed in, so nothing here can be saved to the study. Sign in to save; you can download your work meanwhile.",
   nosave: "You may not save to this study. Ask the study owner for access; you can download your work meanwhile.",
-  unset: "This study has not set up its Analysis folder yet, so nothing can be uploaded to it.",
-  view: "View only: the store lets you only view the study's Analysis folder. Ask its owner for edit access.",
+  unset: "The folder of this image is not known, so nothing can be uploaded beside it.",
+  view: "View only: the store lets you only view this image's folder. Ask the study owner for edit access.",
   unpermitted: "No permission: you did not let this site add files for you. Sign out, then sign in again and tick that box.",
   unknown: "Your sign-in ran out. Sign in again to save.",
   renew: "Checking whether you may save to this study waits for your sign-in, which has run out, to be renewed.",
@@ -21,24 +21,36 @@ const SAY = {
 export const LOCAL_GT = (remote) => `Only an image from ${remote.label} can be saved, not local files.`;
 
 // account: the sign-in; remote: the remote store; place: the study's place in it (study_root.js studyPlace); image() the image open, {name, sha256, source} or null; on() whether the user makes ground truth now;
-// may() whether the store lets this user save to the study's extractions folder, as far as last read: true, false, null while that
+// may() whether the store lets this user save to the study's data folders, as far as last read: true, false, null while that
 // waits for the sign-in to be renewed, undefined where the store did not answer; awaiting(el, says) puts the page's waiting control
 // in el, with the button that renews the sign-in
 export function truthTagger({ account, remote, place, image, on, may, awaiting }) {
   const sd = remote.writer(account);
   const reader = place.reader;
   const writer = { folder: sd.folder, create: sd.create, replace: sd.replace };
-  // the access last read: "write" | "view" | "unpermitted" | "unset" | "unknown", or "signedout" | "nosave" for who may not
-  // save at all; epoch: the draw a late answer belongs to
+  // the access last read to the open image's folder: "write" | "view" | "unpermitted" | "unset" | "unknown", or "signedout" | "nosave"
+  // for who may not save at all; epoch: the draw a late answer belongs to
   let access = null, epoch = 0;
   // the access lines as the page loaded, put back when the study leaves
   const asStarted = asLoaded([...document.querySelectorAll("#left .gt-access")]);
-  // the study's extractions folder and marks, from its root's study file
+  // the study's marks, from its root's study file
   const studyFile = (opts) => place.settings(opts).catch(() => null);
-  const where = async () => folderOf(await studyFile());
+  // the folder an image is in, from the study index's entry for it or else its source's own word; null where neither says
+  const folderOfImage = async (im) => {
+    if (!im?.source?.id) return null;
+    const index = await place.index().catch(() => null);
+    return index?.images.find((x) => x.id === im.source.id)?.folder ?? im.source.folder ?? null;
+  };
+  // the file names of the image's folder, from the study index: those the page knows of, so the image's own where it is not there
+  const namesIn = async (folder, im) => {
+    const index = await place.index().catch(() => null);
+    return index ? index.images.filter((x) => x.folder === folder).map((x) => x.name) : [im.name];
+  };
 
   async function read() {
-    const id = await where();
+    const im = image();
+    if (!remote.owns(im?.source)) return "write";
+    const id = await folderOfImage(im);
     if (!id) return "unset";
     try { return (await sd.access(id)) ?? "unknown"; } catch { return "unknown"; }
   }
@@ -68,21 +80,23 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
   return {
     draw, paint,
     leave() { access = null; epoch++; asStarted(); },
-    // Map(analysis name -> {held, needed}) of the images the extractions folder holds a model, a subfolder of before or a Needs GT
-    // marker for, from its one listing; empty while the study has no folder
+    // Map(analysis name -> {needed}) of the images the study index says were requested for ground truth (req/shell/extractions/marks-shown)
     async status() {
-      const folder = await where();
-      return folder ? held(reader, folder) : new Map();
+      const index = await place.index().catch(() => null), out = new Map();
+      for (const im of index?.images ?? []) if (im.requested && im.sha) out.set(analysisName(im.name, im.sha), { needed: true });
+      return out;
     },
     // the study file's marks, {<image's SHA-256>: {locked}}, as read in the minute
     async marks() { return (await studyFile())?.marks || {}; },
     // the image's model locked by its owner, file its id, or the lock taken off with null: one write to the study file (req/shell/extractions/lock)
     lock(sha, file) { return writeMarks({ reader, writer: sd, root: place.root(), changes: [{ sha, kind: LOCKED, mark: file ? { file, by: account.email() } : null }] }); },
-    // what the extractions folder holds of the image (truth_folders.js lookup), null where it has neither a model nor a subfolder
-    // of before, or the study has no folder: one request
+    // what the image's folder holds of its model (truth_folders.js lookup), null where it has none, where the image's folder is not
+    // known or where another image in it shares its name: one request
     async holds(img) {
-      const folder = await where(), found = folder ? await lookup(reader, folder, img) : null;
-      return found?.model || found?.sub ? found : null;
+      const folder = await folderOfImage(img);
+      if (!folder || sharesName(await namesIn(folder, img), img)) return null;
+      const found = await lookup(reader, folder, img);
+      return found.model ? found : null;
     },
     // an extraction's file, read now and parsed: the one download
     async read(id) { return parseModel(await reader.text(id)); },
@@ -94,16 +108,20 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
       if (access && access !== "write" && access !== "unknown") return SAY[access];
       return "";
     },
-    // the study's document written to the extractions folder as the model of the image open, or for im, an image {name, sha256,
-    // source} a save waiting on this device is for; known the historyKey of the model as last loaded or saved here, or null. {doc, key, sha, id} once
+    // the study's document written beside the image as its model, the image open or im, an image {name, sha256, source} a save waiting
+    // on this device is for; known the historyKey of the model as last loaded or saved here, or null. {doc, key, sha, id} once
     // written, doc as written, sha the file's SHA-256 or null, id the model's file; {moved} where the store holds newer work, which is left as it is (truth_folders.js saveModel);
-    // {locked: true} where the study file, as read in the minute, says its owner locked the image's model (req/shell/extractions/lock)
+    // {locked: true} where the study file, as read in the minute, says its owner locked the image's model (req/shell/extractions/lock);
+    // {refused: "repeated"} where another image in its folder shares its name (req/shell/extractions/unique-names)
     async save(doc, im = image(), _base = null, known = null, { columns } = {}) {
       if (lockedFile(marksOf((await studyFile())?.marks, im.sha256))) return { locked: true };
       // a document with no history of its own says who made it and when, which the file keeps as its history
       const full = { ...doc, ...(doc.history ? {} : { created: new Date().toISOString(), tagger: account.email() }),
         image: { ...(doc.image && typeof doc.image === "object" ? doc.image : {}), name: im.name, sha256: im.sha256, ...remote.cite(im.source) } };
-      const r = await saveModel({ reader, writer, folder: await where(), image: { name: im.name, sha256: im.sha256 }, doc: full, known, columns });
+      const folder = await folderOfImage(im);
+      if (!folder) throw Object.assign(new Error("the image's folder is not known"), { status: 400 });
+      const r = await saveModel({ reader, writer, folder, image: { name: im.name, sha256: im.sha256 }, names: await namesIn(folder, im), doc: full, known, columns });
+      if (r.refused) return { refused: r.refused };
       return r.moved ? { moved: r.moved } : { doc: full, key: r.key, sha: r.sha, id: r.id };
     },
   };
