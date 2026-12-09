@@ -24,7 +24,10 @@
 - **Reason:** the dictionary already carried every inherited-state gotcha, but no step made a reader
   of a macro collect them; 46 rows stayed `unverified` with no record of which were met most; a
   dialog key matching no label is silently ignored; the owner's own Fiji output is a free check of a
-  port.
-- **Actor:** @missingbulb (owner).
+  port. `verified: source` checked our reading of the Java only against our own numpy re-statement;
+  recorded ImageJ output closes that loop.
+- **Actor:** @missingbulb (owner); the oracle on condition that ImageJ runs by hand and never in the
+  regular tests.
 - **Model:** claude-opus-5-5
-- **Rejected:** fiji-skill's own flow (propose, then drive a live Fiji): no study or page runs Fiji.
+- **Rejected:** fiji-skill's own flow (propose, then drive a live Fiji): no study or page runs Fiji;
+  full Fiji (706 MB) and pyimagej; running published macros as the oracle.

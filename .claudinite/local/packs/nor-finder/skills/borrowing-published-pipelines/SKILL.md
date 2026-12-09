@@ -93,7 +93,13 @@ output is what the first render shows the owner (State 2), and it becomes the fi
 1. Look up each `run("…")` command, macro function and API call in `imagej_dictionary.yaml`. For a
    miss, read the command's Java source once (`imagej/ImageJ`, or the Fiji plugin that owns it). Add
    its entry with `java_ref` and `ij_version`, then use it. A macro option key that matches no
-   dialog label in the Java is silently ignored, so check the keys too.
+   dialog label in the Java is silently ignored, so check the keys too. Where a port must match
+   ImageJ's numbers, add a case to `ij_oracle/generate.py`, record it by hand and name it in the
+   entry's `oracle`; never run a third-party macro there.
+
+   ```
+   python3 dev/tools/recipe_book/ij_oracle/generate.py --ij-source <imagej/ImageJ checkout at the pinned commit>
+   ```
 2. Before translating, write down the state the macro inherits and never sets: black background
    (`Options...`), `Set Measurements...` and its `redirect`, the display range before a bit-depth
    conversion, a `global` scale, a leftover selection. Write the value you assumed for each. Trace which
