@@ -85,6 +85,11 @@ def size(image):
     return image['cd31'].shape[2], image['cd31'].shape[1]
 
 
+SEEDED_BY = ['vessel_model.BACKGROUND_UM', 'vessel_model.SMOOTH_UM', 'vessel_model.SIGNAL_OVER_NOISE',
+             'vessel_model.SEED_SIGMA', 'vessel_model.GROW_SIGMA', 'vessel_model.CANDIDATE_SEED_SIGMA',
+             'vessel_model.CANDIDATE_GROW_SIGMA', 'vessel_model.MIN_OBJECT_UM2', 'v3_geodesic_bridges.RIDGE_UM']
+
+
 def seeds(image):
     """What every version draws from the whole stack (the flattened signal and depth, the masks, the ridge map), for a
     crop of it to start from."""

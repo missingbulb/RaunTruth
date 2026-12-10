@@ -6,7 +6,10 @@ Run: python3 -m pytest studies/vascular/algorithm-tests/test_crop_hooks.py
 import os
 import sys
 
+import importlib
+
 import numpy as np
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'algorithm'))
 import vascular as S
@@ -53,3 +56,27 @@ def test_a_crop_s_model_comes_back_in_the_whole_stack_s_pixels():
 def test_the_boxes_are_the_truth_s_tiles_in_pixels():
     assert S.boxes({'tiles': [{'box_um': [5, 10, 50, 500]}]}, image()) == [(10, 20, 100, 120)]
     assert S.boxes({'nodes': []}, image()) == []
+
+
+def constants(mod):
+    m = importlib.import_module(mod)
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    return [f'{mod}.{k}' for k, v in vars(m).items()
+            if k.isupper() and (num(v) or (isinstance(v, tuple) and v and all(num(x) for x in v)))]
+
+
+@pytest.mark.parametrize('const', [c for mod in ('vessel_model', 'v3_geodesic_bridges') for c in constants(mod)])
+def test_seeds_change_with_no_constant_but_those_named_as_feeding_them(const, monkeypatch):
+    img = image()
+    base = S.seeds(img)
+    mod, name = const.rsplit('.', 1)
+    v = getattr(importlib.import_module(mod), name)
+    monkeypatch.setattr(importlib.import_module(mod), name, tuple(x * 1.5 for x in v) if isinstance(v, tuple) else v * 1.5 + 1)
+    try:
+        now = S.seeds(img)
+    except Exception:
+        now = None
+    same = now is not None and base.keys() == now.keys() and all(
+        all(np.array_equal(a, b) for a, b in zip(*(x if isinstance(x, tuple) else (x,) for x in (base[k], now[k]))))
+        for k in base)
+    assert same or const in S.SEEDED_BY
