@@ -15,10 +15,14 @@ import numpy as np
 from scipy import ndimage as ndi
 
 THRESH = 2.0
+SCALE = 1.0
+SEEDED_BY = ['dots_alg.SCALE']
+CALLS = []
 
 
 def seeds(image):
-    return {'median': float(np.median(image['img']))}
+    CALLS.append(SCALE)
+    return {'median': SCALE * float(np.median(image['img']))}
 
 
 def crop(image, box, seeds):
@@ -145,3 +149,13 @@ def test_run_needs_a_proof_on_the_current_code_and_full_scores_only_what_the_cro
     for r in out['rows']:
         assert (r['variant'] in out['kept']) == (r['crop'] >= base_crop - proof['margin'])
         assert ('full' in r) == (r['variant'] in out['kept'])
+
+
+def test_seeds_are_computed_once_per_image_and_per_value_of_what_feeds_them(dots):
+    study, pairs, images = dots
+    boxes = screen.plan(study, pairs, images, core=100, halo=10)
+    cache = {}
+    vs = variants(3) + [dict(version='v1', set={'dots_alg.SCALE': 1.5})]
+    for v in vs:
+        screen.crop_counts(study, v, pairs, images, boxes, cache)
+    assert study.module.CALLS == [1.0, 1.5]

@@ -9,11 +9,12 @@ of the study's algorithm set for the run. `prove` scores each both ways and writ
 data/raw/screen/proof.json; `run` screens with it and writes data/raw/screen/run.json. The screening-many-variants
 skill says when a screen pays and how to read it.
 
-What it needs of the study's module beyond the contract (lab/README.md):
+What it needs of the study's module beyond the contract (lab/README.md), SEEDED_BY optional:
   size(image) -> (width, height) in pixels
   crop(image, box, seeds) -> the image cut to box (x0, y0, x1, y1), carrying seeds cut to it
   uncrop(model, box, image) -> a model of the crop moved into the whole image's pixels
   seeds(image) -> what the study computes over the whole image (a statistic, a normalised plane), optional
+  SEEDED_BY -> the module constants ('module.NAME') seeds depends on, so a variant changing none reuses them
   boxes(truth, image) -> the boxes a ground-truth file marks, optional; random cores where it marks none
 """
 import argparse
@@ -100,11 +101,29 @@ def add(a, b, w=1.0):
     return a
 
 
-def crop_counts(study, variant, pairs, images, boxes):
+def seeds_of(study, variant, images, cache):
+    """{image sha256: seeds} under the variant's settings, from cache where the constants the study says feed its seeds
+    (`SEEDED_BY`) hold the values they held when cached; a study naming none computes them for every variant."""
+    m = study.module
+    if not hasattr(m, 'seeds'):
+        return {}
+    by = getattr(m, 'SEEDED_BY', None)
+    feed = tuple((k, getattr(importlib.import_module(k.rsplit('.', 1)[0]), k.rsplit('.', 1)[1])) for k in by) if by is not None \
+        else name(variant)
+    out = {}
+    for sha, img in images.items():
+        key = (sha, repr(feed))
+        if key not in cache:
+            cache[key] = m.seeds(img)
+        out[sha] = cache[key]
+    return out
+
+
+def crop_counts(study, variant, pairs, images, boxes, cache=None):
     """{ground-truth sha256: counts} of the variant on the crops, each scored inside its core alone."""
     out = {}
     with patched(variant.get('set', {})):
-        seeds = {sha: study.module.seeds(img) for sha, img in images.items()} if hasattr(study.module, 'seeds') else {}
+        seeds = seeds_of(study, variant, images, {} if cache is None else cache)
         for e, t in pairs:
             img = images[e['sha256']]
             W, H = study.module.size(img)
@@ -141,13 +160,14 @@ def f1(counts, w=None):
 
 
 _JOB = {}
+_SEEDS = {}
 
 
 def _job(args):
     kind, v = args
     j = _JOB
     t = time.perf_counter()
-    c = (crop_counts(j['study'], v, j['pairs'], j['images'], j['boxes']) if kind == 'crop'
+    c = (crop_counts(j['study'], v, j['pairs'], j['images'], j['boxes'], _SEEDS) if kind == 'crop'
          else full_counts(j['study'], v, j['pairs'], j['images']))
     return c, time.perf_counter() - t
 
