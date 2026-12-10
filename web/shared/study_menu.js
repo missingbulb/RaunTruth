@@ -2,8 +2,12 @@
 // user may see, why one may not be opened here, and the menu that finds one by typing. What it needs of the page it is
 // handed: where studies live and how one is opened, the open study, whether the store is not to be asked now (storeUnasked), its
 // stage's tag, and, on a page that keeps studies for offline,
-// the offline marks (offlineCopy, markOffline, markOf).
-import { members, offers, released } from "./members.js";
+// the offline marks (offlineCopy, markOffline, markOf). Each study is shown as the settings file its owner keeps names it, as this
+// device last read it (req/shell/study/directory), the list the release wrote standing in until it has.
+import { members, memberCalls, readable, offers, released } from "./members.js";
+import { kept, keep, usable, overlaid, lacking, differs, valuesOf, listing, refreshed } from "./study_directory.js";
+import { work } from "./pending.js";
+import { throttled } from "./drive_throttle.js";
 
 export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, current, storeUnasked, stageTag, stageHover, showStage,
   stagePop, offlineCopy, markOffline, markOf }) {
@@ -13,16 +17,52 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   let listed = [], memberIds = null, memberStale = false, asking = null;
   async function readMembers() {
     if (storeUnasked()) return;
-    if (!signIn.signedIn()) { asking = null; memberIds = null; memberStale = false; return; }
+    if (!signIn.signedIn()) { asking = null; memberIds = null; memberStale = false; if (wanted()) readDirectory(); return; }
     const last = signIn.learned("members");
     if (!signIn.token()) { memberIds = last; memberStale = true; return; }
     if (!listed.some((s) => s.root)) return;
     const key = [signIn.email(), signIn.token(), ...listed.map((s) => s.root)].join();
     if (asking?.key !== key) {
-      asking = { key, done: members(remote, listed).then((ids) => { signIn.learn("members", ids); memberIds = ids; memberStale = false; },
-        (e) => { console.warn("who may open which study was not read:", e); memberIds = last; memberStale = true; }) };
+      const asked = listed.filter((s) => s.root), got = (ids) => { signIn.learn("members", ids); memberIds = ids; memberStale = false; };
+      const failed = (e) => { console.warn("who may open which study was not read:", e); memberIds = last; memberStale = true; };
+      if (wanted() && !reading) {
+        // the settings files' listings go in the same batch request; opening a study waits for who may open it, not for the files
+        let known, broke, heard = false;
+        const told = new Promise((ok, no) => { known = ok; broke = no; });
+        readDirectory({ calls: memberCalls(asked), took: (answers) => { got(readable(asked, answers.map((a) => a?.status ?? null))); heard = true; known(); } })
+          .catch((e) => { broke(e); if (heard) console.warn("the study list was not read:", e); });
+        asking = { key, done: told.catch(failed) };
+      } else asking = { key, done: members(remote, listed).then(got).catch(failed) };
     }
     await asking.done;
+  }
+  // The settings files of the studies with a root read for the list (req/shell/study/directory): each root listed for its file, in
+  // one batch request (with joined.calls, asked of the same request, their answers handed to joined.took), then each file;
+  // what they say replaces the device's copy entry by entry, and the switcher is drawn again. One at a time.
+  let reading = null;
+  const wanted = () => lacking(listed, usable(kept(), signIn.signedIn()));
+  function readDirectory(joined = null) {
+    if (reading && !joined) return reading;
+    const asked = listed.filter((s) => s.root);
+    if (!asked.length || !remote.ready || storeUnasked() || throttled() || (signIn.signedIn() && !signIn.token())) return Promise.resolve();
+    const signedIn = signIn.signedIn(), n = joined?.calls.length ?? 0;
+    const doing = work.during((async () => {
+      const answers = await remote.batched([...(joined?.calls ?? []), ...asked.map((s) => listing(remote, s.root))]);
+      joined?.took(answers.slice(0, n));
+      keep(await refreshed({ remote, studies: asked, answers: answers.slice(n), copy: usable(kept(), signedIn), signedIn }));
+      drawStudies();
+    })(), "the study list's settings files").finally(() => { reading = null; });
+    if (joined) reading = doing; else reading = doing.catch((e) => console.warn("the study list was not read:", e));
+    return doing;
+  }
+  // The study on show's settings file as the page has read it: where it says otherwise than the copy, the copy has it at once and
+  // every study is read again; where the copy lacks a study, the read the load makes follows and keeps it
+  function settingsRead(id, doc) {
+    const values = valuesOf(doc), copy = usable(kept(), signIn.signedIn());
+    if (!listed.some((s) => s.id === id && s.root) || wanted() || !differs(copy, id, values)) return;
+    keep({ ...kept(), [id]: { ...values, signedIn: signIn.signedIn() } });
+    drawStudies();
+    readDirectory().catch((e) => console.warn("the study list was not read:", e));
   }
   // The header's switcher, after GitHub's repository switcher: every study the build lists that the user may see, each a
   // link to its address, found by typing; the arrow keys mark one, Enter opens it. A plain click swaps it in place.
@@ -47,10 +87,10 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     try { return (await remote.publicly(root)) === false ? "That study is not open right now." : null; } catch (e) { console.warn("whether the study is open was not asked:", e); return null; }
   }
   function drawStudies() {
-    // the study on show is listed by its name and stage as the page reads them from its own settings file, the Study Directory
-    // holding what they were at the last release (req/shell/study/directory); the list itself keeps the directory's
+    // the study on show is listed by its name and stage as the page reads them from its own settings file, the others by the copy this
+    // device keeps of theirs, the release's list standing in for one it lacks (req/shell/study/directory)
     const shownId = current()?.id;
-    const drawn = listed.map((s) => (s.id === shownId ? { ...s, ...(current().stage ? { stage: current().stage } : {}), ...(current().title ? { title: current().title } : {}) } : s));
+    const drawn = overlaid(listed, usable(kept(), signIn.signedIn())).map((s) => (s.id === shownId ? { ...s, ...(current().stage ? { stage: current().stage } : {}), ...(current().title ? { title: current().title } : {}) } : s));
     $("#study-stale").hidden = !(signIn.signedIn() && memberStale && memberIds);
     $("#study-stale").textContent = `The list is as ${remote.short} last said: it renews when you click and the sign-in lets the page ask again.`;
     $("#study-list").replaceChildren(...drawn.filter((s) => offers(s, { signedIn: signIn.signedIn(), ids: memberIds })).map((s) => {
@@ -116,6 +156,6 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     }
   };
 
-  return { load, refusal, readMembers, draw: drawStudies, studyIcon, markCurrent,
+  return { load, refusal, readMembers, settingsRead, draw: drawStudies, studyIcon, markCurrent,
     get listed() { return listed; }, get memberIds() { return memberIds; }, get listedReady() { return listedReady; } };
 }

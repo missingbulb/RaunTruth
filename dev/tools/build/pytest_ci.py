@@ -80,7 +80,4 @@ def pytest_sessionstart(session):
     if hasattr(session.config, 'workerinput') or _built or session.config.option.collectonly:
         return
     _built.append(True)
-    # without the ids of the studies' settings files (req/shell/study/directory): a test run reads no study's storage, and
-    # every study is listed as the build lists one it cannot read
-    env = {k: v for k, v in os.environ.items() if not k.startswith('RAUNTRUTH_STUDY_')}
-    subprocess.run([sys.executable, BUILD], check=True, timeout=300, stdout=subprocess.DEVNULL, env=env)
+    subprocess.run([sys.executable, BUILD], check=True, timeout=300, stdout=subprocess.DEVNULL)

@@ -39,15 +39,16 @@ const kept = (file) => ({ title: file.title ?? null, description: file.descripti
 // the stage read from the study file, which the study.json's stage stands in for where the file names none or cannot be read: from the
 // minute's copy, or fresh; the one the account last read stands in while the store does not answer. A visitor who never signs in reads
 // it too, by the site's key, since the file is shared by link. A study with no stage keeps none. offline(): whether the store is out of
-// reach, so not asked. The settings the file holds are put on the manifest too, as the account last read them while the store is out
+// reach, so not asked. onSettings(id, file): told of the file as it is read. The settings the file holds are put on the manifest too, as the account last read them while the store is out
 // of reach.
-export async function readStage({ manifest, remote, signIn, place, offline, fresh = false }) {
+export async function readStage({ manifest, remote, signIn, place, offline, fresh = false, onSettings = () => {} }) {
   if (!manifest || manifest.stage == null) return manifest?.stage ?? null;
   const name = "stage:" + manifest.id, settings = "settings:" + manifest.id;
   let file = null;
   if (remote.ready && (!signIn.signedIn() || signIn.token()) && place.root() && !offline()) {
     try {
       file = await place.settings({ fresh, fallback: settingsOf(manifest) });
+      if (file) onSettings(manifest.id, file);
       if (file && STAGES.includes(file.stage) && signIn.signedIn()) signIn.learn(name, file.stage);
       if (file && signIn.signedIn()) signIn.learn(settings, kept(file));
       // the z-step the study states (req/setup/z-step), for a stack whose file does not record it

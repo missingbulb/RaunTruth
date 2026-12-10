@@ -10,8 +10,8 @@ so does a local preview:
 It also fetches the third-party wheels the studies install into Pyodide (packages Pyodide does not
 ship, each study's python.wheels) into web/vendor/, so the page never depends on PyPI at run time;
 writes the version history the page shows (version_history.py) and the Study Directory its header offers
-(studies.json), each study's name, stage and description read from its settings file by the id in the
-environment variable RAUNTRUTH_STUDY_<STUDY> (req/shell/study/directory); publishes the page again as app/<id>.html for each of them, which Cloudflare serves at
+(studies.json), each study's name, stage and description as its study.json says them, the page reading each study's own settings
+file and keeping what they say on the device (req/shell/study/directory); publishes the page again as app/<id>.html for each of them, which Cloudflare serves at
 /app/<id>, carrying the study's own icon and poster (req/shell/site/icons); lists the supported browsers on the landing
 page (req/shell/site/landing, which lists no study); writes sitemap.xml and robots.txt (req/shell/site/crawlers) and the headers Cloudflare adds (_headers); and writes the deployment's
 settings into the published web/config.js from the repository variables: GOOGLE_API_KEY turns on
@@ -85,66 +85,21 @@ def wheels():
 STAGES = ('Setup', 'Develop', 'Analyze', 'Review', 'Public')
 
 
-def settings_file(sid, transport, env):
-    """A study's settings file as the release reads it (req/shell/study/directory), by the id its environment variable holds:
-    (the file's JSON, its id), or (None, None) where there is no variable or the read fails, said by the study's id alone."""
-    import fetch  # the lab's, which names the variable; imported here as the image's build of the wheel list runs without the lab's other files
-    fid = env.get(fetch.env_name(sid))
-    if not fid:
-        print(f'build: study "{sid}": no id in the environment, so it is listed by its id', file=sys.stderr)
-        return None, None
-    with tempfile.TemporaryDirectory() as tmp:
-        out = os.path.join(tmp, 'settings.json')
-        try:
-            transport.download(fid, out)
-            doc = json.load(open(out, encoding='utf-8'))
-        except Exception as e:
-            print(f'build: study "{sid}": its settings file was not read ({type(e).__name__}), so it is listed by its id', file=sys.stderr)
-            return None, None
-    if not isinstance(doc, dict):
-        print(f'build: study "{sid}": its settings file is not JSON, so it is listed by its id', file=sys.stderr)
-        return None, None
-    print(f'build: study "{sid}": its settings file was read', file=sys.stderr)
-    return doc, fid
-
-
-class SettingsRead:
-    """The release's read of a link-shared settings file, with the standard library alone: its runner has no gdown."""
-
-    def download(self, drive_id, out):
-        import urllib.parse
-        import urllib.request
-        url = 'https://drive.google.com/uc?' + urllib.parse.urlencode({'export': 'download', 'id': drive_id})
-        with urllib.request.urlopen(url, timeout=60) as got, open(out, 'wb') as f:
-            f.write(got.read())
-
-
-def studies(root, transport=None, env=os.environ):
-    """The Study Directory (req/shell/study/directory), [{id, title, stage, description?, settings?, icon?, root?}] by title: every
-    study under studies/, with its icon, its Drive root's id and, read at the release from its settings file by the id env holds
-    for it, its name, stage, description and that file's id; a key the file lacks is the study.json's, and a study whose file
-    is not read is listed by its id, in Setup. A study with no root, the Image Viewer, is listed from its study.json. Which of
-    them a visitor is offered the page decides at run time (shell/study/members)."""
-    transport = transport or SettingsRead()
+def studies(root):
+    """The Study Directory (req/shell/study/directory), [{id, title, stage, description?, icon?, root?}] by title: every study under
+    studies/ as its study.json lists it, with its icon and its Drive root's id; a title the study.json lacks is the study's id, and a
+    stage a rooted study's lacks is Setup. A study with no root, the Image Viewer, keeps the stage its study.json names, or none.
+    The page reads each study's own settings file, and keeps what they say (req/shell/study/directory)."""
     found = [study_layout.read(os.path.dirname(p)) for p in glob.glob(os.path.join(root, 'studies', '*', 'study.json'))]
-    folder = lambda m: re.search(r'/folders/([\w-]+)', m.get('root') or '')
     listing = []
     for m in sorted(found, key=lambda m: m['id']):
-        entry = {k: m[k] for k in ('id', 'icon') if k in m}
-        if not folder(m):
-            entry.update({k: m[k] for k in ('title', 'stage', 'description') if k in m})
-            entry.setdefault('title', m['id'])
-            listing.append(entry)
-            continue
-        entry['root'] = folder(m).group(1)
-        doc, fid = settings_file(m['id'], transport, env)
-        if doc is None:
-            entry.update(title=m['id'], stage='Setup')
-        else:
-            said = lambda k: doc[k].strip() if isinstance(doc.get(k), str) and doc[k].strip() else None
-            description = said('description') or m.get('description')
-            entry.update(title=said('title') or m['title'], stage=said('stage') if said('stage') in STAGES else m.get('stage') if m.get('stage') in STAGES else 'Setup',
-                         settings=fid, **({'description': description} if description else {}))
+        entry = {k: m[k] for k in ('id', 'icon', 'title', 'stage', 'description') if k in m}
+        entry.setdefault('title', m['id'])
+        folder = re.search(r'/folders/([\w-]+)', m.get('root') or '')
+        if folder:
+            entry['root'] = folder.group(1)
+            if entry.get('stage') not in STAGES:
+                entry['stage'] = 'Setup'
         listing.append(entry)
     return sorted(listing, key=lambda m: m['title'].lower())
 
@@ -154,7 +109,7 @@ def study_pages(root, top, listing=None):
     (top: the names under app/) would hide that file or be hidden by it, and is refused. listing: the Study Directory,
     listed from the studies' own files where not given."""
     pages = []
-    for s in listing if listing is not None else studies(root, env={}):
+    for s in listing if listing is not None else studies(root):
         taken = {s['id'], s['id'] + '.html'} & (set(top) | set(RESERVED))
         if taken:
             raise ValueError(f'study "{s["id"]}" would take {", ".join(sorted(taken))}, which the site already serves')
@@ -239,9 +194,9 @@ def published(root):
                 yield rel
 
 
-def assemble(root, out, env, transport=None, listing=None):
+def assemble(root, out, env, listing=None):
     """Copies the published set into out/ beside the files tracked there; each study's page carries the name and description the
-    Study Directory holds for it (listing, or read through transport with the ids env holds). Returns the file count."""
+    Study Directory holds for it (listing, or the studies' own study.json). Returns the file count."""
     kept = {os.path.relpath(os.path.join(root, p), out) for p in tracked(root)}
     for d, _, fs in os.walk(out):
         for f in fs:
@@ -261,7 +216,7 @@ def assemble(root, out, env, transport=None, listing=None):
             shutil.copy2(src, os.path.join(app, name))
     top = {served(rel).split('/')[1] for rel in files if served(rel).startswith(APP + '/')} | set(GENERATED)
     index = open(os.path.join(app, 'index.html')).read()
-    listing = listing if listing is not None else studies(root, transport, env)
+    listing = listing if listing is not None else studies(root)
     for page in study_pages(root, top, listing):
         sid = page[:-len('.html')]
         with open(os.path.join(app, page), 'w') as f:
