@@ -1231,6 +1231,11 @@ html:not(.offline) #welcome-offline { display: none; }
 #left { grid-column: 2; } #gutter-left { grid-column: 3; } #view { grid-column: 4; }
 :root[data-page=setup] body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 64px minmax(0, 1fr) 1cm; }
 :root[data-page=setup] #statusbar { grid-row: 3; }
+/* a phone: the header's controls wrap onto a second row, so every control stays inside the window */
+@media (max-width: 520px) {
+  :root[data-page=setup] body { grid-template-rows: auto minmax(0, 1fr) 1cm; }
+  :root[data-page=setup] header { flex-wrap: wrap; height: auto; min-height: 64px; padding: 8px 16px; }
+}
 #setup-note { grid-row: 2; margin: var(--pad) 16px; }
 #setup { grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding: var(--pad) 16px 0; gap: var(--pad); }
 #setup[hidden], #setup-note[hidden] { display: none; }
@@ -1314,7 +1319,7 @@ html:not(.offline) #welcome-offline { display: none; }
 /* in the mode the left bar keeps the Image box; the study's own panels and the steps step aside */
 :root[data-mode=data] [data-study-panel], :root[data-mode=data] .study-box { display: none !important; }
 /* tags and Study images: a tag as a chip, its × taking it off; a folder's tags on its images dimmed */
-#study-hide-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; min-height: 4px; }
+#study-hide-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; min-height: 21px; }
 .tag-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 7px; border: 1px solid var(--line); border-radius: var(--r-chip); font-size: 12px; white-space: nowrap; }
 .tag-chip.inherited { color: var(--dim); border-style: dashed; padding-right: 7px; }
 .tag-chip .untag { border: 0; background: transparent; padding: 0 3px; color: var(--dim); font-size: 13px; line-height: 1; }

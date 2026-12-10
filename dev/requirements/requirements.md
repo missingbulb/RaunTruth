@@ -4026,7 +4026,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Vascular) and Open ↗ (`req/setup/image`). An image with no model shows its thumbnail alone and no count. **A row
   opened**: clicking a row opens it in place, under itself, one at a time, opening another closing the first: the
   image's facts (its folder, tags and description) beside the model's (its state, what it started from, the areas
-  reviewed, its history), with "Lock on the study page ↗" (approved by the owner), a link to the image's address with
+  reviewed, its history), with "Lock on the study page ↗" (approved by the owner; an image with no model offers none), a link to the image's address with
   its model: Lock and Unlock stay on the study page only, and Setup shows the lock state and links there. On a narrow
   window the model's facts go under the image's. **Chips**: above the rows, All · Locked · Unlocked · No model, each
   with its count, one chosen at a time, All at first; a chip shows the rows of that state. **The rail**: the study's
@@ -4042,10 +4042,10 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/extractions/summary`), one read per folder, sent with the others once the settings file is in
   (`req/shell/study/reads`). A row whose model is newer than its summary entry, or has none, shows what is known and
   nothing else: its thumbnail with no drawing, its lock and its last edit, and "—" for the count, with no mark and no
-  line about it; opened, its model's facts show "—" the same way. Updating the folder's previews brings it up to date. **Tentative**: Unlocked counts the images with a model that
+  line about it; opened, its model's facts show "—" the same way. **A row opened comes into view**, with what it opens, when it is opened below the fold, by a click. **Nothing in the list moves once it is shown**: the settings file gives the Study images section, its hide rule included, before the rows are listed, so the section is drawn from it whether or not the index is written. Updating the folder's previews brings it up to date. **Tentative**: Unlocked counts the images with a model that
   is not locked; the thumbnail of an image with no preview is the store's own small picture or none;  an image's tags and description are edited in the row opened, as the Tags box did; Update
   previews is a button at the head of a folder's rows, while the stage lets the study's data change. Test:
-  `web-tests/test_setup_images_page.py`.
+  `web-tests/test_setup_images_page.py` with `web-tests/setup_defects_driver.mjs`, which checks the Lock link, the row opened coming into view, and the list standing still.
   </details>
 
 - `req/setup/images-models/repeated-names` While a data folder holds two or more images of one name, Images & Models shows a banner above the rows and a ⚠ on each such row and on the folder in the rail.

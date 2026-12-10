@@ -1,7 +1,7 @@
 /* Study Setup's Images & Models panel (data-panel=images): one column, the list of images under the study's own settings */
 #data-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 0; }
 #data-col[hidden] { display: none; }
-#data-index { min-height: 1.4em; }
+#data-index, #study-hide-count { min-height: 1.4em; }
 #study-set[data-waiting] { visibility: hidden; }
 #study-set { margin-top: 0; padding: 0 0 8px; border-top: 0; border-bottom: 1px solid var(--line); }
 

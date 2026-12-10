@@ -86,7 +86,7 @@ export function dataMode(ctx) {
   // every folder under the study's own, listed with every file in it; once per study
   function load() {
     if (loaded) return loaded;
-    if (offline()) { msg($("#data-msg"), "You are offline: the study's folders can be read once you are back online."); return Promise.resolve(); }
+    if (offline()) { msg($("#data-msg"), "You are offline: the study's folders can be read once you are back online."); drawStudySet(null); return Promise.resolve(); }
     msg($("#data-msg"), "");
     const of = epoch, slot = calls.fill($("#images-rows"), "store", "the study's folders");
     return (loaded = work.during((async () => { try {
@@ -96,6 +96,7 @@ export function dataMode(ctx) {
       const top = place.root();
       roots = top ? (s?.folders || [s?.data || top]) : [];
       look = { group: s?.group || null, hide: s?.hide || [], spacing: s?.spacing || null };
+      drawStudySet(s?.index);
       if (top) try { tagsDoc = await readTags(reader, top); } catch (e) { console.warn("the tags file was not read:", e); tagsDoc = { images: {}, folders: {}, unread: true }; }
       if (of !== epoch) return;
       marks = s?.marks || {};
