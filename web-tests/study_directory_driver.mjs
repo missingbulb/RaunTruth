@@ -129,6 +129,39 @@ try {
     await page.context().close();
   }
 
+  // (h) a settings file that states no name, as one is until its owner names the study: the page shows the study.json's in its
+  // place, and that is no difference from the copy, so a visit with the copy kept reads no root
+  {
+    const was = roots.shelves.studyFile().bytes;
+    roots.shelves.studyFile().bytes = Buffer.from(JSON.stringify({ format: "rauntruth-study/3", stage: "Develop" }));
+    const once = await visit({ study: "shelves" });
+    await settled(once.page, Object.keys(SAYS));
+    const copy = await kept(once.page);
+    await once.page.context().close();
+    check(copy.shelves && !("title" in copy.shelves) && copy.shelves.stage === "Develop", "a settings file stating no name keeps none", copy.shelves);
+    const { page, calls } = await visit({ study: "shelves", keeps: copy });
+    check(!listings(calls).length && !reads(calls, "nor").length, "and a visit to that study with the copy kept reads no root: the study.json's name standing in is no difference",
+      [listings(calls).length, reads(calls, "nor").length]);
+    check(JSON.stringify(await kept(page)) === JSON.stringify(copy), "and the copy stays as it was", await kept(page));
+    roots.shelves.studyFile().bytes = was;
+    await page.context().close();
+  }
+
+  // (i) while the store's wait after a throttle lasts, the settings files are not read, and who may open each study still is: the
+  // switcher lists the account's studies and the study opens
+  {
+    const device = w.device().signedInAs(ada).keeps({ "nor-drive-throttled-until": JSON.stringify(Date.now() + 10 * 60000) });
+    const n = drive.calls.length;
+    const page = await device.opens("nor", { until: "title" }).catch((e) => { check(false, "a study opens while the store's wait lasts, nothing kept", String(e?.message ?? e).split("\n")[0]); return null; });
+    if (page) {
+      await idle(page);
+      const shown = await page.waitForFunction(() => document.querySelectorAll("#study-list a").length === 3, null, { timeout: 5000 }).then(() => true, () => false);
+      check(shown, "while the store's wait lasts, the switcher still lists the studies the account may open", await names(page));
+      check(!listings(since(n)).length && !(await kept(page)), "and reads no settings file for the list", [listings(since(n)).length, await kept(page)]);
+    }
+    await device.context().then((c) => c.close());
+  }
+
   // (f) signed out: the roots shared by link are read by the site's key, the study files Public listed to everyone, and the device keeps them
   {
     for (const id of ["nor", "shelves"]) roots[id].public().saysStudy({ stage: "Public" });
