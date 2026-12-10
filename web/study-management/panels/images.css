@@ -44,6 +44,17 @@
 .img-row .count { grid-column: 6; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
 .img-row a.open { grid-column: 7; font-size: 12px; white-space: nowrap; }
 
+/* a phone: a row on two lines, the thumbnail and the name above, the lock, time, count and Open ↗ under */
+@media (max-width: 520px) {
+  .img-row { grid-template-columns: 22px 44px 22px minmax(0, 1fr) auto max-content; row-gap: 2px; }
+  .img-row .pick, .img-row .pic { grid-row: 1; }
+  .img-row .name { grid-column: 3 / -1; grid-row: 1; }
+  .img-row .lock { grid-column: 3; grid-row: 2; }
+  .img-row .edited { grid-column: 4; grid-row: 2; }
+  .img-row .count { grid-column: 5; grid-row: 2; }
+  .img-row a.open { grid-column: 6; grid-row: 2; }
+}
+
 /* a row opened: the image's facts and the model's side by side, stacked on a narrow window */
 .img-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; margin: 0 0 6px; padding: 8px 10px 10px 40px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-chip) var(--r-chip); font-size: 13px; }
 .img-open dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0 0 6px; }

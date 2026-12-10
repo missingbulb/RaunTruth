@@ -4026,9 +4026,9 @@ nobody has decided: what the page does there is not a requirement yet.
   Vascular) and Open ↗ (`req/setup/image`). An image with no model shows its thumbnail alone and no count. **A row
   opened**: clicking a row opens it in place, under itself, one at a time, opening another closing the first: the
   image's facts (its folder, tags and description) beside the model's (its state, what it started from, the areas
-  reviewed, its history), with "Lock on the study page ↗" (approved by the owner; an image with no model offers none), a link to the image's address with
+  reviewed, its history), with "Lock on the study page ↗" (approved by the owner; an image with no model offers none), a link to the image's address, and, for an image with a model, one to its address with
   its model: Lock and Unlock stay on the study page only, and Setup shows the lock state and links there. On a narrow
-  window the model's facts go under the image's. **Chips**: above the rows, All · Locked · Unlocked · No model, each
+  window the model's facts go under the image's, and, on a phone, a row takes two lines: the thumbnail and the name, cut short, above, and Open ↗ with the row's facts under, nothing clipped. **Chips**: above the rows, All · Locked · Unlocked · No model, each
   with its count, one chosen at a time, All at first; a chip shows the rows of that state. **The rail**: the study's
   image folders nest under Images & Models, each with a thin bar showing how many of its images have a locked model;
   choosing a folder lists its images, choosing Images & Models itself lists every folder's. **The list's settings**:
@@ -4351,7 +4351,7 @@ nobody has decided: what the page does there is not a requirement yet.
   section, while the stage lets the study's data change. **Tentative**: the sections' heads read Google Drive and
   GitHub; each row is a name and, where it has one, a value (the files accepted, the model format's title); adding a
   folder keeps the controls it had (the folders of the Data folder not listed, each with Add to study, a listed one
-  with Remove from study, and a pasted link). **Tentative, for the owner to approve as network calls**: when the sub-tab is
+  with Remove from study, except the study's top Data folder, which has none, and a pasted link). **Tentative, for the owner to approve as network calls**: when the sub-tab is
   first chosen, the names of the root, the data folders and the Literature folder are asked of Drive in one batched
   request, whatever their number, and a name is asked for once in a visit; the Data folder is listed, for its folders to
   add, only for someone the stage and Drive let add one, and again after each change of the folders. Test: `web-tests/test_setup_sources_page.py`.

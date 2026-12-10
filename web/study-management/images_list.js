@@ -110,7 +110,7 @@ export function imagesList({ $, esc, sizeText, status, on }) {
     ]));
     if (row.address) {
       if (m) model.append(Object.assign(el("a", "lock-link", "Lock on the study page ↗"), { href: row.modelAddress, target: "_blank", rel: "noopener" }));
-      image.append(copyLink(row.address, false), copyLink(row.modelAddress, true));
+      image.append(copyLink(row.address, false), ...(m ? [copyLink(row.modelAddress, true)] : []));
     }
     box.append(image, model);
     return box;
