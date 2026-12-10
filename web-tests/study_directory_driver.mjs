@@ -3,7 +3,9 @@
 // when the device last read it; the page reads those files, and only then, on a first visit or when something no longer
 // matches. Exits 1 on a failed check.
 //   node web-tests/study_directory_driver.mjs
-import { idle } from "./page_until.mjs";
+import { idle, orMissed } from "./page_until.mjs";
+import { unsettled } from "./page_acts.mjs";
+import { held } from "./held.mjs";
 import { pw, launch, check, expecting } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
@@ -155,11 +157,30 @@ try {
     const page = await device.opens("nor", { until: "title" }).catch((e) => { check(false, "a study opens while the store's wait lasts, nothing kept", String(e?.message ?? e).split("\n")[0]); return null; });
     if (page) {
       await idle(page);
-      const shown = await page.waitForFunction(() => document.querySelectorAll("#study-list a").length === 3, null, { timeout: 5000 }).then(() => true, () => false);
+      const shown = await orMissed(page.waitForFunction(() => document.querySelectorAll("#study-list a").length === 3, null, { timeout: 5000 }));
       check(shown, "while the store's wait lasts, the switcher still lists the studies the account may open", await names(page));
       check(!listings(since(n)).length && !(await kept(page)), "and reads no settings file for the list", [listings(since(n)).length, await kept(page)]);
     }
     await device.context().then((c) => c.close());
+  }
+
+  // (j) the names landing while the switcher is open and a search typed: the rows drawn again are the ones the search finds
+  {
+    const files = held();
+    drive.hold = (call) => (call.kind === "download" && ["nor", "vascular"].some((id) => fileOf(id) === call.id) ? files.hold() : null);
+    const page = await w.device().signedInAs(ada).opens("shelves", { until: "title" });
+    await files.asked;
+    await page.waitForFunction(() => document.querySelectorAll("#study-list a").length === 3);
+    await unsettled(page).click("#study-menu summary");
+    await page.waitForFunction(() => document.activeElement?.id === "study-search");
+    await unsettled(page).fill("#study-search", "gamma");
+    const found = () => page.evaluate(() => [...document.querySelectorAll("#study-list a")].filter((a) => !a.hidden).map((a) => a.dataset.id));
+    check((await found()).length === 0, "before the names land, a search for a name no row has yet finds none", await found());
+    files.release(); drive.hold = () => null;
+    await settled(page, Object.keys(SAYS));
+    check(JSON.stringify(await found()) === JSON.stringify(["vascular"]) && await page.isHidden("#study-none"), "once they land, the open switcher shows the rows the typed search finds, and no others", await found());
+    check(await page.evaluate(() => document.querySelector("#study-list a.active")?.dataset.id) === "vascular", "and marks the first of them", await page.evaluate(() => document.querySelector("#study-list a.active")?.dataset.id ?? null));
+    await page.context().close();
   }
 
   // (f) signed out: the roots shared by link are read by the site's key, the study files Public listed to everyone, and the device keeps them
