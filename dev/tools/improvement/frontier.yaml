@@ -227,13 +227,13 @@
     crops weighted as the full score weights the truths, and the proof of screening-many-variants step 3 built in.
 - id: mutation-nulls-scaled
   kind: process
-  state: to-try
+  state: tried
   added: '2026-12-10'
   studies: [nor]
   why: lab/mutate.py runs 8 null mutants per slot against 178 real ones (NoR ledger §6, 49 flagged); the best of 8 is
     a weak bar for that many comparisons.
-  next: Scale the nulls with the sweep (at least 20, about a tenth of the slot's mutants) and flag above their 95th
-    percentile; re-read the last sweep's flags under it.
+  outcome: Each slot now runs as many nulls as real mutants, at least 20, flagged above the best (req/lab/null-mutants);
+    the last sweep's flags are re-read at NoR's next scheduled sweep, its images being unreachable here.
 - id: recipe-chain-executor
   kind: tool
   state: to-try

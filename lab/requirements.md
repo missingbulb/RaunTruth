@@ -69,6 +69,17 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `lab/tests/test_lab.py`.
   </details>
 
+- `req/lab/null-mutants` A mutation sweep runs, in every slot, at least as many null mutants as the slot has real mutants and never fewer than 20, and flags a mutant only above the most its slot's nulls reached.
+  <details>
+
+  Set by the owner on 2026-12-10. A null mutant changes the image, or hands the verify stage a map, with no idea behind
+  it (a random blur under a random illumination field; a random map), as strongly as a real trick does. What the best of
+  them rescues or rejects is what luck alone does in that slot. The more real mutants a slot holds, the more of them
+  beat a fixed number of nulls by luck, so the nulls grow with the slot: with as many nulls as real mutants, about one
+  real mutant per slot clears the bar by chance. The sweep prints and records how many nulls each slot ran. Test:
+  `lab/tests/test_mutate.py`.
+  </details>
+
 - `req/lab/pair-scores` The metrics keep each image and ground-truth pair's own precision and recall, beside the totals.
   <details>
 
