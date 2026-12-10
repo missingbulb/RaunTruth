@@ -219,11 +219,12 @@ _shared = None
 
 
 @contextlib.contextmanager
-def shared(vol):
+def shared(vol, seeds=None):
     """Within it, what is drawn from vol (its flattened signal and depth, its masks, its ridge map) is computed once
-    and reused by every step that asks, so a version built on another does not prepare the stack again."""
+    and reused by every step that asks, so a version built on another does not prepare the stack again; seeds, what
+    was drawn already, by key, is used as given."""
     global _shared
-    outer, _shared = _shared, {'vol': vol}
+    outer, _shared = _shared, dict(seeds or {}, vol=vol)
     try:
         yield
     finally:

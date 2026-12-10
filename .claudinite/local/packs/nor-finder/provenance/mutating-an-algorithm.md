@@ -59,3 +59,9 @@
 - **Actor:** @missingbulb (owner), through the #1370 build session.
 - **Model:** claude-sonnet-5-5
 - **Landed:** #1370
+
+## 2026-12-10 · reworded · null mutants grow with the slot's real mutants, at least 20
+- **Reason:** 8 nulls against about 25 real mutants per slot let many clear the bar by luck; the
+  owner asked for null mutants to be explained and implemented.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

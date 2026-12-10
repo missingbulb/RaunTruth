@@ -217,32 +217,30 @@
   next: Add an oracle case for run("Bin...", "x=2 y=2 bin=median") where a jar is reachable, and for the 8-bit average rounding.
 - id: seeded-crop-screen-command
   kind: process
-  state: to-try
+  state: tried
   added: '2026-12-10'
   studies: [vascular]
   why: A crop screen dropped 5-6 of 7 clearly worse vascular variants and at most 1 of 17 ties, 4-7x faster end to end
     (studies/vascular/lab/LEDGER.md L30-L31), but the screen was a scratch script that rebuilt its prefix per worker.
-  next: A lab command that screens a study's variants on seeded crops, reading from the study which intermediates are
-    image-wide (vascular - vessel_model.shared, plus v2-v4's field medians), the prefix built once and shared, the
-    crops weighted as the full score weights the truths, and the proof of screening-many-variants step 3 built in.
+  outcome: lab/screen.py (req/lab/screen) proves a margin on 20+ variants and screens with it; vascular has the hooks.
+    v2-v4's field medians are still recomputed on the crop.
 - id: mutation-nulls-scaled
   kind: process
-  state: to-try
+  state: tried
   added: '2026-12-10'
   studies: [nor]
   why: lab/mutate.py runs 8 null mutants per slot against 178 real ones (NoR ledger §6, 49 flagged); the best of 8 is
     a weak bar for that many comparisons.
-  next: Scale the nulls with the sweep (at least 20, about a tenth of the slot's mutants) and flag above their 95th
-    percentile; re-read the last sweep's flags under it.
+  outcome: Each slot now runs as many nulls as real mutants, at least 20, flagged above the best (req/lab/null-mutants);
+    the last sweep's flags are re-read at NoR's next scheduled sweep, its images being unreachable here.
 - id: recipe-chain-executor
   kind: tool
-  state: to-try
+  state: tried
   added: '2026-12-10'
   why: Only 2 of 420 recipes run end to end through runnable tricks (162 of 2251 steps), and no runnable op thresholds,
     labels or skeletonises, so a new study's first versions are hand-built.
-  next: Make the 25 most-used catalog ops runnable (gaussian, fill-holes, threshold-fixed and -auto, size filter,
-    peak-local-max, label, watershed, ...), run one recipe chain per live problem class through the lab, and time a
-    new study's first scored version with and without it.
+  outcome: dev/tools/recipe_book/run_ops.py runs 64 ops and run_chain a recipe end to end; 1815 of 2785 steps and
+    53 of 420 recipes run (were 162 and 0). A new study's first version timed with it is still to do.
 - id: improvement-cost-per-round
   kind: process
   state: to-try
