@@ -639,11 +639,11 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's data folders hold, beside the
   images, what the page keeps there: each image's model (`req/shell/extractions/model`) and the folder's previews file
   (`req/shell/drive/previews`). Study Setup's lists and counts and the study page's image loader (Load study images,
-  the Drive dialog on a study's folders, the recents) leave out every file whose name starts with `RaunTruth-`,
+  the Image Viewer's own browser, the recents) leave out every file whose name starts with `RaunTruth-`,
   compared without regard to letter case, which also covers a `rauntruth-previews.tiff` of before, and every file
   whose name ends in `_model.json`. The study index (`req/shell/data/index`) lists none of them. The rule is the
   name's alone: the page reads no file to apply it. Test: `web-tests/test_image_names.py`,
-  `web-tests/test_setup_images_page.py`, `web-tests/test_drive_folder_page.py`.
+  `web-tests/test_setup_images_page.py`, `studies/viewer/web-tests/test_image_browser.py`.
   </details>
 
 - `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags, description and areas, in a file of its own that the settings file names; the settings file and one read more get it all.
@@ -890,7 +890,8 @@ nobody has decided: what the page does there is not a requirement yet.
   the study's grouping tag, with the study's tags as filter chips over the list; it has no folder trail, no folder rows
   and no link to paste. Each open reads the index file afresh, by the id the settings file gives
   (`req/shell/study/reads`; one request per open, approved by the owner on 2026-12-10), so an image indexed a moment
-  ago is listed. A study with a Drive root and no index yet lists nothing and says "This study has no image index
+  ago is listed; where the settings file as last read names no index file, it is read again with the index, so an index
+  built a moment ago is found. A study with a Drive root and no index yet lists nothing and says "This study has no image index
   yet: a study owner builds it in Study Setup." (owner, 2026-12-09); its recent images and the images kept on this
   device still open from the image selector. A study whose page brings an image browser of its own
   (`req/shell/study/parts`, the `image-browser` part: the Image Viewer's, `req/viewer/image-browser`) shows that in the
@@ -3390,8 +3391,8 @@ nobody has decided: what the page does there is not a requirement yet.
   are the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
   model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks'; the right-click menu's items
-  (`menuAt`, `req/shell/image/menu`) the context menu's. How the Open Image dialog's own browser starts, follows the network and goes (`opened`,
-  `connection`, `left`) are the image browser's, which draws its rows and opens an image through the shell's
+  (`menuAt`, `req/shell/image/menu`) the context menu's. How the Open Image dialog's own browser starts or lists a folder opened, follows the network, holds
+  through the store's wait and goes (`browserOpened`, `browserOnline`, `browserHeld`, `browserLeft`) are the image browser's, which draws its rows and opens an image through the shell's
   `imageBrowser`: the same rows, thumbnails, kept copies and throttle wait as the index's list. The 3D view calls the same hooks as the 2D viewer, on the stack
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
