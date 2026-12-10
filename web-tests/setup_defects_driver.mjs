@@ -89,9 +89,14 @@ await check(after.inside && after.factsInside, "opening a row below the fold bri
 // no Lock on an image with no model
 const lockLinks = (p) => p.evaluate(() => document.querySelectorAll(".img-open a.lock-link").length);
 await check(await lockLinks(page) === 0, "an image with no model, opened, offers no Lock");
+const copyLinks = (p) => p.evaluate(() => [...document.querySelectorAll(".img-open a.copy-link")].map((a) => new URL(a.href).hash));
+const noModel = await copyLinks(page);
+await check(noModel.length === 1 && !/model/.test(noModel[0]), "and only its own address to copy, none with its model", noModel);
 await page.evaluate((id) => document.querySelector(`#images-rows .img-row[data-id="${id}"]`).click(), recs[0].id);
 await idle(page);
 await check(await lockLinks(page) === 1, "an image with a model, opened, offers its Lock link");
+const withModel = await copyLinks(page);
+await check(withModel.length === 2 && /\+model$/.test(withModel[1]), "and both addresses to copy, its own and the one with its model", withModel);
 
 // a phone: every control inside the window
 await page.setViewportSize({ width: 390, height: 844 });
@@ -101,7 +106,7 @@ for (const word of ["images", "study", "view_defaults", "models", "algorithm", "
   await frames(page);
   const out = await page.evaluate(() => {
     const panel = [...document.querySelectorAll("#setup-aspect > [data-panel]")].find((p) => !p.hidden);
-    // a control cut off is one past the window or past an ancestor that clips; an image row's own narrow layout is not this case
+    // a control cut off is one past the window or past an ancestor that clips
     const cut = (e) => {
       const r = e.getBoundingClientRect();
       if (r.right > innerWidth + 1 || r.left < -1) return true;
@@ -113,12 +118,32 @@ for (const word of ["images", "study", "view_defaults", "models", "algorithm", "
       return false;
     };
     const outside = [...document.querySelectorAll("header *, #stage-box *, #setup-rail *, #setup-aspect > [data-panel]:not([hidden]) *")]
-      .filter((e) => e.matches("button, input, select, textarea, a, summary") && e.checkVisibility({ visibilityProperty: true }) && !e.closest(".img-row"))
+      .filter((e) => e.matches("button, input, select, textarea, a, summary") && e.checkVisibility({ visibilityProperty: true }))
       .filter((e) => e.getBoundingClientRect().width && cut(e))
       .map((e) => (e.id || e.className || e.tagName) + ":" + Math.round(e.getBoundingClientRect().right));
     return { panel: panel?.dataset.panel, outside, wide: document.documentElement.scrollWidth - innerWidth };
   });
   await check(!out.outside.length && out.wide <= 1, `at 390 px every control of ${word} is inside the window`, out);
+  if (word !== "images") continue;
+  // an image row on two lines: the thumbnail and the name above, the link and the facts below, the name cut short and never gone
+  const rows = await page.evaluate(() => [...document.querySelectorAll("#images-rows .img-row")].map((r) => {
+    const box = (e) => e?.getBoundingClientRect(), row = box(r), name = r.querySelector(".name"), n = box(name), pic = box(r.querySelector(".pic"));
+    const below = [...r.querySelectorAll("a.open, .lock, .edited, .count")].map(box);
+    const sees = [...r.children].map(box).filter((b) => b.width);
+    return { name: name.textContent, nameWidth: Math.round(n.width), ellipsis: getComputedStyle(name).textOverflow === "ellipsis", sameLine: Math.abs((n.top + n.bottom) / 2 - (pic.top + pic.bottom) / 2) < 12,
+      below: below.every((b) => b.top >= pic.bottom - 1), open: !!r.querySelector("a.open"), clipped: sees.some((b) => b.right > row.right + 1 || b.left < row.left - 1), spill: r.scrollWidth > r.clientWidth + 1 };
+  }));
+  await check(rows.length > 1 && rows.every((r) => r.nameWidth >= 60 && r.ellipsis && r.sameLine && r.below && !r.clipped && !r.spill), "at 390 px each image row has the thumbnail and its name cut short on one line and the link and facts under it, nothing clipped", rows.filter((r) => !(r.nameWidth >= 60 && r.ellipsis && r.sameLine && r.below && !r.clipped && !r.spill)));
+  const head = await page.evaluate(() => [...document.querySelectorAll("#images-rows .folder-rows > header")].map((h) => {
+    const parts = [...h.querySelectorAll(":scope > h3, :scope > .access, :scope > .update-previews, :scope .tags-add, :scope .tags-add-go")].map((e) => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, b]) => b.width);
+    const hits = [];
+    for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+      const a = parts[i][1], b = parts[j][1];
+      if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) hits.push([parts[i][0], parts[j][0]]);
+    }
+    return hits;
+  }));
+  await check(head.every((h) => !h.length), "at 390 px the folder head's Add a tag field overlaps nothing", head);
 }
 // the index not written (the store refuses the write): the Study images section is drawn all the same, from the settings file, and the list stands still
 drive.outage = "writes";

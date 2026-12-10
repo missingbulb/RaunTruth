@@ -277,8 +277,8 @@ const given = await fresh.evaluate(() => {
     copies: [...document.querySelectorAll(".img-open a.copy-link")].map((a) => ({ hash: new URL(a.href).hash, same: a.textContent === new URL(a.href).pathname + new URL(a.href).hash })), opened: r.getAttribute("aria-expanded") };
 });
 const nNew = given.open.slice(1);
-await check(/^\d+$/.test(nNew) && given.lock === null && given.copies.map((c) => c.hash).join() === `#${nNew},#${nNew}+model` && given.copies.every((c) => c.same) && given.opened === "true",
-  "once the index is written the row has its number: Open ↗ and the copy links appear, no lock link as it has no model, each copy link's text the address it copies", given);
+await check(/^\d+$/.test(nNew) && given.lock === null && given.copies.map((c) => c.hash).join() === `#${nNew}` && given.copies.every((c) => c.same) && given.opened === "true",
+  "once the index is written the row has its number: Open ↗ and the copy link appear, no lock link nor link with its model as it has none, the copy link's text the address it copies", given);
 
 // a clipboard that refuses is told on the status line as an error
 await fresh.context().clearPermissions();

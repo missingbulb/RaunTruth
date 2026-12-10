@@ -107,6 +107,15 @@ await idle(page);
 await check(since().listings === 1, "once the stage lets the study's data change again, the Data folder is listed, once, and its folders offered", since());
 await page.context().close();
 
+// the study's top Data folder is not one to take out: only the folders added under it offer Remove from study
+studyFile({ stage: "Develop", folders: [data.id, alpha.id] });
+page = await open(true, { setup: true });
+await chosen(page);
+const removable = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-panel="sources"] li[data-row="data"]')]
+  .map((li) => [li.dataset.id, !!li.querySelector('button[aria-label="Remove from study"]')])));
+await check(removable[data.id] === false && removable[alpha.id] === true, "the study's top Data folder offers no Remove from study, a folder added under it does", removable);
+await page.context().close();
+
 // GitHub not answering: the model format's place says so, and the Drive section stands
 studyFile({ stage: "Develop" });
 w.github.down();
