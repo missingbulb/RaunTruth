@@ -59,7 +59,9 @@ python3 lab/screen.py STUDY run VARIANTS.json
 ```
 
 It applies every rule below; what it cannot know is which image-wide quantities a study's later
-stages recompute, which its `seeds` hook must cover:
+stages recompute, which its `seeds` hook must cover. A screen saves time only when most variants
+are clearly worse: on vascular's 25, where most tie, the crops were 4.3× faster and the whole
+screen no faster than the full score (L32):
 
 - **Seed each crop from the full image**: cut every image-wide quantity from the full run (the
   normalised signal, the background and noise scale, masks, and the field medians and
