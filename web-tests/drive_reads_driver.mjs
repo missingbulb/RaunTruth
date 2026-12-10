@@ -73,5 +73,17 @@ const names = (got) => got.value?.map((f) => f.name);
   check(down.error && !down.error.throttled, "one failing with the details failing too is the error it is, not throttling", down.error?.message || "it opened");
   drive.outage = null;
 }
+// req/checks/clean-console: every read of the store is counted as the page's work while it is under way, so a test's idle() waits for it
+{
+  session(null);
+  const { work } = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "web", "shared", "pending.js")).href);
+  const during = {};
+  for (const [read, ask] of Object.entries({ all: () => remote.all(shared.id), named: () => remote.named(shared.id, ["private.png"]) })) {
+    const asked = ask();
+    during[read] = work.pending;
+    await outcome(asked);
+  }
+  check(during.all === 1 && during.named === 1, "a listing of a folder and a look for its entries by name are each counted as work while under way", during);
+}
 
 process.exit(0);

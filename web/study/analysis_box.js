@@ -12,7 +12,7 @@ import { annotateChoice } from "./annotate_choice.js";
 import { frozen } from "../shared/stages.js";
 import { popup } from "../shared/placement.js";
 import { cell as csvCell } from "../shared/summary_download.js";
-import { historyKey, marksOf } from "../shared/truth_folders.js";
+import { historyKey, marksOf, REPEATED } from "../shared/truth_folders.js";
 import { lockedFile, lockIcon } from "../shared/lock.js";
 import { unsavedOver, lastBy } from "../shared/truth_actions.js";
 import { modelText, parseModel } from "../shared/model_file.js";
@@ -78,7 +78,7 @@ export function analysisBox(shell) {
     const mine = ++shell.listing, sha = st.sha;
     shell.storeList = { busy: true }; drawAnnotate();
     let found;
-    try { found = await truth.holds({ name: st.fileName, sha256: sha }); } catch (e) {
+    try { found = await truth.holds({ name: st.fileName, sha256: sha, source: st.source }); } catch (e) {
       console.warn("the store was not asked for the image's Analysis Files:", e);
       if (mine === shell.listing) { shell.storeList = { failed: `The Analysis Files of this image could not be looked up: ${e.message || e}` }; drawAnnotate(); }
       return false;
@@ -163,7 +163,7 @@ export function analysisBox(shell) {
       return;
     }
     if (shell.viewing !== v || shell.annotating) return;
-    shell.viewing = null; shell.editBase = v.id; shell.route = v.from;
+    shell.editBase = v.id; shell.route = v.from; shell.viewing = null;
     log.add(`Entered edit mode on ${v.label}`);
     editing(true); drawAnnotate();
   }
@@ -308,6 +308,11 @@ export function analysisBox(shell) {
           status(`The waiting analysis of ${w.name} was not uploaded: the study's owner locked its model. It is kept on this device.`, true);
           continue;
         }
+        if (r.refused) {
+          log.add(`The waiting analysis of ${w.name} was not uploaded: its name repeats in its folder`);
+          status(`The waiting analysis of ${w.name} was not uploaded. ${REPEATED(remote)} It is kept on this device.`, true);
+          continue;
+        }
         // newer work on the store is left as it is; the draft kept on this device as the save was queued holds this one
         if (r.moved) {
           log.add(`The waiting analysis of ${w.name} was not uploaded: a newer model is on ${remote.short}`);
@@ -351,6 +356,7 @@ export function analysisBox(shell) {
       try {
         const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256), { columns: shell.gtSession.columns() });
         if (r.locked) { $("#gt-msg").textContent = LOCKED; return; }
+        if (r.refused) { $("#gt-msg").textContent = REPEATED(remote); send.disabled = false; return; }
         if (r.moved) return replayOver(r.moved, doc);
         noteSaved(image.sha256); stored(image.sha256, r); await knew(image.sha256, r.doc);
         if (shell.gtSession.on()) { await shell.gtSession.submitted(r.sha); await shell.gtSession.flush(); }
@@ -433,5 +439,5 @@ export function analysisBox(shell) {
   $("#gt-close").onclick = () => $("#gt-dlg").close();
 
   $("#edit-mode").onclick = () => toggleEdit();
-  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis };
+  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
 }

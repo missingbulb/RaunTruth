@@ -6,17 +6,22 @@
 //   const w = world(browser, origin);
 //   w.site.withGoogle();                                  the deploy's variables (fakes/site_settings.mjs)
 //   w.studies.atStage("nor", "Analyze");                  the studies as served (fakes/studies.mjs)
+//   w.github.serves("nor", { schema });                   the repo's public file GitHub answers with (fakes/github_repo.mjs);
+//     .down(true) makes it fail as a server error, .holds((call) => promise) keeps an answer back, .calls are the requests it got
 //   const ada = w.user("ada@acme.example").named("Ada").without(DRIVE_FILE).savedSettings({ "nor-theme": "dark" }).annotates("nor");
 //   w.studyFolder("nor").readableBy(ada)                  a study's members, Drive's readers of its root
 //   const tagger = w.tagger("nor");                       someone who may save the study's ground truth
 //     (req/shell/annotate/no-save): the site deployed with Google, TAGGER named Acme Tagger, annotating those studies
 //     (every study's with none named), their Drive holding no settings of the site's yet, whatever an earlier visit saved
 //   w.folder("Root C").public().saysStudy({ stage: "Public" })   a root's study file, as Study Setup left it; .study() reads it back
+//     .indexes([images]) writes its index file and names it in the study file; .namesPreviews(folder, file) and
+//     .namesSummary(folder, file) name a data folder's previews file and model summary there
 //   const cache = w.folder("Cache").public();             a Drive folder, its sharing said as a test means it
 //   const a = cache.holds(image.png("a.png"));            what it holds (images.mjs), a.id its Drive id
 //   w.studyFolder("nor").holds(image.tiff("s.tif", {...}))  a study's own folder, as its study.json names it
 //   w.file(image.png("b.png"))                            a file at Drive's top, in no folder
 //   w.of(id).viewableOnly()                              a folder the fake already holds, by its record or id
+//   w.driveDown()                                        Drive answers nothing; w.driveDown(false), it is back
 //   const page = await w.device().signedInAs(ada).keeps({ "nor-motion": "false" }).opens("nor");
 //   w.device().kept()                                     a browser profile of its own, for what Playwright's WebKit
 //     empties from a throwaway context (harness.mjs's keptContext)
@@ -29,13 +34,14 @@ import { driveIn } from "./fakes/google_drive.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
+import { githubIn } from "./fakes/github_repo.mjs";
 import { pw, keptContext, worldOf, atRest } from "./harness.mjs";
 import { STEP } from "./deadlines.mjs";
 import { settle } from "./page_acts.mjs";
 
 export const DRIVE_FILE = "https://www.googleapis.com/auth/drive.file";
 export const TAGGER = "tagger@acme.example";
-const STUDY_FILE = "rauntruth-study.json";
+const STUDY_FILE = "rauntruth-study.json", IMAGES_FILE = "RaunTruth-images.json";
 // what a page waits on before a test goes on: the study's Python ready, the page's title drawn, or nothing
 const UNTIL = {
   ready: (page) => page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready")),
@@ -78,9 +84,22 @@ export function foldersOn(drive) {
       saysStudy(keys = {}, { id } = {}) {
         const had = f.studyFile();
         if (had) had.bytes = Buffer.from(JSON.stringify({ ...f.study(), ...keys }));
-        else f.holds({ name: STUDY_FILE, bytes: Buffer.from(JSON.stringify({ format: "rauntruth-study/2", ...keys })) }, { id, bySite: true });
+        else f.holds({ name: STUDY_FILE, bytes: Buffer.from(JSON.stringify({ format: "rauntruth-study/3", ...keys })) }, { id, bySite: true });
         return f;
       },
+      // the index file the study file names (req/shell/data/index): these images, numbered from 1 in the order given, in the
+      // folders they name unless folders says them; made once, replaced after
+      indexes(images, { folders } = {}) {
+        const doc = { format: "rauntruth-images/1", built_by: "owner@acme.example", built_at: "2026-12-01T10:00:00.000Z",
+          folders: folders ?? [...new Set(images.map((i) => i.folder))].map((id) => ({ id, name: images.find((i) => i.folder === id).path?.at(-1) ?? id })),
+          images: images.map((i, k) => ({ n: k + 1, ...i })), next: images.length + 1, tags: { images: {}, folders: {} } };
+        const bytes = Buffer.from(JSON.stringify(doc)), had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE);
+        if (had) had.bytes = bytes; else f.holds({ name: IMAGES_FILE, bytes }, { bySite: true });
+        return f.saysStudy({ index_file: (had ?? drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE)).id });
+      },
+      // a data folder's previews file and its model summary, named in the study file by their ids (req/shell/study/reads)
+      namesPreviews: (folder, file) => f.saysStudy({ previews: { ...f.study()?.previews, [folder.id ?? folder]: file.id ?? file } }),
+      namesSummary: (folder, file) => f.saysStudy({ summaries: { ...f.study()?.summaries, [folder.id ?? folder]: file.id ?? file } }),
       // the study file's record in the fake, or null; and what it says now, as the page left it
       studyFile: () => drive.files.find((g) => g.parent === record.id && g.name === STUDY_FILE) ?? null,
       study: () => { const g = f.studyFile(); return g && JSON.parse(g.bytes.toString()); },
@@ -99,9 +118,10 @@ export function foldersOn(drive) {
     // bySite: one the site made, as holds() says
     folder(name, { in: parent, id, bySite = false } = {}) { return folderOf(drive.folder({ name, parent: parent?.id ?? parent ?? null, mine: bySite, ...(id ? { id } : {}) })); },
     studyFolder: (study) => folderOf(drive.rootOf(study)),
-    // a file someone removes from Drive, or renames, elsewhere than on the page
+    // a file someone removes from Drive, renames, or moves to another folder (a folder handle or an id), elsewhere than on the page
     removeFile(file) { drive.files.splice(drive.files.indexOf(file), 1); },
     renameFile(file, name) { file.name = name; file.modified = drive.tick(); },
+    moveFile(file, folder) { file.parent = folder.id ?? folder; },
     // a file someone saves anew elsewhere than on the page, another person's session, say: its bytes replaced, the old kept
     // as a revision
     rewriteFile(file, bytes) {
@@ -120,9 +140,20 @@ export function world(browser, origin) {
   const shared = worldOf(browser), drive = driveIn(shared), google = signInIn(shared), folders = foldersOn(drive);
   const w = {
     browser, drive, google, site: settingsIn(shared), studies: studiesIn(shared),
+    github: (() => {
+      const repo = githubIn(shared), github = {
+        serves(study, files) { repo.serves(study, files); return github; },
+        down(on = true) { repo.outage = on; return github; },
+        holds(fn) { repo.hold = fn; return github; },
+        get calls() { return repo.calls; },
+      };
+      return github;
+    })(),
 
     folder: folders.folder, studyFolder: folders.studyFolder, file: folders.file, of: folders.of,
-    removeFile: folders.removeFile, renameFile: folders.renameFile, rewriteFile: folders.rewriteFile,
+    removeFile: folders.removeFile, renameFile: folders.renameFile, moveFile: folders.moveFile, rewriteFile: folders.rewriteFile,
+    // Drive answering nothing, every request to it failing, until told it is back
+    driveDown(on = true) { drive.outage = on ? "down" : null; return w; },
 
     // a Google account, the one Google's window signs in next
     user(email) {
@@ -139,13 +170,14 @@ export function world(browser, origin) {
         without(...scopes) { withheld = scopes; google.withhold = scopes; return user; },
         // the settings file another device of theirs left on Drive
         savedSettings(record) { google.savedSettings(email, record); return user; },
-        // Drive's sharing lets them add to the study's Extractions folder, which lets them save its ground truth
-        // (req/shell/data/roles); with no study named, every study's
+        // Drive's sharing lets them add to the study's listed data folders (its study file's folders), which lets them save its
+        // ground truth (req/shell/data/roles); a study that lists none is given a data folder of its own, outside its root and
+        // read by anyone with the link, which its study file then lists; with no study named, every study's
         annotates(...studies) {
           for (const study of studies.length ? studies : drive.studies) {
-            const root = drive.rootOf(study);
-            const subs = drive.files.find((f) => f.parent === root.id && f.name === "Extractions") || drive.folder({ name: "Extractions", parent: root.id });
-            drive.writableBy(subs, email);
+            const root = folders.of(drive.rootOf(study)), listed = root.study()?.folders;
+            const data = Array.isArray(listed) && listed.length ? listed : (root.saysStudy({ folders: [folders.folder("Data").public().id] }), root.study().folders);
+            for (const id of data) drive.writableBy(id, email);
           }
           return user;
         },

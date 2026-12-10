@@ -1,0 +1,4 @@
+/* Study Setup's Models panel (data-panel=models): its own rules */
+.set-measures { display: grid; gap: 10px; }
+.set-value { font-variant-numeric: tabular-nums; }
+.set-row > input[type=color] { justify-self: start; }

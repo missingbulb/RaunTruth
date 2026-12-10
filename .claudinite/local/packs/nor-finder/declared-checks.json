@@ -145,6 +145,20 @@
     ]
   },
   {
+    "id": "github-in-one-file",
+    "on_fail": "block",
+    "failureMessage": "GitHub's hosts are a detail of the repo read, so code elsewhere that names them breaks when that detail changes",
+    "fix": "move it into web/shared/github.js (its facts() and link()); a page asks that module, never GitHub's address",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!shared\\/github\\.js$)(?!vendor\\/)[^]*\\.(m?js|html|css)$/",
+    "matchLines": [
+      {
+        "match": "/githubusercontent\\.com|api\\.github\\.com/i",
+        "what": "names a GitHub host outside web/shared/github.js: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
+  },
+  {
     "id": "timers-in-one-file",
     "on_fail": "block",
     "failureMessage": "a timer set anywhere in page code is a cadence nobody can list, a visual effect guessing how long it takes, or a poll running on in a hidden tab",

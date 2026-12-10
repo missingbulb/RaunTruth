@@ -59,7 +59,8 @@ tuning is no longer held out.
 ## 4. Keep or drop
 
 Compare the tuned values with the current ones by the lab's keep rule, on the **held-out** part.
-Kept values make a new version of the algorithm, whose quality is recorded once. A value that loses a real
+Kept values make a new version of the algorithm, whose quality is recorded once and whose entry goes in the study's
+development history, as [image-algorithm-development](../image-algorithm-development/SKILL.md)'s development-history section says. A value that loses a real
 item the version before found is the owner's call, never a tuning step. Land the change as a switch, the old values one
 setting away.
 

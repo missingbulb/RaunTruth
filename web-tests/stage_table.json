@@ -6,7 +6,7 @@
       "row": "Study Setup (root write): folders, tags, descriptions, areas of interest, damaged areas, Needs GT, hide rules, GT setup, previews",
       "cells": ["open", "open", "open: new images may still be added and marked", "data closed", "data closed"],
       "open": [true, true, true, false, false],
-      "control": {"page": "setup", "selector": "#data-add"}
+      "control": {"page": "setup", "selector": "#study-hide-add"}
     },
     "view": {
       "row": "Main app, view and run the algorithm on the study's images",

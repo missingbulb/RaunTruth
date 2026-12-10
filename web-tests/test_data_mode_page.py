@@ -1,7 +1,7 @@
 """req/shell/data/drive-access, req/shell/data/mode, req/shell/data/folder, req/shell/data/update-previews,
 req/shell/data/preview-images: Data Management on TestStudy, in headless Chromium against a stand-in Google
 (data_mode_driver.mjs): the strip for a study manager only, the tree with each folder's access, the folder's view and
-sums, Update previews, the ground-truth marker, and an image chosen opening nothing."""
+sums, Update previews, and an image chosen opening nothing; no Request GT and no Analysis Files."""
 import json
 import os
 import subprocess
@@ -31,7 +31,7 @@ def folder(path):
     tifffile.imwrite(path / 'b stack.tif', stack, imagej=True, metadata={'axes': 'ZCYX'})
     Image.fromarray(np.stack([x * 1.5, y * 2, x + y], -1).astype(np.uint8)).save(path / 'd photo.jpg')  # a kind the study opens beside TIFFs
     subprocess.run([sys.executable, os.path.join(HERE, '..', 'dev', 'tools', 'previews', 'make_previews.py'), str(path)], check=True, timeout=120)
-    with_photo(path / 'rauntruth-previews.tiff', path / 'd photo.jpg')  # as a previews file made before photos were left to Drive
+    with_photo(path / 'RaunTruth-previews.tiff', path / 'd photo.jpg')  # as a previews file made before photos were left to Drive
     with open(path / 'b stack.tif', 'ab') as f:  # changed since its preview was made
         f.write(b'\0')
     tifffile.imwrite(path / 'e plain.tif', flat[1:2], imagej=True, metadata={'axes': 'CYX'})  # made after the previews

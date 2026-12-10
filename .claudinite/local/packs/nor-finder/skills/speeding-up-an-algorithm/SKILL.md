@@ -46,6 +46,9 @@ A study without a perf tool gets one before its first pass. Copy the closer of t
 give a signature over the outputs themselves (never a summary count), the minimum time of a few
 runs, the tracemalloc peak in a separate run, and a non-zero exit when the signature moved.
 
+A speed-up keeps every output identical, so it adds no version entry; where it changes the algorithm's steps, refresh the
+history's pseudocode as [image-algorithm-development](../image-algorithm-development/SKILL.md)'s development-history section says.
+
 ## 2. Read the numbers honestly
 
 - Re-check a small gain before claiming it: on the session container, run-to-run noise reached

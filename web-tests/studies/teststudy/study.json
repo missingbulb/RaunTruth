@@ -41,6 +41,7 @@
   "results": {
     "measures": [
       {
+        "key": "pixels",
         "title": "Pixels counted",
         "path": "labels.0.count"
       }

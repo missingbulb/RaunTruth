@@ -10,23 +10,31 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { standIn } from "./stand_in_drive.mjs";
 import { pressDrive } from "./drive_open.mjs";
-import { personFile, modelFile } from "../web/shared/truth_folders.js";
+import { analysisName } from "../web/shared/truth_folders.js";
+import { personFile } from "./old_extractions.mjs";
 import { aspect, aspectOf } from "./setup_page.mjs";
+import { folderImages } from "./folder_index.mjs";
+import { modelName } from "../web/shared/image_names.js";
 import { fromScratch } from "./annotating.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, GT, FILES, ROOT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { w, FILES, ROOT, root, drive, studyFile, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+// a root of the earlier layout still holds an Analysis folder: nothing reads it
+const leftover = w.of(ROOT).folder("Analysis", { bySite: true }).writableByAnyone();
 const TABLE = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "stage_table.json"), "utf8"));
 const Y = "y@lab.example";
 
-// img1's common model, beside which the owner's lock stands, in the extractions folder, and a person's extraction in the image's own
-// folder there, both as the site makes them
+// img1's common model in the Analysis folder of before, and a person's extraction in the image's own folder
+// there, both as the site made them
 const image = path.join(rootDir, "img1.png"), sha = createHash("sha256").update(fs.readFileSync(image)).digest("hex");
-const img1 = w.of(GT.extractions).folder(`img1__${sha.slice(0, 8)}`, { bySite: true });
+const img1 = w.of(leftover.id).folder(`img1__${sha.slice(0, 8)}`, { bySite: true });
 const extraction = (tagger) => Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger,
   image: { name: "img1.png", sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }], checked: true }));
 img1.holds({ name: await personFile(Y), bytes: extraction(Y) }, { bySite: true });
-w.of(GT.extractions).holds({ name: modelFile({ name: "img1.png", sha256: sha }), bytes: extraction(Y) }, { bySite: true });
+w.of(leftover.id).holds({ name: `${analysisName("img1.png", sha)}.json`, bytes: extraction(Y) }, { bySite: true });
+// the study index names the folder each image is in, and img1's model is there beside it
+root.indexes(folderImages(drive.files, ROOT));
+w.of(ROOT).holds({ name: modelName("img1.png"), bytes: extraction(Y) }, { bySite: true });
 
 // an image of the study opened the way a person does, from the study's own list in the Drive dialog
 const openFromStudy = async (page, file) => {
@@ -78,20 +86,20 @@ for (const [k, stage] of TABLE.stages.entries()) {
 
   // Study Setup: a folder and then an image chosen
   page = await open(true, { setup: true });
-  await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length >= 1);
-  await page.waitForSelector("#data-add", { state: "attached" });
+  await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length >= 1);
+  await page.waitForSelector("#study-hide-add", { state: "attached" });
   await check(await here(page, "#data-col"), `${stage}: Study Setup opens whatever the stage, its stage, sharing and people there`);
   await check(await here(page, "#stage-box"), `${stage}: the stage box shows`);
-  await page.click("#data-tree .tree-folder .name");
-  await check(await page.evaluate(() => document.querySelectorAll("#folder-items .cell").length === 3 && /of 3 selected/.test(document.querySelector("#batch-for").textContent)), `${stage}: the folder's three images listed, all selected`);
+  await page.click("#setup-rail [data-folder]");
+  await check(await page.evaluate(() => document.querySelectorAll("#images-rows .img-row").length === 3 && /of 3 selected/.test(document.querySelector("#batch-for").textContent)), `${stage}: the folder's three images listed, none selected`);
   const holds = async (a, action) => check((await aspectOf(page, a.control.selector), await here(page, a.control.selector)) === want(action), `${stage}: ${action} is ${want(action) ? "open" : "closed"}: ${a.control.selector} is ${want(action) ? "there" : "not there"}`);
   for (const [action, a] of where("setup").filter(([, x]) => !x.control.after)) await holds(a, action);
   await aspect(page, "images");
-  await page.click('#folder-items .cell:has(.name:text-is("img1.png")) .name');
-  await check(await page.evaluate(() => document.querySelectorAll("#marks-list .mark-row").length === 2), `${stage}: the image chosen lists its two Analysis Files`);
+  await page.click('#images-rows .img-row:has(.name:text-is("img1.png")) .name');
+  await check(await page.evaluate(() => !document.querySelector("#marks-box, #marks-list")), `${stage}: the image chosen lists no Analysis Files: Study Setup has none to list`);
   for (const [action, a] of where("setup").filter(([, x]) => x.control.after)) await holds(a, action);
-  // the tree's own way of taking a folder out of the study, a data action too
-  await check(await here(page, "#data-tree .unlist") === want("setup-data"), `${stage}: setup-data: a folder's remove button follows it`);
+  // a folder's own way of making its previews, a data action too
+  await check(await here(page, ".folder-rows .update-previews") === want("setup-data"), `${stage}: setup-data: a folder's Update previews follows it`);
   await page.context().close();
 }
 await done(0);

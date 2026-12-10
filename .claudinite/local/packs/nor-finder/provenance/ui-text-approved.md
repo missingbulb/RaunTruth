@@ -13,3 +13,9 @@
   where an explanation lives.
 - **Actor:** @missingbulb (owner).
 - **Landed:** #1388
+
+## 2026-12-09 · weakened · error and refusal lines need no approval
+- **Source:** the owner, approving the #1370 refusal messages: "I don't mind error explanations
+  subtitles/labels - I mind constantly visible regular, banal explanations."
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

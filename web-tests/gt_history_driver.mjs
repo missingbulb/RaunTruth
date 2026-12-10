@@ -11,17 +11,21 @@ import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
 import { until, idle } from "./page_until.mjs";
 import { kit } from "./gt_history_kit.mjs";
+import { folderImages } from "./folder_index.mjs";
+import { modelName } from "../web/shared/image_names.js";
 import { expecting } from "./harness.mjs";
 import { readHistory, pack } from "../web/shared/truth_actions.js";
 import { parseModel } from "../web/shared/model_file.js";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const drive = await standIn({ answers, studies, rootDir, editHistory: true });
-const { FILES, GT, open, dataManagement, check, done } = drive;
+const { FILES, ROOT, root, open, dataManagement, check, done } = drive;
+// the study index says which folder each image is in, which is where its model is saved
+root.indexes(folderImages(FILES, ROOT));
 const png = FILES.find((f) => /\.png$/.test(f.name));
 const sub = `${png.name.replace(/\.[^.]*$/, "")}__${createHash("sha256").update(png.bytes).digest("hex").slice(0, 8)}`;
 
-const { ready, openImage, tagger, openKept, model, marks, counted, dragMark, moved, records, ask } = kit({ drive, png });
+const { openImage, tagger, openKept, model, marks, counted, dragMark, moved, records, ask } = kit({ drive, png });
 const unloadAsks = (page) => page.evaluate(() => { const e = new Event("beforeunload", { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; });
 const submit = async (page) => {
   await page.evaluate(() => $("#gt-submit").click());
@@ -121,7 +125,7 @@ await page.click("#gt-undo");
 const draftBefore = recs[0].saved;
 const msg = await submit(page);
 await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
-const file = FILES.find((f) => f.parent === GT.extractions && f.name === `${sub}.json`);
+const file = FILES.find((f) => f.parent === ROOT && f.name === modelName(png.name));
 const written = JSON.parse(file.bytes.toString()), doc = parseModel(file.bytes.toString());
 await check(Object.keys(written).join() === "format,study,image,model,history,snapshots" && written.format === "rauntruth-model/2" && written.study === "teststudy/1"
   && Array.isArray(written.model.labels) && !("history" in written.model) && !("tagger" in written) && !("created" in written)
@@ -179,8 +183,9 @@ await page.goBack();
 // the study back on show, not only its address: what the first visit left on the page says nothing of this one
 await page.waitForFunction(() => /\/teststudy$/.test(location.pathname) && document.title === "TestStudy");
 await idle(page);
-await ready(page);
-await tagger(page);
+// with its image, which the address names (req/shell/image/address)
+await page.waitForFunction((n) => st.fileName === n && !$("#run").disabled, png.name);
+await fromScratch(page, "#run");
 await counted(page);
 await moved(page, "m1", 12, 12);
 await page.goForward();

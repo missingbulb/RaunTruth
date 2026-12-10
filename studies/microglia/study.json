@@ -3,7 +3,7 @@
   "description": "Microglia found in Iba1 fluorescence sections of the hippocampus, each cell's soma marked, counted and reviewed one by one.",
   "stage": "Develop",
   "summary": {"mask": true},
-  "results": {"measures": [{"title": "Microglia", "count": ["cells"]}]},
+  "results": {"measures": [{"key": "cells", "title": "Microglia", "count": ["cells"]}]},
   "phases": [
     {"key": "find", "name": "Run algorithm", "action": "run"},
     {"key": "review", "name": "Review all items"}

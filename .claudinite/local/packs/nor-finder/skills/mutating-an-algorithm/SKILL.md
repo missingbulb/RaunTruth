@@ -127,7 +127,8 @@ Take the flagged mutants, strongest first, and for each one:
 
 Record the sweep in the ledger as one line: the date, the base, how many mutants ran, the chance
 bar, how many were flagged, and the wall-clock. Record every grown mutant with its numbers, and list
-the flagged ones not grown with a one-line reading each.
+the flagged ones not grown with a one-line reading each. A mutant grown into a version gets its entry in the study's
+development history, as [image-algorithm-development](../image-algorithm-development/SKILL.md)'s development-history section says.
 
 ## Growing the pool
 

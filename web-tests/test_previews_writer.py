@@ -42,8 +42,8 @@ def test_the_page_writes_what_the_tool_writes(tmp_path):
     wide = np.stack([((x * 7) % 900).astype(np.uint16), ((y * 11) % 700).astype(np.uint16)])
     tifffile.imwrite(images / 'f big flat.tif', wide, imagej=True, metadata={'axes': 'CYX'})
     subprocess.run([sys.executable, TOOL, str(images)], check=True, timeout=120)
-    tool_index, tool_pages = read(images / 'rauntruth-previews.tiff')
-    os.rename(images / 'rauntruth-previews.tiff', tmp_path / 'tool.tiff')
+    tool_index, tool_pages = read(images / 'RaunTruth-previews.tiff')
+    os.rename(images / 'RaunTruth-previews.tiff', tmp_path / 'tool.tiff')
     assert write(images, tmp_path / 'page.tiff')['made'] == [e['name'] for e in tool_index['images']]
     page_index, page_pages = read(tmp_path / 'page.tiff')
     assert page_index == tool_index
@@ -51,6 +51,17 @@ def test_the_page_writes_what_the_tool_writes(tmp_path):
     for k, (a, b) in enumerate(zip(page_pages, tool_pages)):
         diff = np.abs(a.astype(int) - b.astype(int))
         assert diff.mean() < 1.5 and np.percentile(diff, 99) <= 6, (k, diff.mean(), diff.max())
+
+
+def test_a_previews_file_of_either_letter_case_is_never_made_a_preview_of(tmp_path):
+    """req/shell/data/hidden-files: the folder's own previews file, whatever its letter case, is not one of its images."""
+    images = tmp_path / 'images'
+    folder(str(images))
+    subprocess.run([sys.executable, TOOL, str(images)], check=True, timeout=120)
+    assert (images / 'RaunTruth-previews.tiff').exists()
+    os.rename(images / 'RaunTruth-previews.tiff', images / 'rauntruth-previews.tiff')
+    names = write(images, tmp_path / 'page.tiff')['made']
+    assert names == ['a flat.tif', 'b stack.tif', 'c changed.tif', 'd new.tif']
 
 
 def test_it_keeps_the_previews_still_valid(tmp_path):

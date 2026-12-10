@@ -275,7 +275,8 @@ Each iteration:
    completely different explanation rather than patch the old one.
 4. **Build until working** on the sample render before scoring.
 5. **Keep or drop on the score**, reviewing the gained and lost objects, and write the iteration
-   note (research-project §5). Record the attempt in the ledger whether kept or dropped.
+   note (research-project §5). Record the attempt in the ledger whether kept or dropped, and a
+   new or changed version in its development history (below).
    **Land every change as a switch** in the version's parameters, the old behaviour one value
    away, and test each switch alone against the current version, owner-pitched ideas included.
    When a change is several ideas at once (a new generator with a new shape rule and a new
@@ -360,6 +361,24 @@ live there, and are created the first time a sibling skill needs them:
 - **Untried ideas**: the direction, its route or lens, the class it targets, the items it could
   recover, its cost, and its kill test.
 - **Versions**: the version, its verdict against the registry, and "Revisit if".
+
+## The development history - one entry per version, written with it
+
+Whoever makes or changes a version writes its entry in the study's
+`studies/<id>/web/development_history.json` (`rauntruth-development-history/1`) in the same change,
+and refreshes the file's `pseudocode` (`algorithm`, `scorer`, about eight lines each) when the
+default algorithm or the scorer changed. An entry, newest first: `key` (as `web/algorithms.json`
+names it), `date`, `idea` in one sentence, `lab_grade: {f1, judged_by}` where the lab graded it, and
+five counts, each a number or `null` where nobody recorded it, never 0 and never a guess:
+
+- `cycles`: scored rounds of the inner loop.
+- `tokens`: the session's, as the harness reports them.
+- `owner_prompts`: messages from the owner in the work that made the version.
+- `options`: candidates scored or shown, kept or dropped.
+- `images_tagged`: images with a locked model when the version was scored.
+
+Precision, recall and F1 against locked models stay out: they are `web/algorithm_metrics.json`'s,
+joined by `key`. A repo check fails a study whose list of algorithms names a version this file lacks.
 
 ## Leaving the loop - the neighbouring skills
 

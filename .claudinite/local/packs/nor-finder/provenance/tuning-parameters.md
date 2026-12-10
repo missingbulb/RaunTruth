@@ -40,6 +40,12 @@
   contract.
 - **Model:** claude-opus-5-5
 
+## 2026-12-09 · reworded · points at the development-history rule for the version it ends (#1370)
+- **Reason:** the history entry is owed by whoever makes a version; the rule lives once, in image-algorithm-development.
+- **Actor:** @missingbulb (owner), through the #1370 build session.
+- **Model:** claude-sonnet-5-5
+- **Landed:** #1370
+
 ## 2026-12-10 · reworded · random points when attempts are cheap, and re-tuning a version that lost
 - **Source:** the owner asked whether past failed versions should be re-parameterised.
 - **Reason:** the best of many variants gains by chance alone (NoR T1's in-sample gain matches the

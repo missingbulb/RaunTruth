@@ -83,6 +83,8 @@ const pastHeartbeat = () => ctx.clock.fastForward(30000), pastOfflineRetry = () 
 const { drive } = w;
 const studyFolder = w.studyFolder("vascular");
 studyFolder.holds({ name: "stack one.tif", mimeType: "image/tiff", bytes: TIFF });
+// a file the page keeps beside the images, of a kind the study opens (req/shell/data/hidden-files)
+studyFolder.holds({ name: "rauntruth-kept.tif", mimeType: "image/tiff", bytes: TIFF });
 studyFolder.folder("sub").holds({ name: "stack two.tif", mimeType: "image/tiff", bytes: TIFF });
 const driveDownloads = () => drive.calls.filter((c) => c.kind === "download").length;
 // a file beyond its Python the study names, on jsDelivr
@@ -158,11 +160,12 @@ try {
   check(settingsBlock === "Offline Settings", "Install as an app sits in the Offline Settings block: " + settingsBlock);
   await page.click('#storage-list .group[data-group="study:vascular"] .make-offline');
   await page.waitForSelector("#offline-dlg[open]");
-  await page.waitForFunction(() => document.querySelectorAll("#offline-files input.file").length === 2, null, { timeout: 30000 });
+  await orMissed(page.waitForFunction(() => document.querySelectorAll("#offline-files input.file").length === 2, null, { timeout: 30000 }));
   check((await page.textContent("#offline-title")) === "Prepare for Offline", "the popup is titled Prepare for Offline: " + (await page.textContent("#offline-title")));
   const data = await page.$$eval("#offline-files .file-row:not(.python)", (rs) => rs.map((r) => ({ text: r.textContent, on: r.querySelector("input").checked })));
   check(data.some((t) => t.text.includes("stack one.tif")) && data.some((t) => t.text.includes("stack two.tif") && t.text.includes("sub")) && data.every((t) => t.on),
     "the popup lists the images in the study's Drive folder, its subfolder's with their folder, all ticked: " + JSON.stringify(data));
+  check(data.length === 2, "and none of the files the page keeps beside them: " + JSON.stringify(data));
   check(driveDownloads() === 0, "listing the folder downloads no image");
   await page.waitForFunction(() => /\d/.test(document.querySelector("#offline-go").textContent));
   const py = await page.$eval("#offline-dlg .file-row", (r) => ({ python: r.classList.contains("python"), text: r.textContent, on: r.querySelector("input").checked, held: r.querySelector("input").disabled }));

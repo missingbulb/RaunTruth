@@ -88,6 +88,9 @@ output is what the first render shows the owner (State 2), and it becomes the fi
 5. Every direction goes into ideation step 3's table of untried ideas, and is built as ideation
    step 4 says.
 
+A study's first version, and every version built from a borrowed pipeline, gets its entry in the study's development
+history, as [image-algorithm-development](../image-algorithm-development/SKILL.md)'s development-history section says.
+
 ## 3. Reading an ImageJ macro or script
 
 1. Look up each `run("…")` command, macro function and API call in `imagej_dictionary.yaml`. For a
