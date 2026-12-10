@@ -47,7 +47,19 @@ whose values all give one output is dead (vascular's `SIGNAL_OVER_NOISE` from 1.
 
 ## 2. Screen on crops
 
-When the stages after the cache are still slow, run them on crops:
+When the stages after the cache are still slow, run them on crops, with the lab's screen once the
+study's module has the hooks its docstring names (vascular has them):
+
+```
+python3 lab/screen.py STUDY prove VARIANTS.json
+```
+
+```
+python3 lab/screen.py STUDY run VARIANTS.json
+```
+
+It applies every rule below; what it cannot know is which image-wide quantities a study's later
+stages recompute, which its `seeds` hook must cover:
 
 - **Seed each crop from the full image**: cut every image-wide quantity from the full run (the
   normalised signal, the background and noise scale, masks, and the field medians and

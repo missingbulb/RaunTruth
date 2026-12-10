@@ -10,3 +10,9 @@
 - **Rejected:** downsampling and fewer images as the screen (scale-tied rules move; single-input
   tuning); synthetic images for ranking; adaptive optimisers (on these labels they climb noise).
 - **Retire when:** a lab command runs the screen and its proof for every study.
+
+## 2026-12-10 · reworded · names the lab command that runs it
+- **Reason:** the owner asked for the most-used operations to be runnable and for a lab command for
+  the crop screen.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
