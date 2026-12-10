@@ -80,6 +80,20 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `lab/tests/test_mutate.py`.
   </details>
 
+- `req/lab/screen` `lab/screen.py` screens a study's variants on crops and scores in full only those the crops do not rule out, at a margin proven on that study's own variants.
+  <details>
+
+  Set by the owner on 2026-12-10, from the seeded-crop experiment in the screening-many-variants skill. A crop is one
+  of the boxes a ground-truth file marks (the study's `boxes`) or a random core, run with a halo of context around it
+  and scored only inside the core. The image-wide intermediates a study offers (`seeds`) are computed on the whole
+  image, under the variant's own settings, and cut to the crop, so a crop sees the statistics the whole image gives.
+  Each ground-truth file's crop counts are weighted so the incumbent's add up to as many items as its full ones, so
+  every file counts on the crops as it does in full. `prove` scores at least 20 variants both ways and picks the smallest margin that drops no
+  variant whose full F1 ties or beats the incumbent's (within .005); `run` refuses without a proof made on the study's
+  current code, drops a variant whose crop F1 falls below the incumbent's by more than the margin, scores the rest in
+  full, and says how many it ran each way. Test: `lab/tests/test_screen.py`.
+  </details>
+
 - `req/lab/pair-scores` The metrics keep each image and ground-truth pair's own precision and recall, beside the totals.
   <details>
 
