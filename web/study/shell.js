@@ -733,8 +733,11 @@ function peek() {
   st.peeked = false;
   return study.painter ? view.preview(study.painter) : () => false;
 }
-// a setting from before each study loaded from one place (req/shell/load/from)
-try { for (const k of ["nor-load-source", "nor-role", "nor-drive-listings", "nor-drive-links"]) localStorage.removeItem(k); } catch { /* nothing kept */ }
+// settings retired: from before each study loaded from one place (req/shell/load/from), and the folders listed and the
+// links pasted per study from before Open Image picked by tag (req/shell/drive/dialog)
+const RETIRED_LISTINGS = "nor-drive-listings";
+const RETIRED_LINKS = "nor-drive-links";
+try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
 // no image open, and Python, if it holds it, letting it go
 function dropImage() {
   if (st.held && st.worker) st.worker.postMessage({ type: "close" });

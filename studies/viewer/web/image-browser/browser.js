@@ -1,5 +1,5 @@
-// The Image Viewer's own image browser (req/viewer/image-browser, req/shell/study/parts): in the Open Image dialog, a Drive link
-// pasted, a folder's subfolders and images listed, down into a subfolder, back by the trail, and Up to the folder holding the
+// The Image Viewer's own image browser (req/viewer/image-browser, req/shell/study/parts): in the Open Image dialog, a link to the
+// store pasted, a folder's subfolders and images listed, down into a subfolder, back by the trail, and Up to the folder holding the
 // one listed. It draws its rows and opens an image through the shell's imageBrowser.
 export const panels = "browser.html", style = "browser.css";
 export function mount(shell) {
@@ -43,7 +43,7 @@ export function mount(shell) {
     // a pasted folder's name is not asked of the store: "Folder" stands in
     trail = [{ id: ref.id, name: "Folder" }]; show();
   }
-  // Up: within the trail, the folder above; at its top, the folder Drive says holds it, one request
+  // Up: within the trail, the folder above; at its top, the folder the store says holds it, one request
   async function up() {
     if (trail.length > 1) { trail.pop(); return show(); }
     const top = trail[0];
@@ -59,6 +59,7 @@ export function mount(shell) {
   $("#viewer-go").onclick = go;
   $("#viewer-up").onclick = up;
   link().placeholder = remote.words.placeholder;
+  link().setAttribute("aria-label", `A ${remote.label} link`);
   link().addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
   return {
     // the dialog opened, or a folder to list: a row opened from the listing goes down into it, a link that named a folder starts
