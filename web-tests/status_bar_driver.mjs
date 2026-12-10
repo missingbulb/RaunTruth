@@ -580,7 +580,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await stageIs(page, "Review");
   // another study's label speaks of that study
   const other = await hoverStage(page, "nor");
-  await mustHold(other[1]?.now && other.filter((x) => x.now).length === 1, "in a Review study, hovering NoR Finder's label highlights Develop, its own", other);
+  await mustHold(other[0]?.now && other.filter((x) => x.now).length === 1, "in a Review study, hovering NoR Finder's label highlights its own stage, the Study Directory's Initialize", other);
   // with animations off, leaving it closes it all the same
   const was = await page.evaluate(() => { const m = document.documentElement.dataset.motion; document.documentElement.dataset.motion = "off"; return m; });
   await page.mouse.move(1300, 100);
@@ -618,7 +618,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await shines(page, []);
   // switching study in place: its stage and steps come with it, and it starts with no image open
   await page.click("#study-menu summary");
-  await page.click("#study-list a >> text=NoR Finder");
+  await page.click('#study-list a[data-id="nor"]');
   await page.waitForFunction(() => document.documentElement.dataset.stage === "Develop");
   // NoR Finder loads from Drive (req/shell/load/from): with no image opened there yet, Drive's button is the step's
   await shines(page, ["#load-remote"]);

@@ -107,7 +107,7 @@ def test_a_study_names_files_that_exist(path):
     py = m.get('python') or {'paths': [], 'entry': None}
     assert not m['phases'] or any(os.path.isfile(os.path.join(base, d, py['entry'] + '.py')) for d in py['paths']), py
     for c in m['channels']:
-        # what the viewer can draw (web/study/channels.js): a name, a #rrggbb colour or none (the file's then), shown or
+        # what the viewer can draw (web/shared/channels.js): a name, a #rrggbb colour or none (the file's then), shown or
         # not, a description short enough for its (?), and black and white points on the 8-bit planes
         assert isinstance(c.get('name'), str) and c['name'], c
         assert 'colour' not in c or re.fullmatch(r'#[0-9a-fA-F]{6}', c['colour']), c
@@ -181,7 +181,7 @@ def test_a_study_offering_algorithms_lists_them_for_the_shell(path):
     if 'algorithms' not in m:
         return
     named = m['algorithms']
-    assert set(named) <= {'list', 'metrics'} and 'list' in named, f"{m['id']}: algorithms names its list, and its numbers if any: {named}"
+    assert set(named) <= {'list', 'metrics', 'history'} and 'list' in named, f"{m['id']}: algorithms names its list, and its numbers and history if any: {named}"
     own = json.load(open(os.path.join(base, named['list'])))
     assert len(own) >= 2, f"{m['id']} lists {len(own)} algorithms"
     marked = [a['key'] for a in own if a.get('default') is True]
@@ -319,8 +319,8 @@ def test_the_header_offers_the_studies_each_visitor_may_see_by_title(tmp_path):
         root = dict(root='https://drive.google.com/drive/folders/1AbC-dEf_ghi?usp=sharing') if sid == 'alpha' else {}
         (tmp_path / 'studies' / sid / 'study.json').write_text(json.dumps(dict(title=title, **root)))
     icon = 'web/icon.svg'
-    assert build.studies(str(tmp_path)) == [{'id': 'alpha', 'title': 'Alpha Viewer', 'icon': icon, 'root': '1AbC-dEf_ghi'},
-                                            {'id': 'mine', 'title': 'My Own', 'icon': icon}, {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon}]
+    assert build.studies(str(tmp_path), env={}) == [{'id': 'alpha', 'title': 'alpha', 'stage': 'Setup', 'icon': icon, 'root': '1AbC-dEf_ghi'},
+                                                    {'id': 'mine', 'title': 'My Own', 'icon': icon}, {'id': 'zeta', 'title': 'Zeta Counter', 'icon': icon}]
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
@@ -329,6 +329,13 @@ def test_a_study_running_python_names_its_packages_and_wheels(path):
     py = manifest(path).get('python')
     if py is not None:
         assert isinstance(py.get('packages'), list) and isinstance(py.get('wheels'), list), 'python.packages and python.wheels: lists, [] for none'
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_each_result_measure_has_a_key_of_its_own(path):
+    """req/shell/study/settings: the settings file holds a measure's label under the measure's key, which the study.json keeps."""
+    keys = [m.get('key') for m in (manifest(path).get('results') or {}).get('measures') or []]
+    assert all(isinstance(k, str) and k for k in keys) and len(set(keys)) == len(keys), keys
 
 
 def test_the_build_vendors_every_studys_wheels():
@@ -403,6 +410,100 @@ def test_the_areas_map_is_the_shells():
             scripts += 1
             assert not re.search(r'\bareas\.map\(', open(js, encoding='utf8').read()), f'{js}: the shell draws the areas map'
     assert scripts >= 15, f'read only {scripts} study scripts'
+
+
+HISTORY_COUNTS = ('cycles', 'tokens', 'owner_prompts', 'options', 'images_tagged')
+LOCKED_METRICS = {'precision', 'recall', 'f1', 'F1'}
+
+
+def history_of(path):
+    """A study's manifest, folder and the keys its list of algorithms names; None for a study that lists none."""
+    m, base = manifest(path), os.path.dirname(path)
+    if 'algorithms' not in m:
+        return None
+    keys = [a['key'] for a in json.load(open(os.path.join(base, m['algorithms']['list'])))]
+    return m, base, keys
+
+
+def history_date_problem(entry):
+    """Why an entry's date is wrong, or None: the key is always there, a day or null where nobody dated the version."""
+    if 'date' not in entry:
+        return f"{entry.get('key')}: the date is present, null where nobody dated the version"
+    d = entry['date']
+    if d is not None and not (isinstance(d, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', d)):
+        return f"{entry.get('key')}: the date is a day or null, not {d!r}"
+    return None
+
+
+def test_a_history_date_is_a_day_or_null_and_never_missing():
+    """req/setup/algorithm/history: unknown stays unknown."""
+    assert history_date_problem({'key': 'a', 'date': '2026-12-09'}) is None
+    assert history_date_problem({'key': 'a', 'date': None}) is None
+    assert history_date_problem({'key': 'a'})
+    assert history_date_problem({'key': 'a', 'date': ''})
+    assert history_date_problem({'key': 'a', 'date': '09/12/2026'})
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_study_listing_algorithms_keeps_their_development_history(path):
+    """req/setup/algorithm/history: the file is where the layout puts it, in its format, with the current algorithm's and
+    the scorer's pseudocode, each at most ten lines, and a list of versions."""
+    got = history_of(path)
+    if got is None:
+        return
+    m, base, keys = got
+    assert m['algorithms'].get('history') == 'web/development_history.json', f"{m['id']}: the layout names the history"
+    doc = json.load(open(os.path.join(base, m['algorithms']['history'])))
+    assert doc['format'] == 'rauntruth-development-history/1', doc.get('format')
+    for part in ('algorithm', 'scorer'):
+        text = doc['pseudocode'][part]
+        assert isinstance(text, str) and 0 < len(text.strip().splitlines()) <= 10, f"{m['id']}: pseudocode.{part}"
+    assert isinstance(doc['versions'], list) and doc['versions']
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_every_listed_algorithm_has_a_history_entry_with_every_count_present(path):
+    """req/setup/algorithm/history: one entry per version, with its key, date, idea and the five counts, each a number or
+    null, the key always there; a count nobody recorded is null, never 0."""
+    got = history_of(path)
+    if got is None:
+        return
+    m, base, keys = got
+    versions = json.load(open(os.path.join(base, 'web', 'development_history.json')))['versions']
+    by_key = {v['key']: v for v in versions}
+    assert len(by_key) == len(versions), 'one entry per version'
+    assert set(keys) <= set(by_key), f"{m['id']}: no history entry for {sorted(set(keys) - set(by_key))}"
+    dates = [v['date'] for v in versions if v.get('date')]
+    assert dates == sorted(dates, reverse=True), f"{m['id']}: the entries stand newest first: {dates}"
+    for v in versions:
+        assert history_date_problem(v) is None, history_date_problem(v)
+        assert all(isinstance(v.get(k), str) and v[k] for k in ('key', 'idea')), v
+        for c in HISTORY_COUNTS:
+            assert c in v, f"{v['key']}: the count {c} is present, null where nobody recorded it"
+            assert v[c] is None or (isinstance(v[c], int) and not isinstance(v[c], bool) and v[c] >= 0), (v['key'], c, v[c])
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_history_entry_holds_no_metric_against_locked_models(path):
+    """req/setup/algorithm/history: precision, recall and F1 against the owner's locked models are the metrics file's;
+    the lab's own grade, with what judged it, may stand."""
+    got = history_of(path)
+    if got is None:
+        return
+    m, base, keys = got
+    for v in json.load(open(os.path.join(base, 'web', 'development_history.json')))['versions']:
+        assert not LOCKED_METRICS & set(v), f"{v['key']}: {sorted(LOCKED_METRICS & set(v))} belong to the metrics file"
+        if 'lab_grade' in v:
+            assert set(v['lab_grade']) == {'f1', 'judged_by'}, v['lab_grade']
+
+
+def test_nors_history_carries_the_ledgers_lab_grades():
+    """req/setup/algorithm/history: NoR's lab grades are the ledger's section 5 F1 at each finder's own filter values, judged as the ledger's metric notes say."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'studies', 'nor', 'web', 'development_history.json')
+    got = {v['key']: v.get('lab_grade') for v in json.load(open(path))['versions']}
+    want = {'tl': 0.746, 'rf': 0.744, 'fill': 0.717, 'walk': 0.643, 'blobs': 0.615}
+    assert {k: g and g['f1'] for k, g in got.items()} == want, got
+    assert all(g['judged_by'] == "Claude's eye" for g in got.values()), got
 
 
 def test_every_format_a_study_accepts_has_a_drawn_sample():

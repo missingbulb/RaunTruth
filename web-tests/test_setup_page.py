@@ -1,4 +1,4 @@
-"""setup/page, setup/aspects, setup/marks, setup/batch: Study Setup, the site page /app/setup, in headless Chromium against a stand-in Google (setup_driver.mjs): its
+"""setup/page, setup/aspects, setup/batch: Study Setup, the site page /app/setup, in headless Chromium against a stand-in Google (setup_driver.mjs): its
 item in the avatar's menu for those Drive lets write the study's root, the page itself, online only, and the study's own
 page keeping nothing of Data Management."""
 import numpy as np
@@ -18,8 +18,9 @@ def test_study_setup_is_a_page_for_those_who_write_the_root(answers, tmp_path):
 
 
 def test_study_setup_has_a_layout_of_its_own_and_shows_what_it_loads(answers, tmp_path):
-    """req/setup/aspects, req/setup/image, req/setup/loading, req/shell/status-bar/calls: the stages, the rail and no viewer; a place emptied
-    while the store is read and a late answer dropped; the store's calls in the status bar."""
+    """req/setup/aspects, req/setup/image, req/setup/loading, req/shell/status-bar/calls, req/shell/channels/rows: the stages, the rail of
+    four tabs with Study Settings' six sub-tabs nested in it, one column on a narrow window and no viewer; a place emptied while the store is
+    read and a late answer dropped; the store's and GitHub's calls in the status bar; the channel rows laid out in any host."""
     root = tmp_path / 'drive'
     folder(root)
     run('setup_layout_driver.mjs', answers[0], answers[1], str(root), timeout=240)
@@ -47,14 +48,9 @@ def three(tmp_path):
     return root
 
 
-def test_an_images_analysis_files_are_listed_the_locked_one_with_its_lock(answers, three):
-    """setup/marks: the image's Analysis Files listed with nothing to mark, the lock on the one the study file's lock names, none for the
-    GT and official marks of before."""
-    run('setup_marks_driver.mjs', answers[0], answers[1], str(three), timeout=240)
-
-
-def test_the_selected_images_are_hidden_or_have_ground_truth_requested(answers, three):
-    """setup/batch: a folder's images selected, Hide and Request GT their only actions, each writing for the selection."""
+def test_the_selected_images_are_hidden(answers, three):
+    """setup/batch: a folder's images selected, Hide their only action, writing for the selection; no Request GT, which kept a marker in an
+    Analysis folder there is no longer."""
     run('setup_batch_driver.mjs', answers[0], answers[1], str(three), timeout=240)
 
 

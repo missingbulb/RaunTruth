@@ -255,14 +255,12 @@ export const remote = (() => {
     }
   }
 
-  // whether the signed-in user may add files to folder id, as Drive answers their token: true, false, or null when
-  // nobody is signed in or Drive does not say (req/shell/data/roles)
-  async function canWrite(id) {
-    if (!signedIn()) return null;
-    const r = await get(`${API}/${encodeURIComponent(id)}?fields=capabilities(canAddChildren)&supportsAllDrives=true`);
-    if (r.status === 404 || r.status === 403) return false;
-    if (!r.ok) return null;
-    return !!(await r.json()).capabilities?.canAddChildren;
+  // whether the signed-in user may add files to each folder of ids, as Drive answers their token, all asked in one batch
+  // request: true, false, or null when nobody is signed in or Drive does not say, in order (req/shell/data/roles)
+  async function canWrite(ids) {
+    if (!signedIn()) return ids.map(() => null);
+    const answers = await batched(ids.map((id) => `files/${encodeURIComponent(id)}?fields=capabilities(canAddChildren)`));
+    return answers.map((a) => (a?.status === 404 || a?.status === 403 ? false : a?.status === 200 && a.body ? !!a.body.capabilities?.canAddChildren : null));
   }
 
   // whether the site's key alone reads a file or a folder, as one shared "Anyone with the link" is read: true, false,
@@ -275,9 +273,9 @@ export const remote = (() => {
   }
 
   // Several reads in one request, to Drive's batch endpoint: calls are paths under /drive/v3/, such as "files/<id>?fields=id",
-  // each answered as it would be alone; the HTTP status of each, in order (null for one the answer lacks). A batch holds
-  // 100 calls at most, so a longer list goes in more than one request.
-  async function batch(calls) {
+  // each answered as it would be alone; {status, body} of each, in order, body what its JSON holds or null (null for a call
+  // the answer lacks). A batch holds 100 calls at most, so a longer list goes in more than one request.
+  async function batched(calls) {
     need();
     const out = [];
     for (let at = 0; at < calls.length; at += BATCH_CALLS) {
@@ -286,11 +284,14 @@ export const remote = (() => {
       const r = await get(BATCH, { method: "POST", headers: { "content-type": `multipart/mixed; boundary=${cut}` }, body: encode(body) });
       if (!r.ok) throw refused(r, "batch request");
       const answered = (await r.text()).split(/^--[^\r\n]*/m).filter((p) => /HTTP\/1\.1 \d+/.test(p));
-      const status = new Map(answered.map((p, k) => [p.match(/Content-ID:\s*<?response-item(\d+)>?/i)?.[1] ?? String(k), +p.match(/HTTP\/1\.1 (\d+)/)[1]]));
-      for (let k = 0; k < part.length; k++) out.push(status.get(String(k)) ?? null);
+      const held = (p) => { try { return JSON.parse(p.slice(p.search(/HTTP\/1\.1 \d+/)).split(/\r?\n\r?\n/).slice(1).join("\n\n")); } catch { return null; } };
+      const answer = new Map(answered.map((p, k) => [p.match(/Content-ID:\s*<?response-item(\d+)>?/i)?.[1] ?? String(k), { status: +p.match(/HTTP\/1\.1 (\d+)/)[1], body: held(p) }]));
+      for (let k = 0; k < part.length; k++) out.push(answer.get(String(k)) ?? null);
     }
     return out;
   }
+  // the HTTP status of each of calls, asked in one batch request, in order (null for one the answer lacks)
+  const batch = async (calls) => (await batched(calls)).map((a) => a?.status ?? null);
 
   // who an item is shared with, as Drive lists it (req/setup/people): [{id, type, role, emailAddress, name}], an Error with
   // status set where Drive does not let the signed-in account read it
@@ -305,6 +306,12 @@ export const remote = (() => {
       if (!got.nextPageToken) return out;
       page = "&pageToken=" + encodeURIComponent(got.nextPageToken);
     }
+  }
+
+  // the names of files or folders, in order, all asked in one batch request; null where the store gives none
+  async function names(ids) {
+    if (!ids.length) return [];
+    return (await batched(ids.map((id) => `files/${encodeURIComponent(id)}?fields=name`))).map((a) => (a?.status === 200 ? a.body?.name ?? null : null));
   }
 
   // a file's or a folder's name
@@ -422,7 +429,7 @@ export const remote = (() => {
         named: ["sharing-named.svg", "Drive's Share dialog: General access set to Restricted, the named people kept"],
         editor: ["sharing-editor.svg", "Drive's Share dialog: a person's email added as an Editor"] },
     },
-    use: (s) => { signIn = s; }, watched: (w) => { watch = w; }, signedIn, parse, file, indexed, head, checksum, list, all, named, batch, name, permissions, publicly, canWrite, writer, study,
+    use: (s) => { signIn = s; }, watched: (w) => { watch = w; }, signedIn, parse, file, indexed, head, checksum, list, all, named, batch, name, names, permissions, publicly, canWrite, writer, study,
     ready: !!key, received: () => received,
     // an image from the store, as a source records it; whether a source is one
     source: (id, more = {}) => ({ kind: KIND, id, ...more }),
@@ -430,5 +437,5 @@ export const remote = (() => {
     // what a document records of where an image from the store is: the id field it carries, and its full location
     cite: (src) => ({ drive_id: src.id }),
     locate: (src) => ({ source: KIND, drive_id: src.id, url: `https://drive.google.com/file/d/${src.id}/view` }),
-  }, ["file", "head", "checksum", "list", "all", "batch", "name", "permissions", "publicly", "canWrite"], "store read");
+  }, ["file", "head", "checksum", "list", "all", "named", "batch", "name", "names", "permissions", "publicly", "canWrite"], "store read");
 })();

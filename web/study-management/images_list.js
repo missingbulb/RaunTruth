@@ -1,0 +1,231 @@
+// Study Setup's list of images (req/setup/images-models): the rows of the folders listed, one an image with its thumbnail, the model's lock,
+// last edit and count, and Open ↗; the chips that filter them by model state; the rail's folders with their progress; and a row opened
+// in place with the image's facts and its model's. It draws what Data Management hands it and says what the person did through `on`.
+"use strict";
+import { lockIcon } from "../shared/lock.js";
+
+const NONE = "—";
+const dash = (v) => (v == null || v === "" ? NONE : String(v));
+// the chips, in the order they show: what each lists
+export const CHIPS = [["all", "All"], ["locked", "Locked"], ["unlocked", "Unlocked"], ["none", "No model"]];
+export const lockState = (row) => (row.model ? row.model.lock : "none");
+
+// ctx: $, esc, sizeText; on: {open(id), tag(target, text), untag(target, tag), describe(id, text), update(folderId, button), folder(id), chip(name)}
+export function imagesList({ $, esc, sizeText, status, on }) {
+  const rowsEl = $("#images-rows"), chipsEl = $("#images-chips"), rail = $("#rail-folders");
+  // a thumbnail's address once it is known, by the image's id and SHA-256: null for none
+  const pictures = new Map();
+  const el = (tag, className, text) => Object.assign(document.createElement(tag), { ...(className ? { className } : {}), ...(text != null ? { textContent: text } : {}) });
+  const day = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? iso : d.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }); };
+
+  // the thumbnail: the picture, once it is read, and over it the model's drawing, or the mark that it has one
+  function pic(row) {
+    const box = el("span", "pic" + (row.preview === "none" || pictures.get(row.pictureKey) === null ? " none" : ""));
+    const show = (src) => {
+      const here = rowsEl.querySelector(`.img-row[data-id="${CSS.escape(row.id)}"] .pic`);
+      if (!here) return;
+      if (src) { if (!here.querySelector("img")) here.prepend(Object.assign(new Image(), { alt: "", src })); return; }
+      here.classList.add("none"); const line = here.closest(".img-row"); if (line.dataset.preview === "ok") line.dataset.preview = "none";
+    };
+    if (pictures.get(row.pictureKey)) box.append(Object.assign(new Image(), { alt: "", src: pictures.get(row.pictureKey) }));
+    else if (!pictures.has(row.pictureKey) && row.picture) row.picture().then((src) => { pictures.set(row.pictureKey, src || null); show(src); }, () => { pictures.set(row.pictureKey, null); show(null); });
+    const drawing = row.entry?.drawing;
+    if (drawing?.size) {
+      const [W, H] = drawing.size, r = Math.max(W, H) / 70;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "drawing"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("aria-hidden", "true");
+      for (const [x, y] of drawing.dots || []) {
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", r.toFixed(2)); svg.append(c);
+      }
+      box.append(svg);
+    } else if (row.entry) {
+      const mark = el("span", "model-mark"); mark.dataset.help = "It has a model";
+      box.append(mark);
+    }
+    return box;
+  }
+
+  const chipEl = (tag, from) => {
+    const c = el("span", "tag-chip" + (from ? " inherited" : "")); c.textContent = tag; c.dataset.tag = tag;
+    if (from) c.append(Object.assign(el("small", "from"), { textContent: ` from folder ${from}` }));
+    return c;
+  };
+  // a tag's chip with its button to take it off
+  const ownChip = (tag, untag) => {
+    const c = chipEl(tag), x = Object.assign(el("button", "untag", "×"), { type: "button" });
+    x.dataset.help = `Take ${tag} off`; x.dataset.needsNetwork = ""; x.onclick = (e) => { e.stopPropagation(); untag(tag); };
+    c.append(x);
+    return c;
+  };
+  // the field a tag is typed in, and its button
+  function tagAdder(add) {
+    const wrap = el("div", "tags-add-row"), input = Object.assign(el("input", "tags-add"), { type: "text", spellcheck: false, autocomplete: "off", placeholder: "Add a tag" });
+    input.setAttribute("aria-label", "A tag to add"); input.dataset.needsNetwork = ""; input.dataset.logAs = "a tag typed to add";
+    const go = Object.assign(el("button", "tags-add-go", "Add"), { type: "button" }); go.dataset.needsNetwork = "";
+    go.onclick = (e) => { e.stopPropagation(); add(input.value, input); };
+    input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(input.value, input); } };
+    wrap.append(input, go);
+    return wrap;
+  }
+
+  // a link to the image, or to the image with its model, copied by a click (req/setup/image)
+  function copyLink(href, withModel) {
+    const a = Object.assign(el("a", "copy-link"), { href, textContent: new URL(href, location.href).pathname + new URL(href, location.href).hash });
+    a.dataset.logAs = withModel ? "the link to an image and its model" : "the link to an image";
+    a.setAttribute("aria-label", withModel ? "Copy the link to the image with its model" : "Copy the link to the image");
+    a.onclick = (e) => {
+      e.preventDefault();
+      navigator.clipboard.writeText(a.href).then(() => status("Link copied."), () => status("Could not copy the link.", true));
+    };
+    return a;
+  }
+
+  function facts(row, section) {
+    const box = el("div", "img-open");
+    const dl = (items) => {
+      const d = el("dl");
+      for (const [label, key, text] of items) { const dd = el("dd", "", text); dd.dataset.fact = key; d.append(el("dt", "", label), dd); }
+      return d;
+    };
+    const image = el("div", "facts-image"), model = el("div", "facts-model");
+    image.append(dl([["Folder", "folder", section.name], ["Size", "size", row.size == null ? NONE : sizeText(row.size)]]));
+    const list = el("div", "tags-list"); list.dataset.logAs = "a tag of the image";
+    list.append(...row.tags.map((t) => ownChip(t, (x) => on.untag({ kind: "image", id: row.id, folder: section.id }, x))), ...row.inherited.map((g) => chipEl(g.tag, g.from)));
+    const target = { kind: "image", id: row.id, folder: section.id };
+    const adder = tagAdder((text, input) => on.tag(target, text, input));
+    const desc = Object.assign(el("textarea", "desc"), { rows: 3, value: row.description || "" });
+    desc.dataset.needsNetwork = ""; desc.dataset.logAs = "an image's description"; desc.setAttribute("aria-label", "Description");
+    desc.onchange = () => on.describe(row.id, desc.value.trim());
+    const label = el("label", "desc-row"); label.append(el("span", "hint", "Description"), desc);
+    const says = Object.assign(el("p", "tags-msg hint"), { role: "status" });
+    if (row.msg) { says.textContent = row.msg.text; says.classList.toggle("err", !!row.msg.err); }
+    image.append(list, adder, label, says);
+    const cur = row.entry, m = row.model;
+    const state = !m ? "No model" : m.lock === "locked" ? `Locked${m.by ? " by " + m.by : ""}` : "Unlocked";
+    model.append(dl([
+      ["State", "state", state], ["Made by", "maker", cur ? dash(cur.made_by) : NONE], ["Last saved", "saved", m ? day(m.modified) : NONE],
+      ["Started", "started", cur ? dash(cur.started) : NONE], ["Reviewed", "reviewed", cur && typeof cur.reviewed === "boolean" ? (cur.reviewed ? "Yes" : "No") : NONE],
+      ["History", "history", cur && Number.isInteger(cur.edits) ? `${cur.edits} ${cur.edits === 1 ? "edit" : "edits"}` : NONE],
+    ]));
+    if (row.address) {
+      if (m) model.append(Object.assign(el("a", "lock-link", "Lock on the study page ↗"), { href: row.modelAddress, target: "_blank", rel: "noopener" }));
+      image.append(copyLink(row.address, false), ...(m ? [copyLink(row.modelAddress, true)] : []));
+    }
+    box.append(image, model);
+    return box;
+  }
+
+  // the ⚠ on an image, or a folder, that holds a name twice (req/setup/images-models/repeated-names)
+  const repeatMark = (help) => { const m = el("span", "repeat-mark", "⚠"); m.dataset.help = help; return m; };
+  // a folder's banner for a name it holds twice or more: what it says, and the way to the folder in the store
+  function banner(section, { name, count }) {
+    const b = el("div", "repeat-banner");
+    b.setAttribute("role", "status");
+    b.append(el("p", "", `${section.name}: ${count} images share the name ${name}. Rename them in ${section.storeName} so each can have its own model.`),
+      Object.assign(el("a", "", `Open the folder in ${section.storeName} ↗`), { href: section.storeLink, target: "_blank", rel: "noopener" }));
+    return b;
+  }
+
+  function rowEl(row, section, opened) {
+    const r = el("div", "img-row"); r.dataset.id = row.id; r.dataset.preview = row.preview === "ok" && pictures.get(row.pictureKey) === null ? "none" : row.preview; r.setAttribute("role", "row"); r.tabIndex = 0;
+    r.setAttribute("aria-expanded", String(opened));
+    const pick = Object.assign(el("input", "pick"), { type: "checkbox" });
+    pick.dataset.id = row.id; pick.dataset.needsNetwork = ""; pick.setAttribute("aria-label", `Select ${row.name}`); pick.dataset.help = "Select it, to act on the images selected together";
+    const name = el("span", "name", row.name);
+    const thumb = pic(row);
+    if (row.repeated) thumb.append(repeatMark(section.repeatHelp));
+    r.append(pick, thumb, name);
+    const m = row.model;
+    if (m) {
+      const lock = el("span", "lock"); lock.dataset.state = m.lock;
+      lock.dataset.help = m.lock === "locked" ? "Its model is locked by the study's owner" : "Its model is not locked";
+      lock.innerHTML = lockIcon(m.lock === "locked");
+      const time = Object.assign(el("time", "", day(m.modified)), { dateTime: m.modified });
+      const when = el("span", "edited"); when.append(time);
+      const count = el("span", "count", row.entry ? dash(row.count) : NONE);
+      r.append(lock, when, count);
+    }
+    if (row.address) {
+      const open = Object.assign(el("a", "open", "Open ↗"), { href: row.address, target: "_blank", rel: "noopener" });
+      open.dataset.logAs = "an image's link to the study page";
+      r.append(open);
+    }
+    r.onclick = (e) => { if (!e.target.closest(".pick, a, button")) on.open(row.id); };
+    r.onkeydown = (e) => { if (e.key === "Enter" && e.target === r) on.open(row.id); };
+    return r;
+  }
+  
+  // a folder's head: its name, its access, Update previews, its tags and what it says of its work
+  function head(section) {
+    const h = el("header"), name = el("h3", "folder-name", section.name);
+    const access = el("span", "access", section.access.text); access.dataset.access = section.access.key; access.dataset.help = section.access.help;
+    const update = Object.assign(el("button", "update-previews", "Update previews"), { type: "button", disabled: !section.updatable });
+    update.dataset.needsNetwork = ""; update.dataset.help = section.updateHelp;
+    update.onclick = () => on.update(section.id, update);
+    const tags = el("div", "folder-tags"), list = el("div", "tags-list");
+    const target = { kind: "folder", id: section.id };
+    list.append(...section.tags.map((t) => ownChip(t, (x) => on.untag(target, x))), ...section.inherited.map((g) => chipEl(g.tag, g.from)));
+    tags.append(list, tagAdder((text, input) => on.tag(target, text, input)));
+    const msg = Object.assign(el("p", "folder-msg hint"), { role: "status" });
+    if (section.msg) { msg.textContent = section.msg.text; msg.classList.toggle("err", !!section.msg.err); }
+    h.append(name, access, update, tags, msg);
+    return h;
+  }
+
+  let shownOpen = null;
+  const kept = () => [...rowsEl.querySelectorAll(".tags-add")].map((i) => [i.closest("section").dataset.id, i.closest(".img-open") ? "image" : "folder", i.value, i === document.activeElement]);
+
+  return {
+    // sections: [{id, name, access, updatable, updateHelp, tags, inherited, msg, rows}]; opened the image id open, or null
+    draw({ sections, opened, chip, counts }) {
+      const was = kept(), coming = opened && opened !== shownOpen;
+      shownOpen = opened;
+      rowsEl.replaceChildren(...sections.map((s) => {
+        const sec = el("section", "folder-rows"); sec.dataset.id = s.id;
+        const rows = el("div", "rows");
+        for (const row of s.rows) {
+          rows.append(rowEl(row, s, row.id === opened));
+          if (row.id === opened) rows.append(facts(row, s));
+        }
+        sec.append(head(s), ...s.shared.map((g) => banner(s, g)), rows);
+        return sec;
+      }));
+      for (const [id, kind, value, focus] of was) {
+        if (!value) continue;
+        const scope = kind === "folder" ? rowsEl.querySelector(`section[data-id="${CSS.escape(id)}"] > header .tags-add`) : rowsEl.querySelector(".img-open .tags-add");
+        if (scope) { scope.value = value; if (focus) scope.focus(); }
+      }
+      // what the row opened first, then the row, which stays in view where both do not fit
+      if (coming) for (const shown of [rowsEl.querySelector(".img-open"), rowsEl.querySelector(`.img-row[data-id="${CSS.escape(opened)}"]`)]) shown?.scrollIntoView({ block: "nearest" });
+      for (const [name] of CHIPS) {
+        const b = chipsEl.querySelector(`[data-chip="${name}"]`);
+        b.querySelector(".n").textContent = String(counts[name]); b.setAttribute("aria-pressed", String(name === chip));
+      }
+    },
+    // the rail's folders under Images & Models: [{id, name, locked, images}], the one chosen pressed
+    drawRail(folders, chosen) {
+      rail.hidden = !folders.length;
+      rail.replaceChildren(...folders.map((f) => {
+        const b = Object.assign(el("button"), { type: "button" }); b.dataset.folder = f.id; b.setAttribute("aria-pressed", String(f.id === chosen));
+        const bar = el("span", "bar"); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuemin", "0");
+        bar.setAttribute("aria-valuenow", String(f.locked)); bar.setAttribute("aria-valuemax", String(f.images));
+        bar.setAttribute("aria-label", `${f.name}: ${f.locked} of ${f.images} images have a locked model`);
+        const fill = el("span"); fill.style.width = f.images ? `${(100 * f.locked) / f.images}%` : "0"; bar.append(fill);
+        b.append(el("span", "name", f.name), ...(f.repeated ? [repeatMark(f.repeatHelp)] : []), bar);
+        return b;
+      }));
+    },
+    // the chips' own clicks
+    wire() {
+      for (const [name] of CHIPS) chipsEl.querySelector(`[data-chip="${name}"]`).onclick = () => on.chip(name);
+      rail.onclick = (e) => { const b = e.target.closest("[data-folder]"); if (b) on.folder(b.dataset.folder); };
+    },
+    clear() {
+      rowsEl.replaceChildren(); rail.replaceChildren(); rail.hidden = true;
+      for (const [name] of CHIPS) { const b = chipsEl.querySelector(`[data-chip="${name}"]`); b.querySelector(".n").textContent = "0"; b.setAttribute("aria-pressed", String(name === "all")); }
+    },
+    forget() { pictures.clear(); },
+    esc,
+  };
+}

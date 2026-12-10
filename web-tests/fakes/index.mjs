@@ -1,6 +1,6 @@
 // The systems the page reaches beyond its own code, each faked once, for every page test's browser context
 // (harness.mjs), on the context's outside server (outside_server.mjs): the CDN, Google's sign-in and Drive, the
-// deploy's variables, the studies the site publishes, GitHub's new-issue page and the browser's own file picker. In this order: a fake set later answers first, so the
+// deploy's variables, the studies the site publishes, GitHub's new-issue page, the repo's public files and the browser's own file picker. In this order: a fake set later answers first, so the
 // sign-in's app folder is asked before the rest of Drive. A new one is the owner's call (nor-finder's
 // fakes-for-outside-systems).
 import { fakeCdn } from "./cdn.mjs";
@@ -9,6 +9,7 @@ import { fakeGoogleSignIn } from "./google_sign_in.mjs";
 import { fakeSiteSettings } from "./site_settings.mjs";
 import { fakeStudies } from "./studies.mjs";
 import { fakeGithubIssues } from "./github_issues.mjs";
+import { fakeGithubRepo } from "./github_repo.mjs";
 import { fakeFilePicker } from "./file_picker.mjs";
 
-export const FAKES = [fakeCdn, fakeGoogleDrive, fakeGoogleSignIn, fakeSiteSettings, fakeStudies, fakeGithubIssues, fakeFilePicker];
+export const FAKES = [fakeCdn, fakeGoogleDrive, fakeGoogleSignIn, fakeSiteSettings, fakeStudies, fakeGithubIssues, fakeGithubRepo, fakeFilePicker];

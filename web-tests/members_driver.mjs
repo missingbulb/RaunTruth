@@ -40,6 +40,8 @@ const listed = async (page, want) => {
 const was = () => drive.calls.length;
 const since = (n) => drive.calls.slice(n);
 const batches = (calls) => calls.filter((c) => c.kind === "batch");
+// the batch requests among calls that ask who may read a root: each is followed by its own calls, and a study's roles are asked in a batch of their own
+const memberBatches = (calls) => batches(calls).filter((b) => { const next = calls[calls.indexOf(b) + 1]; return next?.batched && next.fields === "id"; });
 const roots = new Set(Object.values(ROOTS));
 
 // signed in as x: A, C and D; one batch request, and no call of its own about any study's root
@@ -47,7 +49,7 @@ let n = was();
 let page = await open(true, { email: X, prepare });
 await listed(page, ["c", "nor", "teststudy"]);
 let calls = since(n);
-await check(batches(calls).length === 1 && !calls.some((c) => !c.batched && c.kind === "details" && roots.has(c.id)),
+await check(memberBatches(calls).length === 1 && !calls.some((c) => !c.batched && c.kind === "details" && roots.has(c.id)),
   "signed in as x, the switcher lists A, C and D, asked of Drive in one batch request and no call per study", calls.map((c) => [c.kind, c.id, c.batched]));
 await page.context().close();
 

@@ -101,3 +101,9 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Landed:** #1332
+
+## 2026-12-09 · reworded · the step that ends an iteration gains the development-history entry, in a section of its own with the five counts' definitions (#1370)
+- **Reason:** the owner's #1370 design: the history file is the record of how each version was made, written with it; a repo check holds the file's shape.
+- **Actor:** @missingbulb (owner), through the #1370 build session.
+- **Model:** claude-sonnet-5-5
+- **Landed:** #1370

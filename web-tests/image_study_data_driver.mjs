@@ -28,11 +28,14 @@ studyFile({
   data: DATA,
   tags: { images: { [ACME]: { tags: ["slide-one"], damaged: DAMAGED, interest: INTEREST } }, folders: { [DATA]: { tags: ["group:wild-type"] } } },
   index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00:00Z", folders: [{ id: DATA, name: "Data" }], images: [
-    { id: ACME, name: "acme.png", folder: DATA, path: ["Data"], sha: sha("acme.png"), tags: ["group:wild-type", "slide-one"], damaged: DAMAGED, interest: INTEREST },
-    { id: BETA, name: "beta.png", folder: DATA, path: ["Data"], sha: sha("beta.png"), tags: ["group:wild-type"] }] },
+    { id: ACME, n: 1, name: "acme.png", folder: DATA, path: ["Data"], sha: sha("acme.png"), tags: ["group:wild-type", "slide-one"], damaged: DAMAGED, interest: INTEREST },
+    { id: BETA, n: 2, name: "beta.png", folder: DATA, path: ["Data"], sha: sha("beta.png"), tags: ["group:wild-type"] }] },
 });
 const masked = { summary: { mask: true } };
-const study = () => JSON.parse(settings.bytes.toString());
+const study = () => {
+  const doc = JSON.parse(settings.bytes.toString()), held = FILES.find((f) => f.id === doc.index_file);
+  return held ? { ...doc, index: JSON.parse(held.bytes.toString()), tags: JSON.parse(held.bytes.toString()).tags } : doc;
+};
 const record = () => study().tags?.images?.[ACME] ?? {};
 const entry = () => study().index.images.find((i) => i.id === ACME);
 const studyWrites = () => writes.filter(([, name]) => name === "rauntruth-study.json").length;
@@ -193,11 +196,11 @@ check(b.tags.length === 2 && b.tags.every((t) => !t.x && !t.dashed) && !b.damage
 check(!b.adds, "and no field to add a tag", b);
 await page.context().close();
 
-// req/setup/image: the study page's address naming an image of the study's store opens it, and names it no more
-page = await open(false, { at: `${origin}/web/teststudy#image=${BETA}` });
+// req/shell/image/address: the study page's address naming an image by its number in the study index opens it
+page = await open(false, { at: `${origin}/web/teststudy#2` });
 const linked = await page.waitForFunction((id) => st.source?.id === id && !!shellForTests.page.get("image") && { name: st.fileName, hash: location.hash, address: location.pathname }, BETA)
   .then((h) => h.jsonValue(), () => null);
 check(linked?.name === "beta.png", "the study page's address naming an image opens that image of the study's store", linked);
-check(linked?.hash === "" && linked?.address === "/web/teststudy", "and the address names it no more", linked);
+check(linked?.hash === "#2" && linked?.address === "/web/teststudy", "and the address names it by its number", linked);
 await page.context().close();
 await done(0);

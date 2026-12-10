@@ -60,7 +60,7 @@ def write_answers(png, d):
     sys.path.insert(0, os.path.join(HERE, '..', 'dev', 'tools', 'build'))
     import build
     studies = d / 'studies.json'
-    studies.write_text(json.dumps(build.studies(os.path.join(HERE, '..'))))
+    studies.write_text(json.dumps(build.studies(os.path.join(HERE, '..'), env={})))
     return str(out), str(studies)
 
 

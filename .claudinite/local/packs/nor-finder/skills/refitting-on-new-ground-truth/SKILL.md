@@ -54,5 +54,6 @@ helps one input only is overfitting.
 - Commit the scores recorded against the new ground truth, and anything generated from them. Log
   every attempt in the ledger, as
   [image-algorithm-development](../image-algorithm-development/SKILL.md)'s ledger section says.
+- A version this refit makes or changes gets its entry in the study's development history, as [image-algorithm-development](../image-algorithm-development/SKILL.md)'s development-history section says.
 - The PR body leads with the score table (per version, per input, before and after), then the
   misses recovered and those still missed.

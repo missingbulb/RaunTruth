@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { standIn } from "../stand_in_drive.mjs";
 import { cdnFile } from "../fakes/cdn.mjs";
 import { record } from "../page_motions.mjs";
+import { studyDirs } from "../repo_file.mjs";
 
 const STUDIES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "studies");
 // each file a study names to keep offline (web.offline of its study.json), which jsDelivr serves and the fake holds no
@@ -57,10 +58,14 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
   const s = await standIn({ answers: prepared.answers, studies: prepared.studies, rootDir: prepared.rootDir, gt: d.gt !== false,
     members: d.access === "private" ? d.members || [] : undefined, pageError });
   const { drive, google, w, root } = s;
+  // the public repo holds every study's model schema, the tests' own studies' too
+  for (const { id, dir } of studyDirs(path.join(STUDIES, ".."))) {
+    const file = path.join(dir, "model.schema.json");
+    if (fs.existsSync(file)) w.github.serves(id, { schema: fs.readFileSync(file, "utf8") });
+  }
   root.writableOnlyBy(...(d.writers || []));
   // what the walk's person saves is saved now, so that the page's "saved today" is the persona's today
   drive.clockAt(Date.now());
-  if (d.gt !== false && d.extractionsWriters) w.of(s.GT.extractions).writableOnlyBy(...d.extractionsWriters);
   // the study's settings file, as the page makes it when the study is set up: the site's own, which it may replace
   for (const f of drive.files) if (/^rauntruth-/.test(f.name)) f.mine = true;
   const account = world.user || world.signIn?.account;

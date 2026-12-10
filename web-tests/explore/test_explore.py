@@ -105,9 +105,9 @@ def replayed(tmp_path, world, steps):
 def test_confirming_a_sharing_correction_may_write_the_sharing_it_names(tmp_path):
     # the owner fixes the root's link sharing: the root is unshared and the study file given its own link, in one press
     run = replayed(tmp_path, 'owner-setup', [
-        {'kind': 'click', 'key': '#setup-rail > button:nth-of-type(4)', 'text': 'People'},
-        {'kind': 'click', 'key': '#sharing-corrections > li:nth-of-type(1) > div > button', 'text': 'Fix: Make it shared with named people only'},
-        {'kind': 'click', 'key': '#sharing-corrections > li:nth-of-type(1) > div > button:nth-of-type(1)', 'text': 'Confirm'}])
+        {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(1) > button:nth-of-type(5)', 'text': 'Permissions'},
+        {'kind': 'click', 'key': '#sharing-corrections > li > button', 'text': 'Fix: Make it shared with named people only'},
+        {'kind': 'click', 'key': '#sharing-corrections > li > details > div > div > button:nth-of-type(1)', 'text': 'Confirm'}])
     assert sorted(op for op, _ in run['steps'][2]['writes']) == ['share', 'unshare'], 'the correction wrote nothing, so the case proves nothing'
     assert not run['findings'], run['findings']
 
@@ -298,3 +298,10 @@ def test_the_images_a_world_draws_of_one_sample_differ(tmp_path):
     acme = tmp_path / 'acme'
     prepare.tree([{'name': f'slide {k}.png', 'sample': 'png'} for k in range(3)], str(acme))
     assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in acme.iterdir()}) == 3
+
+
+def test_a_study_of_the_repo_has_its_model_schema_where_the_walk_reads_it_from_github(tmp_path):
+    # Sources reads the model's format from the public repo, which holds every study's schema
+    run = replayed(tmp_path, 'owner-setup', [
+        {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(1) > button:nth-of-type(6)', 'text': 'Sources'}])
+    assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']

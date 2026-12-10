@@ -26,6 +26,8 @@
 //     holds one (held.mjs) to make it slower than the user
 //   drive.uploaded = (file) => {};                     each file the page creates or replaces, once it has
 //   drive.linkEdit   ids of the items whose link permission lets anyone edit, not only read
+//   drive.calls[k].began, .answered                    when a call arrived and when it was answered, as ticks of drive.tick(): a test says two
+//     requests were in flight together when each began before either was answered
 //   drive.calls, drive.writes, drive.thumbs, drive.shared, drive.unshared, drive.keptForever   what the page asked
 //     (a call of a batch request is logged on its own, batched: true, and the request itself as kind "batch")
 //   a file the page replaces keeps the version it had, as Drive does: file.revisions, each {id, bytes, modifiedTime,
@@ -312,6 +314,7 @@ export function driveAnswers(drive, google) {
     call.kind = u.pathname === BATCH ? "batch" : req.method !== "GET" ? "write" : !id ? "list" : u.searchParams.get("alt") === "media" ? (call.range ? "piece" : "download") : "details";
     if (call.kind === "piece") call.kind = "download", call.piece = true;
     drive.calls.push(call); drive.inflight++;
+    call.began = tick();
     await drive.hold(call);
     try {
       // Google's refusal of a throttled download lacks the header that lets the page read it: a failed request
@@ -319,6 +322,7 @@ export function driveAnswers(drive, google) {
       return await answer(req, call);
     } finally {
       drive.inflight--;
+      call.answered = tick();
       for (const w of [...waiting]) if (w.match(call)) { waiting.splice(waiting.indexOf(w), 1); w.ok(call); }
     }
   };

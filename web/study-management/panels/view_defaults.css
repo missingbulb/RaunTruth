@@ -1,0 +1,6 @@
+/* Study Setup's Image View Defaults panel (data-panel=view_defaults): the study page's channel control, as wide as its left bar's */
+.view-channels { display: grid; grid-template-columns: var(--channel-tracks); gap: 6px; font-size: 13px; max-width: 296px; }
+.view-channels:empty { display: none; }
+.view-channels > .channel { grid-template-columns: subgrid; }
+.view-fields { display: grid; gap: 6px; }
+.view-field { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }

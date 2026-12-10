@@ -92,3 +92,5 @@ the ledger has none). The verdict is the lab's keep rule:
 - **It loses**: keep it as a file and a ledger line saying where it lost and when to revisit it. It
   stays registered unless it is terrible ([fusing-algorithms](../fusing-algorithms/SKILL.md) §4
   defines terrible and owns the registry).
+
+Every version built here gets its entry in the study's development history, in the same change, as [image-algorithm-development](../image-algorithm-development/SKILL.md)'s development-history section says.

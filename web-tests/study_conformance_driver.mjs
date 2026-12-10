@@ -3,7 +3,7 @@
 // For each study and each format it accepts, a visitor not signed in, each time in a fresh browser context, opens the
 // sample the ways a visitor reaches an image (req/shell/load/from): from the Open Image dialog's folder listing, before
 // Study Setup has built the study's index; from the dialog's index row, once it has; from the recently opened, with no
-// copy kept on this device; from an address naming it (#image=); and offline, from the copy this device kept. Each must
+// copy kept on this device; from an address naming it by its number; and offline, from the copy this device kept. Each must
 // show the image whole: its name, its size and, for a stack, its slices. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/study_conformance_driver.mjs ANSWERS STUDIES ROOT SAMPLES [STUDY ...]
 import fs from "node:fs";
@@ -17,7 +17,7 @@ import { STEP } from "./deadlines.mjs";
 const [answers, studies, rootDir, samplesFile, ...only] = process.argv.slice(2);
 const SAMPLES = JSON.parse(fs.readFileSync(samplesFile, "utf8"));
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { open, check, done, studyFile, dataManagement, FILES, ROOT, origin } = await standIn({ answers, studies, rootDir });
+const { w, open, check, done, studyFile, dataManagement, FILES, ROOT, origin } = await standIn({ answers, studies, rootDir });
 
 const real = fs.readdirSync(path.join(repo, "studies")).sort()
   .map((id) => ({ id, json: path.join(repo, "studies", id, "study.json") }))
@@ -27,6 +27,8 @@ check(only.length || real.length >= 4, "every real study with a Drive root is dr
 
 const formats = (m) => [...new Set((m.files?.accept || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean))];
 const fileOf = (name) => FILES.find((f) => f.parent === ROOT && f.name === name);
+// an image's number in the study index, as Study Setup wrote it
+const numberOf = (name) => JSON.parse(FILES.find((f) => f.parent === ROOT && f.name === "RaunTruth-images.json").bytes.toString()).images.find((i) => i.id === fileOf(name).id)?.n;
 
 // the image shown, once the page has opened the one asked for or said it could not
 async function shown(page, name) {
@@ -57,8 +59,10 @@ for (const { id, m } of real) {
     try { got = await go(s); } catch (e) { got = { failed: e.message.split("\n")[0] }; }
     check(got && whole(got, s), `${id}: ${s.name} opens whole ${how}`, got);
   };
-  // before Study Setup has built the index: the dialog lists the study's folder
-  studyFile({ index: undefined });
+  // before Study Setup has built the index, the root holding no index file: the dialog lists the study's folder
+  const built = FILES.find((f) => f.parent === ROOT && f.name === "RaunTruth-images.json");
+  if (built) w.removeFile(built);
+  studyFile({ index: undefined, index_file: undefined });
   for (const ext of cases) await opens("from the Open Image dialog's folder listing", ext, async (s) => {
     const page = await open(false, { id });
     await fromDialog(page, s);
@@ -83,7 +87,7 @@ for (const { id, m } of real) {
       const got = await shown(page, s.name); await page.context().close(); return got;
     });
     await opens("from an address naming it", ext, async (s) => {
-      const page = await open(false, { id, at: `${origin}/web/${id}#image=${fileOf(s.name).id}` });
+      const page = await open(false, { id, at: `${origin}/web/${id}#${numberOf(s.name)}` });
       const got = await shown(page, s.name); await page.context().close(); return got;
     });
     await opens("offline, from the copy this device kept", ext, async (s) => {

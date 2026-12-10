@@ -24,9 +24,6 @@
    "owner@acme.example"
   ],
   "gt": true,
-  "extractionsWriters": [
-   "annotator@acme.example"
-  ],
   "tree": [
    {
     "name": "Cohort A",

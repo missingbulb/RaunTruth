@@ -18,7 +18,11 @@ import { createHash } from "node:crypto";
 const [answers, studies, rootDir] = process.argv.slice(2);
 let written = null;
 const { open, check, done, studyFile, dataManagement, FILES, ROOT } = await standIn({ answers, studies, rootDir,
-  uploaded: (f) => { if (f.name === "rauntruth-study.json") written = JSON.parse(f.bytes.toString()).index ?? written; } });
+  uploaded: (f) => {
+    if (f.name !== "rauntruth-study.json") return;
+    const held = FILES.find((g) => g.id === JSON.parse(f.bytes.toString()).index_file);
+    written = (held && JSON.parse(held.bytes.toString())) ?? written;
+  } });
 const STUDY = { study: { files: { from: ["drive"], accept: ".vsi,.tif,.tiff" } } };
 
 // the dialog's one image row, opened, shows the pair whole
@@ -64,23 +68,23 @@ await opensFromRecents(await open(false, { ...STUDY, seed: recents, cached: [{ c
 // Study Setup writes the index again: the .vsi with its .ets and the pair's size; the pair's folder no folder of the study
 const setup = await open(true, STUDY);
 await dataManagement(setup);
-await setup.waitForFunction(() => !document.querySelector("#data-tree.busy") && /^Study index/.test(document.querySelector("#data-index").textContent));
+await setup.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length && /^Study index/.test(document.querySelector("#data-index").textContent));
 const ets = FILES.find((f) => f.name === "frame_t_0.ets");
 const im = written?.images?.[0];
 check(written?.images?.length === 1 && im.name === "scan.vsi" && im.ets === ets.id && im.size === vsi.bytes.length + ets.bytes.length,
   "Study Setup's index names the pair's .ets and its size, the .vsi's and the .ets's", written);
-const folders = await setup.$$eval("#data-tree .tree-folder .name", (e) => e.map((x) => x.textContent));
-check(!folders.some((n) => n === "_scan_" || n === "stack1"), "and its tree shows no folder of the pair's", folders);
-await setup.click("#data-tree .tree-folder .name");
-await setup.waitForFunction(() => document.querySelector("#folder-summary dd[data-k=images]")?.textContent === "1");
-check(!(await setup.isDisabled("#update-previews")), "Update previews offers the pair a preview, which Drive does not draw",
-  await setup.getAttribute("#update-previews", "data-help"));
-await setup.click("#update-previews");
-await setup.waitForFunction(() => /preview.* made|could not|Error/.test(document.querySelector("#folder-msg").textContent));
-const made = await setup.textContent("#folder-msg");
+const folders = await setup.$$eval("#setup-rail [data-folder] .name", (e) => e.map((x) => x.textContent));
+check(!folders.some((n) => n === "_scan_" || n === "stack1"), "and its rail shows no folder of the pair's", folders);
+await setup.click("#setup-rail [data-folder]");
+await setup.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length === 1);
+check(!(await setup.isDisabled(".folder-rows .update-previews")), "Update previews offers the pair a preview, which Drive does not draw",
+  await setup.getAttribute(".folder-rows .update-previews", "data-help"));
+await setup.click(".folder-rows .update-previews");
+await setup.waitForFunction(() => /preview.* made|could not|Error/.test(document.querySelector(".folder-rows .folder-msg").textContent));
+const made = await setup.textContent(".folder-rows .folder-msg");
 check(/^1 preview made/.test(made), "and makes it", made);
-await setup.waitForFunction(() => document.querySelector("#folder-summary dd[data-k=previews]")?.textContent === "1" && document.querySelector("#folder-items .cell img"));
-check(true, "the grid shows the pair's preview, counted among the folder's previews");
+await setup.waitForFunction(() => document.querySelector("#images-rows .img-row[data-preview=ok] .pic img"));
+check(true, "the row shows the pair's preview, which the folder's previews file now holds");
 await setup.context().close();
 
 const fromIndex = await open(false, STUDY), asked = [];

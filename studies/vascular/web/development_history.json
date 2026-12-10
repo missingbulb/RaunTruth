@@ -1,0 +1,15 @@
+{
+  "format": "rauntruth-development-history/1",
+  "pseudocode": {
+    "algorithm": "- Fill every hole in the mark narrower than a vessel (a dim lumen)\n- Skeletonise the mark into a graph of vessels\n- Move each curve point onto the brightest line across its vessel\n- Drop a low-confidence vessel that is a speck, not a line\n- Follow the cheapest path along the signal's ridges from each open end, and keep it as a vessel when it holds up\n- Drop a short dead end that fails the ridge and quarter-turn tests\n- Drop every vessel under 45 µm that touches no junction\n- Join each open end away from the frame to the nearest vessel or open end ahead of it, the straightest first, unless it closes a short loop",
+    "scorer": "- Walk each model's vessels in 0.5 µm steps\n- A truth step is found, and an answer step right, by how near it lies to the other model's nearest centerline\n- tp: the truth's length, each step by how much it is found; fn: the rest of it\n- fp: the answer's length, each step by how much it is not right\n- A vessel traced twice counts once\n- Widths are scored apart, on the truth's steps found at least half, by caliber class\n- Excluded and damaged areas are left out on both sides"
+  },
+  "versions": [
+    {"key": "v6", "date": "2026-12-08", "idea": "Join each open end to what lies within one and a half widths ahead, the straightest first, asking no signal (the owner's rule).", "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "v5", "date": "2026-10-29", "idea": "Drop lone vessels under 45 µm, one typical capillary segment, that touch no junction (the owner's rule).", "lab_grade": {"f1": 0.903, "judged_by": "Fable labels"}, "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "v4", "date": "2026-10-29", "idea": "Short confirmed dead ends must pass the quarter-turn and ridge tests.", "lab_grade": {"f1": 0.899, "judged_by": "Fable labels"}, "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "v3", "date": "2026-10-29", "idea": "Open ends follow the ridge map to a landing point, a minimal path, instead of a straight bridge.", "lab_grade": {"f1": 0.892, "judged_by": "Fable labels"}, "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "v2", "date": "2026-10-29", "idea": "Fill lumens, snap curve points to the ridge, drop specks, break weak short loops, bridge straight gaps and split crossings.", "lab_grade": {"f1": 0.892, "judged_by": "Fable labels"}, "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null},
+    {"key": "v1", "date": "2026-10-28", "idea": "The flat skeleton tracer, the baseline.", "lab_grade": {"f1": 0.88, "judged_by": "Fable labels"}, "cycles": null, "tokens": null, "owner_prompts": null, "options": null, "images_tagged": null}
+  ]
+}
