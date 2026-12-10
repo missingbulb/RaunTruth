@@ -40,7 +40,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   // one batch request (with joined.calls, asked of the same request, their answers handed to joined.took), then each file;
   // what they say replaces the device's copy entry by entry, and the switcher is drawn again. One at a time.
   let reading = null;
-  const wanted = () => lacking(listed, usable(kept(), signIn.signedIn()));
+  const wanted = () => lacking(listed, usable(kept(), signIn.signedIn()), signIn.signedIn());
   // whether the settings files may be asked for now: who may open each study is asked whether or not they are
   const mayRead = () => remote.ready && !storeUnasked() && !throttled() && (!signIn.signedIn() || !!signIn.token());
   function readDirectory(joined = null) {

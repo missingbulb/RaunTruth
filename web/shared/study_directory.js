@@ -40,8 +40,8 @@ export function overlaid(listed, copy) {
     .sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()));
 }
 
-// whether the list names a study with a root that the copy has no entry for
-export const lacking = (listed, copy) => listed.some((s) => s.root && !copy[s.id]);
+// whether the list names a study with a root that the copy has no entry for, or, for a visitor signed in, only one read signed out
+export const lacking = (listed, copy, signedIn) => listed.some((s) => s.root && (!copy[s.id] || (signedIn && !copy[s.id].signedIn)));
 
 // whether what a settings file says of a study differs from the copy's entry for it
 export const differs = (copy, id, values) => !copy[id] || VALUES.some((k) => copy[id][k] !== values[k]);
@@ -53,7 +53,7 @@ const fileIn = (remote, answer) => (answer?.status === 200 ? remote.namedEntries
 
 // The copy after reading the settings files of the studies with a root: studies [{id, root}], answers the batch's answers to their
 // listing calls, in order, read by the visitor's token or the site's key as remote reads them. Each entry is replaced by what its
-// file says; a study whose file was not read keeps the entry it had, and has one that says so where it had none. A root or file the
+// file says; a study whose file was not read keeps what its entry said, marked as read by this visitor. A root or file the
 // reader may not see is no warning: a visitor is not let read every study.
 export async function refreshed({ remote, studies, answers, copy, signedIn }) {
   const out = { ...copy };
@@ -66,7 +66,7 @@ export async function refreshed({ remote, studies, answers, copy, signedIn }) {
       else values = valuesOf(JSON.parse(new TextDecoder().decode((await remote.file(id, SETTINGS)).bytes)));
     } catch (e) {
       if (!e.noAccess) console.warn(`study ${s.id}: its settings file was not read for the study list:`, e);
-      if (!out[s.id]) out[s.id] = { signedIn };
+      out[s.id] = { ...out[s.id], signedIn };
       return;
     }
     out[s.id] = { ...values, signedIn };

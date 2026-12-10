@@ -3277,9 +3277,10 @@ nobody has decided: what the page does there is not a requirement yet.
   copy this device keeps, in one browser key the Storage tab lists and the user may delete, kept whoever is signed in or
   none: for each study, the name, stage and description its settings file held when the device last read it, a value the
   file did not state absent from the copy and never kept as an empty one. The page reads the settings files, for every
-  study with a root, in three cases and no other: the device has no copy of a study yet (a first visit, or a study
-  `studies.json` now lists), or the study on show's own settings file, which the page reads anyway, gives a name, stage or
-  description other than the copy's. A read lists each root for its settings file, in the one batch request that, signed
+  study with a root, in these cases and no other: the device has no copy of a study yet (a first visit, or a study
+  `studies.json` now lists), a visitor signed in has only what was read signed out, or the study on show's own settings
+  file, which the page reads anyway, gives a name, stage or description other than the copy's. A file the signed-in
+  read could not read keeps what the copy said, as read signed in, so the read is not made again on the next visit. A read lists each root for its settings file, in the one batch request that, signed
   in, also asks which roots the account can read (`req/shell/study/members`), then reads each file, as the signed-in
   account, or signed out by the site's key; it is counted as the page's work, redraws the switcher when it lands, and
   replaces the copy entry by entry. A study whose file cannot be read keeps what the copy or `studies.json` said. A copy
