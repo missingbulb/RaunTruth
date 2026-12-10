@@ -9,9 +9,10 @@ import { idle } from "./page_until.mjs";
 import { frames } from "./page_frames.mjs";
 import { image } from "./images.mjs";
 import { aspect } from "./setup_page.mjs";
+import { expecting } from "./harness.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, root, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
+const { w, root, EMAIL, open, check, done, drive } = await standIn({ answers, studies, rootDir, gt: false });
 
 w.github.serves("teststudy", { schema: { title: "Test model", description: "version 1 of the format" } });
 const sha = (img) => createHash("sha256").update(img.bytes).digest("hex");
@@ -30,7 +31,7 @@ A.holds({ name: "RaunTruth-images.json", bytes: Buffer.from("{}") });
 root.indexes([...recs.map((r, k) => ({ id: r.id, name: r.name, folder: r.parent, path: ["Slides"], size: pics[k].bytes.length, sha: sha(pics[k]), modified: r.modified })),
   { id: otherRec.id, name: otherRec.name, folder: otherRec.parent, path: ["Fields"], size: other.bytes.length, sha: sha(other), modified: otherRec.modified }],
   { folders: [{ id: A.id, name: "Slides" }, { id: B.id, name: "Fields" }] });
-root.saysStudy({ folders: [A.id, B.id] }).namesSummary(A, summary);
+root.saysStudy({ folders: [A.id, B.id], hide: ["damaged"] }).namesSummary(A, summary);
 
 const KINDS = { files: { from: ["drive"], accept: ".png,.json,.tiff", empty: "Load an image." } };
 const listed = (page) => page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, names.length + 1);
@@ -100,12 +101,35 @@ for (const word of ["images", "study", "view_defaults", "models", "algorithm", "
   await frames(page);
   const out = await page.evaluate(() => {
     const panel = [...document.querySelectorAll("#setup-aspect > [data-panel]")].find((p) => !p.hidden);
-    const outside = [...document.querySelectorAll("#stage-box *, #setup-rail *, #setup-aspect > [data-panel]:not([hidden]) *")]
-      .filter((e) => e.matches("button, input, select, textarea, a, summary") && e.checkVisibility({ visibilityProperty: true }))
-      .filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); })
+    // a control cut off is one past the window or past an ancestor that clips; an image row's own narrow layout is not this case
+    const cut = (e) => {
+      const r = e.getBoundingClientRect();
+      if (r.right > innerWidth + 1 || r.left < -1) return true;
+      for (let a = e.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+        if (getComputedStyle(a).overflowX === "visible") continue;
+        const b = a.getBoundingClientRect();
+        if (r.right > b.right + 1 || r.left < b.left - 1) return true;
+      }
+      return false;
+    };
+    const outside = [...document.querySelectorAll("header *, #stage-box *, #setup-rail *, #setup-aspect > [data-panel]:not([hidden]) *")]
+      .filter((e) => e.matches("button, input, select, textarea, a, summary") && e.checkVisibility({ visibilityProperty: true }) && !e.closest(".img-row"))
+      .filter((e) => e.getBoundingClientRect().width && cut(e))
       .map((e) => (e.id || e.className || e.tagName) + ":" + Math.round(e.getBoundingClientRect().right));
     return { panel: panel?.dataset.panel, outside, wide: document.documentElement.scrollWidth - innerWidth };
   });
   await check(!out.outside.length && out.wide <= 1, `at 390 px every control of ${word} is inside the window`, out);
 }
+// the index not written (the store refuses the write): the Study images section is drawn all the same, from the settings file, and the list stands still
+drive.outage = "writes";
+let quiet;
+await expecting(/./, async () => {
+  quiet = await open(true, { setup: true, study: KINDS, prepare: (ctx) => ctx.addInitScript(watching) });
+  await listed(quiet);
+  await idle(quiet);
+  await frames(quiet);
+}, { maybe: true });
+const band = await quiet.evaluate(() => ({ waiting: document.querySelector("#study-set").hasAttribute("data-waiting"), tops: [...new Set(window.listTops)],
+  hidden: document.querySelector("#study-set").hidden, tags: document.querySelector("#study-hide-list").children.length, index: document.querySelector("#data-index").textContent }));
+await check(!band.waiting && !band.hidden && band.tops.length === 1 && band.tags === 1, "with the index not written the Study images section is drawn from the settings file: no blank reserved band, the list standing still", band);
 await done(0);
