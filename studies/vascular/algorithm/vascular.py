@@ -60,7 +60,7 @@ def run(module, image, source=None, z_step=None, damaged=()):
     version = importlib.import_module(module)
     vol, um = image['cd31'], image['um']
     # what the version and the card both draw from the stack is computed once
-    with vm.shared(vol):
+    with vm.shared(vol, image.get('seeds')):
         t = time.time()
         m = version.extract(vol, um, source or image['name'], z_step if z_step is not None else image['spacing'])
         seconds = time.time() - t
@@ -78,6 +78,54 @@ VERSIONS = {key: functools.partial(run, module) for key, module in [
     ('v3', 'v3_geodesic_bridges'),
     ('v2', 'v2_scored_repair'),
 ]}
+
+
+def size(image):
+    """(width, height) in pixels."""
+    return image['cd31'].shape[2], image['cd31'].shape[1]
+
+
+def seeds(image):
+    """What every version draws from the whole stack (the flattened signal and depth, the masks, the ridge map), for a
+    crop of it to start from."""
+    import v3_geodesic_bridges as v3
+    import vessel_model as vm
+    vol, um = image['cd31'], image['um']
+    with vm.shared(vol):
+        vm.segment(vol, um, fill_lumens=True)
+        v3.ridge_map(vol, um)
+        return {k: v for k, v in vm._shared.items() if k != 'vol'}
+
+
+def _cut(v, box):
+    x0, y0, x1, y1 = box
+    if isinstance(v, np.ndarray) and v.ndim >= 2:
+        return np.ascontiguousarray(v[..., y0:y1, x0:x1])
+    if isinstance(v, tuple):
+        return tuple(_cut(x, box) for x in v)
+    return v
+
+
+def crop(image, box, seeds):
+    """The stack cut to the box (x0, y0, x1, y1) in pixels, carrying the seeds cut to it."""
+    return dict(image, cd31=_cut(image['cd31'], box), seeds={k: _cut(v, box) for k, v in (seeds or {}).items()})
+
+
+def uncrop(model, box, image):
+    """A model drawn on the box of image, moved into the whole stack's pixels."""
+    x0, y0 = box[:2]
+    out = dict(model, nodes=[[n[0], n[1] + x0, n[2] + y0] + list(n[3:]) for n in model['nodes']],
+               image=dict(model['image'], size=[*size(image), image['cd31'].shape[0]]))
+    if model.get('excluded'):
+        out['excluded'] = [dict(a, polygon=[[x + x0, y + y0] for x, y in a['polygon']]) for a in model['excluded']]
+    return out
+
+
+def boxes(truth, image):
+    """The tiles a ground-truth file marks, in pixels."""
+    um = image['um']
+    W, H = size(image)
+    return [tuple(min(int(round(v / um)), lim) for v, lim in zip(t['box_um'], (W, H, W, H))) for t in truth.get('tiles') or ()]
 
 
 def model(answer):
