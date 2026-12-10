@@ -146,6 +146,15 @@ def main(argv=None):
             print(f'  {cls:36} code {by[(cls, "code")]:4}  docs {by[(cls, "docs")]:4}')
         uses = collections.Counter(o for r in book.recipes for o in set(book.chain(r)))
         print('most used ops: ' + ', '.join(f'{o} {n}' for o, n in uses.most_common(25)))
+        import run_ops
+        steps = [s['op'] for r in book.recipes for s in r['steps']]
+        trick = {o for o in book.ops if (book.tricks.get(book.ops[o].get('trick')) or {}).get('runnable')}
+        for name, ok in (('a runnable trick alone', trick), ('run_ops', set(run_ops.OPS))):
+            whole = sum(all(s['op'] in ok for s in r['steps']) for r in book.recipes)
+            print(f'runnable through {name}: {sum(o in ok for o in steps)} of {len(steps)} steps, '
+                  f'{whole} of {len(book.recipes)} recipes end to end')
+        missing = collections.Counter(o for o in steps if o not in run_ops.OPS)
+        print('most used ops run_ops lacks: ' + ', '.join(f'{o} {n}' for o, n in missing.most_common(15)))
         return
 
     if a.op:
