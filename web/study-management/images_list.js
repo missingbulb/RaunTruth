@@ -196,7 +196,8 @@ export function imagesList({ $, esc, sizeText, status, on }) {
         const scope = kind === "folder" ? rowsEl.querySelector(`section[data-id="${CSS.escape(id)}"] > header .tags-add`) : rowsEl.querySelector(".img-open .tags-add");
         if (scope) { scope.value = value; if (focus) scope.focus(); }
       }
-      if (coming) rowsEl.querySelector(`.img-row[data-id="${CSS.escape(opened)}"]`)?.scrollIntoView({ block: "nearest" });
+      // what the row opened first, then the row, which stays in view where both do not fit
+      if (coming) for (const shown of [rowsEl.querySelector(".img-open"), rowsEl.querySelector(`.img-row[data-id="${CSS.escape(opened)}"]`)]) shown?.scrollIntoView({ block: "nearest" });
       for (const [name] of CHIPS) {
         const b = chipsEl.querySelector(`[data-chip="${name}"]`);
         b.querySelector(".n").textContent = String(counts[name]); b.setAttribute("aria-pressed", String(name === chip));
