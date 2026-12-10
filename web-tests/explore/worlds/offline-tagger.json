@@ -1,5 +1,5 @@
 {
- "about": "An annotator whose network comes and goes: the offline and online events weighted up.",
+ "about": "An annotator whose network comes and goes, whom Drive lets write the study's data folder: the offline and online events weighted up.",
  "goals": {
   "person": "a lab member whose internet keeps dropping",
   "goals": [
@@ -23,65 +23,76 @@
    "owner@acme.example"
   ],
   "gt": true,
+  "folders": [
+   "Lab images"
+  ],
+  "taggers": [
+   "annotator@acme.example"
+  ],
   "tree": [
    {
-    "name": "Cohort A",
+    "name": "Lab images",
     "children": [
      {
-      "name": "Day 1",
+      "name": "Cohort A",
       "children": [
        {
-        "name": "mouse01_slice02.png",
-        "sample": "png"
+        "name": "Day 1",
+        "children": [
+         {
+          "name": "mouse01_slice02.png",
+          "sample": "png"
+         },
+         {
+          "name": "mouse01_slice03.png",
+          "sample": "png"
+         },
+         {
+          "name": "mouse02 slice1 (copy).png",
+          "sample": "png"
+         }
+        ]
        },
        {
-        "name": "mouse01_slice03.png",
-        "sample": "png"
-       },
-       {
-        "name": "mouse02 slice1 (copy).png",
-        "sample": "png"
+        "name": "Day 7",
+        "children": [
+         {
+          "name": "mouse01_slice02.png",
+          "sample": "png"
+         },
+         {
+          "name": "bench notes.jpg",
+          "sample": "photo"
+         }
+        ]
        }
       ]
      },
      {
-      "name": "Day 7",
-      "children": [
-       {
-        "name": "mouse01_slice02.png",
-        "sample": "png"
-       },
-       {
-        "name": "bench notes.jpg",
-        "sample": "photo"
-       }
-      ]
+      "name": "Empty folder",
+      "children": []
+     },
+     {
+      "name": "2026-03-14 two channels.tif",
+      "sample": "tif"
+     },
+     {
+      "name": "z-stack 40x.tif",
+      "sample": "stack"
+     },
+     {
+      "name": "upload cut short.png",
+      "sample": "broken"
+     },
+     {
+      "name": "Überblick ölfärbung.png",
+      "sample": "png"
+     },
+     {
+      "name": "wide scan.png",
+      "sample": "large"
      }
     ]
-   },
-   {
-    "name": "Empty folder",
-    "children": []
-   },
-   {
-    "name": "2026-03-14 two channels.tif",
-    "sample": "tif"
-   },
-   {
-    "name": "z-stack 40x.tif",
-    "sample": "stack"
-   },
-   {
-    "name": "upload cut short.png",
-    "sample": "broken"
-   },
-   {
-    "name": "Überblick ölfärbung.png",
-    "sample": "png"
-   },
-   {
-    "name": "wide scan.png",
-    "sample": "large"
    }
   ]
  }

@@ -9,6 +9,7 @@
 // plants: faults planted on purpose, for the explorer's own test: "throw:<selector>", a control that throws when
 // clicked; "write:<n>", the page writing a file to the study's folder on its own at the person's nth click;
 // "style:<css>", a stylesheet of the test's own added to the page. motions: the page's motions recorded (page_motions.mjs, and those its script starts).
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -64,6 +65,23 @@ export async function boot(world, prepared, { plants = [], pageError, scale = 1,
     if (fs.existsSync(file)) w.github.serves(id, { schema: fs.readFileSync(file, "utf8") });
   }
   root.writableOnlyBy(...(d.writers || []));
+  // folders: the study file's listed data folders, by their names in the root, and the index of the images they hold
+  // that the study accepts, as Study Setup writes it; taggers: who Drive lets write them besides the writers, which
+  // lets them hand in models (req/shell/data/roles)
+  const listed = (d.folders || []).map((n) => drive.files.find((f) => f.folder && f.parent === s.ROOT && f.name === n));
+  if (listed.length) {
+    const { dir } = studyDirs(path.join(STUDIES, "..")).find((x) => x.id === world.study);
+    const accept = JSON.parse(fs.readFileSync(path.join(dir, "study.json"), "utf8")).files.accept.split(",").map((e) => e.trim().toLowerCase());
+    const images = [], walk = (folder, at) => {
+      const held = drive.files.filter((g) => g.parent === folder.id);
+      for (const f of held) if (!f.folder && accept.some((e) => f.name.toLowerCase().endsWith(e))) images.push({ id: f.id, name: f.name, folder: folder.id,
+        path: at, size: f.bytes.length, sha: crypto.createHash("sha256").update(f.bytes).digest("hex"), modified: null });
+      for (const f of held) if (f.folder) walk(f, [...at, f.name]);
+    };
+    for (const f of listed) walk(f, [f.name]);
+    root.saysStudy({ folders: listed.map((f) => f.id) }).indexes(images, { folders: listed.map((f) => ({ id: f.id, name: f.name })) });
+  }
+  for (const f of listed) w.of(f).writableBy(...(d.writers || []), ...(d.taggers || []));
   // what the walk's person saves is saved now, so that the page's "saved today" is the persona's today
   drive.clockAt(Date.now());
   // the study's settings file, as the page makes it when the study is set up: the site's own, which it may replace
