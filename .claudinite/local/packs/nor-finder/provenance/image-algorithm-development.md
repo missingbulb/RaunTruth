@@ -101,3 +101,13 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Landed:** #1332
+
+## 2026-12-10 · reworded · a deduction card before the first questions
+- **Source:** the owner asked that a new study's first run ask up front what the analysis must
+  produce, only where the brief does not say.
+- **Reason:** microglia's per-cell volume was asked of one 2D plane and vascular's z-step sat as an
+  open question for weeks; the six questions assumed the deliverable was known.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Retire when:** a new study's first requirements arrive as a structured intake form that carries
+  these rows.
