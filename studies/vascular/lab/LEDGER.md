@@ -203,3 +203,23 @@ reading; the two are not one series. Re-measured on the same locked model (front
 
 The order of the versions is the same. Once the stored files are uploaded in the new format the truth's SHA changes,
 and the same command records them again.
+
+## Screening variants on crops (2026-12-10)
+
+Can a variant be judged on a few crops of each stack instead of the whole stack, to try many more? Measured on 25
+variants: v2-v6 and v6 with one constant changed either way (`BACKGROUND_UM`, `SIGNAL_OVER_NOISE`, `SPUR_WIDTHS`,
+`ISLAND_WIDTHS`, `NETWORK_WIDTHS`, `CANDIDATE_BELOW`, v5's `ISLAND_UM`, v6's `GAP_WIDTHS`, v4's `RIDGE_SHARE`, v2's
+`BRIDGE_SIGNAL`), each scored on the four stacks and both truths as `lab/run.py vascular` does, and on crops scored
+inside their core only: 3 random cores per stack (256 px, halo 48 px) plus each Fable tile. F1 pools tp, fp and fn over
+every truth; the owner's stack carries 74% of the full score's truth length and Fable's tiles the rest, so every number
+here is indicative. 7 variants are clearly worse than v6 (full F1 more than .005 under it); 17 tie it; a variant is
+dropped by a screen when its screen F1 is under v6's by more than a margin m.
+
+| ID | Direction | What it does | Result | Verdict |
+|---|---|---|---|---|
+| L30 | Plain crops | the version run on the crop alone | the crop's answer agrees with the full stack's inside the core at F1 .76 (halo 0 / 24 / 48 / 96 px: .71 / .76 / .76 / .77); Spearman with the full score .58-.67; at m = .01, 5-6 of 7 worse dropped and no tie, over three seeds and 6 crops; 255 s for 150 screens, about 7× faster than the full run end to end | a usable screen, but `noise_slice` normalises each slice by its own MAD and keeps a slice by its own 99.9th percentile, so a crop runs a different algorithm |
+| L31 | Seeded crops | the same crops, with the stack's flatten, ridge map and masks computed on the full stack and cut to the crop (the field medians and percentiles v2-v4 take are still the crop's own) | agreement .92 (core 128: .74); Spearman .68-.78; at m = .01, 5-6 of 7 worse dropped and 0-1 of 17 ties; at m = 0, 6-8 ties dropped. The one worse variant always kept, `SPUR_WIDTHS=4` (full −.012), is −.032 on the owner's crops and +.020 on the tiles, which hold half the crops' truth: a weighting miss, not a reach one. The crop runs are 12-15× faster than a full run; end to end, 353 s for 125 screens (4.3×), since each worker rebuilt the prefix (a full run per stack) and the `BACKGROUND_UM` variants rebuilt it again | kept as the screen (`screening-many-variants`), with the crops weighted as the full score weights the truths; the full score still decides. Seeding buys fidelity, not more catches at this margin |
+
+Also measured: v6 spends 8.0 of its 8.6 s per stack in v2's and v3's stages and 0.6 s in v4-v6's own, so a variant of a
+late cut-off re-runs in under a second with that prefix cached, its output the full run's. `SIGNAL_OVER_NOISE` at 1.0
+and 2.5 gave v6's output unchanged: no slice of the four stacks sits near its bar.

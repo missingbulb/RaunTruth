@@ -215,3 +215,39 @@
   added: '2026-12-09'
   why: Reading Binner.java shows bin=median returns a value below the median (the 2x2 minimum); that is from the source, not an ImageJ run.
   next: Add an oracle case for run("Bin...", "x=2 y=2 bin=median") where a jar is reachable, and for the 8-bit average rounding.
+- id: seeded-crop-screen-command
+  kind: process
+  state: to-try
+  added: '2026-12-10'
+  studies: [vascular]
+  why: A crop screen dropped 5-6 of 7 clearly worse vascular variants and at most 1 of 17 ties, 4-7x faster end to end
+    (studies/vascular/lab/LEDGER.md L30-L31), but the screen was a scratch script that rebuilt its prefix per worker.
+  next: A lab command that screens a study's variants on seeded crops, reading from the study which intermediates are
+    image-wide (vascular - vessel_model.shared, plus v2-v4's field medians), the prefix built once and shared, the
+    crops weighted as the full score weights the truths, and the proof of screening-many-variants step 3 built in.
+- id: mutation-nulls-scaled
+  kind: process
+  state: to-try
+  added: '2026-12-10'
+  studies: [nor]
+  why: lab/mutate.py runs 8 null mutants per slot against 178 real ones (NoR ledger §6, 49 flagged); the best of 8 is
+    a weak bar for that many comparisons.
+  next: Scale the nulls with the sweep (at least 20, about a tenth of the slot's mutants) and flag above their 95th
+    percentile; re-read the last sweep's flags under it.
+- id: recipe-chain-executor
+  kind: tool
+  state: to-try
+  added: '2026-12-10'
+  why: Only 2 of 420 recipes run end to end through runnable tricks (162 of 2251 steps), and no runnable op thresholds,
+    labels or skeletonises, so a new study's first versions are hand-built.
+  next: Make the 25 most-used catalog ops runnable (gaussian, fill-holes, threshold-fixed and -auto, size filter,
+    peak-local-max, label, watershed, ...), run one recipe chain per live problem class through the lab, and time a
+    new study's first scored version with and without it.
+- id: improvement-cost-per-round
+  kind: process
+  state: to-try
+  added: '2026-12-10'
+  why: The census counts what the process built, not what a kept gain cost; session minutes, cost and human turns
+    are readable through each commit's Claude-Session trailer and get_session.
+  next: Fill the weekly round's cost sentence (evolving-algorithm-improvement step 7) by hand for three rounds, then
+    decide whether it earns a script.
