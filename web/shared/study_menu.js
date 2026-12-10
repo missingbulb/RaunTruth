@@ -25,7 +25,7 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     if (asking?.key !== key) {
       const asked = listed.filter((s) => s.root), got = (ids) => { signIn.learn("members", ids); memberIds = ids; memberStale = false; };
       const failed = (e) => { console.warn("who may open which study was not read:", e); memberIds = last; memberStale = true; };
-      if (wanted() && !reading) {
+      if (wanted() && !reading && mayRead()) {
         // the settings files' listings go in the same batch request; opening a study waits for who may open it, not for the files
         let known, broke, heard = false;
         const told = new Promise((ok, no) => { known = ok; broke = no; });
@@ -41,10 +41,12 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
   // what they say replaces the device's copy entry by entry, and the switcher is drawn again. One at a time.
   let reading = null;
   const wanted = () => lacking(listed, usable(kept(), signIn.signedIn()));
+  // whether the settings files may be asked for now: who may open each study is asked whether or not they are
+  const mayRead = () => remote.ready && !storeUnasked() && !throttled() && (!signIn.signedIn() || !!signIn.token());
   function readDirectory(joined = null) {
     if (reading && !joined) return reading;
     const asked = listed.filter((s) => s.root);
-    if (!asked.length || !remote.ready || storeUnasked() || throttled() || (signIn.signedIn() && !signIn.token())) return Promise.resolve();
+    if (!asked.length || !mayRead()) return Promise.resolve();
     const signedIn = signIn.signedIn(), n = joined?.calls.length ?? 0;
     const doing = work.during((async () => {
       const answers = await remote.batched([...(joined?.calls ?? []), ...asked.map((s) => listing(remote, s.root))]);
