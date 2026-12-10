@@ -67,12 +67,14 @@ for (const [word, rail] of Object.entries(SHOWN)) {
 }
 
 // a row opened comes into view
-await page.setViewportSize({ width: 1200, height: 520 });
+await page.setViewportSize({ width: 1200, height: 640 });
 await aspect(page, "images");
 await idle(page);
 const inView = (p, id) => p.evaluate((rowId) => {
   const r = document.querySelector(`#images-rows .img-row[data-id="${rowId}"]`).getBoundingClientRect(), box = document.querySelector('#setup-aspect > [data-panel="images"]').getBoundingClientRect();
-  return { top: r.top, bottom: r.bottom, panelTop: box.top, panelBottom: box.bottom, inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1 };
+  const facts = document.querySelector("#images-rows .img-open")?.getBoundingClientRect();
+  return { top: r.top, bottom: r.bottom, panelTop: box.top, panelBottom: box.bottom, inside: r.top >= box.top - 1 && r.bottom <= box.bottom + 1,
+    factsBottom: facts?.bottom, factsInside: !!facts && facts.top >= box.top - 1 && facts.bottom <= box.bottom + 1 };
 }, id);
 const last = recs[recs.length - 1].id;
 const before = await inView(page, last);
@@ -81,7 +83,7 @@ await page.evaluate((id) => document.querySelector(`#images-rows .img-row[data-i
 await idle(page);
 await frames(page);
 const after = await inView(page, last);
-await check(after.inside, "opening a row below the fold brings it into view", after);
+await check(after.inside && after.factsInside, "opening a row below the fold brings it into view, and what it opened with it", after);
 
 // no Lock on an image with no model
 const lockLinks = (p) => p.evaluate(() => document.querySelectorAll(".img-open a.lock-link").length);
