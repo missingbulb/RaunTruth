@@ -34,7 +34,7 @@ root.indexes([...recs.map((r, k) => ({ id: r.id, name: r.name, folder: r.parent,
 root.saysStudy({ folders: [A.id, B.id], hide: ["damaged"] }).namesSummary(A, summary);
 
 const KINDS = { files: { from: ["drive"], accept: ".png,.json,.tiff", empty: "Load an image." } };
-const listed = (page) => page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, names.length + 1);
+const listed = (page, n = names.length + 1) => page.waitForFunction((n) => document.querySelectorAll("#images-rows .img-row").length === n, n);
 
 // the place of the list's chips at every frame from the moment they are on show, kept from before the page's own scripts run
 const watching = () => {
@@ -145,16 +145,17 @@ for (const word of ["images", "study", "view_defaults", "models", "algorithm", "
   }));
   await check(head.every((h) => !h.length), "at 390 px the folder head's Add a tag field overlaps nothing", head);
 }
-// the index not written (the store refuses the write): the Study images section is drawn all the same, from the settings file, and the list stands still
+// the index not written (an image added since, and the store refusing the write): the Study images section is drawn all the same, from the settings file, and the list stands still
+B.holds(image.png("b2.png", { width: 80, height: 60, seed: 41 }));
 drive.outage = "writes";
 let quiet;
-await expecting(/./, async () => {
+await expecting(/Failed to load resource/, async () => {
   quiet = await open(true, { setup: true, study: KINDS, prepare: (ctx) => ctx.addInitScript(watching) });
-  await listed(quiet);
+  await listed(quiet, names.length + 2);
   await idle(quiet);
   await frames(quiet);
-}, { maybe: true });
+});
 const band = await quiet.evaluate(() => ({ waiting: document.querySelector("#study-set").hasAttribute("data-waiting"), tops: [...new Set(window.listTops)],
   hidden: document.querySelector("#study-set").hidden, tags: document.querySelector("#study-hide-list").children.length, index: document.querySelector("#data-index").textContent }));
-await check(!band.waiting && !band.hidden && band.tops.length === 1 && band.tags === 1, "with the index not written the Study images section is drawn from the settings file: no blank reserved band, the list standing still", band);
+await check(!band.waiting && !band.hidden && band.tops.length === 1 && band.tags === 1 && /not written/.test(band.index), "with the index not written the Study images section is drawn from the settings file: no blank reserved band, the list standing still", band);
 await done(0);
