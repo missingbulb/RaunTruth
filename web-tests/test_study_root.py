@@ -157,4 +157,14 @@ def test_the_index_file_is_shared_by_link_as_it_is_made_and_one_found_unshared_i
 
 def test_writes_asked_for_at_once_each_keep_what_the_others_wrote(out):
     """req/shell/study/one-file: one write of the study's files after another, whoever asks"""
-    assert out['together'] == {'group': 'g', 'hide': ['x'], 'title': 'T', 'requested': [True, None], 'sizes': [2, 2]}
+    assert {k: v for k, v in out['together'].items() if k != 'writes'} == {'group': 'g', 'hide': ['x'], 'title': 'T', 'requested': [True, None], 'sizes': [2, 2]}
+
+
+def test_a_save_reads_nothing_after_it_writes(out):
+    """req/shell/drive/storage: the answer a save gives, and the read after it, come from what it wrote."""
+    assert out['afterWrite'] == {'readsAfter': [], 'title': 'two', 'readAgain': 0, 'titleAgain': 'two'}
+
+
+def test_saves_asked_together_go_out_as_one_more_write(out):
+    """req/shell/drive/storage: saves asked for while one is under way go out together."""
+    assert out['together']['writes'] == 2
