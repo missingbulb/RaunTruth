@@ -86,7 +86,7 @@ export function dataMode(ctx) {
   // every folder under the study's own, listed with every file in it; once per study
   function load() {
     if (loaded) return loaded;
-    if (offline()) { msg($("#data-msg"), "You are offline: the study's folders can be read once you are back online."); drawStudySet(null); return Promise.resolve(); }
+    if (offline()) { msg($("#data-msg"), "You are offline: the study's folders can be read once you are back online."); return Promise.resolve(); }
     msg($("#data-msg"), "");
     const of = epoch, slot = calls.fill($("#images-rows"), "store", "the study's folders");
     return (loaded = work.during((async () => { try {
