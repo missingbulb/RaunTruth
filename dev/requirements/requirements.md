@@ -1035,7 +1035,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   - What Drive said is kept in memory for the visit: a folder's listing, a file's details, a study file's contents
     (the settings, index and model files and summaries). Reading again in the same visit sends nothing; reloading the
-    page forgets it all, so a reload reads Drive afresh. Signing in or out forgets it too.
+    page forgets it all, so a reload reads Drive afresh. Signing in or out forgets it too, and so does coming back online.
   - A write the page makes updates what the layer keeps: the file's new contents, and the listing of the folder it
     is in, read again when next asked. Nothing is read back after a write to learn what was written.
   - A save of the study's files reads them afresh first, as another manager may have changed them, and merges into
@@ -4097,7 +4097,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-25: the folder named Literature in the study's root holds the papers the repo's summaries came from, and a
   simple list of its files, with which have a summary and which summaries have no paper, is enough. The rail's Literature aspect, when it is
-  chosen and never before, lists that folder once (one listing of the store, each time it is chosen; the folder itself is found in the
+  chosen and never before, lists that folder once (one listing of the store a visit, set by the owner on 2026-12-10, `req/shell/drive/storage`; the folder itself is found in the
   listing of the root the page has already read) and shows its files by name, each a link that opens the file in the store in a new page.
   The site publishes, in `literature.json` beside the page, each study's article summaries (`studies/<id>/docs/literature/*.md`): the
   file, its first heading, and the paper it says it was read from. A file there is an article summary when its name carries a year, as the

@@ -4,7 +4,7 @@
 // state, the settings' storage, what opens an image's bytes, the Open Image dialog and the study's steps.
 "use strict";
 import { BLOB } from "../shared/file_fields.js";
-import { remote } from "../shared/drive.js";
+import { store as remote } from "../shared/storage.js";
 import { LISTINGS } from "./image_dialog.js";
 import { markOffline } from "./offline.js";
 import { CONNECTION } from "../shared/connection.js";

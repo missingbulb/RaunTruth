@@ -98,7 +98,8 @@ try {
   await page.clock.fastForward(15 * 60000);
   await listed();
   shown = await wait();
-  check(!shown.notice && !shown.held && kinds().includes("list"), `after 15 minutes the notice goes and the link is listed again: ${JSON.stringify(shown)}`);
+  // the link was listed before the wait, and the visit keeps what it read (req/shell/drive/storage)
+check(!shown.notice && !shown.held, `after 15 minutes the notice goes and the link's listing shows again: ${JSON.stringify(shown)}`);
 
   // a failure where the details fail too is an error, not a wait
   await idle(page);

@@ -31,26 +31,25 @@ for (const n of ["a.png", "b.png", "c.png"]) data.holds({ name: n, mimeType: "im
 const PREVIEWS = Buffer.from("II*\0\0\0\0\0");
 const pv = data.holds({ name: "RaunTruth-previews.tiff", mimeType: "image/tiff", bytes: PREVIEWS }, { bySite: true });
 root.saysStudy({ folders: [data.id] });
-root.indexes(folderImages(drive.files, data.id, "Data"));
+root.indexes(folderImages(drive.files, data.id, "Data").filter((im) => im.id !== pv.id));
 root.namesPreviews(data, pv).saysStudy({ preview_shas: { [pv.id]: createHash("sha256").update(PREVIEWS).digest("hex") } });
 
 // the page's clock, moved on by the test; and each text Drive's logo said while it turned
 const device = w.device().signedInAs(tagger);
-const page = await device.opens("teststudy", { until: "none" });
-await page.context().addInitScript(() => {
+await (await device.context()).addInitScript(() => {
   const now = Date.now.bind(Date); window.skew = 0; Date.now = () => now() + window.skew;
   window.driveSaid = 0;
   new MutationObserver(() => { if (document.querySelector('.net-call[data-server="store"].on')) window.driveSaid++; })
     .observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
 });
-await page.reload(); // the clock and the logo's record are the page's from its start
+const page = await device.opens("teststudy", { until: "none" });
 await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"), null, { timeout: 30000 });
 await idle(page);
 
 let from = drive.calls.length;
 // the requests Drive got since the last step, by kind and file, and whether the logo turned meanwhile
 const step = async () => {
-  const got = drive.calls.slice(from).map((c) => `${c.kind} ${drive.files.find((f) => f.id === (c.id || c.parent))?.name ?? c.id ?? c.parent ?? ""}`);
+  const got = drive.calls.slice(from).map((c) => `${c.kind}${c.piece ? " piece" : ""} ${drive.files.find((f) => f.id === (c.id || c.parent))?.name ?? c.id ?? c.parent ?? ""}`);
   from = drive.calls.length;
   const said = await page.evaluate(() => { const n = window.driveSaid; window.driveSaid = 0; return n; });
   return { got, said };
@@ -59,7 +58,7 @@ await step();
 const openImages = async () => {
   await page.evaluate(() => document.querySelector("#load-remote").click());
   await page.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length > 0);
-  await idle(page); await page.waitForTimeout(300); await idle(page);
+  await idle(page);
   await page.keyboard.press("Escape");
   await idle(page);
 };

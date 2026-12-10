@@ -3,13 +3,13 @@
 // and the wait once the store throttles the site's downloads (req/shell/drive/throttle). It needs of the shell the study on show and its place
 // in the store, the settings' storage, what opens an image's bytes, the recent images and the viewer.
 "use strict";
-import { remote } from "../shared/drive.js";
+import { store as remote } from "../shared/storage.js";
 import { every } from "../shared/pacing.js";
 import { work } from "../shared/pending.js";
 import { asLoaded } from "../shared/as_loaded.js";
 import { markOffline } from "./offline.js";
 import { holdOwns, CONNECTION } from "../shared/connection.js";
-import { isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
+import { isVsi } from "../shared/vsi.js";
 import { HOLDS } from "./image_keeping.js";
 import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY } from "../shared/kept_images.js";
 import { isPreviews } from "../shared/previews.js";
@@ -20,13 +20,13 @@ import { REMOTE_LINK, REMOTE_LINKS, THUMBS } from "../shared/follows.js";
 import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "../shared/drive_throttle.js";
 
 // {folder id: {at, items: [{id, name, folder, size, created, sha}]}}: each folder as the remote files dialog last listed it, created in ms
-export const LISTINGS = "nor-drive-listings";
+export const LISTINGS = remote.LISTINGS;
 // {study root id: {at, index}}: each study's index as Load last read it, for working offline (req/shell/load/study-images)
 export const STUDY_INDEX = "nor-study-index";
 
 export function imageDialog(shell) {
-  const { $, readJSON, writeJSON, savedImage, sha256, peek, remember, picture, tip, openBytes, busy, autoSave, saveImage, page, showImage, idOf, sizeText, esc,
-    thumbUrl, keptIds, recentHere, RECENT, place, keptPreviews, folderPreviews, agoTag, truth, standing, putTruthTag, signIn, say, know, turning } = shell;
+  const { $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText, esc,
+    thumbUrl, keptIds, recentHere, RECENT, place, agoTag, truth, standing, putTruthTag, signIn, say, know, turning } = shell;
   // the study's own remote folders, which its dialog browses alone; a study naming none (the Image Viewer) takes a pasted
   // link instead (req/shell/drive/dialog)
   const studyFolders = () => (remote.study(shell.manifest).root ? [remote.study(shell.manifest).root] : []);
@@ -78,31 +78,27 @@ export function imageDialog(shell) {
     // A recent image opens from its kept copy; one chosen from the remote store does only once its SHA-256 matches the store's.
     const take = work.counting("an image opening from the store", async (id, name, path, sha, recent) => {
       thumbs.stop();
-      // a .vsi kept alone, without its pixels, is no copy of the image
-      const kept = await savedImage(id).then((k) => (k && !isVsiAlone(new Uint8Array(k.bytes)) ? k : null));
-      if (kept && !recent && sha === undefined && !throttled()) sha = await remote.checksum(id).catch(() => null);
-      // offline, a copy kept here is the only one to be had
-      if (kept && (recent || shell.offlineCopy.offline() || (sha && sha === (await sha256(storedPart(kept.bytes)))))) {
-        $("#remote-dlg").close(); msg("");
-        peek()(kept.bytes, kept.bytes.byteLength); remember(id, kept.name, path); picture(id, kept.name, kept.bytes);
-        if (!recent) tip("recent-files", $("#image-pick"), "To load recent files click here");
-        return openBytes(kept.name, kept.bytes, remote.source(id));
-      }
-      if (throttled()) { if (!$("#remote-dlg").open) $("#remote-dlg").showModal(); return holdRemote(); }
+      if (throttled() && !(await remote.kept(id))) { if (!$("#remote-dlg").open) $("#remote-dlg").showModal(); return holdRemote(); }
       // the study index names the folder a .vsi's pixels are found beside, which the store tells no visitor not signed in
       if (isVsi(name || "")) await place.index().catch(() => null);
       msg("Downloading " + (name || "the image") + "…");
       const mb = (n) => (n / 1048576).toFixed(1);
       let push, what;
       try {
-        const f = await remote.file(id, name, (n) => {
+        // the copy kept here where the storage layer finds it current, else downloaded (req/shell/drive/kept-images)
+        const f = await remote.image(id, name, { sha, trusted: recent, path, onStart: (n) => {
           what = n; $("#remote-dlg").close(); msg(""); push = peek(); busy(true, `Downloading ${n}…`, "peek");
-        }, (buf, got, total) => {
+        }, onChunk: (buf, got, total) => {
           push(buf, got);
           $("#busy-text").textContent = `Downloading ${what} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`;
-        });
+        } });
         if (f.folder) { trail = [f]; return show(); }
-        if (autoSave() && !isVsiAlone(new Uint8Array(f.bytes))) saveImage(id, f.name, f.bytes, { path, study: shell.manifest.id });
+        if (f.kept) {
+          $("#remote-dlg").close(); msg("");
+          peek()(f.bytes, f.bytes.byteLength); remember(id, f.name, path); picture(id, f.name, f.bytes);
+          if (!recent) tip("recent-files", $("#image-pick"), "To load recent files click here");
+          return openBytes(f.name, f.bytes, remote.source(id));
+        }
         remember(id, f.name, path); picture(id, f.name, f.bytes);
         return openBytes(f.name, f.bytes, remote.source(id));
       } catch (err) {
@@ -153,15 +149,8 @@ export function imageDialog(shell) {
     openStored = (id, path, name = "") => take(id, name, path || [], undefined, false);
     // the studies whose index is kept on this device, the latest read first
     const KEEP_INDEXES = 5;
-    // the folders as last listed, kept on this device so the dialog opens offline too (req/shell/drive/offline-listing),
-    // the latest KEEP_LISTINGS of them; created in ms, size and sha null where the store gave none
-    const KEEP_LISTINGS = 50;
-    const keptListing = (id) => readJSON(LISTINGS)[id]?.items.map((f) => ({ ...f, created: f.created == null ? null : new Date(f.created) })) || null;
-    const keepListing = (id, all, name) => {
-      const items = all.map((f) => ({ id: f.id, name: f.name, folder: f.folder, size: f.size, created: f.created ? f.created.getTime() : null, sha: f.sha }));
-      const latest = Object.entries({ ...readJSON(LISTINGS), [id]: { at: Date.now(), name, items, signedIn: signIn.signedIn() } }).sort((x, y) => y[1].at - x[1].at).slice(0, KEEP_LISTINGS);
-      writeJSON(LISTINGS, Object.fromEntries(latest));
-    };
+    // the folders as last listed, kept on this device by the storage layer so the dialog opens offline too (req/shell/drive/offline-listing)
+    const keptListing = (id) => remote.keptListing(id);
     // a folder's rows; offline, an image not kept here and a folder never listed are greyed and open nothing; seen: the
     // ids the folder held when last listed here, an image not among them new, or null when it was never listed
     const draw = async (at, all, off, asked, seen = null) => {
@@ -173,7 +162,7 @@ export function imageDialog(shell) {
       // a study with a root names each folder's previews file in its settings file; one with none, beside its images
       thumbs.cover((async () => {
         const file = place.root() ? await place.previewsOf(at.id, { listed: all }) : beside;
-        return file === undefined ? keptPreviews(at) : file ? folderPreviews(at, file) : null;
+        return remote.previews(at, file);
       })());
       msg(items.length ? "" : "No TIFF or PNG images here.");
       for (const f of items) row(f, { kept, opened, listings, off, seen });
@@ -223,7 +212,7 @@ export function imageDialog(shell) {
       const coverOf = (dir) => {
         if (!covers.has(dir)) covers.set(dir, new Promise((ok) => starts.set(dir, ok)).then(async () => {
           const at = { id: dir }, file = off ? undefined : await place.previewsOf(dir);
-          return file === undefined ? keptPreviews(at) : file ? folderPreviews(at, file) : null;
+          return remote.previews(at, file);
         }).catch(() => null));
         return covers.get(dir);
       };
@@ -286,9 +275,8 @@ export function imageDialog(shell) {
       if (off) { if (!before && asked === listing) msg("This folder is not listed on this device yet: it needs the internet.", true); return; }
       if (!before) msg("Reading the folder…");
       try {
-        const all = await remote.list(at.id, shell.manifest.files.accept);
+        const all = await remote.list(at.id, shell.manifest.files.accept, { name: at.unnamed ? undefined : at.name });
         if (asked !== listing) return;
-        keepListing(at.id, all, at.unnamed ? readJSON(LISTINGS)[at.id]?.name : at.name);
         // what the store says now takes the kept listing's place, redrawn only where it differs
         if (!before || JSON.stringify(keptListing(at.id)) !== JSON.stringify(before)) await draw(at, all, false, asked, before && new Set(before.map((f) => f.id)));
       } catch (err) {

@@ -7,7 +7,9 @@ import { after } from "./pacing.js";
 
 const RECORDED = 200;
 
-// bar: the element the calls in flight show in; servers: {key: {name, logo: SVG markup}}; failedFor: how long a failure stays said, ms;
+// bar: the element the calls in flight show in; servers: {key: {name, logo: SVG markup, own}}, own for a server whose client tells
+// each of its requests itself (begin), so that what the page waits on from it shows only while a request is out
+// (req/shell/drive/storage), not while an answer comes from memory or this device; failedFor: how long a failure stays said, ms;
 // say(text, err): the page's status line
 export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} }) {
   // per server: its calls in flight, oldest first, its chip in the bar, and what cancels the wait of a failure still said
@@ -16,6 +18,13 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
   const record = [];
   // per place, the call that holds it
   const holder = new WeakMap();
+  // per server whose client tells its own requests, what the page is waiting on from it, oldest first: a request of that server
+  // naming nothing is said to read the oldest, as the oldest call speaks for the server
+  const awaited = new Map();
+  const waitedOn = (key, what) => {
+    const list = awaited.get(key) || []; awaited.set(key, list); list.push(what); draw(key);
+    return () => { const k = list.lastIndexOf(what); if (k >= 0) list.splice(k, 1); draw(key); };
+  };
   const note = (r) => { record.push(r); if (record.length > RECORDED) record.shift(); };
 
   function chipOf(key) {
@@ -32,10 +41,10 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
     const calls = flying.get(key) || [];
     if (!calls.length) { if (!fading.has(key)) drop(key); return; }
     fading.get(key)?.(); fading.delete(key);
-    // the oldest call that names what it reads speaks for the server
-    const named = calls.find((c) => c.what) || calls[0], c = chipOf(key);
+    // what the page waits on speaks for the server, else the oldest call that names what it reads
+    const named = calls.find((c) => c.what) || calls[0], c = chipOf(key), what = awaited.get(key)?.[0] || named.what || "";
     c.classList.add("on"); c.classList.remove("failed");
-    c.querySelector(".net-text").textContent = `${named.sending ? "Saving to" : "Loading from"} ${servers[key].name}${named.what ? ": " + named.what : "…"}`;
+    c.querySelector(".net-text").textContent = `${named.sending ? "Saving to" : "Loading from"} ${servers[key].name}${what ? ": " + what : "…"}`;
   }
   function failed(key, what) {
     const c = chipOf(key);
@@ -61,6 +70,10 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
   }
   // run()'s promise, shown as a call for as long as it takes
   function during(key, what, run, opts) {
+    if (servers[key]?.own) {
+      const done = opts?.sending ? () => {} : waitedOn(key, what);
+      return Promise.resolve().then(run).finally(done);
+    }
     const end = begin(key, what, opts);
     return Promise.resolve().then(run).then((v) => { end(); return v; }, (e) => { end(e); throw e; });
   }
@@ -87,7 +100,7 @@ export function networkCalls({ bar, servers, failedFor = 6000, say = () => {} })
     for (const x of also) x.replaceChildren();
     const wait = waitIn(el, says || `Loading ${what} from ${servers[key].name}…`);
     el.setAttribute("aria-busy", "true");
-    const end = begin(key, what), into = el.id || el.className || el.tagName.toLowerCase();
+    const end = servers[key]?.own ? waitedOn(key, what) : begin(key, what), into = el.id || el.className || el.tagName.toLowerCase();
     let state = "flying";
     const settle = (outcome, err) => {
       if (state !== "flying") return false;

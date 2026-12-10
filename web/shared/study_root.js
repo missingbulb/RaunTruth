@@ -6,8 +6,8 @@
 // (req/shell/extractions/lock) by its id in the store, and the owner's email; keys of before (gt, official) are kept as they
 // are and read by nothing. A root with no settings file has its folders found by name; one whose settings file holds its
 // index and tags, or that still holds the index and tags files of before, is read as it was and written back as the two
-// files by the next save. read() is cached a minute per root; every write reads the root afresh and merges into what it
-// finds, as two managers may edit at once. reader: all(folder) as [{id, name, folder}], text(id), bytes(id) where
+// files by the next save. read() is kept for the visit per root (req/shell/drive/storage); every write reads the root afresh and merges into what
+// it finds, as two managers may edit at once, and its answer is what it wrote, read back from nothing. reader: all(folder) as [{id, name, folder}], text(id), bytes(id) where
 // previews are read; writer: folder(parent, name), create(parent, name, blob), replace(id, blob), share(id) (anyone with
 // the link may view), ours(id), trash(id).
 "use strict";
@@ -22,13 +22,12 @@ const OLD_INDEX = "rauntruth-index.json", OLD_INDEX_FORMAT = "rauntruth-index/1"
 const OLD_TAGS = "rauntruth-tags.json", OLD_TAGS_FORMAT = "rauntruth-tags/1";
 // the names a folder is found by, lower-cased, best first, while the settings file does not name it
 const NAMES = { data: ["data"] };
-const KEEP_MS = 60e3;
 const known = new Map();
-// per root, the listing of the root and the settings file's document, shared by every read of the minute that needs no more of the
+// per root, the listing of the root and the settings file's document, shared by every read of the visit that needs no more of the
 // root than where its folders are
 const heads = new Map();
 const forget = (root) => { known.delete(root); heads.delete(root); };
-// per root, its Literature folder as the root's last listing had it, kept past the minute: null for none
+// per root, its Literature folder as the root's last listing had it, kept for the visit: null for none
 const literatureIn = new Map();
 // per root, the values the page selected in place of ones the settings file lacks, and the ids it learned of files the
 // settings file does not name yet: both go into the next write of the file, and nothing writes for them alone
@@ -61,15 +60,17 @@ function numbered(index, held) {
   return { ...index, images: index.images.map((i) => ({ ...i, n: mine(i) ?? next++ })), next };
 }
 
-// The root's listing and its settings file's document, read once for every caller of the minute: {items, file, doc}
+// what reads past what the storage layer keeps, where the reader offers that (req/shell/drive/storage)
+const past = (reader, fresh) => (fresh && reader.fresh) || reader;
+// The root's listing and its settings file's document, read once for every caller of the visit: {items, file, doc}
 function readHead(reader, root, fresh) {
   const kept = heads.get(root);
-  if (!fresh && kept && Date.now() - kept.at < KEEP_MS) return kept.value;
-  const value = (async () => {
-    const items = await reader.all(root), file = items.find((f) => !f.folder && f.name === SETTINGS) || null;
-    return { items, file, doc: file ? await parsed(reader, file.id) : null };
+  if (!fresh && kept) return kept.value;
+  const r = past(reader, fresh), value = (async () => {
+    const items = await r.all(root), file = items.find((f) => !f.folder && f.name === SETTINGS) || null;
+    return { items, file, doc: file ? await parsed(r, file.id) : null };
   })();
-  heads.set(root, { at: Date.now(), value });
+  heads.set(root, { value });
   value.catch(() => { if (heads.get(root)?.value === value) heads.delete(root); });
   return value;
 }
@@ -94,13 +95,14 @@ export async function readFolders(reader, root, { fresh = false } = {}) {
 // req/shell/study/settings, each null where the file holds none or the fallback has none: title, description, article,
 // channels, truth {areas, ring}, measures. previewFiles and summaryFiles the ids it names per data folder, previewShas the SHA-256 it
 // holds per previews file's id. Options: fresh reads
-// past the minute's copy; fallback the values to give where the file holds none, written by the next ordinary write; previews
+// past the visit's copy; fallback the values to give where the file holds none, written by the next ordinary write; previews
 // and summaries also read each named previews file's bytes (previewData) and model summary (summaryData), all in one go.
 export async function read(reader, root, { fresh = false, fallback, previews = false, summaries = false } = {}) {
   if (fallback) fallbacks.set(root, fallback);
   const kept = known.get(root);
-  if (!fresh && kept && Date.now() - kept.at < KEEP_MS && (!previews || kept.previews) && (!summaries || kept.summaries)) return withFallback(kept.value, fallbacks.get(root));
+  if (!fresh && kept && (!previews || kept.previews) && (!summaries || kept.summaries)) return withFallback(kept.value, fallbacks.get(root));
   const { items, file, doc } = await readHead(reader, root, fresh);
+  reader = past(reader, fresh);
   const oldIndex = items.find((f) => !f.folder && f.name === OLD_INDEX) || null, oldTags = items.find((f) => !f.folder && f.name === OLD_TAGS) || null;
   const indexFile = typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null;
   const previewFiles = idsOf(doc?.previews), summaryFiles = idsOf(doc?.summaries), previewShas = idsOf(doc?.preview_shas);
@@ -130,7 +132,7 @@ export async function read(reader, root, { fresh = false, fallback, previews = f
     title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), channels: Array.isArray(doc?.channels) ? doc.channels : null,
     truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), previewFiles, summaryFiles, previewShas,
     ...(previewData ? { previewData } : {}), ...(summaryData ? { summaryData } : {}) };
-  known.set(root, { at: Date.now(), value, previews, summaries });
+  known.set(root, { value, previews, summaries });
   return withFallback(value, fallbacks.get(root));
 }
 
@@ -177,45 +179,97 @@ const imagesDocument = (index, tags) => ({ format: IMAGES_FORMAT,
   ...(index ? { built_by: index.built_by ?? null, built_at: index.built_at ?? null, folders: index.folders, images: index.images, next: index.next } : {}),
   tags: tagsOf(tags) });
 
-// The settings file written once from what change makes of what the root holds now: read afresh, change(doc, was) returning
-// the document to write (or changing it in place), whose index and tags go to the index file, written first where it
-// changed, a new file when the root has none. The index and tags files of before are trashed where the page made them.
-// guard: a settings file the page did not make is left alone. Returns read()'s answer afresh.
-// the write of a root's files under way: each reads the files and writes them whole, so two at once would each undo the other's change
-const writing = new Map();
-// run() once every write asked for before it, of the same root, has ended
-function inTurn(root, run) {
-  const next = (writing.get(root) ?? Promise.resolve()).then(run, run);
-  writing.set(root, next.catch(() => {}));
-  return next;
+// The settings file written once from what the changes asked for make of what the root holds now: read afresh, each change(doc,
+// was) returning the document to write (or changing it in place), in the order asked, whose index and tags go to the index file,
+// written first where it changed, a new file when the root has none. The index and tags files of before are trashed where the page
+// made them. guard: a settings file the page did not make is left alone. Returns read()'s answer from what was written.
+// Each save reads the files and writes them whole, so two at once would each undo the other's change: one runs at a time per root,
+// and the saves asked for while it runs go out together, as one more write (req/shell/drive/storage).
+const NOT_OURS = `The study file, ${SETTINGS} in the study's root, was not made by this page, so the page leaves it alone. Delete it to let the page manage it.`;
+// per root, the saves waiting for the one under way, [{reader, writer, root, change, guard, ok, fail}], and whether one is under way
+const waiting = new Map(), running = new Set();
+function inTurn(item) {
+  return new Promise((ok, fail) => {
+    const root = item.root;
+    waiting.set(root, [...(waiting.get(root) ?? []), { ...item, ok, fail }]);
+    if (running.has(root)) return;
+    running.add(root);
+    (async () => {
+      for (let batch; (batch = waiting.get(root)); ) { waiting.delete(root); await saveNow(batch); }
+      running.delete(root);
+    })();
+  });
 }
-const save = (args) => inTurn(args.root, () => saveNow(args));
-async function saveNow({ reader, writer, root, change, guard = true }) {
-  const was = await read(reader, root, { fresh: true });
-  if (guard && was.file && !(await writer.ours(was.file))) throw new Error(`The study file, ${SETTINGS} in the study's root, was not made by this page, so the page leaves it alone. Delete it to let the page manage it.`);
-  const start = whole(was), before = JSON.stringify([start.index ?? null, start.tags ?? null]);
-  const { index: changed, tags, ...rest } = change(start, was) || {};
+const save = (args) => inTurn(args);
+// per writer, whether the page made each file, as the store said: that never changes, so it is asked once
+const made = new WeakMap();
+const madeBy = (writer) => { if (!made.has(writer)) made.set(writer, new Map()); return made.get(writer); };
+const madeHere = async (writer, id) => { const m = madeBy(writer); if (!m.has(id)) m.set(id, await writer.ours(id)); return m.get(id); };
+async function saveNow(batch) {
+  const { reader, writer, root } = batch[0];
+  try {
+    const was = await read(reader, root, { fresh: true });
+    const theirs = was.file && !(await madeHere(writer, was.file));
+    // each change in turn, the ones on a file the page did not make refused, or told so where they asked to be
+    const start = whole(was), before = JSON.stringify([start.index ?? null, start.tags ?? null]), settledOn = new Map();
+    let d = start, any = false;
+    for (const it of batch) {
+      if (theirs && it.guard !== false) { settledOn.set(it, { error: new Error(NOT_OURS) }); continue; }
+      if (theirs) { settledOn.set(it, { value: "not ours" }); continue; }
+      // null: nothing to change, as a write of the study data that finds it the same says
+      const draft = structuredClone(d), next = it.change(draft, was);
+      if (next === null) { settledOn.set(it, { value: "same" }); continue; }
+      d = next || draft; any = true; settledOn.set(it, { written: true });
+    }
+    let answer = null;
+    if (any) answer = await write({ reader, writer, root, was, doc: d, before });
+    for (const it of batch) {
+      const s = settledOn.get(it);
+      if (s.error) it.fail(s.error);
+      else if (s.written) it.ok(it.result ?? answer);
+      else it.ok(s.value);
+    }
+  } catch (e) { for (const it of batch) it.fail(e); }
+}
+// the files written from the document a save made of what the root held (was), and read()'s answer from what was written
+async function write({ reader, writer, root, was, doc: changedDoc, before }) {
+  const { index: changed, tags, ...rest } = changedDoc;
   delete rest.index_file;
   const index = numbered(changed, was.index);
-  let indexFile = was.indexFile;
+  let indexFile = was.indexFile, indexBody = null;
+  const items = [...(await readHead(reader, root, false)).items];
   if ((index || hasTags(tags) || indexFile) && (was.legacy || !indexFile || JSON.stringify([index ?? null, tags ?? null]) !== before)) {
-    const body = json(imagesDocument(index, tags));
+    indexBody = JSON.stringify(imagesDocument(index, tags), null, 1);
+    const body = new Blob([indexBody], { type: "application/json" });
     if (indexFile) await writer.replace(indexFile, body);
-    else { indexFile = (await writer.create(root, IMAGES, body)).id; await shared(writer, root, indexFile); }
+    else {
+      indexFile = (await writer.create(root, IMAGES, body)).id; await shared(writer, root, indexFile);
+      items.push({ id: indexFile, name: IMAGES, folder: false });
+    }
   }
   if (was.indexFile && reader.publicly && sharedIndex.get(root) !== was.indexFile) {
     const open = await reader.publicly(was.indexFile).catch(() => null);
     if (open === false) await shared(writer, root, was.indexFile); else if (open) sharedIndex.set(root, was.indexFile);
   }
   const doc = settled({ ...rest, ...(indexFile ? { index_file: indexFile } : {}), format: FORMAT }, root);
-  if (was.file) await writer.replace(was.file, json(doc)); else await writer.create(root, SETTINGS, json(doc));
+  let file = was.file ? { id: was.file } : null;
+  if (was.file) await writer.replace(was.file, json(doc));
+  else {
+    file = { id: (await writer.create(root, SETTINGS, json(doc))).id, name: SETTINGS, folder: false };
+    madeBy(writer).set(file.id, true); items.push(file);
+  }
   learned.delete(root);
+  const gone = [];
   for (const id of [was.old.index, was.old.tags]) {
     if (!id) continue;
-    try { if (await writer.ours(id)) await writer.trash(id); } catch (e) { console.warn("a file of before the two study files was not trashed:", e); }
+    try { if (await madeHere(writer, id)) { await writer.trash(id); gone.push(id); } } catch (e) { console.warn("a file of before the two study files was not trashed:", e); }
   }
+  // the root as the writes left it, read from nothing: its listing, the settings file and the index file as written
+  const listing = items.filter((f) => !gone.includes(f.id)), fileEntry = listing.find((f) => f.id === file.id) ?? null;
   forget(root);
-  return read(reader, root, { fresh: true });
+  heads.set(root, { value: Promise.resolve({ items: listing, file: fileEntry, doc: JSON.parse(JSON.stringify(doc)) }) });
+  const written = { ...reader, text: async (id) => (id === indexFile && indexBody != null ? indexBody : reader.text(id)) };
+  return read(written, root);
 }
 
 // The id of a data folder's previews file, or of its model summary, learned where the settings file does not name it: put in
@@ -261,7 +315,7 @@ export function writeMarks({ reader, writer, root, changes }) {
 }
 
 // The tags in the index file (req/shell/data/tags): {format, images: {id: {tags, description}}, folders: {id: {tags}}},
-// empty while there are none, from the read of the minute
+// empty while there are none, from the read of the visit
 export async function readTags(reader, root) {
   const t = (await read(reader, root)).tags;
   return { format: OLD_TAGS_FORMAT, images: t.images, folders: t.folders };
@@ -273,21 +327,20 @@ const COMPUTED = new Set(["id", "name", "folder", "path", "size", "sha", "modifi
 // The tags written into the index file from doc ({images, folders}), with the study index too where index is given
 // ({folders, images}; by: whose page built it, at: when): one write of each file that changed. "written" when anything differs
 // from what is held, "same" when nothing does, "not ours" when the settings file there is not the page's.
-export const writeStudyData = (args) => inTurn(args.root, () => writeStudyDataNow(args));
-async function writeStudyDataNow({ reader, writer, root, tags, index: computed, by, at = new Date() }) {
-  const was = await read(reader, root, { fresh: true });
-  if (was.file && !(await writer.ours(was.file))) return "not ours";
-  // what an entry carries beside what the page computes for it (`requested`, and what a later page adds) stays with it
-  const extras = new Map((was.index?.images ?? []).map((i) => [i.id, Object.fromEntries(Object.entries(i).filter(([k]) => !COMPUTED.has(k)))]));
-  const index = computed && { ...computed, images: computed.images.map((i) => ({ ...i, ...extras.get(i.id) })) };
-  const held = (d) => JSON.stringify({ folders: d.folders, images: d.images.map(({ n, ...i }) => i), group: d.group ?? null, hide: d.hide ?? [] });
-  const sameIndex = !index || (was.index && was.index.images.every((i) => Number.isInteger(i.n)) && held({ ...was.index, group: was.group, hide: was.hide }) === held(index));
-  const sameTags = !tags || (was.tagsHeld && JSON.stringify(tagsOf(was.tags)) === JSON.stringify(tagsOf(tags)));
-  if (sameIndex && sameTags && !was.legacy && was.doc?.format === FORMAT) return "same";
-  await saveNow({ reader, writer, root, change: (d) => ({ ...d,
-    ...(tags ? { tags: { images: tags.images, folders: tags.folders } } : {}),
-    ...(index ? { index: { built_by: by, built_at: at.toISOString(), folders: index.folders, images: index.images } } : {}) }) });
-  return "written";
+export function writeStudyData({ reader, writer, root, tags, index: computed, by, at = new Date() }) {
+  const change = (d, was) => {
+    // what an entry carries beside what the page computes for it (`requested`, and what a later page adds) stays with it
+    const extras = new Map((d.index?.images ?? []).map((i) => [i.id, Object.fromEntries(Object.entries(i).filter(([k]) => !COMPUTED.has(k)))]));
+    const index = computed && { ...computed, images: computed.images.map((i) => ({ ...i, ...extras.get(i.id) })) };
+    const held = (x) => JSON.stringify({ folders: x.folders, images: x.images.map(({ n, ...i }) => i), group: x.group ?? null, hide: x.hide ?? [] });
+    const sameIndex = !index || (d.index && d.index.images.every((i) => Number.isInteger(i.n)) && held({ ...d.index, group: d.group, hide: d.hide }) === held(index));
+    const sameTags = !tags || (d.tags && JSON.stringify(tagsOf(d.tags)) === JSON.stringify(tagsOf(tags)));
+    if (sameIndex && sameTags && !was.legacy && was.doc?.format === FORMAT) return null;
+    return { ...d,
+      ...(tags ? { tags: { images: tags.images, folders: tags.folders } } : {}),
+      ...(index ? { index: { built_by: by, built_at: at.toISOString(), folders: index.folders, images: index.images } } : {}) };
+  };
+  return inTurn({ reader, writer, root, change, guard: false, result: "written" });
 }
 
 // The tags written from doc, the index file replaced or made; a settings file the page did not make is left alone
@@ -332,8 +385,10 @@ export async function readIndex(reader, root) {
 export const writeIndex = ({ reader, writer, root, index, by, at }) => writeStudyData({ reader, writer, root, index, by, at });
 
 // What reads a study's root in the remote store, as the signed-in user where anyone is (req/shell/drive/credentials)
-export const rootReader = (remote) => ({ all: (id) => remote.all(id), named: (folder, names) => remote.named(folder, names), text: async (id) => new TextDecoder().decode((await remote.file(id, SETTINGS)).bytes),
-  bytes: async (id) => (await remote.file(id, PREVIEWS)).bytes, publicly: (id) => remote.publicly(id) });
+// (req/shell/drive/storage): fresh, the same reads past what the storage layer keeps, for a write that merges into what is there now
+const readsOf = (r) => ({ all: (id) => r.all(id), named: (folder, names) => r.named(folder, names), text: async (id) => new TextDecoder().decode((await r.file(id, SETTINGS)).bytes),
+  bytes: async (id) => (await r.file(id, PREVIEWS)).bytes, publicly: (id) => r.publicly(id) });
+export const rootReader = (remote) => ({ ...readsOf(remote), ...(remote.fresh ? { fresh: readsOf(remote.fresh) } : {}) });
 
 // The study on show's place in the remote store, for the page: remote the store, manifest() the study.
 // Its reads are the store's own, as the signed-in user where anyone is (req/shell/drive/credentials).
@@ -354,7 +409,7 @@ export function studyPlace(remote, manifest) {
     // the store's entry for a data folder's previews file, null for none, undefined when the store could not say: the file
     // the settings file names, with no listing (req/shell/drive/previews); where it names none, the one in listed, a listing
     // of the folder the page made anyway, which the next ordinary write of the settings file then names; with neither, none.
-    // fresh: read past the minute's copy
+    // fresh: read past the visit's copy
     async previewsOf(folder, { fresh = false, listed } = {}) {
       try {
         const s = await settings({ fresh }), id = s?.previewFiles?.[folder];
@@ -374,7 +429,7 @@ export function studyPlace(remote, manifest) {
       if (!root()) return [];
       try { return (await settings()).folders; } catch { return [root()]; }
     },
-    // the study index (req/shell/data/index), from the index file's read of the minute; null for none or a study with no root
+    // the study index (req/shell/data/index), from the index file's read of the visit; null for none or a study with no root
     async index() {
       if (!root()) return null;
       const ix = await readIndex(reader, root());

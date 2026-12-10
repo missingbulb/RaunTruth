@@ -14,7 +14,9 @@ import { world } from "./world.mjs";
 // per context, the files handed over: {name, buffer, id}
 const handed = new WeakMap();
 
-export async function openFromDrive(page, file, { in: folder } = {}) {
+// handOver(page, file, { in: folder }) puts the file on Drive as openFromDrive does, without opening it: a visit lists a folder
+// once (req/shell/drive/storage), so a file the page is to find there is handed over before the page first lists it
+export function handOver(page, file, { in: folder } = {}) {
   const ctx = page.context(), w = world(ctx.browser()), drive = w.drive;
   if (!siteSettings(ctx).env?.GOOGLE_API_KEY) throw new Error("openFromDrive needs a deploy with a Google key: w.site.withGoogle() or w.site.withoutGoogleClient()");
   if (!handed.has(ctx)) handed.set(ctx, []);
@@ -30,6 +32,11 @@ export async function openFromDrive(page, file, { in: folder } = {}) {
   else if (folder) f.id = w.of(folder).holds({ name: f.name, mimeType: f.mimeType, bytes: f.buffer }).id;
   else { f.id = w.file({ name: f.name, mimeType: f.mimeType, bytes: f.buffer }).id; mine.push(f); }
   drive.offered.add(f.id);
+  return f;
+}
+
+export async function openFromDrive(page, file, { in: folder } = {}) {
+  const f = handOver(page, file, { in: folder });
   try {
     // the Image box may be folded: the button is pressed where it is
     await page.evaluate(() => document.querySelector("#load-remote").click());
@@ -54,7 +61,7 @@ export async function openFromDrive(page, file, { in: folder } = {}) {
     // the dialog closes once the download starts; a folder it listed first may have left an error showing meanwhile
     await page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: 15000 })
       .catch(async () => { throw new Error("the Drive dialog did not open the file: " + (await page.textContent("#remote-msg"))); });
-  } finally { drive.offered.delete(f.id); }
+  } finally { world(page.context().browser()).drive.offered.delete(f.id); }
 }
 
 // a row of the dialog's list in view, once it is listed: the group holding it unfolded, as a user unfolds it with a

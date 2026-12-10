@@ -1,10 +1,10 @@
 // What the page keeps on this device of the images it opened from the remote store: each one's thumbnail and what its file holds
-// (req/shell/drive/dialog), a folder's previews file (req/shell/drive/previews), and the images themselves while Auto-save images is on
-// (req/shell/drive/kept-images). It needs of the shell its settings' storage, the viewer's picture of the image open, the study on show
-// and the store's throttle.
+// (req/shell/drive/dialog), and the images the offline download keeps (req/shell/drive/kept-images), as the storage layer keeps them
+// (storage.js). It needs of the shell its settings' storage, the viewer's
+// picture of the image open and the study on show.
 "use strict";
 import { holds, shape, stackPicture, drawVolume, TURN } from "../shared/stack.js";
-import { IMAGES, IMAGE_NAME, IMAGE_AT, IMAGE_PATH, IMAGE_STUDY, imageUrl, savedImage, folderPreviews as folderPreviewsOf, keptPreviews as keptPreviewsOf } from "../shared/kept_images.js";
+import { IMAGES, IMAGE_NAME, IMAGE_AT, imageUrl, keepImage } from "../shared/kept_images.js";
 
 // where thumbnails were kept before they moved to cache storage, which moves each found here over (req/shell/storage/manage):
 // + remote id: a JPEG data URL of the image; [remote id], oldest first; {remote id: file name}
@@ -19,7 +19,7 @@ const THUMB_PATH = "drive-thumb/";
 export const THUMBS_CACHE = "nor-thumbs-v1";
 
 export function imageKeeping(shell) {
-  const { st, diskBar, readJSON, writeJSON, throttle } = shell;
+  const { st, diskBar, readJSON, writeJSON } = shell;
   // the open image's thumbnail, every colour on show, for the remote files dialog to show next time without a download;
   // shrunk and brightened as the studies' ready-made ones are, and only the latest few hundred are kept
   function saveThumb(id, name) {
@@ -100,9 +100,6 @@ export function imageKeeping(shell) {
     if (url) { keepThumb(id, name, url); st.pictured = id; }
   }
 
-  // a folder's previews file (req/shell/drive/previews), read (kept_images.js)
-  const folderPreviews = (folder, f) => folderPreviewsOf(folder, f, { spacing: studySpacing(), study: shell.manifest?.id, throttle, stored: diskBar });
-  const keptPreviews = (folder) => keptPreviewsOf(folder, studySpacing());
   // a stack's row turns its volume while the pointer is over it, and shows its still again after
   function turning(row, pic, volume) {
     let frame = 0, still = null;
@@ -127,12 +124,8 @@ export function imageKeeping(shell) {
   // copies the bytes at once, before the caller hands them to Python
   // where: {path, study}, the folders it is in under the study's link and the study it was kept in
   async function saveImage(id, name, bytes, where = {}) {
-    const body = new Blob([bytes]);
-    const headers = { [IMAGE_NAME]: encodeURIComponent(name), [IMAGE_AT]: String(Date.now()), [IMAGE_PATH]: encodeURIComponent(JSON.stringify(where.path || [])), [IMAGE_STUDY]: where.study || "" };
-    try {
-      await (await caches.open(IMAGES)).put(imageUrl(id), new Response(body, { headers }));
-    } catch (e) { console.warn("image not saved:", e); }
+    await keepImage(id, name, bytes, where);
     diskBar();
   }
-  return { moveThumbs, saveThumb, keptIds, savedImage, picture, saveImage, idOf, thumbUrl, keptPreviews, folderPreviews, know, turning, imageUrl };
+  return { moveThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl };
 }
