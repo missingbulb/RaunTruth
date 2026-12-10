@@ -104,8 +104,10 @@ one loader.
 - **Work on a working-resolution copy and cut detail from the original.** Fix the working size so
   every threshold means the same thing on every input, carry regions back to original
   coordinates, and crop fine detail (text, a node's outline) from full-resolution pixels. For
-  very large images read regions (tiled or memory-mapped), develop on a representative crop and
-  confirm on the full image; put a downscaled PNG in the chat, never the image itself.
+  very large images read regions (tiled or memory-mapped), develop on a representative crop cut
+  from the full image's intermediates, never recomputed on the crop, and confirm on the full
+  image ([screening-many-variants](../screening-many-variants/SKILL.md)); put a downscaled PNG in
+  the chat, never the image itself.
 - **Cache each expensive intermediate** that does not depend on what you tune (decoded channels,
   background, candidate crops, an engine's raw reading), keyed by input, stage and parameters;
   invalidate when the producing stage changes, and say in every summary line which stages ran
@@ -371,6 +373,7 @@ The loops above run inside a family of skills, each with its own moment:
 | The stop rule above fires, or the owner asks for a new version | [algorithm-ideation](../algorithm-ideation/SKILL.md), which picks among [mutating-an-algorithm](../mutating-an-algorithm/SKILL.md), [borrowing-published-pipelines](../borrowing-published-pipelines/SKILL.md), [explaining-to-a-child](../explaining-to-a-child/SKILL.md), [solving-a-transformed-view](../solving-a-transformed-view/SKILL.md) and its own lenses |
 | The study's mutation sweep runs, by hand or on its schedule | [mutating-an-algorithm](../mutating-an-algorithm/SKILL.md) |
 | Two versions tie by different mechanisms, or disagree on many items | [fusing-algorithms](../fusing-algorithms/SKILL.md) |
+| Tens of variants or more to score, and a full scoring run too slow for them | [screening-many-variants](../screening-many-variants/SKILL.md) |
 | A long stretch of quality work ends, or a grader run creeps past a feedback round | [speeding-up-an-algorithm](../speeding-up-an-algorithm/SKILL.md) |
 
 ## Going to the owner
