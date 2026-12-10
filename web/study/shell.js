@@ -773,8 +773,8 @@ function restudyHeld(again = true) {
 }
 
 
-// what the study's extractions say of an image, {needed, locked, saved}, or null where they say nothing: from the
-// extractions folder's listing, the study file's marks and this device's record of what it saved
+// what the study says of an image's model, {needed, locked, saved}, or null where it says nothing: from the study
+// index's requests for ground truth, the study file's marks and this device's record of what it saved
 const savedHere = () => { const l = readJSON(GT_SAVED, {})[manifest?.id]; return new Set(Array.isArray(l) ? l : []); };
 const noteSaved = (sha) => {
   const all = readJSON(GT_SAVED, {}), l = new Set(Array.isArray(all[manifest.id]) ? all[manifest.id] : []);

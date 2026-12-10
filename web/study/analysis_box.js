@@ -327,7 +327,7 @@ export function analysisBox(shell) {
   document.addEventListener("click", () => { sendWaiting(); });
 
   // The Upload dialog (req/shell/extractions/save): a checklist of what is still open, and Upload, which writes the person's
-  // Analysis File of the image to the study's extractions folder, replacing their own. gt: {doc, count, items: [{level, ok, text}],
+  // model of the image into the image's own folder, beside it, replacing the one there. gt: {doc, count, items: [{level, ok, text}],
   // empty}, count how many of its marks the document holds, nothing to send at 0.
   const LOCKED = "The model is locked by the study's owner, so nothing was uploaded.";
   function submitTruth(gt) {
