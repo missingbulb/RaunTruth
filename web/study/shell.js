@@ -1608,7 +1608,8 @@ const batchRunner = {
       try { ({ name, bytes } = await remote.file(source.id, source.name)); } catch (e) { if (e.throttled) throttle(); throw e; }
     }
     algorithms.api.choose(algorithm);
-    await openBytes(name, bytes, source);
+    batching = true;
+    try { await openBytes(name, bytes, source); } finally { batching = false; }
     if (page.get("image")?.source !== source) throw new Error(`${name} was not opened, so ${step.name} did not run on it.`);
     if (button.disabled) throw new Error(`${step.name} is not available on ${name}.`);
     const stop = new AbortController();
@@ -1666,6 +1667,8 @@ let looked = Promise.resolve();
 let applying = null;
 // the request that last named the open image in the address, the older ones' answers dropped
 let naming = 0;
+// an image the batch run opens is not the user's to name: the address stays as the user had it (req/shell/batch)
+let batching = false;
 // a stored model is open on view, or taken into edit mode
 const modelOpen = () => (viewing?.from === "stored" && !!viewing.id) || (route === "stored" && !!editBase);
 const hashAt = (hash) => location.pathname + location.search + hash;
@@ -1687,6 +1690,7 @@ async function nameWhatIsOpen() {
 }
 // an image has just opened: one an address asked for gets its model as Load Common Model does, any other is named in the address
 function addressOfOpened() {
+  if (batching) return;
   if (applying && applying.id === st.source?.id) return void work.during(addressModel(), "the address's model");
   applying = null;
   work.during(nameWhatIsOpen(), "the address naming the image");

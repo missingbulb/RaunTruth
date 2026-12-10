@@ -428,6 +428,9 @@ nobody has decided: what the page does there is not a requirement yet.
   are no run records (`req/shell/extractions/layout`) and no batch approvals: what a run saves is a model like any
   other, which counts as ground truth only once the study's owner locks it (`req/shell/extractions/lock`).
 
+  Set by the owner on 2026-12-10 (missingbulb/RaunTruth#1408): Run leaves the page's address as it was. The images the
+  run opens are not named in it and push no browser history entry (`req/shell/image/address`).
+
   Approved by the owner on 2026-12-08: batch run is closed in Review and Public, as locking and the study's data are; each
   image's line in the dialog ends with what it came to, "running…", "model saved", "already has a model" or "its
   SHA-256 is not known"; the dialog's line says "Reading the study's images…" while the index is read, "Running 2 of
@@ -1915,8 +1918,8 @@ nobody has decided: what the page does there is not a requirement yet.
   index (`req/shell/data/index`): a short whole number given once and never reused, so an address survives the image's
   rename and its move. No id of the store is ever in an address: other stores will come, and where an image is kept is
   the page's own matter; this replaces `#image=<Drive id>` (`req/setup/image`). The part after `#` is the page's
-  alone, so the site and its offline copy are served as before. Loading an image of the study pushes one browser
-  history entry, `#<n>`, without reloading the page; loading its common model pushes another, `#<n>+model`. Back then
+  alone, so the site and its offline copy are served as before. Loading an image of the study, other than by a batch run
+  (`req/shell/batch`), pushes one browser history entry, `#<n>`, without reloading the page; loading its common model pushes another, `#<n>+model`. Back then
   unloads the model, and Back again the image, each exactly as the page's own Unload does: unsaved edits stay on this
   device and are offered again. Opening an address that names an image loads it as choosing it in Load study images
   would, and with `+model` loads its common model as Load Common Model would; someone the store does not let read the
