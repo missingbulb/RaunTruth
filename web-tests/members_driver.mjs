@@ -74,7 +74,7 @@ await page.context().close();
 n = was();
 page = await open(false, { prepare });
 await listed(page, ["c"]);
-await check(!batches(since(n)).length, "signed out, the switcher lists C alone and asks Drive for no batch", since(n).map((c) => c.kind));
+await check(!memberBatches(since(n)).length, "signed out, the switcher lists C alone and asks Drive who may read nothing", since(n).map((c) => c.kind));
 
 // D, in Review, opens at its address signed out and is not listed
 const title = await page.evaluate(() => document.querySelector("#title").textContent.trim());
