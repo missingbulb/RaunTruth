@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { serveSite } from "./site_server.mjs";
 import { mustHold } from "./checks.mjs";
+import { folderImages } from "./folder_index.mjs";
 
 import { cutShort } from "./page_errors.mjs";
 import { pw, launch } from "./harness.mjs";
@@ -92,10 +93,19 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // gt: the study set up, its study file in ROOT, the page's own as its set-up wrote it
   if (gt) {
     root.saysStudy({ data: null }, { id: "dmsettings00000000001" });
+    // and its index of the images ROOT and its subfolders hold, as Study Setup builds it (req/shell/data/index)
+    const images = FILES.filter((f) => f.folder && f.parent === ROOT).flatMap((f) => folderImages(FILES, f.id, f.name));
+    const all = [...folderImages(FILES, ROOT, "Study folder one"), ...images];
+    if (all.length) root.indexes(all);
   }
   const settings = root.studyFile();
   // the study file's keys changed, as the owner's Study Setup would have written them (the marks, the stage), the rest kept
-  const studyFile = (changes) => root.saysStudy(changes);
+  // (an index written into it is the one the page reads, the index file gone)
+  const studyFile = (changes) => {
+    const file = "index" in changes && FILES.find((f) => f.parent === ROOT && f.name === "RaunTruth-images.json");
+    if (file) w.removeFile(file);
+    return root.saysStudy("index" in changes ? { ...changes, index_file: undefined } : changes);
+  };
   // the folders Drive lets the user only view
   const viewOnly = drive.viewOnly;
   // the folders shared with the signed-in user alone, not "Anyone with the link": the site's key reads neither them nor what they hold

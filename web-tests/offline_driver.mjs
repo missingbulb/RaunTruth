@@ -82,11 +82,15 @@ const pastHeartbeat = () => ctx.clock.fastForward(30000), pastOfflineRetry = () 
 // the study's folder on the Drive fake: a stack, and a subfolder holding another
 const { drive } = w;
 const studyFolder = w.studyFolder("vascular");
-studyFolder.holds({ name: "stack one.tif", mimeType: "image/tiff", bytes: TIFF });
+const stackOne = studyFolder.holds({ name: "stack one.tif", mimeType: "image/tiff", bytes: TIFF });
 // a file the page keeps beside the images, of a kind the study opens (req/shell/data/hidden-files)
 studyFolder.holds({ name: "rauntruth-kept.tif", mimeType: "image/tiff", bytes: TIFF });
-studyFolder.folder("sub").holds({ name: "stack two.tif", mimeType: "image/tiff", bytes: TIFF });
-const driveDownloads = () => drive.calls.filter((c) => c.kind === "download").length;
+const sub = studyFolder.folder("sub"), stackTwo = sub.holds({ name: "stack two.tif", mimeType: "image/tiff", bytes: TIFF });
+// the study's index of its images, as Study Setup builds it (req/shell/data/index)
+const entry = (f, folder, path) => ({ id: f.id, name: f.name, folder, path, size: f.bytes.length, sha: null, modified: null });
+studyFolder.indexes([entry(stackOne, studyFolder.id, ["vascular"]), entry(stackTwo, sub.id, ["vascular", "sub"])]);
+// the images downloaded, not the study's own settings and index files
+const driveDownloads = () => drive.calls.filter((c) => c.kind === "download" && /\.tif$/.test(drive.files.find((f) => f.id === c.id)?.name ?? "")).length;
 // a file beyond its Python the study names, on jsDelivr
 cdnFile(ctx, BEYOND, "export {};", "text/javascript");
 const page = ctx.pages()[0] || await ctx.newPage();
@@ -315,30 +319,30 @@ try {
   check(await page.$eval("#report-problem", (b) => getComputedStyle(b).textDecorationLine === "none" && !b.querySelector(".offline-mark")), "and the menu's held action is plain again");
 
   // the network goes mid-session while the browser still says it is online (a dead Wi-Fi), the Drive dialog open on
-  // the study's folder: the page notices by itself, and the dialog follows
-  // the vascular study's own folder, its images kept here, its subfolder never listed in the dialog
+  // the study's index: the page notices by itself, and the dialog follows
+  // the vascular study's index, its two stacks kept here and a third never opened
+  studyFolder.alsoIndexes([entry(studyFolder.holds({ name: "stack three.tif", mimeType: "image/tiff", bytes: TIFF }), studyFolder.id, ["vascular"])]);
   await device.visits("/app/vascular", { in: page, until: "none" });
   await page.waitForFunction(() => window.$ && $("#title").textContent);
   await pressDrive(page);
   await page.waitForSelector("#remote-dlg[open]");
-  await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 2);
-  const drivePath = () => page.textContent("#remote-path");
+  await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 3);
   down = true;
   await pastHeartbeat();
   await orMissed(page.waitForSelector("#sb-online .off", { state: "visible", timeout: 40000 }));
   check(await page.isVisible("#sb-online .off"), "mid-session, with the browser still saying online, the page notices the site not answering");
-  // req/shell/drive/offline-listing: the folder stays as last listed, what is not kept here greyed
+  // req/shell/drive/dialog: offline, the index kept here, what is not kept here greyed
   const greyed = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#remote-list .item")].map((b) => [b.querySelector(".name").textContent, b.disabled])));
   await orMissed(page.waitForFunction(() => document.querySelector("#remote-list .item:disabled"), null, { timeout: 5000 }));
   let g = await greyed();
-  check(g.sub === true && g["stack one.tif"] === false && !/offline/.test(await drivePath()), "the open Drive dialog then greys the subfolder never listed, the kept image left to open: " + JSON.stringify(g) + " " + (await drivePath()));
+  check(g["stack three.tif"] === true && g["stack one.tif"] === false && g["stack two.tif"] === false, "the open Drive dialog then greys the image not kept here, the kept ones left to open: " + JSON.stringify(g));
   down = false;
   await pastOfflineRetry();
   await orMissed(page.waitForSelector("#sb-online .off", { state: "hidden", timeout: 40000 }));
   check(!(await page.isVisible("#sb-online .off")), "and notices it answering again");
   await orMissed(page.waitForFunction(() => document.querySelector("#remote-list .item") && !document.querySelector("#remote-list .item:disabled"), null, { timeout: 5000 }));
   g = await greyed();
-  check(Object.keys(g).length === 2 && !Object.values(g).some(Boolean), "and the Drive dialog's folder can be opened from again: " + JSON.stringify(g));
+  check(Object.keys(g).length === 3 && !Object.values(g).some(Boolean), "and every image in the Drive dialog can be opened again: " + JSON.stringify(g));
   await page.keyboard.press("Escape");
 
   // the network dies as a study opens, the browser saying online all along, one of its Python's files not on this

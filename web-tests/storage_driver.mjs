@@ -18,6 +18,7 @@ import { until, orMissed } from "./page_until.mjs";
 import { pressDrive, pickRecent } from "./drive_open.mjs";
 import { pw, launch, expecting, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
+import { folderImages } from "./folder_index.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
@@ -63,7 +64,9 @@ w.studies.edit("nor", (m) => ({ ...m, python: { ...m.python, packages: [...m.pyt
 // worker never reads; and a subfolder, listed after the images, holding an image named as the first one
 const nor = w.studyFolder("nor"), at = { createdTime: "2026-10-01T10:00:00Z" };
 const DRIVE = ["acme one.png", "acme two.png"].map((name) => nor.holds(image.png(name), at));
-const TWIN = nor.folder("sub").holds(image.png("acme one.png"), at);
+const sub = nor.folder("sub"), TWIN = sub.holds(image.png("acme one.png"), at);
+// NoR's index of them (req/shell/data/index), which Open Image lists
+nor.indexes([...folderImages(w.drive.files, nor.id, "NoR"), ...folderImages(w.drive.files, sub.id, "sub")]);
 
 // a device of its own with what a browser that has used the page keeps, opened at NoR Finder; seed: more browser keys
 // kept before the page opens; refusing: the thumbnails' cache takes nothing, as a full one, each refusal counted in
@@ -238,10 +241,10 @@ try {
   const drive = async () => {
     // Drive's button, free while an image waits for Python, which never answers here
     await pressDrive(page);
-    await page.waitForFunction((n) => $("#remote-dlg").open && document.querySelectorAll("#remote-list .item:not(.folder)").length === n, DRIVE.length);
+    await page.waitForFunction((n) => $("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length === n, DRIVE.length + 1);
   };
   const saved = () => page.evaluate(async () => (await (await caches.open("nor-images-v1")).keys()).length);
-  const openRow = async (k) => { await page.dblclick(`#remote-list .item:nth-child(${k})`); await page.waitForFunction(() => !$("#remote-dlg").open); };
+  const openRow = async (f) => { await page.dblclick(`#remote-list .item[data-id="${f.id}"]`); await page.waitForFunction(() => !$("#remote-dlg").open); };
   await drive();
   const inDialog = await page.evaluate(() => ["#remote-thumbs", "#remote-autosave", "#remote-storage"].filter((q) => $("#remote-dlg").querySelector(q)));
   const row = await page.textContent("#remote-dlg .dlg-row.end");
@@ -261,11 +264,11 @@ try {
   check(first[0] && /Auto-save images/.test(first[1]), `Settings holds Auto-save images, on at first: ${first}`);
   await drive();
   await shot("drive_row", "#remote-dlg");
-  await openRow(1);
+  await openRow(DRIVE[0]);
   await until(page, async () => (await (await caches.open("nor-images-v1")).keys()).length === 1);
   check(downloads[DRIVE[0].id] === 1, "an image opened from Drive is downloaded once");
   await drive();
-  await openRow(1);
+  await openRow(DRIVE[0]);
   await page.waitForFunction((name) => st.fileName === name, DRIVE[0].name);
   check(downloads[DRIVE[0].id] === 1, "opened again, it comes from this device with no download");
 
@@ -276,7 +279,7 @@ try {
   await page.click("#usage-dlg button[value=close]");
   await drive();
   // req/shell/offline/mark: in the Drive dialog, still open beneath, the kept image is marked, the other not
-  const rowMarks = await page.$$eval("#remote-list .item:not(.folder)", (rs) => rs.map((r) => r.querySelector(".offline-mark")?.getAttribute("aria-label") || ""));
+  const rowMarks = await page.evaluate((ids) => ids.map((id) => document.querySelector(`#remote-list .item[data-id="${id}"] .offline-mark`)?.getAttribute("aria-label") || ""), [DRIVE[0].id, DRIVE[1].id]);
   check(/without the internet/.test(rowMarks[0]) && !rowMarks[1], `the Drive dialog marks the image kept on this device, and only it: ${JSON.stringify(rowMarks)}`);
 
   await page.click("#remote-dlg button[value=close]");
@@ -289,7 +292,7 @@ try {
     await seeded.device.close();
   }
   await drive();
-  await openRow(2);
+  await openRow(DRIVE[1]);
   // opening: the page decides whether to keep an image before it starts opening it
   await page.waitForFunction((i) => st.source?.id === i, DRIVE[1].id);
   check(downloads[DRIVE[1].id] === 1 && (await saved()) === 1, "with it off, an image is downloaded and not kept");
@@ -311,9 +314,7 @@ try {
   check(fit.pop[0] >= fit.bar[0] && fit.pop[1] <= fit.bar[1] && !fit.scrolls, `the selector's list stays inside the left bar: ${JSON.stringify(fit)}`);
   await autosave(true);
   await drive();
-  await page.dblclick("#remote-list .item.folder");
-  check(await page.evaluate(() => document.querySelectorAll("#remote-list .item").length === 1 && /sub/.test($("#remote-path").textContent)), "a folder opened in the dialog lists its one image");
-  await page.dblclick("#remote-list .item:nth-child(1)"); await page.waitForFunction(() => !$("#remote-dlg").open);
+  await openRow(TWIN);
   await until(page, async () => (await (await caches.open("nor-images-v1")).keys()).length === 2);
   r = await recents();
   check(r.length === 3 && r[0].name === TWIN.name && r[2].name === DRIVE[0].name && /sub/.test(r[0].where) && r[0].where !== r[2].where,

@@ -34,8 +34,9 @@ await shot(page, "0-menu");
 const item = await page.evaluate(() => { const a = $("#open-setup"); return [a.target, a.rel, !!a.querySelector("svg.new-page"), a.lastElementChild?.matches("svg.new-page")]; });
 await check(item[0] === "_blank" && /noopener/.test(item[1]) && item[2] && item[3], "Study Setup… opens in a new page and carries the new-page icon at its end", item);
 // a call to the store shows in the status bar while it is in flight, here too
+// (Open Image reads the study's index as it opens)
 const listing = held();
-drive.hold = (call) => (call.kind === "list" ? listing.hold() : null);
+drive.hold = (call) => (call.kind === "download" ? listing.hold() : null);
 await page.keyboard.press("Escape");
 await unsettled(page).click("#load-remote");
 await listing.asked;

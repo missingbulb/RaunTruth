@@ -215,9 +215,10 @@ class Panels(HTMLParser):
             self.boxes.append((self.slot, a.get('id')))
 
 
-# the slots inside the shell's own left-bar boxes, and the slots elsewhere on the page
+# the slots inside the shell's own left-bar boxes, and the slots elsewhere on the page, the Open Image dialog's own browser's
+# among them (req/shell/study/parts)
 BOX_SLOTS = {'summary', 'tasks'}
-PAGE_SLOTS = {'toolbar', 'toolbar-end', 'view-top', 'docked', 'body'}
+PAGE_SLOTS = {'toolbar', 'toolbar-end', 'view-top', 'docked', 'body', 'image-browser'}
 
 
 def test_a_docked_panel_names_its_corner():

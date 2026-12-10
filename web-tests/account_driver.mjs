@@ -140,18 +140,17 @@ try {
     await page.click("#open-settings");
     await page.waitForFunction(() => document.querySelector("#settings-dlg").open);
   };
-  await a.page.evaluate(() => localStorage.setItem("nor-drive-links", JSON.stringify({ nor: "https://drive.google.com/drive/folders/acmenor" })));
   await openSettings(a.page);
   const listed = await a.page.evaluate(() => {
     const d = document.querySelector("#settings-dlg"), v = (sel) => d.querySelector(sel);
     return { title: document.getElementById(d.getAttribute("aria-labelledby"))?.textContent, where: v("#settings-where").textContent,
       theme: v('select[name="nor-theme"]').value, tip: v('input[name="nor-tips-closed"][value="recent-files"]')?.checked,
       thumbs: v('input[name="nor-drive-thumbs"]')?.checked, memory: v('input[name="nor-memory-tip-off"]')?.checked,
-      study: v('input[name="nor-drive-links"][data-study="nor"]')?.value, motion: v('input[name="nor-motion"]')?.checked, link: !!v('input[name="nor-drive-link"]'), seen: !!v('input[name="nor-seen-version"]') };
+      motion: v('input[name="nor-motion"]')?.checked, link: !!v('input[name="nor-drive-link"]'), seen: !!v('input[name="nor-seen-version"]') };
   });
   check(listed.title === "Settings" && /Google Drive/.test(listed.where), "Settings opens from the avatar's menu and says they are kept in the user's Google Drive", listed);
   check(listed.theme === "light" && listed.tip === true && listed.thumbs === true && listed.memory === true
-    && listed.study === "https://drive.google.com/drive/folders/acmenor" && listed.motion === true && listed.link && listed.seen,
+    && listed.motion === true && listed.link && listed.seen,
     "it lists every setting that follows the user, as this device holds it");
   if (shots) await a.page.locator("#settings-dlg").screenshot({ path: path.join(shots, "settings.png") });
   await a.page.selectOption('#settings-dlg select[name="nor-theme"]', "dark");

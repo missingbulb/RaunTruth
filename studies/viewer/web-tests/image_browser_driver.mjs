@@ -1,7 +1,7 @@
 // Drives the Image Viewer's own image browser (req/viewer/image-browser) in its Open Image dialog, in headless Chromium against
 // the Drive fake: a pasted folder link lists its subfolders then its images; down into a subfolder, back by the trail and by Up
 // with no request; Up above the pasted folder by one request for its parent, signed in; signed out, Drive gives no parent and
-// the browser says so and stays; the dialog opens again on the link last pasted; an image's link opens it at once.
+// the browser says so and stays; only the kinds the viewer opens are listed; the dialog opens again on the link last pasted; an image's link opens it at once.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node studies/viewer/web-tests/image_browser_driver.mjs
 import { pressDrive } from "../../../web-tests/drive_open.mjs";
@@ -18,6 +18,10 @@ const ada = w.user("ada@acme.example").named("Ada");
 // Above / Pasted / {Sub / deep.tif, x.png}, every folder shared by link
 const above = w.folder("Above").public(), pasted = above.folder("Pasted").public(), sub = pasted.folder("Sub").public();
 sub.holds(image.png("deep.png")); pasted.holds(image.png("x.png"));
+// kinds the viewer does not open, by its files.accept, are not listed
+for (const name of ["photo.jpg", "notes.pdf"]) pasted.holds(image.bytes(name, 100, "application/octet-stream"));
+// a file the page keeps beside the images, of a kind the viewer opens, is never listed as an image (req/shell/data/hidden-files)
+pasted.holds({ name: "RaunTruth-previews.tiff", bytes: Buffer.from("{}") });
 const LINK = `https://drive.google.com/drive/folders/${pasted.id}`;
 
 const rows = (page) => page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((e) => (e.classList.contains("folder") ? "/" : "") + e.querySelector(".name").textContent));
@@ -31,7 +35,7 @@ await pressDrive(page);
 await check(await page.isVisible("#viewer-link") && await page.isVisible("#viewer-go"), "the Image Viewer's dialog has its own link box and Go");
 await page.fill("#viewer-link", LINK); await page.click("#viewer-go");
 await listing(page, ["/Sub", "x.png"]);
-await check(JSON.stringify(await rows(page)) === '["/Sub","x.png"]', "a folder link lists its subfolders, then its images", await rows(page));
+await check(JSON.stringify(await rows(page)) === '["/Sub","x.png"]', "a folder link lists its subfolders, then the images of the kinds the viewer opens, none of the page's own files", await rows(page));
 
 await page.dblclick('#remote-list .item.folder:has(.name:text-is("Sub"))');
 await listing(page, ["deep.png"]);

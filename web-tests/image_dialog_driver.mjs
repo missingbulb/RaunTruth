@@ -51,13 +51,15 @@ root.indexes([...three, entry(d, ["folder:Data", "group:sick"])]);
 const from = w.drive.calls.length;
 await opened();
 await orMissed(page.waitForFunction(() => [...document.querySelectorAll("#remote-list .item .name")].some((n) => n.textContent === "d.tif"), null, { timeout: 10000 }));
-const calls = w.drive.calls.slice(from).map((c) => c.kind);
+// a TIFF's head read to say what it holds is a piece of the image, not a read of the index
+const calls = w.drive.calls.slice(from).filter((c) => !c.piece).map((c) => c.kind);
 await check(JSON.stringify(await rows()) === '["a.tif","b.tif","c.tif","d.tif"]', "each open reads the index afresh: the image indexed since is listed", await rows());
 await check(calls.filter((k) => k === "list").length === 0 && calls.filter((k) => k === "download").length === 1, "by one download of the index file, and no listing", calls);
 await close();
 
-// grouped by a multi-value tag: a head per value, with no folder icon
+// grouped by a multi-value tag: a head per value, with no folder icon; the settings file naming the tag read as the page opens
 root.saysStudy({ group: "group" });
+await device.visits("/web/teststudy", { in: page, until: "title" });
 await opened();
 await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .group").length === 2, null, { timeout: 10000 }));
 const heads = await page.evaluate(() => [...document.querySelectorAll("#remote-list .group")].map((g) => ({ name: g.querySelector(".group-name").textContent, folder: !!g.querySelector(".folder-icon") })));
