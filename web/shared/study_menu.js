@@ -111,6 +111,8 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
       return a;
     }));
     markCurrent();
+    // drawn while the menu is open, the rows are those its search finds, the offline marks theirs again
+    if ($("#study-menu").open) { filterStudies(); markOfflineRows(); }
     if (current()) showStage();
   }
   const glyph = (n) => `<svg class="${n}-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${$(`#icons .${n}`).innerHTML}</svg>`;
@@ -137,12 +139,15 @@ export function studyMenu({ $, calls, signIn, remote, HOME, addressOf, goTo, cur
     $("#study-none").hidden = rows().length > 0;
     mark(rows().find((a) => a.hasAttribute("aria-current")) || rows()[0]);
   }
-  $("#study-menu").addEventListener("toggle", () => {
-    // the marks say what is available offline as the menu opens, so a closed menu holds none
-    if (!$("#study-menu").open) { mark(null); for (const m of $("#study-list").querySelectorAll(".offline-mark")) m.remove(); if (stagePop.matches(":popover-open")) stagePop.hidePopover(); return; }
+  function markOfflineRows() {
     if (offlineCopy) Promise.all([offlineCopy().available(), offlineCopy().studyFiles()]).then(([ids, files]) => {
       for (const a of $("#study-list").children) markOffline(a, markOf(files.find((s) => s.id === a.dataset.id)), ids.has(a.dataset.id));
     }, () => {});
+  }
+  $("#study-menu").addEventListener("toggle", () => {
+    // the marks say what is available offline as the menu opens, so a closed menu holds none
+    if (!$("#study-menu").open) { mark(null); for (const m of $("#study-list").querySelectorAll(".offline-mark")) m.remove(); if (stagePop.matches(":popover-open")) stagePop.hidePopover(); return; }
+    markOfflineRows();
     $("#study-search").value = ""; filterStudies(); $("#study-search").focus();
   });
   $("#study-search").oninput = filterStudies;
