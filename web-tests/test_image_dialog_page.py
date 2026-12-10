@@ -1,0 +1,15 @@
+"""req/shell/drive/dialog, req/shell/load/study-images: Open Image lists the study index by its tags, with filter chips, a flat
+list with no grouping tag, the index read afresh on each open, and a notice for a study with no index (image_dialog_driver.mjs,
+in headless Chromium)."""
+import os
+
+import pytest
+from drivers import run_driver
+
+pytestmark = pytest.mark.full
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def test_image_dialog_by_tags():
+    run_driver(os.path.join(HERE, 'image_dialog_driver.mjs'), timeout=120)

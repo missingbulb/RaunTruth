@@ -1,0 +1,78 @@
+// Drives the Image Viewer's own image browser (req/viewer/image-browser) in its Open Image dialog, in headless Chromium against
+// the Drive fake: a pasted folder link lists its subfolders then its images; down into a subfolder, back by the trail and by Up
+// with no request; Up above the pasted folder by one request for its parent, signed in; signed out, Drive gives no parent and
+// the browser says so and stays; the dialog opens again on the link last pasted; an image's link opens it at once.
+// Exits 1 on a failed check, 2 when it cannot run.
+//   node studies/viewer/web-tests/image_browser_driver.mjs
+import { pressDrive } from "../../../web-tests/drive_open.mjs";
+import { pw, launch, check } from "../../../web-tests/harness.mjs";
+import { serveSite } from "../../../web-tests/site_server.mjs";
+import { world } from "../../../web-tests/world.mjs";
+import { image } from "../../../web-tests/images.mjs";
+import { idle, orMissed } from "../../../web-tests/page_until.mjs";
+
+const { origin, server } = await serveSite({ "/web/worker.js": "" });
+const browser = await launch(pw), w = world(browser, origin);
+w.site.withGoogle();
+const ada = w.user("ada@acme.example").named("Ada");
+// Above / Pasted / {Sub / deep.tif, x.png}, every folder shared by link
+const above = w.folder("Above").public(), pasted = above.folder("Pasted").public(), sub = pasted.folder("Sub").public();
+sub.holds(image.png("deep.png")); pasted.holds(image.png("x.png"));
+const LINK = `https://drive.google.com/drive/folders/${pasted.id}`;
+
+const rows = (page) => page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].map((e) => (e.classList.contains("folder") ? "/" : "") + e.querySelector(".name").textContent));
+const trail = (page) => page.evaluate(() => [...document.querySelectorAll("#viewer-trail button")].map((b) => b.textContent).join(" / "));
+const listing = (page, want) => orMissed(page.waitForFunction((r) => JSON.stringify([...document.querySelectorAll("#remote-list .item")]
+  .map((e) => (e.classList.contains("folder") ? "/" : "") + e.querySelector(".name").textContent)) === r, JSON.stringify(want), { timeout: 10000 }));
+const details = (from) => w.drive.calls.slice(from).filter((c) => c.kind === "details").length;
+
+let page = await w.device().signedInAs(ada).opens(undefined, { until: "title" });
+await pressDrive(page);
+await check(await page.isVisible("#viewer-link") && await page.isVisible("#viewer-go"), "the Image Viewer's dialog has its own link box and Go");
+await page.fill("#viewer-link", LINK); await page.click("#viewer-go");
+await listing(page, ["/Sub", "x.png"]);
+await check(JSON.stringify(await rows(page)) === '["/Sub","x.png"]', "a folder link lists its subfolders, then its images", await rows(page));
+
+await page.dblclick('#remote-list .item.folder:has(.name:text-is("Sub"))');
+await listing(page, ["deep.png"]);
+await check((await trail(page)).split(" / ").length === 2, "down into a subfolder, the trail names both", await trail(page));
+let from = w.drive.calls.length;
+await page.click("#viewer-up");
+await listing(page, ["/Sub", "x.png"]);
+await idle(page);
+await check(details(from) === 0, "Up within the trail lists the folder above with no request for it", w.drive.calls.slice(from).map((c) => c.kind));
+
+from = w.drive.calls.length;
+await page.click("#viewer-up");
+await listing(page, ["/Pasted"]);
+await idle(page);
+await check(details(from) === 1, "Up above the pasted folder asks Drive once for its parent, and lists it", w.drive.calls.slice(from).map((c) => c.kind));
+await page.dblclick('#remote-list .item.folder:has(.name:text-is("Pasted"))');
+await listing(page, ["/Sub", "x.png"]);
+await page.dblclick('#remote-list .item:has(.name:text-is("x.png"))');
+await orMissed(page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: 10000 }));
+await check(!(await page.evaluate(() => document.querySelector("#remote-dlg").open)), "an image opened from the list closes the dialog");
+await idle(page);
+
+// a device no one is signed in on: Drive gives the site's key no folder's parent
+page = await w.device().opens(undefined, { until: "title" });
+await pressDrive(page);
+await page.fill("#viewer-link", LINK); await page.click("#viewer-go");
+await listing(page, ["/Sub", "x.png"]);
+await page.click("#viewer-up");
+await orMissed(page.waitForFunction(() => /holds this folder/.test(document.querySelector("#remote-msg").textContent), null, { timeout: 10000 }));
+await check(/holds this folder/.test(await page.textContent("#remote-msg")) && JSON.stringify(await rows(page)) === '["/Sub","x.png"]',
+  "signed out, Up says Drive does not tell which folder holds this one, and the folder stays listed", await page.textContent("#remote-msg"));
+await page.click("#remote-dlg button[value=close]");
+await pressDrive(page);
+await listing(page, ["/Sub", "x.png"]);
+await check(await page.inputValue("#viewer-link") === LINK, "the dialog opens again on the link last pasted, listed at once", await page.inputValue("#viewer-link"));
+
+// an image's link opens it at once
+const lone = w.file(image.png("lone.png"));
+await page.fill("#viewer-link", `https://drive.google.com/file/d/${lone.id}/view`); await page.click("#viewer-go");
+await orMissed(page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: 10000 }));
+await check(!(await page.evaluate(() => document.querySelector("#remote-dlg").open)), "an image's link opens it at once");
+await idle(page);
+
+await browser.close(); server.close();

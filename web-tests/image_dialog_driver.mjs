@@ -1,0 +1,76 @@
+// Drives the Open Image dialog (web/) in headless Chromium on TestStudy against the Drive fake: a root whose index holds three
+// images with tags. Checks req/shell/drive/dialog and req/shell/load/study-images: no link to paste and no folder rows; with no
+// grouping tag one flat list by name; the tags as chips that filter it; grouped by a tag, heads with no folder icon; each open
+// reads the index file afresh, one request, so an image indexed since shows; a root with no index lists nothing and says so.
+// Exits 1 on a failed check, 2 when it cannot run.
+//   node web-tests/image_dialog_driver.mjs
+import { pressDrive } from "./drive_open.mjs";
+import { pw, launch, check } from "./harness.mjs";
+import { serveSite } from "./site_server.mjs";
+import { world } from "./world.mjs";
+import { image } from "./images.mjs";
+import { idle, orMissed } from "./page_until.mjs";
+
+const { origin, server } = await serveSite({ "/web/worker.js": "" });
+const browser = await launch(pw), w = world(browser, origin);
+w.site.withoutGoogleClient();
+const root = w.folder("Study root").public(), data = root.folder("Data").public();
+w.studies.rootedAt("teststudy", root.id);
+const entry = (f, tags) => ({ id: f.id, name: f.name, folder: data.id, path: ["Data"], size: f.bytes.length, sha: null, modified: null, tags });
+const c = data.holds(image.bytes("c.tif", 100)), a = data.holds(image.bytes("a.tif", 100)), b = data.holds(image.bytes("b.tif", 100));
+const three = [entry(c, ["folder:Data", "group:sick"]), entry(a, ["folder:Data", "group:wild-type", "damaged-slide"]), entry(b, ["folder:Data", "group:wild-type"])];
+root.saysStudy({ folders: [data.id] }).indexes(three);
+
+const device = w.device(), page = await device.opens("teststudy", { until: "title" });
+const rows = () => page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].filter((e) => e.checkVisibility() || e.classList.contains("group"))
+  .map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent : e.querySelector(".name").textContent)));
+const chips = () => page.evaluate(() => [...document.querySelectorAll("#remote-chips .chip")].map((c) => (c.getAttribute("aria-pressed") === "true" ? `[${c.textContent}]` : c.textContent)));
+const chip = (t) => page.click(`#remote-chips .chip:text-is("${t}")`);
+const opened = async () => { await pressDrive(page); await idle(page); };
+const close = async () => { await page.evaluate(() => document.querySelector("#remote-dlg").close()); await idle(page); };
+
+await opened();
+await check(!(await page.evaluate(() => document.querySelector("#remote-link")?.checkVisibility() ?? false)) && !(await page.evaluate(() => !!document.querySelector("#remote-list .item.folder"))),
+  "the dialog has no link to paste and no folder rows");
+await check(JSON.stringify(await rows()) === '["a.tif","b.tif","c.tif"]', "with no grouping tag, one flat list by name, no group heads", await rows());
+await check(JSON.stringify(await chips()) === '["damaged-slide","group:sick","group:wild-type"]', "a chip for each tag the images carry, folder's apart", await chips());
+await chip("damaged-slide");
+await check(JSON.stringify(await rows()) === '["a.tif"]', "a chip on lets through only the images carrying its tag", await rows());
+await chip("damaged-slide"); await chip("group:sick"); await chip("group:wild-type");
+await check(JSON.stringify(await rows()) === '["a.tif","b.tif","c.tif"]', "two values of one tag let through an image carrying either", await rows());
+await chip("damaged-slide");
+await check(JSON.stringify(await rows()) === '["a.tif"]', "chips of different tags let through only an image carrying each", await rows());
+await chip("group:sick"); await chip("group:wild-type");
+await check(JSON.stringify(await rows()) === '["a.tif"]' && JSON.stringify(await chips()) === '["[damaged-slide]","group:sick","group:wild-type"]', "a chip clicked again goes off", await chips());
+await chip("damaged-slide");
+await close();
+
+// an image indexed since the dialog last opened is listed on the next open, read by one request for the index file
+const d = data.holds(image.bytes("d.tif", 100));
+root.indexes([...three, entry(d, ["folder:Data", "group:sick"])]);
+const from = w.drive.calls.length;
+await opened();
+await orMissed(page.waitForFunction(() => [...document.querySelectorAll("#remote-list .item .name")].some((n) => n.textContent === "d.tif"), null, { timeout: 10000 }));
+const calls = w.drive.calls.slice(from).map((c) => c.kind);
+await check(JSON.stringify(await rows()) === '["a.tif","b.tif","c.tif","d.tif"]', "each open reads the index afresh: the image indexed since is listed", await rows());
+await check(calls.filter((k) => k === "list").length === 0 && calls.filter((k) => k === "download").length === 1, "by one download of the index file, and no listing", calls);
+await close();
+
+// grouped by a multi-value tag: a head per value, with no folder icon
+root.saysStudy({ group: "group" });
+await opened();
+await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .group").length === 2, null, { timeout: 10000 }));
+const heads = await page.evaluate(() => [...document.querySelectorAll("#remote-list .group")].map((g) => ({ name: g.querySelector(".group-name").textContent, folder: !!g.querySelector(".folder-icon") })));
+await check(JSON.stringify(heads) === '[{"name":"group: sick","folder":false},{"name":"group: wild-type","folder":false}]', "grouped by a tag, a head per value and no folder icon", heads);
+await close();
+
+// a root with no index yet: nothing listed, and the dialog says so
+const bare = w.folder("Bare root").public();
+w.studies.rootedAt("teststudy", bare.id);
+await device.visits("/web/teststudy", { in: page, until: "title" });
+await opened();
+await orMissed(page.waitForFunction(() => /no image index yet/.test(document.querySelector("#remote-msg").textContent), null, { timeout: 10000 }));
+await check(await page.evaluate(() => document.querySelectorAll("#remote-list .item").length === 0) && /no image index yet/.test(await page.textContent("#remote-msg")),
+  "a study with no index lists nothing and says it has no image index yet", await page.textContent("#remote-msg"));
+
+await browser.close(); server.close();
