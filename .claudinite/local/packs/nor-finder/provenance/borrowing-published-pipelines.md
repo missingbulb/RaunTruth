@@ -42,3 +42,9 @@
 - **Actor:** @missingbulb (owner), through the #1370 build session.
 - **Model:** claude-sonnet-5-5
 - **Landed:** #1370
+
+## 2026-12-10 · reworded · names the lab command that runs it
+- **Reason:** the owner asked for the most-used operations to be runnable and for a lab command for
+  the crop screen.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
