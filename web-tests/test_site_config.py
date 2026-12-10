@@ -29,26 +29,11 @@ def test_a_local_preview_keeps_the_committed_settings():
     assert build.config_js({'GOOGLE_API_KEY': ''}) is None
 
 
-class Served:
-    """A transport that downloads drawn settings files by id, as the lab's does, never the network."""
-
-    def __init__(self, files):
-        self.files, self.asked = files, []
-
-    def download(self, drive_id, out):
-        self.asked.append(drive_id)
-        got = self.files[drive_id]
-        if isinstance(got, Exception):
-            raise got
-        with open(out, 'w') as f:
-            f.write(got if isinstance(got, str) else json.dumps(got))
-
-
 def drawn_studies(tmp_path):
-    """studies/<id>/study.json for three rooted studies with a stage, and one with no root."""
-    made = {'alpha': dict(title='Alpha (study.json)', stage='Develop', root='https://drive.google.com/drive/folders/ROOTALPHA0001'),
-            'beta': dict(title='Beta (study.json)', stage='Develop', root='https://drive.google.com/drive/folders/ROOTBETA00002'),
-            'gamma': dict(title='Gamma (study.json)', stage='Develop', root='https://drive.google.com/drive/folders/ROOTGAMMA0003'),
+    """studies/<id>/study.json for three rooted studies, one of them with no stage, and one with no root."""
+    made = {'alpha': dict(title='Alpha (study.json)', stage='Develop', description='What alpha is.', icon='icon.svg', root='https://drive.google.com/drive/folders/ROOTALPHA0001'),
+            'beta': dict(stage='Review', root='https://drive.google.com/drive/folders/ROOTBETA00002'),
+            'gamma': dict(title='Gamma (study.json)', root='https://drive.google.com/drive/folders/ROOTGAMMA0003'),
             'viewer': dict(title='Viewer (study.json)', stage=None, description='Any image, no store.')}
     for sid, m in made.items():
         os.makedirs(tmp_path / 'studies' / sid)
@@ -56,63 +41,53 @@ def drawn_studies(tmp_path):
     return str(tmp_path)
 
 
-def test_the_directory_names_each_study_by_its_settings_file_read_at_the_release(tmp_path):
-    """req/shell/study/directory: the title, stage and description are the settings file's, read by the id the environment holds."""
+def test_the_directory_is_written_from_the_study_jsons_alone(tmp_path, monkeypatch):
+    """req/shell/study/directory: no environment variable is read and no settings file is, so the release holds no secret for it."""
+    import urllib.request
     root = drawn_studies(tmp_path)
-    transport = Served({'FILEALPHA': {'format': 'rauntruth-study/3', 'title': 'Alpha renamed', 'stage': 'Analyze', 'description': 'What alpha is.'}})
-    got = {s['id']: s for s in build.studies(root, transport, {'RAUNTRUTH_STUDY_ALPHA': 'FILEALPHA'})}
-    assert (got['alpha']['title'], got['alpha']['stage'], got['alpha']['description'], got['alpha']['settings']) == \
-        ('Alpha renamed', 'Analyze', 'What alpha is.', 'FILEALPHA')
-    assert got['alpha']['root'] == 'ROOTALPHA0001'
+    for name in ('RAUNTRUTH_STUDY_ALPHA', 'RAUNTRUTH_STUDY_BETA'):
+        monkeypatch.setenv(name, 'SECRETFILEID')
+
+    def refused(*a, **k):
+        raise AssertionError('the directory reached for the network')
+    monkeypatch.setattr(urllib.request, 'urlopen', refused)
+    listing = build.studies(root)
+    got = {s['id']: s for s in listing}
+    assert (got['alpha']['title'], got['alpha']['stage'], got['alpha']['description'], got['alpha']['icon'], got['alpha']['root']) == \
+        ('Alpha (study.json)', 'Develop', 'What alpha is.', 'web/icon.svg', 'ROOTALPHA0001')
+    assert 'SECRETFILEID' not in json.dumps(listing)
+    assert all('settings' not in s for s in listing)
 
 
-def test_a_study_the_build_cannot_read_is_listed_by_its_id_in_setup_and_the_release_goes_on(tmp_path, capsys):
-    """req/shell/study/directory: no variable, or a download that raises, lists the study by its id with no description and no settings."""
-    root = drawn_studies(tmp_path)
-    transport = Served({'FILEBETA': RuntimeError('Drive refused the file')})
-    got = {s['id']: s for s in build.studies(root, transport, {'RAUNTRUTH_STUDY_BETA': 'FILEBETA'})}
-    for sid in ('beta', 'gamma'):
-        assert (got[sid]['title'], got[sid]['stage']) == (sid, 'Setup'), got[sid]
-        assert 'description' not in got[sid] and 'settings' not in got[sid]
-        assert got[sid]['root']
-    said = capsys.readouterr().err
-    assert 'beta' in said and 'gamma' in said, said
-    assert 'FILEBETA' not in said
+def test_a_rooted_study_without_a_title_is_listed_by_its_id_and_one_without_a_stage_in_setup(tmp_path):
+    """req/shell/study/directory: what the study.json lacks is the id for a title and Setup for a stage."""
+    got = {s['id']: s for s in build.studies(drawn_studies(tmp_path))}
+    assert (got['beta']['title'], got['beta']['stage']) == ('beta', 'Review') and 'description' not in got['beta']
+    assert (got['gamma']['title'], got['gamma']['stage']) == ('Gamma (study.json)', 'Setup')
+    assert got['gamma']['root'] == 'ROOTGAMMA0003'
 
 
 def test_a_study_with_no_root_is_listed_from_its_study_json(tmp_path):
     """req/shell/study/directory (Tentative): the Image Viewer has no settings file."""
-    got = {s['id']: s for s in build.studies(drawn_studies(tmp_path), Served({}), {})}
+    got = {s['id']: s for s in build.studies(drawn_studies(tmp_path))}
     assert got['viewer']['title'] == 'Viewer (study.json)' and got['viewer']['description'] == 'Any image, no store.'
     assert 'root' not in got['viewer'] and 'settings' not in got['viewer']
 
 
-def test_a_key_the_settings_file_lacks_is_the_study_jsons(tmp_path):
-    """req/shell/study/settings: the study's study.json stands in for what the file does not say."""
-    root = drawn_studies(tmp_path)
-    transport = Served({'FILEALPHA': {'format': 'rauntruth-study/3', 'stage': 'Nonsense'}})
-    got = {s['id']: s for s in build.studies(root, transport, {'RAUNTRUTH_STUDY_ALPHA': 'FILEALPHA'})}
-    assert (got['alpha']['title'], got['alpha']['stage']) == ('Alpha (study.json)', 'Develop')
-    assert got['alpha']['settings'] == 'FILEALPHA'
+def test_the_directory_is_ordered_by_title(tmp_path):
+    """req/shell/study/directory: by title, case apart."""
+    titles = [s['title'] for s in build.studies(drawn_studies(tmp_path))]
+    assert titles == sorted(titles, key=str.lower)
 
 
-def test_the_directory_holds_no_id_but_the_settings_files_and_the_roots(tmp_path):
-    """req/shell/study/directory: of the environment, only a settings file's id reaches the text."""
-    root = drawn_studies(tmp_path)
-    transport = Served({'FILEALPHA': {'title': 'A'}, 'SECRETBETA': {'title': 'B'}})
-    text = json.dumps(build.studies(root, transport, {'RAUNTRUTH_STUDY_ALPHA': 'FILEALPHA', 'RAUNTRUTH_STUDY_BETA': 'SECRETBETA', 'HOME': '/home/someone'}))
-    assert '/home/someone' not in text
-    assert 'FILEALPHA' in text and 'ROOTALPHA0001' in text
-
-
-def test_a_study_page_carries_the_directorys_title_and_description_not_study_jsons(tmp_path):
-    """req/shell/site/icons: og:title, og:description and <title> of app/<id>.html are what the directory holds."""
-    transport = Served({'FILENOR': {'format': 'rauntruth-study/3', 'title': 'Directory title', 'description': 'Directory description.'}})
-    build.assemble(ROOT, str(tmp_path), {'RAUNTRUTH_STUDY_NOR': 'FILENOR'}, transport)
+def test_a_study_page_carries_the_study_jsons_title_and_description(tmp_path):
+    """req/shell/site/icons: og:title, og:description and <title> of app/<id>.html are the study.json's, which a link preview can read."""
+    meta = json.load(open(os.path.join(ROOT, 'studies', 'nor', 'study.json')))
+    build.assemble(ROOT, str(tmp_path), {})
     page = (tmp_path / 'app' / 'nor.html').read_text()
-    assert '<title>Directory title</title>' in page
-    assert re.search(r'og:title" content="Directory title"', page) and re.search(r'og:description" content="Directory description\."', page)
-    assert re.search(r'name="description" content="Directory description\."', page)
+    assert f"<title>{meta['title']}</title>" in page
+    assert re.search(r'og:title" content="' + re.escape(meta['title']) + '"', page)
+    assert re.search(r'og:description" content="' + re.escape(meta['description']), page)
 
 
 def main():
@@ -123,20 +98,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
-
-def test_the_release_reads_a_settings_file_with_the_standard_library_alone(tmp_path, monkeypatch):
-    """req/shell/study/directory: the release's runner has no gdown, so the build's own read of a settings file needs none."""
-    import io
-    import urllib.request
-    root = drawn_studies(tmp_path)
-    monkeypatch.setitem(sys.modules, 'gdown', None)
-    asked = []
-
-    def served(url, timeout=None):
-        asked.append(url)
-        return io.BytesIO(json.dumps({'format': 'rauntruth-study/3', 'title': 'Alpha from Drive', 'stage': 'Analyze'}).encode())
-    monkeypatch.setattr(urllib.request, 'urlopen', served)
-    got = {s['id']: s for s in build.studies(root, env={'RAUNTRUTH_STUDY_ALPHA': 'FILEALPHA'})}
-    assert (got['alpha']['title'], got['alpha']['stage']) == ('Alpha from Drive', 'Analyze'), got['alpha']
-    assert len(asked) == 1 and 'FILEALPHA' in asked[0]

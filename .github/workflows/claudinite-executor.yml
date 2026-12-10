@@ -66,10 +66,6 @@ jobs:
           # claudinite:secrets
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          RAUNTRUTH_STUDY_MICROGLIA: ${{ secrets.RAUNTRUTH_STUDY_MICROGLIA }}
-          RAUNTRUTH_STUDY_NOR: ${{ secrets.RAUNTRUTH_STUDY_NOR }}
-          RAUNTRUTH_STUDY_SHELVES: ${{ secrets.RAUNTRUTH_STUDY_SHELVES }}
-          RAUNTRUTH_STUDY_VASCULAR: ${{ secrets.RAUNTRUTH_STUDY_VASCULAR }}
           SESSION_HISTORY_KEY: ${{ secrets.SESSION_HISTORY_KEY }}
           SESSION_HISTORY_KEY_PREVIOUS: ${{ secrets.SESSION_HISTORY_KEY_PREVIOUS }}
         run: .claudinite/bin/cn execute loop

@@ -86,8 +86,15 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   mutation-sweep task ends its run clean with the same message, nothing changed. Test: `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/study-file` The lab reads a study's settings file by link, from the id in `RAUNTRUTH_STUDY_<STUDY>`, and its index file by the id that file names, and lists no Drive folder.
+- `req/lab/study-file` The lab reads a study's settings file by link, found by the id in `RAUNTRUTH_STUDY_<STUDY>` where that is set, else in the study's root, and its index file by the id that file names; the root's listing is the only folder it lists.
   <details>
+
+  Changed by the owner on 2026-12-10 (missingbulb/RaunTruth#1406). The release no longer holds a secret for each study's
+  settings file (`req/shell/study/directory`), so where `RAUNTRUTH_STUDY_<STUDY>` is unset the lab finds the settings file
+  by listing the study's root, the one its `study.json` names, by link, with its own Drive transport, taking the file of
+  that name that is not a folder. A study with no root, a root that cannot be listed or one with no such file leaves the
+  lab as it was: exit 2 naming the variable. The variable stays as an override, which wins where it is set (the cloud
+  environment of a Claude Code session sets it). Test: `lab/tests/test_lab.py`.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The images index is a file of its
   own (`req/shell/data/index`): the lab reads the settings file by the id the variable gives, then the index file by
@@ -96,8 +103,8 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   holding its index, is read as it was. A locked model is read by the id its lock names, wherever in Drive the file
   now sits (`req/shell/extractions/layout`).
 
-  Set by the owner on 2026-11-22. The id comes only from that environment variable (the study's id upper-cased), never
-  from the repo and never into any output; without it the lab exits 2 with a message naming the variable. The lab
+  Set by the owner on 2026-11-22. The id comes from that environment variable (the study's id upper-cased) or the root's listing, never
+  from the repo and never into any output; with neither the lab exits 2 with a message naming the variable. The lab
   downloads the files the study file names (each locked model's file, and each image a lock is on by the id its index gives
   it, checked against the SHA-256 the index records), and the repo keeps no list of a study's images. Test:
   `lab/tests/test_lab.py`.

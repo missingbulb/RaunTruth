@@ -2955,7 +2955,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's name and description live
   in its settings file on Drive (`req/shell/study/settings`). The study's page as served, and so a shared link to its
-  address, carries the name and description the Study Directory holds for it, read at the release
+  address, carries the name and description the Study Directory holds for it, its `study.json`'s
   (`req/shell/study/directory`); the tab's title follows the study's own settings file once the page has read it.
 
   Set by the owner on 2026-11-02. The site's pages carry the site's favicon (`favicon.svg`, and
@@ -3261,25 +3261,40 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/nor/web-tests/test_truth_tasks_page.py`, `web-tests/test_study_settings_page.py`.
   </details>
 
-- `req/shell/study/directory` The site deploys one Study Directory listing every study with its name, stage, description and the id of its settings file; the switcher and the studies' link previews read it, and no Drive call is made for a study's name.
+- `req/shell/study/directory` The site deploys one Study Directory listing every study from its `study.json`, and the switcher shows each study as the settings file its owner keeps names it, as this device last read it; the page reads those files rarely, and the release reads none.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The owner's design of 2026-12-09, in
-  place of reading each study's name from Drive as the page loads: a study's address is the deployed site's, so what
-  the site says of its studies is deployed with it. The directory is `studies.json` beside the page, written by the
-  build at each release and never committed: for every study under `studies/`, its id, its icon, its root, and, read
-  at that release from the study's settings file (`req/shell/study/settings`), its name, its stage, its description
-  and that file's id. The build reads each settings file by link, by the id the release's environment holds for the
-  study (`RAUNTRUTH_STUDY_<STUDY>`, as the lab reads it, `req/lab/study-file`), with no sign-in; the ids are in no
-  committed file. The switcher lists the studies by the directory's names and stages and asks Drive nothing for them;
-  whether the signed-in account may open each is one batched Drive request, as before (`req/shell/study/members`). So
-  a name, a description or a stage the owner changes in Study Setup shows in the switcher's list and in link previews
-  from the next release on; the study on show is always drawn by what the page read from its own settings file. For
-  now the directory is written on every release; writing it when a study changes, is added, removed or hidden is for
-  later. A build with no id for a study, or whose read of its settings file fails, lists the study by its id, in
-  Setup, with no description, says so in its output by the study's id, and does not fail the release. **Tentative**: a
-  study with no root, the Image Viewer, is listed from its `study.json`. Test: `web-tests/test_site_config.py`, `web-tests/test_study_settings_page.py`,
-  `web-tests/test_published_site.py`, `web-tests/test_study_members_page.py`.
+  Changed by the owner on 2026-12-10 (missingbulb/RaunTruth#1406). The owner's design of 2026-12-10, in place of the
+  release reading each study's settings file with an id kept in a repository secret: "when the user loads the page for
+  the first time - the list is populated from all the drive files the user can access using their credentials. [...] If
+  there's a new study file - refetch the list; if the user is opening a study and the name/description/stage are different
+  from that list - refetch the list. But all of this work is done on client side, and executed rarely, so that the next
+  time the user loads the page - that list of studies already exists." The release holds no id of any settings file and
+  reads none: `studies.json`, written by the build at each release and never committed, lists every study under
+  `studies/` from its `study.json` alone, its id, its icon, its root and its name, stage and description where the
+  `study.json` has them, the id for a name and Setup for a stage where it has none. A study's link preview, which cannot
+  run the page's code, carries the `study.json`'s name and description. The switcher shows `studies.json` overlaid with a
+  copy this device keeps, in one browser key the Storage tab lists and the user may delete, kept whoever is signed in or
+  none: for each study, the name, stage and description its settings file held when the device last read it, a value the
+  file did not state absent from the copy and never kept as an empty one. The page reads the settings files, for every
+  study with a root, in three cases and no other: the device has no copy of a study yet (a first visit, or a study
+  `studies.json` now lists), or the study on show's own settings file, which the page reads anyway, gives a name, stage or
+  description other than the copy's. A read lists each root for its settings file, in the one batch request that, signed
+  in, also asks which roots the account can read (`req/shell/study/members`), then reads each file, as the signed-in
+  account, or signed out by the site's key; it is counted as the page's work, redraws the switcher when it lands, and
+  replaces the copy entry by entry. A study whose file cannot be read keeps what the copy or `studies.json` said. A copy
+  read signed in names studies its reader alone may see, so a visitor signed out neither shows nor keeps it. Which studies
+  the visitor is offered is unchanged (`req/shell/study/members`), by the stage the list now shows. Nothing is
+  asked of Drive for a name once the device has the copy and it matches.
+
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The owner's design of 2026-12-09, in place of
+  reading each study's name from Drive as the page loads: a study's address is the deployed site's, so what the site says
+  of its studies is deployed with it. The directory is `studies.json` beside the page, written by the build at each
+  release and never committed. (Its names, stages and descriptions were then read at the release from each study's
+  settings file by an id the release held; that is replaced by the paragraph above.) **Tentative**: a study with no
+  root, the Image Viewer, is listed from its `study.json`. Test: `web-tests/test_site_config.py`,
+  `web-tests/test_study_directory_page.py`, `web-tests/test_study_settings_page.py`, `web-tests/test_published_site.py`,
+  `web-tests/test_study_members_page.py`.
   </details>
 
 - `req/shell/study/folder-and-address` A study is a folder, and the app runs the one its address names: rauntruth.com/app/<id>.
@@ -3322,10 +3337,11 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The switcher reads each study's
-  name, description and stage from the Study Directory the site deploys (`req/shell/study/directory`), not from Drive:
-  no Drive call is made for a name, signed in or out. Signed in, which studies the account may open is still one
-  batched Drive request per load, over the studies' roots; signed out, the page lists the released ones and asks Drive
-  nothing, as before.
+  name, description and stage from the Study Directory the site deploys, overlaid with the copy the device keeps of what
+  each study's settings file said (`req/shell/study/directory`): no Drive call is made for a name once the device has
+  the copy and it matches. Signed in, which studies the account may open is still one batched Drive request per load,
+  over the studies' roots, which also carries the roots' listings on the loads that read the settings files; signed out,
+  the page lists the released ones and asks Drive for nothing but those reads, as before.
 
   Set by the owner on 2026-11-21. A study's root is members-only on Drive (a Drive file or folder can carry sharing its
   parent does not, so the folders visitors and the lab need are each shared by link on top); whoever can read the root is
@@ -3373,8 +3389,8 @@ nobody has decided: what the page does there is not a requirement yet.
   and each data folder's previews file and model summary (`req/shell/study/reads`). The index file holds the images
   index and the tags (`req/shell/data/index`). A study is stored as its data folder or folders, its Literature folder
   and these two files: no Analysis folder and no Previews folder (`req/shell/extractions/layout`,
-  `req/shell/drive/previews`). Both files are readable by link on top of the root's own sharing, since the lab, the
-  release's build (`req/shell/study/directory`) and a visitor read them by id. A settings file of the format before,
+  `req/shell/drive/previews`). Both files are readable by link on top of the root's own sharing, since the lab and
+  a visitor read them by id. A settings file of the format before,
   holding its index and tags, is read as it was and written back as the two files by the next save of a study owner's
   page.
 
@@ -3385,7 +3401,7 @@ nobody has decided: what the page does there is not a requirement yet.
   time a study owner's page saves, the two old files trashed only where `writer.ours` says the page made them. A study
   file is read once per root a minute; each write reads it afresh and merges into what it finds, as two managers may edit
   at once. A study file the page did not make is left alone. The file is also readable by link on top of the root's
-  sharing, its id kept only in the cloud environment (`RAUNTRUTH_STUDY_<STUDY>`). Test: `web-tests/test_study_root.py`,
+  sharing; the lab finds it by listing the root by link, or by its id kept in the cloud environment (`RAUNTRUTH_STUDY_<STUDY>`) where that is set (`req/lab/study-file`). Test: `web-tests/test_study_root.py`,
   `web-tests/test_study_index_page.py`, `web-tests/test_fake_drive.py`.
   </details>
 
@@ -3534,8 +3550,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the switcher shows each study's stage as the Study Directory holds it. Not built yet: `study.json` holding none, which it still does as the fallback. `study.json` names no stage: the
   settings file's is the only one, and a study whose root holds no settings file, or whose file names none of the
-  five, is in Setup. The switcher's list shows each study's stage as the Study Directory holds it, read at the last
-  release (`req/shell/study/directory`); the study on show is drawn by its own settings file. A study with no root,
+  five, is in Setup. The switcher's list shows each study's stage as the device last read its settings file, the Study Directory's
+  standing in until then (`req/shell/study/directory`); the study on show is drawn by its own settings file. A study with no root,
   the Image Viewer, has no stage. The names shown for the stages are being changed apart from this
   (missingbulb/RaunTruth#1373); the stored keys stay.
 

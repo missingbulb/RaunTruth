@@ -213,9 +213,9 @@ def test_the_landing_page_opens_the_app_and_lists_no_study(tmp_path):
     build.assemble(ROOT, str(tmp_path), {})
     landing = (tmp_path / 'index.html').read_text()
     assert re.search(r'<a [^>]*href="app/"', landing), 'the landing page does not open the app'
-    assert len(build.studies(ROOT, env={})) >= 3
+    assert len(build.studies(ROOT)) >= 3
     assert not re.search(r'id="studies"', landing), 'the landing page has a list of studies'
-    for s in build.studies(ROOT, env={}) + [dict(id='teststudy', title='TestStudy')]:
+    for s in build.studies(ROOT) + [dict(id='teststudy', title='TestStudy')]:
         assert not re.search(rf'href="app/{re.escape(s["id"])}"', landing), f'{s["id"]} is linked from the landing page'
         assert s['title'] not in landing, f'{s["title"]} is named on the landing page'
     assert 'src="analytics.js"' in landing
@@ -304,21 +304,10 @@ def test_the_site_and_the_app_each_carry_their_own_icon_and_poster(tmp_path):
 
 def test_a_studys_address_carries_its_own_icon_and_poster_or_the_apps(tmp_path):
     """req/shell/site/icons: a study's icon and poster, at their fixed places under its web/ (req/shell/study/layout), and the name and
-    description its settings file gives the Study Directory reach its address."""
-    import fetch
-    files, env = {}, {}
-    for path in glob.glob(os.path.join(ROOT, 'studies', '*', 'study.json')):
-        m = build.study_layout.read(os.path.dirname(path))
-        if m.get('root'):
-            files['file-' + m['id']], env[fetch.env_name(m['id'])] = {'title': m['title'], 'description': m.get('description')}, 'file-' + m['id']
-
-    class Served:
-        def download(self, drive_id, out):
-            json.dump(files[drive_id], open(out, 'w'))
-
-    build.assemble(ROOT, str(tmp_path), env, Served())
+    description its study.json gives the Study Directory reach its address."""
+    build.assemble(ROOT, str(tmp_path), {})
     site, own = build.SITE_URL, 0
-    listed = build.studies(ROOT, Served(), env)
+    listed = build.studies(ROOT)
     assert len(listed) >= 3
     for s in listed:
         m = build.study_layout.read(os.path.join(ROOT, 'studies', s['id']))

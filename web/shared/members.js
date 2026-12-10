@@ -12,9 +12,11 @@ export const released = (stage) => RELEASED.includes(stage);
 export async function members(remote, studies) {
   const asked = studies.filter((s) => s.root);
   if (!asked.length) return [];
-  const answers = await remote.batch(asked.map((s) => `files/${encodeURIComponent(s.root)}?fields=id`));
-  return asked.filter((s, k) => answers[k] === 200).map((s) => s.id);
+  return readable(asked, await remote.batch(memberCalls(asked)));
 }
+// the calls that ask the store whether each study's root can be read, for a batch request, and the ids of those it answered 200
+export const memberCalls = (asked) => asked.map((s) => `files/${encodeURIComponent(s.root)}?fields=id`);
+export const readable = (asked, statuses) => asked.filter((s, k) => statuses[k] === 200).map((s) => s.id);
 
 // Whether a study listed in the switcher is offered to a visitor: one with no root to read, a released one, and, signed
 // in, one whose root they can read (ids: the studies members() gave).

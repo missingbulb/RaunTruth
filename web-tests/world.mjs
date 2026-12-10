@@ -25,6 +25,8 @@
 //   const page = await w.device().signedInAs(ada).keeps({ "nor-motion": "false" }).opens("nor");
 //   w.device().kept()                                     a browser profile of its own, for what Playwright's WebKit
 //     empties from a throwaway context (harness.mjs's keptContext)
+//   w.device().keepsStudyDirectory({ nor: { stage: "Analyze" } })   a device that has read every rooted study's settings file before,
+//     what each said as given (title, stage, description), a study left out saying nothing known: the page asks Drive for none of them
 //   const device = w.visitorWithLink(cache);              a device no one is signed in on, on a deploy with the site's
 //     Google key and no client, the Drive dialog's link to the folder kept from before
 // A device, unless told: no one signed in, the opening popup answered (google signed in, else anonymous), the site's
@@ -38,6 +40,11 @@ import { githubIn } from "./fakes/github_repo.mjs";
 import { pw, keptContext, worldOf, atRest } from "./harness.mjs";
 import { STEP } from "./deadlines.mjs";
 import { settle } from "./page_acts.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export const DRIVE_FILE = "https://www.googleapis.com/auth/drive.file";
 export const TAGGER = "tagger@acme.example";
@@ -201,7 +208,7 @@ export function world(browser, origin) {
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
       const cached = [], served = [];
-      let who = null, left = 3599e3, granted, known, welcome, drafts = [], worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true;
+      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
         // carried it, else one of the sign-in fake's; unsaved: the settings' keys changed here since Drive last had
@@ -212,6 +219,9 @@ export function world(browser, origin) {
         // Remember this choice was ticked
         welcomed(answer, { remembered = true } = {}) { welcome = answer; remember = remembered; return device; },
         keeps(keys) { Object.assign(kept, keys); return device; },
+        // the study list's settings files read on this device before (req/shell/study/directory), each rooted study as the list names it,
+        // with what its file said where entries gives it: {id: {title, stage, description}}
+        keepsStudyDirectory(entries = {}) { directory = entries; return device; },
         // the Edit History window open, as after a press of its button earlier in the visit (it opens closed)
         withEditHistoryShown() { visit["nor-gt-history"] = "on"; return device; },
         // ground-truth drafts kept, as device_storage.mjs reads them back
@@ -248,6 +258,12 @@ export function world(browser, origin) {
           });
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
           const seed = { ...kept };
+          if (directory) {
+            let list = [];
+            try { list = JSON.parse(fs.readFileSync(path.join(REPO, "web", "studies.json"), "utf8")); } catch { /* the build has not made the list: the edits do */ }
+            for (const edit of studiesIn(shared).listEdits()) list = edit(list) ?? list;
+            seed["nor-study-directory"] = JSON.stringify(Object.fromEntries((Array.isArray(list) ? list : []).filter((m) => m.root).map((m) => [m.id, { ...directory[m.id], signedIn: !!who }])));
+          }
           if (who) {
             const record = google.signedIn({ email: who.email, name: who.name, scopes: granted ?? who.scopes, token: held, until: Date.now() + left });
             seed["nor-google-sign-in"] = JSON.stringify({ ...record, ...(waiting ? { changed: waiting } : {}), ...(known ? { learned: known } : {}) });
