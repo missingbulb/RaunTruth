@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { frames } from "../../../web-tests/page_frames.mjs";
-import { until } from "../../../web-tests/page_until.mjs";
+import { until, orMissed } from "../../../web-tests/page_until.mjs";
 import { pw, launch } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
@@ -56,7 +56,7 @@ async function start({ keys = {}, thumbs = [] } = {}) {
 }
 const page = await start();
 await page.click("#load-remote");
-await page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, files.length + 1).catch(() => {});
+await orMissed(page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, files.length + 1));
 const rows = await page.$$eval("#remote-list .item", (b) => b.map((e) => e.querySelector(".name").textContent));
 console.log("rows:", rows.join(" | "));
 if (rows.length !== files.length + 1) await done(1, `expected ${files.length + 1} rows`);
