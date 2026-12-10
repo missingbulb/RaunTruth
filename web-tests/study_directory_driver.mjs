@@ -208,6 +208,29 @@ try {
     check(!/Gamma renamed/.test(text), "a copy read signed in is dropped for a visitor signed out", text);
     await page.context().close();
   }
+
+  // (h) signing in after a signed-out visit: what was read signed out is not what the account may see, so the first signed-in
+  // visit reads every root again; the visit after that, with the copy it kept, reads none, a root the account cannot read included
+  {
+    const { page } = await visit({ signedIn: false, study: "shelves" });
+    await settled(page, Object.keys(SAYS));
+    const out = await kept(page);
+    await page.context().close();
+    check(out.vascular && !out.vascular.signedIn && !out.vascular.title, "signed out, a study whose root is not shared keeps no name", out.vascular);
+    const signed = await visit({ keeps: out });
+    await settled(signed.page, Object.keys(SAYS));
+    const shown = await names(signed.page), now = await kept(signed.page);
+    check(listings(signed.calls).length === 3 && shown.vascular?.[0] === "Gamma renamed" && now.vascular?.signedIn,
+      "the first visit signed in after it reads every root, and names the study the account may read", [listings(signed.calls).length, shown.vascular, now.vascular]);
+    await signed.page.context().close();
+    const barred = await visit({ keeps: { ...now, shelves: { title: "Beta (signed out)", signedIn: false } } });
+    await settled(barred.page, Object.keys(SAYS));
+    const after = await kept(barred.page);
+    await barred.page.context().close();
+    const again = await visit({ keeps: after });
+    check(!listings(again.calls).length, "and a visit with what that read kept reads no root", listings(again.calls).length);
+    await again.page.context().close();
+  }
 } finally {
   await browser.close();
   server.close();
