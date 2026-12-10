@@ -327,7 +327,7 @@ export function analysisBox(shell) {
   document.addEventListener("click", () => { sendWaiting(); });
 
   // The Upload dialog (req/shell/extractions/save): a checklist of what is still open, and Upload, which writes the person's
-  // Analysis File of the image to the study's extractions folder, replacing their own. gt: {doc, count, items: [{level, ok, text}],
+  // model of the image into the image's own folder, beside it, replacing the one there. gt: {doc, count, items: [{level, ok, text}],
   // empty}, count how many of its marks the document holds, nothing to send at 0.
   const LOCKED = "The model is locked by the study's owner, so nothing was uploaded.";
   function submitTruth(gt) {
@@ -342,7 +342,7 @@ export function analysisBox(shell) {
     }));
     // what is known without asking the store again: a file its listing found, or one this device uploaded
     const replaces = !!commonOf() || savedHere().has(st.sha) || known.has(st.sha);
-    const goes = `Goes to the study's Analysis Files, as the model of ${st.fileName}${replaces ? ", adding to the one there" : ""}.`;
+    const goes = `Goes beside ${st.fileName} in its folder, as its model${replaces ? ", adding to the one there" : ""}.`;
     $("#gt-msg").textContent = n ? why() || (maySave() ? goes : "") : gt.empty;
     send.hidden = !maySave();
     send.disabled = !n || !!why() || !maySave(); send.dataset.help = why();
@@ -362,7 +362,7 @@ export function analysisBox(shell) {
         if (shell.gtSession.on()) { await shell.gtSession.submitted(r.sha); await shell.gtSession.flush(); }
         // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote)
         const late = frozen(await readStage({ fresh: true }));
-        $("#gt-msg").textContent = `Uploaded to the study's Analysis Files, as the model of ${st.fileName}${late ? ", after the freeze, not counted" : ""}.`;
+        $("#gt-msg").textContent = `Uploaded beside ${st.fileName} in its folder, as its model${late ? ", after the freeze, not counted" : ""}.`;
         step("submit", true);
         log.add(late ? "Uploaded the analysis, after the freeze: not counted" : "Uploaded the analysis");
         status(`Uploaded the model of ${st.fileName}${late ? ", after the freeze: not counted" : ""}.`);

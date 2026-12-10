@@ -95,7 +95,7 @@ const submit = async () => {
 let msg = await submit();
 const sub = modelName(png.name);
 await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
-await check(msg.before.includes(png.name) && /Analysis Files/.test(msg.before) && !/adding to/.test(msg.before),
+await check(msg.before.includes(png.name) && /beside .* in its folder/.test(msg.before) && !/Analysis Files/.test(msg.before) && !/adding to/.test(msg.before),
   "before the first upload the dialog says where the analysis goes and of which image, and names nothing it replaces", msg.before);
 await check(/^Uploaded/.test(msg.status) && msg.status.includes(png.name), "once the dialog is closed the status line still says it was uploaded", msg.status);
 await check(!FILES.some((f) => f.folder && f.name === subOf(png)), "Save makes no subfolder of the image's", sub);
