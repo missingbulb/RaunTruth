@@ -158,4 +158,14 @@ await expecting(/Failed to load resource/, async () => {
 const band = await quiet.evaluate(() => ({ waiting: document.querySelector("#study-set").hasAttribute("data-waiting"), tops: [...new Set(window.listTops)],
   hidden: document.querySelector("#study-set").hidden, tags: document.querySelector("#study-hide-list").children.length, index: document.querySelector("#data-index").textContent }));
 await check(!band.waiting && !band.hidden && band.tops.length === 1 && band.tags === 1 && /not written/.test(band.index), "with the index not written the Study images section is drawn from the settings file: no blank reserved band, the list standing still", band);
+// a study hiding no tag: the Study images section takes no room for the tags it does not have, and the list still stands still
+drive.outage = null;
+root.saysStudy({ folders: [A.id, B.id], hide: [] });
+const plain = await open(true, { setup: true, study: KINDS, prepare: (ctx) => ctx.addInitScript(watching) });
+await listed(plain, names.length + 2);
+await idle(plain);
+await frames(plain);
+const strip = await plain.evaluate(() => ({ tops: [...new Set(window.listTops)], list: document.querySelector("#study-hide-list").getBoundingClientRect().height,
+  count: document.querySelector("#study-hide-count").getBoundingClientRect().height }));
+await check(strip.tops.length === 1 && strip.list === 0 && strip.count === 0, "with no hide tag the section keeps no blank strip for tags, and the list stands still", strip);
 await done(0);
