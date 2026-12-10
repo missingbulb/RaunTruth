@@ -64,7 +64,9 @@ sent to us.</p>
     <a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net">jsDelivr's privacy policy</a>.</li>
   <li><b>Google</b> answers when you open a Google Drive link you pasted (through the Drive API, as you while you
     are signed in), when the page of a study opens, even for a visitor who never signs in, and reads the study's shared study file
-    from Google Drive to learn the study's stage (no sign-in, and nothing about you is sent beyond what any request to Google carries), when
+    from Google Drive to learn the study's stage (no sign-in, and nothing about you is sent beyond what any request to Google carries), and,
+    on a first visit or when the list of studies kept on this device no longer matches, lists each listed study's root folder and reads the
+    study file in it for the study's name, stage and description (as you while you are signed in, else with the site's own key), when
     making a study available offline lists, or downloads, the images in its Drive folder, when
     you sign in with Google, and, while you are signed in, when the page reads or saves your settings
     file (see below); for a study's owners and those who may save its ground truth, when the page lists, checks and adds
@@ -95,7 +97,9 @@ permission for the site to:</p>
     the images and folders your account can see, as you, whether or not they are shared publicly. The site reads
     the folders and images you open in it and, for a study you open, its root folder's list and the study file in it, and whether you may add files to that root and to its
     Extractions folder, to offer you Save and, for the study's owner, Study Setup. It also asks Google, in one request each time the page
-    loads, whether your account can read the root folder of each study the site lists, to list you the studies you may open.
+    loads, whether your account can read the root folder of each study the site lists, to list you the studies you may open; on a first
+    visit, or when the list of studies kept on this device no longer matches, it also lists each of those root folders and reads the study
+    file in it, for the study's name, stage and description.
     In Study Setup, for the study's owner, it also reads who the study's root, folders and study file are shared with
     (their sharing lists, with the email addresses on them), to check it against what the study's stage needs and to show
     who holds which access. It never changes anything with this permission.</li>
@@ -135,7 +139,8 @@ folders it shows you. The settings file holds only the settings listed in the av
     alone, not kept; a Fix press changes one item's link sharing, as above. Nothing else is done with any of it.</li>
   <li><b>Stored:</b> your name, email address, picture and Google's sign-in token (which expires
     after about an hour) are kept in your browser on this device until you sign out, and so is which study folders
-    Google last said you may add files to, and which studies' root folders it last said you may read, so what you may save and your
+    Google last said you may add files to, which studies' root folders it last said you may read, and each study's name, stage and
+    description as its study file last said them, so what you may save and your
     list of studies show while the token is renewed. The settings file
     stays in your own Google Drive, and the files the site adds stay in the study's folders. We keep no copy of any of it, anywhere.</li>
   <li><b>Shared:</b> your email address is in the annotation files you save, which anyone with the Extractions folder's link can read, with the time of each correction, and,
@@ -146,7 +151,7 @@ folders it shows you. The settings file holds only the settings listed in the av
 <p>rauntruth.com's use and transfer of information received from Google APIs adheres to the
 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
 including the Limited Use requirements.</p>
-<p>To remove it: Sign out in the avatar menu forgets your details and the token on this device, and the Drive folders and study indexes the page read while you were signed in.
+<p>To remove it: Sign out in the avatar menu forgets your details and the token on this device, and the Drive folders, study indexes and studies' names, stages and descriptions the page read while you were signed in.
 To delete the settings file, open Google Drive's Settings, then Manage apps, find this site's app (named as on
 Google's sign-in window) and choose Delete hidden app data. To withdraw the site's access entirely, remove it at
 <a href="https://myaccount.google.com/connections">your Google Account's third-party connections</a>.</p>
