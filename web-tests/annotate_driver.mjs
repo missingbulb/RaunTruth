@@ -449,8 +449,12 @@ await page.waitForFunction(() => document.documentElement.hasAttribute("data-ann
 await page.click("#fx-add");
 await page.evaluate(() => $("#gt-submit").click());
 await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
+const goes = await page.evaluate(() => $("#gt-msg").textContent);
 await page.click("#gt-send");
 await page.waitForFunction(() => /^Uploaded/.test($("#gt-msg").textContent));
+const went = await page.evaluate(() => $("#gt-msg").textContent);
+await check([goes, went].every((t) => /beside .+ in its folder/.test(t) && !/Analysis Files/.test(t)),
+  "the Upload dialog says the model goes, and went, beside the image in its folder, naming no Analysis Files", [goes, went]);
 await page.click("#gt-close");
 await idle(page);
 const asCommon = await storedDrafts(page);

@@ -2,7 +2,7 @@
 // (three images, the study index naming them with group tags, one hidden) and the stand-in worker answering from ANSWERS: Batch run…
 // in the avatar's menu only for someone who may save in a stage that opens it; its dialog listing the index's images grouped by tag,
 // the hidden one to the study's owner alone; Run saving a model for each picked image with none and leaving one that has a model;
-// Stop ending the run after the image under way; Close and Escape waiting while it runs. Exits 1 on a failed check, 2 when it
+// the page's address as it was after a run; Stop ending the run after the image under way; Close and Escape waiting while it runs. Exits 1 on a failed check, 2 when it
 // cannot run.
 //   node web-tests/batch_run_driver.mjs ANSWERS STUDIES ROOT
 import fs from "node:fs";
@@ -26,10 +26,10 @@ w.of(DATA).writableOnlyBy("tester@example.com", OTHER);
 const fileOf = (n) => FILES.find((f) => f.parent === DATA && f.name === n);
 const shaOf = (n) => createHash("sha256").update(fileOf(n).bytes).digest("hex");
 const modelOf = (n) => FILES.find((f) => f.parent === DATA && f.name === modelName(n));
-// the study index as Study Setup writes it: img1 tagged wild-type, img2 and img3 mutant, img3 also hidden
+// the study index as Study Setup writes it, each image numbered: img1 tagged wild-type, img2 and img3 mutant, img3 also hidden
 const TAGS = { "img1.png": ["group:wild-type"], "img2.png": ["group:mutant"], "img3.png": ["group:mutant", "hidden"] };
 studyFile({ stage: "Develop", group: "group", hide: ["hidden"], folders: [DATA], index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00:00Z", folders: [{ id: DATA, name: "Study folder one" }],
-  images: names.map((n) => ({ id: fileOf(n).id, name: n, folder: DATA, path: ["Study folder one"], sha: shaOf(n), tags: TAGS[n] })) } });
+  images: names.map((n, k) => ({ n: k + 1, id: fileOf(n).id, name: n, folder: DATA, path: ["Study folder one"], sha: shaOf(n), tags: TAGS[n] })), next: names.length + 1 } });
 // img1 has a model already
 const had = w.of(DATA).holds({ name: modelName("img1.png"), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: "tester@example.com",
   image: { name: "img1.png", sha256: shaOf("img1.png") }, labels: [{ threshold: 100, count: 3 }], checked: true })) }, { bySite: true });
@@ -97,10 +97,12 @@ await check(!state.checked && state.part && state.picked === 1, "one of them unp
 
 // Run over img1 (a model already) and img2 (none): img2's model saved, img1's left as it was and not run
 await pick(page, "img1.png");
-const writes0 = drive.writes.length, calls0 = drive.calls.length;
+const writes0 = drive.writes.length, calls0 = drive.calls.length, address = page.url(), entries = await page.evaluate(() => history.length);
 await page.click("#batch-run-go");
 await ended(page);
 let result = await came(page);
+const after = { address: page.url(), entries: await page.evaluate(() => history.length) };
+await check(after.address === address && after.entries === entries, "Run leaves the page's address as it was, adding no history entry", { before: { address, entries }, after });
 await check(/^Done: 1 model saved, 1 already had one\.$/.test(await said(page)) && result["img1.png"] === "already has a model" && result["img2.png"] === "model saved" && result["img3.png"] === "",
   "Run saves a model for the picked image with none and says the other already has one", { said: await said(page), result });
 const saved = modelOf("img2.png");

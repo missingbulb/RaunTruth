@@ -83,7 +83,7 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: pa
 
 try {
   // device A: used before, never signed in; it answered the sign-in popup (req/shell/account/welcome) and closed its tip
-  const a = await device(w.device().keeps({ "nor-theme": "dark", "nor-tips-closed": JSON.stringify(["recent-files", "sign-in"]), "nor-bars-v1": JSON.stringify({ left: 300 }) }));
+  const a = await device(w.device().keepsStudyDirectory().keeps({ "nor-theme": "dark", "nor-tips-closed": JSON.stringify(["recent-files", "sign-in"]), "nor-bars-v1": JSON.stringify({ left: 300 }) }));
   // the one read a visitor's page makes: the study's root, by the site's key, to read the study file's stage (a visitor's study file is link-shared)
   await a.page.waitForFunction(() => window.googleCalls >= 1);
   await idle(a.page);
@@ -198,7 +198,7 @@ try {
   ada.savedSettings({ ...file(), "nor-motion": "false" });
 
   // device B: its own theme and left bar
-  let b = await device(w.device().keeps({ "nor-tips-closed": JSON.stringify(["sign-in"]), "nor-theme": "dark", "nor-bars-v1": JSON.stringify({ left: 400 }) }));
+  let b = await device(w.device().keepsStudyDirectory().keeps({ "nor-tips-closed": JSON.stringify(["sign-in"]), "nor-theme": "dark", "nor-bars-v1": JSON.stringify({ left: 400 }) }));
   check(await b.page.evaluate(() => document.documentElement.dataset.theme) === "dark", "a second device starts in its own theme");
   // signing in there, the account's details held at Google: the page counts reading them as its work
   const details = heldBack();
@@ -227,7 +227,7 @@ try {
   await b.ctx.close();
   // another device changes the file; a page opened within the hour from what this device keeps takes it with no click
   ada.savedSettings({ ...file(), "nor-theme": "dark" });
-  b = await device(w.device().welcomed(null).keeps(kept));
+  b = await device(w.device().keepsStudyDirectory().welcomed(null).keeps(kept));
   check(await shows(b.page, () => !document.querySelector("#sign-out").hidden), "a page opened within the hour stays signed in");
   check(await shows(b.page, () => document.documentElement.dataset.theme === "dark"), "and syncs with no click");
   check(await b.page.evaluate(() => !window.tokenClient || window.tokenClient.asked.length === 0) && asks === 1, "and asks Google for no new token");
@@ -299,7 +299,7 @@ try {
   {
     const left = await b.page.evaluate(() => ({ ...localStorage }));
     await b.ctx.close();
-    const after = await device(w.device().welcomed(null).keeps(left));
+    const after = await device(w.device().keepsStudyDirectory().welcomed(null).keeps(left));
     check(await after.page.isHidden("#sign-out") && await after.page.textContent("#who-where") === "On this device, not signed in",
       "a page opened after signing out stays signed out");
     await after.ctx.close();
@@ -308,7 +308,7 @@ try {
   // a site with no Google client
   w.site.withoutGoogleClient();
   const loads = google.scriptLoads;
-  const c = await device(w.device().welcomed(null));
+  const c = await device(w.device().keepsStudyDirectory().welcomed(null));
   await c.page.click("#user-menu summary");
   check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await c.page.isHidden("#sign-in") && await c.page.isVisible("#manage-storage"), "with no Google client, the menu offers no sign-in");
   await c.page.click("#open-settings");
@@ -325,8 +325,8 @@ try {
   const known = (u) => u === GSI || u === "https://openidconnect.googleapis.com/v1/userinfo" || u.startsWith("https://cdn.jsdelivr.net/pyodide/")
     || /^https:\/\/www\.googleapis\.com\/((upload\/)?drive\/v3\/files(\/appdatafile\d+)?|batch\/drive\/v3)$/.test(u) || u === `https://www.googleapis.com/drive/v3/files/${ROOT}`;
   check(services.size >= 4 && [...services].every(known), `the page reached only Google's sign-in script, account details, the Drive API and Python's files (${[...services].join(", ")})`);
-  check(seen().filter((s) => /drive\/v3\/files(\?|$)/.test(s) && s.startsWith("GET")).every((s) => /spaces=appDataFolder/.test(s) || new RegExp(`'${ROOT}'[+ ]in[+ ]parents`).test(decodeURIComponent(s))),
-    "every Drive listing it made looked only in the app's own folder, or the study's root for the roles");
+  check(seen().filter((s) => /drive\/v3\/files(\?|$)/.test(s) && s.startsWith("GET")).every((s) => /spaces=appDataFolder/.test(s) || new RegExp(`'${ROOT}'[+ ]in[+ ]parents`).test(decodeURIComponent(s)) || /in[+ ]parents[+ ]and[+ ]\(name[+ ]=[+ ]'rauntruth-study\.json'\)/.test(decodeURIComponent(s))),
+    "every Drive listing it made looked only in the app's own folder, the study's root for the roles, or a listed study's root for its settings file alone (req/shell/study/directory)");
 } finally {
   await browser.close(); server.close();
 }

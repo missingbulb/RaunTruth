@@ -27,7 +27,7 @@ for (const name of FILES) throttled.holds({ ...PNG, name }, { createdTime: "2026
 // a device of its own remembering the folder's link, opened at the page on a clock the test moves; time: the clock's
 // start; keys: kept before the page opens
 async function start({ time, keys = {} } = {}) {
-  const device = w.visitorWithLink(throttled).kept().keeps(keys);
+  const device = w.visitorWithLink(throttled).kept().keeps(keys).keepsStudyDirectory();
   await (await device.context()).clock.install(time === undefined ? {} : { time });
   return { device, page: await device.opens(undefined, { until: "title" }) };
 }
