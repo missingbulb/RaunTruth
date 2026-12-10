@@ -13,3 +13,10 @@
   weeks running.
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
+
+## 2026-12-09 · reworded · step 3 ranks rows by recipe count
+- **Reason:** an unattended round had no study images, and verifying the most-used docs row alone
+  found a real gotcha (Bin... median).
+- **Actor:** the improvement round for #1404, awaiting the owner's merge of #1405.
+- **Model:** claude-sonnet-5-5
+- **Landed:** #1405

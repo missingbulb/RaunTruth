@@ -1854,12 +1854,20 @@
   plugin: core
   syntax: run("Bin...", "x=2 y=2 bin=average");
   op: resize-image
-  python: skimage.measure.block_reduce(img, (2, 2), np.mean)
+  python: skimage.measure.block_reduce(img[:h // 2 * 2, :w // 2 * 2], (2, 2), np.mean)
   gotchas:
     - bin= average | median | max | min | sum; `sum` can overflow integer types (clips). Pixel size is multiplied accordingly.
+    - The output is floor(w/x) by floor(h/y); the remainder rows and columns are cropped. skimage block_reduce pads them with
+      cval=0 instead, so crop first or the last block is darkened.
+    - Each block is read with getf and written with setf, so an integer image is rounded or truncated by setf, not by the mean.
+    - 'median is not the median: getMedian zeroes the largest pixel halfsize+1 times (halfsize = n/2) and returns the maximum left,
+      starting from 0. Re-stated in Python it gives 1 for [5,1,9,3] (np.median 4.0) and 4 for the 3x3 block 5,1,9,3,7,2,8,4,6
+      (np.median 5.0): the 2x2 case is the block minimum. Values below 0 count as 0. Read from the Java, not run in ImageJ; add an oracle
+      case before relying on it.'
+    - RGB images are binned channel by channel; stacks are binned per slice (z only with the z factor).
   java_ref: ij/plugin/Binner.java
   ij_version: 1.54u (imagej/ImageJ@a376e43)
-  verified: docs
+  verified: source
 - ij_command: Set Scale...
   kind: run
   plugin: core
