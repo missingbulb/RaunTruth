@@ -20,6 +20,10 @@ import subprocess
 import sys
 import tempfile
 
+import pytest
+
+# shard is a plugin of the same run, which rewrites its asserts only where its first import is announced
+pytest.register_assert_rewrite('shard')
 import reads
 import shard
 
