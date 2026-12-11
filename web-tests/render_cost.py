@@ -8,7 +8,7 @@ why beside it.
 
 Recording a baseline is asked for, never done by a run on its own:
 
-  RENDER_COUNTS=update python3 -m pytest -q <the study's test_render_cost_page.py>
+  RENDER_COUNTS=update python3 -m pytest -q <the study's test_<study>_render_cost_page.py>
 
 rewrites the file from the run and fails, so it is read before it passes. The timing trend, which fails nothing:
 

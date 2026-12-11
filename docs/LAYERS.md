@@ -3,9 +3,10 @@
 ## Rendering cost: the baselines and how they move
 
 Each study's page is held to counts of what its actions redraw (`req/checks/render-cost`): its
-`web-tests/test_render_cost_page.py` plays the scenarios its `web-tests/render_cost.mjs` lists, on a model of the
+`web-tests/test_<study>_render_cost_page.py` plays the scenarios its `web-tests/render_cost.mjs` lists, on a model of the
 usual size and on one ten times larger, against its `web-tests/render_counts.json` (TestStudy's are
-`web-tests/teststudy_render_cost.mjs` and `web-tests/teststudy_render_counts.json`).
+`web-tests/test_teststudy_render_cost_page.py`, `web-tests/teststudy_render_cost.mjs` and
+`web-tests/teststudy_render_counts.json`).
 `web-tests/test_model_edit_cost.py` holds every study's GT actions to `web-tests/model_edit_counts.json`. A count
 above its baseline fails; a count below it passes and the run says `render cost improved`. A recording plays the
 page three times and keeps each count's highest; a kind of count that differs between the plays (a frame's timing
@@ -15,7 +16,7 @@ stays so until a person takes it out.
 A baseline is rewritten only when asked. On a change that moves a count, record the study's counts and read the diff:
 
 ```
-RENDER_COUNTS=update python3 -m pytest -q studies/nor/web-tests/test_render_cost_page.py
+RENDER_COUNTS=update python3 -m pytest -q studies/nor/web-tests/test_nor_render_cost_page.py
 ```
 
 ```

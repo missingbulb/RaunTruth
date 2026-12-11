@@ -4473,8 +4473,8 @@ nobody has decided: what the page does there is not a requirement yet.
   it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
   `MODEL_EDIT_COUNTS=update`, as `docs/LAYERS.md` says), which fails so the change is read. Time and memory are
   recorded beside the counts in `dev/tools/perf/render_timings.json`, as a trend that fails nothing. Test: each
-  study's `web-tests/test_render_cost_page.py`, `web-tests/test_render_cost_page.py`,
-  `web-tests/test_model_edit_cost.py`.
+  study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
+  `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
   </details>
 
 - `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; the matrix is generated from it, and a browser walks the paths to check it.
