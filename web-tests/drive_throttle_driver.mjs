@@ -27,7 +27,7 @@ for (const name of FILES) throttled.holds({ ...PNG, name }, { createdTime: "2026
 // a device of its own remembering the folder's link, opened at the page on a clock the test moves; time: the clock's
 // start; keys: kept before the page opens
 async function start({ time, keys = {} } = {}) {
-  const device = w.visitorWithLink(throttled).kept().keeps(keys);
+  const device = w.visitorWithLink(throttled).kept().keeps(keys).keepsStudyDirectory();
   await (await device.context()).clock.install(time === undefined ? {} : { time });
   return { device, page: await device.opens(undefined, { until: "title" }) };
 }
@@ -40,7 +40,7 @@ const listed = () => page.waitForFunction((n) => document.querySelectorAll("#rem
 const wait = (p = page) => p.evaluate(() => ({
   notice: !$("#remote-throttle").hidden && $("#remote-throttle").textContent.includes("Try again in 15 minutes"),
   clock: $("#remote-clock").textContent, red: getComputedStyle($("#remote-clock")).color,
-  held: ["#remote-link", "#remote-go", "#remote-open"].every((s) => $(s).disabled),
+  held: ["#viewer-link", "#viewer-go", "#remote-open"].every((s) => $(s).disabled),
 }));
 
 try {
@@ -66,7 +66,7 @@ try {
 
   // nothing reaches Drive from the dialog while it waits, nor from a page opened with the wait kept
   calls.length = 0;
-  await page.evaluate(() => { $("#remote-go").click(); $("#remote-open").click(); });
+  await page.evaluate(() => { $("#viewer-go").click(); $("#remote-open").click(); });
   await page.dblclick("#remote-list .item:nth-child(1)", { force: true }).catch(() => {});
   await page.click("#remote-dlg button[value=close]");
   check(calls.length === 0, `no call to Drive from the dialog while it waits: ${kinds()}`);
@@ -114,7 +114,7 @@ try {
   drive.outage = "throttled";
   await page.evaluate(() => localStorage.removeItem("nor-drive-holds"));
   await expecting(/ERR_FAILED/, async () => {
-    await page.click("#remote-go");
+    await page.click("#viewer-go");
   });
   check((await wait()).notice, "a refused read for a TIFF row's badge starts the wait too");
 } finally {

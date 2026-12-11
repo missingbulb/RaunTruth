@@ -15,13 +15,18 @@ out.inheritedOnly = t.effective([], [["group:wild-type"], ["group:old"]]);
 out.hidden = [t.isHidden(["group:sick"], ["group"]), t.isHidden(["group:sick"], ["group:wild-type"]), t.isHidden(["dim"], ["dim"]),
   t.isHidden(["dimmer"], ["dim"]), t.isHidden([], [])];
 const images = [
-  { id: "1", folder: "F", path: ["Data"], tags: ["group:wild-type"] },
-  { id: "2", folder: "S", path: ["Data", "sub"], tags: ["group:sick"] },
-  { id: "3", folder: "E", path: ["Elsewhere"], tags: [] },
-  { id: "4", folder: "F", path: ["Data"], tags: ["group:sick", "z"] },
+  { id: "1", name: "d.tif", folder: "F", path: ["Data"], tags: ["folder:Data", "group:wild-type"] },
+  { id: "2", name: "b.tif", folder: "S", path: ["Data", "sub"], tags: ["folder:Data/sub", "group:sick"] },
+  { id: "3", name: "c.tif", folder: "E", path: ["Elsewhere"], tags: [] },
+  { id: "4", name: "a.tif", folder: "F", path: ["Data"], tags: ["folder:Data", "group:sick", "z"] },
 ];
 const show = (gs) => gs.map((g) => [g.label, g.items.map((i) => i.id)]);
-out.byFolder = show(t.groupsOf(images, null));
+out.flat = show(t.groupsOf(images, null));
+out.flatFolder = show(t.groupsOf(images, "folder"));
+out.none = t.groupsOf([], null);
 out.byTag = show(t.groupsOf(images, "group"));
 out.names = t.multiNames(images);
+out.chips = t.chipTags(images);
+const pass = (on) => images.filter((i) => t.passes(i.tags, on)).map((i) => i.id);
+out.passes = { none: pass([]), word: pass(["z"]), either: pass(["group:sick", "group:wild-type"]), both: pass(["group:sick", "z"]), absent: pass(["nope"]) };
 console.log(JSON.stringify(out));

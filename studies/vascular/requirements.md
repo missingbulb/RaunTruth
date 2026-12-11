@@ -12,10 +12,11 @@ owner's decisions on the stacks and the vessel model, are
 [`studies/vascular/docs/3D-STACKS.md`](docs/3D-STACKS.md) and
 [`studies/vascular/docs/WORKING-GUIDE.md`](docs/WORKING-GUIDE.md).
 
-- `req/vascular/drive-folder` Load from Google Drive opens on the owner's stacks folder.
+- `req/vascular/drive-folder` Open Image lists the owner's stacks, as the study's index holds them.
   <details>
 
-  `files.drive` in the study's `study.json`, under `req/shell/drive/dialog`'s rule.
+  The study's Drive root, in its `study.json`, under `req/shell/drive/dialog`'s rule: the stacks indexed from its
+  listed folders, picked by their tags.
   </details>
 
 - `req/vascular/model/cards` Removed by the owner on 2026-11-29 with the shell's item view (`req/shell/views/second`): no card shows each junction and vessel of the model.

@@ -40,7 +40,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
   const box = $("#results-box"), msg = $("#results-msg"), csv = $("#results-csv"), scroll = $("#results-scroll"), table = $("#results-scroll table");
   // the box as the page loaded, put back when the study leaves
   const asStarted = asLoaded([box], holdOwns);
-  let measures = [], shown = null, epoch = 0, busy = false;
+  let measures = [], labels = {}, shown = null, epoch = 0, busy = false;
   const say = (t, err) => { msg.textContent = t; msg.classList.toggle("err", !!err); };
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const row = (cells, tag = "td") => {
@@ -52,6 +52,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
   // [{name, how, values}] of the images with a locked model, by name, read from the study file now and each file
   async function read() {
     const s = await place.settings({ fresh: true });
+    labels = s?.measures ?? {};
     const names = new Map((s?.index?.images || []).filter((i) => i.sha).map((i) => [i.sha, i.name]));
     const marked = Object.entries(s?.marks || {}).map(([sha, m]) => [sha, lockedFile(m)]).filter(([, file]) => file);
     const out = [], failed = [];
@@ -71,7 +72,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
     const v = rows.map((r) => r.values[i]).filter((x) => x != null);
     return v.length ? v.reduce((a, b) => a + b, 0) : null;
   });
-  const lines = (rows) => [["Image", "Algorithm", ...measures.map((m) => m.title)],
+  const lines = (rows) => [["Image", "Algorithm", ...measures.map((m) => (typeof labels[m.key] === "string" && labels[m.key] ? labels[m.key] : m.title))],
     ...rows.map((r) => [r.name, r.how, ...r.values]), [`Total (${plural(rows.length, "image")})`, "", ...totals(rows)]];
 
   function draw() {

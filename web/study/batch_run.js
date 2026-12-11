@@ -12,8 +12,9 @@ import { work } from "../shared/pending.js";
 // whether they see the images the study hides; status(text): the page's line; calls: the page's calls to other servers
 export function batchRun({ $, esc, runner, remote, account, place, may, manager, status, calls }) {
   const item = $("#open-batch-run"), dlg = $("#batch-run-dlg"), list = $("#batch-run-list"), msg = $("#batch-run-msg"), go = $("#batch-run-go"), close = $("#batch-run-close");
-  // the images listed, [{id, name, folder, sha}]; the ids picked; the run under way (its abort); what each image came to, by id
-  let images = [], picked = new Set(), running = null, came = new Map(), epoch = 0;
+  // the images listed, [{id, name, folder, sha}]; the file names of the study's images, by folder; the ids picked; the run under way
+  // (its abort); what each image came to, by id
+  let images = [], namesIn = new Map(), picked = new Set(), running = null, came = new Map(), epoch = 0;
   const say = (t, err) => { msg.textContent = t; msg.classList.toggle("err", !!err); };
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
@@ -43,6 +44,8 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
     try { ix = await calls.during("store", "the study's images", () => place.index()); } catch (e) { if (mine === epoch) say(`The study's images could not be read: ${e.message || e}`, true); return; }
     if (mine !== epoch) return;
     const hide = ix?.hide || [];
+    namesIn = new Map();
+    for (const im of ix?.images || []) namesIn.set(im.folder, [...(namesIn.get(im.folder) ?? []), im.name]);
     images = (ix?.images || []).filter((im) => manager() || !isHidden(im.tags || [], hide));
     picked = new Set([...picked].filter((id) => images.some((im) => im.id === id)));
     list.replaceChildren(...groupsOf(images, ix?.group).map((g) => {
@@ -75,21 +78,21 @@ export function batchRun({ $, esc, runner, remote, account, place, may, manager,
     const ran = () => [`${plural(made, "model")} saved`, had && `${had} already had one`].filter(Boolean).join(", ");
     try {
       await account.forRead();
-      const folder = tf.folderOf(await place.settings({ fresh: true }));
-      if (!folder) throw new Error("The study has not set up its Analysis folder yet, so nothing can be saved to it.");
       const algorithm = (await runner.list()).find((a) => a.default === true)?.key ?? null;
       const reader = place.reader, writer = remote.writer(account);
       for (const [k, im] of chosen.entries()) {
         if (stop.signal.aborted) break;
         if (!im.sha) { came.set(im.id, "its SHA-256 is not known"); draw(); continue; }
-        const image = { name: im.name, sha256: im.sha };
+        const image = { name: im.name, sha256: im.sha }, folder = im.folder, names = namesIn.get(folder) ?? [im.name];
+        if (!folder) { came.set(im.id, "its folder is not known"); draw(); continue; }
+        if (tf.sharesName(names, image)) { came.set(im.id, tf.REPEATED(remote)); draw(); continue; }
         if ((await tf.lookup(reader, folder, image)).model) { had++; came.set(im.id, "already has a model"); draw(); continue; }
         if (!account.token()) throw new Error("Your sign-in has run out: click Run again to renew it");
         came.set(im.id, "running…"); draw();
         say(`Running ${k + 1} of ${chosen.length}: ${im.name}…`);
         status(`Batch run: ${im.name}, ${k + 1} of ${chosen.length}…`);
         const doc = await runner.run(remote.source(im.id, { name: im.name, folder: im.folder }), algorithm, stop.signal);
-        const { kept } = await calls.during("store", `the model of ${im.name}`, () => tf.putModel({ reader, writer, folder, image, doc }), { sending: true });
+        const { kept } = await calls.during("store", `the model of ${im.name}`, () => tf.putModel({ reader, writer, folder, image, names, doc }), { sending: true });
         if (kept) { had++; came.set(im.id, "already has a model"); } else { made++; came.set(im.id, "model saved"); }
         draw();
       }

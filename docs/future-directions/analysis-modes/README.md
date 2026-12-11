@@ -282,7 +282,7 @@ Built so far:
   own pull request: `req/shell/image/screen-layers`.
 - **E** is built: one model per image, the safe save, someone else's model, batch runs and the migration proposal. The
   moves and renames on Drive into the layout above are the owner's, image by image
-  (`dev/tools/extractions/propose_models.py` prints them as a table).
+  (a migration tool, since replaced, printed them as a table).
 
 | | Phase | Needs |
 |---|---|---|

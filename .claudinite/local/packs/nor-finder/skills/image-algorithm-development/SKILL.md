@@ -23,8 +23,34 @@ sample and fix it until the stage emits the artefact it should (a mask, crops, n
 it is scored. The states below build the loops from the outside in, because each loop needs the
 artifact of the one outside it.
 
-## Ask at the start - one message, before any research
+## Read before asking - the deduction card
 
+A new study's brief usually names the stains, the question and the groups, and rarely what the
+analysis must output or what counts as one object; the costliest rework here came from those
+(microglia's per-cell volume asked of one 2D plane; vascular's z-step left an "open question").
+Before asking anything, fill one card from the brief, the files' metadata and a look at two or
+three images, one row per item, each tagged `brief`, `file`, `by eye` or `guess`:
+
+| Row | What it settles |
+|---|---|
+| Output | count, outlines and shape, intensity or ratio inside a geometry, colocalisation, spatial distribution, network and length, tracks, classes (`dev/tools/recipe_book/taxonomy.yaml` `outputs`) |
+| Numbers reported | each number that reaches the figure, with its unit and normalisation (per mm², per cell, per µm of vessel) |
+| One object | what one is, and how touching, split and partial ones count |
+| Excluded | edges, damage, out of focus, lookalikes, size limits |
+| Unit of analysis | object, field, region, section or animal, and where the region comes from |
+| Channels | which channel defines the object, which is only measured in it |
+| Data supports it | 2D or 3D, resolution against object size, saturation, comparable exposure - against the output row |
+| Missing facts | what the files do not carry (z-step, stain, region, condition) |
+| Tolerance | the error that changes no conclusion, and which is worse, a miss or a false find |
+
+Rows from `brief` or `file` are stated, never asked. Show `One object` and `Excluded` as numbered
+crops ("these I would count, these I would not"). Then ask, one question per row, each with your
+default, only the `guess` rows and any row where the data cannot support the output. The card
+is the study's first requirements; a later answer edits its row.
+
+## Ask at the start - one message, after the card
+
+0. **Every row the card left as `guess`**, and every conflict between the output and the data.
 1. **Which invariances the result must hold**: rotation, flip, scale (near vs far, one objective
    vs another), perspective, polarity, orientation, lighting, several objects per frame. Stated
    now, an invariance is a test in State 4; discovered later, it is a rebuild.
@@ -78,8 +104,10 @@ one loader.
 - **Work on a working-resolution copy and cut detail from the original.** Fix the working size so
   every threshold means the same thing on every input, carry regions back to original
   coordinates, and crop fine detail (text, a node's outline) from full-resolution pixels. For
-  very large images read regions (tiled or memory-mapped), develop on a representative crop and
-  confirm on the full image; put a downscaled PNG in the chat, never the image itself.
+  very large images read regions (tiled or memory-mapped), develop on a representative crop cut
+  from the full image's intermediates, never recomputed on the crop, and confirm on the full
+  image ([screening-many-variants](../screening-many-variants/SKILL.md)); put a downscaled PNG in
+  the chat, never the image itself.
 - **Cache each expensive intermediate** that does not depend on what you tune (decoded channels,
   background, candidate crops, an engine's raw reading), keyed by input, stage and parameters;
   invalidate when the producing stage changes, and say in every summary line which stages ran
@@ -162,8 +190,8 @@ improvement is an opinion. Take the first branch that applies:
    regeneration and self-checks).
    A **public set's own labels** are not the owner's: draw a few as shipped beside the study's
    convention, inline in the question, and convert or score nothing until the owner accepts them.
-2. **No annotations** - draft them with a capable model: give it the inputs and the owner's
-   stated requirements, run it on the crops the pipeline sees where the whole image is too small
+2. **No annotations** - draft them with a capable model: give it the inputs and the confirmed
+   deduction card (no draft while its `One object` or `Excluded` row is a `guess`), run it on the crops the pipeline sees where the whole image is too small
    for it, and **show the draft to the owner before using it**, in the State 2 render and as a
    table beside your own reading, saying where it is weak. Where model and you agree, trust;
    where you disagree, ask. Only the corrected set is ground truth. Leave this branch when the
@@ -247,7 +275,8 @@ Each iteration:
    completely different explanation rather than patch the old one.
 4. **Build until working** on the sample render before scoring.
 5. **Keep or drop on the score**, reviewing the gained and lost objects, and write the iteration
-   note (research-project §5). Record the attempt in the ledger whether kept or dropped.
+   note (research-project §5). Record the attempt in the ledger whether kept or dropped, and a
+   new or changed version in its development history (below).
    **Land every change as a switch** in the version's parameters, the old behaviour one value
    away, and test each switch alone against the current version, owner-pitched ideas included.
    When a change is several ideas at once (a new generator with a new shape rule and a new
@@ -333,6 +362,24 @@ live there, and are created the first time a sibling skill needs them:
   recover, its cost, and its kill test.
 - **Versions**: the version, its verdict against the registry, and "Revisit if".
 
+## The development history - one entry per version, written with it
+
+Whoever makes or changes a version writes its entry in the study's
+`studies/<id>/web/development_history.json` (`rauntruth-development-history/1`) in the same change,
+and refreshes the file's `pseudocode` (`algorithm`, `scorer`, about eight lines each) when the
+default algorithm or the scorer changed. An entry, newest first: `key` (as `web/algorithms.json`
+names it), `date`, `idea` in one sentence, `lab_grade: {f1, judged_by}` where the lab graded it, and
+five counts, each a number or `null` where nobody recorded it, never 0 and never a guess:
+
+- `cycles`: scored rounds of the inner loop.
+- `tokens`: the session's, as the harness reports them.
+- `owner_prompts`: messages from the owner in the work that made the version.
+- `options`: candidates scored or shown, kept or dropped.
+- `images_tagged`: images with a locked model when the version was scored.
+
+Precision, recall and F1 against locked models stay out: they are `web/algorithm_metrics.json`'s,
+joined by `key`. A repo check fails a study whose list of algorithms names a version this file lacks.
+
 ## Leaving the loop - the neighbouring skills
 
 The loops above run inside a family of skills, each with its own moment:
@@ -345,6 +392,7 @@ The loops above run inside a family of skills, each with its own moment:
 | The stop rule above fires, or the owner asks for a new version | [algorithm-ideation](../algorithm-ideation/SKILL.md), which picks among [mutating-an-algorithm](../mutating-an-algorithm/SKILL.md), [borrowing-published-pipelines](../borrowing-published-pipelines/SKILL.md), [explaining-to-a-child](../explaining-to-a-child/SKILL.md), [solving-a-transformed-view](../solving-a-transformed-view/SKILL.md) and its own lenses |
 | The study's mutation sweep runs, by hand or on its schedule | [mutating-an-algorithm](../mutating-an-algorithm/SKILL.md) |
 | Two versions tie by different mechanisms, or disagree on many items | [fusing-algorithms](../fusing-algorithms/SKILL.md) |
+| Tens of variants or more to score, and a full scoring run too slow for them | [screening-many-variants](../screening-many-variants/SKILL.md) |
 | A long stretch of quality work ends, or a grader run creeps past a feedback round | [speeding-up-an-algorithm](../speeding-up-an-algorithm/SKILL.md) |
 
 ## Going to the owner

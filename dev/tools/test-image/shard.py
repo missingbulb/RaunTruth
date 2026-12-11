@@ -22,7 +22,7 @@ TOOK = os.path.join(HERE, 'long_test_durations.json')
 GROUPS = os.path.join(HERE, 'groups.json')
 # how far over the groups' average one may run before they are grouped again
 OVER = 0.2
-SET = ('web-tests', 'studies', 'lab', 'dev/tools/trick_pool', 'dev/tools/recipe_book', 'dev/tools/improvement', 'dev/tools/test-image', '.claudinite/local/packs/nor-finder/tests')
+SET = ('web-tests', 'studies', 'lab', 'dev/tools/trick_pool', 'dev/tools/recipe_book', 'dev/tools/improvement', 'dev/tools/storage-migration', 'dev/tools/test-image', '.claudinite/local/packs/nor-finder/tests')
 
 
 def groups():

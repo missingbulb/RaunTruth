@@ -16,22 +16,33 @@ import { storedDrafts, seedDrafts } from "./device_storage.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { edgeColours } from "./left_bar_edges.mjs";
 
-import { personFile } from "../web/shared/truth_folders.js";
+import { personFile } from "./old_extractions.mjs";
+import { modelName } from "../web/shared/image_names.js";
+import { folderImages, holdImages } from "./folder_index.mjs";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
-const { w, google, drive, GT, studyFile, writes, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { w, google, drive, ROOT, root, studyFile, writes, viewOnly, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+// a root of the earlier layout still holds an Analysis folder: nothing reads it
+const leftover = w.of(ROOT).folder("Analysis", { bySite: true }).writableByAnyone();
 const OTHER = "someone@example.com", OWNER = "owner@acme.example";
+// the study index says which folder each image is in, which is where its model is saved
+// the images are in a data folder of their own, which the study file lists and Drive lets a tagger write, as it does not the root
+const DATA = w.of(ROOT).folder("Data").public().id;
+w.of(DATA).writableOnlyBy("tester@example.com", OTHER);
+holdImages(w.of(DATA), [image, second]);
+studyFile({ folders: [DATA] });
+root.indexes(folderImages(drive.files, DATA));
 
 // the owner's extraction of IMAGE on Drive and the user's own, as the page's own saves are made
 const bytes = fs.readFileSync(image), sha = createHash("sha256").update(bytes).digest("hex");
 const subName = `${path.basename(image).replace(/\.[^.]*$/, "")}__${sha.slice(0, 8)}`;
-const sub = w.of(GT.extractions).folder(subName, { bySite: true });
+const sub = w.of(leftover.id).folder(subName, { bySite: true });
 const seed = async (who, marks, bySite = false) => sub.holds({ name: await personFile(who),
   bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: who, image: { name: path.basename(image), sha256: sha },
     labels: [{ threshold: 100, count: 7 }], marks: marks.map(([x, y], k) => ({ id: "m" + (k + 1), x, y })), checked: true })) }, { bySite });
 await seed(OWNER, [[12, 12], [55, 35]]); await seed(OTHER, [[20, 20]], true);
-// the image's common model, beside its subfolder of before, the one the study file marked GT and official before the owner's lock
-const theModel = w.of(GT.extractions).holds({ name: `${subName}.json`, bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
+// the image's common model, beside the image, the one the study file marked GT and official before the owner's lock
+const theModel = w.of(DATA).holds({ name: modelName(path.basename(image)), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: OWNER,
   image: { name: path.basename(image), sha256: sha }, labels: [{ threshold: 100, count: 7 }], marks: [{ id: "m1", x: 12, y: 12 }, { id: "m2", x: 55, y: 35 }], checked: true })) }, { bySite: true });
 studyFile({ marks: { [sha]: { gt: { file: theModel.id, by: OWNER }, official: { file: theModel.id, by: OWNER } } } });
 
@@ -65,8 +76,8 @@ const pyMessages = (ctx) => ctx.addInitScript(() => {
 });
 // how many times the store was asked to list the folder
 const listings = (id) => drive.calls.filter((c) => c.kind === "list" && c.parent === id).length;
-// how many times the store was asked whether the extractions folder holds a subfolder of that name: the one request an image's opening makes
-const askedStore = () => drive.calls.filter((c) => c.kind === "list" && c.parent === GT.extractions && !!c.names?.includes(subName)).length;
+// how many times the store was asked for the image's model, by name, in the image's own folder: the one request an image's opening makes
+const askedStore = () => drive.calls.filter((c) => c.kind === "list" && c.parent === DATA && !!c.names?.includes(modelName(path.basename(image)))).length;
 const annotating = (page) => page.evaluate(() => document.documentElement.hasAttribute("data-annotating"));
 const model = (page) => page.evaluate(() => window.teststudy?.model() ?? null);
 // the analysis's mode in the page state (req/shell/analysis/modes), and what the toolbar's mode button reads, "" where it is not shown
@@ -75,7 +86,7 @@ const editMode = (page) => page.evaluate(() => (document.querySelector("#edit-mo
 const loaded = (page, name) => page.waitForFunction((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent), name);
 // a question the page asks, answered as told; its text
 // the image opened from the study's folder, the choice of how to annotate it waiting
-const opened = async (page, file = image) => { await openFromDrive(page, file); await loaded(page, path.basename(file)); };
+const opened = async (page, file = image) => { await openFromDrive(page, file, { in: DATA }); await loaded(page, path.basename(file)); };
 // Start, then Run in its dialog: the study opens afresh on the same image in annotation mode, and its count has run
 const scratch = async (page) => { await fromScratch(page, "#run"); await until(page, () => !!window.teststudy.model()); };
 // Enter Edit Mode pressed on a model shown read-only: whether the study's panel is the node it was, what the page sent its
@@ -108,7 +119,7 @@ await check(row.length === 3 && row.every((b) => b.top === row[0].top && b.svg &
 await check(await page.evaluate(() => $("#image-box").dataset.edge === "green" && getComputedStyle($("#image-box")).boxShadow !== "none"),
   "an image of the study's store: the Image box's edge is green (req/shell/left-bar/edges)", await page.evaluate(() => $("#image-box").dataset.edge));
 await check(await page.evaluate(() => !document.querySelector("#annotate-ask") && !$("#annotate-say").checkVisibility()), "with no line asking how, and none saying where the analysis is from");
-await check(askedStore() === 1 && listings(sub.id) === 0, "as the image opened the store was asked once, in one request, whether it has Analysis Files, and listed none", { asked: askedStore(), listed: listings(sub.id) });
+await check(askedStore() === 1 && listings(sub.id) === 0 && listings(leftover.id) === 0, "as the image opened the store was asked once, in one request, whether it has Analysis Files, and listed none", { asked: askedStore(), listed: listings(sub.id), analysis: listings(leftover.id) });
 await check(!(await shown(page, "#run")) && !(await shown(page, "#algorithm-help")) && !(await annotating(page)),
   "before Start New there is no Run algorithm and no (?), and the page is not in annotation mode (req/shell/processing/runner)", { runner: await shown(page, "#run") });
 await check(!(await shown(page, "#tasks-box")) && await page.evaluate(() => $("#summary-box").classList.contains("waits") && $("#summary-box").classList.contains("folded")),
@@ -317,7 +328,7 @@ await page.click("#analysis-dl");
 const file = await got;
 await check(/_analysis\.json$/.test(file.suggestedFilename()), "Download Analysis saves the analysis as a file", file.suggestedFilename());
 await page.context().close();
-w.of(GT.extractions).viewableOnly();
+w.of(DATA).viewableOnly();
 page = await open(true, { email: OTHER });
 await opened(page);
 await scratch(page);
@@ -339,7 +350,7 @@ await page.click("#left .gt-access button");
 await page.waitForFunction(() => $("#left .gt-access").dataset.access === "nosave", null, { timeout: 20000 })
   .catch(async () => check(false, "Renew sign-in renews the token and Drive's answer shows", await page.evaluate(() => $("#left .gt-access").textContent)));
 await page.context().close();
-viewOnly.delete(GT.extractions);
+viewOnly.delete(DATA);
 
 // ---- the token running out, and the store not answering: the mode and the work stay, Save waits for the next click; the
 // images with no model of before, so that each Save writes the first
@@ -438,8 +449,12 @@ await page.waitForFunction(() => document.documentElement.hasAttribute("data-ann
 await page.click("#fx-add");
 await page.evaluate(() => $("#gt-submit").click());
 await page.waitForFunction(() => $("#gt-dlg").open && !$("#gt-send").disabled);
+const goes = await page.evaluate(() => $("#gt-msg").textContent);
 await page.click("#gt-send");
 await page.waitForFunction(() => /^Uploaded/.test($("#gt-msg").textContent));
+const went = await page.evaluate(() => $("#gt-msg").textContent);
+await check([goes, went].every((t) => /beside .+ in its folder/.test(t) && !/Analysis Files/.test(t)),
+  "the Upload dialog says the model goes, and went, beside the image in its folder, naming no Analysis Files", [goes, went]);
 await page.click("#gt-close");
 await idle(page);
 const asCommon = await storedDrafts(page);

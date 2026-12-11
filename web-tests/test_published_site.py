@@ -170,6 +170,10 @@ def test_the_setup_page_ships_under_app_and_is_left_out_of_the_offline_list(tmp_
     assert (tmp_path / 'app' / 'setup.html').is_file()
     listed = {f['path'] for f in json.load(open(tmp_path / 'app' / 'offline.json'))['files']}
     assert not listed & {'setup.html', 'study-management/setup.js', 'study-management/data_mode.js'}, listed
+    # each tab's panel, a module and a stylesheet of its own, is Study Setup's alone
+    panels = {f'study-management/panels/{n}.{ext}' for n in ('study', 'view_defaults', 'models', 'algorithm', 'sources', 'permissions', 'images') for ext in ('js', 'css')}
+    assert {f[len('web/'):] for f in published() if f.startswith('web/study-management/panels/')} == panels
+    assert not listed & panels, listed
     assert {'index.html', 'study/shell.js'} <= listed
 
 
@@ -299,15 +303,16 @@ def test_the_site_and_the_app_each_carry_their_own_icon_and_poster(tmp_path):
 
 
 def test_a_studys_address_carries_its_own_icon_and_poster_or_the_apps(tmp_path):
-    """req/shell/site/icons: a study's icon and poster, at their fixed places under its web/ (req/shell/study/layout), and its
-    description reach its address."""
+    """req/shell/site/icons: a study's icon and poster, at their fixed places under its web/ (req/shell/study/layout), and the name and
+    description its study.json gives the Study Directory reach its address."""
     build.assemble(ROOT, str(tmp_path), {})
     site, own = build.SITE_URL, 0
-    assert len(build.studies(ROOT)) >= 3
-    for s in build.studies(ROOT):
+    listed = build.studies(ROOT)
+    assert len(listed) >= 3
+    for s in listed:
         m = build.study_layout.read(os.path.join(ROOT, 'studies', s['id']))
         html = (tmp_path / 'app' / (s['id'] + '.html')).read_text()
-        assert meta(html, 'og:title') == s['title'] and re.search(rf'<title>{re.escape(s["title"])}</title>', html)
+        assert meta(html, 'og:title') == m['title'] and re.search(rf'<title>{re.escape(m["title"])}</title>', html)
         assert meta(html, 'og:url') == f'{site}/app/{s["id"]}'
         assert icon_of(html) == (f'../studies/{s["id"]}/{m["icon"]}' if 'icon' in m else 'icon.svg'), s
         assert meta(html, 'og:image') == (f'{site}/studies/{s["id"]}/{m["poster"]}' if 'poster' in m else f'{site}/app/poster.jpg'), s

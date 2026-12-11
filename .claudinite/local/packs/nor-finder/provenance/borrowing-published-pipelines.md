@@ -36,3 +36,15 @@
 - **Reason:** a session used `unverified` rows as they stood; the "check first" note lived only in
   the dictionary's header, and this batch found such rows wrong (Interpolate, Fit.doFit).
 - **Actor:** @missingbulb (owner).
+
+## 2026-12-09 · reworded · points at the development-history rule for the version it ends (#1370)
+- **Reason:** the history entry is owed by whoever makes a version; the rule lives once, in image-algorithm-development.
+- **Actor:** @missingbulb (owner), through the #1370 build session.
+- **Model:** claude-sonnet-5-5
+- **Landed:** #1370
+
+## 2026-12-10 · reworded · names the lab command that runs it
+- **Reason:** the owner asked for the most-used operations to be runnable and for a lab command for
+  the crop screen.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

@@ -1,6 +1,7 @@
 """The explorer (explore.mjs) on the tests' fakes: a short seeded walk completes and writes its report; the same seed
 walks the same steps, and a replay of a run takes them again; and a fault planted in the page is found, a control
 that throws and a Drive write nobody asked for, each with the step a replay starts from."""
+import hashlib
 import json
 import os
 import re
@@ -56,9 +57,13 @@ def test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again(tmp_path, wor
     assert walked(other) != walked(first)
     replayed = explore(tmp_path / 'four', '--replay', str(tmp_path / 'one' / 'steps.json'))
     assert walked(replayed) == walked(first)
-    # the repo's worlds are of one Drive tree: these walks, and every other of the run, took the one making of it
-    made = [d for d in os.listdir(worlds_prepared_once) if os.path.exists(worlds_prepared_once / d / 'prepared.json')]
-    assert len(made) == 1 and not os.path.exists(tmp_path / 'one' / 'world'), made
+    # the four walks took the run's one making of their world's Drive tree, and none made a world of its own
+    import sys
+    sys.path.insert(0, HERE)
+    import prepare
+    tree = hashlib.sha256(json.dumps(prepare.drive_tree(os.path.join(HERE, 'worlds', 'visitor.json')), sort_keys=True).encode()).hexdigest()[:16]
+    assert os.path.exists(worlds_prepared_once / tree / 'prepared.json')
+    assert not [n for n in ('one', 'two', 'three', 'four') if os.path.exists(tmp_path / n / 'world')]
 
 
 def test_a_control_that_throws_is_found(tmp_path):
@@ -123,9 +128,9 @@ def replayed(tmp_path, world, steps):
 def test_confirming_a_sharing_correction_may_write_the_sharing_it_names(tmp_path):
     # the owner fixes the root's link sharing: the root is unshared and the study file given its own link, in one press
     run = replayed(tmp_path, 'owner-setup', [
-        {'kind': 'click', 'key': '#setup-rail > button:nth-of-type(4)', 'text': 'People'},
-        {'kind': 'click', 'key': '#sharing-corrections > li:nth-of-type(1) > div > button', 'text': 'Fix: Make it shared with named people only'},
-        {'kind': 'click', 'key': '#sharing-corrections > li:nth-of-type(1) > div > button:nth-of-type(1)', 'text': 'Confirm'}])
+        {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(1) > button:nth-of-type(5)', 'text': 'Permissions'},
+        {'kind': 'click', 'key': '#sharing-corrections > li > button', 'text': 'Fix: Make it shared with named people only'},
+        {'kind': 'click', 'key': '#sharing-corrections > li > details > div > div > button:nth-of-type(1)', 'text': 'Confirm'}])
     assert sorted(op for op, _ in run['steps'][2]['writes']) == ['share', 'unshare'], 'the correction wrote nothing, so the case proves nothing'
     assert not run['findings'], run['findings']
 
@@ -164,11 +169,12 @@ def test_bookkeeping_is_allowed_only_where_the_step_stood_to_make_it():
 def test_the_details_the_images_name_unfolds_are_not_found_wrong_for_showing(tmp_path):
     run = replayed(tmp_path, 'annotator', [
         {'kind': 'click', 'key': '#load-remote', 'text': ''},
-        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(4)', 'text': 'wide scan.png 3.4 MB'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(1)', 'text': 'Lab images (3)'},
+        {'kind': 'click', 'key': '#remote-list > button:nth-of-type(3)', 'text': 'wide scan.png 3.4 MB'},
         {'kind': 'click', 'key': '#remote-open', 'text': 'Open'},
         {'kind': 'click', 'key': '#image-box > div:nth-of-type(1) > h2', 'text': 'wide scan.png'},
         {'kind': 'click', 'key': '#file-name', 'text': 'Details'}])
-    assert run['steps'][4]['vars']['image'] == 'original', run['steps']
+    assert run['steps'][5]['vars']['image'] == 'original', run['steps']
     assert not [f for f in run['findings'] if f['oracle'] == 'shellStates'], run['findings']
 
 
@@ -339,3 +345,9 @@ def test_a_world_kept_is_prepared_once_and_one_of_another_tree_apart(tmp_path):
     assert sorted(os.listdir(other['rootDir'])) == ['scan.png', 'slide.png'] and os.path.exists(other['files']['photo'])
     assert sorted(os.listdir(first['rootDir'])) == ['slide.png']
 
+
+def test_a_study_of_the_repo_has_its_model_schema_where_the_walk_reads_it_from_github(tmp_path):
+    # Sources reads the model's format from the public repo, which holds every study's schema
+    run = replayed(tmp_path, 'owner-setup', [
+        {'kind': 'click', 'key': '#setup-rail > div:nth-of-type(1) > button:nth-of-type(6)', 'text': 'Sources'}])
+    assert not [f for f in run['findings'] if f['class'] == 'bug'], run['findings']

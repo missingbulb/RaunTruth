@@ -205,7 +205,9 @@ try {
   if (!inViewer.icon.endsWith("/studies/viewer/web/icon.svg")) problems.push("switching to the Image Viewer did not swap in its icon: " + inViewer.icon);
   if (inViewer.path !== "/web/") problems.push("the Image Viewer's address is not the bare one: " + inViewer.path);
   if (inViewer.image || inViewer.file !== "" || inViewer.unload || inViewer.loaded) problems.push("switching study did not unload the image: " + JSON.stringify(inViewer));
-  if (inViewer.teststudy || inViewer.css.length) problems.push("TestStudy left its panels or stylesheet behind: " + inViewer.css);
+  // the Image Viewer's own, its image browser's (req/viewer/image-browser), stays
+  const others = (css) => css.filter((h) => !h.includes("studies/viewer/"));
+  if (inViewer.teststudy || others(inViewer.css).length) problems.push("TestStudy left its panels or stylesheet behind: " + inViewer.css);
   // the Image Viewer names no channels, and no image is open to give any: none are listed
   if (inViewer.channels !== "" || !inViewer.noHelp) problems.push("the channels are still the old study's: " + inViewer.channels);
   // the last row opens Add my Study in place (req/shell/study/request-form), the walk study_request_driver.mjs drives
@@ -220,11 +222,12 @@ try {
 
   // into NoR Finder by a click, then back: NoR's panels and listeners leave with it
   await page.click("#study-menu summary");
-  await page.click("#study-list a >> text=NoR Finder");
+  await page.click('#study-list a[data-id="nor"]');
   await page.waitForSelector("#nor-summary", { state: "attached" });
   await page.waitForFunction(() => document.querySelector("#status").textContent !== "Reading the image…" && document.querySelector("#busy").hidden);
   const inNor = await shown();
   console.log(JSON.stringify(inNor), "listeners", await listeners());
+  if (inNor.css.some((h) => h.includes("studies/viewer/"))) problems.push("the Image Viewer left its stylesheet behind: " + inNor.css);
   if (!inNor.stayed || inNor.path !== "/web/nor" || inNor.title !== "NoR Finder") problems.push("choosing NoR Finder did not swap it in at /web/nor: " + JSON.stringify(inNor));
   if (inNor.image || inNor.file !== "") problems.push("an image opened in NoR Finder after the switch: " + JSON.stringify(inNor));
   // a summary goes with the study that set it: NoR's Summary box carries no Download Summary of TestStudy's
@@ -237,7 +240,7 @@ try {
   console.log(JSON.stringify(back), "listeners", after);
   if (!back.stayed || back.path !== "/web/") problems.push("Back did not return to the Image Viewer in place: " + JSON.stringify(back));
   if (after !== alone) problems.push(`NoR Finder left listeners behind: ${after} on the shell, ${alone} before it came`);
-  if (back.css.length) problems.push("NoR Finder left its stylesheet behind: " + back.css);
+  if (others(back.css).length) problems.push("NoR Finder left its stylesheet behind: " + back.css);
   await page.goForward();
   await page.waitForSelector("#nor-summary", { state: "attached" });
   if (!(await shown()).stayed) problems.push("Forward reloaded the page");

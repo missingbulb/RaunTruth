@@ -3,9 +3,10 @@ which git never holds; the repository keeps no list of the images: the study fil
 
     python3 lab/fetch.py STUDY            # the ground truth, and its images: fetch what is missing, verify each SHA-256
 
-The study file (rauntruth-study.json, format rauntruth-study/2) is the lab's one interface to a study's Drive store
-(lab/study-file): its id is read from the environment variable RAUNTRUTH_STUDY_<STUDY> and never kept in the repo or
-printed. It names the images (id, SHA-256), the marks, the damaged areas and the stage. The lab lists no folder: it
+The study file (rauntruth-study.json, format rauntruth-study/3) is the lab's one interface to a study's Drive store
+(lab/study-file): its id is the environment variable RAUNTRUTH_STUDY_<STUDY>'s where that is set, else the one the study's root
+holds by that name (the root its study.json names, listed by link), and never kept in the repo or printed. It names the marks and the stage, and the index file (`index_file`) that names the images (id, SHA-256) and
+holds the damaged areas; a file of the format before holds that index itself. The lab lists no folder: it
 downloads the files the study file names by id. The ground truth is the model file each lock names (the owner's, req/shell/extractions/lock), its latest
 content (lab/gt-marks), kept in its model-only form (lab/dataset-sha). Reading needs the study file and the files it
 names shared as "Anyone with the link"; nothing here signs in.
@@ -13,6 +14,7 @@ names shared as "Anyone with the link"; nothing here signs in.
 import inspect
 import argparse
 import hashlib
+import html
 import json
 import os
 import re
@@ -21,6 +23,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from study import STUDIES
 import model_file
+import study_layout
 
 # the stages from which a study's ground truth and scores are frozen
 FROZEN_STAGES = ('review', 'public')
@@ -34,8 +37,40 @@ class ChecksumMismatch(Exception):
     pass
 
 
+class CannotList(Exception):
+    """A link-shared folder's listing could not be read, or came in a shape this reader does not know. Its message never holds the folder's id."""
+
+
+# a listing page's entries: each one's id and the rest of its block up to the next entry, and its title
+ENTRY = re.compile(r'<div class="flip-entry" id="(?:entry-)?([^"]+)"(.*?)(?=<div class="flip-entry" id="|</div></div></body>|\Z)', re.S)
+TITLE = re.compile(r'<div class="flip-entry-title">(.*?)</div>', re.S)
+
+
 class GoogleDrive:
     """The real transport: public files, read with no key."""
+
+    def listing_page(self, folder_id):
+        import requests
+        got = requests.get('https://drive.google.com/embeddedfolderview', params={'id': folder_id}, timeout=60)
+        if got.status_code != 200:
+            raise CannotList(f'Drive answered {got.status_code} for the folder: is it shared as "Anyone with the link"?')
+        return got.text
+
+    def listing(self, folder_id):
+        """[{'id', 'name', 'folder'}] of a link-shared folder's entries, from Drive's public listing page. A page that
+        is not that listing, or whose entries this reader cannot all parse, raises CannotList: the page's shape is not ours."""
+        page = self.listing_page(folder_id)
+        if 'class="flip-entries"' not in page:
+            raise CannotList('the answer is not a folder listing: is the folder shared as "Anyone with the link"?')
+        out = []
+        for fid, rest in ENTRY.findall(page):
+            title = TITLE.search(rest)
+            if not title:
+                raise CannotList("a listing entry has no title: the listing page's shape is not the one this reader knows")
+            out.append(dict(id=fid, name=html.unescape(title.group(1)).strip(), folder='aria-label="Folder"' in rest))
+        if page.count('class="flip-entry"') != len(out):
+            raise CannotList("the listing's entries could not all be read: the listing page's shape is not the one this reader knows")
+        return out
 
     def download(self, drive_id, out):
         import gdown
@@ -51,6 +86,9 @@ def sha256_of(path):
         for block in iter(lambda: f.read(1 << 20), b''):
             h.update(block)
     return h.hexdigest()
+
+
+STUDY_FILE_NAME = 'rauntruth-study.json'
 
 
 def env_name(sid):
@@ -106,6 +144,22 @@ class StudyFile:
         if not isinstance(doc, dict):
             raise SystemExit("the study file is not JSON: is the id in the environment variable the study file's?")
         self.doc = doc
+        self.index_doc = self._index_file(os.path.join(raw, 'index-file.json'))
+
+    def _index_file(self, out):
+        """The index file the study file names under `index_file`, or None where it names none (the format before holds its index itself)."""
+        fid = self.doc.get('index_file')
+        if not isinstance(fid, str) or not fid:
+            return None
+        try:
+            self.transport.download(fid, out)
+            doc = json.load(open(out))
+        except Exception:
+            doc = None
+        if not isinstance(doc, dict):
+            raise SystemExit("the study file's `index_file` names a file this reader cannot fetch or read as JSON: "
+                             'is it shared as "Anyone with the link"?')
+        return doc
 
     @property
     def stage(self):
@@ -123,8 +177,14 @@ class StudyFile:
     def frozen_message(self, what):
         return f'{what} stops: the study is in {self.stage.capitalize()}, so its ground truth and scores are frozen'
 
+    @property
+    def index(self):
+        """The study index, {folders, images, ...}: the index file's where the study file names one, else the study file's own."""
+        held = self.index_doc if self.index_doc is not None else self.doc.get('index')
+        return held if isinstance(held, dict) else {}
+
     def index_images(self):
-        index = self.doc.get('index') if isinstance(self.doc.get('index'), dict) else {}
+        index = self.index
         return [i for i in index.get('images') or [] if isinstance(i, dict) and i.get('id') and i.get('name')]
 
     def image_ids(self):
@@ -133,7 +193,8 @@ class StudyFile:
 
     def damaged(self):
         """{image SHA-256: damaged areas, [[[x, y], ...], ...] in its pixels}: the study file's tags, by Drive id."""
-        tags = self.doc.get('tags') if isinstance(self.doc.get('tags'), dict) else {}
+        held = self.index_doc.get('tags') if self.index_doc is not None else self.doc.get('tags')
+        tags = held if isinstance(held, dict) else {}
         by_id = tags.get('images') if isinstance(tags.get('images'), dict) else {}
         shas = {v: k for k, v in self.image_ids().items()}
         return {shas[fid]: own['damaged'] for fid, own in by_id.items()
@@ -146,15 +207,31 @@ class StudyFile:
                 if isinstance(m, dict) and isinstance(m.get(kind), dict) and isinstance(m[kind].get('file'), str)}
 
 
+def listed_study_file(sid, transport):
+    """The id of the study file in the study's root, found by listing the root its study.json names by link, or None where the
+    study has no root, the listing cannot be read, or the root holds no such file."""
+    root = re.search(r'/folders/([\w-]+)', study_layout.read(os.path.join(STUDIES, sid)).get('root') or '')
+    if not root:
+        return None
+    try:
+        entries = transport.listing(root.group(1))
+    except CannotList as e:
+        print(f'the study {sid} root could not be listed: {e}', file=sys.stderr)
+        return None
+    return next((e['id'] for e in entries if e['name'] == STUDY_FILE_NAME and not e['folder']), None)
+
+
 def study_file(sid, transport=None):
-    """The study's study file, or exit 2 naming the environment variable while it is not set."""
+    """The study's study file: by the id its environment variable holds, else the one its root holds; exit 2 naming the
+    environment variable while neither gives one."""
     var = env_name(sid)
-    fid = os.environ.get(var)
+    transport = transport or GoogleDrive()
+    fid = os.environ.get(var) or listed_study_file(sid, transport)
     if not fid:
-        print(f'the lab reads study {sid} through its study file, whose Drive id the environment variable {var} holds, '
-              f'and {var} is not set', file=sys.stderr)
+        print(f'the lab reads study {sid} through its study file, whose Drive id the environment variable {var} holds '
+              f'or its root, listed by link, shows, and neither gave one', file=sys.stderr)
         raise SystemExit(2)
-    return StudyFile(transport or GoogleDrive(), fid, os.path.join(STUDIES, sid, 'data', 'raw'))
+    return StudyFile(transport, fid, os.path.join(STUDIES, sid, 'data', 'raw'))
 
 
 def image_path(raw, entry):

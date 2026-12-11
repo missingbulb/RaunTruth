@@ -3,7 +3,7 @@
   "description": "Cerebral vessels in CD31 confocal z-stacks, traced, counted by branch and measured by length.",
   "stage": "Develop",
   "summary": {"mask": true},
-  "results": {"measures": [{"title": "Branch segments", "count": ["edges"]}]},
+  "results": {"measures": [{"key": "edges", "title": "Branch segments", "count": ["edges"]}]},
   "phases": [
     {
       "key": "find",

@@ -1,0 +1,23 @@
+/* Study Setup's Permissions panel (data-panel=permissions): its own rules */
+
+/* a correction is a card of one line, the item, what to change and its Fix or its link; unfolded, the rest */
+#sharing-corrections .sharing-correction { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
+#sharing-corrections .sharing-how { flex: 1 1 0; min-width: 0; }
+#sharing-corrections .sharing-correction > :is(button, a) { flex: none; margin: 0; line-height: 20px; white-space: nowrap; }
+#sharing-corrections .sharing-line { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; line-height: 20px; white-space: nowrap; }
+#sharing-corrections .sharing-line::-webkit-details-marker { display: none; }
+#sharing-corrections .sharing-line::before { content: "\25B8"; flex: none; width: 1em; color: var(--accent); }
+#sharing-corrections details[open] > .sharing-line::before { content: "\25BE"; }
+#sharing-corrections .sharing-item { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#sharing-corrections .sharing-change { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#sharing-corrections .sharing-body { padding: 2px 0 4px 1.5em; }
+#sharing-corrections .sharing-body > * { margin: 4px 0; }
+
+/* who holds which level: a row a person, a mark where they hold it */
+#people-table { border-collapse: collapse; width: 100%; }
+#people-table :is(th, td) { padding: 3px 8px; text-align: center; font-weight: normal; overflow-wrap: normal; }
+#people-table thead th { font-weight: 600; }
+#people-table thead tr > * { border-bottom: 1px solid var(--line); }
+#people-table tbody th.who { text-align: left; overflow-wrap: anywhere; }
+#people-table tbody tr + tr > * { border-top: 1px solid var(--line); }
+#people-table .holds { color: var(--accent); }

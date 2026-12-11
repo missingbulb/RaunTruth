@@ -38,7 +38,14 @@ def test_a_rule_naming_a_multi_value_tag_alone_hides_every_value_of_it(out):
     assert out['hidden'] == [True, False, True, False, False]
 
 
-def test_groups_follow_the_folders_or_the_values_with_the_untagged_last(out):
-    assert out['byFolder'] == [['Data', ['1', '4']], ['Data / sub', ['2']], ['Elsewhere', ['3']]]
+def test_with_no_grouping_tag_one_flat_list_by_name_else_a_group_per_value_the_untagged_last(out):
+    assert out['flat'] == [['All images', ['4', '2', '3', '1']]]
+    assert out['flatFolder'] == out['flat']
+    assert out['none'] == []
     assert out['byTag'] == [['group: sick', ['2', '4']], ['group: wild-type', ['1']], ['No group', ['3']]]
     assert out['names'] == ['group']
+
+
+def test_a_chip_for_each_tag_but_the_folders_and_values_of_one_tag_pass_either(out):
+    assert out['chips'] == ['group:sick', 'group:wild-type', 'z']
+    assert out['passes'] == {'none': ['1', '2', '3', '4'], 'word': ['4'], 'either': ['1', '2', '4'], 'both': ['4'], 'absent': []}

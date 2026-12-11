@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { serveSite } from "./site_server.mjs";
 import { mustHold } from "./checks.mjs";
+import { folderImages } from "./folder_index.mjs";
 
 import { cutShort } from "./page_errors.mjs";
 import { pw, launch } from "./harness.mjs";
@@ -89,16 +90,22 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   add(rootDir, root);
   if (members) root.readableBy(...members);
   const SUB = FILES.find((f) => f.folder && f.parent === ROOT)?.id ?? null;
-  // gt: the study set up, its study file in ROOT, the page's own as its set-up wrote it, naming the extractions folder kept outside ROOT,
-  // which Drive's sharing lets anyone signed in write to (req/shell/data/roles)
-  const GT = {};
+  // gt: the study set up, its study file in ROOT, the page's own as its set-up wrote it
   if (gt) {
-    GT.extractions = w.folder("Extractions", { in: "elsewhere", id: "dmextractions0000000001" }).writableByAnyone().id;
-    root.saysStudy({ data: null, extractions: GT.extractions }, { id: "dmsettings00000000001" });
+    root.saysStudy({ data: null }, { id: "dmsettings00000000001" });
+    // and its index of the images ROOT and its subfolders hold, as Study Setup builds it (req/shell/data/index)
+    const images = FILES.filter((f) => f.folder && f.parent === ROOT).flatMap((f) => folderImages(FILES, f.id, f.name));
+    const all = [...folderImages(FILES, ROOT, "Study folder one"), ...images];
+    if (all.length) root.indexes(all);
   }
   const settings = root.studyFile();
   // the study file's keys changed, as the owner's Study Setup would have written them (the marks, the stage), the rest kept
-  const studyFile = (changes) => root.saysStudy(changes);
+  // (an index written into it is the one the page reads, the index file gone)
+  const studyFile = (changes) => {
+    const file = "index" in changes && FILES.find((f) => f.parent === ROOT && f.name === "RaunTruth-images.json");
+    if (file) w.removeFile(file);
+    return root.saysStudy("index" in changes ? { ...changes, index_file: undefined } : changes);
+  };
   // the folders Drive lets the user only view
   const viewOnly = drive.viewOnly;
   // the folders shared with the signed-in user alone, not "Anyone with the link": the site's key reads neither them nor what they hold
@@ -135,17 +142,19 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
   // precedence over these; keepSettings: the settings an earlier visit saved to Drive, kept; viewport: the window's
   // size; name: the signed-in user's; until: when their token runs out, in place of an hour on; learned: what the
   // page last learned from Google for them, kept with the sign-in; welcome: the welcome
-  // popup not yet answered, as on a first visit; setup: the study's Study Setup page, not the study; at: an address
+  // popup not yet answered, as on a first visit; directory: the study list's settings files read before (world.mjs's
+// keepsStudyDirectory), true for none known; setup: the study's Study Setup page, not the study; at: an address
   // opened in place of the study's own, its caller waiting for what it shows
   // each page open() opened, by the device it was opened on
   const devices = new WeakMap();
   async function open(signedIn, { scopes, email, seed = {}, cached = [], id = "teststudy", study, prepare, scale = 1, keepSettings = false,
-    viewport, name = "Tester", until, learned, welcome = false, setup = false, at } = {}) {
+    viewport, name = "Tester", until, learned, welcome = false, setup = false, at, directory } = {}) {
     // each visit a user whose Drive holds no settings of the site's yet, unless keepSettings: what an earlier visit saved
     if (!keepSettings) for (const { owner } of [...google.settings]) google.savedSettings(owner, null);
     const device = w.device().with({ deviceScaleFactor: scale, ...(viewport ? { viewport } : {}) }).keeps(seed);
     for (const { cache, ...entry } of cached) device.keepsCached(cache, [entry]);
     if (editHistory) device.withEditHistoryShown();
+    if (directory) device.keepsStudyDirectory(directory === true ? {} : directory);
     const who = (email && email !== EMAIL) || name !== tester.name ? { email: email || EMAIL, name, scopes: SCOPES } : tester;
     if (signedIn && !("nor-google-sign-in" in seed)) device.signedInAs(who, { scopes, learned, ...(until ? { tokenLeft: until - Date.now() } : {}) });
     // the welcome popup answered before, and remembered (req/shell/account/welcome), unless a first visit
@@ -174,5 +183,5 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     if (on) await page.waitForFunction(() => document.documentElement.dataset.mode === "data");
   }
 
-  return { w, root, drive, google, python, ROOT, FILES, SUB, GT, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, dataManagement, check: mustHold, done, close, origin, EMAIL };
+  return { w, root, drive, google, python, ROOT, FILES, SUB, settings, studyFile, hidden, writers, writes, keptForever, viewOnly, sharedOut, thumbs, open, dataManagement, check: mustHold, done, close, origin, EMAIL };
 }

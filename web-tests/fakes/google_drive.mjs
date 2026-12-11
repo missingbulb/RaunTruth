@@ -26,6 +26,8 @@
 //     holds one (held.mjs) to make it slower than the user
 //   drive.uploaded = (file) => {};                     each file the page creates or replaces, once it has
 //   drive.linkEdit   ids of the items whose link permission lets anyone edit, not only read
+//   drive.calls[k].began, .answered                    when a call arrived and when it was answered, as ticks of drive.tick(): a test says two
+//     requests were in flight together when each began before either was answered
 //   drive.calls, drive.writes, drive.thumbs, drive.shared, drive.unshared, drive.keptForever   what the page asked
 //     (a call of a batch request is logged on its own, batched: true, and the request itself as kind "batch")
 //   a file the page replaces keeps the version it had, as Drive does: file.revisions, each {id, bytes, modifiedTime,
@@ -33,8 +35,6 @@
 //     are listed from drive.readers, drive.writers and the link's access, added and deleted at files/<id>/permissions
 //   drive.next(predicate)                              the next call matching it, once it is answered
 //   drive.inflight                                     how many calls are being answered now
-//   drive.offered                                      files the remote files dialog lists in whichever folder it shows
-//     (its listings alone, which ask for thumbnails), as a test hands the user a file to open
 //   drive.rootOf(study)                                the study's own folder, as its study.json names it;
 //     drive.studies: the ids of the studies whose own folders it holds
 //   drive.writableBy(folder, ...emails)                Drive's sharing lets them add to it; writableByAnyone(folder):
@@ -76,7 +76,7 @@ function makeDrive() {
   let n = 0, clock = Date.parse("2026-11-05T08:00:00Z");
   const tick = () => new Date(clock += 1000).toISOString();
   const drive = {
-    files: [], viewOnly: new Set(), writers: new Map(), readers: new Map(), hidden: new Set(), offered: new Set(), waiting: [], tick,
+    files: [], viewOnly: new Set(), writers: new Map(), readers: new Map(), hidden: new Set(), waiting: [], tick,
     // what is made or written from here on carries times from ms on
     clockAt(ms) { clock = ms; },
     get: (id) => drive.files.find((f) => f.id === id),
@@ -183,8 +183,7 @@ export function driveAnswers(drive, google) {
     const sees = (g) => reads(g, who);
     if (call.kind === "list") {
       if (!sees(drive.get(call.parent))) return notFound();
-      const offered = fields.includes("thumbnailLink") ? [...drive.offered].map((id) => drive.get(id)).filter(Boolean) : [];
-      return json(200, { files: drive.files.filter((g) => (g.parent === call.parent || g.also?.includes(call.parent)) && (call.names === null || call.names.includes(g.name)) && (!call.foldersOnly || g.folder)).concat(offered).map((g) => meta(g, fields)) });
+      return json(200, { files: drive.files.filter((g) => (g.parent === call.parent || g.also?.includes(call.parent)) && (call.names === null || call.names.includes(g.name)) && (!call.foldersOnly || g.folder)).map((g) => meta(g, fields)) });
     }
     if (u.pathname.startsWith("/upload/")) {
       // the file's SHA-256 in the answer where the write asks for it, as Drive gives it
@@ -312,6 +311,7 @@ export function driveAnswers(drive, google) {
     call.kind = u.pathname === BATCH ? "batch" : req.method !== "GET" ? "write" : !id ? "list" : u.searchParams.get("alt") === "media" ? (call.range ? "piece" : "download") : "details";
     if (call.kind === "piece") call.kind = "download", call.piece = true;
     drive.calls.push(call); drive.inflight++;
+    call.began = tick();
     await drive.hold(call);
     try {
       // Google's refusal of a throttled download lacks the header that lets the page read it: a failed request
@@ -319,6 +319,7 @@ export function driveAnswers(drive, google) {
       return await answer(req, call);
     } finally {
       drive.inflight--;
+      call.answered = tick();
       for (const w of [...waiting]) if (w.match(call)) { waiting.splice(waiting.indexOf(w), 1); w.ok(call); }
     }
   };

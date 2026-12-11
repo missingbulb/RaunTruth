@@ -22,6 +22,7 @@ score on the owner's labels keeps anything.
 | `imagej_dictionary.yaml` | an ImageJ command or API call, its op, its Python, and the `gotchas` read from the Java source |
 | `sources.yaml` | each source's URL, licence and the commit it was read at |
 | `match.py` | the search (below) |
+| `run_ops.py` | the most-used ops as code, and `run_chain`, which runs a recipe on a 2-D image and names each step that ran, fell back or could not run |
 
 ```
 python3 dev/tools/recipe_book/match.py --census
@@ -44,6 +45,12 @@ output is what the first render shows the owner (State 2), and it becomes the fi
 3. Check each recipe's `assumptions` against the samples: polarity, 2D or 3D, density, stain,
    scale. Drop a recipe whose assumption the samples break, and write which assumption in the ledger.
 4. Pick one to three chains that differ in **mechanism**, not three thresholds on one chain.
+   Run each on a sample first, and read its log: a chain runs as far as `run_ops.py` has its ops.
+
+   ```
+   python3 dev/tools/recipe_book/run_ops.py RECIPE_ID IMAGE --u PX --out DIR
+   ```
+
    Translate each step through `ops.yaml`: the trick's `invoke` or the op's `python`. Take sizes
    from `u`, never from the source's pixels (`as_written` shows those). Act on a dictionary
    `gotcha` where it changes what the step does: ImageJ's `Watershed` splits by the distance map,
@@ -87,6 +94,9 @@ output is what the first render shows the owner (State 2), and it becomes the fi
    ours thresholds per image). Build these as versions.
 5. Every direction goes into ideation step 3's table of untried ideas, and is built as ideation
    step 4 says.
+
+A study's first version, and every version built from a borrowed pipeline, gets its entry in the study's development
+history, as [image-algorithm-development](../image-algorithm-development/SKILL.md)'s development-history section says.
 
 ## 3. Reading an ImageJ macro or script
 

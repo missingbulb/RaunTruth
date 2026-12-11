@@ -10,3 +10,4 @@ export function accepts(accept) {
 export const isTiff = (name) => /\.tiff?$/i.test(name);
 // whether an image is one the remote store cannot picture, which the page previews itself: a TIFF, a cellSens .vsi
 export const previewedHere = (name) => isTiff(name) || /\.vsi$/i.test(name);
+export { kept as keptByPage } from "./image_names.js";

@@ -3,7 +3,7 @@
     python3 lab/stage.py STUDY                   # print the stage: unknown while the study file names none
     python3 lab/stage.py STUDY --stop-if-frozen  # also exit 3, saying so, in Review and Public
 
-Exit 2 while RAUNTRUTH_STUDY_<STUDY> is not set. An unattended task that would change a study's algorithm or scores
+Exit 2 while neither RAUNTRUTH_STUDY_<STUDY> nor the study's root, listed by link, gives the study file's id. An unattended task that would change a study's algorithm or scores
 asks this first: from Review on the study is frozen.
 """
 import argparse

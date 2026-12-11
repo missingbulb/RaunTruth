@@ -1,5 +1,5 @@
 // Drives the Google Drive dialog (web/) in headless Chromium against the Drive fake serving the folder
-// IMAGES, its rauntruth-previews.tiff among them, each file with its SHA-256 where a request's fields ask, as
+// IMAGES, its RaunTruth-previews.tiff among them, each file with its SHA-256 where a request's fields ask, as
 // Drive gives it. Checks req/shell/drive/previews: the file is not listed and is downloaded once; the images it covers show their
 // preview and what they hold with no read of their own, a stack turning while the pointer is over its row; one
 // it lacks, or one changed since it was made, is read as without it; a page opened with the copy kept reads it, and
@@ -17,9 +17,10 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { orMissed, untilHeard } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
+import { folderImages } from "./folder_index.mjs";
 
 const [images, shots] = process.argv.slice(2);
-const PREVIEWS = "rauntruth-previews.tiff";
+const PREVIEWS = "RaunTruth-previews.tiff";
 const FILES = fs.readdirSync(images).sort().map((name) => ({ name, bytes: fs.readFileSync(path.join(images, name)) }));
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 
@@ -143,6 +144,39 @@ try {
   check(await page.evaluate(() => $("#usage-dlg").open && !/Reading/.test($("#storage-list").textContent)), "Manage storage opens, its listing read");
   const thumbs = await page.evaluate(() => [...document.querySelectorAll("#storage-list .entry[data-kind=thumb] .what")].map((e) => e.textContent));
   check(thumbs.some((t) => /1 folder's previews/.test(t)), `Manage storage counts it with its study's thumbnails: ${thumbs}`);
+
+  // a study with a root: its data folder's previews file, beside the images, whatever its letter case; the Previews
+  // folder of the root, of before, is never listed nor read
+  const pvFile = file(PREVIEWS).bytes;
+  const rooted = async ({ name, decoy = false }) => {
+    const root = w.folder("Study root").public(), data = root.folder("Data").public();
+    for (const f of FILES) if (f.name !== PREVIEWS) data.holds(f, { createdTime: "2026-10-01T10:00:00Z" });
+    const beside = name ? data.holds({ name, bytes: pvFile }) : null;
+    const old = decoy ? root.folder("Previews").public() : null;
+    const former = old?.holds({ name: `${data.id}.tiff`, bytes: pvFile });
+    root.saysStudy({ folders: [data.id] });
+    // the study's index of the folder's images, and its previews file named in the study file, as Study Setup writes them
+    root.indexes(folderImages(drive.files, data.id, "Data"));
+    if (beside) root.namesPreviews(data, beside);
+    w.studies.rootedAt("teststudy", root.id);
+    w.studies.edit("teststudy", (own) => ({ ...own, files: { ...own.files, accept: ".tif,.tiff,.png" } }));
+    const own = w.device(), p = await own.opens("teststudy", { until: "title" }), from = drive.calls.length;
+    await pressDrive(p);
+    await p.waitForFunction(() => document.querySelectorAll("#remote-list .item").length > 0);
+    await quiet({ page: p });
+    const seen = drive.calls.slice(from), shown = await rows(p);
+    const out = { shown, covered: !!row(shown, "a flat.tif").pic, previewsRead: !!beside && seen.some((c) => c.kind === "download" && c.id === beside.id),
+      formerRead: !!former && seen.some((c) => c.kind === "download" && c.id === former.id), oldListed: !!old && seen.some((c) => c.kind === "list" && c.parent === old.id) };
+    await own.close();
+    return out;
+  };
+  for (const name of [PREVIEWS, PREVIEWS.toLowerCase()]) {
+    const r = await rooted({ name, decoy: true });
+    check(r.covered && r.previewsRead && !r.formerRead && !r.oldListed && !r.shown.some((x) => x.name.toLowerCase() === PREVIEWS.toLowerCase()),
+      `${name} beside a study's images pictures every TIFF it covers, is not listed, and the root's Previews folder is never read: ${JSON.stringify(r)}`);
+  }
+  const bare = await rooted({ decoy: true });
+  check(!bare.formerRead && !bare.oldListed, `a root's Previews/<folder id>.tiff gives none and is never requested: ${JSON.stringify(bare)}`);
 } finally {
   await device.close(); await browser.close(); server.close();
 }

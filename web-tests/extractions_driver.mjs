@@ -15,18 +15,30 @@ import { until, idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { fromScratch } from "./annotating.mjs";
-import { personFile } from "../web/shared/truth_folders.js";
+import { personFile } from "./old_extractions.mjs";
+import { modelName } from "../web/shared/image_names.js";
+import { folderImages, holdImages } from "./folder_index.mjs";
 import * as ta from "../web/shared/truth_actions.js";
 import { modelText, parseModel } from "../web/shared/model_file.js";
 import * as fx from "./studies/teststudy/web/ground-truth-tasks/gt_actions.js";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
-const { w, drive, GT, studyFile, writes, keptForever, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+const { w, drive, ROOT, root, studyFile, writes, keptForever, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });
+// a root of the earlier layout still holds an Analysis folder: nothing reads it
+const leftover = w.of(ROOT).folder("Analysis", { bySite: true }).writableByAnyone();
 const ME = "someone@example.com", YAEL = "yael@lab.org";
+// the study index says which folder each image is in, which is where its model is saved
+// the images are in a data folder of their own, which the study file lists and Drive lets a tagger write, as it does not the root
+const DATA = w.of(ROOT).folder("Data").public().id;
+w.of(DATA).writableOnlyBy("tester@example.com", ME);
+holdImages(w.of(DATA), [image, second]);
+studyFile({ folders: [DATA] });
+root.indexes(folderImages(drive.files, DATA));
 
 const shaOf = (file) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const subName = (file) => `${path.basename(file).replace(/\.[^.]*$/, "")}__${shaOf(file).slice(0, 8)}`;
-const sub = w.of(GT.extractions).folder(subName(image), { bySite: true });
+const modelOf = (file) => modelName(path.basename(file));
+const sub = w.of(leftover.id).folder(subName(image), { bySite: true });
 const doc = (who, marks) => JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: who, image: { name: path.basename(image), sha256: shaOf(image) },
   labels: [{ threshold: 100, count: 7 }], marks: marks.map(([x, y], k) => ({ id: "m" + (k + 1), x, y })), checked: true });
 // the user's own extraction of IMAGE, another person's and a batch run's
@@ -37,7 +49,7 @@ const yaelBytes = Buffer.from(yael.bytes);
 studyFile({ marks: { [shaOf(image)]: { gt: { file: yael.id, by: YAEL }, official: { file: yael.id, by: YAEL } } } });
 
 const loaded = (page, name) => page.waitForFunction((n) => st.fileName === n && !!window.shellForTests?.page.get("image") && /^Image loaded/.test($("#status").textContent), name);
-const opened = async (page, file) => { await openFromDrive(page, file); await loaded(page, path.basename(file)); };
+const opened = async (page, file) => { await openFromDrive(page, file, { in: DATA }); await loaded(page, path.basename(file)); };
 // Load Common Model pressed, and the model it loads on view
 const loadCommon = async (page) => {
   await page.waitForFunction(() => !!$("#annotate-load").checkVisibility() && !$("#annotate-load").disabled);
@@ -74,22 +86,26 @@ await opened(page, image);
 await page.waitForFunction(() => document.documentElement.dataset.gtLookup === "done" && !!$("#annotate-file").checkVisibility());
 await idle(page);
 await check(!(await page.evaluate(() => $("#annotate-load").checkVisibility())), "with files of before and no model, Load Common Model is not offered");
+// req/shell/extractions/list: the opening asked for the image's model once, by name in the image's own folder, and asked about no other folder
+const asks = drive.calls.filter((c) => c.kind === "list" && c.names?.includes(modelOf(image)));
+await check(asks.length === 1 && asks[0].parent === DATA && !drive.calls.some((c) => c.parent === leftover.id || c.parent === sub.id),
+  "an image opening makes one request for its model, a query by name on the image's own folder, and asks nothing of the Analysis folder of before", asks.map((c) => [c.parent, c.names]));
 await fromScratch(page, "#run");
 await until(page, () => !!window.teststudy.model());
 await page.click("#fx-add");
 const w0 = writes.length;
 await check(/^Uploaded/.test(await saved(page)), "Save on it lands");
-const model = () => drive.files.find((f) => f.parent === GT.extractions && f.name === `${subName(image)}.json`);
+const model = () => drive.files.find((f) => f.parent === DATA && f.name === modelOf(image));
 await check(!!model() && (await ta.lastBy(bodyOf(model()).history)).by === ME,
   "it is written as the image's model", model() && bodyOf(model()));
-await check(Buffer.compare(yael.bytes, yaelBytes) === 0 && JSON.stringify(writes.slice(w0)) === JSON.stringify([["create", `${subName(image)}.json`]]) && Buffer.compare(batch.bytes, Buffer.from(doc(null, [[30, 30]]))) === 0
+await check(Buffer.compare(yael.bytes, yaelBytes) === 0 && JSON.stringify(writes.slice(w0)) === JSON.stringify([["create", modelOf(image)]]) && Buffer.compare(batch.bytes, Buffer.from(doc(null, [[30, 30]]))) === 0
   && bodyOf(mine).marks.length === 1, "the other's file, the user's own of before and the run's are unchanged, and the model alone was written", writes.slice(w0));
 await page.click("#annotate-clear");
 await page.waitForFunction(() => !!$("#annotate-load").checkVisibility());
 await check(await page.evaluate(() => !$("#annotate-load .badge").checkVisibility()), "the model is offered now, not locked: a GT or official mark of before locks nothing");
 await page.context().close();
 
-// ---- Save twice on an image of no extraction: one file in the extractions folder, two revisions (req/shell/extractions/layout)
+// ---- Save twice on an image of no extraction: one file beside the image, two revisions (req/shell/extractions/layout)
 page = await open(true, { email: ME });
 await opened(page, second);
 await fromScratch(page, "#run");
@@ -99,8 +115,8 @@ await check(/^Uploaded/.test(await saved(page)), "Save on an image with no extra
 await page.click("#fx-add");
 const marksNow = await page.evaluate(() => window.teststudy.model().marks.length);
 await check(/^Uploaded/.test(await saved(page)), "and again");
-const files = drive.files.filter((f) => f.parent === GT.extractions && f.name.startsWith(subName(second)));
-await check(files.length === 1 && files[0].name === `${subName(second)}.json` && !files[0].folder, "one file `<stem>__<sha8>.json` in the extractions folder, and no subfolder", files.map((f) => f.name));
+const files = drive.files.filter((f) => f.parent === DATA && f.name === modelOf(second));
+await check(files.length === 1 && !files[0].folder && !drive.files.some((f) => f.parent === leftover.id && f.name.startsWith(subName(second))), "one file `<stem>_model.json` beside the image, and nothing in the Analysis folder", files.map((f) => f.name));
 await check(files[0].revisions.length + 1 === 2 && keptForever.includes(files[0].name) && bodyOf(files[0]).marks.length === marksNow,
   "saved twice, it has two revisions, the old one kept, and holds the later", { revisions: files[0].revisions.length + 1 });
 await check(JSON.stringify(writes.slice(before).map(([w]) => w)) === JSON.stringify(["create", "replace"]), "and Save wrote the file and its replacement, nothing else", writes.slice(before));

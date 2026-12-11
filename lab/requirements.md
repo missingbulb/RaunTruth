@@ -69,12 +69,37 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   `lab/tests/test_lab.py`.
   </details>
 
+- `req/lab/null-mutants` A mutation sweep runs, in every slot, at least as many null mutants as the slot has real mutants and never fewer than 20, and flags a mutant only above the most its slot's nulls reached.
+  <details>
+
+  Set by the owner on 2026-12-10. A null mutant changes the image, or hands the verify stage a map, with no idea behind
+  it (a random blur under a random illumination field; a random map), as strongly as a real trick does. What the best of
+  them rescues or rejects is what luck alone does in that slot. The more real mutants a slot holds, the more of them
+  beat a fixed number of nulls by luck, so the nulls grow with the slot: with as many nulls as real mutants, about one
+  real mutant per slot clears the bar by chance. The sweep prints and records how many nulls each slot ran. Test:
+  `lab/tests/test_mutate.py`.
+  </details>
+
 - `req/lab/pair-scores` The metrics keep each image and ground-truth pair's own precision and recall, beside the totals.
   <details>
 
   Set by the owner on 2026-12-06, when the studies' image lists were dropped: a pair's scores are an artifact of
   scoring the algorithm, so they sit in the metrics file under each version's `truths`, keyed by the ground truth's
   SHA-256, with its `tp`, `fp`, `fn`, `precision` and `recall`. Test: `lab/tests/test_lab.py`.
+  </details>
+
+- `req/lab/screen` `lab/screen.py` screens a study's variants on crops and scores in full only those the crops do not rule out, at a margin proven on that study's own variants.
+  <details>
+
+  Set by the owner on 2026-12-10, from the seeded-crop experiment in the screening-many-variants skill. A crop is one
+  of the boxes a ground-truth file marks (the study's `boxes`) or a random core, run with a halo of context around it
+  and scored only inside the core. The image-wide intermediates a study offers (`seeds`) are computed on the whole
+  image, under the variant's own settings, and cut to the crop, so a crop sees the statistics the whole image gives.
+  Each ground-truth file's crop counts are weighted so the incumbent's add up to as many items as its full ones, so
+  every file counts on the crops as it does in full. `prove` scores at least 20 variants both ways and picks the smallest margin that drops no
+  variant whose full F1 ties or beats the incumbent's (within .005); `run` refuses without a proof made on the study's
+  current code, drops a variant whose crop F1 falls below the incumbent's by more than the margin, scores the rest in
+  full, and says how many it ran each way. Test: `lab/tests/test_screen.py`.
   </details>
 
 - `req/lab/stage` The lab prints the study's stage from the study file, and unattended tasks stop on Review or Public.
@@ -86,11 +111,25 @@ under `req/lab` and cited by it, as in the shell's spec (`web-tests/test_require
   mutation-sweep task ends its run clean with the same message, nothing changed. Test: `lab/tests/test_lab.py`.
   </details>
 
-- `req/lab/study-file` The lab reads a study's study file by link, from the id in `RAUNTRUTH_STUDY_<STUDY>`, and lists no Drive folder.
+- `req/lab/study-file` The lab reads a study's settings file by link, found by the id in `RAUNTRUTH_STUDY_<STUDY>` where that is set, else in the study's root, and its index file by the id that file names; the root's listing is the only folder it lists.
   <details>
 
-  Set by the owner on 2026-11-22. The id comes only from that environment variable (the study's id upper-cased), never
-  from the repo and never into any output; without it the lab exits 2 with a message naming the variable. The lab
+  Changed by the owner on 2026-12-10 (missingbulb/RaunTruth#1406). The release no longer holds a secret for each study's
+  settings file (`req/shell/study/directory`), so where `RAUNTRUTH_STUDY_<STUDY>` is unset the lab finds the settings file
+  by listing the study's root, the one its `study.json` names, by link, with its own Drive transport, taking the file of
+  that name that is not a folder. A study with no root, a root that cannot be listed or one with no such file leaves the
+  lab as it was: exit 2 naming the variable. The variable stays as an override, which wins where it is set (the cloud
+  environment of a Claude Code session sets it). Test: `lab/tests/test_lab.py`.
+
+  Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The images index is a file of its
+  own (`req/shell/data/index`): the lab reads the settings file by the id the variable gives, then the index file by
+  the id the settings file names, both by link, and still lists no folder. Nothing it reads after the settings file
+  waits on another read's contents (`req/shell/study/reads`). A settings file of the format before,
+  holding its index, is read as it was. A locked model is read by the id its lock names, wherever in Drive the file
+  now sits (`req/shell/extractions/layout`).
+
+  Set by the owner on 2026-11-22. The id comes from that environment variable (the study's id upper-cased) or the root's listing, never
+  from the repo and never into any output; with neither the lab exits 2 with a message naming the variable. The lab
   downloads the files the study file names (each locked model's file, and each image a lock is on by the id its index gives
   it, checked against the SHA-256 the index records), and the repo keeps no list of a study's images. Test:
   `lab/tests/test_lab.py`.

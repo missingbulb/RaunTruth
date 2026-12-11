@@ -1,0 +1,14 @@
+/* Study Setup's Sources panel (data-panel=sources): its own rules */
+[data-panel=sources] { max-width: 880px; }
+[data-panel=sources] .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+[data-panel=sources] .sec-head h2 { margin: 0; }
+[data-panel=sources] .open { font-size: 12px; white-space: nowrap; }
+[data-panel=sources] ul.rows { list-style: none; margin: 0; padding: 0; }
+[data-panel=sources] ul.rows li { display: flex; align-items: center; gap: 12px; padding: 3px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+[data-panel=sources] ul.rows .label { flex: none; width: 9.5em; color: var(--dim); }
+[data-panel=sources] ul.rows .name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+[data-panel=sources] ul.rows button { flex: none; }
+[data-panel=sources] .add-row { display: flex; gap: 6px; margin-top: 8px; }
+[data-panel=sources] .add-row input { flex: 1 1 auto; min-width: 0; }
+[data-panel=sources] .box.busy { opacity: .6; }
+[data-panel=sources] .unlist svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }

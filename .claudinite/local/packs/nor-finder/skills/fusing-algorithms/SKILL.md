@@ -67,7 +67,8 @@ A fusion is a version. Register it in the lab, then ablate it against the better
 python3 lab/items.py nor ablate <better parent> <fusion>
 ```
 
-It is a new version of the study's algorithm: record its quality before the page offers it. When it lands within noise of the
+It is a new version of the study's algorithm: record its quality before the page offers it, and its entry in the study's
+development history, as [image-algorithm-development](../image-algorithm-development/SKILL.md)'s development-history section says. When it lands within noise of the
 best or better, run the mutation sweep with it as base
 ([mutating-an-algorithm](../mutating-an-algorithm/SKILL.md)).
 

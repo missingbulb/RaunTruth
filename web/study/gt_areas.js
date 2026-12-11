@@ -3,8 +3,7 @@
 // Places and boxes are in the field's own units, a point given as a fraction of it.
 "use strict";
 
-// the counts each way the Areas menu offers, 1 the whole field
-export const COUNTS = [1, 2, 3, 4, 5, 6, 8, 10];
+export { COUNTS } from "../shared/area_counts.js";
 
 // area a's row and column
 export function place(a, n) {

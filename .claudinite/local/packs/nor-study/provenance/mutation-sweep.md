@@ -45,3 +45,9 @@
 - **Model:** claude-sonnet-5-5
 - **Mechanism:** the task's own code worker, `lab/stage.py`, and a first step of the worker doc doing the same where
   the id is only in the agent session's environment.
+
+## 2026-12-10 · policy-changed · no secret handed to code-work; the lab finds NoR's settings file by listing its root (#1406)
+- **Reason:** the release no longer holds settings-file ids in secrets; the lab lists the study's
+  root, and the variable still wins where a session sets it.
+- **Mechanism:** `code_work_optional_secrets` dropped; nothing else in the declaration moves.
+- **Actor:** owner's design of 2026-12-10, carried out by a Claude session.

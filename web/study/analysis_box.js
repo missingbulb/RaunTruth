@@ -12,7 +12,7 @@ import { annotateChoice } from "./annotate_choice.js";
 import { frozen } from "../shared/stages.js";
 import { popup } from "../shared/placement.js";
 import { cell as csvCell } from "../shared/summary_download.js";
-import { historyKey, marksOf } from "../shared/truth_folders.js";
+import { historyKey, marksOf, REPEATED } from "../shared/truth_folders.js";
 import { lockedFile, lockIcon } from "../shared/lock.js";
 import { unsavedOver, lastBy } from "../shared/truth_actions.js";
 import { modelText, parseModel } from "../shared/model_file.js";
@@ -78,7 +78,7 @@ export function analysisBox(shell) {
     const mine = ++shell.listing, sha = st.sha;
     shell.storeList = { busy: true }; drawAnnotate();
     let found;
-    try { found = await truth.holds({ name: st.fileName, sha256: sha }); } catch (e) {
+    try { found = await truth.holds({ name: st.fileName, sha256: sha, source: st.source }); } catch (e) {
       console.warn("the store was not asked for the image's Analysis Files:", e);
       if (mine === shell.listing) { shell.storeList = { failed: `The Analysis Files of this image could not be looked up: ${e.message || e}` }; drawAnnotate(); }
       return false;
@@ -163,7 +163,7 @@ export function analysisBox(shell) {
       return;
     }
     if (shell.viewing !== v || shell.annotating) return;
-    shell.viewing = null; shell.editBase = v.id; shell.route = v.from;
+    shell.editBase = v.id; shell.route = v.from; shell.viewing = null;
     log.add(`Entered edit mode on ${v.label}`);
     editing(true); drawAnnotate();
   }
@@ -308,6 +308,11 @@ export function analysisBox(shell) {
           status(`The waiting analysis of ${w.name} was not uploaded: the study's owner locked its model. It is kept on this device.`, true);
           continue;
         }
+        if (r.refused) {
+          log.add(`The waiting analysis of ${w.name} was not uploaded: its name repeats in its folder`);
+          status(`The waiting analysis of ${w.name} was not uploaded. ${REPEATED(remote)} It is kept on this device.`, true);
+          continue;
+        }
         // newer work on the store is left as it is; the draft kept on this device as the save was queued holds this one
         if (r.moved) {
           log.add(`The waiting analysis of ${w.name} was not uploaded: a newer model is on ${remote.short}`);
@@ -322,7 +327,7 @@ export function analysisBox(shell) {
   document.addEventListener("click", () => { sendWaiting(); });
 
   // The Upload dialog (req/shell/extractions/save): a checklist of what is still open, and Upload, which writes the person's
-  // Analysis File of the image to the study's extractions folder, replacing their own. gt: {doc, count, items: [{level, ok, text}],
+  // model of the image into the image's own folder, beside it, replacing the one there. gt: {doc, count, items: [{level, ok, text}],
   // empty}, count how many of its marks the document holds, nothing to send at 0.
   const LOCKED = "The model is locked by the study's owner, so nothing was uploaded.";
   function submitTruth(gt) {
@@ -337,7 +342,7 @@ export function analysisBox(shell) {
     }));
     // what is known without asking the store again: a file its listing found, or one this device uploaded
     const replaces = !!commonOf() || savedHere().has(st.sha) || known.has(st.sha);
-    const goes = `Goes to the study's Analysis Files, as the model of ${st.fileName}${replaces ? ", adding to the one there" : ""}.`;
+    const goes = `Goes beside ${st.fileName} in its folder, as its model${replaces ? ", adding to the one there" : ""}.`;
     $("#gt-msg").textContent = n ? why() || (maySave() ? goes : "") : gt.empty;
     send.hidden = !maySave();
     send.disabled = !n || !!why() || !maySave(); send.dataset.help = why();
@@ -351,12 +356,13 @@ export function analysisBox(shell) {
       try {
         const r = await truth.save(doc, image, shell.editBase, knownKey(image.sha256), { columns: shell.gtSession.columns() });
         if (r.locked) { $("#gt-msg").textContent = LOCKED; return; }
+        if (r.refused) { $("#gt-msg").textContent = REPEATED(remote); send.disabled = false; return; }
         if (r.moved) return replayOver(r.moved, doc);
         noteSaved(image.sha256); stored(image.sha256, r); await knew(image.sha256, r.doc);
         if (shell.gtSession.on()) { await shell.gtSession.submitted(r.sha); await shell.gtSession.flush(); }
         // a session begun before the owner froze the study saves still, and the Analysis File is said not to count (req/setup/promote)
         const late = frozen(await readStage({ fresh: true }));
-        $("#gt-msg").textContent = `Uploaded to the study's Analysis Files, as the model of ${st.fileName}${late ? ", after the freeze, not counted" : ""}.`;
+        $("#gt-msg").textContent = `Uploaded beside ${st.fileName} in its folder, as its model${late ? ", after the freeze, not counted" : ""}.`;
         step("submit", true);
         log.add(late ? "Uploaded the analysis, after the freeze: not counted" : "Uploaded the analysis");
         status(`Uploaded the model of ${st.fileName}${late ? ", after the freeze: not counted" : ""}.`);
@@ -433,5 +439,5 @@ export function analysisBox(shell) {
   $("#gt-close").onclick = () => $("#gt-dlg").close();
 
   $("#edit-mode").onclick = () => toggleEdit();
-  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis };
+  return { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
 }

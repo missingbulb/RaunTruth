@@ -251,7 +251,7 @@ Set by the owner on 2026-10-03; its source moved from GitHub to Drive on 2026-11
 - **Marked on Drive, read when scored.** The page saves every annotation as an extraction in one `Extractions` folder
   and the study owner marks one per image GT in the study file (`req/shell/ground-truth/folders`). Set by the owner on
   2026-11-22: the lab reads those marks (`req/lab/gt-marks`). Scoring (the shared lab's `lab/fetch.py`, which
-  `lab/run.py` runs) reads the study file by link from the id in `RAUNTRUTH_STUDY_NOR`, lists no folder, and downloads
+  `lab/run.py` runs) reads the study file by link, found by the id in `RAUNTRUTH_STUDY_NOR` where that is set, else by listing the study's root, and downloads
   each GT mark's extraction file afresh, so a mark follows the file's latest content, in its model-only form (no
   history, tagger or creation time), then keeps it under `data/raw/truth/`, never git. It leaves out, with its reason,
   a mark whose file names another image. Official marks are never scored. The tests read only what is already on disk.

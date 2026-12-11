@@ -5,7 +5,7 @@
 "use strict";
 import { BLOB } from "../shared/file_fields.js";
 import { remote } from "../shared/drive.js";
-import { LISTINGS } from "./image_dialog.js";
+import { STUDY_INDEX } from "./image_dialog.js";
 import { markOffline } from "./offline.js";
 import { CONNECTION } from "../shared/connection.js";
 import { RECENT } from "../shared/follows.js";
@@ -169,7 +169,7 @@ export function loadBox(shell) {
   }
   async function markRecentTruth() {
     if (shell.offlineCopy.offline() || !fromRemote()) return;
-    const shas = Object.fromEntries(Object.values(readJSON(LISTINGS)).flatMap((l) => l.items || []).filter((f) => f.sha).map((f) => [f.id, f.sha]));
+    const shas = Object.fromEntries(Object.values(readJSON(STUDY_INDEX)).flatMap((k) => k.index?.images || []).filter((f) => f.sha).map((f) => [f.id, f.sha]));
     for (const r of recentHere(readJSON(RECENT, []))) if (r.sha) shas[r.id] = r.sha;
     let map, marks;
     try { [map, marks] = await Promise.all([truth.status(), truth.marks()]); } catch (e) { console.warn("extractions not read:", e); return; }

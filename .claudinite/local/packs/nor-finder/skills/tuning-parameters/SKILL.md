@@ -50,12 +50,17 @@ tuning is no longer held out.
   A study without a lab command that scores a parameter override gets one before its first sweep.
 - Prefer a **flat optimum** to a sharp peak. Take the middle of the plateau within noise of the best,
   not the argmax: a knife-edge best value is one image's coincidence.
-- Then sweep the two or three parameters whose curves moved most, pairwise, on a coarse grid.
+- Then sweep the two or three parameters whose curves moved most, pairwise, on a coarse grid;
+  where an attempt costs seconds, sample 50 to 200 random points over them instead and take the
+  middle of the best tenth. Beyond a few dozen variants, screen and count them as
+  [screening-many-variants](../screening-many-variants/SKILL.md) says: the best of many variants
+  gains by chance alone, so its bar grows with how many were tried.
 
 ## 4. Keep or drop
 
 Compare the tuned values with the current ones by the lab's keep rule, on the **held-out** part.
-Kept values make a new version of the algorithm, whose quality is recorded once. A value that loses a real
+Kept values make a new version of the algorithm, whose quality is recorded once and whose entry goes in the study's
+development history, as [image-algorithm-development](../image-algorithm-development/SKILL.md)'s development-history section says. A value that loses a real
 item the version before found is the owner's call, never a tuning step. Land the change as a switch, the old values one
 setting away.
 
@@ -67,3 +72,12 @@ In the ledger, record:
 - the value chosen, and why (the plateau)
 - the held-out verdict
 - the values that were not kept. They are what stops the next session from sweeping them again.
+
+## Re-tuning a version that lost
+
+A registered version may have lost on its parameters rather than its mechanism. Re-tune one only
+for the parameters of the stage that makes it different (its generator, not the filters it shares
+with the base), and first where `lab/items.py STUDY table` shows it finds items no other version
+does. Give it 30 to 50 random points inside the same held-out split, count them in the search's
+N, and keep it only when it beats the incumbent on the held-out part; a version that gains new
+unique finds without winning goes to [fusing-algorithms](../fusing-algorithms/SKILL.md).

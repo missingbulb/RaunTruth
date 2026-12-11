@@ -9,13 +9,11 @@ export const SEEN_VERSION = "nor-seen-version"; // the site version the user las
 export const MEMORY_TIP = "nor-memory-tip-off"; // true: the user asked never to see the low-memory popup again
 export const MOTION = "nor-motion"; // false: the user turned the page's animations off
 export const RESOURCES = "nor-resources"; // the status bar's disk, memory, network and CPU: "auto" | "open"; anything else = "auto"
-// the last remote link pasted, in any study
+// the last remote link pasted in the Image Viewer's own browser
 export const REMOTE_LINK = "nor-drive-link";
-// {study id: the last remote link pasted in that study}
-export const REMOTE_LINKS = "nor-drive-links";
 // "on" | "off": whether the remote files dialog shows thumbnails
 export const THUMBS = "nor-drive-thumbs";
 // [{id, name, path, study, at}], newest first: images opened from the remote store, path their folders under the link, study the one it was opened in, at when it was last opened (ms; absent for one kept before that was)
 export const RECENT = "nor-drive-recent";
 
-export const FOLLOWS = [THEME, TIPS, SEEN_VERSION, MEMORY_TIP, REMOTE_LINK, REMOTE_LINKS, THUMBS, RECENT, MOTION, RESOURCES];
+export const FOLLOWS = [THEME, TIPS, SEEN_VERSION, MEMORY_TIP, REMOTE_LINK, THUMBS, RECENT, MOTION, RESOURCES];

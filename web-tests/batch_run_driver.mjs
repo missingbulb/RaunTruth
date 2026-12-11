@@ -2,34 +2,40 @@
 // (three images, the study index naming them with group tags, one hidden) and the stand-in worker answering from ANSWERS: Batch run…
 // in the avatar's menu only for someone who may save in a stage that opens it; its dialog listing the index's images grouped by tag,
 // the hidden one to the study's owner alone; Run saving a model for each picked image with none and leaving one that has a model;
-// Stop ending the run after the image under way; Close and Escape waiting while it runs. Exits 1 on a failed check, 2 when it
+// the page's address as it was after a run; Stop ending the run after the image under way; Close and Escape waiting while it runs. Exits 1 on a failed check, 2 when it
 // cannot run.
 //   node web-tests/batch_run_driver.mjs ANSWERS STUDIES ROOT
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { standIn } from "./stand_in_drive.mjs";
+import { modelName } from "../web/shared/image_names.js";
 import { idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { RUN } from "./deadlines.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
-const { w, drive, ROOT, FILES, GT, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });
+const { w, drive, ROOT, FILES, studyFile, open, check, done } = await standIn({ answers, studies, rootDir });
 const OTHER = "someone@example.com";
 
 const names = fs.readdirSync(rootDir).filter((n) => n.endsWith(".png")).sort();
-const fileOf = (n) => FILES.find((f) => f.parent === ROOT && f.name === n);
+// the images are in a data folder of their own, which the study file lists and Drive lets a tagger write, as it does not the root
+const DATA = w.of(ROOT).folder("Data").public().id;
+for (const f of FILES.filter((g) => g.parent === ROOT && names.includes(g.name))) w.moveFile(f, DATA);
+w.of(DATA).writableOnlyBy("tester@example.com", OTHER);
+const fileOf = (n) => FILES.find((f) => f.parent === DATA && f.name === n);
 const shaOf = (n) => createHash("sha256").update(fileOf(n).bytes).digest("hex");
-const modelName = (n) => `${n.replace(/\.[^.]*$/, "")}__${shaOf(n).slice(0, 8)}.json`;
-const modelOf = (n) => FILES.find((f) => f.parent === GT.extractions && f.name === modelName(n));
-// the study index as Study Setup writes it: img1 tagged wild-type, img2 and img3 mutant, img3 also hidden
+const modelOf = (n) => FILES.find((f) => f.parent === DATA && f.name === modelName(n));
+// the study index as Study Setup writes it, each image numbered: img1 tagged wild-type, img2 and img3 mutant, img3 also hidden
 const TAGS = { "img1.png": ["group:wild-type"], "img2.png": ["group:mutant"], "img3.png": ["group:mutant", "hidden"] };
-studyFile({ stage: "Develop", group: "group", hide: ["hidden"], index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00:00Z", folders: [{ id: ROOT, name: "Study folder one" }],
-  images: names.map((n) => ({ id: fileOf(n).id, name: n, folder: ROOT, path: ["Study folder one"], sha: shaOf(n), tags: TAGS[n] })) } });
+studyFile({ stage: "Develop", group: "group", hide: ["hidden"], folders: [DATA], index: { built_by: "tester@example.com", built_at: "2026-12-01T10:00:00Z", folders: [{ id: DATA, name: "Study folder one" }],
+  images: names.map((n, k) => ({ n: k + 1, id: fileOf(n).id, name: n, folder: DATA, path: ["Study folder one"], sha: shaOf(n), tags: TAGS[n] })), next: names.length + 1 } });
 // img1 has a model already
-const had = w.of(GT.extractions).holds({ name: modelName("img1.png"), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: "tester@example.com",
+const had = w.of(DATA).holds({ name: modelName("img1.png"), bytes: Buffer.from(JSON.stringify({ created: "2026-11-01T10:00:00Z", tagger: "tester@example.com",
   image: { name: "img1.png", sha256: shaOf("img1.png") }, labels: [{ threshold: 100, count: 3 }], checked: true })) }, { bySite: true });
 const hadBytes = Buffer.from(had.bytes);
+// the folder's model summary, which only Study Setup writes (req/shell/extractions/summary)
+const summary = w.of(DATA).holds({ name: "RaunTruth-models.json", bytes: Buffer.from("{}") }, { bySite: true });
 
 // whether the avatar's menu, opened, shows Batch run…, read once the menu's toggle has been handled
 async function offered(page) {
@@ -91,19 +97,22 @@ await check(!state.checked && state.part && state.picked === 1, "one of them unp
 
 // Run over img1 (a model already) and img2 (none): img2's model saved, img1's left as it was and not run
 await pick(page, "img1.png");
-const writes0 = drive.writes.length, calls0 = drive.calls.length;
+const writes0 = drive.writes.length, calls0 = drive.calls.length, address = page.url(), entries = await page.evaluate(() => history.length);
 await page.click("#batch-run-go");
 await ended(page);
 let result = await came(page);
+const after = { address: page.url(), entries: await page.evaluate(() => history.length) };
+await check(after.address === address && after.entries === entries, "Run leaves the page's address as it was, adding no history entry", { before: { address, entries }, after });
 await check(/^Done: 1 model saved, 1 already had one\.$/.test(await said(page)) && result["img1.png"] === "already has a model" && result["img2.png"] === "model saved" && result["img3.png"] === "",
   "Run saves a model for the picked image with none and says the other already has one", { said: await said(page), result });
 const saved = modelOf("img2.png");
 await check(!!saved && JSON.parse(saved.bytes.toString()).image?.sha256 === shaOf("img2.png") && JSON.parse(saved.bytes.toString()).history[0].length === 1,
-  "img2's model is in the Analysis folder, for its image, naming no one", saved && JSON.parse(saved.bytes.toString()));
+  "img2's model is beside it, for its image, naming no one", saved && JSON.parse(saved.bytes.toString()));
 const downloaded = (n) => drive.calls.slice(calls0).some((c) => c.kind === "download" && c.id === fileOf(n).id);
 await check(!downloaded("img1.png") && downloaded("img2.png"), "img1, which has a model, is not run: only img2 is read to run it", drive.calls.slice(calls0).filter((c) => c.kind === "download").map((c) => c.id));
-await check(Buffer.compare(had.bytes, hadBytes) === 0 && !modelOf("img3.png"), "img1's model is untouched and the unpicked img3 has none", FILES.filter((f) => f.parent === GT.extractions).map((f) => f.name));
+await check(Buffer.compare(had.bytes, hadBytes) === 0 && !modelOf("img3.png"), "img1's model is untouched and the unpicked img3 has none", FILES.filter((f) => f.parent === DATA).map((f) => f.name));
 await check(!FILES.some((f) => f.folder && f.name === "Runs"), "and no run record is written anywhere", drive.writes.slice(writes0));
+await check(!drive.calls.some((c) => c.id === summary.id) && !drive.writes.slice(writes0).some((x) => JSON.stringify(x).includes(summary.name)), "and the folder's model summary is neither read nor written", drive.writes.slice(writes0));
 await idle(page);
 
 // Stop: a run over img2 (its model taken off) and img3 holds at img2's model's write; while it runs Close and Escape wait and the
@@ -132,8 +141,8 @@ await page.click("#batch-run-close");
 await check(!(await page.evaluate(() => document.querySelector("#batch-run-dlg").open)), "once it has ended, Close closes the dialog");
 await page.context().close();
 
-// someone Drive lets only view the Analysis folder may not save a model: no Batch run…
-w.of(GT.extractions).viewableOnly();
+// someone Drive lets only view the images' folder may not save a model: no Batch run…
+w.of(DATA).viewableOnly();
 page = await open(true, { email: OTHER, name: "Someone" });
 await check(!(await offered(page)), "someone who may not save a model is offered no Batch run…");
 await page.context().close();

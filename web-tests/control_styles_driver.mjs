@@ -8,7 +8,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { atRest } from "./page_motions.mjs";
-import { idle } from "./page_until.mjs";
+import { idle, orMissed } from "./page_until.mjs";
 import { aspect } from "./setup_page.mjs";
 
 const [answers, studies, rootDir, image, shots] = process.argv.slice(2);
@@ -21,10 +21,10 @@ const controls = (page) => page.evaluate(() => {
   const seen = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 0;
   const top = [...document.querySelectorAll("dialog[open]")].filter((d) => d.matches(":modal")).pop();
   const scope = top || document;
-  // rows of a list, tabs, the cells of a map, a rail's entries, the status bar's items and the keys legend's rows are not buttons of a rank
-  const ROWS = "[role=option], [role=tab], [role=listbox] *, [role=list] > *, [role=tree] *, nav *, #statusbar *, .mm-areas *, .mm-head *, #gt-counters *, #gt-bar *, .zoom *, .chip *, .keys-legend *, summary";
+  // rows of a list (Open Image's among them), tabs, the cells of a map, a rail's entries, the status bar's items and the keys legend's rows are not buttons of a rank
+  const ROWS = "#remote-list > *, [role=option], [role=tab], [role=listbox] *, [role=list] > *, [role=tree] *, nav *, #statusbar *, .mm-areas *, .mm-head *, #gt-counters *, #gt-bar *, .zoom *, .chip *, .keys-legend *, summary";
   // a bar, or a row among other things: the toolbar, a box's header, the stage band, an image's tile or row
-  const place = (e) => (e.closest(".toolbar, .sec-head, #stage-steps, #folder-items") ? "bar" : e.closest("body > header") ? "header" : "panel");
+  const place = (e) => (e.closest(".toolbar, .sec-head, #stage-steps, #images-rows .img-row") ? "bar" : e.closest("body > header") ? "header" : "panel");
   const words = (e) => (e.textContent || "").replace(/\s+/g, " ").trim();
   const out = [];
   for (const e of scope.querySelectorAll("button, input[type=text], input[type=search], input[type=number], input:not([type]), select, a[href]")) {
@@ -74,7 +74,8 @@ async function held(page, where) {
 let page = await open(true, { ...SHARP });
 await held(page, "no image");
 await page.click("#load-remote");
-await check(await page.evaluate(() => document.querySelector("#remote-dlg").open && document.querySelector("#remote-list").childElementCount > 0), "the Drive dialog opens, listing the folder");
+await orMissed(page.waitForFunction(() => document.querySelector("#remote-list").childElementCount > 0, null, { timeout: 10000 }));
+await check(await page.evaluate(() => document.querySelector("#remote-dlg").open && document.querySelector("#remote-list").childElementCount > 0), "the Open Image dialog opens, listing the study's images");
 await atRest(page, "#remote-dlg");
 await held(page, "Open Image");
 await page.keyboard.press("Escape");
@@ -93,17 +94,17 @@ await page.context().close();
 // ---- Study Setup ----
 // the images Study Setup lists are the kinds the study opens
 page = await open(true, { setup: true, study: { files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } }, ...SHARP });
-await page.waitForFunction(() => document.querySelectorAll("#data-tree .tree-folder").length > 0);
+await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length > 0);
 await held(page, "Study Setup");
-await page.click("#data-tree .tree-folder > .row .name");
-await check(await page.evaluate(() => document.querySelectorAll("#folder-items .cell").length > 0), "the folder's images listed");
+await page.click("#setup-rail [data-folder]");
+await check(await page.evaluate(() => document.querySelectorAll("#images-rows .img-row").length > 0), "the folder's images listed");
 await page.check("#batch-all");
 await held(page, "Study Setup, a folder");
-await aspect(page, "people");
-await page.waitForFunction(() => document.querySelector('#setup-rail button[data-aspect="people"]').getAttribute("aria-pressed") === "true");
-await held(page, "Study Setup, People");
+await aspect(page, "permissions");
+await page.waitForFunction(() => document.querySelector('#setup-rail button[data-sub="permissions"]').getAttribute("aria-pressed") === "true");
+await held(page, "Study Setup, Permissions");
 
 // the sweep covered the views it names: their controls, and the dialogs among them
 await check(!unlike.length, "the controls of a kind and place share one look", unlike);
-await check(swept >= 55 && dialogs.length === 2, "the sweep held the controls of eight views, two of them dialogs", { swept, dialogs });
+await check(swept >= 47 && dialogs.length === 2, "the sweep held the controls of eight views, two of them dialogs", { swept, dialogs });
 await done(0);

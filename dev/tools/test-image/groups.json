@@ -15,7 +15,8 @@
    "web-tests/test_gt_*_page.py",
    "web-tests/test_annotate_mode_page.py",
    "web-tests/test_extractions_page.py",
-   "studies/nor/web-tests/test_*_page.py"
+   "studies/nor/web-tests/test_*_page.py",
+   "web-tests/test_study_conformance_page.py"
   ]
  },
  {

@@ -39,8 +39,13 @@ def png(width, height, pixels):
 class StandInDrive:
     """Files by id, as Drive answers a link-shared download; counts what it was asked."""
 
-    def __init__(self, files):
-        self.files, self.downloads = files, []
+    def __init__(self, files, folders=None):
+        self.files, self.downloads, self.folders, self.listed = files, [], folders or {}, []
+
+    def listing(self, folder_id):
+        """[{'id', 'name', 'folder'}] of a link-shared folder, as the real transport lists it."""
+        self.listed.append(folder_id)
+        return self.folders.get(folder_id, [])
 
     def download(self, fid, out):
         self.downloads.append(fid)
@@ -117,14 +122,36 @@ def test_fetch_downloads_exactly_the_files_the_study_file_names_and_prints_no_dr
     assert 'stage: develop' in seen.out
 
 
-def test_without_the_study_file_s_variable_the_lab_stops_with_exit_2_naming_it(acme, monkeypatch, capsys):
+def test_without_the_study_file_s_variable_or_a_file_in_the_root_the_lab_stops_with_exit_2_naming_the_variable(acme, monkeypatch, capsys):
     s, drive = acme
     monkeypatch.delenv('RAUNTRUTH_STUDY_ACME')
+    drive.folders = {'teststudyfolder00001': [dict(id='decoy-folder', name='rauntruth-study.json', folder=True), dict(id='other', name='notes.txt', folder=False)]}
     with pytest.raises(SystemExit) as stop:
         fetch.main(['acme'], drive)
     assert stop.value.code == 2
     seen = capsys.readouterr()
-    assert 'RAUNTRUTH_STUDY_ACME' in seen.err and 'unique' not in seen.out + seen.err
+    assert 'RAUNTRUTH_STUDY_ACME' in seen.err and 'unique' not in seen.out + seen.err and 'decoy' not in seen.out + seen.err
+
+
+def test_without_the_variable_the_study_file_is_found_by_listing_the_study_s_root(acme, monkeypatch, capsys):
+    """lab/study-file: the root's own file of that name, not a folder of it."""
+    s, drive = acme
+    monkeypatch.delenv('RAUNTRUTH_STUDY_ACME')
+    drive.folders = {'teststudyfolder00001': [dict(id='decoy-folder', name='rauntruth-study.json', folder=True),
+                                              dict(id=STUDY_FILE_ID, name='rauntruth-study.json', folder=False)]}
+    drive.downloads.clear()
+    fetch.main(['acme'], drive)
+    assert drive.listed == ['teststudyfolder00001'] and STUDY_FILE_ID in drive.downloads
+    seen = capsys.readouterr()
+    assert 'stage: develop' in seen.out and not any(i in seen.out + seen.err for i in ('unique', 'teststudyfolder'))
+
+
+def test_the_variable_wins_over_the_root_s_listing_where_it_is_set(acme, capsys):
+    s, drive = acme
+    drive.folders = {'teststudyfolder00001': [dict(id='another-file', name='rauntruth-study.json', folder=False)]}
+    drive.downloads.clear()
+    fetch.main(['acme'], drive)
+    assert drive.listed == [] and 'another-file' not in drive.downloads and STUDY_FILE_ID in drive.downloads
 
 
 def test_the_ground_truth_is_the_locked_models_alone_and_a_lock_naming_another_image_is_refused(acme):
@@ -552,3 +579,108 @@ def test_a_frozen_nor_file_is_its_model_alone():
     assert 'history' not in frozen and 'rejected' not in frozen
     assert fetch.model_sha256(frozen) == fetch.model_sha256(nor_truth.three()), 'a reject in the history changes no SHA'
     assert fetch.model_only(frozen) == frozen, 'the committed form, read again, is itself'
+
+
+def put_split_study_file(drive, index_file='indexdrive-private', **changes):
+    """The settings file of the format after (rauntruth-study/3): it names an index file, which holds the index and the tags."""
+    put_study_file(drive, format='rauntruth-study/3', index=None, index_file=index_file, **changes)
+    inline = dict(folders=[], images=[dict(id='imgdrive-ten', name='ten.png', folder='f', path=['Data'], sha=sha(TEN)),
+                                     dict(id='imgdrive-twenty', name='twenty.png', folder='f', path=['Data'], sha=sha(TWENTY))])
+    drive.files[index_file] = json.dumps(dict(format='rauntruth-images/1', **inline,
+                                              tags=dict(images={'imgdrive-ten': dict(damaged=[[[0, 0], [1, 0], [1, 1]]])}, folders={}))).encode()
+
+
+def test_a_settings_file_naming_an_index_file_gives_the_same_images_and_corpus_as_one_holding_its_index(acme):
+    s, drive = acme
+    before = (fetch.images('acme', drive), fetch.corpus('acme', drive))
+    put_split_study_file(drive)
+    assert fetch.images('acme', drive) == before[0]
+    assert fetch.corpus('acme', drive) == before[1]
+
+
+def test_the_damaged_areas_are_read_from_the_index_file_s_tags(acme):
+    s, drive = acme
+    put_split_study_file(drive)
+    sf = fetch.study_file('acme', drive)
+    assert sf.damaged() == {sha(TEN): [[[0, 0], [1, 0], [1, 1]]]}
+
+
+def test_a_settings_file_of_the_format_before_holding_its_index_is_read_as_it_was(acme):
+    s, drive = acme
+    drive.downloads.clear()
+    sf = fetch.study_file('acme', drive)
+    assert sf.doc['format'] == 'rauntruth-study/2' and len(sf.index_images()) == 2
+    assert drive.downloads == [STUDY_FILE_ID], 'no index file is asked for where the settings file names none'
+
+
+def test_the_index_file_is_asked_for_by_the_id_the_settings_file_names_and_only_once(acme):
+    s, drive = acme
+    put_split_study_file(drive)
+    drive.downloads.clear()
+    fetch.study_file('acme', drive)
+    assert drive.downloads == [STUDY_FILE_ID, 'indexdrive-private']
+
+
+def test_an_index_file_the_transport_cannot_fetch_stops_the_lab_naming_the_settings_key_and_no_id(acme, capsys):
+    s, drive = acme
+    put_split_study_file(drive, index_file='gone-private')
+    del drive.files['gone-private']
+    with pytest.raises(SystemExit) as stop:
+        fetch.study_file('acme', drive)
+    said = str(stop.value.code)
+    assert 'index_file' in said and 'gone-private' not in said
+    seen = capsys.readouterr()
+    assert 'Traceback' not in seen.out + seen.err
+
+
+def test_an_index_file_that_is_not_json_stops_the_lab_naming_the_settings_key(acme):
+    s, drive = acme
+    put_split_study_file(drive)
+    drive.files['indexdrive-private'] = b'<html>sign in</html>'
+    with pytest.raises(SystemExit) as stop:
+        fetch.study_file('acme', drive)
+    assert 'index_file' in str(stop.value.code)
+
+
+FOLDER_PAGE = '<html><body><div class="flip-contents"><div class="flip-entries">{}</div></div></body></html>'
+ENTRY = ('<div class="flip-entry" id="entry-{id}" tabindex="0" role="link"><div class="flip-entry-info">'
+         '<a href="https://drive.google.com/{href}/{id}" target="_blank"><div class="flip-entry-visual">'
+         '<div class="flip-entry-icon"><div aria-label="{kind}" class="icon"></div></div></div>'
+         '<div class="flip-entry-title">{name}</div></a></div><div class="flip-entry-last-modified"><div>Sep 25</div></div></div>')
+
+
+class PageDrive(fetch.GoogleDrive):
+    """The real transport's listing, over a page a test draws instead of the network."""
+
+    def __init__(self, page):
+        self.page = page
+
+    def listing_page(self, folder_id):
+        return self.page
+
+
+def entries(*rows):
+    return FOLDER_PAGE.format(''.join(ENTRY.format(id=i, name=n, kind='Folder' if f else 'Image',
+                                                   href='drive/folders' if f else 'file/d') for i, n, f in rows))
+
+
+def test_a_link_shared_folder_s_listing_is_its_entries_by_id_name_and_kind():
+    got = PageDrive(entries(('idone', 'Down &amp; Out', True), ('idtwo', 'a_model.json', False))).listing('folder')
+    assert got == [dict(id='idone', name='Down & Out', folder=True), dict(id='idtwo', name='a_model.json', folder=False)]
+
+
+def test_an_empty_folder_lists_as_nothing():
+    assert PageDrive(entries()).listing('folder') == []
+
+
+def test_a_page_of_another_shape_is_refused_loudly_with_no_id_in_the_message():
+    for page in ('<html><body>Sign in</body></html>', '', FOLDER_PAGE.format('<div class="flip-entry"><b>x</b></div>')):
+        with pytest.raises(fetch.CannotList) as stop:
+            PageDrive(page).listing('folder-private-id')
+        assert 'folder-private-id' not in str(stop.value) and str(stop.value)
+
+
+def test_the_lab_names_the_study_file_as_the_page_does():
+    """The name the lab finds the study file by in a root is the one the page writes it under (web/shared/study_root.js's SETTINGS)."""
+    page = open(os.path.join(HERE, '..', '..', 'web', 'shared', 'study_root.js'), encoding='utf-8').read()
+    assert fetch.STUDY_FILE_NAME == __import__('re').search(r'export const SETTINGS = "([^"]+)"', page).group(1)

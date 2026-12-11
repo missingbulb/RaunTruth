@@ -61,10 +61,11 @@ import { drawViewIcon } from "./view_key_icons.js";
 import { summaryBox } from "./summary_box.js";
 import { imageKeeping, HOLDS, THUMBS_CACHE } from "./image_keeping.js";
 import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../shared/kept_images.js";
-import { imageDialog, STUDY_INDEX, LISTINGS } from "./image_dialog.js";
+import { imageDialog, STUDY_INDEX } from "./image_dialog.js";
 import { THROTTLE } from "../shared/drive_throttle.js";
+import { DIRECTORY } from "../shared/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./load_box.js";
-import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, MOTION, RESOURCES, REMOTE_LINK, REMOTE_LINKS, THUMBS, RECENT } from "../shared/follows.js";
+import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../shared/follows.js";
 import { motionOn, showMotion, still, pauseOffscreen } from "../shared/motion.js";
 import { tips } from "../shared/tips.js";
 import { siteVersion } from "../shared/site_version.js";
@@ -73,10 +74,10 @@ import { esc, sizeText } from "../shared/text.js";
 import { analysisBox, OUTBOX } from "./analysis_box.js";
 import { batchRun } from "./batch_run.js";
 import { statusResources } from "./status_resources.js";
+import { REPO } from "../shared/github.js";
+import { imageAddress } from "../shared/image_address.js";
 
 const $ = (s) => document.querySelector(s);
-// what an address's hash names an image by, the image's id after it
-const IMAGE_HASH = "image=";
 // the status line with nothing under way
 const READY = "Ready. Load an image.";
 // Batch run on the study's own page (req/shell/batch), once the page is built
@@ -103,8 +104,6 @@ const PAGE_GB = 1, LOW_GB = 4;
 // what Chrome holds for the tab beyond what a page can read: the compiled code of Python and its packages, and the
 // browser's own share; measured once as Chrome's private memory for the tab against the readable total (2026-10-07)
 const UNREAD_MB = 190;
-// the repo the site's issues are opened on: a problem report
-const REPO = "missingbulb/RaunTruth";
 // the calls to other servers in flight, shown in the status bar (req/shell/status-bar/calls)
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
   store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>` },
@@ -123,7 +122,7 @@ const signIn = account({
   changed: () => queueMicrotask(async () => {
     if (!signIn.signedIn()) forgetReadSignedIn();
     if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
-    showAccess(); selector.readMembers().then(selector.draw); remoteHint();
+    showAccess(); selector.readMembers().then(selector.draw);
   }),
 });
 // signed in, the remote store is read as the user (req/shell/drive/credentials)
@@ -136,13 +135,11 @@ function pythonLoads(on, failed) {
   if (on) pythonComing ||= calls.begin("python", "Python and its packages");
   else if (pythonComing) { pythonComing(failed ? new Error("Python did not load") : undefined); pythonComing = null; }
 }
-const remoteHint = () => { $("#remote-hint").textContent = remote.words.hint(signIn.signedIn()); };
 // the remote store's name, words and logo, where the page shows them
 $("#logos").insertAdjacentHTML("afterbegin", remote.logo.symbol);
 $("#load-remote").dataset.help = $("#load-remote").ariaLabel = `Open from ${remote.label}`;
 $("#load-original").dataset.help = `Open the image itself, not its preview: from this device when it is kept here, else from ${remote.label}`;
 $("#remote-title").textContent = "Open Image";
-$("#remote-link").placeholder = remote.words.placeholder;
 $("#remote-throttle-say").textContent = remote.words.throttled;
 
 // the study on show's root in the remote store: its settings, the folders Load browses, the roles the store gives
@@ -182,10 +179,10 @@ function writeJSON(key, v) {
   try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
   signIn.changed(key);
 }
-// signed out, the folders and study indexes kept as read signed in go, and those kept with no word of how they were
-// read: only what the site's key read stays on show (req/shell/drive/offline-listing)
+// signed out, the study indexes and study list kept as read signed in go, and those kept with no word of how they were
+// read: only what the site's key read stays on show (req/shell/drive/dialog)
 function forgetReadSignedIn() {
-  for (const key of [LISTINGS, STUDY_INDEX]) {
+  for (const key of [STUDY_INDEX, DIRECTORY]) {
     const kept = readJSON(key), left = Object.fromEntries(Object.entries(kept).filter(([, e]) => e?.signedIn === false));
     if (Object.keys(left).length !== Object.keys(kept).length) writeJSON(key, left);
   }
@@ -322,7 +319,7 @@ $("#sb-cpu").onclick = () => usage("cpu");
 // What the stage opens (req/shell/study/stage): the one table of stages.js read for the study on show, whose stage is its study file's
 // once that is read (readStage), its study.json's until then, and none for a study outside the model.
 const stageAllows = (action) => !!manifest && allows(manifest.stage, action);
-const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh,
+const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, onSettings: (id, file) => selector.settingsRead(id, file),
   offline: () => document.documentElement.classList.contains("offline") });
 // the study's stage changed, by Study Setup's promotion or a read: what follows from it is drawn again
 function setStage(stage) {
@@ -667,6 +664,7 @@ function imageOpened(m) {
   log.add(`Opened an image from ${from}, ${m.meta.W} × ${m.meta.H} px, ${m.meta.Z || 1} slice(s)`);
   status("Image loaded."); // the study's opened hook says what comes next, if anything
   summaryMasks.opened(); studyAreas(st.source);
+  truth.draw();
   study.opened?.(m.meta);
   // annotation mode lasts as long as the image: this one is in it only when the choice that entered it brought it here
   const resumed = resume; resume = null;
@@ -674,7 +672,7 @@ function imageOpened(m) {
   viewing = null; storeList = null; listing++;
   if (resumed && annotating) tasks.tagging(true);
   showBoxes();
-  if (!resumed) { listedFor = null; wantList(); }
+  if (!resumed) { listedFor = null; looked = wantList(); }
   // a draft of the image on this device is offered with the tasks, Load draft in view (req/shell/ground-truth/draft-offer)
   gtSession.opened().then(async () => {
     if (resumed) await resumed.then?.();
@@ -685,12 +683,13 @@ function imageOpened(m) {
   truth.paint(); drawAnnotate(); drawWaiting();
   if (st.source && st.source.kind === "local" && makesTruth()) notice(LOCAL_GT(remote));
   if (remote.owns(st.source) && st.pictured !== st.source.id) saveThumb(st.source.id, st.fileName);
+  addressOfOpened();
 }
 
 const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
-const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds,
+const { loadButton, loadHolder, noteSha, remember, recentHere, agoTag, showRecent, placeLoad } = loadBox({ $, readJSON, page, st, peek, status, signIn, restudyHeld: unloadImageHeld, closeTip, writeJSON, truth, standing, notice, esc, drawSteps, keptIds,
   get manifest() { return manifest; }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
   get openRecent() { return openRecent; }, get steps() { return steps; } });
@@ -735,8 +734,11 @@ function peek() {
   st.peeked = false;
   return study.painter ? view.preview(study.painter) : () => false;
 }
-// a setting from before each study loaded from one place (req/shell/load/from)
-try { localStorage.removeItem("nor-load-source"); localStorage.removeItem("nor-role"); } catch { /* nothing kept */ }
+// settings retired: from before each study loaded from one place (req/shell/load/from), and the folders listed and the
+// links pasted per study from before Open Image picked by tag (req/shell/drive/dialog)
+const RETIRED_LISTINGS = "nor-drive-listings";
+const RETIRED_LINKS = "nor-drive-links";
+try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
 // no image open, and Python, if it holds it, letting it go
 function dropImage() {
   if (st.held && st.worker) st.worker.postMessage({ type: "close" });
@@ -773,8 +775,8 @@ function restudyHeld(again = true) {
 }
 
 
-// what the study's extractions say of an image, {needed, locked, saved}, or null where they say nothing: from the
-// extractions folder's listing, the study file's marks and this device's record of what it saved
+// what the study says of an image's model, {needed, locked, saved}, or null where it says nothing: from the study
+// index's requests for ground truth, the study file's marks and this device's record of what it saved
 const savedHere = () => { const l = readJSON(GT_SAVED, {})[manifest?.id]; return new Set(Array.isArray(l) ? l : []); };
 const noteSaved = (sha) => {
   const all = readJSON(GT_SAVED, {}), l = new Set(Array.isArray(all[manifest.id]) ? all[manifest.id] : []);
@@ -798,18 +800,18 @@ const putTruthTag = (tag, g) => {
   Object.assign(tag.dataset, { help: title, state });
 };
 
-const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog } = imageDialog({ $, readJSON, writeJSON, savedImage, sha256, peek, remember, picture, tip, openBytes, busy, autoSave, saveImage, page, showImage, idOf, sizeText, esc,
+const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, readJSON, writeJSON, savedImage, sha256, peek, remember, picture, tip, openBytes, busy, autoSave, saveImage, page, showImage, idOf, sizeText, esc,
   thumbUrl, keptIds, recentHere, RECENT, place, keptPreviews, folderPreviews, agoTag, truth, standing, putTruthTag, signIn, say, know, turning,
   get manifest() { return manifest; }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
-  set loading(v) { loading = v; }, get base() { return base; } });
+  set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; } });
 
 const bytesOf = (k) => 2 * (k.length + (localStorage.getItem(k) || "").length); // UTF-16
 
 // ---------- the user: whoever opened the page on this device, and what the site keeps here ----------
 // what each of the shell's own setting keys holds, in the user's words
 const OWN_SETTINGS = {
-  [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`, [REMOTE_LINKS]: `Last ${remote.label} link in each study`,
-  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [LISTINGS]: `${remote.label} folders as last listed, for working offline`, [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [HOLDS]: `What each ${remote.short} image holds (2D or 3D)`, [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [ACTIONS]: "Your last actions here, for a problem report",
+  [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`,
+  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [HOLDS]: `What each ${remote.short} image holds (2D or 3D)`, [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [ACTIONS]: "Your last actions here, for a problem report", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
 // What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
 // apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
@@ -1015,7 +1017,6 @@ const settings = settingsDialog({
     { key: THUMBS, label: `Show thumbnails in the ${remote.label} dialog`, kind: "toggle", on: "on", off: "off", fallback: "on" },
     { key: MEMORY_TIP, label: "Show the low-memory popup", kind: "toggle", on: false, off: true, fallback: false },
     { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "text" },
-    { key: REMOTE_LINKS, label: `Last ${remote.label} link in each study`, kind: "map" },
     { key: TIPS, label: "Tips you have seen (clear one to see it again)", kind: "set" },
     { key: RECENT, label: `Recent images from ${remote.label} (clear one to drop it)`, kind: "list", name: (r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
     { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
@@ -1057,14 +1058,14 @@ const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hid
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; locked, whether its owner locked its model; a save, or another opening, lets it go
 let listing = 0, listedFor = null;
-const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
   holdView: (on, text) => busy(on, text), get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return selector.memberIds; },
   get listedReady() { return selector.listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
   set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; },
   get annotating() { return annotating; }, set annotating(v) { annotating = v; }, get study() { return study; },
-  get viewing() { return viewing; }, set viewing(v) { viewing = v; }, get route() { return route; }, set route(v) { route = v; },
+  get viewing() { return viewing; }, set viewing(v) { viewing = v; viewingChanged(); }, get route() { return route; }, set route(v) { route = v; },
   get resume() { return resume; }, set resume(v) { resume = v; }, get lifetime() { return lifetime; }, get gtSession() { return gtSession; },
   get editBase() { return editBase; }, set editBase(v) { editBase = v; }, get studyTables() { return studyTables; } });
 // whether the open image shows an Analysis File of the store read-only (req/shell/annotate/choice), which takes the place of the
@@ -1278,7 +1279,11 @@ function goTo(id) {
   history.pushState(null, "", addressOf(id));
   swap();
 }
-addEventListener("popstate", () => swap());
+addEventListener("popstate", () => {
+  swap();
+  // after the study the address names is in; not one of the swaps, as what it loads asks for swaps of its own
+  work.during(swapping.then(openAddress), "the address's image").catch((e) => status("Error: " + (e.message || e), true));
+});
 // the network back: a study whose Python could not load loads again, on a Python of its own, since a worker
 // keeps a module it failed to download failed; and the storage it then kept shows
 addEventListener(CONNECTION, (e) => {
@@ -1339,9 +1344,8 @@ async function mountNow(id, read) {
     await mountNow(DEFAULT_STUDY);
     return notice(no, { signOut: signIn.signedIn() });
   }
-  storeRoles = await readRoles();
-  manifest.stage = await readStage(); imageData?.draw();
-  if (selector.listed.find((s) => s.id === manifest.id)?.stage !== manifest.stage) selector.draw();
+  [storeRoles, manifest.stage] = await Promise.all([readRoles(), readStage()]); imageData?.draw();
+  selector.draw();
   document.title = manifest.title; $("#title").textContent = manifest.title; $("#title-icon").replaceChildren(...selector.studyIcon(id, manifest.icon)); selector.markCurrent();
   // the study's article (req/shell/study/article)
   $("#article-link").hidden = !manifest.article; if (manifest.article) $("#article-link").href = manifest.article; else $("#article-link").removeAttribute("href");
@@ -1419,6 +1423,7 @@ const PARTS = {
   "context-menu": ["menuAt"],
   "toolbar-controls": [],
   "summary-box": [],
+  "image-browser": ["browserOpened", "browserOnline", "browserHeld", "browserLeft"],
 };
 async function mountParts(named) {
   for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];
@@ -1537,18 +1542,22 @@ function leaveStudy() {
   studyTables = []; drawDownloads();
   for (const l of css || []) l.remove(); css = null;
   $("#view").style.removeProperty("--gt-ring"); if (!$("#view").getAttribute("style")) $("#view").removeAttribute("style");
+  // the dialog's own browser goes while the study's hooks are still there to say so
+  remoteLeft();
   study = {}; manifest = null; view?.use({}); view?.leave();
   for (const k of Object.keys(st)) if (!SHELL_STATE.has(k)) delete st[k];
   for (const k of SHELL_STATE) if (!PYTHON_STATE.includes(k)) st[k] = ST_LOADED[k];
   for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(Object.assign(new Error("the study left"), { cancelled: true })));
   busy(false); $("#notice").hidden = true; $("#tip").hidden = true;
-  tasks.leave(); gtSession.leave(); remoteLeft(); area.current(null); batch?.leave();
+  tasks.leave(); gtSession.leave(); area.current(null); batch?.leave();
   restoreLoaded();
 }
 
 const shell = {
   $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl,
+  // what a study's own image browser draws its rows and opens an image through (req/shell/study/parts)
+  imageBrowser,
   // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), the line ending with Esc's button where
   // giveUp is given; hint(null) clears it
   hint: screen.hint,
@@ -1605,7 +1614,8 @@ const batchRunner = {
       try { ({ name, bytes } = await remote.file(source.id, source.name)); } catch (e) { if (e.throttled) throttle(); throw e; }
     }
     algorithms.api.choose(algorithm);
-    await openBytes(name, bytes, source);
+    batching = true;
+    try { await openBytes(name, bytes, source); } finally { batching = false; }
     if (page.get("image")?.source !== source) throw new Error(`${name} was not opened, so ${step.name} did not run on it.`);
     if (button.disabled) throw new Error(`${step.name} is not available on ${name}.`);
     const stop = new AbortController();
@@ -1655,14 +1665,99 @@ $("#user-menu").addEventListener("toggle", () => { if ($("#user-menu").open) clo
 // for the page's tests, which drive it from outside
 window.st = st; window.$ = $; window.shellForTests = { saveThumb, page, work, calls, tasks, mask: summaryMasks.api, get viewer() { return view; }, get steps() { return steps.map(({ key, name, done }) => ({ key, name, done })); } };
 
-// an address naming an image of the study's store, #image=<id> (req/setup/image), opens it once the study is in, and the address
-// names it no more
-function openLinked() {
-  if (!location.hash.startsWith("#" + IMAGE_HASH)) return;
-  const id = decodeURIComponent(location.hash.slice(1 + IMAGE_HASH.length));
-  history.replaceState(null, "", location.pathname + location.search);
-  if (!id || !manifest) return;
-  return place.index().catch(() => null).then((ix) => openStored(id, ix?.images?.find((i) => i.id === id)?.path));
+// ---------- the address (req/shell/image/address) ----------
+// the opening's own look for the image's common model, which an address naming it waits on
+let looked = Promise.resolve();
+// the image an address asked for, {id, model}, from the moment it is asked until its model is loaded or given up on: what it
+// loads pushes no entry of its own
+let applying = null;
+// the request that last named the open image in the address, the older ones' answers dropped
+let naming = 0;
+// an image the batch run opens is not the user's to name: the address stays as the user had it (req/shell/batch)
+let batching = false;
+// a stored model is open on view, or taken into edit mode
+const modelOpen = () => (viewing?.from === "stored" && !!viewing.id) || (route === "stored" && !!editBase);
+const hashAt = (hash) => location.pathname + location.search + hash;
+const keptIndex = () => readJSON(STUDY_INDEX)[place.root()]?.index ?? null;
+// an image's number in the study index, or null for one with none or from this computer; the index kept on this device
+// answers when the store's cannot be read
+async function numberOf(source) {
+  if (!source || !remote.owns(source)) return null;
+  const ix = await place.index().catch(keptIndex);
+  return ix?.images?.find((i) => i.id === source.id)?.n ?? null;
+}
+// an entry pushed for what the user has just loaded, naming it
+async function nameWhatIsOpen() {
+  const mine = ++naming, source = st.source;
+  const n = st.img ? await numberOf(source) : null;
+  if (mine !== naming || st.source !== source) return;
+  const want = imageAddress.format({ n, model: n != null && modelOpen() });
+  if (want !== location.hash) history.pushState(null, "", hashAt(want));
+}
+// an image has just opened: one an address asked for gets its model as Load Common Model does, any other is named in the address
+function addressOfOpened() {
+  if (batching) return;
+  if (applying && applying.id === st.source?.id) return void work.during(addressModel(), "the address's model");
+  applying = null;
+  work.during(nameWhatIsOpen(), "the address naming the image");
+}
+async function addressModel() {
+  const asked = applying;
+  try {
+    if (asked.model) {
+      await looked.catch(() => {});
+      await loadCommon();
+    }
+  } finally {
+    applying = null;
+    // a model the store does not hold leaves the image alone, and the address saying so
+    if (asked.model && !modelOpen()) history.replaceState(null, "", hashAt(imageAddress.format({ n: imageAddress.parse(location.hash)?.n })));
+  }
+}
+// the model leaving, by the page's own Unload analysis, takes +model out of the address, in the same entry
+function viewingChanged() {
+  if (applying) return;
+  if (modelOpen()) return void nameWhatIsOpen();
+  const at = imageAddress.parse(location.hash);
+  if (at?.model) history.replaceState(null, "", hashAt(imageAddress.format({ n: at.n })));
+}
+// Unload image: the study again with no image, and the address naming none
+function unloadImageHeld(again) {
+  return restudyHeld(again).then((r) => {
+    if (again === false && imageAddress.parse(location.hash)) history.replaceState(null, "", hashAt(""));
+    return r;
+  });
+}
+// the page made to be what the address names, at the start and after Back or Forward
+async function openAddress() {
+  applying = null;
+  if (!manifest) return;
+  const want = imageAddress.parse(location.hash), now = st.img ? await numberOf(st.source) : null;
+  if (!want) {
+    if (now != null && gtSession.leaving("unload it")) await restudyHeld(false);
+    return;
+  }
+  if (now === want.n) {
+    if (modelOpen() && !want.model) clearAnnotations();
+    else if (want.model && !modelOpen()) { applying = { id: st.source.id, model: true }; await addressModel(); }
+    return;
+  }
+  let unread = false;
+  const ix = await place.index().catch(() => { unread = true; return null; });
+  const entry = (unread ? keptIndex() : ix)?.images?.find((i) => i.n === want.n);
+  if (!entry) {
+    putBackAddress(now);
+    return status(unread ? `Could not read the study's images to find image ${want.n}.` : `This study has no image numbered ${want.n}.`, true);
+  }
+  applying = { id: entry.id, model: want.model };
+  try { await openStored(entry.id, entry.path, entry.name); } catch (e) { applying = null; putBackAddress(await openNumber()); throw e; }
+  if (st.source?.id !== entry.id) { applying = null; putBackAddress(await openNumber()); }
+}
+// the address naming what is open, over one that named what could not be opened (req/shell/image/address)
+const openNumber = () => (st.img ? numberOf(st.source) : Promise.resolve(null));
+function putBackAddress(n) {
+  const want = imageAddress.format({ n, model: n != null && modelOpen() });
+  if (want !== location.hash) history.replaceState(null, "", hashAt(want));
 }
 // an old address, ?study=<id> or index.html, becomes the study's own
 if ((new URLSearchParams(location.search).has("study") || location.pathname.endsWith("/index.html"))) history.replaceState(null, "", addressOf(studyOf(location)) + location.hash);
@@ -1671,4 +1766,4 @@ remoteDialog();
 // the study the address names comes in as the first of the swaps: one asked for meanwhile waits until it is in
 const first = mountStudy(studyOf(location));
 swapping = first.catch(() => {});
-first.then(start).then(openLinked).catch((e) => status("Error: " + (e.message || e), true));
+first.then(start).then(openAddress).catch((e) => status("Error: " + (e.message || e), true));

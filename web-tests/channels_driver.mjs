@@ -1,8 +1,8 @@
-// Checks how the viewer names and colours each channel of an image (web/study/channels.js): what the study says
+// Checks how the viewer names and colours each channel of an image (web/shared/channels.js): what the study says
 // first, then what the file says, then red, green and blue in order (a single channel grey); and the
 // lookup that turns a channel's black and white points into its colour. Exits 1 on a failed check.
 //   node web-tests/channels_driver.mjs
-import { resolve, ramp } from "../web/study/channels.js";
+import { resolve, ramp } from "../web/shared/channels.js";
 import { check } from "./checks.mjs";
 
 const study = [{ name: "DAPI", colour: "#8000ff", about: "Nuclei.", shown: true, black: 10, white: 200 }];

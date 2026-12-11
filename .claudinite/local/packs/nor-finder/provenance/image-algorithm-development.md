@@ -101,3 +101,21 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Landed:** #1332
+
+## 2026-12-09 · reworded · the step that ends an iteration gains the development-history entry, in a section of its own with the five counts' definitions (#1370)
+- **Reason:** the owner's #1370 design: the history file is the record of how each version was made, written with it; a repo check holds the file's shape.
+- **Actor:** @missingbulb (owner), through the #1370 build session.
+- **Model:** claude-sonnet-5-5
+- **Landed:** #1370
+
+## 2026-12-10 · reworded · a deduction card before the first questions
+- **Source:** the owner asked that a new study's first run ask up front what the analysis must
+  produce, only where the brief does not say.
+- **Reason:** microglia's per-cell volume was asked of one 2D plane and vascular's z-step sat as an
+  open question for weeks; the six questions assumed the deliverable was known. a crop that
+  recomputes image-wide statistics runs a different algorithm (vascular L30); points to
+  screening-many-variants.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
+- **Retire when:** a new study's first requirements arrive as a structured intake form that carries
+  these rows.

@@ -9,8 +9,9 @@ so does a local preview:
 
 It also fetches the third-party wheels the studies install into Pyodide (packages Pyodide does not
 ship, each study's python.wheels) into web/vendor/, so the page never depends on PyPI at run time;
-writes the version history the page shows (version_history.py) and the studies its header offers
-(studies.json); publishes the page again as app/<id>.html for each of them, which Cloudflare serves at
+writes the version history the page shows (version_history.py) and the Study Directory its header offers
+(studies.json), each study's name, stage and description as its study.json says them, the page reading each study's own settings
+file and keeping what they say on the device (req/shell/study/directory); publishes the page again as app/<id>.html for each of them, which Cloudflare serves at
 /app/<id>, carrying the study's own icon and poster (req/shell/site/icons); lists the supported browsers on the landing
 page (req/shell/site/landing, which lists no study); writes sitemap.xml and robots.txt (req/shell/site/crawlers) and the headers Cloudflare adds (_headers); and writes the deployment's
 settings into the published web/config.js from the repository variables: GOOGLE_API_KEY turns on
@@ -66,6 +67,11 @@ OFFLINE_NOT += ('study-management/setup_stage.js', 'study-management/setup_shari
                 'study-management/sharing-named.svg', 'study-management/sharing-editor.svg')
 # what only Study Setup's Literature loads (req/setup/literature)
 OFFLINE_NOT += ('study-management/setup_literature.js', 'literature.json')
+# what only Study Setup's tabs load: a module and a stylesheet each panel has, under study-management/panels
+PANELS = ('study', 'view_defaults', 'models', 'algorithm', 'sources', 'permissions', 'images')
+OFFLINE_NOT += tuple(f'study-management/panels/{n}.{ext}' for n in PANELS for ext in ('js', 'css'))
+# what Study Settings' sub-tabs share (req/setup/settings)
+OFFLINE_NOT += ('study-management/settings_rows.js',)
 
 
 def wheels():
@@ -76,22 +82,34 @@ def wheels():
     return sorted(pins)
 
 
+STAGES = ('Setup', 'Develop', 'Analyze', 'Review', 'Public')
+
+
 def studies(root):
-    """The studies the header's switcher may offer (req/shell/study/visibility), [{id, title, stage, icon?, root?}] by title:
-    every one under studies/; each with its stage, the icon it names, if any, relative to the study's folder, and
-    its Drive root's id, which the page asks Drive about. Which of them a visitor is offered the page decides at run time
-    (shell/study/members)."""
+    """The Study Directory (req/shell/study/directory), [{id, title, stage, description?, icon?, root?}] by title: every study under
+    studies/ as its study.json lists it, with its icon and its Drive root's id; a title the study.json lacks is the study's id, and a
+    stage a rooted study's lacks is Setup. A study with no root, the Image Viewer, keeps the stage its study.json names, or none.
+    The page reads each study's own settings file, and keeps what they say (req/shell/study/directory)."""
     found = [study_layout.read(os.path.dirname(p)) for p in glob.glob(os.path.join(root, 'studies', '*', 'study.json'))]
-    folder = lambda m: re.search(r'/folders/([\w-]+)', m.get('root') or '')
-    entry = lambda m: {**{k: m[k] for k in ('id', 'title', 'stage', 'icon') if k in m}, **({'root': folder(m).group(1)} if folder(m) else {})}
-    return sorted((entry(m) for m in found), key=lambda m: m['title'])
+    listing = []
+    for m in sorted(found, key=lambda m: m['id']):
+        entry = {k: m[k] for k in ('id', 'icon', 'title', 'stage', 'description') if k in m}
+        entry.setdefault('title', m['id'])
+        folder = re.search(r'/folders/([\w-]+)', m.get('root') or '')
+        if folder:
+            entry['root'] = folder.group(1)
+            if entry.get('stage') not in STAGES:
+                entry['stage'] = 'Setup'
+        listing.append(entry)
+    return sorted(listing, key=lambda m: m['title'].lower())
 
 
-def study_pages(root, top):
+def study_pages(root, top, listing=None):
     """The page's copies, one per listed study, [<id>.html]; an id the app already serves at its top
-    (top: the names under app/) would hide that file or be hidden by it, and is refused."""
+    (top: the names under app/) would hide that file or be hidden by it, and is refused. listing: the Study Directory,
+    listed from the studies' own files where not given."""
     pages = []
-    for s in studies(root):
+    for s in listing if listing is not None else studies(root):
         taken = {s['id'], s['id'] + '.html'} & (set(top) | set(RESERVED))
         if taken:
             raise ValueError(f'study "{s["id"]}" would take {", ".join(sorted(taken))}, which the site already serves')
@@ -176,9 +194,9 @@ def published(root):
                 yield rel
 
 
-def assemble(root, out, env):
-    """Copies the published set into out/ beside the files tracked there;
-    returns the file count."""
+def assemble(root, out, env, listing=None):
+    """Copies the published set into out/ beside the files tracked there; each study's page carries the name and description the
+    Study Directory holds for it (listing, or the studies' own study.json). Returns the file count."""
     kept = {os.path.relpath(os.path.join(root, p), out) for p in tracked(root)}
     for d, _, fs in os.walk(out):
         for f in fs:
@@ -198,10 +216,11 @@ def assemble(root, out, env):
             shutil.copy2(src, os.path.join(app, name))
     top = {served(rel).split('/')[1] for rel in files if served(rel).startswith(APP + '/')} | set(GENERATED)
     index = open(os.path.join(app, 'index.html')).read()
-    for page in study_pages(root, top):
+    listing = listing if listing is not None else studies(root)
+    for page in study_pages(root, top, listing):
         sid = page[:-len('.html')]
         with open(os.path.join(app, page), 'w') as f:
-            f.write(study_head(index, study_layout.read(os.path.join(root, 'studies', sid))))
+            f.write(study_head(index, {**study_layout.read(os.path.join(root, 'studies', sid)), **next(s for s in listing if s['id'] == sid)}))
     landing = os.path.join(out, 'index.html')
     text = list_browsers(open(landing).read(), json.load(open(os.path.join(root, 'web', 'browsers.json')))['supported'])
     with open(landing, 'w') as f:
@@ -344,9 +363,10 @@ def vendor():
 if __name__ == '__main__':
     vendor()
     write_json(version_history.OUT, version_history.history(ROOT), indent=1)
-    write_json(os.path.join(WEB, 'studies.json'), studies(ROOT), indent=1)
+    directory = studies(ROOT)
+    write_json(os.path.join(WEB, 'studies.json'), directory, indent=1)
     write_json(os.path.join(WEB, 'literature.json'), literature(ROOT), indent=1)
-    count, drive = assemble(ROOT, SITE, os.environ)
+    count, drive = assemble(ROOT, SITE, os.environ, listing=directory)
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(SITE) for f in fs)
     print(f'build: assembled {count} repo files under dev/build/site/, {size / 1e6:.1f} MB; '
           + ('Google Drive loading is on' if drive else 'no GOOGLE_API_KEY, so Google Drive loading stays off'))

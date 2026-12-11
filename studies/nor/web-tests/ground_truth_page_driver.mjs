@@ -14,6 +14,7 @@
 import { annotateIfAsked } from "../../../web-tests/annotating.mjs";
 import { EARLY } from "../../../web-tests/early_messages.mjs";
 import fs from "node:fs";
+import { folderImages } from "../../../web-tests/folder_index.mjs";
 
 import { studies as studiesOf } from "../../../web-tests/fakes/studies.mjs";
 import { pw, launch, mustHold } from "../../../web-tests/harness.mjs";
@@ -52,7 +53,10 @@ const browser = await launch(pw), w = world(browser, origin);
 const tagger = w.tagger("nor");
 const done = async (code) => { await browser.close(); server.close(); process.exit(code); };
 // the image on Drive, in the study's own folder
-const DRIVE_ID = w.studyFolder("nor").holds({ name: "corner.tif", mimeType: "image/tiff", bytes: fs.readFileSync(image) }).id;
+// the tagger's listed data folder holds it, the study index saying so, which is where its model is saved
+const DATA = w.studyFolder("nor").study().folders[0];
+const DRIVE_ID = w.of(DATA).holds({ name: "corner.tif", mimeType: "image/tiff", bytes: fs.readFileSync(image) }).id;
+w.studyFolder("nor").indexes(folderImages(w.drive.files, DATA));
 
 // stage: the study's as served, in place of the committed one
 async function open(drive, stage) {
@@ -396,6 +400,8 @@ async function mask(page) {
   const { device, page } = await open(true);
   mustHold(await page.isHidden("#notice"), "a Drive image shows no warning");
   await markAndVote(page);
+  // the access to the image's folder is read first, from the study index, before the Upload dialog says what blocks it
+  await page.waitForFunction(() => /^(write|view|unpermitted)$/.test(document.querySelector("#left .gt-access")?.dataset.access));
   const { said, name, gt } = await download(page);
   mustHold(!/mask/i.test(said), `with no mask the mask item is crossed out: "${said}"`);
   mustHold(gt.image.location.source === "drive" && gt.image.location.drive_id === DRIVE_ID, "the file names the image's Drive id");
