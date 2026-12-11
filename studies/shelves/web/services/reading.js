@@ -11,6 +11,8 @@
 // tesseract: options for its worker (workerPath, corePath), model(name): an ONNX model's bytes, keys(): the PP-OCR
 // reader's character list, as text, words(): the Hebrew words readings are spelled by, as text: the lists of WORDS
 // one after the other}
+import { rotate } from "../model/rotate.js";
+
 export const READERS = {
   tesseract: "Tesseract",
   lines: "Paddle lines + Tesseract",
@@ -26,17 +28,6 @@ export const WORDS = {
 };
 export const MODELS = { find: "ch_PP-OCRv4_det_infer.onnx", read: "ch_PP-OCRv4_rec_infer.onnx", keys: "ppocr_keys_v1.txt" };
 
-// k quarter turns clockwise
-export function rotate(im, k) {
-  k = ((k % 4) + 4) % 4;
-  if (!k) return im;
-  const { width: w, height: h, data } = im, W = k === 2 ? w : h, H = k === 2 ? h : w, out = new Uint8ClampedArray(W * H * 4);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const X = k === 1 ? h - 1 - y : k === 2 ? w - 1 - x : y, Y = k === 1 ? x : k === 2 ? h - 1 - y : w - 1 - x, s = (y * w + x) * 4, d = (Y * W + X) * 4;
-    out[d] = data[s]; out[d + 1] = data[s + 1]; out[d + 2] = data[s + 2]; out[d + 3] = data[s + 3];
-  }
-  return { width: W, height: H, data: out };
-}
 export function cut(im, x0, y0, x1, y1) {
   const w = x1 - x0, h = y1 - y0, out = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++) out.set(im.data.subarray(((y0 + y) * im.width + x0) * 4, ((y0 + y) * im.width + x1) * 4), y * w * 4);

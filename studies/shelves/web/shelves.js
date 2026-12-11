@@ -8,8 +8,8 @@
 import { engineSet, reader, services, READERS, MODELS, WORDS } from "./services/reading.js";
 import { clockwise, inPlace, nextAdded, blank, reading, run as change } from "./model/gt_actions.js";
 import { oldDraft } from "./services/old_draft.js";
-import { straighten as cut } from "./ground-truth-tasks/straighten.js";
-import { label as fieldsOf } from "./ground-truth-tasks/fields.js";
+import { straighten as cut } from "./model/straighten.js";
+import { label as fieldsOf } from "./model/fields.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
 import * as modelEditLayer from "./model-edit-layer/edit.js";
 import * as groundTruthTasks from "./ground-truth-tasks/tasks.js";

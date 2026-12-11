@@ -2,8 +2,8 @@
 // then Submit. The book open shows its picture, Flip, its fields and the verdict; with none open, the tools for the
 // missed books. What it needs of the page, and what it adds for the others, is the page module's shared.
 import { FIELDS, final, turned } from "../model/gt_actions.js";
-import { homography } from "./straighten.js";
-import { rotate } from "../services/reading.js";
+import { homography } from "../model/straighten.js";
+import { rotate } from "../model/rotate.js";
 
 // the longest side of a book's picture in the task, in its pixels
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
