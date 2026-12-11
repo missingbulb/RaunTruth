@@ -46,6 +46,8 @@ const TRIES = 3;
 export async function saveModel({ reader, writer, folder, image, names, doc, known = null, columns }) {
   if (sharesName(names, image)) return { refused: "repeated" };
   const file = await json(doc);
+  // what is there now, past what the storage layer keeps (req/shell/drive/storage)
+  reader = reader.fresh ?? reader;
   let there = await modelIn(reader, folder, image);
   for (let k = 0; ; k++) {
     if (there) {
@@ -66,7 +68,7 @@ export async function saveModel({ reader, writer, folder, image, names, doc, kno
 // "repeated"}, with nothing asked or written, as saveModel says it.
 export async function putModel({ reader, writer, folder, image, names, doc, over = false }) {
   if (sharesName(names, image)) return { refused: "repeated" };
-  const there = (await lookup(reader, folder, image)).model?.id ?? null;
+  const there = (await lookup(reader.fresh ?? reader, folder, image)).model?.id ?? null;
   if (there && !over) return { id: there, kept: true };
   const file = await json(doc);
   const r = there ? await writer.replace(there, file, { keepForever: true }) : await writer.create(folder, modelFile(image), file);

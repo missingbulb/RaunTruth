@@ -28,7 +28,7 @@ import { imageMenus } from "./image_menus.js";
 import { viewer3d } from "./viewer3d.js";
 import { pageState } from "./page_state.js";
 import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shared/account.js";
-import { remote } from "../shared/drive.js";
+import { store as remote } from "../shared/storage.js";
 import { networkCalls } from "../shared/network_calls.js";
 import { studyMenu } from "../shared/study_menu.js";
 import { studyRequest } from "../shared/study_request.js";
@@ -106,7 +106,7 @@ const PAGE_GB = 1, LOW_GB = 4;
 const UNREAD_MB = 190;
 // the calls to other servers in flight, shown in the status bar (req/shell/status-bar/calls)
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
-  store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>` },
+  store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
   python: { name: "jsDelivr", logo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7Z"/><path d="M2 4.7 8 8l6-3.3M8 8v6.5"/></svg>' },
   site: { name: "rauntruth.com", logo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>' },
 }, say: (text, err) => status(text, err) });
@@ -213,7 +213,7 @@ function restoreLoaded() {
   asStarted();
   for (const el of out) { inView.unobserve(el); inView.observe(el); }
 }
-const { moveThumbs, saveThumb, keptIds, savedImage, picture, saveImage, idOf, thumbUrl, keptPreviews, folderPreviews, know, turning, imageUrl } = imageKeeping({ st, diskBar, readJSON, writeJSON, throttle: () => throttle(), get view() { return view; }, get throttled() { return throttled; }, get manifest() { return manifest; } });
+const { moveThumbs, saveThumb, keptIds, picture, saveImage, idOf, thumbUrl, know, turning, imageUrl } = imageKeeping({ st, diskBar, readJSON, writeJSON, throttle: () => throttle(), get view() { return view; }, get throttled() { return throttled; }, get manifest() { return manifest; } });
 let study = {}, view = null, manifest = null, base = "";
 // the study's Python as one hash, as the worker said when the study came up; null where it could not tell
 let studyCode = null;
@@ -800,8 +800,8 @@ const putTruthTag = (tag, g) => {
   Object.assign(tag.dataset, { help: title, state });
 };
 
-const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, readJSON, writeJSON, savedImage, sha256, peek, remember, picture, tip, openBytes, busy, autoSave, saveImage, page, showImage, idOf, sizeText, esc,
-  thumbUrl, keptIds, recentHere, RECENT, place, keptPreviews, folderPreviews, agoTag, truth, standing, putTruthTag, signIn, say, know, turning,
+const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText, esc,
+  thumbUrl, keptIds, recentHere, RECENT, place, agoTag, truth, standing, putTruthTag, signIn, say, know, turning,
   get manifest() { return manifest; }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
   set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; } });
 
@@ -1594,6 +1594,9 @@ const offlineCopy = offline({ $, esc, sizeText, remote, throttled, throttle, cal
     for (const q of c ? await c.keys() : []) { const s = (await c.match(q))?.headers.get(IMAGE_STUDY); if (s) out.add(s); }
     return out;
   } });
+// what the storage layer keeps on this device, and when it answers from it (req/shell/drive/storage)
+remote.device({ offline: () => offlineCopy.offline(), keeps: () => autoSave(), study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null,
+  stored: () => diskBar(), throttle: () => throttle() });
 // What a batch run asks of the page (req/shell/batch): the study's first step run on one image as the main app runs it, and the
 // document that makes, as a person's extraction would be, with no person's name on it. The rest of a batch is batch_run.js's.
 const batchRunner = {
@@ -1606,13 +1609,7 @@ const batchRunner = {
   // the document of the study's first step run on the image `source` names, with algorithm chosen; signal ends the wait
   async run(source, algorithm, signal) {
     const step = manifest.phases.find((p) => p.action), button = $("#run");
-    let name = source.name, bytes;
-    const kept = await savedImage(source.id);
-    if (kept) ({ name, bytes } = kept);
-    else {
-      if (throttled()) throw new Error(remote.words.throttled);
-      try { ({ name, bytes } = await remote.file(source.id, source.name)); } catch (e) { if (e.throttled) throttle(); throw e; }
-    }
+    const { name, bytes } = await remote.image(source.id, source.name, { trusted: true });
     algorithms.api.choose(algorithm);
     batching = true;
     try { await openBytes(name, bytes, source); } finally { batching = false; }
@@ -1636,22 +1633,19 @@ batch = batchRun({ $, esc, runner: batchRunner, remote, account: signIn, place, 
 function loadOriginal(source) { return work.during(loadOriginalNow(source), "the original image's opening"); }
 async function loadOriginalNow(source) {
   if (!source?.id) return;
-  const kept = await savedImage(source.id);
   const opened = remote.source(source.id, { name: source.name, folder: source.folder });
-  if (kept) { peek()(kept.bytes, kept.bytes.byteLength); return openBytes(kept.name, kept.bytes, opened); }
-  if (document.documentElement.classList.contains("offline")) return notice("This image is not kept on this device, and needs the internet: you are offline.");
-  if (throttled()) return notice(remote.words.throttled);
   const mb = (n) => (n / 1048576).toFixed(1);
   let push;
   try {
-    const f = await remote.file(source.id, source.name, (n) => { push = peek(); busy(true, `Downloading ${n}…`, "peek"); },
-      (buf, got, total) => { push(buf, got); $("#busy-text").textContent = `Downloading ${source.name} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`; });
-    if (autoSave()) saveImage(source.id, f.name, f.bytes, { study: manifest.id });
+    // the copy kept on this device, else downloaded (req/shell/drive/kept-images)
+    const f = await remote.image(source.id, source.name, { trusted: true, onStart: (n) => { push = peek(); busy(true, `Downloading ${n}…`, "peek"); },
+      onChunk: (buf, got, total) => { push(buf, got); $("#busy-text").textContent = `Downloading ${source.name} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`; } });
+    if (f.kept) { peek()(f.bytes, f.bytes.byteLength); return openBytes(f.name, f.bytes, opened); }
     picture(source.id, f.name, f.bytes);
     openBytes(f.name, f.bytes, opened);
   } catch (e) {
     busy(false);
-    if (e.throttled) throttle();
+    if (e.offline || e.throttled) return notice(e.message);
     status("Error: " + (e.message || e), true);
   }
 }

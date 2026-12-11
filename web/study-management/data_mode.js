@@ -91,7 +91,7 @@ export function dataMode(ctx) {
     const of = epoch, slot = calls.fill($("#images-rows"), "store", "the study's folders");
     return (loaded = work.during((async () => { try {
       // the root's study file names the data folder, the model summaries and the rest, which are read in one go
-      const s = await place.settings({ fresh: true, summaries: true }).catch((e) => { msg($("#data-msg"), e.message || String(e), true); return null; });
+      const s = await place.settings({ summaries: true }).catch((e) => { msg($("#data-msg"), e.message || String(e), true); return null; });
       if (of !== epoch) return;
       const top = place.root();
       roots = top ? (s?.folders || [s?.data || top]) : [];

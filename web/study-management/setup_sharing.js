@@ -97,17 +97,18 @@ export function sharingPanel(ctx) {
   };
   const say = (text, err) => { const s = $("#sharing-state"); s.textContent = text; s.classList.toggle("err", !!err); };
 
+  // read afresh, past what the storage layer keeps: a check is a press for what the store says now (req/shell/drive/storage)
   async function read() {
     const s = await place.settings({ fresh: true });
     const top = place.root();
     if (!top || !s) return null;
     const folders = (s.folders || []).filter((id) => id !== top);
-    const names = await remote.names(folders).catch(() => folders.map(() => null));
+    const names = await remote.fresh.names(folders).catch(() => folders.map(() => null));
     const spec = [{ kind: "root", id: top, label: "The study's root", data: (s.folders || []).includes(top) },
       ...folders.map((id, k) => ({ kind: "data", id, name: names[k] || "data", label: `The "${names[k] || "data"}" folder` })),
       ...(s.file ? [{ kind: "file", id: s.file, label: "The settings file" }] : []),
       ...(s.indexFile ? [{ kind: "index", id: s.indexFile, label: "The index file" }] : [])];
-    const items = await Promise.all(spec.map(async (it) => ({ ...it, perms: await remote.permissions(it.id).catch((e) => { console.warn(`${it.label}'s sharing was not read:`, e); return null; }) })));
+    const items = await Promise.all(spec.map(async (it) => ({ ...it, perms: await remote.fresh.permissions(it.id).catch((e) => { console.warn(`${it.label}'s sharing was not read:`, e); return null; }) })));
     return { stage: stageOf(s, manifest), items };
   }
 
@@ -198,7 +199,7 @@ export function sharingPanel(ctx) {
         // check that follows shows its correction
         if (!c.then) return;
         try {
-          const perms = await remote.permissions(c.then.id);
+          const perms = await remote.fresh.permissions(c.then.id);
           if (!perms.some((p) => p.type === "anyone")) await sd.share(c.then.id);
         } catch (e) { console.warn(`${c.then.label} was not shared by link:`, e); }
       }), "an item's sharing changed");

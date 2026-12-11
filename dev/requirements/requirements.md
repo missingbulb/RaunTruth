@@ -956,7 +956,7 @@ nobody has decided: what the page does there is not a requirement yet.
   A data folder's previews file is `<folder id>.tiff` in the `Previews` folder of the study's root, named by the
   data folder's id so that renaming or moving the folder keeps its previews (set by the owner on 2026-11-10; a
   `rauntruth-previews.tiff` inside a data folder, where previews were kept before, is no longer read). The
-  `Previews` folder is found in the root's listing the page already reads, and listed once a minute at most.
+  `Previews` folder is found in the root's listing the page already reads, and listed once a visit at most.
   The file is made by Update previews (`req/shell/data/update-previews`), or by `dev/tools/previews/make_previews.py`
   on a computer that has the folder's TIFFs and uploaded under that name: a multi-page TIFF, its pages
   deflate-compressed, whose first page's description is a JSON index naming each image, its SHA-256
@@ -1007,6 +1007,36 @@ nobody has decided: what the page does there is not a requirement yet.
   and magenta), drawn from the file the page already has with
   no further download; a flat image's stays the one `req/shell/drive/dialog` describes. Test:
   `web-tests/test_drive_shapes_page.py`.
+  </details>
+
+- `req/shell/drive/storage` Every read and write of a study's files and images goes through one storage layer, which decides where each comes from; only a real request reaches Drive.
+  <details>
+
+  Set by the owner on 2026-12-10. One storage layer (`web/shared/storage.js`) is the page's only way to the study's
+  files, images included, and one file under it (`web/shared/drive.js`) alone talks to Google Drive, the file the tests
+  fake Drive's answers for. The sign-in and the user's own settings file are another provider, not this layer
+  (`req/shell/account/sign-in`), though that file is kept in Drive. The layer decides, per kind of file, where an answer
+  comes from:
+
+  - What Drive said is kept in memory for the visit: a folder's listing, a file's details, a study file's contents
+    (the settings, index and model files and summaries). Reading again in the same visit sends nothing; reloading the
+    page forgets it all, so a reload reads Drive afresh. Signing in or out forgets it too, and so does coming back online.
+  - A write the page makes updates what the layer keeps: the file's new contents, and the listing of the folder it
+    is in, read again when next asked. Nothing is read back after a write to learn what was written.
+  - A save of the study's files reads them afresh first, as another manager may have changed them, and merges into
+    what it finds (`req/shell/study/one-file`). Saves asked for while one is under way go out together, as one more
+    write, not one each.
+  - Two reads of the same thing at once share one request.
+  - An image is kept on this device once downloaded, while Auto-save images is on, which it is at first
+    (`req/shell/drive/kept-images`); a folder's previews file is kept on this device while Drive gives it the same SHA-256
+    (`req/shell/drive/previews`); and offline, these kept copies are the layer's to answer from.
+  - A read the requirements ask to be made afresh asks Drive whatever the layer keeps: Open Image's read of the study
+    index (`req/shell/drive/dialog`), and a press that checks what the person changed in Drive (Study Setup's Check
+    and Results, the sharing check, Add my Study's check).
+
+  The status bar's Drive logo turns only while a request is out to Drive (`req/shell/status-bar/calls`): a read the
+  layer answers from memory or this device shows nothing. Test: `web-tests/test_drive_storage_page.py`,
+  `web-tests/test_study_root.py`.
   </details>
 
 - `req/shell/drive/throttle` When Google throttles the site's Drive downloads, the Drive dialog says so and waits 15 minutes.
@@ -3059,7 +3089,8 @@ nobody has decided: what the page does there is not a requirement yet.
   server where the call names nothing). Calls to several servers show side by side; a server's calls share its one logo, which
   names the oldest of them, and goes when the last ends. A call that fails says so there, "Google Drive did not answer: <what>", until
   the next call to that server or six seconds on. The helper also gives a call a place on the page (`req/setup/loading`). It adds no
-  call and changes none's time: it only watches. The account's settings kept in Drive, the list of studies, the version history and
+  call and changes none's time: it only watches. Set by the owner on 2026-12-10: Drive's logo turns only for a request that
+  goes out to Drive; a read the storage layer answers from memory or this device shows no call (`req/shell/drive/storage`). The account's settings kept in Drive, the list of studies, the version history and
   the supported browsers go through it too. Set by the owner on 2026-12-07: every file downloaded from Google Drive, wherever on the
   page it is asked for (an image opened, one kept, the offline download), is shown by the Drive client itself, by the file's name and
   how much of it is in, "Loading from Google Drive: <name> · 45%", from its request until its last byte is in, not only until Drive
@@ -3384,7 +3415,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `req/shell/data/tags`, `req/shell/data/hidden`), and the marks and the stage as they arrive; the separate index and
   tags files go. A root still holding the three files of before is read as it was and written back as one file the next
   time a study owner's page saves, the two old files trashed only where `writer.ours` says the page made them. A study
-  file is read once per root a minute; each write reads it afresh and merges into what it finds, as two managers may edit
+  file is read once per root a visit, as the storage layer keeps it (`req/shell/drive/storage`); each write reads it afresh and merges into what it finds, as two managers may edit
   at once. A study file the page did not make is left alone. The file is also readable by link on top of the root's
   sharing; the lab finds it by listing the root by link, or by its id kept in the cloud environment (`RAUNTRUTH_STUDY_<STUDY>`) where that is set (`req/lab/study-file`). Test: `web-tests/test_study_root.py`,
   `web-tests/test_study_index_page.py`, `web-tests/test_fake_drive.py`.
@@ -4075,7 +4106,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-25: the folder named Literature in the study's root holds the papers the repo's summaries came from, and a
   simple list of its files, with which have a summary and which summaries have no paper, is enough. The rail's Literature aspect, when it is
-  chosen and never before, lists that folder once (one listing of the store, each time it is chosen; the folder itself is found in the
+  chosen and never before, lists that folder once (one listing of the store a visit, set by the owner on 2026-12-10, `req/shell/drive/storage`; the folder itself is found in the
   listing of the root the page has already read) and shows its files by name, each a link that opens the file in the store in a new page.
   The site publishes, in `literature.json` beside the page, each study's article summaries (`studies/<id>/docs/literature/*.md`): the
   file, its first heading, and the paper it says it was read from. A file there is an article summary when its name carries a year, as the

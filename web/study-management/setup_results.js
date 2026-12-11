@@ -60,7 +60,7 @@ export function setupResults({ $, reader, place, saveFile, calls }) {
       await Promise.all(marked.slice(k, k + READ_AT_ONCE).map(async ([sha, file]) => {
         const name = names.get(sha) || sha.slice(0, 8);
         try {
-          const doc = parseModel(await reader.text(file));
+          const doc = parseModel(await (reader.fresh ?? reader).text(file));
           out.push({ name, how: await howOf(doc), values: measures.map((x) => measureOf(doc, x)) });
         } catch (e) { console.warn(`the locked model of ${name} was not read:`, e); failed.push(name); }
       }));

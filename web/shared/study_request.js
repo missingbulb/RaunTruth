@@ -42,7 +42,7 @@ export function studyRequest({ $, remote, signIn }) {
   // the summary the link names, one of the root's files as the check listed them, or null
   const summary = () => { const l = remote.parse($("#request-summary").value); return (l?.kind === "file" && found?.files.find((f) => f.id === l.id)) || null; };
   const name = () => $("#request-name").value.trim();
-  const count = (id) => counting(remote, id);
+  const count = (id) => counting(remote.fresh ?? remote, id);
   const rootPasses = () => !!(found?.data && found.literature && found.open);
 
   // a row's verdict: pass, fail (the words in the error style), or pending (not checked yet); words beside a pass name what passed
@@ -106,9 +106,11 @@ export function studyRequest({ $, remote, signIn }) {
     if (!signIn.signedIn()) try { await signIn.signIn(); } catch (e) { if (mine === asked) rootFailed = e.cancelled ? null : e.message; return draw(); }
     if (mine !== asked) return;
     checking = true; draw();
+    // the person checks what they changed in the store just now, so nothing is taken from what the visit read before
+    const now = remote.fresh ?? remote;
     try {
-      const items = await work.during(remote.all(link.id), "a new study's root listed"), held = holds(items);
-      const [open, data, literature] = await Promise.all([work.during(remote.publicly(link.id), "whether a new study's root opens by its link"),
+      const items = await work.during(now.all(link.id), "a new study's root listed"), held = holds(items);
+      const [open, data, literature] = await Promise.all([work.during(now.publicly(link.id), "whether a new study's root opens by its link"),
         held.data && work.during(count(held.data), "a new study's Data counted"), held.literature && work.during(count(held.literature), "a new study's Literature counted")]);
       if (mine !== asked) return;
       found = { id: link.id, ...held, files: items.filter((f) => !f.folder), open, counts: { data, literature } };

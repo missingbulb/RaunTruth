@@ -1,9 +1,9 @@
-// What the study page keeps on this device of the images it opened from the remote store, read on both pages: the images themselves,
-// kept while Auto-save images is on (req/shell/drive/kept-images), and a folder's previews file (req/shell/drive/previews). Study
-// Management reads them as the study page does, so neither downloads what this device holds.
+// What the storage layer (storage.js) keeps on this device of the images and previews files the page reads from the remote store:
+// the images themselves, kept while Auto-save images is on (req/shell/drive/kept-images), and a folder's previews file
+// (req/shell/drive/previews). Both pages read them through the layer, so neither downloads what this device holds.
 "use strict";
 import { readPreviews } from "./previews.js";
-import { remote } from "./drive.js";
+import { store as remote } from "./storage.js";
 import { throttled } from "./drive_throttle.js";
 
 // Cache Storage, + remote id: an image downloaded from the remote store, its file name (URI-encoded) and when it was saved
@@ -26,11 +26,26 @@ export async function savedImage(id) {
   } catch { return null; }
 }
 
+// an image downloaded, kept: its bytes copied at once, before the caller hands them on; where: {path, study}, the folders it is in under
+// the study's link and the study it was kept in
+export function keepImage(id, name, bytes, where = {}) {
+  const body = new Blob([bytes]);
+  const headers = { [IMAGE_NAME]: encodeURIComponent(name), [IMAGE_AT]: String(Date.now()), [IMAGE_PATH]: encodeURIComponent(JSON.stringify(where.path || [])), [IMAGE_STUDY]: where.study || "" };
+  return caches.open(IMAGES).then((c) => c.put(imageUrl(id), new Response(body, { headers }))).catch((e) => console.warn("image not saved:", e));
+}
+
 const keptPreviewsUrl = (folder) => new URL(PREVIEWS_PATH + encodeURIComponent(folder.id), location.href).href;
 // a folder's previews file, read: the copy kept on this device while the store gives the file the same SHA-256, else downloaded and
 // kept; null when there is none to read. spacing: the µm between a stack's slices the study states; study: the study it is read in;
 // throttle() and stored(): told the store throttled the download, and that the device keeps more
-export async function folderPreviews(folder, f, { spacing = null, study = "", throttle = () => {}, stored = () => {} } = {}) {
+// the same file asked for again while it is read shares the one read
+const reading = new Map();
+export function folderPreviews(folder, f, options = {}) {
+  const k = `${folder.id}\0${f.id}\0${f.sha || ""}`;
+  if (!reading.has(k)) reading.set(k, readFolderPreviews(folder, f, options).finally(() => reading.delete(k)));
+  return reading.get(k);
+}
+async function readFolderPreviews(folder, f, { spacing = null, study = "", throttle = () => {}, stored = () => {} } = {}) {
   const url = keptPreviewsUrl(folder);
   try {
     const cache = await caches.open(FOLDER_PREVIEWS), kept = await cache.match(url);

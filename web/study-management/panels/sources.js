@@ -48,7 +48,7 @@ export function panel({ $, remote, account, place, calls, stageAllows, status, f
     try { await calls.saving("store", "Saved the study's folders.", () => setFolders({ reader, writer, root, folders: next })); }
     catch (e) { store.classList.remove("busy"); return say(e.message || String(e), true); }
     say(said);
-    await read({ fresh: true });
+    await read();
     await foldersChanged(names);
   });
   async function addLink() {
