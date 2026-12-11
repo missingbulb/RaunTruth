@@ -19,13 +19,15 @@ const W = 1200, H = 900;
 export const items = (times) => 60 * times;
 const value = (x, y) => ((x >> 3) + (y >> 3)) % 2 ? 90 : 110;
 
+// each title as long as "Book 1" and wider in any font than the page's layout takes its letters to be, so every
+// machine presses it to fit (req/shelves/books/text) and counts the same
 export function booksOf(times) {
   const books = [];
   for (let t = 0; t < times; t++) {
     const [bx, by] = [(t % 6) * 200, Math.floor(t / 6) * 300];
     for (let k = 0; k < 60; k++) {
       const [x, y] = [bx + 3 + (k % 10) * 20, by + 3 + Math.floor(k / 10) * 50];
-      books.push({ corners: [[x, y], [x + 14, y], [x + 14, y + 44], [x, y + 44]], view: "spine", title: `Book ${books.length + 1}`, confidence: 0.9, turn: 1 });
+      books.push({ corners: [[x, y], [x + 14, y], [x + 14, y + 44], [x, y + 44]], view: "spine", title: `MWMW ${books.length + 1}`, confidence: 0.9, turn: 1 });
     }
   }
   return books;
