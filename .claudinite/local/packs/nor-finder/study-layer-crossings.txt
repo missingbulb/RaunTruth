@@ -1,0 +1,38 @@
+# Crossings of a study's layers (req/shell/study/layers) the study-layers-apart check allows while each study is brought over:
+# one "from -> to" or "file : rule" a line. Entries are only ever removed: a crossing no longer made fails the check.
+# Adding one needs the owner's word.
+studies/microglia/web/context-menu/menu.js -> studies/microglia/web/ground-truth-tasks/gt_actions.js
+studies/microglia/web/ground-truth-tasks/tasks.js : writes-shared
+studies/microglia/web/microglia.js : uses-part-inside
+studies/microglia/web/model-edit-layer/edit.js -> studies/microglia/web/ground-truth-tasks/gt_actions.js
+studies/microglia/web/model-edit-layer/edit.js : writes-shared
+studies/microglia/web/model-view-layer/layer.js -> studies/microglia/web/ground-truth-tasks/gt_actions.js
+studies/microglia/web/model-view-layer/layer.js : writes-shared
+studies/nor/web/ground-truth-tasks/tasks.js : writes-shared
+studies/nor/web/model-edit-layer/lines.js -> studies/nor/web/ground-truth-tasks/gt_actions.js
+studies/nor/web/model-edit-layer/lines.js : writes-shared
+studies/nor/web/model-view-layer/layer.js -> studies/nor/web/ground-truth-tasks/gt_actions.js
+studies/nor/web/model-view-layer/layer.js : writes-shared
+studies/nor/web/nor.js : uses-part-inside
+studies/nor/web/summary-box/summary.js : writes-shared
+studies/shelves/web/ground-truth-tasks/tasks.js -> studies/shelves/web/services/reading.js
+studies/shelves/web/ground-truth-tasks/tasks.js : writes-shared
+studies/shelves/web/model-edit-layer/edit.js -> studies/shelves/web/ground-truth-tasks/gt_actions.js
+studies/shelves/web/model-edit-layer/edit.js : writes-shared
+studies/shelves/web/model-view-layer/layer.js -> studies/shelves/web/ground-truth-tasks/gt_actions.js
+studies/shelves/web/model-view-layer/layer.js : writes-shared
+studies/shelves/web/shelves.js : uses-part-inside
+studies/shelves/web/summary-box/summary.js : writes-shared
+studies/vascular/web/context-menu/menu.js -> studies/vascular/web/model-view-layer/model_view.js
+studies/vascular/web/ground-truth-tasks/controls.js -> studies/vascular/web/model-view-layer/model_view.js
+studies/vascular/web/ground-truth-tasks/controls.js -> studies/vascular/web/summary-box/summary_view.js
+studies/vascular/web/ground-truth-tasks/tasks.js -> studies/vascular/web/model-view-layer/model_view.js
+studies/vascular/web/model-edit-layer/edit.js -> studies/vascular/web/model-view-layer/model_view.js
+studies/vascular/web/model-edit-layer/edit.js : writes-shared
+studies/vascular/web/model-view-layer/model_view.js -> studies/vascular/web/ground-truth-tasks/widths.js
+studies/vascular/web/model-view-layer/model_view.js : listens-to-log
+studies/vascular/web/summary-box/box.js -> studies/vascular/web/model-view-layer/model_view.js
+studies/vascular/web/vascular.js : uses-part-inside
+web-tests/studies/teststudy/web/ground-truth-tasks/tasks.js : writes-shared
+web-tests/studies/teststudy/web/model-edit-layer/edit.js : writes-shared
+web-tests/studies/teststudy/web/model-view-layer/layer.js : writes-shared

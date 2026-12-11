@@ -3303,6 +3303,19 @@ nobody has decided: what the page does there is not a requirement yet.
   and the shell's page tests run on TestStudy, which shares none of them.
   </details>
 
+- `req/shell/study/layers` A study's page code sits in three layers, model, parts and services, and an import may cross them one way only.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). Under a study's `web/`: `model/` holds its pure
+  code, the actions, their `run` and what is computed from a model, importing only `model/` and touching no page,
+  timer or network; each part's folder (`req/shell/study/parts`) imports only itself and `model/`; `services/`
+  holds what reaches an engine, a worker or the network, imports only itself and `model/`, and is started by the
+  page module alone; the page module may import all three, a part only to list it in `parts`. Any other folder
+  holds data and no script. Only the page module listens to the log (`gt.on`), and only to start work on a
+  logged action, never to draw. A crossing kept while a study is brought over is listed in
+  `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that only shrinks. Test: the `study-layers-apart` check (`req/checks/study-layers`).
+  </details>
+
 - `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
   <details>
 
@@ -4522,4 +4535,15 @@ nobody has decided: what the page does there is not a requirement yet.
   study) gives them in `studies/<id>/states.json`, grafted into the shell's tree under the element it names.
   Removing a study's folder removes its requirements with it. Test: `web-tests/test_requirement_tags.py`,
   `web-tests/test_shell_states.py`.
+  </details>
+
+- `req/checks/study-layers` A check refuses a study file outside its layer's place and an import that crosses the layers.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). The check reads every script under a study's
+  `web/`, the test study's included, and fails on: a script outside the page module, a part's folder, `model/`
+  and `services/`; an import `req/shell/study/layers` does not allow; page, timer or network use in `model/`; a
+  part listening to the log or writing to `shared`; the page module using a part other than by listing it. A
+  crossing on the kept list passes, and an entry of that list that matches nothing fails. Test:
+  `.claudinite/local/packs/nor-finder/checks/study_layers_test.go`.
   </details>
