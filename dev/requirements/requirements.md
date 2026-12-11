@@ -4542,23 +4542,6 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   `web-tests/test_other_engines.py`.
   </details>
 
-- `req/checks/render-cost` Each study's page is held to counts of what one action redraws, the same for a model ten times larger, and none may rise unseen.
-  <details>
-
-  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). For each study a test plays a fixed set of actions
-  (a verdict, its undo, a selection, a drag, a run of verdicts, a zoom, a pan, standing idle, and what the study adds)
-  on a model of the usual size and on one ten times larger, in the 2D view and, where the study has one, the 3D view,
-  and counts: the draws of each watch, the changes to each region of the page, the canvas and 3D drawing calls and
-  frames, the browser's layouts and style recalculations, and the nodes and listeners left after an edit and its
-  undo. Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
-  count the baseline names unsteady, having seen it differ between plays of the same page, which it only records; for an action
-  recorded as scaling, the counts are equal at both sizes; idle counts nothing; an edit and its undo leave nothing
-  behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
-  it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
-  `MODEL_EDIT_COUNTS=update`, as `docs/LAYERS.md` says), which fails so the change is read. Time and memory are
-  recorded beside the counts in `dev/tools/perf/render_timings.json`, as a trend that fails nothing. Test: each
-  study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
-  `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
 - `req/checks/quick-loop` While working on a change, one command runs every test of at most 3 s and the long tests the change is about, in about a minute.
   <details>
 
@@ -4606,6 +4589,23 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   Test: `dev/tools/test-image/test_reads_map.py`, `dev/tools/test-image/test_quick.py`.
   </details>
 
+- `req/checks/render-cost` Each study's page is held to counts of what one action redraws, the same for a model ten times larger, and none may rise unseen.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). For each study a test plays a fixed set of actions
+  (a verdict, its undo, a selection, a drag, a run of verdicts, a zoom, a pan, standing idle, and what the study adds)
+  on a model of the usual size and on one ten times larger, in the 2D view and, where the study has one, the 3D view,
+  and counts: the draws of each watch, the changes to each region of the page, the canvas and 3D drawing calls and
+  frames, the browser's layouts and style recalculations, and the nodes and listeners left after an edit and its
+  undo. Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
+  count the baseline names unsteady, having seen it differ between plays of the same page, which it only records; for an action
+  recorded as scaling, the counts are equal at both sizes; idle counts nothing; an edit and its undo leave nothing
+  behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
+  it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
+  `MODEL_EDIT_COUNTS=update`, as `docs/LAYERS.md` says), which fails so the change is read. Time and memory are
+  recorded beside the counts in `dev/tools/perf/render_timings.json`, as a trend that fails nothing. Test: each
+  study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
+  `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
 - `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; the matrix is generated from it, and a browser walks the paths to check it.
   <details>
 
