@@ -42,6 +42,8 @@ ABOUT = ('Indicative only: each row is one machine\'s medians, a scenario\'s ms 
 RECORD_PLAYS = 3
 # how long one size's scenarios may take to play
 PLAY = 900
+# and to play fifteen times over, timed
+TIME = 3600
 
 
 def module_of(study):
@@ -66,7 +68,7 @@ def studies_list(folder):
 
 
 def play(study, times, folder, mode='count'):
-    r = run_driver(DRIVER, module_of(study), times, mode, studies_list(folder), timeout=PLAY)
+    r = run_driver(DRIVER, module_of(study), times, mode, studies_list(folder), timeout=PLAY if mode == 'count' else TIME)
     line = next((l for l in r.stdout.splitlines() if l.startswith('render-cost: ')), None)
     assert line, f'the driver printed no counts:\n{r.stdout}{r.stderr}'
     return json.loads(line[len('render-cost: '):])
