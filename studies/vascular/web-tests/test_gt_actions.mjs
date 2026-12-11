@@ -1,10 +1,14 @@
 // The vessel model's ids, and the study's GT actions (web/model/gt_actions.js), on small drawn models, under Node.
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
-import * as Mo from '../web/model/model.js';
-import * as S from '../web/model/gt_actions.js';
+import * as MoModule from '../web/model/model.js';
+import * as SModule from '../web/model/gt_actions.js';
 import { build } from '../web/model/model_items.js';
 import { actionLog, replay, readHistory, writeHistory } from '../../../web/shared/truth_actions.js';
+import { freezing } from './frozen.mjs';
+// every model handed to an edit frozen, so one written in place throws
+const Mo = freezing(MoModule);
+const S = freezing(SModule);
 
 // a v2 file: a vessel 1 - 2 with a curve point between, and two branches off 2, to 3 and to 4
 const file = (extra = {}) => ({ format: 'vessel-model/2', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1,
