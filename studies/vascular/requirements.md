@@ -394,6 +394,12 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/summary/levels` Summary shows the model at three levels, as pictures: the whole image, each sub-network and each branch.
   <details>
 
+  Changed by the owner on 2026-12-11: sub-networks carry no number on the page, in the table, the map's tooltips or the
+  share bar; the table opens longest first and each row's colour is beside its length. The CSVs name a sub-network by
+  the smallest id of the model's points in it, which stays as long as that point stays in it, whatever other
+  sub-networks become, and joins a branch's row to its sub-network's. Test:
+  `studies/vascular/web-tests/test_vessel_networks.mjs`, `studies/vascular/web-tests/test_model_page.py`.
+
   Changed by the owner on 2026-12-08: nothing under the sub-networks' map changes as the pointer moves. A sub-network's
   figures are its tooltip on the map, and the line under the map is gone. Test:
   `studies/vascular/web-tests/test_model_page.py`.

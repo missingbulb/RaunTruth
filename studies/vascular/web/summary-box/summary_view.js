@@ -9,7 +9,9 @@ const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toLocaleString('en-US', { mini
 const pct = (v, d = 0) => (Number.isFinite(v) ? `${fmt(100 * v, d)}%` : '–');
 // the sub-networks drawn in a colour of their own; the rest share one
 const COLOURED = 3;
-const tone = (id) => (id <= COLOURED ? `c${id}` : 'c0');
+// a sub-network's name in markup, whatever its point ids hold
+const esc = (v) => String(v).replace(/[&"<>]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const tone = (c) => (c.rank <= COLOURED ? `c${c.rank}` : 'c0');
 
 let V, shell, model = () => null, mask = [], damaged = [], last = null, net = null, near = null;
 // what a person chose in the box, kept across redraws: the table's order, the sub-network picked, the distance asked of
@@ -30,7 +32,7 @@ export function init(sh, current) {
   const box = $('vm-summary');
   box.addEventListener('click', clicked);
   box.addEventListener('input', (e) => { if (e.target.id === 'vm-far') { farUm = Math.max(0, +e.target.value || 0); farLine(); } });
-  box.addEventListener('pointerover', (e) => { const c = e.target.closest('[data-c]'); focus(c ? +c.dataset.c : picked); });
+  box.addEventListener('pointerover', (e) => { const c = e.target.closest('[data-c]'); focus(c ? c.dataset.c : picked); });
   box.addEventListener('pointerleave', () => focus(picked));
 }
 
@@ -76,7 +78,7 @@ function framed(box) {
     <div data-s="heat"></div>
     <p class="vm-downloads">Download <button type="button" class="link" data-dl="networks">Sub-networks CSV</button> · <button type="button" class="link" data-dl="branches">Branches CSV</button></p>`;
   const q = (sel) => box.querySelector(sel), svg = q('#vm-net-map'), route = q('.route');
-  // a sub-network's place on the map held by its paths, so one whose number alone moved keeps them
+  // a sub-network's place on the map held by its paths, so one whose colour or figures alone changed keeps them
   const groups = kept(svg, (g) => parsed(`<svg>${group(g)}</svg>`).firstChild, () => route,
     (n, g, was) => { for (const k of ['data-c', 'class', 'data-help']) if (g[k] !== was[k]) n.setAttribute(k, g[k]); });
   frame = {
@@ -177,20 +179,20 @@ function clicked(e) {
   const dl = e.target.closest('[data-dl]');
   if (dl) { download(dl.dataset.dl); return; }
   const c = e.target.closest('[data-c]');
-  if (c) { picked = picked === +c.dataset.c ? null : +c.dataset.c; focus(picked); }
+  if (c) { picked = picked === c.dataset.c ? null : c.dataset.c; focus(picked); }
 }
 
 // one sub-network brought forward on the map and in the table, with its longest shortest path drawn over it
 function focus(id) {
   const svg = $('vm-net-map'); if (!svg) return;
   svg.classList.toggle('focus', !!id);
-  for (const g of svg.querySelectorAll('g[data-c]')) g.classList.toggle('on', +g.dataset.c === id);
-  for (const r of document.querySelectorAll('#vm-net-table tr[data-c]')) { r.classList.toggle('on', +r.dataset.c === id); r.classList.toggle('picked', +r.dataset.c === picked); }
+  for (const g of svg.querySelectorAll('g[data-c]')) g.classList.toggle('on', g.dataset.c === id);
+  for (const r of document.querySelectorAll('#vm-net-table tr[data-c]')) { r.classList.toggle('on', r.dataset.c === id); r.classList.toggle('picked', r.dataset.c === picked); }
   const c = net.components.find((x) => x.id === id);
   attr(svg.querySelector('.route'), 'd', c?.longestPath.length ? 'M' + c.longestPath.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') : '');
 }
 // a sub-network's figures, the tooltip of its place on the map
-const about = (c) => `#${c.id}: ${fmt(c.lengthUm, 0)} µm of vessel (${pct(c.share, 1)}), ${c.junctions} junctions, ${c.tips} tips${c.borderTips ? ` (${c.borderTips} at the border)` : ''}; longest shortest path ${fmt(c.longestPathUm, 0)} µm, dashed; longest trail, no segment twice, ${c.trailExact ? '' : 'at least '}${fmt(c.longestTrailUm, 0)} µm`;
+const about = (c) => `${fmt(c.lengthUm, 0)} µm of vessel (${pct(c.share, 1)}), ${c.junctions} junctions, ${c.tips} tips${c.borderTips ? ` (${c.borderTips} at the border)` : ''}; longest shortest path ${fmt(c.longestPathUm, 0)} µm, dashed; longest trail, no segment twice, ${c.trailExact ? '' : 'at least '}${fmt(c.longestTrailUm, 0)} µm`;
 
 const tile = (label, value, unit, sub) => `<div class="vm-tile"><div class="k">${label}</div><div class="v"><b>${value}</b> ${unit}</div><div class="dim">${sub}</div></div>`;
 
@@ -200,22 +202,21 @@ function map(m, f) {
   attr(f.svg, 'viewBox', `0 0 ${W} ${H}`); attr(f.field, 'width', W); attr(f.field, 'height', H);
   f.masks.set(mask.map((p) => `<path class="mask" d="M${p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}Z"/>`));
   f.groups.set(net.components.slice().reverse().map((c) => ({ key: c.branchList.map((b) => `<path d="M${b.path.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L')}"/>`).join(''),
-    'data-c': String(c.id), class: tone(c.id), 'data-help': about(c) })));
+    'data-c': c.id, class: tone(c), 'data-help': about(c) })));
 }
-const group = (g) => `<g data-c="${g['data-c']}" class="${g.class}" data-help="${g['data-help']}">${g.key}</g>`;
+const group = (g) => `<g data-c="${esc(g['data-c'])}" class="${g.class}" data-help="${g['data-help']}">${g.key}</g>`;
 
 // how the vessel length shares out between the sub-networks: one bar, the coloured ones and the rest
 function shares(C) {
   const top = C.slice(0, COLOURED), rest = C.slice(COLOURED), restShare = rest.reduce((t, c) => t + c.share, 0);
-  const parts = [...top.map((c) => ({ cls: tone(c.id), share: c.share, label: `#${c.id}`, id: c.id })), ...(rest.length ? [{ cls: 'c0', share: restShare, label: `${rest.length} more` }] : [])];
-  const bar = parts.map((p) => `<span class="${p.cls}" style="flex-grow:${Math.max(p.share, 0.002)}"${p.id ? ` data-c="${p.id}"` : ''} data-help="${p.label}: ${pct(p.share, 1)} of the length"></span>`).join('');
-  const legend = parts.map((p) => `<span${p.id ? ` data-c="${p.id}"` : ''}><i class="${p.cls}"></i>${p.label} ${pct(p.share, p.share < 0.1 ? 1 : 0)}</span>`).join('');
+  const parts = [...top.map((c) => ({ cls: tone(c), share: c.share, label: '', id: c.id })), ...(rest.length ? [{ cls: 'c0', share: restShare, label: `${rest.length} more ` }] : [])];
+  const bar = parts.map((p) => `<span class="${p.cls}" style="flex-grow:${Math.max(p.share, 0.002)}"${p.id ? ` data-c="${esc(p.id)}"` : ''} data-help="${p.label ? `${p.label.trim()}: ` : ''}${pct(p.share, 1)} of the length"></span>`).join('');
+  const legend = parts.map((p) => `<span${p.id ? ` data-c="${esc(p.id)}"` : ''}><i class="${p.cls}"></i>${p.label}${pct(p.share, p.share < 0.1 ? 1 : 0)}</span>`).join('');
   return `<div class="vm-share-label dim">Share of the vessel length</div><div class="vm-share">${bar}</div><div class="vm-legend">${legend}</div>`;
 }
 
 const COLS = [
-  ['id', '#', (c) => `<i class="${tone(c.id)}"></i>${c.id}`],
-  ['lengthUm', 'Length µm', (c) => `${fmt(c.lengthUm, 0)} <span class="dim">${pct(c.share, c.share < 0.1 ? 1 : 0)}</span>`],
+  ['lengthUm', 'Length µm', (c) => `<i class="${tone(c)}"></i>${fmt(c.lengthUm, 0)} <span class="dim">${pct(c.share, c.share < 0.1 ? 1 : 0)}</span>`],
   ['junctions', 'Junct.', (c) => c.junctions],
   ['tips', 'Tips', (c) => `${c.tips}${c.borderTips ? ` <span class="dim">(${c.borderTips} at border)</span>` : ''}`],
   ['branches', 'Branches', (c) => c.branches],
@@ -232,7 +233,7 @@ const key = (c, k) => ({ medBranch: c.branchLength.med, medDiameter: c.diameter.
 function table(C, f) {
   const order = C.slice().sort((a, b) => { const x = key(a, sortBy), y = key(b, sortBy), u = Number.isFinite(x) ? x : -Infinity, w = Number.isFinite(y) ? y : -Infinity; return sortDown ? w - u : u - w; });
   write(f.head, C.length ? `<tr>${COLS.map(([k, t]) => `<th data-sort="${k}"${k === sortBy ? ` class="sorted ${sortDown ? 'down' : 'up'}"` : ''}>${t}</th>`).join('')}</tr>` : '');
-  f.rows.set(order.map((c) => `<tr data-c="${c.id}">${COLS.map(([, , g]) => `<td>${g(c)}</td>`).join('')}</tr>`));
+  f.rows.set(order.map((c) => `<tr data-c="${esc(c.id)}">${COLS.map(([, , g]) => `<td>${g(c)}</td>`).join('')}</tr>`));
 }
 
 // how many confirmed vessels meet at each point: tips, points along a vessel, junctions of three and of four or more
