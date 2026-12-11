@@ -4,7 +4,7 @@
 // the rules expect; after its last state, the first path of each study and root goes to another study and back, each
 // page then compared with a fresh load of its address (req/shell/study/switch-in-place). Every difference is reported, then the run fails. Optional RENDERS: a directory for a picture of
 // every state, arrows pointing at the elements that changed there, and an index.html of them all (req/checks/shell-states/renders).
-// SHARD, i/n, walks the paths whose place in EXPECT is i modulo n, so n runs side by side walk them all.
+// SHARD, i/n, walks the paths that fall to it by their place in EXPECT, so n runs side by side walk them all.
 // STACK is the z-stack a path loads with its stack action; ANSWERS' files[study] may name a study's own image and stack, and names the large image of the large action. Exits 1 on a difference, 2 when it cannot run.
 //   node web-tests/shell_states_driver.mjs ANSWERS STUDIES ROOT IMAGE STACK EXPECT SHARD [RENDERS]
 import fs from "node:fs";
@@ -14,6 +14,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
 import { snapshot, differ } from "./page_snapshot.mjs";
 import { frames } from "./page_frames.mjs";
+import { fallsTo } from "./shards.mjs";
 import { idle, orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
 import { read } from "./page_elements.mjs";
@@ -26,8 +27,8 @@ const { w, FILES, GT, viewOnly, open, dataManagement, check, done } = await stan
 // whether the study has an algorithm to run, which Start presses Run algorithm for (req/shell/processing/runner)
 const oneRun = (study) => JSON.parse(fs.readFileSync(path.join(studyDir(path.join(import.meta.dirname, ".."), study), "study.json"), "utf8")).phases.some((p) => p.action);
 const { elements: trees, paths: every } = JSON.parse(fs.readFileSync(expectFile, "utf8"));
-const [part, parts] = shard.split("/").map(Number);
-const paths = [...every.entries()].filter(([k]) => k % parts === part);
+const mine = fallsTo(shard);
+const paths = [...every.entries()].filter(([k]) => mine(k));
 // the first path of each study and root goes away and back after its last state (req/shell/study/switch-in-place),
 // chosen from every path so a shard walks what the whole walk would
 const SWITCHERS = new Set([...new Map(every.map((p, k) => [`${p.study} ${p.root}`, k]).reverse()).values()]);
