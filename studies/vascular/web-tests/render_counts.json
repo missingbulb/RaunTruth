@@ -3,7 +3,7 @@
   "10x": 2120,
   "1x": 212
  },
- "recorded": "claude/clever-edison-5if33d 5e6b3ec0",
+ "recorded": "claude/clever-edison-5if33d f8bbd75e",
  "scenarios": {
   "drag": {
    "10x": {
@@ -386,7 +386,7 @@
      "layer": 2,
      "menu": 0,
      "minimap": 33,
-     "summary": 764,
+     "summary": 12,
      "tasks": 74
     },
     "nodes": 41,
@@ -428,7 +428,7 @@
      "layer": 2,
      "menu": 0,
      "minimap": 33,
-     "summary": 98,
+     "summary": 12,
      "tasks": 74
     },
     "nodes": 41,
@@ -439,7 +439,7 @@
      "uploads": 1
     }
    },
-   "scales": false
+   "scales": true
   },
   "flat-zoom": {
    "10x": {
@@ -734,7 +734,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 340,
-     "summary": 7640,
+     "summary": 120,
      "tasks": 740
     },
     "nodes": 0,
@@ -776,7 +776,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 340,
-     "summary": 980,
+     "summary": 120,
      "tasks": 740
     },
     "nodes": 0,
@@ -787,7 +787,7 @@
      "uploads": 10
     }
    },
-   "scales": false
+   "scales": true
   },
   "pan": {
    "10x": {
@@ -995,10 +995,10 @@
      "layer": 0,
      "menu": 0,
      "minimap": 680,
-     "summary": 15280,
+     "summary": 259,
      "tasks": 1480
     },
-    "nodes": 41,
+    "nodes": 40,
     "recalcs": 280,
     "webgl": {
      "draws": 20,
@@ -1037,10 +1037,10 @@
      "layer": 0,
      "menu": 0,
      "minimap": 680,
-     "summary": 1960,
+     "summary": 251,
      "tasks": 1480
     },
-    "nodes": 41,
+    "nodes": 40,
     "recalcs": 280,
     "webgl": {
      "draws": 20,
@@ -1048,7 +1048,8 @@
      "uploads": 20
     }
    },
-   "scales": false
+   "scales": false,
+   "why": "the Summary numbers its sub-networks by length, so an edit that changes one's length renumbers each it passes, rewriting their places on the map and their rows: at 10x ten copies of each lie between"
   },
   "turn": {
    "10x": {
@@ -1169,7 +1170,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 34,
-     "summary": 764,
+     "summary": 37,
      "tasks": 66
     },
     "nodes": -17,
@@ -1211,7 +1212,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 34,
-     "summary": 98,
+     "summary": 29,
      "tasks": 66
     },
     "nodes": -17,
@@ -1222,7 +1223,8 @@
      "uploads": 1
     }
    },
-   "scales": false
+   "scales": false,
+   "why": "the Summary numbers its sub-networks by length, so an edit that changes one's length renumbers each it passes, rewriting their places on the map and their rows: at 10x ten copies of each lie between"
   },
   "verdict": {
    "10x": {
@@ -1256,7 +1258,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 34,
-     "summary": 764,
+     "summary": 112,
      "tasks": 66
     },
     "nodes": 17,
@@ -1298,7 +1300,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 34,
-     "summary": 98,
+     "summary": 42,
      "tasks": 66
     },
     "nodes": 17,
@@ -1309,7 +1311,8 @@
      "uploads": 1
     }
    },
-   "scales": false
+   "scales": false,
+   "why": "the Summary numbers its sub-networks by length, so an edit that changes one's length renumbers each it passes, rewriting their places on the map and their rows: at 10x ten copies of each lie between"
   },
   "zoom": {
    "10x": {
