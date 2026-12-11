@@ -129,9 +129,12 @@ try {
     const seeded = await start(kept);
     await open(seeded);
     check(!readsOf(PREVIEWS, seeded) && row(await rows(seeded.page), "b stack.tif").pic, `a page opened with it kept reads it from this device: ${readsOf(PREVIEWS, seeded) || "no read"}`);
+    await seeded.device.close();
+  }
+  {
+    // the visit reads the store once (req/shell/drive/storage): a change made there shows on the next visit
     const pv = file(PREVIEWS); pv.bytes = Buffer.concat([pv.bytes, Buffer.from([0])]);
-    await seeded.page.click("#remote-dlg button[value=close]");
-    seeded.readsFrom = drive.calls.length;
+    const seeded = await start(kept);
     await open(seeded);
     // the new file read and its pictures drawn on the rows it covers
     await orMissed(seeded.page.waitForFunction(() => [...document.querySelectorAll("#remote-list .item")].find((b) => b.querySelector(".name").textContent === "a flat.tif")?.querySelector(".pic img, .pic canvas"),

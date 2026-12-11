@@ -114,7 +114,7 @@ await check(l.shown && l.disabled && l.pressed === "true", "they see the lock, c
 await check(s.disabled && /locked by the study's owner/.test(s.help), "and Update Common Model disabled, its tooltip saying the owner locked it", s);
 // the recents list the image with its lock, in gold (owner, 2026-12-08), and keep what they showed on this device
 await page.evaluate(() => { $("#image-menu").open = true; });
-await orMissed(page.waitForSelector('#recent .gt-tag[data-state="locked"] .lock-icon', { timeout: STEP }));
+await orMissed(page.waitForSelector('#recent .gt-tag[data-state="locked"] .lock-icon', { state: "attached", timeout: STEP }));
 await idle(page);
 const recent = await page.evaluate(() => ({ colour: getComputedStyle(document.querySelector('#recent .gt-tag[data-state="locked"] .lock-icon')).color,
   kept: JSON.parse(localStorage.getItem("nor-recent-tags") || "{}"), recents: localStorage.getItem("nor-drive-recent") }));

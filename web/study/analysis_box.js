@@ -6,7 +6,7 @@
 "use strict";
 import { truthTasks } from "./truth_tasks.js";
 import { algorithmChoice } from "./algorithm_choice.js";
-import { remote } from "../shared/drive.js";
+import { store as remote } from "../shared/storage.js";
 import { work } from "../shared/pending.js";
 import { annotateChoice } from "./annotate_choice.js";
 import { frozen } from "../shared/stages.js";

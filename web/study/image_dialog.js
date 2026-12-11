@@ -5,13 +5,13 @@
 // opening an image through imageBrowser. It needs of the shell the study on show and its place in the store, the settings'
 // storage, what opens an image's bytes, the recent images and the viewer.
 "use strict";
-import { remote } from "../shared/drive.js";
+import { store as remote } from "../shared/storage.js";
 import { every } from "../shared/pacing.js";
 import { work } from "../shared/pending.js";
 import { asLoaded } from "../shared/as_loaded.js";
 import { markOffline } from "./offline.js";
 import { holdOwns, CONNECTION } from "../shared/connection.js";
-import { isVsi, isVsiAlone, storedPart } from "../shared/vsi.js";
+import { isVsi } from "../shared/vsi.js";
 import { HOLDS } from "./image_keeping.js";
 import { IMAGES, IMAGE_PATH, IMAGE_NAME, IMAGE_STUDY } from "../shared/kept_images.js";
 import { isPreviews } from "../shared/previews.js";
@@ -25,8 +25,8 @@ import { THROTTLE, throttled, throttledUntil, throttle as throttleNow } from "..
 export const STUDY_INDEX = "nor-study-index";
 
 export function imageDialog(shell) {
-  const { $, readJSON, writeJSON, savedImage, sha256, peek, remember, picture, tip, openBytes, busy, autoSave, saveImage, page, showImage, idOf, sizeText, esc,
-    thumbUrl, keptIds, recentHere, RECENT, place, keptPreviews, folderPreviews, agoTag, truth, standing, putTruthTag, signIn, say, know, turning } = shell;
+  const { $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText, esc,
+    thumbUrl, keptIds, recentHere, RECENT, place, agoTag, truth, standing, putTruthTag, signIn, say, know, turning } = shell;
   // the study's own image browser, its hooks (browserOpened, browserOnline, browserHeld, browserLeft), or null
   const browser = () => (shell.study?.browserOpened ? shell.study : null);
   let remoteOpened = () => {}, remoteLeft = () => {};
@@ -79,31 +79,27 @@ export function imageDialog(shell) {
     // remote store does only once its SHA-256 matches the store's. A link that names a folder goes to the study's own browser.
     const take = work.counting("an image opening from the store", async (id, name, path, sha, recent) => {
       thumbs.stop();
-      // a .vsi kept alone, without its pixels, is no copy of the image
-      const kept = await savedImage(id).then((k) => (k && !isVsiAlone(new Uint8Array(k.bytes)) ? k : null));
-      if (kept && !recent && sha === undefined && !throttled()) sha = await remote.checksum(id).catch(() => null);
-      // offline, a copy kept here is the only one to be had
-      if (kept && (recent || shell.offlineCopy.offline() || (sha && sha === (await sha256(storedPart(kept.bytes)))))) {
-        $("#remote-dlg").close(); msg("");
-        peek()(kept.bytes, kept.bytes.byteLength); remember(id, kept.name, path); picture(id, kept.name, kept.bytes);
-        if (!recent) tip("recent-files", $("#image-pick"), "To load recent files click here");
-        return openBytes(kept.name, kept.bytes, remote.source(id));
-      }
-      if (throttled()) { if (!$("#remote-dlg").open) $("#remote-dlg").showModal(); return holdRemote(); }
+      if (throttled() && !(await remote.kept(id))) { if (!$("#remote-dlg").open) $("#remote-dlg").showModal(); return holdRemote(); }
       // the study index names the folder a .vsi's pixels are found beside, which the store tells no visitor not signed in
       if (isVsi(name || "")) await place.index().catch(() => null);
       msg("Downloading " + (name || "the image") + "…");
       const mb = (n) => (n / 1048576).toFixed(1);
       let push, what;
       try {
-        const f = await remote.file(id, name, (n) => {
+        // the copy kept here where the storage layer finds it current, else downloaded (req/shell/drive/kept-images)
+        const f = await remote.image(id, name, { sha, trusted: recent, path, onStart: (n) => {
           what = n; $("#remote-dlg").close(); msg(""); push = peek(); busy(true, `Downloading ${n}…`, "peek");
-        }, (buf, got, total) => {
+        }, onChunk: (buf, got, total) => {
           push(buf, got);
           $("#busy-text").textContent = `Downloading ${what} · ${mb(got)}${total ? " of " + mb(total) : ""} MB`;
-        });
+        } });
         if (f.folder) { msg(""); return browser()?.browserOpened?.(f); }
-        if (autoSave() && !isVsiAlone(new Uint8Array(f.bytes))) saveImage(id, f.name, f.bytes, { path, study: shell.manifest.id });
+        if (f.kept) {
+          $("#remote-dlg").close(); msg("");
+          peek()(f.bytes, f.bytes.byteLength); remember(id, f.name, path); picture(id, f.name, f.bytes);
+          if (!recent) tip("recent-files", $("#image-pick"), "To load recent files click here");
+          return openBytes(f.name, f.bytes, remote.source(id));
+        }
         remember(id, f.name, path); picture(id, f.name, f.bytes);
         return openBytes(f.name, f.bytes, remote.source(id));
       } catch (err) {
@@ -206,7 +202,7 @@ export function imageDialog(shell) {
       const coverOf = (dir) => {
         if (!covers.has(dir)) covers.set(dir, new Promise((ok) => starts.set(dir, ok)).then(async () => {
           const at = { id: dir }, file = off ? undefined : await place.previewsOf(dir);
-          return file === undefined ? keptPreviews(at) : file ? folderPreviews(at, file) : null;
+          return remote.previews(at, file);
         }).catch(() => null));
         return covers.get(dir);
       };
@@ -259,7 +255,7 @@ export function imageDialog(shell) {
         thumbs.reset();
         const beside = all.find((f) => !f.folder && isPreviews(f.name)), items = all.filter((f) => f.folder || !keptByPage(f.name));
         const opened = Object.fromEntries(recentHere(readJSON(RECENT, [])).map((r) => [r.id, r.at]));
-        thumbs.cover(beside ? Promise.resolve(folderPreviews(at, beside)).catch(() => null) : null);
+        thumbs.cover(beside ? remote.previews(at, beside).catch(() => null) : null);
         msg(items.length ? "" : "No images here.");
         for (const f of items) row(f, { kept, opened, off });
         if (!off) markTruth(items, asked);

@@ -956,7 +956,7 @@ nobody has decided: what the page does there is not a requirement yet.
   A data folder's previews file is `<folder id>.tiff` in the `Previews` folder of the study's root, named by the
   data folder's id so that renaming or moving the folder keeps its previews (set by the owner on 2026-11-10; a
   `rauntruth-previews.tiff` inside a data folder, where previews were kept before, is no longer read). The
-  `Previews` folder is found in the root's listing the page already reads, and listed once a minute at most.
+  `Previews` folder is found in the root's listing the page already reads, and listed once a visit at most.
   The file is made by Update previews (`req/shell/data/update-previews`), or by `dev/tools/previews/make_previews.py`
   on a computer that has the folder's TIFFs and uploaded under that name: a multi-page TIFF, its pages
   deflate-compressed, whose first page's description is a JSON index naming each image, its SHA-256
@@ -1007,6 +1007,36 @@ nobody has decided: what the page does there is not a requirement yet.
   and magenta), drawn from the file the page already has with
   no further download; a flat image's stays the one `req/shell/drive/dialog` describes. Test:
   `web-tests/test_drive_shapes_page.py`.
+  </details>
+
+- `req/shell/drive/storage` Every read and write of a study's files and images goes through one storage layer, which decides where each comes from; only a real request reaches Drive.
+  <details>
+
+  Set by the owner on 2026-12-10. One storage layer (`web/shared/storage.js`) is the page's only way to the study's
+  files, images included, and one file under it (`web/shared/drive.js`) alone talks to Google Drive, the file the tests
+  fake Drive's answers for. The sign-in and the user's own settings file are another provider, not this layer
+  (`req/shell/account/sign-in`), though that file is kept in Drive. The layer decides, per kind of file, where an answer
+  comes from:
+
+  - What Drive said is kept in memory for the visit: a folder's listing, a file's details, a study file's contents
+    (the settings, index and model files and summaries). Reading again in the same visit sends nothing; reloading the
+    page forgets it all, so a reload reads Drive afresh. Signing in or out forgets it too, and so does coming back online.
+  - A write the page makes updates what the layer keeps: the file's new contents, and the listing of the folder it
+    is in, read again when next asked. Nothing is read back after a write to learn what was written.
+  - A save of the study's files reads them afresh first, as another manager may have changed them, and merges into
+    what it finds (`req/shell/study/one-file`). Saves asked for while one is under way go out together, as one more
+    write, not one each.
+  - Two reads of the same thing at once share one request.
+  - An image is kept on this device once downloaded, while Auto-save images is on, which it is at first
+    (`req/shell/drive/kept-images`); a folder's previews file is kept on this device while Drive gives it the same SHA-256
+    (`req/shell/drive/previews`); and offline, these kept copies are the layer's to answer from.
+  - A read the requirements ask to be made afresh asks Drive whatever the layer keeps: Open Image's read of the study
+    index (`req/shell/drive/dialog`), and a press that checks what the person changed in Drive (Study Setup's Check
+    and Results, the sharing check, Add my Study's check).
+
+  The status bar's Drive logo turns only while a request is out to Drive (`req/shell/status-bar/calls`): a read the
+  layer answers from memory or this device shows nothing. Test: `web-tests/test_drive_storage_page.py`,
+  `web-tests/test_study_root.py`.
   </details>
 
 - `req/shell/drive/throttle` When Google throttles the site's Drive downloads, the Drive dialog says so and waits 15 minutes.
@@ -3059,7 +3089,8 @@ nobody has decided: what the page does there is not a requirement yet.
   server where the call names nothing). Calls to several servers show side by side; a server's calls share its one logo, which
   names the oldest of them, and goes when the last ends. A call that fails says so there, "Google Drive did not answer: <what>", until
   the next call to that server or six seconds on. The helper also gives a call a place on the page (`req/setup/loading`). It adds no
-  call and changes none's time: it only watches. The account's settings kept in Drive, the list of studies, the version history and
+  call and changes none's time: it only watches. Set by the owner on 2026-12-10: Drive's logo turns only for a request that
+  goes out to Drive; a read the storage layer answers from memory or this device shows no call (`req/shell/drive/storage`). The account's settings kept in Drive, the list of studies, the version history and
   the supported browsers go through it too. Set by the owner on 2026-12-07: every file downloaded from Google Drive, wherever on the
   page it is asked for (an image opened, one kept, the offline download), is shown by the Drive client itself, by the file's name and
   how much of it is in, "Loading from Google Drive: <name> · 45%", from its request until its last byte is in, not only until Drive
@@ -3412,7 +3443,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `req/shell/data/tags`, `req/shell/data/hidden`), and the marks and the stage as they arrive; the separate index and
   tags files go. A root still holding the three files of before is read as it was and written back as one file the next
   time a study owner's page saves, the two old files trashed only where `writer.ours` says the page made them. A study
-  file is read once per root a minute; each write reads it afresh and merges into what it finds, as two managers may edit
+  file is read once per root a visit, as the storage layer keeps it (`req/shell/drive/storage`); each write reads it afresh and merges into what it finds, as two managers may edit
   at once. A study file the page did not make is left alone. The file is also readable by link on top of the root's
   sharing; the lab finds it by listing the root by link, or by its id kept in the cloud environment (`RAUNTRUTH_STUDY_<STUDY>`) where that is set (`req/lab/study-file`). Test: `web-tests/test_study_root.py`,
   `web-tests/test_study_index_page.py`, `web-tests/test_fake_drive.py`.
@@ -4125,7 +4156,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-25: the folder named Literature in the study's root holds the papers the repo's summaries came from, and a
   simple list of its files, with which have a summary and which summaries have no paper, is enough. The rail's Literature aspect, when it is
-  chosen and never before, lists that folder once (one listing of the store, each time it is chosen; the folder itself is found in the
+  chosen and never before, lists that folder once (one listing of the store a visit, set by the owner on 2026-12-10, `req/shell/drive/storage`; the folder itself is found in the
   listing of the root the page has already read) and shows its files by name, each a link that opens the file in the store in a new page.
   The site publishes, in `literature.json` beside the page, each study's article summaries (`studies/<id>/docs/literature/*.md`): the
   file, its first heading, and the paper it says it was read from. A file there is an article summary when its name carries a year, as the
@@ -4438,11 +4469,14 @@ nobody has decided: what the page does there is not a requirement yet.
   2026-11-21, four on 2026-11-30, five on 2026-12-01), each running a group of the tests named for what it covers, the
   groups as near each other in time as their files allow (named groups set by the owner on 2026-12-01;
   `dev/tools/test-image/groups.json`, read by `shard.py`, whose `totals` adds each group's time from `long_test_durations.json`,
-  written by `durations.py` from a run with `--durations=0`; test `dev/tools/test-image/test_shard.py`), and every push to main runs it again, so it has run on
+  written by `durations.py` from a run with `--durations=0`; test `dev/tools/test-image/test_shard.py`), each runner
+starting the longest of its tests first on two workers per core (set by the owner on 2026-12-11), then running
+the tests timed against a bound, marked `alone`, on their own (set by the owner on 2026-12-11, once a bound failed
+beside another worker; `shard.py run`), and every push to main runs it again, so it has run on
   anything a release can ship: a green run on main wakes the site release (`.github/workflows/tests-full.yml`). The
   nightly run also runs it on Firefox and WebKit (`req/checks/other-engines`). The `full` mark still names the tests that
-  drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` stays a quick local loop
-  (`web-tests/test_ci_split.py`). The repo's Claudinite checks run on every PR and every push to main, in a job of
+  drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` runs where neither is installed
+  (`web-tests/test_ci_split.py`); the loop a session works in is `req/checks/quick-loop`. The repo's Claudinite checks run on every PR and every push to main, in a job of
   their own (set by the owner on 2026-11-16), so a PR breaking one is red before it merges.
   </details>
 
@@ -4525,6 +4559,51 @@ nobody has decided: what the page does there is not a requirement yet.
   recorded beside the counts in `dev/tools/perf/render_timings.json`, as a trend that fails nothing. Test: each
   study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
   `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
+- `req/checks/quick-loop` While working on a change, one command runs every test of at most 3 s and the long tests the change is about, in about a minute.
+  <details>
+
+  Set by the owner on 2026-12-11, in place of `-m "not full"` as the loop a session runs while it works: the whole
+  set takes seven minutes, nearly all of it in under a hundred long tests. `python3 dev/tools/test-image/quick.py`
+  runs every test that took at most 3 s in `long_test_durations.json`, a test that file does not name among them
+  (about 40 s on four cores), and adds the long tests the change reaches narrowly (`req/checks/quick-loop/reads`), up
+  to 40 summed seconds of them; `--with PATTERN` adds the long tests whose name holds it, however long. It ends by
+  saying how many long tests the change reaches that it left out, which `quick.py affected` runs with the short
+  ones, in the background; `quick.py list` says what each would run and why, and runs nothing. Neither replaces the
+  whole set before a push. `quick.py check` fails once the short tests' seconds in that file, shared among the
+  eight workers of the four-core runner that measured them, pass 45 s, so the loop cannot grow past a minute
+  unnoticed. Test: `dev/tools/test-image/test_quick.py`.
+  </details>
+
+- `req/checks/quick-loop/guards` CI says when the map misses: a failed test the change would not have been picked for is named on the run.
+  <details>
+
+  Set by the owner on 2026-12-11. Every pull request still runs every test, so a miss costs nothing there and shows
+  what the map cannot see: after a runner's tests fail, `quick.py missed` names each failed test that
+  `quick.py affected` would have left out for the pull request's change, as a warning on the run and in its summary,
+  and fails nothing. `quick.py check`, a job of every pull request, warns there once the map is over 14 days old, and
+  of each long test the map does not name though its file has not changed since the recording, which every change
+  reaches until the map takes it in. Test:
+  `dev/tools/test-image/test_quick.py`.
+  </details>
+
+- `req/checks/quick-loop/reads` A generated map names the repo's files each test read, and the long tests a change reaches are picked by it.
+  <details>
+
+  Set by the owner on 2026-12-11. `dev/tools/test-image/test_reads.GENERATED.json` is recorded, never written by
+  hand: while `TEST_READS` names a folder, a test's own Python, each Python it starts and each Node `run_driver`
+  starts write there the files of the repo they open, import and list (`reads.py`, `reads_recorder.mjs`), and
+  `reads.py fold` makes the map of it, adding each test file's imports as its text names them and, for a file the
+  session's build wrote, what the build read to write it. The nightly Full tests run records and uploads it as the
+  `test-reads` artifact, and the weekly `test-balance` task downloads it through `gh` and takes it in with the tests'
+  times (`reads.py measure`), its agent landing both every week (the upload, the download and the weekly hand-off each
+  approved by the owner on 2026-12-11); `reads.py record` makes it from a
+  run here, and `reads.py prune` takes out of it what a change deleted or moved, in that change. The map in the repo keeps the long tests alone, the ones a change picks among. The change is what differs from where the branch left main, committed or not, and the files not yet
+  tracked. A changed file reaches the tests that read it or that read a file importing it now; a new file, those that
+  listed its folder, and failing those, the readers of its nearest neighbours; a changed test file, its own tests; a
+  long test the map does not name is always reached; and a change to what every test runs on (the build's and the
+  test image's tools, the workflows, a file at the repo's top that is not a document) reaches them all. The quick
+  loop adds a reached long test only where a changed file reaches at most five of them, or its own file changed.
+  Test: `dev/tools/test-image/test_reads_map.py`, `dev/tools/test-image/test_quick.py`.
   </details>
 
 - `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; the matrix is generated from it, and a browser walks the paths to check it.
@@ -4602,4 +4681,29 @@ nobody has decided: what the page does there is not a requirement yet.
   part listening to the log or writing to `shared`; the page module using a part other than by listing it. A
   crossing on the kept list passes, and an entry of that list that matches nothing fails. Test:
   `.claudinite/local/packs/nor-finder/checks/study_layers_test.go`.
+- `req/checks/test-waits` No test waits out a delay the page keeps; a test spending over a fifth of its time waiting is named weekly, and fixed.
+  <details>
+
+  Set by the owner on 2026-12-11. Each page test's driver tells where its time went, by reason, in the run's wait
+  ledger (`web-tests/wait_ledger.mjs`, `dev/tools/build/wait_ledger.py`): Node's start and the browser's launch, a
+  page's loads, the page's own work by the file that began it, a debounce the page held while nothing else ran, a
+  sleep, a poll's interval, frames, and the driver's own steps. A run printing every test's time (`--durations=0`,
+  as the nightly Full tests run does) prints a `WAITS` line per passed page test beside it, and
+  `dev/tools/test-image/waits.py report` reads that output into the tests waiting most and the time by test length
+  and reason. A test waits more than it may where its debounces, sleeps and polls together are over 20% of its time
+  and at least 0.5 s; a sleep whose site declares it unavoidable counts apart. The weekly `test-balance` task runs
+  `waits.py check` on main's last full run, and its agent replaces each such wait with the event or the clock it
+  stands for, in the week's pull request, filing an issue for one it cannot. Test: `dev/tools/test-image/test_waits.py`.
+  </details>
+
+- `req/checks/test-waits/clock` The page's quiet spells run on the test's clock, moved by the test's waits or by hand.
+  <details>
+
+  Set by the owner on 2026-12-11. In every page test the page's pacing (`web/shared/pacing.js`) is served with its
+  `settle()` alone on a clock the test owns (`web-tests/fakes/real_world_clock.mjs`): a quiet spell is held, still
+  counted as the page's work, until the test waits (`idle()`, `until()`, `waitForFunction`, `waitForSelector`), when
+  the clock runs and the spell ends at once, a burst of input before the wait still one spell. A case checking a
+  delay moves the clock itself, `realWorldClock(page).tick(ms)`. The page's other timers (`every`, `after`,
+  `within`) and a release's own files keep real time. Test: `web-tests/test_study_request_page.py`,
+  `web-tests/test_real_world_clock.py`.
   </details>

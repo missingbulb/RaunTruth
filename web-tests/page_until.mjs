@@ -1,8 +1,10 @@
 import { frames } from "./page_frames.mjs";
+import { spent, counted, waitedOn } from "./wait_ledger.mjs";
 // Waits until fn, run in the page with arg, resolves to something truthy, and gives what it resolved to, for the check
 // after it to read the value the wait saw rather than read the page again. page.waitForFunction cannot do this for an
 // async fn: it takes the promise fn returns as the truthy value, and resolves at once, on every engine.
-export async function until(page, fn, arg, { timeout = 10000, every = 100 } = {}) {
+export const until = (page, fn, arg, o) => waitedOn(page, "page-wait", () => polled(page, fn, arg, o));
+async function polled(page, fn, arg, { timeout = 10000, every = 100 } = {}) {
   const end = Date.now() + timeout;
   let threw;
   for (;;) {
@@ -11,19 +13,29 @@ export async function until(page, fn, arg, { timeout = 10000, every = 100 } = {}
     const got = await page.evaluate(fn, arg).then((v) => { threw = null; return v; }, (e) => { threw = e; return false; });
     if (got) return got;
     if (Date.now() > end) throw new Error(`timed out after ${timeout} ms waiting for ${fn}` + (threw ? `; it last threw: ${String(threw.message ?? threw).split("\n")[0]}` : ""));
+    const slept = performance.now();
     await new Promise((ok) => setTimeout(ok, every)); // waits on purpose (no event): the poll's interval, an async fn having no event to wait on
+    spent("poll", performance.now() - slept);
   }
 }
 
 // Waits until the page's own work (web/shared/pending.js) is done and stays done over a frame drawn after it, nothing begun
 // meanwhile: what the page was doing has ended, and what that set off has been drawn. Fails where the page is then
 // still calling an outside system: work it started and does not count.
+// Its time is told in the run's wait ledger (wait_ledger.mjs) by what the page was doing meanwhile.
 export async function idle(page, { timeout = 10000 } = {}) {
+  counted("idle");
+  return waitedOn(page, "idle-other", (framing) => settled(page, timeout, framing));
+}
+
+async function settled(page, timeout, framing) {
   const end = Date.now() + timeout;
   for (;;) {
     await page.waitForFunction(() => window.shellForTests?.work.pending === 0, null, { timeout: Math.max(1, end - Date.now()) });
     const begun = await page.evaluate(() => shellForTests.work.started);
+    const f = performance.now();
     await frames(page);
+    framing(performance.now() - f);
     const at = await page.evaluate((n) => ({ rest: shellForTests.work.pending === 0 && shellForTests.work.started === n, wire: [...(window.callsOnTheWire || [])] }), begun);
     // a call still on its way with nothing counted is work web/shared/pending.js does not know of, which the next step would race
     if (at.rest && at.wire.length) throw new Error(`the page says it is idle with a call on its way that it does not count as work: ${at.wire.join(", ")}`);

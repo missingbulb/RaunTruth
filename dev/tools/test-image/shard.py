@@ -1,9 +1,12 @@
 """The tests one runner of several runs (req/checks/ci-sets): GROUP names one of the groups in groups.json, each a part
 of the test set by what it covers, and keeps the tests whose files it names, a file going to the first group naming
-it. Loaded with pytest -p shard; with no GROUP, every test runs. Run from the repo root:
+it. Loaded with pytest -p shard; with no GROUP, every test runs. A test marked alone runs only where ALONE is set, which
+`run` sets for a second pass on one worker. Run from the repo root:
 
   python3 dev/tools/test-image/shard.py names     the groups' names, as JSON, for the workflow's runners
   python3 dev/tools/test-image/shard.py paths     the folders the test set is collected from
+  python3 dev/tools/test-image/shard.py workers   how many pytest-xdist workers a run starts
+  python3 dev/tools/test-image/shard.py run ARGS  pytest ARGS, then the tests marked alone on their own (-n 0)
   python3 dev/tools/test-image/shard.py totals    each group's time, by what each test last took (long_test_durations.json)
   python3 dev/tools/test-image/shard.py measure OWNER/REPO
                                                   long_test_durations.json from main's last green Full tests run (through gh)
@@ -73,8 +76,8 @@ def gh(*args):
     return done.stdout
 
 
-def measure(repo):
-    """long_test_durations.json from the tests job of main's last green Full tests run, which prints every test's time."""
+def full_run_log(repo):
+    """main's last green Full tests run and its tests job's log, every line's timestamp taken off"""
     run = json.loads(gh(f'repos/{repo}/actions/workflows/tests-full.yml/runs?branch=main&event=push&status=success&per_page=1'))['workflow_runs'][0]
     jobs = json.loads(gh(f'repos/{repo}/actions/runs/{run["id"]}/jobs?per_page=100'))['jobs']
     job = next(j for j in jobs if j['name'] == 'tests')
@@ -82,7 +85,14 @@ def measure(repo):
     # pytest heads the list "slowest durations" only when it prints every test's, not the slowest N
     if ' slowest durations ' not in log:
         sys.exit(f'{run["html_url"]}: its tests job printed the slowest tests alone, not every test\'s time')
-    took = took_from_log(log)
+    return run, [re.sub(r'^\S+Z ', '', line) for line in log.splitlines()]
+
+
+def measure(repo):
+    """long_test_durations.json from the tests job of main's last green Full tests run, which prints every test's time."""
+    import durations
+    run, lines = full_run_log(repo)
+    took = durations.took(lines)
     with open(TOOK, 'w', encoding='utf-8') as f:
         json.dump({i: round(s, 1) for i, s in sorted(took.items())}, f, indent=0, sort_keys=True)
     print(f'{len(took)} tests timed, from {run["html_url"]}')
@@ -92,17 +102,60 @@ def names():
     return json.dumps([g['name'] for g in groups()])
 
 
+def longest_first(ids, took):
+    """ids reordered so the tests that took longest start first, and no worker is left running one alone at the end."""
+    return sorted(ids, key=lambda i: -took.get(i, 0))
+
+
+# the browser tests spend most of their time waiting on the page, so twice the cores keeps them busy
+PER_CORE = 2
+
+
+def workers():
+    return PER_CORE * (os.cpu_count() or 1)
+
+
+def apart(items, alone):
+    """The tests of one part of a run: those timed against a bound (marked alone) when alone, the rest otherwise."""
+    return [i for i in items if bool(i.get_closest_marker('alone')) == alone]
+
+
+def verdict(parallel, alone):
+    """A run's exit code from its two parts', where 5 is pytest's for a part that held no test."""
+    found = [c for c in (parallel, alone) if c != 5]
+    return max(found) if found else 5
+
+
+def run(args, env, cwd=None):
+    """pytest with args, then its tests timed against a bound alone, on one worker, so nothing else shares the CPU."""
+    first = subprocess.run(args, env=env, cwd=cwd).returncode
+    alone = list(args)
+    if '-n' in alone:
+        alone[alone.index('-n') + 1] = '0'
+    second = subprocess.run(alone, env={**env, 'ALONE': '1'}, cwd=cwd).returncode
+    return verdict(first, second)
+
+
 def pytest_collection_modifyitems(config, items):
-    if not os.environ.get('GROUP'):
-        return
-    keep = set(mine([item.nodeid for item in items], os.environ['GROUP'], groups()))
-    config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in keep])
-    items[:] = [item for item in items if item.nodeid in keep]
+    keep = apart(items, alone=bool(os.environ.get('ALONE')))
+    if len(keep) < len(items):
+        config.hook.pytest_deselected(items=[item for item in items if item not in keep])
+        items[:] = keep
+    if os.environ.get('GROUP'):
+        keep = set(mine([item.nodeid for item in items], os.environ['GROUP'], groups()))
+        config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in keep])
+        items[:] = [item for item in items if item.nodeid in keep]
+    with open(TOOK, encoding='utf-8') as f:
+        took = json.load(f)
+    order = {i: n for n, i in enumerate(longest_first([item.nodeid for item in items], took))}
+    items.sort(key=lambda item: order[item.nodeid])
 
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['names']:
         print(names())
+    elif sys.argv[1:] == ['workers']:
+        print(workers())
     elif sys.argv[1:] == ['paths']:
         print(' '.join(SET))
     elif sys.argv[1:] in (['totals'], ['check']):
@@ -116,5 +169,7 @@ if __name__ == '__main__':
             sys.exit(1)
     elif sys.argv[1:2] == ['measure'] and len(sys.argv) == 3:
         measure(sys.argv[2])
+    elif sys.argv[1:2] == ['run']:
+        sys.exit(run([sys.executable, '-m', 'pytest', *sys.argv[2:]], dict(os.environ)))
     else:
         sys.exit(__doc__)

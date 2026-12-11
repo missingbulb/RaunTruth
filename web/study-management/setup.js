@@ -11,7 +11,7 @@ import { after } from "../shared/pacing.js";
 import { complete } from "../shared/study_layout.js";
 import { menusIn } from "../shared/placement.js";
 import { account } from "../shared/account.js";
-import { remote } from "../shared/drive.js";
+import { store as remote } from "../shared/storage.js";
 import { networkCalls } from "../shared/network_calls.js";
 import { studyMenu } from "../shared/study_menu.js";
 import { studyRequest } from "../shared/study_request.js";
@@ -33,7 +33,6 @@ import { siteVersion } from "../shared/site_version.js";
 import { header, headerPopups } from "../shared/header.js";
 import { helps } from "../shared/help.js";
 import { esc, sizeText } from "../shared/text.js";
-import { savedImage, folderPreviews } from "../shared/kept_images.js";
 import { throttle } from "../shared/drive_throttle.js";
 import { dataMode } from "./data_mode.js";
 import { setupBatch } from "./setup_batch.js";
@@ -66,7 +65,7 @@ function status(text, err) {
   if (err) log.add(text, "error");
 }
 const calls = networkCalls({ bar: $("#sb-calls"), servers: {
-  store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>` },
+  store: { name: remote.label, logo: `<svg viewBox="0 0 24 21"><use href="#${remote.logo.id}"/></svg>`, own: true },
   github: { name: githubLabel, logo: `<svg viewBox="0 0 16 16"><use href="#${githubLogo.id}"/></svg>` },
   site: { name: "rauntruth.com", logo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M1.8 8h12.4M8 1.8c2.3 2.2 2.3 10.2 0 12.4M8 1.8c-2.3 2.2-2.3 10.2 0 12.4"/></svg>' },
 }, say: (text, err) => status(text, err) });
@@ -310,9 +309,11 @@ async function holding(btn, action) {
 async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage, stageAllows, throttle,
+// what the storage layer keeps on this device, as the study page has it (req/shell/drive/storage)
+remote.device({ study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null, throttle: () => throttle() });
+const lent = { $, esc, sizeText, still, status, remote, account: signIn, place, calls, working, sha256, savedImage: (id) => remote.kept(id), stageAllows, throttle,
   // a folder's previews file, read as the study page reads it
-  folderPreviews: (folder, f) => folderPreviews(folder, f, { spacing: manifest?.spacing?.um || null, study: manifest?.id, throttle }),
+  folderPreviews: (folder, f) => remote.previews(folder, f),
   // the study's folders were changed on Sources: Images & Models lists them again; names the folders' names already read, by id
   foldersChanged: (names) => dm.foldersChanged(names),
   // the study page's address opening the image numbered n in the study index, with its common model where model is set

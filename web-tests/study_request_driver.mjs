@@ -13,6 +13,7 @@ import { idle } from "./page_until.mjs";
 import { expecting } from "./harness.mjs";
 import { held } from "./held.mjs";
 import { unsettled } from "./page_acts.mjs";
+import { realWorldClock } from "./world.mjs";
 import { helpTip } from "./help_tip.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -136,6 +137,12 @@ async function walk(page, { name, root, summary }) {
   const list = held();
   drive.hold = (c) => (c.kind === "list" && c.parent === root.id ? list.hold() : null);
   await unsettled(page).fill("#request-root", link(root));
+  // the typing rests: the root is checked only once it has rested 600 ms
+  const clock = realWorldClock(page);
+  await clock.tick(599);
+  const resting = await clock.waiting();
+  await clock.tick(1);
+  await check(resting === 1 && (await clock.waiting()) === 0, "the typed root is checked once its typing has rested 600 ms, not before", { resting });
   await list.asked;
   const during = await rootEnd(page);
   drive.hold = () => null; list.release();

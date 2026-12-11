@@ -96,7 +96,7 @@ export function truthTagger({ account, remote, place, image, on, may, awaiting }
     async holds(img) {
       const folder = await folderOfImage(img);
       if (!folder || sharesName(await namesIn(folder, img), img)) return null;
-      const found = await lookup(reader, folder, img);
+      const found = await lookup(reader.fresh ?? reader, folder, img);
       return found.model ? found : null;
     },
     // an extraction's file, read now and parsed: the one download

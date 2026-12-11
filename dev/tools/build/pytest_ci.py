@@ -9,6 +9,8 @@ import sys
 
 import pytest
 
+import wait_ledger
+
 BUILD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build.py')
 _built = []
 
@@ -51,11 +53,14 @@ def pytest_configure(config):
     # every conftest importing this hook calls it; one teller per run, and none in an xdist worker, whose output no one sees
     if not hasattr(config, 'workerinput') and not config.pluginmanager.has_plugin('failures-as-they-come'):
         config.pluginmanager.register(_FailuresAsTheyCome(config), 'failures-as-they-come')
+    wait_ledger.register(config)
     config.addinivalue_line('markers', 'full:drives Node, Pyodide or Chromium, or measures speed or memory; '
-                                       'left out of the quick local loop (-m "not full")')
+                                       'left out where neither is installed (-m "not full")')
     config.addinivalue_line('markers', "chromium_only: needs what only Playwright's Chromium offers (its DevTools, or routing a "
                                        "service worker's requests), so the run on the other engines leaves it out "
                                        '(req/checks/other-engines)')
+    config.addinivalue_line('markers', 'alone: times code against a bound, so it runs on its own after the parallel run, '
+                                       'nothing else sharing the CPU (shard.py run)')
     config.addinivalue_line('markers', 'flaky(issue, engines): fails now and then on those engines (chromium, firefox, '
                                        'webkit), so a failure there is reported as expected until the issue is fixed')
     # A deliberate suppression (owner's call, #685): scikit-image before 0.27 sets an array's shape in

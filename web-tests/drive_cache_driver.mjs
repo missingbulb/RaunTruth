@@ -65,6 +65,12 @@ const keptSha = () => page.evaluate(async () => {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
 });
 // the open gone as far as it goes with no Python: its SHA-256 taken, the image queued for Python
+// a visit reads Drive once (req/shell/drive/storage), so a change made there is seen on the next
+const nextVisit = async () => {
+  await idle(page);
+  await page.reload(); // visits again on purpose (a reload is the subject): the next visit is where a change on Drive shows
+  await page.waitForFunction(() => window.$ && !!$("#title").textContent);
+};
 const settle = (p = page) => p.waitForFunction(() => !!st.sha);
 const tip = (p = page) => p.evaluate(() => { const t = document.querySelector(".tip-bubble[data-tip]"); return t && !t.hidden ? t.dataset.tip : null; });
 
@@ -91,10 +97,11 @@ try {
   check(calls.length === 0, `from the recents, it opens from this device with no call to Drive: ${kinds()}`);
   calls.length = 0;
   await fromLink(); await settle();
-  check(downloads() === 0 && kinds().join() === "list,details", `by its link, the file's details give its SHA-256, and it opens from this device: ${kinds()}`);
+  check(downloads() === 0 && kinds().join() === "details", `by its link, the file's details give its SHA-256 (its folder already listed this visit), and it opens from this device: ${kinds()}`);
 
   // the file changes on Drive
   FILE.bytes = Buffer.concat([PNG.bytes, Buffer.from([0])]);
+  await nextVisit();
   calls.length = 0;
   await fromDialog();
   await until(page, async (want) => {
@@ -108,16 +115,18 @@ try {
   check(downloads() === 0, "after which it opens from this device again");
 
   // Drive gives no SHA-256, or cannot be asked: downloaded
-  await idle(page);
-  drive.checksums = false; calls.length = 0;
+  drive.checksums = false;
+  await nextVisit();
+  calls.length = 0;
   await fromDialog(); await settle();
   check(downloads() === 1, `with no SHA-256 in the listing, it is downloaded: ${kinds()}`);
   calls.length = 0;
   await fromLink(); await settle();
   check(downloads() === 1, `with no SHA-256 in the file's details, it is downloaded: ${kinds()}`);
   // a link's details also name the file, so with them unreachable nothing opens: the dialog shows the error
-  await idle(page);
-  drive.checksums = true; drive.outage = "details"; calls.length = 0;
+  drive.checksums = true; drive.outage = "details";
+  await nextVisit();
+  calls.length = 0;
   await expecting(/ERR_FAILED/, async () => {
     await pressDrive(page);
     await page.evaluate((id) => { st.fileName = ""; st.sha = ""; document.querySelector("#viewer-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);

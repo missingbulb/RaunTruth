@@ -184,6 +184,8 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   // the right side: from the edge, version, CPU, network, memory, disk; each but the version a grey icon and its number
   const ITEMS = ["#sb-disk", "#sb-memory", "#sb-net", "#sb-cpu", "#sb-version"];
   await page.waitForFunction(() => /\d/.test(document.querySelector("#sb-disk").textContent));
+  // an icon the page is flashing for a sharp rise has its own colour until the flash ends; the check is of the icons at rest
+  for (const id of ITEMS.slice(0, 4)) { await hasten(page, id, "spike"); await atRest(page, `${id} svg`); }
   const right = await page.evaluate((ids) => ids.map((id) => {
     const e = document.querySelector(id), cs = getComputedStyle(e), svg = e.querySelector("svg");
     const grey = svg && getComputedStyle(svg).color.match(/\d+/g).slice(0, 3).map(Number);

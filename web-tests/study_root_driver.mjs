@@ -383,6 +383,7 @@ await attempt("together", async () => {
   const m = memory(), args = { reader: m.reader, writer: m.writer, root: "TOG" };
   const images = [{ id: "I1", name: "a.png", folder: "F", path: ["F"], size: 1, sha: "s1", modified: null }, { id: "I2", name: "b.png", folder: "F", path: ["F"], size: 1, sha: "s2", modified: null }];
   await sr.writeStudyData({ ...args, index: { folders: [{ id: "F", name: "F" }], images }, by: "o@x" });
+  const before = m.calls.filter(([k, n]) => k === "replace" && n === sr.SETTINGS).length;
   await Promise.all([
     sr.setStudy({ ...args, changes: { group: "g" } }),
     sr.writeRequested({ ...args, ids: ["I1"] }),
@@ -390,8 +391,22 @@ await attempt("together", async () => {
     sr.writeStudyData({ ...args, index: { folders: [{ id: "F", name: "F" }], images: images.map((i) => ({ ...i, size: 2 })) }, by: "o@x" }),
     sr.setStudy({ ...args, changes: { title: "T" } }),
   ]);
+  const writes = m.calls.filter(([k, n]) => k === "replace" && n === sr.SETTINGS).length - before;
   const s = await sr.read(m.reader, "TOG", { fresh: true });
-  out.together = { group: s.group, hide: s.hide, title: s.title, requested: s.index.images.map((i) => i.requested ?? null), sizes: s.index.images.map((i) => i.size) };
+  out.together = { writes, group: s.group, hide: s.hide, title: s.title, requested: s.index.images.map((i) => i.requested ?? null), sizes: s.index.images.map((i) => i.size) };
+});
+
+// req/shell/drive/storage: a save reads the root afresh before it writes, and nothing after; the read that follows is answered from
+// what the save wrote
+await attempt("afterWrite", async () => {
+  const m = memory(); m.add({ parent: "AW", name: "Data", folder: true });
+  await sr.setStudy({ reader: m.reader, writer: m.writer, root: "AW", changes: { title: "one" } });
+  m.calls.length = 0;
+  const s = await sr.setStudy({ reader: m.reader, writer: m.writer, root: "AW", changes: { title: "two" } });
+  const last = m.calls.findLastIndex(([k]) => ["create", "replace", "share", "trash", "folder"].includes(k));
+  const after = m.calls.slice(last + 1).map(([k]) => k);
+  const then = m.calls.length, again = await sr.read(m.reader, "AW");
+  out.afterWrite = { readsAfter: after, title: s.title, readAgain: m.calls.length - then, titleAgain: again.title };
 });
 
 console.log(JSON.stringify(out));

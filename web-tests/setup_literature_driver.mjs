@@ -60,8 +60,8 @@ await check(links.length === 3 && links.every(([href, target, rel]) => href.star
 const alone = await rows(page, "#literature-summaries");
 await check(!(await page.evaluate(() => $("#literature-orphans").hidden)) && JSON.stringify(alone) === JSON.stringify([["Poe 2003 — Ravens", "Ravens.pdf"]]), "the summary no paper pairs with is listed after them", alone);
 if (shots) await page.screenshot({ path: path.join(shots, "literature.png") });
-// chosen again, listed again, once
+// chosen again, shown again from what the visit read (req/shell/drive/storage)
 await page.click('#setup-rail button[data-aspect="images"]');
 await literature(page);
-await check(listings(folder.id) === 2 && (await rows(page, "#literature-papers")).length === 3, "chosen again, the folder is listed once more", listings(folder.id));
+await check(listings(folder.id) === 1 && (await rows(page, "#literature-papers")).length === 3, "chosen again, the folder is shown again with no listing of the store", listings(folder.id));
 await done(0);
