@@ -105,9 +105,9 @@ function widthCard(k, m, v, walk, on) {
   card.append(facts, width, verdicts(agree, not, unclear), steps);
   return card;
 }
-// the next card slides in over the last one's, which slides out the other way
-function slideIn(was, next, dir) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+// the next card slides in over the last one's, which slides out the other way; at once while the page is still
+function slideIn(was, next, dir, still) {
+  if (still()) return;
   $('task-stage').querySelectorAll('.leaving').forEach((e) => e.remove());
   const out = document.createElement('div'); out.className = 'leaving'; out.setAttribute('aria-hidden', 'true'); out.inert = true;
   out.append(was); $('task-stage').append(out);
@@ -243,7 +243,7 @@ export function tasksBox(shell, submit) {
     const card = !open ? null : s === 'missed' ? (stepDone(m, walk.area, 'missed', o) ? null : missedCard()) : !item ? null
       : s === 'doubts' ? doubtCard(k, m, item) : s === 'junctions' ? junctionCard(k, m, item) : widthCard(k, m, item, walk, o);
     $('task-card').replaceChildren(...(card ? [card] : []));
-    if (was && card && was.dataset.key !== card.dataset.key && dir) slideIn(was, card, dir);
+    if (was && card && was.dataset.key !== card.dataset.key && dir) slideIn(was, card, dir, shell.still);
     shell.actions.report({ tagging, area: open });
   }
   w.watch('box', (s) => ({ m: modelOf(s), walk: s.study.walk, tagging: s.ui.tagging, areas: s.ui.areas, pixels: !!V.pixels() }), (now) => {
