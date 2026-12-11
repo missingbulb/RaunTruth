@@ -374,12 +374,12 @@ try {
   // the next doubt's card slides in over the last; with the page's animations turned off
   // (req/shell/resources-dialog/animations) it comes in at once, nothing sliding
   {
-    const reject = () => page.evaluate(async () => {
-      const was = window.vascular.tasks().key;
-      document.querySelector("#task-card .verdict .no").click();
-      await new Promise((ok) => requestAnimationFrame(ok));
-      return { moved: window.vascular.tasks().key !== was, anims: $("#task-stage").getAnimations({ subtree: true }).length, leaving: document.querySelectorAll("#task-stage .leaving").length };
-    });
+    const reject = async () => {
+      const was = await page.evaluate(() => { const k = window.vascular.tasks().key; document.querySelector("#task-card .verdict .no").click(); return k; });
+      await frames(page, 1);
+      return page.evaluate((was) => ({ moved: window.vascular.tasks().key !== was, anims: $("#task-stage").getAnimations({ subtree: true }).length,
+        leaving: document.querySelectorAll("#task-stage .leaving").length }), was);
+    };
     const moving = await reject();
     await page.waitForFunction(() => !document.querySelector("#task-stage .leaving") && !$("#task-stage").getAnimations({ subtree: true }).length);
     await page.evaluate(() => $("#motion").click());
