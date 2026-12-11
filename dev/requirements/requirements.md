@@ -3313,7 +3313,8 @@ nobody has decided: what the page does there is not a requirement yet.
   page module alone; the page module may import all three, a part only to list it in `parts`. Any other folder
   holds data and no script. Only the page module listens to the log (`gt.on`), and only to start work on a
   logged action, never to draw. A crossing kept while a study is brought over is listed in
-  `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that only shrinks. Test: the `study-layers-apart` check (`req/checks/study-layers`).
+  `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that only shrinks. `docs/LAYERS.md`
+  pictures it. Test: the `study-layers-apart` check (`req/checks/study-layers`).
   </details>
 
 - `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
@@ -3421,8 +3422,12 @@ nobody has decided: what the page does there is not a requirement yet.
   (`export const panels = "tasks.html", style = "tasks.css"`); `study.json` names none of them (owner, 2026-12-07). The
   shell adds the page module's panels and style, then each part's in the parts' order, before any module mounts;
   the shell mounts the page module first, then each part into its slot, in a fixed order (channel display, model view
-  layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box, image browser), handing each what the page module shares (its hooks' `shared`), to
-  which a part may add what the page module and the other parts call once all are mounted. The shell takes a slot's
+  layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box, image browser), handing each what the page module shares (its hooks' `shared`), which
+  holds constants and pure functions only and is frozen before the first part mounts: no part adds to it (changed by
+  the owner on 2026-12-11, missingbulb/RaunTruth#1313). Parts do not call each other: a part imports only its own
+  folder and the study's `model/` (`req/shell/study/layers`), changes the model only through `gt.act`, and learns of
+  every change through the shell's watched state (`req/shell/study/watched`). A part receives the shell narrowed to
+  that: no `gt.on`, a read-only `state`. The shell takes a slot's
   hooks from its part alone, never from the page module: how the image is read and previewed (`order`, `painter`)
   are the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
@@ -3433,7 +3438,7 @@ nobody has decided: what the page does there is not a requirement yet.
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
   `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on TestStudy,
-  whose page is split into every part.
+  whose page is split into every part; the `study-layers-apart` check.
   </details>
 
 - `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage goes out at once: the settings file names each file by id, and no read waits on what another read holds.
@@ -3663,6 +3668,22 @@ nobody has decided: what the page does there is not a requirement yet.
   out, it says the study is "not open right now". Either way the study's own code is not fetched, and the Image Viewer
   opens instead. Where Drive cannot be asked (offline, the token run out with nothing learned), the study opens.
   Test: `web-tests/test_study_members_page.py`, `web-tests/test_study_contract.py`.
+  </details>
+
+- `req/shell/study/watched` A study's controls are drawn from the shell's watched state: each names what it shows and is redrawn once, at the end of the event, only when that changed.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). The shell keeps, beside the model its log holds,
+  the view state of the study's page: its own keys (`selected`, `hover`, `task`, `area`, `preview`, `tagging`,
+  `areas`, `mask`, `zoom`) and the keys the study's page module declares (`export const viewState = {…}`, each
+  with its first value); writing a key nobody declared is refused. A part registers a watch under a name: what it
+  selects from one snapshot (`model`, `shown`, the view state, the page's state) and how it draws it. A change to
+  the log or to the view state is drawn at the end of the event it happened in, every selection made on the same
+  snapshot before anything is drawn, and a watch is drawn only when what it selected is no longer the same;
+  a list is drawn item by item, only the items that entered, changed or left. A canvas and the 3D view still
+  paint once a frame at most. A watch ends with the study, or with the signal it was given. The shell counts
+  every draw by its watch's name, which the tests read. A study is drawn this way once its page module declares
+  its view state; until then it keeps the shell as before. Test: `web-tests/test_watched_state_js.py`.
   </details>
 
 - `req/shell/summary/download` Download Summary, a download icon on the Summary box's header, saves the study's summary as one standard CSV.

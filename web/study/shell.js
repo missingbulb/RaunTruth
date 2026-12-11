@@ -27,6 +27,7 @@ import { screenLayers } from "./screen_layers.js";
 import { imageMenus } from "./image_menus.js";
 import { viewer3d } from "./viewer3d.js";
 import { pageState } from "./page_state.js";
+import { watchedState } from "./watched_state.js";
 import { account, SIGNED_IN, SIGNED_IN_LABEL } from "../shared/account.js";
 import { remote } from "../shared/drive.js";
 import { networkCalls } from "../shared/network_calls.js";
@@ -195,7 +196,10 @@ const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: nu
 // info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
 // modelShown, whether the user has the model drawn over the image (req/shell/image/layers); imageView, the 2D viewer's view
 // over it, null or "alone" (the model alone, req/shell/image/views-2d); and the viewer's own fields.
-const page = pageState({ image: null, opening: null, modelShown: true, imageView: null, flat: false });
+const page = pageState({ image: null, opening: null, modelShown: true, imageView: null, flat: false }, { changed: () => watched?.touch() });
+// the study's view state and its model, watched (watched_state.js): built as a layered study mounts, null between studies
+// and for a study not yet layered
+let watched = null;
 // what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
 // what it measures, which stay
 const SHELL_STATE = new Set(Object.keys(st)), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
@@ -1060,7 +1064,7 @@ const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hid
 let listing = 0, listedFor = null;
 const { drawAnnotate, wantList, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, icon, outline, status, REPO, signIn, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, esc, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
-  holdView: (on, text) => busy(on, text), get manifest() { return manifest; }, get steps() { return steps; },
+  holdView: (on, text) => busy(on, text), held: (patch) => watched?.setByShell(patch), get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return selector.memberIds; },
   get listedReady() { return selector.listedReady; }, get listing() { return listing; }, set listing(v) { listing = v; }, get listedFor() { return listedFor; },
   set listedFor(v) { listedFor = v; }, get storeList() { return storeList; }, set storeList(v) { storeList = v; },
@@ -1386,7 +1390,7 @@ async function mountNow(id, read) {
   studyBoxes();
   unfoldFirst(); // before the first paint with them, so they do not fold in view
   // one viewer for every study, the 2D viewer with the 3D view over it for a stack (req/shell/study/viewer-choice)
-  view ||= viewer3d(shell, viewer2d(shell));
+  view ||= viewer3d(shell, viewer2d(shell, { zoomed: (zoom) => watched?.setByShell({ zoom }) }));
   view.active?.(true);
   // a stack opens in 3D where one of the study's layers draws there, or the study has none
   const layers = ["model-view-layer", "model-edit-layer"].map((p) => parts[p]).filter(Boolean);
@@ -1395,13 +1399,22 @@ async function mountNow(id, read) {
   algorithms.mount(manifest, base, lifetime.signal);
   keys.mount(manifest.actions, lifetime.signal);
   gtSession.mount(manifest.groundTruth?.actions ? await import(new URL(base + manifest.groundTruth.actions, location.href).href) : null);
+  // a layered study (one whose page module declares its view state) is drawn from the watched state, told of each change
+  // to the log before any other listener hears it
+  const layered = "viewState" in pageModule;
+  if (layered) {
+    watched = watchedState({ model: gtSession.api.model, page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
+    watched.setByShell({ zoom: st.zoom, tagging: tasks.tagging(), areas: tasks.areas.count() });
+    gtSession.api.on((m, why, action) => watched.logged(why, action), lifetime.signal);
+  }
   // the Summary box follows whether the image carries a model
   gtSession.api.on(() => { showBoxes(); tasks.stepped(); }, lifetime.signal); showBoxes();
   tasks.mount(manifest.groundTruth?.areas);
   // the colour of Edit History's ring, where the study's image or marks carry the shell's
   if (manifest.groundTruth?.ring) $("#view").style.setProperty("--gt-ring", manifest.groundTruth.ring);
-  study = (await pageModule.mount(shell)) || {};
-  await mountParts(parts);
+  study = (await pageModule.mount(layered ? narrowed("page") : shell)) || {};
+  await mountParts(parts, layered);
+  watched?.flush();
   toolbarMenus();
   view.use(selecting(study));
   showStage();
@@ -1413,8 +1426,9 @@ async function mountNow(id, read) {
 }
 // The study's UI parts (req/shell/study/parts): each a module in its own folder of the study's web/, named by its part,
 // which the study's page module lists; the shell mounts each into that part's slot, in this order, after the page module,
-// handing each what the page module shares (its hooks' shared), to which a part may add what the others call once all
-// are mounted. A slot's hooks are taken from its part alone, never from the page module.
+// handing each what the page module shares (its hooks' shared). A slot's hooks are taken from its part alone, never from
+// the page module. A layered study's parts get shared frozen and the shell narrowed (narrowed()); another's, shared to add
+// to and the whole shell.
 const PARTS = {
   "channel-display": ["painter", "order"],
   "model-view-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
@@ -1425,14 +1439,57 @@ const PARTS = {
   "summary-box": [],
   "image-browser": ["browserOpened", "browserOnline", "browserHeld", "browserLeft"],
 };
-async function mountParts(named) {
+async function mountParts(named, layered) {
   for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];
-  const shared = study.shared || {};
+  const shared = layered ? deepFrozen(study.shared || {}) : study.shared || {};
   for (const [part, hooks] of Object.entries(PARTS)) {
     if (!named[part]) continue;
-    const own = (await named[part].mount(shell, shared)) || {};
+    const own = (await named[part].mount(layered ? narrowed(part) : shell, shared)) || {};
     for (const h of hooks) if (h in own) study[h] = own[h];
   }
+}
+// plain objects and arrays frozen through, a function frozen as an object and not entered
+function deepFrozen(v) {
+  if (typeof v === "function") return Object.freeze(v);
+  if (!v || typeof v !== "object" || Object.isFrozen(v)) return v;
+  if (!Array.isArray(v) && ![Object.prototype, null].includes(Object.getPrototypeOf(v))) return v;
+  Object.freeze(v);
+  for (const x of Object.values(v)) deepFrozen(x);
+  return v;
+}
+// the shell's own fields of st, read alone: a layered study keeps its state in its view state
+const stateRead = new Proxy(st, {
+  get: (t, k) => (SHELL_STATE.has(k) ? t[k] : undefined),
+  set() { throw new Error("shell.state is read-only: keep study state in viewState"); },
+  defineProperty() { throw new Error("shell.state is read-only: keep study state in viewState"); },
+  deleteProperty() { throw new Error("shell.state is read-only: keep study state in viewState"); },
+});
+// which of the shell's view-state keys a study writes, by who may (req/shell/study/watched): "page" its page module, else
+// the part's slot; a key not named here is anyone's
+const WRITERS = {
+  hover: ["model-view-layer", "model-edit-layer"],
+  task: ["ground-truth-tasks", "context-menu", "page"],
+  area: ["ground-truth-tasks", "context-menu", "page"],
+  preview: ["model-edit-layer", "page"],
+};
+// the shell as a layered study's page module ("page") or one of its parts (its slot) receives it: st read alone, the
+// watched state's watches named under who registers them; a part's log only acted on and read, never listened to, and
+// the page's state only read and watched
+function narrowed(who) {
+  const w = watched.forStudies, named = (n) => `${who}/${n}`;
+  const set = (patch) => {
+    for (const k of Object.keys(patch)) if (WRITERS[k] && !WRITERS[k].includes(who)) throw new Error(`view state "${k}" is not written by ${who}`);
+    w.set(patch);
+  };
+  const members = Object.getOwnPropertyDescriptors(shell);
+  members.state = { value: stateRead, enumerable: true };
+  members.watched = { value: Object.freeze({ ...w, set, watch: (n, ...a) => w.watch(named(n), ...a), watchEach: (n, ...a) => w.watchEach(named(n), ...a) }), enumerable: true };
+  if (who !== "page") {
+    const { act, model, document, count, blank } = shell.gt;
+    members.gt = { value: Object.freeze({ act, model, document, count, blank }), enumerable: true };
+    members.page = { value: Object.freeze({ get: page.get, watch: page.watch }), enumerable: true };
+  }
+  return Object.freeze(Object.defineProperties({}, members));
 }
 // the study's hooks to the viewer, a pick on the image while the user annotates opening the thing's task at it, and a pick on
 // nothing changing nothing; a double-click picks before the study acts on it (req/shell/ground-truth/selection)
@@ -1469,6 +1526,8 @@ let draws3d = true;
 const screen = screenLayers($);
 const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges, hint: screen.hint,
   get manifest() { return manifest; }, get view() { return view; } });
+// the summary's mask told to a layered study as a revision of it
+summaryMasks.api.on(() => watched?.setByShell({ mask: watched.get().ui.mask + 1 }));
 // the image's tags and Annotations in the Image box (req/shell/data/annotations)
 imageData = imageStudyData({ $, st, page, remote, place, account: signIn, owner: mayManage, editable: () => stageAllows("setup-data"),
   mask: summaryMasks, calls, work, status, log });
@@ -1544,7 +1603,7 @@ function leaveStudy() {
   $("#view").style.removeProperty("--gt-ring"); if (!$("#view").getAttribute("style")) $("#view").removeAttribute("style");
   // the dialog's own browser goes while the study's hooks are still there to say so
   remoteLeft();
-  study = {}; manifest = null; view?.use({}); view?.leave();
+  study = {}; manifest = null; watched = null; view?.use({}); view?.leave();
   for (const k of Object.keys(st)) if (!SHELL_STATE.has(k)) delete st[k];
   for (const k of SHELL_STATE) if (!PYTHON_STATE.includes(k)) st[k] = ST_LOADED[k];
   for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(Object.assign(new Error("the study left"), { cancelled: true })));
@@ -1663,7 +1722,7 @@ $("#sign-in").addEventListener("click", () => { welcomed.chose(); closeTip("sign
 $("#sign-out").addEventListener("click", () => welcomed.forgot());
 $("#user-menu").addEventListener("toggle", () => { if ($("#user-menu").open) closeTip("sign-in"); });
 // for the page's tests, which drive it from outside
-window.st = st; window.$ = $; window.shellForTests = { saveThumb, page, work, calls, tasks, mask: summaryMasks.api, get viewer() { return view; }, get steps() { return steps.map(({ key, name, done }) => ({ key, name, done })); } };
+window.st = st; window.$ = $; window.shellForTests = { saveThumb, page, work, calls, tasks, mask: summaryMasks.api, get viewer() { return view; }, get watched() { return watched?.forStudies ?? null; }, get steps() { return steps.map(({ key, name, done }) => ({ key, name, done })); } };
 
 // ---------- the address (req/shell/image/address) ----------
 // the opening's own look for the image's common model, which an address naming it waits on

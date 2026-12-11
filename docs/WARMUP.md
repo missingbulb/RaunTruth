@@ -17,6 +17,9 @@ Working on a study? Read its own warm-up next: [NoR Finder](../studies/nor/docs/
 | Study: its panels, its flow, its Python | `studies/<id>/` | `/app/<id>` (rauntruth.com/app/nor) |
 | The site's own pages around the app: the landing page, privacy, terms, license, icons, poster, the retired root service worker | `site/` | — |
 
+A study's own page code is layered too, model, parts and services, its parts drawn from the shell's watched state:
+[`docs/LAYERS.md`](LAYERS.md) pictures it.
+
 The 3D viewer keeps the 2D viewer's interface and adds a 3D view beside it; a method shared by
 several studies (the NoR study's candidates-then-filters flow, say) is lifted out of its study once a
 second study needs it, not before.
