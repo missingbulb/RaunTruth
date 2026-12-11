@@ -81,10 +81,10 @@ export function mount(shell, { FIELD }) {
     const id = w.get().ui.selected;
     if (id === null) return;
     if (v === "wrong") return remove(id);
-    // the fields typed and not yet committed go with the approval
+    // the fields typed and not yet committed go with the approval; a book already right with nothing typed is passed by
     const b = bookById(books(), id), now = pending?.id === id ? changedFields(b, pending.fields) : null;
     pending = null;
-    act({ type: "approve", id, ...(now ? { fields: now } : {}) });
+    if (b?.verdict !== "right" || now) act({ type: "approve", id, ...(now ? { fields: now } : {}) });
     next(id);
   }
   // a book taken off the photo and out of the walk: Not a book
