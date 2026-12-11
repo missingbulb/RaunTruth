@@ -23,7 +23,8 @@ const real = fs.readdirSync(path.join(repo, "studies")).sort()
   .map((id) => ({ id, json: path.join(repo, "studies", id, "study.json") }))
   .filter(({ json }) => fs.existsSync(json)).map(({ id, json }) => ({ id, m: JSON.parse(fs.readFileSync(json, "utf8")) }))
   .filter(({ id, m }) => m.root && (!only.length || only.includes(id)));
-check(only.length || real.length >= 4, "every real study with a Drive root is driven", real.map((s) => s.id));
+check(only.length ? only.every((id) => real.some((s) => s.id === id)) : real.length >= 4,
+  only.length ? "each study asked for is a real one with a Drive root" : "every real study with a Drive root is driven", real.map((s) => s.id));
 
 const formats = (m) => [...new Set((m.files?.accept || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean))];
 const fileOf = (name) => FILES.find((f) => f.parent === ROOT && f.name === name);
