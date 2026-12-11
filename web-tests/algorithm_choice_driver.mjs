@@ -122,7 +122,8 @@ await other.close();
 // a list that marks none: nothing runs, and the page says whose error it is
 const none = w.device().signedInAs(w.tagger());
 (await none.context()).route("**/studies/teststudy/web/algorithms.json", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(LIST.map(({ default: _, ...a }) => a)) }));
-page = await none.opens("teststudy");
+// the page says the list is wrong as it loads, so it never rests at Ready
+page = await none.opens("teststudy", { until: "title" });
 await page.setInputFiles("#file", image);
 await fromScratch(page, "#run", { run: false });
 await page.click("#run");
