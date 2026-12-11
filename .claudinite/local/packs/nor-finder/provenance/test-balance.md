@@ -17,3 +17,16 @@
 - **Reason:** it now holds only the tests over a quarter second; the path followed the file.
 - **Actor:** @missingbulb (owner).
 - **Landed:** #1263
+
+## 2026-12-11 · policy-changed · the weekly run also takes in the map of what each test read, and delivers every week
+- **Source:** the owner approved the quick loop picking long tests by a recorded map, "refreshed by
+  the weekly test-balance task alongside durations".
+- **Reason:** the quick loop reads the times and the map from the repo, so both must land weekly,
+  not only in a week the groups are uneven.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-fable-5-2
+- **Mechanism:** code-work measures both (shard.py, reads.py) and always hands off; the agent
+  regroups in an uneven week and delivers the fresh files in any. the map comes from the artifact
+  the nightly Full tests run uploads.
+- **Rejected:** the worker opening the pull request itself in an even week (a path no run here has
+  exercised).
