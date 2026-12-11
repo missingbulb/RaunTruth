@@ -45,7 +45,8 @@ onmessage = ({ data: m }) => {
   if (m.type === "open") { const images = plane.slice(); postMessage({ type: "opened", meta: { W: ${W}, H: ${H}, um: null, um_y: null, info: [] }, images }, [images.buffer]); }
 };`;
 
-export async function open(browser, times, [studies]) {
+// prepare(context): what a test sets on the device's browser context before the page opens (a route, say)
+export async function open(browser, times, [studies], { prepare } = {}) {
   const { image: png, model } = sized(times);
   const plane = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) plane[y * W + x] = ((x >> 4) + (y >> 4)) % 2 ? 40 : 60;
@@ -58,7 +59,9 @@ export async function open(browser, times, [studies]) {
   const data = w.of(w.studyFolder(id).study().folders[0]);
   const doc = actions.document(model);
   await data.holdsWithModel(png, { ...doc, study: studyTag(id, doc), image: { name: png.name, sha256: createHash("sha256").update(png.bytes).digest("hex") } });
-  const page = await w.device().signedInAs(tagger).countsDrawing().opens(id);
+  const device = w.device().signedInAs(tagger).countsDrawing();
+  await prepare?.(await device.context());
+  const page = await device.opens(id);
   await openFromDrive(page, png, { in: data });
   await page.waitForFunction(() => /^Image loaded/.test($("#status").textContent) && !!$("#annotate-load")?.checkVisibility());
   await page.click("#annotate-load");

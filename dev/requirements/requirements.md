@@ -3282,6 +3282,17 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_members_page.py`.
   </details>
 
+- `req/shell/study/drag-preview` While an item is dragged only it and its layer follow the pointer; the Summary and the tasks' counts change on drop.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). A study's edit layer shows a drag as a preview: the
+  model the drop would make, built by the study's own `run` and held in the watched state's `preview`, nothing
+  logged. What draws the model over the image shows the preview; what counts or summarizes the model shows the
+  model, so it changes once, on drop. Any change to the log ends the preview in the same draw, so a drop never
+  shows the earlier model; Escape ends it with nothing changed. Test: `web-tests/test_watched_page.py` on
+  TestStudy, and each study's render-cost test (its `drag` scenario).
+  </details>
+
 - `req/shell/study/folder-and-address` A study is a folder, and the app runs the one its address names: rauntruth.com/app/<id>.
   <details>
 
@@ -3438,7 +3449,7 @@ nobody has decided: what the page does there is not a requirement yet.
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
   `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on TestStudy,
-  whose page is split into every part; the `study-layers-apart` check.
+  whose page is split into every part; `web-tests/test_watched_page.py`; the `study-layers-apart` check.
   </details>
 
 - `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage goes out at once: the settings file names each file by id, and no read waits on what another read holds.
@@ -3683,7 +3694,8 @@ nobody has decided: what the page does there is not a requirement yet.
   a list is drawn item by item, only the items that entered, changed or left. A canvas and the 3D view still
   paint once a frame at most. A watch ends with the study, or with the signal it was given. The shell counts
   every draw by its watch's name, which the tests read. A study is drawn this way once its page module declares
-  its view state; until then it keeps the shell as before. Test: `web-tests/test_watched_state_js.py`.
+  its view state; until then it keeps the shell as before. Test: `web-tests/test_watched_state_js.py`,
+  `web-tests/test_watched_page.py`.
   </details>
 
 - `req/shell/summary/download` Download Summary, a download icon on the Summary box's header, saves the study's summary as one standard CSV.
