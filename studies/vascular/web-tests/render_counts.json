@@ -3,7 +3,7 @@
   "10x": 2120,
   "1x": 212
  },
- "recorded": "claude/clever-edison-5if33d f8bbd75e",
+ "recorded": "claude/clever-edison-5if33d caee73bf",
  "scenarios": {
   "drag": {
    "10x": {
@@ -995,7 +995,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 680,
-     "summary": 259,
+     "summary": 255,
      "tasks": 1480
     },
     "nodes": 40,
@@ -1049,7 +1049,7 @@
     }
    },
    "scales": false,
-   "why": "the Summary numbers its sub-networks by length, so an edit that changes one's length renumbers each it passes, rewriting their places on the map and their rows: at 10x ten copies of each lie between"
+   "why": "the three longest sub-networks take their own colours, and at 10x the tiles' copies of the first tile's longest differ in length only by rounding, so the first tile's lies fifth among them, grey, and an edit to it moves it past the others and back, recolouring them, where at 1x it stays the longest"
   },
   "turn": {
    "10x": {
@@ -1170,7 +1170,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 34,
-     "summary": 37,
+     "summary": 29,
      "tasks": 66
     },
     "nodes": -17,
@@ -1223,8 +1223,7 @@
      "uploads": 1
     }
    },
-   "scales": false,
-   "why": "the Summary numbers its sub-networks by length, so an edit that changes one's length renumbers each it passes, rewriting their places on the map and their rows: at 10x ten copies of each lie between"
+   "scales": true
   },
   "verdict": {
    "10x": {
@@ -1258,7 +1257,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 34,
-     "summary": 112,
+     "summary": 30,
      "tasks": 66
     },
     "nodes": 17,
@@ -1300,7 +1299,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 34,
-     "summary": 42,
+     "summary": 30,
      "tasks": 66
     },
     "nodes": 17,
@@ -1311,8 +1310,7 @@
      "uploads": 1
     }
    },
-   "scales": false,
-   "why": "the Summary numbers its sub-networks by length, so an edit that changes one's length renumbers each it passes, rewriting their places on the map and their rows: at 10x ten copies of each lie between"
+   "scales": true
   },
   "zoom": {
    "10x": {
