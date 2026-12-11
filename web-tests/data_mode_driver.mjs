@@ -103,7 +103,7 @@ await page.waitForFunction(() => document.querySelectorAll("#images-rows .folder
 fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
 
 // a device that keeps nothing: the previews file the settings file names is asked for beside the folder's listing, never after its answer
-// (req/shell/study/reads), and once
+// (req/shell/study/reads), and once; the same user's, whose settings in Drive stay as the open page keeps them
 {
   const asked = () => drive.calls.filter((c) => c.kind === "download" && c.id === again.id), had = asked().length, gate = [];
   let previewsAsked;
@@ -112,7 +112,7 @@ fs.writeFileSync(out, FILES.find((f) => f.name === OURS).bytes);
     if (call.kind === "download" && call.id === again.id) previewsAsked(true);
     return call.kind === "list" && /thumbnailLink/.test(call.url) ? new Promise((ok) => gate.push(ok)) : null;
   };
-  const opening = open(true, { setup: true, study: { files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } } });
+  const opening = open(true, { setup: true, keepSettings: true, study: { files: { from: ["drive"], accept: ".png,.tif,.tiff,.jpg", empty: "Load an image." } } });
   await Promise.race([whenAsked, new Promise((ok) => setTimeout(ok, 10000))]); // bounds a hang: a page that waits for the listing never asks, and the check below says so
   await check(gate.length > 0 && asked().length === had + 1, "the named previews file is asked for while the folder's listing is still unanswered: it waits on no other read", { listingsHeld: gate.length, asked: asked().length - had });
   drive.hold = () => null;
