@@ -1,0 +1,501 @@
+{
+ "items": {
+  "10x": 1000,
+  "1x": 100
+ },
+ "recorded": "claude/clever-edison-5if33d 6b8c4769",
+ "scenarios": {
+  "drag": {
+   "10x": {
+    "drop": {
+     "canvas2d": {
+      "calls": 0,
+      "frames": 0
+     },
+     "draws": {},
+     "items": {},
+     "layouts": 3,
+     "listeners": 0,
+     "mutations": {
+      "layer": 5,
+      "menu": 0,
+      "summary": 11,
+      "tasks": 36
+     },
+     "nodes": 0,
+     "recalcs": 3,
+     "webgl": {
+      "draws": 0,
+      "frames": 0,
+      "uploads": 0
+     }
+    },
+    "moving": {
+     "canvas2d": {
+      "calls": 0,
+      "frames": 0
+     },
+     "draws": {},
+     "items": {},
+     "layouts": 62,
+     "listeners": 0,
+     "mutations": {
+      "layer": 245,
+      "menu": 0,
+      "summary": 3,
+      "tasks": 11
+     },
+     "nodes": 2,
+     "recalcs": 62,
+     "webgl": {
+      "draws": 0,
+      "frames": 0,
+      "uploads": 0
+     }
+    }
+   },
+   "1x": {
+    "drop": {
+     "canvas2d": {
+      "calls": 0,
+      "frames": 0
+     },
+     "draws": {},
+     "items": {},
+     "layouts": 3,
+     "listeners": 0,
+     "mutations": {
+      "layer": 5,
+      "menu": 0,
+      "summary": 11,
+      "tasks": 36
+     },
+     "nodes": 0,
+     "recalcs": 3,
+     "webgl": {
+      "draws": 0,
+      "frames": 0,
+      "uploads": 0
+     }
+    },
+    "moving": {
+     "canvas2d": {
+      "calls": 0,
+      "frames": 0
+     },
+     "draws": {},
+     "items": {},
+     "layouts": 62,
+     "listeners": 0,
+     "mutations": {
+      "layer": 245,
+      "menu": 0,
+      "summary": 3,
+      "tasks": 11
+     },
+     "nodes": 2,
+     "recalcs": 62,
+     "webgl": {
+      "draws": 0,
+      "frames": 0,
+      "uploads": 0
+     }
+    }
+   },
+   "scales": false
+  },
+  "idle": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 0,
+    "listeners": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 0,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 0,
+    "listeners": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 0,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "leak": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 44,
+    "listeners": 0,
+    "mutations": {
+     "layer": 80,
+     "menu": 0,
+     "summary": 125,
+     "tasks": 410
+    },
+    "nodes": 0,
+    "recalcs": 79,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 44,
+    "listeners": 0,
+    "mutations": {
+     "layer": 80,
+     "menu": 0,
+     "summary": 125,
+     "tasks": 410
+    },
+    "nodes": 0,
+    "recalcs": 79,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "pan": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 0,
+    "listeners": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 4,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 0,
+    "listeners": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 4,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "select": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 2,
+    "listeners": 0,
+    "mutations": {
+     "layer": 7,
+     "menu": 0,
+     "summary": 3,
+     "tasks": 11
+    },
+    "nodes": 0,
+    "recalcs": 2,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 2,
+    "listeners": 0,
+    "mutations": {
+     "layer": 7,
+     "menu": 0,
+     "summary": 3,
+     "tasks": 11
+    },
+    "nodes": 0,
+    "recalcs": 2,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "sweep": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 119,
+    "listeners": 0,
+    "mutations": {
+     "layer": 240,
+     "menu": 0,
+     "summary": 280,
+     "tasks": 922
+    },
+    "nodes": -21,
+    "recalcs": 220,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 119,
+    "listeners": 0,
+    "mutations": {
+     "layer": 240,
+     "menu": 0,
+     "summary": 280,
+     "tasks": 922
+    },
+    "nodes": -21,
+    "recalcs": 220,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "undo": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 3,
+    "listeners": 0,
+    "mutations": {
+     "layer": 4,
+     "menu": 0,
+     "summary": 11,
+     "tasks": 33
+    },
+    "nodes": 1,
+    "recalcs": 4,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 3,
+    "listeners": 0,
+    "mutations": {
+     "layer": 4,
+     "menu": 0,
+     "summary": 11,
+     "tasks": 33
+    },
+    "nodes": 1,
+    "recalcs": 4,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "verdict": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 3,
+    "listeners": 0,
+    "mutations": {
+     "layer": 5,
+     "menu": 0,
+     "summary": 11,
+     "tasks": 37
+    },
+    "nodes": -2,
+    "recalcs": 8,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 3,
+    "listeners": 0,
+    "mutations": {
+     "layer": 5,
+     "menu": 0,
+     "summary": 11,
+     "tasks": 37
+    },
+    "nodes": -2,
+    "recalcs": 8,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "zoom": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 2,
+    "listeners": 0,
+    "mutations": {
+     "layer": 3,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 8,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 2,
+    "listeners": 0,
+    "mutations": {
+     "layer": 3,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 8,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  }
+ },
+ "study": "teststudy"
+}
