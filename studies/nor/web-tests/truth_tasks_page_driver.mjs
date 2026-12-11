@@ -267,6 +267,25 @@ mustHold(slide.cur === want && (!skipFrom.startsWith("c:") || !want.startsWith("
 mustHold(!(await isDone({ key: skipFrom })), "and leaves the skipped one without a verdict");
 await page.click("#task-back");
 mustHold((await now()).cur === skipFrom, "Back returns to the skipped one");
+// another candidate's card slides in over the last; with the page's animations turned off
+// (req/shell/resources-dialog/animations) it comes in at once, nothing sliding
+{
+  const [one, two] = W.filter((x) => x.t === "pass").slice(0, 2).map((x) => x.key);
+  const goSee = (k) => page.evaluate(async (k) => {
+    nor.goTo(k); await new Promise((ok) => requestAnimationFrame(ok));
+    return { cur: nor.state.cur, anims: $("#task-stage").getAnimations({ subtree: true }).length, leaving: document.querySelectorAll("#task-stage .leaving").length };
+  }, k);
+  const rested = () => page.waitForFunction(() => !document.querySelector("#task-stage .leaving") && !$("#task-stage").getAnimations({ subtree: true }).length);
+  await goSee(one); await rested();
+  const moving = await goSee(two); await rested();
+  await goSee(one); await rested();
+  await page.evaluate(() => $("#motion").click());
+  const cut = await goSee(two);
+  await page.evaluate(() => $("#motion").click());
+  mustHold(moving.cur === two && moving.anims > 0 && moving.leaving === 1 && cut.cur === two && cut.anims === 0 && cut.leaving === 0,
+    "a candidate's card slides in over the last, and at once with animations off", { moving, cut });
+  await page.evaluate((k) => nor.goTo(k), skipFrom); await rested();
+}
 
 // a task's card: turned level, with the bars and the adjusters; changed, Undo takes it back, and no Reset measurements
 await page.evaluate((k) => nor.goTo(k), W.filter((x) => x.t === "pass").at(-1).key);
