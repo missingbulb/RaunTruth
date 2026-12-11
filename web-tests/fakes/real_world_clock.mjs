@@ -7,20 +7,31 @@
 // as the test waits for it, and a burst of input before the wait is still one quiet spell. A test checking a delay
 // itself moves the clock by hand, between waits:
 //   await realWorldClock(page).tick(399);     the clock 399 ms on, what falls due run
+//   await realWorldClock(page).past();        the clock past every quiet spell held, for a case that waits on what
+//                                             one sets off from outside the page (a stand-in's request)
 //   await realWorldClock(page).waiting();     how many of the page's quiet spells are held
 // A release's own files (/app/, offline.json's hashes) are the site's, on real time.
 
-// In each page, before the page's own code: the clock. Held timers fire in due order; while flow() is up, each fires
-// on the page's next task, the clock moved to it.
+// In each page, before the page's own code: the clock. Held timers fire in due order; while a test's wait is under way (flow), each fires
+// once none of the page's calls is on its way, the clock moved to it; past() and tick() move it whatever is.
 export const CLOCK = () => {
   const native = setTimeout.bind(globalThis), timers = new Map();
   let now = 0, seq = 0, flowing = 0, pumping = false;
   const next = () => { let best = null; for (const [id, t] of timers) if (!best || t.at < best[1].at || (t.at === best[1].at && id < best[0])) best = [id, t]; return best; };
   const fire = ([id, t]) => { timers.delete(id); now = Math.max(now, t.at); t.fn(...t.args); };
+  // a call of the page's still on its way (a save, a listing): time is not moved past it, as a quiet spell's real length
+  // is far longer than the fakes take to answer (harness.mjs keeps the calls on the wire)
+  const busy = () => (window.callsOnTheWire?.size ?? 0) > 0;
   const pump = () => {
     if (pumping || !flowing || !timers.size) return;
     pumping = true;
-    native(() => { pumping = false; const due = flowing && next(); if (due) fire(due); pump(); });
+    native(() => {
+      pumping = false;
+      if (busy()) { pumping = true; return native(() => { pumping = false; pump(); }, 5); }
+      const due = flowing && next();
+      if (due) fire(due);
+      pump();
+    });
   };
   window.realWorldClock = {
     setTimeout(fn, ms = 0, ...args) { const id = ++seq; timers.set(id, { at: now + Math.max(0, Number(ms) || 0), fn, args }); pump(); return id; },
@@ -30,7 +41,9 @@ export const CLOCK = () => {
       for (let due = next(); due && due[1].at <= until; due = next()) fire(due);
       now = until;
     },
-    flow(by) { flowing = Math.max(0, flowing + by); pump(); },
+    past() { for (let due = next(); due; due = next()) fire(due); },
+    // how many of the test's waits are under way on the page: while any is, the clock runs
+    flow(n) { flowing = n; pump(); },
     get waiting() { return timers.size; },
   };
 };
@@ -58,5 +71,6 @@ export async function fakeRealWorldClock(ctx, world, outside) {
 // the clock of the page, for a test that checks a delay itself
 export const realWorldClock = (page) => ({
   tick: (ms) => page.evaluate((ms) => window.realWorldClock.tick(ms), ms),
+  past: () => page.evaluate(() => window.realWorldClock.past()),
   waiting: () => page.evaluate(() => window.realWorldClock.waiting),
 });

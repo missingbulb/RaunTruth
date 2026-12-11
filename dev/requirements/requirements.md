@@ -4539,33 +4539,6 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   Test: `dev/tools/test-image/test_reads_map.py`, `dev/tools/test-image/test_quick.py`.
   </details>
 
-- `req/checks/test-waits` No test waits out a delay the page keeps; a test spending over a fifth of its time waiting is named weekly, and fixed.
-  <details>
-
-  Set by the owner on 2026-12-11. Each page test's driver tells where its time went, by reason, in the run's wait
-  ledger (`web-tests/wait_ledger.mjs`, `dev/tools/build/wait_ledger.py`): Node's start and the browser's launch, a
-  page's loads, the page's own work by the file that began it, a debounce the page held while nothing else ran, a
-  sleep, a poll's interval, frames, and the driver's own steps. A run printing every test's time (`--durations=0`,
-  as the nightly Full tests run does) prints a `WAITS` line per passed page test beside it, and
-  `dev/tools/test-image/waits.py report` reads that output into the tests waiting most and the time by test length
-  and reason. A test waits more than it may where its debounces, sleeps and polls together are over 20% of its time
-  and at least 0.5 s; a sleep whose site declares it unavoidable counts apart. The weekly `test-balance` task runs
-  `waits.py check` on main's last full run, and its agent replaces each such wait with the event or the clock it
-  stands for, in the week's pull request, filing an issue for one it cannot. Test: `dev/tools/test-image/test_waits.py`.
-  </details>
-
-- `req/checks/test-waits/clock` The page's quiet spells run on the test's clock, moved by the test's waits or by hand.
-  <details>
-
-  Set by the owner on 2026-12-11. In every page test the page's pacing (`web/shared/pacing.js`) is served with its
-  `settle()` alone on a clock the test owns (`web-tests/fakes/real_world_clock.mjs`): a quiet spell is held, still
-  counted as the page's work, until the test waits (`idle()`, `until()`, `waitForFunction`, `waitForSelector`), when
-  the clock runs and the spell ends at once, a burst of input before the wait still one spell. A case checking a
-  delay moves the clock itself, `realWorldClock(page).tick(ms)`. The page's other timers (`every`, `after`,
-  `within`) and a release's own files keep real time. Test: `web-tests/test_study_request_page.py`,
-  `web-tests/test_real_world_clock.py`.
-  </details>
-
 - `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; the matrix is generated from it, and a browser walks the paths to check it.
   <details>
 
@@ -4630,4 +4603,31 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   study) gives them in `studies/<id>/states.json`, grafted into the shell's tree under the element it names.
   Removing a study's folder removes its requirements with it. Test: `web-tests/test_requirement_tags.py`,
   `web-tests/test_shell_states.py`.
+  </details>
+
+- `req/checks/test-waits` No test waits out a delay the page keeps; a test spending over a fifth of its time waiting is named weekly, and fixed.
+  <details>
+
+  Set by the owner on 2026-12-11. Each page test's driver tells where its time went, by reason, in the run's wait
+  ledger (`web-tests/wait_ledger.mjs`, `dev/tools/build/wait_ledger.py`): Node's start and the browser's launch, a
+  page's loads, the page's own work by the file that began it, a debounce the page held while nothing else ran, a
+  sleep, a poll's interval, frames, and the driver's own steps. A run printing every test's time (`--durations=0`,
+  as the nightly Full tests run does) prints a `WAITS` line per passed page test beside it, and
+  `dev/tools/test-image/waits.py report` reads that output into the tests waiting most and the time by test length
+  and reason. A test waits more than it may where its debounces, sleeps and polls together are over 20% of its time
+  and at least 0.5 s; a sleep whose site declares it unavoidable counts apart. The weekly `test-balance` task runs
+  `waits.py check` on main's last full run, and its agent replaces each such wait with the event or the clock it
+  stands for, in the week's pull request, filing an issue for one it cannot. Test: `dev/tools/test-image/test_waits.py`.
+  </details>
+
+- `req/checks/test-waits/clock` The page's quiet spells run on the test's clock, moved by the test's waits or by hand.
+  <details>
+
+  Set by the owner on 2026-12-11. In every page test the page's pacing (`web/shared/pacing.js`) is served with its
+  `settle()` alone on a clock the test owns (`web-tests/fakes/real_world_clock.mjs`): a quiet spell is held, still
+  counted as the page's work, until the test waits (`idle()`, `until()`, `waitForFunction`, `waitForSelector`), when
+  the clock runs and the spell ends at once, a burst of input before the wait still one spell. A case checking a
+  delay moves the clock itself, `realWorldClock(page).tick(ms)`. The page's other timers (`every`, `after`,
+  `within`) and a release's own files keep real time. Test: `web-tests/test_study_request_page.py`,
+  `web-tests/test_real_world_clock.py`.
   </details>

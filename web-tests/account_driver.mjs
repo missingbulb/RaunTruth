@@ -19,7 +19,7 @@ import path from "node:path";
 import { cutShort } from "./page_errors.mjs";
 import { pw, launch, check } from "./harness.mjs";
 import { CLIENT_ID as CLIENT } from "./fakes/site_settings.mjs";
-import { world } from "./world.mjs";
+import { world, realWorldClock } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { orMissed, untilHeard, idle } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
@@ -174,9 +174,11 @@ try {
     const gates = [], writes = () => google.calls.filter((c) => /^PATCH /.test(c)).length, before = writes();
     google.hold = () => new Promise((ok) => gates.push(ok));
     await unsettled(a.page).click("#theme");
+    await realWorldClock(a.page).past();
     await until(() => writes() > before);
     // changed while that save is held, and saved after it, held too
     await unsettled(a.page).click("#theme");
+    await realWorldClock(a.page).past();
     await until(() => writes() > before + 1);
     gates.shift()();
     await until(() => file()?.["nor-theme"] === "dark");
@@ -279,6 +281,7 @@ try {
   google.hold = () => { reached(); return held; };
   await unsettled(b.page).click("#theme");
   await unsettled(b.page).click("#theme");
+  await realWorldClock(b.page).past();
   await Promise.race([writing, new Promise((ok) => setTimeout(ok, STEP))]); // bounds a hang: a save that never starts fails the checks below
   const saved = orMissed(b.page.waitForResponse((r) => /upload\/drive/.test(r.url()) && r.request().method() !== "GET", { timeout: STEP }));
   await unsettled(b.page).click("#user-menu summary");

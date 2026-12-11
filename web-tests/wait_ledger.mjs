@@ -74,15 +74,21 @@ export const PAGE_LEDGER = () => {
 // a test's wait is time passing.
 const depth = new WeakMap();
 let within = 0;
+// the page's clock runs while any wait on it is under way, in whatever document it holds by then
+const running = (page, n) => page.evaluate((n) => window.realWorldClock?.flow(n), n).catch(() => {});
 export async function waitedOn(page, rest, fn) {
-  const outer = !depth.get(page);
-  depth.set(page, (depth.get(page) || 0) + 1);
+  const n = (depth.get(page) || 0) + 1, outer = n === 1;
+  depth.set(page, n);
   const t0 = performance.now(), told0 = within;
-  const mark = await page.evaluate((mark) => { window.realWorldClock?.flow(1); return mark ? window.waitLedger?.now() ?? null : null; }, outer).catch(() => null);
+  const mark = await page.evaluate(([n, mark]) => { window.realWorldClock?.flow(n); return mark ? window.waitLedger?.now() ?? null : null; }, [n, outer]).catch(() => null);
+  const again = () => running(page, depth.get(page));
+  page.on("domcontentloaded", again);
   let framed = 0;
   try { return await fn((t) => { framed += t; }); } finally {
-    depth.set(page, depth.get(page) - 1);
-    const split = await page.evaluate((t) => { window.realWorldClock?.flow(-1); return t === null ? {} : window.waitLedger?.split(t) ?? {}; }, mark).catch(() => ({}));
+    page.off("domcontentloaded", again);
+    const left = depth.get(page) - 1;
+    depth.set(page, left);
+    const split = await page.evaluate(([n, t]) => { window.realWorldClock?.flow(n); return t === null ? {} : window.waitLedger?.split(t) ?? {}; }, [left, mark]).catch(() => ({}));
     if (outer) {
       let told = framed + (within - told0);
       for (const [why, t] of Object.entries(split)) if (why !== "quiet") { spent(why, t); told += t; }
