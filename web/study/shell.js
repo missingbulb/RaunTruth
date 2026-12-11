@@ -19,7 +19,7 @@ import { storedPart } from "../shared/vsi.js";
 import { drag, dragging } from "./drag.js";
 import { svgEl } from "./svg.js";
 import { viewer as viewer2d } from "./viewer2d.js";
-import { within, after } from "../shared/pacing.js";
+import { within, after, settle as settling } from "../shared/pacing.js";
 import { work } from "../shared/pending.js";
 import { complete } from "../shared/study_layout.js";
 import { popup, menusIn } from "../shared/placement.js";
@@ -1625,6 +1625,8 @@ const shell = {
   popup,
   // the study's own work that nothing awaits, counted as the page's: work.during(promise, what), work.counting(what, fn)
   work: { during: work.during, counting: work.counting },
+  // fn once ms after the last of a run of calls, counted as the page's work while it waits: settle(ms, fn), .cancel()
+  settle: settling,
   tasks, algorithm: algorithms.api,
   // the views over the image, the shell's (req/shell/image/views-2d): get() what is kept, {content, flat}; set(v) what a study's
   // step opens with, the keys held still applying over it; the view on show is the page's imageView and flat
