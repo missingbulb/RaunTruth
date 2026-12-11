@@ -6,6 +6,7 @@ Node run_driver starts. fold() turns a recording into the map, test_reads.GENERA
   python3 dev/tools/test-image/reads.py record             the map from a run of every test here, recording
   python3 dev/tools/test-image/reads.py fold DIR [RUN]     the map from the recording a run left in DIR
   python3 dev/tools/test-image/reads.py measure OWNER/REPO the map from main's last recorded Full tests run (through gh)
+  python3 dev/tools/test-image/reads.py prune              the map without the files and tests the tree no longer holds
 
 What a recording cannot see: a module a test imports that an earlier test of its worker already imported opens nothing,
 so each test also takes its file's static imports, by module name, wherever in the repo a file of that name is; and a
@@ -310,9 +311,28 @@ def only(found, tests):
     return _sets({t: {f for n in ns for f in found['sets'][n]} for t, ns in found['tests'].items() if t in tests}, found['all'])
 
 
+# heads the map, for whoever a check sends there over a file a change deleted or moved
+MADE = ('made by reads.py record or measure; a change that deletes or moves a file runs '
+        'python3 dev/tools/test-image/reads.py prune')
+
+
+def pruned(found, files):
+    """The map with what the tree no longer holds taken out: a file, a folder nothing in it is tracked, a test whose
+    file went."""
+    have = set(files)
+    kept = lambda f: f == EVERYWHERE or (any(t.startswith(f) for t in have) if f.endswith('/') else f in have)
+    reads = {t: {f for n in ns for f in found['sets'][n] if kept(f)} for t, ns in found['tests'].items() if t.split('::')[0] in have}
+    return _sets(reads, [f for f in found['all'] if kept(f)])
+
+
+def prune():
+    found = load()
+    write(pruned(found, tracked()), found['recorded'])
+
+
 def write(found, recorded, path=None):
     """The map as a file, a set and a test to a line, so a refresh changes the lines whose reads moved."""
-    lines = ['{', f'"recorded": {json.dumps(recorded, sort_keys=True)},', f'"all": {json.dumps(found["all"])},', '"sets": [']
+    lines = ['{', f'"made": {json.dumps(MADE)},', f'"recorded": {json.dumps(recorded, sort_keys=True)},', f'"all": {json.dumps(found["all"])},', '"sets": [']
     lines += [json.dumps(s) + ',' for s in found['sets'][:-1]] + [json.dumps(s) for s in found['sets'][-1:]] + ['],', '"tests": {']
     tests = [f'{json.dumps(t)}: {json.dumps(ns, separators=(",", ":"))}' for t, ns in found['tests'].items()]
     lines += [t + ',' for t in tests[:-1]] + tests[-1:] + ['}', '}']
@@ -322,7 +342,9 @@ def write(found, recorded, path=None):
 
 def load(path=None):
     with open(path or MAP, encoding='utf-8') as f:
-        return json.load(f)
+        found = json.load(f)
+    found.pop('made', None)
+    return found
 
 
 def records(folder):
@@ -409,5 +431,7 @@ if __name__ == '__main__':
         fold_here(sys.argv[2], *sys.argv[3:])
     elif sys.argv[1:2] == ['measure'] and len(sys.argv) == 3:
         measure(sys.argv[2])
+    elif sys.argv[1:] == ['prune']:
+        prune()
     else:
         sys.exit(__doc__)

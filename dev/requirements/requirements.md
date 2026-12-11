@@ -4496,7 +4496,7 @@ starting the longest of its tests first on two workers per core (set by the owne
   `test-reads` artifact, and the weekly `test-balance` task downloads it through `gh` and takes it in with the tests'
   times (`reads.py measure`), its agent landing both every week (the upload, the download and the weekly hand-off each
   approved by the owner on 2026-12-11); `reads.py record` makes it from a
-  run here. The map in the repo keeps the long tests alone, the ones a change picks among. The change is what differs from where the branch left main, committed or not, and the files not yet
+  run here, and `reads.py prune` takes out of it what a change deleted or moved, in that change. The map in the repo keeps the long tests alone, the ones a change picks among. The change is what differs from where the branch left main, committed or not, and the files not yet
   tracked. A changed file reaches the tests that read it or that read a file importing it now; a new file, those that
   listed its folder, and failing those, the readers of its nearest neighbours; a changed test file, its own tests; a
   long test the map does not name is always reached; and a change to what every test runs on (the build's and the

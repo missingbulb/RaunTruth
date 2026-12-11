@@ -235,3 +235,21 @@ def test_a_download_github_refuses_fails_saying_what_it_answered(tmp_path, monke
     with pytest.raises(SystemExit) as failed:
         reads.measure('acme/repo')
     assert 'artifacts/5/zip' in str(failed.value) and 'HTTP 410' in str(failed.value)
+
+
+def test_a_file_gone_from_the_tree_leaves_the_map_and_a_test_whose_file_went_leaves_with_it():
+    found = reads._sets({'web-tests/test_kept.py::t': {'web/kept.js', 'web/gone.js', 'web/folder/', '**'},
+                         'web-tests/test_gone.py::t': {'web/kept.js'}}, ['lab/gone.py', 'lab/kept.py'])
+    tree = ['web-tests/test_kept.py', 'web/kept.js', 'web/folder/a.js', 'lab/kept.py']
+    pruned = reads.pruned(found, tree)
+    assert list(pruned['tests']) == ['web-tests/test_kept.py::t']
+    assert {f for n in pruned['tests']['web-tests/test_kept.py::t'] for f in pruned['sets'][n]} == {'web/kept.js', 'web/folder/', '**'}
+    assert pruned['all'] == ['lab/kept.py']
+    # a folder emptied of what the tree tracks goes too
+    assert 'web/folder/' not in {f for s in reads.pruned(found, ['web-tests/test_kept.py'])['sets'] for f in s}
+
+
+def test_the_map_says_at_its_top_how_it_is_made_again(tmp_path):
+    reads.write(reads._sets({'web-tests/test_a.py::t': {'web/a.js'}}, []), {'commit': 'c', 'at': 'd', 'run': None}, tmp_path / 'm.json')
+    first = (tmp_path / 'm.json').read_text().splitlines()[1]
+    assert 'reads.py prune' in first and json.loads((tmp_path / 'm.json').read_text())['tests'] == {'web-tests/test_a.py::t': [0]}
