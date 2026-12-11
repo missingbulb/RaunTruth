@@ -76,7 +76,7 @@ const SCRIPT = `(() => {
 })();`;
 
 function makeSignIn() {
-  let n = 0;
+  let n = 0, files = 0;
   const google = {
     account: { sub: "1001", name: "Ada Lovelace", email: "ada@acme.example", picture: null },
     answer: "grant", answerAfter: () => null, withhold: [], nextToken: null, hold: () => null, holdAccount: () => null,
@@ -89,6 +89,8 @@ function makeSignIn() {
     landed() { for (const ok of google.waiting.splice(0)) ok(null); },
     tokens: new Map(),
     issue: () => `fake-token-${++n}`,
+    // a new file's id, never one a file had before, as Drive never gives a deleted file's id again
+    fileId: () => `appdatafile${String(++files).padStart(8, "0")}`,
     signedIn({ email = google.account.email, name = google.account.name, scopes = SCOPES, token = google.issue(), until = anHourOn() } = {}) {
       google.tokens.set(token, { email, scopes, until });
       return { user: { name, email, picture: null }, token, until, scopes };
@@ -100,7 +102,7 @@ function makeSignIn() {
       // none: every one, where two devices each made one at once
       if (record === null) { for (let k = google.settings.length - 1; k >= 0; k--) if (google.settings[k].owner === email) google.settings.splice(k, 1); return; }
       if (kept) { kept.body = JSON.stringify(record); return; }
-      google.settings.push({ id: `appdatafile${String(google.settings.length + 1).padStart(8, "0")}`, owner: email, name: "rauntruth-settings.json", parents: [APP], body: JSON.stringify(record) });
+      google.settings.push({ id: google.fileId(), owner: email, name: "rauntruth-settings.json", parents: [APP], body: JSON.stringify(record) });
     },
   };
   return google;
@@ -149,7 +151,7 @@ export async function fakeGoogleSignIn(ctx, world, outside) {
     }
     if (method === "POST") {
       const { metadata, bytes } = multipart(req);
-      const f = { id: `appdatafile${String(google.settings.length + 1).padStart(8, "0")}`, owner: who.email, name: metadata.name, parents: metadata.parents, body: bytes.toString("utf8") };
+      const f = { id: google.fileId(), owner: who.email, name: metadata.name, parents: metadata.parents, body: bytes.toString("utf8") };
       google.settings.push(f);
       google.landed();
       return json(route, 200, { id: f.id });
