@@ -9,3 +9,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def test_gt_actions():
     run_driver(os.path.join(HERE, 'test_gt_actions.mjs'), timeout=60)
+
+
+def test_walk():
+    """req/microglia/truth/walk-pure: where the walk stands next, from the model and the view state alone (test_walk.mjs)."""
+    run_driver(os.path.join(HERE, 'test_walk.mjs'), timeout=60)

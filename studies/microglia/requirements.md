@@ -112,3 +112,12 @@ volume wait for z-stacks (`docs/STATE.md`).
   image and zoomed to as the walk enters it; a cell clicked on the image opens its step. Test:
   `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
+
+- `req/microglia/truth/walk-pure` Where the walk stands next is computed from the model and the view state alone.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). The walk's steps, its next step not done, a verdict
+  moving it on, Skip, Back, an area opened and where it stands once its step is gone are each worked out from the
+  model, the field its areas cut and the shell's view state (`req/shell/study/watched`), with no page: the tasks, the
+  right-click menu and the image draw what they say. Test: `web-tests/test_microglia_gt_actions.py` (`test_walk.mjs`).
+  </details>
