@@ -75,6 +75,8 @@ export function mount(shell) {
       shell.gt.ran({ algorithm: { key: ran, params: { z_step: zStep } }, output: meta });
       shell.gt.legacy(oldEdits(meta));
       steps();
+      // drawn before the busy veil's lift is heard, so the keyboard falls on the run's model, not the empty one's controls
+      w.flush();
     },
     starting,
     error() { if (running) { running = null; shell.busy(false); } },
