@@ -198,7 +198,7 @@ export function cards(shell, { CARDS, CARD_DEFAULTS }) {
     if (old && fresh && old.dataset.i !== fresh.dataset.i) slideIn(old, fresh, went !== was?.went ? s.study.dir : 1);
   }, { same: w.shallow });
   function slideIn(was, fresh, dir) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (shell.still()) return;
     $("#task-stage").querySelectorAll(".leaving").forEach((e) => e.remove());
     const out = document.createElement("div"); out.className = "leaving"; out.setAttribute("aria-hidden", "true"); out.inert = true;
     out.append(was); $("#task-stage").append(out);

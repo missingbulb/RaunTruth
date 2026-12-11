@@ -8,7 +8,8 @@ import { image } from "../../../web-tests/images.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
-import { centreOf, screenOf, drag, presses, tap, truthActionsOf } from "../../../web-tests/page_counts.mjs";
+import { atRest } from "../../../web-tests/page_motions.mjs";
+import { centreOf, screenOf, drag, presses, tap, truthActionsOf, REST } from "../../../web-tests/page_counts.mjs";
 import { studyTag } from "../../../web/shared/model_file.js";
 import { createHash } from "node:crypto";
 
@@ -84,7 +85,7 @@ const home = async (page) => { await page.evaluate(() => window.nor.goTo("c:0", 
 // a handle of the open card's measuring lines: the whole length's far end
 const handle = (page) => centreOf(page, '#task-card .marks circle.handle:not(.r):not(.w)[data-j="1"]');
 
-export const scenarios = [
+const played = [
   // the walk's NoR approved with its key, the walk moving on
   { name: "verdict", before: home, act: (page) => page.keyboard.press("KeyF"), after: (page) => undo(page) },
   { name: "undo", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
@@ -110,3 +111,12 @@ export const scenarios = [
   { name: "idle", before: home, act: (page) => frames(page, 10) },
   { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 5; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
 ];
+
+// the page at rest on both sides of what is counted: its work done and nothing moving that ends (the card's slide out
+// of the walk's last step), so that the counts hold no motion begun before them and leave none running after
+const rest = async (page) => { await page.mouse.move(...REST); await idle(page); await atRest(page); await idle(page); };
+export const scenarios = played.map((s) => ({
+  ...s,
+  before: async (page) => { const at = await s.before?.(page); await rest(page); return at; },
+  act: async (page, at, phase) => { await s.act(page, at, phase); await rest(page); },
+}));
