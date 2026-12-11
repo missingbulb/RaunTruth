@@ -71,7 +71,9 @@ Three files in `dev/tools/improvement/` carry it, and their test keeps their sha
    ```
 
 7. **Improve the process.** Judge last round's `process_change`: did this round use it, and did it
-   find or save anything? Then find the step of this round that found the most for its time and the
+   find or save anything? Judge it by cost too: say in the `gain` line how many variants the round
+   scored and kept, the wall-clock per scored variant, and the round session's minutes and cost
+   (`get_session` on the session its commits' `Claude-Session:` trailer names). Then find the step of this round that found the most for its time and the
    one that wasted the most, and make at most two changes to this skill or the skills it feeds
    ([mutating-an-algorithm](../mutating-an-algorithm/SKILL.md),
    [borrowing-published-pipelines](../borrowing-published-pipelines/SKILL.md),

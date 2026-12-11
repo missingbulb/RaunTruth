@@ -155,7 +155,7 @@ const ACTIONS = {
     await page.evaluate(() => { window.panelsBefore = document.querySelector("[data-study-panel]"); window.pathBefore = location.pathname; });
     await page.click("#study-menu summary");
     await page.click('#study-list a[data-id="viewer"]');
-    await page.waitForFunction(() => location.pathname !== window.pathBefore && !document.querySelector("[data-study-panel]")
+    await page.waitForFunction(() => location.pathname !== window.pathBefore && !window.panelsBefore?.isConnected
       && document.querySelector("#busy").hidden && /^(Ready|Image loaded)/.test(document.querySelector("#status").textContent));
     await page.goBack();
     await page.waitForFunction(() => document.querySelector("[data-study-panel]") && document.querySelector("[data-study-panel]") !== window.panelsBefore);

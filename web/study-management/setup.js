@@ -164,7 +164,7 @@ function renewSignIn(e) {
   signIn.forRead().catch(() => null).then((t) => { if (!t) { b.disabled = false; b.classList.remove("working"); } });
 }
 const stageAllows = (action) => !!manifest && allows(manifest.stage, action);
-const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, offline: () => net.isOffline() });
+const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, offline: () => net.isOffline(), onSettings: (id, file) => selector.settingsRead(id, file) });
 // the study's stage changed, by a promotion here or a read: what follows from it is drawn again
 function setStage(stage) {
   if (!manifest || manifest.stage == null || manifest.stage === stage || !STAGES.includes(stage)) return;

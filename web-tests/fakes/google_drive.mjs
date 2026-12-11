@@ -35,8 +35,6 @@
 //     are listed from drive.readers, drive.writers and the link's access, added and deleted at files/<id>/permissions
 //   drive.next(predicate)                              the next call matching it, once it is answered
 //   drive.inflight                                     how many calls are being answered now
-//   drive.offered                                      files the remote files dialog lists in whichever folder it shows
-//     (its listings alone, which ask for thumbnails), as a test hands the user a file to open
 //   drive.rootOf(study)                                the study's own folder, as its study.json names it;
 //     drive.studies: the ids of the studies whose own folders it holds
 //   drive.writableBy(folder, ...emails)                Drive's sharing lets them add to it; writableByAnyone(folder):
@@ -78,7 +76,7 @@ function makeDrive() {
   let n = 0, clock = Date.parse("2026-11-05T08:00:00Z");
   const tick = () => new Date(clock += 1000).toISOString();
   const drive = {
-    files: [], viewOnly: new Set(), writers: new Map(), readers: new Map(), hidden: new Set(), offered: new Set(), waiting: [], tick,
+    files: [], viewOnly: new Set(), writers: new Map(), readers: new Map(), hidden: new Set(), waiting: [], tick,
     // what is made or written from here on carries times from ms on
     clockAt(ms) { clock = ms; },
     get: (id) => drive.files.find((f) => f.id === id),
@@ -185,8 +183,7 @@ export function driveAnswers(drive, google) {
     const sees = (g) => reads(g, who);
     if (call.kind === "list") {
       if (!sees(drive.get(call.parent))) return notFound();
-      const offered = fields.includes("thumbnailLink") ? [...drive.offered].map((id) => drive.get(id)).filter(Boolean) : [];
-      return json(200, { files: drive.files.filter((g) => (g.parent === call.parent || g.also?.includes(call.parent)) && (call.names === null || call.names.includes(g.name)) && (!call.foldersOnly || g.folder)).concat(offered).map((g) => meta(g, fields)) });
+      return json(200, { files: drive.files.filter((g) => (g.parent === call.parent || g.also?.includes(call.parent)) && (call.names === null || call.names.includes(g.name)) && (!call.foldersOnly || g.folder)).map((g) => meta(g, fields)) });
     }
     if (u.pathname.startsWith("/upload/")) {
       // the file's SHA-256 in the answer where the write asks for it, as Drive gives it

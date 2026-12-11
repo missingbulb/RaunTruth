@@ -11,7 +11,7 @@
 <main>
 <nav><a href="/">← Back to rauntruth.com</a> · <a href="terms">Terms of service</a> · <a href="license">License</a></nav>
 <h1>Privacy policy</h1>
-<p class="dim">Last updated 30 November 2026</p>
+<p class="dim">Last updated 10 December 2026</p>
 
 <p>rauntruth.com is a free research tool for viewing and analysing microscopy images, run by Ariel
 (<a href="mailto:ariel@rauntruth.com">ariel@rauntruth.com</a>). It runs in your browser. The site has
@@ -33,11 +33,14 @@ your browser's storage on this device:</p>
     the studies you make available offline;</li>
   <li>images you opened from Google Drive (unless you turn off Auto-save images in Settings), the ones you choose in
     you keep when making a study available offline, small pictures of them, and Drive folders' preview files;</li>
-  <li>what each Google Drive folder you open in the Drive dialog holds (its files' names, sizes and dates),
-    so the dialog opens without the internet, those read while you were signed in until you sign out;</li>
+  <li>the image index of each of the last five studies you opened Open Image in (its images' names, sizes, folders and
+    tags), so the dialog opens without the internet, those read while you were signed in until you sign out;</li>
+  <li>each study's name, stage and description as its settings file last said them, read from Google Drive with your
+    sign-in, or, for a study shared by link, with the site's own key, so the list of studies opens at once, those read
+    while you were signed in until you sign out;</li>
   <li>in Chrome and Edge, for each file you open from your computer in the Image Viewer, its name and the
     browser's reference to it, so the recent list opens it again, never a copy of the file;</li>
-  <li>your settings, such as the theme, the tips you closed and your last Google Drive links;</li>
+  <li>your settings, such as the theme, the tips you closed and the last Google Drive link you pasted in the Image Viewer;</li>
   <li>your work on each image, such as your selections and corrections, and, when you press Save Draft or Save while annotating, your draft of that image: each correction in order, with the time you made it, and what the algorithm proposed, and, while the study's folder cannot be reached or your sign-in has run out, the annotation you saved, which waits here for your next click online to send it; and which images you saved an annotation of, so Load study images can mark them, and each recent image's lock and marks as last read from its study's folder, so the image selector shows them at once;</li>
   <li>your last 200 actions on the page, such as the buttons you clicked, and the errors it met, never
     what you type or an image's name, so that Report a problem can list the last few in the GitHub issue it
@@ -61,7 +64,9 @@ sent to us.</p>
     <a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net">jsDelivr's privacy policy</a>.</li>
   <li><b>Google</b> answers when you open a Google Drive link you pasted (through the Drive API, as you while you
     are signed in), when the page of a study opens, even for a visitor who never signs in, and reads the study's shared study file
-    from Google Drive to learn the study's stage (no sign-in, and nothing about you is sent beyond what any request to Google carries), when
+    from Google Drive to learn the study's stage (no sign-in, and nothing about you is sent beyond what any request to Google carries), and,
+    on a first visit or when the list of studies kept on this device no longer matches, lists each listed study's root folder and reads the
+    study file in it for the study's name, stage and description (as you while you are signed in, else with the site's own key), when
     making a study available offline lists, or downloads, the images in its Drive folder, when
     you sign in with Google, and, while you are signed in, when the page reads or saves your settings
     file (see below); for a study's owners and those who may save its ground truth, when the page lists, checks and adds
@@ -92,7 +97,9 @@ permission for the site to:</p>
     the images and folders your account can see, as you, whether or not they are shared publicly. The site reads
     the folders and images you open in it and, for a study you open, its root folder's list and the study file in it, and whether you may add files to that root and to its
     Extractions folder, to offer you Save and, for the study's owner, Study Setup. It also asks Google, in one request each time the page
-    loads, whether your account can read the root folder of each study the site lists, to list you the studies you may open.
+    loads, whether your account can read the root folder of each study the site lists, to list you the studies you may open; on a first
+    visit, or when the list of studies kept on this device no longer matches, it also lists each of those root folders and reads the study
+    file in it, for the study's name, stage and description.
     In Study Setup, for the study's owner, it also reads who the study's root, folders and study file are shared with
     (their sharing lists, with the email addresses on them), to check it against what the study's stage needs and to show
     who holds which access. It never changes anything with this permission.</li>
@@ -126,13 +133,15 @@ folders it shows you. The settings file holds only the settings listed in the av
     setting. When you save an annotation, your email address is written into your file, which is named by a hash of it.
     In the study folders you chose, the site reads which ones you may add files to, and adds the files you
     ask it to. A folder a study's owner adds by its link is checked, with the site's own key, for whether anyone with
-    its link can open it. A folder you open in the Google Drive dialog is listed (its files' names, sizes and dates), and an image
-    you open there is downloaded into your browser, as for a public link. In Study Setup, a study's owner sees who its
+    its link can open it. Open Image reads the study's image index each time it opens. A folder you open in the Image Viewer's Google Drive
+    browser is listed (its files' names, sizes and dates), going up past the folder whose link you pasted asks Google
+    which folder holds it, and an image you open from either is downloaded into your browser, as for a public link. In Study Setup, a study's owner sees who its
     root, folders and study file are shared with, read from Google when the page checks the sharing and shown on the page
     alone, not kept; a Fix press changes one item's link sharing, as above. Nothing else is done with any of it.</li>
   <li><b>Stored:</b> your name, email address, picture and Google's sign-in token (which expires
     after about an hour) are kept in your browser on this device until you sign out, and so is which study folders
-    Google last said you may add files to, and which studies' root folders it last said you may read, so what you may save and your
+    Google last said you may add files to, which studies' root folders it last said you may read, and each study's name, stage and
+    description as its study file last said them, so what you may save and your
     list of studies show while the token is renewed. The settings file
     stays in your own Google Drive, and the files the site adds stay in the study's folders. We keep no copy of any of it, anywhere.</li>
   <li><b>Shared:</b> your email address is in the annotation files you save, which anyone with the Extractions folder's link can read, with the time of each correction, and,
@@ -143,7 +152,7 @@ folders it shows you. The settings file holds only the settings listed in the av
 <p>rauntruth.com's use and transfer of information received from Google APIs adheres to the
 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
 including the Limited Use requirements.</p>
-<p>To remove it: Sign out in the avatar menu forgets your details and the token on this device, and the Drive folders and study indexes the page read while you were signed in.
+<p>To remove it: Sign out in the avatar menu forgets your details and the token on this device, and the Drive folders, study indexes and studies' names, stages and descriptions the page read while you were signed in.
 To delete the settings file, open Google Drive's Settings, then Manage apps, find this site's app (named as on
 Google's sign-in window) and choose Delete hidden app data. To withdraw the site's access entirely, remove it at
 <a href="https://myaccount.google.com/connections">your Google Account's third-party connections</a>.</p>

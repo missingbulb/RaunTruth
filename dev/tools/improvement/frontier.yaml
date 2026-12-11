@@ -215,3 +215,37 @@
   added: '2026-12-09'
   why: Reading Binner.java shows bin=median returns a value below the median (the 2x2 minimum); that is from the source, not an ImageJ run.
   next: Add an oracle case for run("Bin...", "x=2 y=2 bin=median") where a jar is reachable, and for the 8-bit average rounding.
+- id: seeded-crop-screen-command
+  kind: process
+  state: tried
+  added: '2026-12-10'
+  studies: [vascular]
+  why: A crop screen dropped 5-6 of 7 clearly worse vascular variants and at most 1 of 17 ties, 4-7x faster end to end
+    (studies/vascular/lab/LEDGER.md L30-L31), but the screen was a scratch script that rebuilt its prefix per worker.
+  outcome: lab/screen.py (req/lab/screen) proves a margin on 20+ variants and screens with it; vascular has the hooks.
+    v2-v4's field medians are still recomputed on the crop.
+- id: mutation-nulls-scaled
+  kind: process
+  state: tried
+  added: '2026-12-10'
+  studies: [nor]
+  why: lab/mutate.py runs 8 null mutants per slot against 178 real ones (NoR ledger §6, 49 flagged); the best of 8 is
+    a weak bar for that many comparisons.
+  outcome: Each slot now runs as many nulls as real mutants, at least 20, flagged above the best (req/lab/null-mutants);
+    the last sweep's flags are re-read at NoR's next scheduled sweep, its images being unreachable here.
+- id: recipe-chain-executor
+  kind: tool
+  state: tried
+  added: '2026-12-10'
+  why: Only 2 of 420 recipes run end to end through runnable tricks (162 of 2251 steps), and no runnable op thresholds,
+    labels or skeletonises, so a new study's first versions are hand-built.
+  outcome: dev/tools/recipe_book/run_ops.py runs 64 ops and run_chain a recipe end to end; 1815 of 2785 steps and
+    53 of 420 recipes run (were 162 and 0). A new study's first version timed with it is still to do.
+- id: improvement-cost-per-round
+  kind: process
+  state: to-try
+  added: '2026-12-10'
+  why: The census counts what the process built, not what a kept gain cost; session minutes, cost and human turns
+    are readable through each commit's Claude-Session trailer and get_session.
+  next: Fill the weekly round's cost sentence (evolving-algorithm-improvement step 7) by hand for three rounds, then
+    decide whether it earns a script.

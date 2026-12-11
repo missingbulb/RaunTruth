@@ -82,7 +82,7 @@ const bars = (page) => page.evaluate(() => {
 // clock: the page's clock made one the test can move past a wait on the page's own timers; it runs as the real one does;
 // seed: browser keys kept before the page opens
 async function open(study, mode, clock, seed = {}) {
-  const device = w.device().with({ acceptDownloads: true }).signedInAs(w.tagger())
+  const device = w.device().with({ acceptDownloads: true }).signedInAs(w.tagger()).keepsStudyDirectory()
     .keeps({ ...(mode ? { "nor-resources": JSON.stringify(mode) } : {}), ...seed });
   const ctx = await device.context();
   if (clock) await ctx.clock.install();
@@ -580,7 +580,7 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await stageIs(page, "Review");
   // another study's label speaks of that study
   const other = await hoverStage(page, "nor");
-  await mustHold(other[0]?.now && other.filter((x) => x.now).length === 1, "in a Review study, hovering NoR Finder's label highlights its own stage, the Study Directory's Initialize", other);
+  await mustHold(other[1]?.now && other.filter((x) => x.now).length === 1, "in a Review study, hovering NoR Finder's label highlights its own stage, the Study Directory's Tag & Optimize", other);
   // with animations off, leaving it closes it all the same
   const was = await page.evaluate(() => { const m = document.documentElement.dataset.motion; document.documentElement.dataset.motion = "off"; return m; });
   await page.mouse.move(1300, 100);

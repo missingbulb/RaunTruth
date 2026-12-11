@@ -3,12 +3,11 @@
 // Drive, its recent files from the computer reopened through the browser's reference to them (a stand-in file picker
 // handing over a file of the browser's own private storage), and its Drive dialog takes a pasted link; TestStudy,
 // NoR Finder and Vascular Measurements open from Google Drive alone, with no way to the computer, their dialog
-// browsing the study's own root with no link to paste (req/shell/drive/dialog). Then req/shell/load/selector on the
+// listing the study's index with no link to paste (req/shell/drive/dialog). Then req/shell/load/selector on the
 // teststudy: the Image box's top line, a selector of the images opened lately, newest first, each with how long ago,
-// the first selected; Drive's button at the line's right, and Unload between them once an image is open. Then
-// req/shell/drive/offline-listing: the Drive dialog keeps each folder
-// it lists, opens offline on it greying what cannot open, marks the images kept here online, and reads the folder
-// again when opened online. Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it
+// the first selected; Drive's button at the line's right, and Unload between them once an image is open. Then the
+// dialog's offline: it lists from the index kept here, greying what cannot open, marks the images kept here online, and
+// reads the index again when opened online. Optional SHOTS: a directory for screenshots. Exits 1 on a failed check, 2 when it
 // cannot run.
 //   node web-tests/image_line_driver.mjs ANSWERS STUDIES [SHOTS]
 import { fileURLToPath } from "node:url";
@@ -42,8 +41,8 @@ const { origin, server } = await serveSite({
 });
 
 const browser = await launch(pw), w = world(browser, origin);
-// TestStudy's Drive root: kept.png, opened 30 minutes ago and kept on this device; far.png, opened 6 days ago and
-// not kept; never.png, never opened; and a subfolder the dialog never lists. Another folder elsewhere, empty;
+// TestStudy's Drive root, its index holding kept.png, opened 30 minutes ago and kept on this device; far.png, opened 6 days
+// ago and not kept; never.png, never opened; and a subfolder the dialog never lists. Another folder elsewhere, empty;
 // calls(): the page's lists and downloads since the test cleared them
 const { drive } = w;
 const slides = w.folder("Slides").public(), ROOT = slides.id;
@@ -52,6 +51,8 @@ slides.folder("Sub");
 w.folder("Other").public();
 const FILES = ["kept.png", "far.png", "never.png"].map((name, k) => slides.holds(image.png(name, { seed: k + 1 }), { createdTime: "2026-10-01T10:00:00Z" }));
 const KEPT = `#remote-list .item[data-id="${FILES[0].id}"]`;
+const entry = (f) => ({ id: f.id, name: f.name, folder: ROOT, path: ["Slides"], size: f.bytes.length, sha: null, modified: null });
+slides.indexes(FILES.map(entry));
 const HOUR = 3600000, NOW = Date.now();
 const RECENT = [
   { id: FILES[0].id, name: "kept.png", path: [], study: "teststudy", at: NOW - HOUR / 2 },
@@ -114,7 +115,8 @@ try {
     check(!(await rows()).some((r) => r.where === "This computer"), "and the file is not among the recent ones, which could not open it again");
   }
   await page.click("#load-remote");
-  check(await page.evaluate(() => $("#remote-dlg").open) && await shown("#remote-link") && (await shown("#remote-go")), "the Image Viewer's Drive dialog takes a pasted link");
+  await page.waitForSelector("#viewer-link");
+  check(await page.evaluate(() => $("#remote-dlg").open) && await shown("#viewer-link") && (await shown("#viewer-go")), "the Image Viewer's Drive dialog takes a pasted link");
   await page.click("#remote-dlg button[value=close]");
   await page.click("#user-menu summary"); await page.click("#open-settings");
   check(await page.evaluate(() => $("#settings-dlg").open && !!$("#settings-dlg [name=nor-theme]")) && !(await page.$("#settings-dlg [name=nor-load-source]")), "where Load reads from is no setting");
@@ -129,10 +131,10 @@ try {
   }
   check(!(await page.$$eval("#image-menu .recent .where", (ws) => ws.some((w) => w.textContent === "This computer"))), "a file from the computer is listed in the Image Viewer alone");
 
-  // ---- req/shell/drive/dialog: a study's dialog browses its own folders, with no link to paste ----
+  // ---- req/shell/drive/dialog: a study's dialog lists its index, with no link to paste ----
   await page.click("#load-remote");
-  check(await page.evaluate(() => $("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length === 4) && !(await shown("#remote-link")) && !(await shown("#remote-go")), "a study's Drive dialog has no link to paste");
-  check(/Slides/.test(await page.textContent("#remote-path")), "and opens straight into the study's root, which names no data folder", await page.textContent("#remote-path"));
+  await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 3);
+  check(await page.evaluate(() => $("#remote-dlg").open && !document.querySelector("#remote-list .item.folder")) && !(await page.$("#viewer-link")), "a study's Drive dialog lists its index's three, with no link to paste and no folder");
   await page.click("#remote-dlg button[value=close]");
 
   // ---- req/shell/load/selector ----
@@ -193,13 +195,14 @@ try {
 
   // a first open, from the dialog, downloads and keeps kept.png
   await page.click("#load-remote");
-  check(await page.evaluate(() => $("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length === 4), "the Drive dialog lists the folder's four");
+  await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 3);
+  check(await page.evaluate(() => $("#remote-dlg").open), "the Drive dialog lists the index's three");
   let d = await listed();
   check(d.find((x) => x.name === "kept.png").age === "<1h" && d.find((x) => x.name === "far.png").age === "6d" && !d.find((x) => x.name === "never.png").age,
     "the Drive dialog says how long since each image was opened, nothing for one never opened", d);
   check(d.every((x) => !x.kept), "online, nothing kept yet carries the mark", d);
   // req/shell/drive/dialog: no date added to Drive on a row; a folder listed for the first time marks nothing new
-  check(d.every((x) => x.fresh === null && !/2026/.test(x.meta)), "a row shows no date, and a folder listed here for the first time marks none of its images new", d);
+  check(d.every((x) => x.fresh === null && !/2026/.test(x.meta)), "a row shows no date, and marks no image new", d);
   await page.dblclick(KEPT);
   check(await page.evaluate(() => document.querySelector("#status").textContent === "Image loaded."), "the image opens from the dialog");
   await until(page, async () => (await (await caches.open("nor-images-v1")).keys()).length === 1);
@@ -215,9 +218,9 @@ try {
   await page.click("#unload");
   check(await page.evaluate(() => !window.st.img && /Recently Opened/.test($("#image-pick").textContent)), "Unload clears the image");
 
-  // ---- req/shell/drive/offline-listing ----
+  // ---- the dialog offline (req/shell/drive/dialog) ----
   await page.click("#load-remote");
-  await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 4);
+  await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 3);
   await until(page, (s) => document.querySelector(s), KEPT + " .offline-mark");
   d = await listed();
   check(d.find((x) => x.name === "kept.png").kept && !d.find((x) => x.name === "far.png").kept, "online, the image kept here carries the mark, the others nothing", d);
@@ -232,7 +235,7 @@ try {
   });
   check(order.meta && order.inward && order.before && order.shape, "a row's size and date, which every image shows, sit at its edge; its age and mark inward, the mark before what the image holds", order);
   check(order.tip === "Available for offline", "the mark carries a tiny tooltip", order);
-  check(await page.evaluate((id) => !!JSON.parse(localStorage.getItem("nor-drive-listings") || "{}")[id], ROOT), "the folder's listing is kept on this device");
+  check(await page.evaluate((id) => !!JSON.parse(localStorage.getItem("nor-study-index") || "{}")[id], ROOT), "the study's index is kept on this device");
   await page.click("#remote-dlg button[value=close]");
   // req/shell/offline/mark: the selector lists what every device opened, so it marks the image kept on this one
   await page.click("#image-pick");
@@ -256,9 +259,9 @@ try {
   await page.keyboard.press("Escape");
   await page.click("#load-remote");
   d = await listed();
-  check(await page.evaluate(() => $("#remote-dlg").open) && d.map((x) => x.name).join() === "Sub,kept.png,far.png,never.png", "offline, the dialog opens on the folder as last listed", d.map((x) => x.name));
-  check(!d.find((x) => x.name === "kept.png").grey && ["Sub", "far.png", "never.png"].every((n) => d.find((x) => x.name === n).grey),
-    "the image kept here opens, the others and a folder never listed are greyed", d);
+  check(await page.evaluate(() => $("#remote-dlg").open) && d.map((x) => x.name).join() === "far.png,kept.png,never.png", "offline, the dialog lists the index as last read", d.map((x) => x.name));
+  check(!d.find((x) => x.name === "kept.png").grey && ["far.png", "never.png"].every((n) => d.find((x) => x.name === n).grey),
+    "the image kept here opens, the others are greyed", d);
   await shot("offline_dialog", "#remote-dlg");
   callsFrom = drive.calls.length;
   if (BLOBS_READ_OFFLINE) {
@@ -269,25 +272,17 @@ try {
     await page.click("#remote-dlg button[value=close]");
   }
 
-  // online again: the listing is read again, what changed taking its place
+  // online again: the index is read again, an image indexed since listed
   await ctx.setOffline(false);
   await page.waitForFunction(() => !document.documentElement.classList.contains("offline"));
-  const NEW = `#remote-list .item[data-id="${slides.holds(image.png("new.png", { seed: 4 })).id}"]`;
+  const added = slides.holds(image.png("new.png", { seed: 4 }));
+  slides.alsoIndexes([entry(added)]);
   callsFrom = drive.calls.length;
   if (BLOBS_READ_OFFLINE) await page.click("#image-box.folded");
   await page.click("#load-remote");
-  check(await page.evaluate(() => document.querySelectorAll("#remote-list .item").length === 5) && calls().includes("list"), "online, opening the dialog reads the folder again", calls());
-  check(await page.evaluate((id) => JSON.parse(localStorage.getItem("nor-drive-listings") || "{}")[id]?.items?.some((f) => f.name === "new.png"), ROOT), "and keeps what Drive says now in place of the old listing");
-  d = await listed();
-  const added = d.find((x) => x.name === "new.png");
-  check(/2026/.test(added.fresh || "") && d.filter((x) => x.fresh !== null).length === 1, "the image the folder did not hold last time is marked new, its hover saying when it was added to Drive", d);
-  const where = await page.$eval(NEW, (b) => { const r = (s) => b.querySelector(s).getBoundingClientRect(); return r(".new").left >= r(".name").left && r(".new").right <= r(".meta").left + 1; });
-  check(where, "the new mark sits inward, the size at the row's edge (the nor-finder pack's row-indicators-edges)");
-  await shot("new_in_dialog", "#remote-dlg");
-  await page.click("#remote-dlg button[value=close]");
-  await page.click("#load-remote");
-  d = await listed();
-  check(d.length === 5 && d.every((x) => x.fresh === null), "listed again, the folder holding the same images, none is new any more", d);
+  await orMissed(page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 4, null, { timeout: STEP }));
+  check(await page.evaluate(() => document.querySelectorAll("#remote-list .item").length === 4) && calls().includes("download") && !calls().includes("list"), "online, opening the dialog reads the index again, listing no folder", calls());
+  check(await page.evaluate((id) => JSON.parse(localStorage.getItem("nor-study-index") || "{}")[id]?.index?.images?.some((f) => f.name === "new.png"), ROOT), "and keeps what it says now in place of the old one");
   await page.click("#remote-dlg button[value=close]");
 } finally {
   await device.close(); await browser.close(); server.close();

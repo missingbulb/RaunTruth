@@ -374,9 +374,20 @@ export function writeRequested({ reader, writer, root, ids }) {
   return save({ reader, writer, root, change: (d) => (d.index ? { ...d, index: { ...d.index, images: d.index.images.map((i) => (asked.has(i.id) ? { ...i, requested: true } : i)) } } : d) });
 }
 
-// The study index in the index file (req/shell/data/index), {folders, images, group, hide}, or null while there is none
-export async function readIndex(reader, root) {
-  const s = await read(reader, root);
+// The study index in the index file (req/shell/data/index), {folders, images, group, hide}, or null while there is none. fresh: the
+// index file read again by the id the settings file gave, where the visit's copy would otherwise answer, and the settings file
+// with it where that copy names none (req/shell/drive/dialog); an index file that cannot be read leaves the copy
+export async function readIndex(reader, root, { fresh = false } = {}) {
+  const kept = known.get(root), cached = !!kept;
+  // a settings file naming no index file may have been given one since: it is read again with the index
+  const s = await read(reader, root, { fresh: fresh && cached && !kept.value.indexFile });
+  if (fresh && cached && kept.value.indexFile) {
+    const held = await parsed(past(reader, true), s.indexFile), index = indexOf(held);
+    if (index) {
+      kept.value = { ...kept.value, index, ...(held.tags ? { tags: tagsOf(held.tags), tagsHeld: true } : {}) };
+      return { ...index, group: s.group, hide: s.hide };
+    }
+  }
   return s.index ? { ...s.index, group: s.group, hide: s.hide } : null;
 }
 
@@ -429,10 +440,11 @@ export function studyPlace(remote, manifest) {
       if (!root()) return [];
       try { return (await settings()).folders; } catch { return [root()]; }
     },
-    // the study index (req/shell/data/index), from the index file's read of the visit; null for none or a study with no root
-    async index() {
+    // the study index (req/shell/data/index), from the index file's read of the visit, or read again where fresh; null for none
+    // or a study with no root
+    async index({ fresh = false } = {}) {
       if (!root()) return null;
-      const ix = await readIndex(reader, root());
+      const ix = await readIndex(reader, root(), { fresh });
       remote.indexed(ix?.images);
       return ix;
     },

@@ -95,7 +95,7 @@ const submit = async () => {
 let msg = await submit();
 const sub = modelName(png.name);
 await check(/^Uploaded/.test(msg), "Save says the file landed", msg);
-await check(msg.before.includes(png.name) && /Analysis Files/.test(msg.before) && !/adding to/.test(msg.before),
+await check(msg.before.includes(png.name) && /beside .* in its folder/.test(msg.before) && !/Analysis Files/.test(msg.before) && !/adding to/.test(msg.before),
   "before the first upload the dialog says where the analysis goes and of which image, and names nothing it replaces", msg.before);
 await check(/^Uploaded/.test(msg.status) && msg.status.includes(png.name), "once the dialog is closed the status line still says it was uploaded", msg.status);
 await check(!FILES.some((f) => f.folder && f.name === subOf(png)), "Save makes no subfolder of the image's", sub);
@@ -187,10 +187,11 @@ await openPng(page);
 await page.waitForFunction(() => document.querySelector("#annotate-load")?.checkVisibility());
 const beforeGt = await page.evaluate(() => ({ processing: !$("#processing-box").hidden }));
 await check(!beforeGt.processing, "before choosing an annotation, with no model on the image, Run algorithm is not shown: it waits for Start New (req/shell/processing/runner)", beforeGt);
-await check(downloads.every((d) => d === png.id || d === settings.id), "before Load Common Model is pressed, only the image and the root's study file (which holds the study index and the marks) are downloaded", downloads);
+const indexFile = drive.w.of(ROOT).study()?.index_file;
+await check(downloads.every((d) => d === png.id || d === settings.id || d === indexFile), "before Load Common Model is pressed, only the image, the root's study file (which holds the marks) and the study's index Open Image lists are downloaded", downloads);
 await page.click("#annotate-load");
 await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view");
-await check(downloads.filter((d) => d !== png.id && d !== settings.id).join() === file.id, "signed out, its press reads the model alone", downloads);
+await check(downloads.filter((d) => d !== png.id && d !== settings.id && d !== indexFile).join() === file.id, "signed out, its press reads the model alone", downloads);
 const summed = await page.textContent("#annotate-say"), shown = await page.textContent("#fx-result");
 await check(/locked/.test(summed) && !/@/.test(summed) && /pixels counted/.test(summed), "its line says the model is locked, with the study's counts and no name", summed);
 await check(/^Ground truth: \d+ pixels/.test(shown) && await page.evaluate(() => !document.querySelector("#busy") || $("#busy").hidden), "the study shows the final result, with nothing run", shown);

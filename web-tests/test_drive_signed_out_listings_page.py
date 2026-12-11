@@ -1,5 +1,5 @@
-"""req/shell/drive/offline-listing: signing out forgets the Drive listings and study indexes read signed in, and keeps
-those the site's key read (drive_signed_out_listings_driver.mjs, in headless Chromium)."""
+"""req/shell/drive/dialog: signing out forgets the study indexes read signed in, and keeps those the site's key read; the folder
+listings of before are gone (drive_signed_out_listings_driver.mjs, in headless Chromium)."""
 import os
 
 import pytest

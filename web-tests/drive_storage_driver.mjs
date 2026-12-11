@@ -1,7 +1,7 @@
 // Drives the page (web/) in headless Chromium on TestStudy, signed in, against the Drive fake holding the study's root, its settings
 // and index files and a data folder with its previews file, and checks req/shell/drive/storage: opening Open Image downloads the
-// previews file once; opening it again in the same visit, and again three minutes later, asks Drive nothing; and the status bar's
-// Drive logo turns only while a request is out to Drive. Exits 1 on a failed check, 2 when it cannot run.
+// previews file once; opening it again in the same visit, and again three minutes later, reads only the index, afresh as
+// req/shell/drive/dialog asks, and the status bar's Drive logo turns for that read. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drive_storage_driver.mjs ANSWERS IMAGE.png STUDIES
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -67,15 +67,16 @@ await openImages();
 let s = await step();
 check(s.got.filter((g) => g === "download RaunTruth-previews.tiff").length === 1, "Open Image downloads the folder's previews file once: " + JSON.stringify(s.got));
 
+// Open Image reads the study index afresh each time (req/shell/drive/dialog): that one read, and nothing else
+const indexOnly = (got) => got.length === 1 && got[0] === "download RaunTruth-images.json";
 await openImages();
 s = await step();
-check(!s.got.length, "Open Image again in the same visit asks Drive nothing: " + JSON.stringify(s.got));
-check(!s.said, "with nothing asked of Drive, its logo does not turn");
+check(indexOnly(s.got), "Open Image again in the same visit reads the index afresh and nothing else: " + JSON.stringify(s.got));
+check(s.said > 0, "the logo turns for that read");
 
 await page.evaluate(() => { window.skew += 3 * 60e3; });
 await openImages();
 s = await step();
-check(!s.got.length, "three minutes on, Open Image still asks Drive nothing: " + JSON.stringify(s.got));
-check(!s.said, "three minutes on, with nothing asked of Drive, its logo does not turn");
+check(indexOnly(s.got), "three minutes on, Open Image still reads the index alone, the previews file not again: " + JSON.stringify(s.got));
 
 await done(0);

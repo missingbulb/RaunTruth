@@ -428,6 +428,9 @@ nobody has decided: what the page does there is not a requirement yet.
   are no run records (`req/shell/extractions/layout`) and no batch approvals: what a run saves is a model like any
   other, which counts as ground truth only once the study's owner locks it (`req/shell/extractions/lock`).
 
+  Set by the owner on 2026-12-10 (missingbulb/RaunTruth#1408): Run leaves the page's address as it was. The images the
+  run opens are not named in it and push no browser history entry (`req/shell/image/address`).
+
   Approved by the owner on 2026-12-08: batch run is closed in Review and Public, as locking and the study's data are; each
   image's line in the dialog ends with what it came to, "running…", "model saved", "already has a model" or "its
   SHA-256 is not known"; the dialog's line says "Reading the study's images…" while the index is read, "Running 2 of
@@ -639,11 +642,11 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's data folders hold, beside the
   images, what the page keeps there: each image's model (`req/shell/extractions/model`) and the folder's previews file
   (`req/shell/drive/previews`). Study Setup's lists and counts and the study page's image loader (Load study images,
-  the Drive dialog on a study's folders, the recents) leave out every file whose name starts with `RaunTruth-`,
+  the Image Viewer's own browser, the recents) leave out every file whose name starts with `RaunTruth-`,
   compared without regard to letter case, which also covers a `rauntruth-previews.tiff` of before, and every file
   whose name ends in `_model.json`. The study index (`req/shell/data/index`) lists none of them. The rule is the
   name's alone: the page reads no file to apply it. Test: `web-tests/test_image_names.py`,
-  `web-tests/test_setup_images_page.py`, `web-tests/test_drive_folder_page.py`.
+  `web-tests/test_setup_images_page.py`, `studies/viewer/web-tests/test_image_browser.py`.
   </details>
 
 - `req/shell/data/index` The study index, generated from the listed folders, holds every image with its number, its tags, description and areas, in a file of its own that the settings file names; the settings file and one read more get it all.
@@ -882,42 +885,43 @@ nobody has decided: what the page does there is not a requirement yet.
   (missingbulb/RaunTruth#803). Test: `web-tests/test_drive_reads.py`, and, of the page's own sign-in, `web-tests/test_drive_renewal_page.py`.
   </details>
 
-- `req/shell/drive/dialog` Google Drive: a study browses its own folders, the Image Viewer takes a pasted link; open on Open, double click or Enter.
+- `req/shell/drive/dialog` Open Image picks an image by its tags from the study's index; a study bringing its own image browser shows that instead.
   <details>
 
-  Set by the owner on 2026-11-04: a study naming a Drive root (its `root`, `req/shell/data/roles`) offers no link to
-  paste; its dialog opens straight into the data folder its root names, else the root itself, and browses only within
-  it. A study naming none, the Image Viewer, takes the pasted link of an image or a folder: one shared as
-  "Anyone with the link", or, signed in, any the user's account can see (`req/shell/drive/credentials`). An image's link loads it at once; a folder lists its subfolders and the images the study opens (the kinds its `files.accept` names), to pick from, each image
-  with its size, a small colour thumbnail and, for one opened before in the study, how long since, as the image
-  selector says it (`req/shell/load/selector`); set by the owner on 2026-11-04, in place of the date it was added to
-  Drive, an image the folder did not hold when this device last listed it carries a small boxed "new", and hovering
-  on that says when it was added to Drive (a folder listed here for the first time marks none, having nothing to
-  compare with: `req/shell/drive/offline-listing`); the dialog keeps one
-  size while the user moves between folders. A click only selects a row; Open (or a double click,
-  or Enter) opens it: an image loads, a folder lists its contents. Thumbnails are never read from
-  Drive's files, which answers a burst of reads by refusing the browser for a while, the next image
-  included. Set by the owner on 2026-11-07: an image no previews file covers (`req/shell/drive/previews`)
-  shows Drive's own small picture of it, linked from the folder's listing, unless it is a TIFF, which Drive
-  draws grey when it has several channels and which may be a 3D stack (`web-tests/test_drive_previews_page.py`). A study may ship ready-made thumbnails (its `driveThumbs`), fetched for the rows in view
-  and the next 10 below them, more as the user scrolls; a row scrolled past before its turn is not
-  fetched. Each thumbnail lands in its own row whatever order they arrive in, and a folder's listing
-  is shown only while it is still the folder asked for. One fetched stays for the page's life:
-  closing the dialog stops the rest, and reopening it shows those at once and fetches what the rows
-  in view still lack. Test: `web-tests/test_drive_thumbs_page.py`. An image opened from Drive saves its own in the browser (the latest 100), shown from then
-  on without a download; set by the owner on 2026-11-17, it is kept as a JPEG in cache storage, not in the settings' storage (`req/shell/storage/manage`). All but Drive's own are in the colours the page gives the
-  channels. Show thumbnails in Settings (on at first, `req/shell/account/settings`) turns the downloads off; set by the
-  owner on 2026-11-07, the dialog itself holds no such checkbox. Set by the owner on 2026-11-24: the dialog is titled
-  Open Image, whichever store it reads from (`web-tests/test_study_index_page.py`). The status bar's message says, while they load ("Thumbnails 3 of 10 ·
-  1.2 MB"), how many have arrived and their size; once they are in, the message says again what it said
-  before (set by the owner on 2026-11-05: the message, not a text of its own beside it). It needs the site's Google API key, kept in the repository variable
-  `GOOGLE_API_KEY` and written into `web/config.js` at deploy; without one the option is off
-  (`web-tests/test_site_config.py`). Where it takes a link, the dialog opens on the link last pasted in this
-  study, else on the link last pasted in any study, and lists a folder link at once; opening on a link is not
-  pasting it (`web-tests/test_drive_folder_page.py`). Nothing
-  else read from Drive is kept, apart from the image files Auto-save images keeps and what each folder listed holds
-  (`req/shell/storage/manage`, `req/shell/drive/kept-images`, `req/shell/drive/offline-listing`;
-  `studies/nor/web-tests/test_drive_dialog.py`).
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1391), replacing the folder browsing and the pasted link of
+  2026-11-04: the dialog, titled Open Image, lists the study index's images (`req/shell/load/study-images`), grouped by
+  the study's grouping tag, with the study's tags as filter chips over the list; it has no folder trail, no folder rows
+  and no link to paste. Each open reads the index file afresh, by the id the settings file gives
+  (`req/shell/study/reads`; one request per open, approved by the owner on 2026-12-10), so an image indexed a moment
+  ago is listed; where the settings file as last read names no index file, it is read again with the index, so an index
+  built a moment ago is found. A study with a Drive root and no index yet lists nothing and says "This study has no image index
+  yet: a study owner builds it in Study Setup." (owner, 2026-12-09); its recent images and the images kept on this
+  device still open from the image selector. A study whose page brings an image browser of its own
+  (`req/shell/study/parts`, the `image-browser` part: the Image Viewer's, `req/viewer/image-browser`) shows that in the
+  dialog in place of the index's list, and the shell's index list is never drawn for it. A click only selects a row;
+  Open (or a double click, or Enter) opens it. Each image row shows its size, a small colour thumbnail and, for one
+  opened before in the study, how long since, as the image selector says it (`req/shell/load/selector`). Thumbnails are
+  never read from Drive's files, which answers a burst of reads by refusing the browser for a while, the next image
+  included: a TIFF's picture comes from its folder's previews file (`req/shell/drive/previews`); a study may ship
+  ready-made thumbnails (its `driveThumbs`), fetched for the rows in view and the next 10 below them, more as the user
+  scrolls; a row scrolled past before its turn is not fetched. Each thumbnail lands in its own row whatever order they
+  arrive in. One fetched stays for the page's life: closing the dialog stops the rest, and reopening it shows those at
+  once and fetches what the rows in view still lack. Test: `web-tests/test_drive_thumbs_page.py`. An image opened from
+  Drive saves its own in the browser (the latest 100), shown from then on without a download; set by the owner on
+  2026-11-17, it is kept as a JPEG in cache storage, not in the settings' storage (`req/shell/storage/manage`). Show
+  thumbnails in Settings (on at first, `req/shell/account/settings`) turns the downloads off. The status bar's message
+  says, while they load ("Thumbnails 3 of 10 · 1.2 MB"), how many have arrived and their size; once they are in, the
+  message says again what it said before (set by the owner on 2026-11-05). It needs the site's Google API key, kept
+  in the repository variable `GOOGLE_API_KEY` and written into `web/config.js` at deploy; without one the option is off
+  (`web-tests/test_site_config.py`). Online, an image kept on this device carries the offline mark
+  (`req/shell/offline/mark`). Offline, the dialog lists from the index this device last read, the latest five studies',
+  an image not kept here greyed; with none read, it lists the images kept on this device (`req/shell/offline/default`).
+  Set by the owner on 2026-11-30: each index is kept with whether it was read signed in, and signing out forgets those
+  read signed in, and those kept with no word of how they were read, so a private study's images do not stay on show
+  for whoever uses the device next; what the site's key read stays (`web-tests/test_drive_signed_out_listings_page.py`). Nothing else read
+  from Drive is kept, apart from the image files Auto-save images keeps and the indexes Load read
+  (`req/shell/storage/manage`, `req/shell/drive/kept-images`). Test: `web-tests/test_image_dialog_page.py`,
+  `studies/nor/web-tests/test_drive_dialog.py`.
   </details>
 
 - `req/shell/drive/kept-images` Images from Drive open again without a download.
@@ -933,25 +937,6 @@ nobody has decided: what the page does there is not a requirement yet.
   details for a link); otherwise it is downloaded: when the two differ (the file changed on Drive),
   and when Drive gives no SHA-256 or cannot be asked. A download replaces the kept copy while
   Auto-save images is on. Test: `web-tests/test_storage_page.py`, `web-tests/test_drive_cache_page.py`.
-  </details>
-
-- `req/shell/drive/offline-listing` The Drive dialog keeps every folder it lists, so it opens offline too, on those folders, greying what cannot open.
-  <details>
-
-  Set by the owner on 2026-11-04. Each folder the dialog lists is kept on this device: its rows, what Drive says
-  of each (name, size, date, SHA-256), never a thumbnail's bytes or an image's. Offline, the dialog opens on the
-  folders it opens on online and shows each folder as last listed: an image kept on this device
-  (`req/shell/drive/kept-images`) opens as it does online, and every other image, and a folder never listed, is
-  greyed and opens nothing. Online, opening the dialog or a folder shows its kept listing at once, when there is
-  one, reads it again from Drive and puts what Drive says now in its place, kept too; set by the owner on 2026-12-10, a
-  folder already read in this visit is not read again until the page is reloaded (`req/shell/drive/storage`). Online, an image kept on this
-  device carries the offline mark (`req/shell/offline/mark`), the others nothing. Offline with no listing kept for
-  the link, the dialog lists the images kept on this device instead (`req/shell/offline/default`). Settings lists
-  the listings among what is kept on this device only (`req/shell/account/settings`), and the privacy policy says
-  they are kept. Set by the owner on 2026-11-30: each listing and study index is kept with whether it was read
-  signed in, and signing out forgets those read signed in, and those kept with no word of how they were read, so a
-  private study's folders do not stay on show for whoever uses the device next; what the site's key read stays.
-  Tests: `web-tests/test_image_line_page.py`, `web-tests/test_drive_signed_out_listings_page.py`.
   </details>
 
 - `req/shell/drive/previews` A folder's previews file gives every image it covers a preview at once, a stack turning on hover.
@@ -1044,8 +1029,10 @@ nobody has decided: what the page does there is not a requirement yet.
   - Two reads of the same thing at once share one request.
   - An image is kept on this device once downloaded, while Auto-save images is on, which it is at first
     (`req/shell/drive/kept-images`); a folder's previews file is kept on this device while Drive gives it the same SHA-256
-    (`req/shell/drive/previews`); and what the page keeps for working offline (`req/shell/drive/offline-listing`) is
-    the layer's to keep and to answer from.
+    (`req/shell/drive/previews`); and offline, these kept copies are the layer's to answer from.
+  - A read the requirements ask to be made afresh asks Drive whatever the layer keeps: Open Image's read of the study
+    index (`req/shell/drive/dialog`), and a press that checks what the person changed in Drive (Study Setup's Check
+    and Results, the sharing check, Add my Study's check).
 
   The status bar's Drive logo turns only while a request is out to Drive (`req/shell/status-bar/calls`): a read the
   layer answers from memory or this device shows nothing. Test: `web-tests/test_drive_storage_page.py`,
@@ -1944,8 +1931,8 @@ nobody has decided: what the page does there is not a requirement yet.
   index (`req/shell/data/index`): a short whole number given once and never reused, so an address survives the image's
   rename and its move. No id of the store is ever in an address: other stores will come, and where an image is kept is
   the page's own matter; this replaces `#image=<Drive id>` (`req/setup/image`). The part after `#` is the page's
-  alone, so the site and its offline copy are served as before. Loading an image of the study pushes one browser
-  history entry, `#<n>`, without reloading the page; loading its common model pushes another, `#<n>+model`. Back then
+  alone, so the site and its offline copy are served as before. Loading an image of the study, other than by a batch run
+  (`req/shell/batch`), pushes one browser history entry, `#<n>`, without reloading the page; loading its common model pushes another, `#<n>+model`. Back then
   unloads the model, and Back again the image, each exactly as the page's own Unload does: unsaved edits stay on this
   device and are offered again. Opening an address that names an image loads it as choosing it in Load study images
   would, and with `+model` loads its common model as Load Common Model would; someone the store does not let read the
@@ -2552,8 +2539,7 @@ nobody has decided: what the page does there is not a requirement yet.
   The browser keeps such a reference only where it lets a page choose files itself (Chrome and Edge); in any
   other the list holds the images from Drive alone. With none opened yet the selector says so. At the line's right,
   where the study opens local files, a button bearing a computer opens the computer's own file chooser; last, a
-  button bearing Drive's logo opens the Google Drive dialog (`req/shell/drive/dialog`), offline too
-  (`req/shell/drive/offline-listing`). Until an image is open, the selector, or when it lists nothing the
+  button bearing Drive's logo opens the Open Image dialog (`req/shell/drive/dialog`), offline too. Until an image is open, the selector, or when it lists nothing the
   computer's button, else Drive's, is filled and glowing, as Load is (`req/shell/load/button`). Set by the owner
   on 2026-11-24: the line holds no Unload button, so its controls stand where they stood before the image; the box's
   header carries "Unload image" (`req/shell/load/button`). The selector's list
@@ -2563,28 +2549,30 @@ nobody has decided: what the page does there is not a requirement yet.
   privacy policy says they are kept. Test: `web-tests/test_image_line_page.py`, `web-tests/test_storage_page.py`.
   </details>
 
-- `req/shell/load/study-images` Load study images lists the study's images grouped by a multi-value tag the study owner chooses, not by folder, each group folded under its head.
+- `req/shell/load/study-images` Open Image lists the study's images grouped by a multi-value tag the study owner chooses, never by folder, each group folded under its head, the study's tags as filter chips above.
   <details>
 
-  Set by the owner on 2026-11-17. In a study with a study index (`req/shell/data/index`), Load's Google Drive dialog
-  (`req/shell/drive/dialog`) becomes Load study images: every image the index holds, less the hidden ones
-  (`req/shell/data/hidden`), in groups, one per value of the multi-value tag the study file names for grouping
-  (`req/shell/data/tags`), `folder` while it names none: a group per folder, headed by its path, in the order of the
-  listed folders and then by path. Each row shows what the dialog shows today; a TIFF's picture comes from its folder's
-  previews file (`req/shell/drive/previews`), read once that folder's group scrolls into view. Tentative: a row marks
-  no image "new", there being no listing on this device to compare with. Set by the owner on 2026-11-17: the Image
-  Viewer, with no root and no index, lists the pasted folder one folder at a time as before, and so does a study before
-  a study owner's page has written its index. Set by the owner on 2026-11-18: the index Load last read is kept on this
-  device, the latest five studies', and offline the dialog lists from it just as online, an image not kept on this
-  device greyed as the offline dialog greys one (`req/shell/offline/default`); a study whose index this device never
-  read lists offline as before. The grouping tag is set in Data Management's Study images, which offers `folder` and
-  every multi-value tag the study's images carry. Grouped by a tag, a group per value, its head `<tag>: <value>`, in
-  the values' order; an image with no value of it sits in a last group, "No <tag>" (Tentative). Each row also shows the
-  image's tags, and its description under its name; to a study owner a hidden image shows, marked hidden. Set by the
-  owner on 2026-11-24: no line over the list says "The study's images"; each group's head is a folder, whatever tag
-  sorts the groups, then its name and, small and in brackets, how many images it holds, and its images are folded
-  away until a click on the head unfolds them, another click folding them again. Tentative: a group stays as it was
-  left while the page lives, and where the list is a single group it is open. Test:
+  Set by the owner on 2026-11-17. In a study with a study index (`req/shell/data/index`), the Open Image dialog
+  (`req/shell/drive/dialog`) lists every image the index holds, less the hidden ones (`req/shell/data/hidden`), in
+  groups, one per value of the multi-value tag the study file names for grouping (`req/shell/data/tags`). Set by the
+  owner on 2026-12-09 (missingbulb/RaunTruth#1391): folder is no part of it. A study naming no grouping tag lists its
+  images as one flat list, by name, with no group head; `folder` is no longer a grouping, and a study file naming it
+  lists flat too. Grouped by a tag, a group per value, its head `<tag>: <value>`, in the values' order; an image with
+  no value of it sits in a last group, "No <tag>" (Tentative). Each group's head is its name and, small and in
+  brackets, how many images it holds, with no folder icon; its images are folded away until a click on the head
+  unfolds them, another click folding them again. Tentative: a group stays as it was left while the page lives, and
+  where the list is a single group it is open. Each row shows what the dialog shows of an image
+  (`req/shell/drive/dialog`), the image's tags, and its description under its name; to a study owner a hidden image
+  shows, marked hidden. A TIFF's picture comes from its folder's previews file (`req/shell/drive/previews`), read once
+  one of that folder's images scrolls into view. A row marks no image "new". Set by the owner on 2026-12-09: above the
+  list a chip stands for each tag the listed images carry, `folder:` ones apart, in the tags' order; a click turns a
+  chip on or off, and the list shows only the images the chips on let through. Tentative: two chips of one multi-value
+  tag let through an image carrying either value; chips of different tags let through only an image carrying each;
+  with none on, every image shows. A group the chips leave empty is not shown, and a list they leave empty says "No
+  image carries these tags." Set by the owner on 2026-11-18: the index Load last read is kept on this device, the
+  latest five studies', and offline the dialog lists from it just as online, an image not kept on this device greyed
+  as the offline dialog greys one (`req/shell/offline/default`). The grouping tag is set in Study Setup, which offers
+  every multi-value tag the study's images carry. Test: `web-tests/test_image_dialog_page.py`,
   `web-tests/test_study_index_page.py`.
   </details>
 
@@ -2607,7 +2595,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the site redirects them (set by the owner on 2026-11-10). A study whose Python is already on this device runs; one whose Python is not says so: it
   needs the internet once, or Make Available Offline (`req/shell/offline/per-study`). It says so plainly, not as an error
   and with no traceback, the spinner stopping, the network dropping as the study's own modules load too (set by the owner on 2026-11-03). An image kept on this device (`req/shell/drive/kept-images`,
-  `req/shell/offline/per-study`) opens: offline, the Google Drive dialog shows its folders as last listed (`req/shell/drive/offline-listing`),
+  `req/shell/offline/per-study`) opens: offline, the Open Image dialog lists from the study's index as last read (`req/shell/drive/dialog`),
   or, with none kept, the images kept here.
   The status bar's online icon (`req/shell/status-bar/online`) shows it, the network's tooltip and its
   Network tab saying the page is offline too. No
@@ -2981,7 +2969,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study's name and description live
   in its settings file on Drive (`req/shell/study/settings`). The study's page as served, and so a shared link to its
-  address, carries the name and description the Study Directory holds for it, read at the release
+  address, carries the name and description the Study Directory holds for it, its `study.json`'s
   (`req/shell/study/directory`); the tab's title follows the study's own settings file once the page has read it.
 
   Set by the owner on 2026-11-02. The site's pages carry the site's favicon (`favicon.svg`, and
@@ -3288,25 +3276,41 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/nor/web-tests/test_truth_tasks_page.py`, `web-tests/test_study_settings_page.py`.
   </details>
 
-- `req/shell/study/directory` The site deploys one Study Directory listing every study with its name, stage, description and the id of its settings file; the switcher and the studies' link previews read it, and no Drive call is made for a study's name.
+- `req/shell/study/directory` The site deploys one Study Directory listing every study from its `study.json`, and the switcher shows each study as the settings file its owner keeps names it, as this device last read it; the page reads those files rarely, and the release reads none.
   <details>
 
-  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The owner's design of 2026-12-09, in
-  place of reading each study's name from Drive as the page loads: a study's address is the deployed site's, so what
-  the site says of its studies is deployed with it. The directory is `studies.json` beside the page, written by the
-  build at each release and never committed: for every study under `studies/`, its id, its icon, its root, and, read
-  at that release from the study's settings file (`req/shell/study/settings`), its name, its stage, its description
-  and that file's id. The build reads each settings file by link, by the id the release's environment holds for the
-  study (`RAUNTRUTH_STUDY_<STUDY>`, as the lab reads it, `req/lab/study-file`), with no sign-in; the ids are in no
-  committed file. The switcher lists the studies by the directory's names and stages and asks Drive nothing for them;
-  whether the signed-in account may open each is one batched Drive request, as before (`req/shell/study/members`). So
-  a name, a description or a stage the owner changes in Study Setup shows in the switcher's list and in link previews
-  from the next release on; the study on show is always drawn by what the page read from its own settings file. For
-  now the directory is written on every release; writing it when a study changes, is added, removed or hidden is for
-  later. A build with no id for a study, or whose read of its settings file fails, lists the study by its id, in
-  Setup, with no description, says so in its output by the study's id, and does not fail the release. **Tentative**: a
-  study with no root, the Image Viewer, is listed from its `study.json`. Test: `web-tests/test_site_config.py`, `web-tests/test_study_settings_page.py`,
-  `web-tests/test_published_site.py`, `web-tests/test_study_members_page.py`.
+  Changed by the owner on 2026-12-10 (missingbulb/RaunTruth#1406). The owner's design of 2026-12-10, in place of the
+  release reading each study's settings file with an id kept in a repository secret: "when the user loads the page for
+  the first time - the list is populated from all the drive files the user can access using their credentials. [...] If
+  there's a new study file - refetch the list; if the user is opening a study and the name/description/stage are different
+  from that list - refetch the list. But all of this work is done on client side, and executed rarely, so that the next
+  time the user loads the page - that list of studies already exists." The release holds no id of any settings file and
+  reads none: `studies.json`, written by the build at each release and never committed, lists every study under
+  `studies/` from its `study.json` alone, its id, its icon, its root and its name, stage and description where the
+  `study.json` has them, the id for a name and Setup for a stage where it has none. A study's link preview, which cannot
+  run the page's code, carries the `study.json`'s name and description. The switcher shows `studies.json` overlaid with a
+  copy this device keeps, in one browser key the Storage tab lists and the user may delete, kept whoever is signed in or
+  none: for each study, the name, stage and description its settings file held when the device last read it, a value the
+  file did not state absent from the copy and never kept as an empty one. The page reads the settings files, for every
+  study with a root, in these cases and no other: the device has no copy of a study yet (a first visit, or a study
+  `studies.json` now lists), a visitor signed in has only what was read signed out, or the study on show's own settings
+  file, which the page reads anyway, gives a name, stage or description other than the copy's. A file the signed-in
+  read could not read keeps what the copy said, as read signed in, so the read is not made again on the next visit. A read lists each root for its settings file, in the one batch request that, signed
+  in, also asks which roots the account can read (`req/shell/study/members`), then reads each file, as the signed-in
+  account, or signed out by the site's key; it is counted as the page's work, redraws the switcher when it lands, and
+  replaces the copy entry by entry. A study whose file cannot be read keeps what the copy or `studies.json` said. A copy
+  read signed in names studies its reader alone may see, so a visitor signed out neither shows nor keeps it. Which studies
+  the visitor is offered is unchanged (`req/shell/study/members`), by the stage the list now shows. Nothing is
+  asked of Drive for a name once the device has the copy and it matches.
+
+  Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The owner's design of 2026-12-09, in place of
+  reading each study's name from Drive as the page loads: a study's address is the deployed site's, so what the site says
+  of its studies is deployed with it. The directory is `studies.json` beside the page, written by the build at each
+  release and never committed. (Its names, stages and descriptions were then read at the release from each study's
+  settings file by an id the release held; that is replaced by the paragraph above.) **Tentative**: a study with no
+  root, the Image Viewer, is listed from its `study.json`. Test: `web-tests/test_site_config.py`,
+  `web-tests/test_study_directory_page.py`, `web-tests/test_study_settings_page.py`, `web-tests/test_published_site.py`,
+  `web-tests/test_study_members_page.py`.
   </details>
 
 - `req/shell/study/folder-and-address` A study is a folder, and the app runs the one its address names: rauntruth.com/app/<id>.
@@ -3349,10 +3353,11 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). The switcher reads each study's
-  name, description and stage from the Study Directory the site deploys (`req/shell/study/directory`), not from Drive:
-  no Drive call is made for a name, signed in or out. Signed in, which studies the account may open is still one
-  batched Drive request per load, over the studies' roots; signed out, the page lists the released ones and asks Drive
-  nothing, as before.
+  name, description and stage from the Study Directory the site deploys, overlaid with the copy the device keeps of what
+  each study's settings file said (`req/shell/study/directory`): no Drive call is made for a name once the device has
+  the copy and it matches. Signed in, which studies the account may open is still one batched Drive request per load,
+  over the studies' roots, which also carries the roots' listings on the loads that read the settings files; signed out,
+  the page lists the released ones and asks Drive for nothing but those reads, as before.
 
   Set by the owner on 2026-11-21. A study's root is members-only on Drive (a Drive file or folder can carry sharing its
   parent does not, so the folders visitors and the lab need are each shared by link on top); whoever can read the root is
@@ -3400,8 +3405,8 @@ nobody has decided: what the page does there is not a requirement yet.
   and each data folder's previews file and model summary (`req/shell/study/reads`). The index file holds the images
   index and the tags (`req/shell/data/index`). A study is stored as its data folder or folders, its Literature folder
   and these two files: no Analysis folder and no Previews folder (`req/shell/extractions/layout`,
-  `req/shell/drive/previews`). Both files are readable by link on top of the root's own sharing, since the lab, the
-  release's build (`req/shell/study/directory`) and a visitor read them by id. A settings file of the format before,
+  `req/shell/drive/previews`). Both files are readable by link on top of the root's own sharing, since the lab and
+  a visitor read them by id. A settings file of the format before,
   holding its index and tags, is read as it was and written back as the two files by the next save of a study owner's
   page.
 
@@ -3412,7 +3417,7 @@ nobody has decided: what the page does there is not a requirement yet.
   time a study owner's page saves, the two old files trashed only where `writer.ours` says the page made them. A study
   file is read once per root a visit, as the storage layer keeps it (`req/shell/drive/storage`); each write reads it afresh and merges into what it finds, as two managers may edit
   at once. A study file the page did not make is left alone. The file is also readable by link on top of the root's
-  sharing, its id kept only in the cloud environment (`RAUNTRUTH_STUDY_<STUDY>`). Test: `web-tests/test_study_root.py`,
+  sharing; the lab finds it by listing the root by link, or by its id kept in the cloud environment (`RAUNTRUTH_STUDY_<STUDY>`) where that is set (`req/lab/study-file`). Test: `web-tests/test_study_root.py`,
   `web-tests/test_study_index_page.py`, `web-tests/test_fake_drive.py`.
   </details>
 
@@ -3423,19 +3428,23 @@ nobody has decided: what the page does there is not a requirement yet.
   each folder named by its part (named by the owner on 2026-12-07): `channel-display` (how the file's channels are
   ordered and its picture painted while it downloads), `model-view-layer` (the model drawn over the image, and what is
   under the pointer), `model-edit-layer` (the study's own tools that change the model on the image),
-  `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu`, `toolbar-controls` and `summary-box`.
+  `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu`, `toolbar-controls`, `summary-box` and
+  `image-browser` (the study's own way to find an image to open, shown in the Open Image dialog in place of the study
+  index's list, `req/shell/drive/dialog`; set by the owner on 2026-12-09).
   The page module lists its parts (`export const parts = {"context-menu": menu, …}`, each the module of that part's
   folder), and each module names, beside it, the panels (slot templates) and stylesheet it adds to the page
   (`export const panels = "tasks.html", style = "tasks.css"`); `study.json` names none of them (owner, 2026-12-07). The
   shell adds the page module's panels and style, then each part's in the parts' order, before any module mounts;
   the shell mounts the page module first, then each part into its slot, in a fixed order (channel display, model view
-  layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box), handing each what the page module shares (its hooks' `shared`), to
+  layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box, image browser), handing each what the page module shares (its hooks' `shared`), to
   which a part may add what the page module and the other parts call once all are mounted. The shell takes a slot's
   hooks from its part alone, never from the page module: how the image is read and previewed (`order`, `painter`)
   are the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
   model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks'; the right-click menu's items
-  (`menuAt`, `req/shell/image/menu`) the context menu's. The 3D view calls the same hooks as the 2D viewer, on the stack
+  (`menuAt`, `req/shell/image/menu`) the context menu's. How the Open Image dialog's own browser starts or lists a folder opened, follows the network, holds
+  through the store's wait and goes (`browserOpened`, `browserOnline`, `browserHeld`, `browserLeft`) are the image browser's, which draws its rows and opens an image through the shell's
+  `imageBrowser`: the same rows, thumbnails, kept copies and throttle wait as the index's list. The 3D view calls the same hooks as the 2D viewer, on the stack
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
   `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on TestStudy,
@@ -3561,8 +3570,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). Built so far: the switcher shows each study's stage as the Study Directory holds it. Not built yet: `study.json` holding none, which it still does as the fallback. `study.json` names no stage: the
   settings file's is the only one, and a study whose root holds no settings file, or whose file names none of the
-  five, is in Setup. The switcher's list shows each study's stage as the Study Directory holds it, read at the last
-  release (`req/shell/study/directory`); the study on show is drawn by its own settings file. A study with no root,
+  five, is in Setup. The switcher's list shows each study's stage as the device last read its settings file, the Study Directory's
+  standing in until then (`req/shell/study/directory`); the study on show is drawn by its own settings file. A study with no root,
   the Image Viewer, has no stage. The names shown for the stages are being changed apart from this
   (missingbulb/RaunTruth#1373); the stored keys stay.
 

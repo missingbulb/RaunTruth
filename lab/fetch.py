@@ -4,8 +4,8 @@ which git never holds; the repository keeps no list of the images: the study fil
     python3 lab/fetch.py STUDY            # the ground truth, and its images: fetch what is missing, verify each SHA-256
 
 The study file (rauntruth-study.json, format rauntruth-study/3) is the lab's one interface to a study's Drive store
-(lab/study-file): its id is read from the environment variable RAUNTRUTH_STUDY_<STUDY> and never kept in the repo or
-printed. It names the marks and the stage, and the index file (`index_file`) that names the images (id, SHA-256) and
+(lab/study-file): its id is the environment variable RAUNTRUTH_STUDY_<STUDY>'s where that is set, else the one the study's root
+holds by that name (the root its study.json names, listed by link), and never kept in the repo or printed. It names the marks and the stage, and the index file (`index_file`) that names the images (id, SHA-256) and
 holds the damaged areas; a file of the format before holds that index itself. The lab lists no folder: it
 downloads the files the study file names by id. The ground truth is the model file each lock names (the owner's, req/shell/extractions/lock), its latest
 content (lab/gt-marks), kept in its model-only form (lab/dataset-sha). Reading needs the study file and the files it
@@ -23,6 +23,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from study import STUDIES
 import model_file
+import study_layout
 
 # the stages from which a study's ground truth and scores are frozen
 FROZEN_STAGES = ('review', 'public')
@@ -85,6 +86,9 @@ def sha256_of(path):
         for block in iter(lambda: f.read(1 << 20), b''):
             h.update(block)
     return h.hexdigest()
+
+
+STUDY_FILE_NAME = 'rauntruth-study.json'
 
 
 def env_name(sid):
@@ -203,15 +207,31 @@ class StudyFile:
                 if isinstance(m, dict) and isinstance(m.get(kind), dict) and isinstance(m[kind].get('file'), str)}
 
 
+def listed_study_file(sid, transport):
+    """The id of the study file in the study's root, found by listing the root its study.json names by link, or None where the
+    study has no root, the listing cannot be read, or the root holds no such file."""
+    root = re.search(r'/folders/([\w-]+)', study_layout.read(os.path.join(STUDIES, sid)).get('root') or '')
+    if not root:
+        return None
+    try:
+        entries = transport.listing(root.group(1))
+    except CannotList as e:
+        print(f'the study {sid} root could not be listed: {e}', file=sys.stderr)
+        return None
+    return next((e['id'] for e in entries if e['name'] == STUDY_FILE_NAME and not e['folder']), None)
+
+
 def study_file(sid, transport=None):
-    """The study's study file, or exit 2 naming the environment variable while it is not set."""
+    """The study's study file: by the id its environment variable holds, else the one its root holds; exit 2 naming the
+    environment variable while neither gives one."""
     var = env_name(sid)
-    fid = os.environ.get(var)
+    transport = transport or GoogleDrive()
+    fid = os.environ.get(var) or listed_study_file(sid, transport)
     if not fid:
-        print(f'the lab reads study {sid} through its study file, whose Drive id the environment variable {var} holds, '
-              f'and {var} is not set', file=sys.stderr)
+        print(f'the lab reads study {sid} through its study file, whose Drive id the environment variable {var} holds '
+              f'or its root, listed by link, shows, and neither gave one', file=sys.stderr)
         raise SystemExit(2)
-    return StudyFile(transport or GoogleDrive(), fid, os.path.join(STUDIES, sid, 'data', 'raw'))
+    return StudyFile(transport, fid, os.path.join(STUDIES, sid, 'data', 'raw'))
 
 
 def image_path(raw, entry):

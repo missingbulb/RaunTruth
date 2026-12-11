@@ -45,3 +45,11 @@
 - **Actor:** @missingbulb (owner), through the #1370 build session.
 - **Model:** claude-sonnet-5-5
 - **Landed:** #1370
+
+## 2026-12-10 · reworded · random points when attempts are cheap, and re-tuning a version that lost
+- **Source:** the owner asked whether past failed versions should be re-parameterised.
+- **Reason:** the best of many variants gains by chance alone (NoR T1's in-sample gain matches the
+  best of a few hundred skill-less variants); a loser earns a re-tune only for its own mechanism,
+  inside the held-out split.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5

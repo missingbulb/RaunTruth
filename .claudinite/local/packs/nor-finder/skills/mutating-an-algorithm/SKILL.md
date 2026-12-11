@@ -86,6 +86,10 @@ flips one or two of them by luck. So the sweep first runs null mutants in every 
 - for a pre-transform, a random blur under a smooth random illumination field, as strong as a real
   trick but with no idea behind it
 
+Each slot runs as many nulls as it has real mutants, and never fewer than 20: the best of N tries
+rises with N, so a bar set by a few nulls lets many real mutants clear it by luck. With as many nulls
+as mutants, about one mutant per slot clears it by chance alone.
+
 A mutant is flagged only when it rescues or rejects more items than the best null in its slot. The
 nulls also show how far `P(better)` swings by chance (on NoR's labels a noise mutant reached 0.82).
 So read a mutant's `P(better)` beside its slot's nulls, never alone.

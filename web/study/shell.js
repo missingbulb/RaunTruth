@@ -61,10 +61,11 @@ import { drawViewIcon } from "./view_key_icons.js";
 import { summaryBox } from "./summary_box.js";
 import { imageKeeping, HOLDS, THUMBS_CACHE } from "./image_keeping.js";
 import { IMAGES, IMAGE_NAME, IMAGE_STUDY, FOLDER_PREVIEWS, IMAGE_AT } from "../shared/kept_images.js";
-import { imageDialog, STUDY_INDEX, LISTINGS } from "./image_dialog.js";
+import { imageDialog, STUDY_INDEX } from "./image_dialog.js";
 import { THROTTLE } from "../shared/drive_throttle.js";
+import { DIRECTORY } from "../shared/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./load_box.js";
-import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, MOTION, RESOURCES, REMOTE_LINK, REMOTE_LINKS, THUMBS, RECENT } from "../shared/follows.js";
+import { FOLLOWS, THEME, TIPS, SEEN_VERSION, MEMORY_TIP, MOTION, RESOURCES, REMOTE_LINK, THUMBS, RECENT } from "../shared/follows.js";
 import { motionOn, showMotion, still, pauseOffscreen } from "../shared/motion.js";
 import { tips } from "../shared/tips.js";
 import { siteVersion } from "../shared/site_version.js";
@@ -121,7 +122,7 @@ const signIn = account({
   changed: () => queueMicrotask(async () => {
     if (!signIn.signedIn()) forgetReadSignedIn();
     if (manifest) { storeRoles = await readRoles(); setStage(await readStage()); }
-    showAccess(); selector.readMembers().then(selector.draw); remoteHint();
+    showAccess(); selector.readMembers().then(selector.draw);
   }),
 });
 // signed in, the remote store is read as the user (req/shell/drive/credentials)
@@ -134,13 +135,11 @@ function pythonLoads(on, failed) {
   if (on) pythonComing ||= calls.begin("python", "Python and its packages");
   else if (pythonComing) { pythonComing(failed ? new Error("Python did not load") : undefined); pythonComing = null; }
 }
-const remoteHint = () => { $("#remote-hint").textContent = remote.words.hint(signIn.signedIn()); };
 // the remote store's name, words and logo, where the page shows them
 $("#logos").insertAdjacentHTML("afterbegin", remote.logo.symbol);
 $("#load-remote").dataset.help = $("#load-remote").ariaLabel = `Open from ${remote.label}`;
 $("#load-original").dataset.help = `Open the image itself, not its preview: from this device when it is kept here, else from ${remote.label}`;
 $("#remote-title").textContent = "Open Image";
-$("#remote-link").placeholder = remote.words.placeholder;
 $("#remote-throttle-say").textContent = remote.words.throttled;
 
 // the study on show's root in the remote store: its settings, the folders Load browses, the roles the store gives
@@ -180,10 +179,10 @@ function writeJSON(key, v) {
   try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: lasts for this page only */ }
   signIn.changed(key);
 }
-// signed out, the folders and study indexes kept as read signed in go, and those kept with no word of how they were
-// read: only what the site's key read stays on show (req/shell/drive/offline-listing)
+// signed out, the study indexes and study list kept as read signed in go, and those kept with no word of how they were
+// read: only what the site's key read stays on show (req/shell/drive/dialog)
 function forgetReadSignedIn() {
-  for (const key of [LISTINGS, STUDY_INDEX]) {
+  for (const key of [STUDY_INDEX, DIRECTORY]) {
     const kept = readJSON(key), left = Object.fromEntries(Object.entries(kept).filter(([, e]) => e?.signedIn === false));
     if (Object.keys(left).length !== Object.keys(kept).length) writeJSON(key, left);
   }
@@ -320,7 +319,7 @@ $("#sb-cpu").onclick = () => usage("cpu");
 // What the stage opens (req/shell/study/stage): the one table of stages.js read for the study on show, whose stage is its study file's
 // once that is read (readStage), its study.json's until then, and none for a study outside the model.
 const stageAllows = (action) => !!manifest && allows(manifest.stage, action);
-const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh,
+const readStage = ({ fresh = false } = {}) => readStageOf({ manifest, remote, signIn, place, fresh, onSettings: (id, file) => selector.settingsRead(id, file),
   offline: () => document.documentElement.classList.contains("offline") });
 // the study's stage changed, by Study Setup's promotion or a read: what follows from it is drawn again
 function setStage(stage) {
@@ -735,8 +734,11 @@ function peek() {
   st.peeked = false;
   return study.painter ? view.preview(study.painter) : () => false;
 }
-// a setting from before each study loaded from one place (req/shell/load/from)
-try { localStorage.removeItem("nor-load-source"); localStorage.removeItem("nor-role"); } catch { /* nothing kept */ }
+// settings retired: from before each study loaded from one place (req/shell/load/from), and the folders listed and the
+// links pasted per study from before Open Image picked by tag (req/shell/drive/dialog)
+const RETIRED_LISTINGS = "nor-drive-listings";
+const RETIRED_LINKS = "nor-drive-links";
+try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
 // no image open, and Python, if it holds it, letting it go
 function dropImage() {
   if (st.held && st.worker) st.worker.postMessage({ type: "close" });
@@ -773,8 +775,8 @@ function restudyHeld(again = true) {
 }
 
 
-// what the study's extractions say of an image, {needed, locked, saved}, or null where they say nothing: from the
-// extractions folder's listing, the study file's marks and this device's record of what it saved
+// what the study says of an image's model, {needed, locked, saved}, or null where it says nothing: from the study
+// index's requests for ground truth, the study file's marks and this device's record of what it saved
 const savedHere = () => { const l = readJSON(GT_SAVED, {})[manifest?.id]; return new Set(Array.isArray(l) ? l : []); };
 const noteSaved = (sha) => {
   const all = readJSON(GT_SAVED, {}), l = new Set(Array.isArray(all[manifest.id]) ? all[manifest.id] : []);
@@ -798,18 +800,18 @@ const putTruthTag = (tag, g) => {
   Object.assign(tag.dataset, { help: title, state });
 };
 
-const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog } = imageDialog({ $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText, esc,
+const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText, esc,
   thumbUrl, keptIds, recentHere, RECENT, place, agoTag, truth, standing, putTruthTag, signIn, say, know, turning,
   get manifest() { return manifest; }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
-  set loading(v) { loading = v; }, get base() { return base; } });
+  set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; } });
 
 const bytesOf = (k) => 2 * (k.length + (localStorage.getItem(k) || "").length); // UTF-16
 
 // ---------- the user: whoever opened the page on this device, and what the site keeps here ----------
 // what each of the shell's own setting keys holds, in the user's words
 const OWN_SETTINGS = {
-  [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`, [REMOTE_LINKS]: `Last ${remote.label} link in each study`,
-  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [LISTINGS]: `${remote.label} folders as last listed, for working offline`, [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [HOLDS]: `What each ${remote.short} image holds (2D or 3D)`, [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [ACTIONS]: "Your last actions here, for a problem report",
+  [THEME]: "Theme", [BARS]: "Left bar width", [REMOTE_LINK]: `Last ${remote.label} link`,
+  [THUMBS]: `Show thumbnails in the ${remote.short} dialog`, [AUTO_SAVE]: `Auto-save images from ${remote.label}`, [RECENT]: `Recent images from ${remote.label}`, [LOCAL_RECENT]: "Recent files from this computer", [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once", [STUDY_INDEX]: "Each study's index of its images as last read, for working offline", [HOLDS]: `What each ${remote.short} image holds (2D or 3D)`, [THROTTLE]: `Wait after ${remote.short} downloads were throttled`, [TIPS]: "Tips you closed", [SEEN_VERSION]: "Version you saw last", [MEMORY_TIP]: "Low-memory popup turned off", [SIGNED_IN]: SIGNED_IN_LABEL, [OUTBOX]: `Annotations waiting to be saved to ${remote.label}`, [GT_SAVED]: `The images you saved an annotation of in each study`, [MOTION]: "Animations turned off", [UNLOAD_PYTHON]: "Unload Python after each run", [RESOURCES]: "The status bar's disk, memory, network and CPU: auto-hiding or always open", [APP_ASKED]: "Asked for the site as an app", [WELCOME]: "Sign in or go on anonymously, as answered on opening the page", [ACTIONS]: "Your last actions here, for a problem report", [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
 // What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
 // apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
@@ -1015,7 +1017,6 @@ const settings = settingsDialog({
     { key: THUMBS, label: `Show thumbnails in the ${remote.label} dialog`, kind: "toggle", on: "on", off: "off", fallback: "on" },
     { key: MEMORY_TIP, label: "Show the low-memory popup", kind: "toggle", on: false, off: true, fallback: false },
     { key: REMOTE_LINK, label: `Last ${remote.label} link`, kind: "text" },
-    { key: REMOTE_LINKS, label: `Last ${remote.label} link in each study`, kind: "map" },
     { key: TIPS, label: "Tips you have seen (clear one to see it again)", kind: "set" },
     { key: RECENT, label: `Recent images from ${remote.label} (clear one to drop it)`, kind: "list", name: (r) => (r.study ? `${r.study}: ` : "") + (r.path?.length ? `${r.path.join("/")}/` : "") + r.name },
     { key: MOTION, label: "Animations", kind: "toggle", on: true, off: false, fallback: true },
@@ -1422,6 +1423,7 @@ const PARTS = {
   "context-menu": ["menuAt"],
   "toolbar-controls": [],
   "summary-box": [],
+  "image-browser": ["browserOpened", "browserOnline", "browserHeld", "browserLeft"],
 };
 async function mountParts(named) {
   for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];
@@ -1540,18 +1542,22 @@ function leaveStudy() {
   studyTables = []; drawDownloads();
   for (const l of css || []) l.remove(); css = null;
   $("#view").style.removeProperty("--gt-ring"); if (!$("#view").getAttribute("style")) $("#view").removeAttribute("style");
+  // the dialog's own browser goes while the study's hooks are still there to say so
+  remoteLeft();
   study = {}; manifest = null; view?.use({}); view?.leave();
   for (const k of Object.keys(st)) if (!SHELL_STATE.has(k)) delete st[k];
   for (const k of SHELL_STATE) if (!PYTHON_STATE.includes(k)) st[k] = ST_LOADED[k];
   for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(Object.assign(new Error("the study left"), { cancelled: true })));
   busy(false); $("#notice").hidden = true; $("#tip").hidden = true;
-  tasks.leave(); gtSession.leave(); remoteLeft(); area.current(null); batch?.leave();
+  tasks.leave(); gtSession.leave(); area.current(null); batch?.leave();
   restoreLoaded();
 }
 
 const shell = {
   $, state: st, page, drag, still, status, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, esc, saveFile, submitTruth, icon, remote,
   showImage, outline, svg: svgEl,
+  // what a study's own image browser draws its rows and opens an image through (req/shell/study/parts)
+  imageBrowser,
   // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), the line ending with Esc's button where
   // giveUp is given; hint(null) clears it
   hint: screen.hint,
@@ -1590,7 +1596,7 @@ const offlineCopy = offline({ $, esc, sizeText, remote, throttled, throttle, cal
   } });
 // what the storage layer keeps on this device, and when it answers from it (req/shell/drive/storage)
 remote.device({ offline: () => offlineCopy.offline(), keeps: () => autoSave(), study: () => manifest?.id || "", spacing: () => manifest?.spacing?.um || null,
-  stored: () => diskBar(), throttle: () => throttle(), changed: (key) => signIn.changed(key) });
+  stored: () => diskBar(), throttle: () => throttle() });
 // What a batch run asks of the page (req/shell/batch): the study's first step run on one image as the main app runs it, and the
 // document that makes, as a person's extraction would be, with no person's name on it. The rest of a batch is batch_run.js's.
 const batchRunner = {
@@ -1605,7 +1611,8 @@ const batchRunner = {
     const step = manifest.phases.find((p) => p.action), button = $("#run");
     const { name, bytes } = await remote.image(source.id, source.name, { trusted: true });
     algorithms.api.choose(algorithm);
-    await openBytes(name, bytes, source);
+    batching = true;
+    try { await openBytes(name, bytes, source); } finally { batching = false; }
     if (page.get("image")?.source !== source) throw new Error(`${name} was not opened, so ${step.name} did not run on it.`);
     if (button.disabled) throw new Error(`${step.name} is not available on ${name}.`);
     const stop = new AbortController();
@@ -1660,6 +1667,8 @@ let looked = Promise.resolve();
 let applying = null;
 // the request that last named the open image in the address, the older ones' answers dropped
 let naming = 0;
+// an image the batch run opens is not the user's to name: the address stays as the user had it (req/shell/batch)
+let batching = false;
 // a stored model is open on view, or taken into edit mode
 const modelOpen = () => (viewing?.from === "stored" && !!viewing.id) || (route === "stored" && !!editBase);
 const hashAt = (hash) => location.pathname + location.search + hash;
@@ -1681,6 +1690,7 @@ async function nameWhatIsOpen() {
 }
 // an image has just opened: one an address asked for gets its model as Load Common Model does, any other is named in the address
 function addressOfOpened() {
+  if (batching) return;
   if (applying && applying.id === st.source?.id) return void work.during(addressModel(), "the address's model");
   applying = null;
   work.during(nameWhatIsOpen(), "the address naming the image");

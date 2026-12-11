@@ -6,7 +6,7 @@
 // contents where they are a document, and every listing that held it or the folder it went into, read again when next asked.
 // Two reads of the same thing at once share one request. `fresh` reads past what is kept, and keeps what it reads: a write
 // that must merge into what is there now (another manager's or tagger's edit) reads through it. What is kept on this device
-// (kept_images.js: images, previews files; and the folders' listings for working offline) is the layer's too, and so is
+// (kept_images.js: images, previews files) is the layer's too, and so is
 // answering offline from it. The sign-in and the user's own settings file are another provider (account.js), not this layer.
 "use strict";
 import { remote } from "./drive.js";
@@ -121,9 +121,8 @@ export const store = (() => {
 
   // What the page tells the layer of this device (both pages, at their start): offline(), whether it works offline now; keeps(),
   // whether an image downloaded is kept (Auto-save images); study(), the study on show; spacing(), the µm between its stacks'
-  // slices; stored(), told this device keeps more; throttle(), told the store throttled a download; changed(key), told a kept
-  // setting changed
-  let device = { offline: () => false, keeps: () => true, study: () => "", spacing: () => null, stored() {}, throttle() {}, changed() {} };
+  // slices; stored(), told this device keeps more; throttle(), told the store throttled a download
+  let device = { offline: () => false, keeps: () => true, study: () => "", spacing: () => null, stored() {}, throttle() {} };
   const hex = async (b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
   const alone = (bytes) => isVsiAlone(new Uint8Array(bytes));
   const OFFLINE = "This image is not kept on this device, and needs the internet: you are offline.";
@@ -148,41 +147,13 @@ export const store = (() => {
   const previews = (folder, file) => (file === undefined || device.offline() ? keptPreviews(folder, device.spacing())
     : file ? folderPreviews(folder, file, { spacing: device.spacing(), study: device.study(), throttle: () => device.throttle(), stored: () => device.stored() }) : Promise.resolve(null));
 
-  // The folders' listings kept on this device for working offline (req/shell/drive/offline-listing), the latest KEEP_LISTINGS, each
-  // with whether it was read signed in; created in ms, size and sha null where the store gave none
-  const LISTINGS = "nor-drive-listings";
-  const KEEP_LISTINGS = 50;
-  const listings = () => { try { return JSON.parse(localStorage.getItem(LISTINGS)) || {}; } catch { return {}; } };
-  const keptListing = (id) => listings()[id]?.items.map((f) => ({ ...f, created: f.created == null ? null : new Date(f.created) })) || null;
-  function keepListing(id, all, name) {
-    const items = all.map((f) => ({ id: f.id, name: f.name, folder: f.folder, size: f.size, created: f.created ? f.created.getTime() : null, sha: f.sha }));
-    const latest = Object.entries({ ...listings(), [id]: { at: Date.now(), name, items, signedIn: remote.signedIn() } }).sort((x, y) => y[1].at - x[1].at).slice(0, KEEP_LISTINGS);
-    try { localStorage.setItem(LISTINGS, JSON.stringify(Object.fromEntries(latest))); } catch { /* private mode: lasts for this page only */ }
-    device.changed(LISTINGS);
-  }
-  // A folder's images and subfolders (remote.list), kept on this device as listed (unless keep is false), under the name given, or
-  // the one kept; offline, the listing kept, or an Error where none is
-  async function list(id, accept, { name, keep = true } = {}) {
-    if (device.offline()) {
-      const k = keptListing(id);
-      if (k) return k;
-      throw Object.assign(new Error("This folder is not listed on this device yet: it needs the internet."), { offline: true });
-    }
-    const all = await cached.list(id, accept);
-    if (keep) keepListing(id, all, name ?? listings()[id]?.name);
-    return all;
-  }
-
   return {
     ...remote,
     use: (s) => { signIn = s; remote.use(s); },
     ...cached,
     fresh,
     writer,
-    list,
     device: (d) => { device = { ...device, ...d }; },
-    LISTINGS,
-    keptListing,
     image,
     kept: savedImage,
     previews,

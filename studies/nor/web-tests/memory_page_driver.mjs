@@ -7,7 +7,7 @@ import { EARLY } from "../../../web-tests/early_messages.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { ENGINE } from "../../../web-tests/engine.mjs";
-import { handOver, openFromDrive } from "../../../web-tests/drive_open.mjs";
+import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { pw, launch } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
@@ -148,7 +148,6 @@ const EVERY = 2, SLOPED = ["heap", "buffers", "listeners"];
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
 
 await device.opens("nor");
-for (const n of [1, 2]) handOver(page, { name: `corner ${n}.tif`, mimeType: "image/tiff", buffer: slide });
 await open(); await find();
 // a reading first, kept by none: the first one's own reads make what the page holds for them from then on (the DOM's
 // interfaces, the shapes of what they return), which would otherwise be in the first base

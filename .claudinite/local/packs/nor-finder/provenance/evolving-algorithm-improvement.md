@@ -20,3 +20,11 @@
 - **Actor:** the improvement round for #1404, awaiting the owner's merge of #1405.
 - **Model:** claude-sonnet-5-5
 - **Landed:** #1405
+
+## 2026-12-10 · reworded · a round judges its process change by what it cost
+- **Source:** the owner asked to measure how long, how many tokens and how many interactions each
+  improvement took.
+- **Reason:** the census counts what the process built, never what a kept gain cost; the session's
+  cost is readable through the commit trailer.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-opus-5-5
