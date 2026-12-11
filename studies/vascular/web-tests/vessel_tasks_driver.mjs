@@ -79,8 +79,18 @@ try {
     modes: [...document.querySelectorAll("#model-mode button")].filter((b) => !b.disabled).map((b) => b.dataset.v) }));
   check(!before.model && !before.tasks && before.modes.join() === "", `a stack opens with no model until Execute: ${JSON.stringify(before)}`);
 
+  // what the box shows each time the busy veil lifts, and which of its controls took the keyboard
+  await page.evaluate(() => {
+    window.lifted = []; window.boxFocus = [];
+    new MutationObserver(() => { if ($("#busy").hidden) window.lifted.push({ ok: !!$("#area-ok")?.checkVisibility(), card: !!$("#task-card .task-card") }); })
+      .observe($("#busy"), { attributes: true, attributeFilter: ["hidden"] });
+    addEventListener("focusin", (e) => { if (e.target.closest("#tasks-box")) window.boxFocus.push(e.target.textContent.trim()); });
+  });
   await fromScratch(page, "#run");
   await page.waitForFunction(() => !$("#vm-review").hidden);
+  const lifted = await page.evaluate(() => ({ last: window.lifted.at(-1), focus: window.boxFocus }));
+  check(lifted.last?.card && !lifted.last.ok && !lifted.focus.length,
+    `the run's model is in the tasks box as the busy veil lifts, so the keyboard falls on none of the empty model's controls (req/shell/dialogs/focus-kept): ${JSON.stringify(lifted)}`);
   const ran = await doc();
   check(ran.algorithm === ALGORITHMS[0].name && ran.asked?.algorithm === ALGORITHMS[0].key && ran.asked.z_step === 1 && ran.asked.source === model.source,
     `Run algorithm runs the study's default algorithm on the stack, with the spacing shown: ${JSON.stringify(ran.asked)}`);
