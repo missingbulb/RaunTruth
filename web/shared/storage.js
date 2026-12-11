@@ -36,11 +36,12 @@ export const store = (() => {
 
   // run()'s answer, kept under key; ids(v): the ids the answer holds; fresh: asked of the store whatever is kept; keep: false
   // for an answer shared while it is under way and kept no longer (a file's bytes, which the device keeps where they are kept)
-  function once(key, run, { fresh = false, ids = () => [], keep = true } = {}) {
+  function once(key, run, { fresh = false, ids = () => [], keep = true, join = !fresh } = {}) {
     current();
     if (!fresh && kept.has(key)) return Promise.resolve(copy(kept.get(key)));
-    // a fresh read asks the store itself: a read under way may have begun before what it is to see
-    const sharing = !fresh && flying.get(key);
+    // a fresh read asks the store itself, as a read under way may have begun before what it is to see; join: one that may
+    // share it all the same (a download, which no write changes under it)
+    const sharing = join && flying.get(key);
     if (sharing) return sharing.then(copy);
     const began = writes, at = whose;
     const p = (async () => {
@@ -80,9 +81,9 @@ export const store = (() => {
     file(id, name, onStart, onChunk) {
       if (name && DOCUMENT.test(name)) return once(key("file", id), () => remote.file(id, name, onStart, onChunk), { fresh });
       if (onStart || onChunk) return remote.file(id, name, onStart, onChunk);
-      return once(key("download", id), () => remote.file(id, name), { fresh: true, keep: false });
+      return once(key("download", id), () => remote.file(id, name), { fresh: true, keep: false, join: true });
     },
-    head: (id, n, signal) => (signal ? remote.head(id, n, signal) : once(key("head", id, n), () => remote.head(id, n), { fresh: true, keep: false })),
+    head: (id, n, signal) => (signal ? remote.head(id, n, signal) : once(key("head", id, n), () => remote.head(id, n), { fresh: true, keep: false, join: true })),
   });
   const cached = reads(false), fresh = reads(true);
 
