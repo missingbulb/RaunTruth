@@ -52,7 +52,7 @@ def pytest_configure(config):
     if not hasattr(config, 'workerinput') and not config.pluginmanager.has_plugin('failures-as-they-come'):
         config.pluginmanager.register(_FailuresAsTheyCome(config), 'failures-as-they-come')
     config.addinivalue_line('markers', 'full:drives Node, Pyodide or Chromium, or measures speed or memory; '
-                                       'left out of the quick local loop (-m "not full")')
+                                       'left out where neither is installed (-m "not full")')
     config.addinivalue_line('markers', "chromium_only: needs what only Playwright's Chromium offers (its DevTools, or routing a "
                                        "service worker's requests), so the run on the other engines leaves it out "
                                        '(req/checks/other-engines)')

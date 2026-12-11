@@ -1,5 +1,5 @@
 """req/checks/ci-sets: CI runs every test, and the `full` mark names those that drive Node, Pyodide or a browser, or
-measure speed or memory, so `-m "not full"` is a quick local loop that needs neither Node nor a browser."""
+measure speed or memory, so `-m "not full"` runs where neither Node nor a browser is installed."""
 import ast
 import glob
 import os
