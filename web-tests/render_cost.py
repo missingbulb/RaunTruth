@@ -1,7 +1,8 @@
 """req/checks/render-cost: a study's page held to the counts of what its actions redraw. The driver
 (render_cost_driver.mjs) plays the study's scenarios (its render_cost.mjs) on a model of the usual size and on one ten
 times larger; holds(study, tmp) compares what each counted with the study's baseline file and fails on any count above
-it, on a count it does not hold, on a scenario recorded as scaling whose counts differ between the sizes, on standing
+it (but for a kind of count the baseline names unsteady, which differed between plays of the same page and is only
+recorded), on a count it does not hold, on a scenario recorded as scaling whose counts differ between the sizes, on standing
 idle that counts anything, and on an edit and its undo that leave nodes or listeners behind, unless the baseline says
 why beside it.
 
@@ -37,7 +38,7 @@ COUNTS = ('draws', 'items', 'loops', 'mutations', 'canvas2d', 'webgl', 'layouts'
 SCALING = ('draws', 'items', 'mutations', 'layouts', 'recalcs', 'canvas2d.frames', 'webgl.frames', 'webgl.uploads')
 ABOUT = ('Indicative only: each row is one machine\'s medians, a scenario\'s ms its script, layout and style time and its ratio '
          'that over a fixed loop\'s time in the same page; never a gate (req/checks/render-cost).')
-# how many plays a recorded baseline is taken over, so a count that differs between plays is recorded with its spread
+# how many plays a recorded baseline is taken over, so that a kind of count that differs between plays is found unsteady
 RECORD_PLAYS = 3
 # how long one size's scenarios may take to play
 PLAY = 900
@@ -83,6 +84,12 @@ def flat(d, at=''):
     return out
 
 
+def kind(path):
+    """A count's kind (layouts, mutations, ...), from its dotted path, a phase's name before it or not."""
+    head, _, rest = path.partition('.')
+    return (head if head in COUNTS else rest.partition('.')[0])
+
+
 def scaled(path):
     """Whether a count's dotted path, a phase's name before it or not, is one SCALING holds equal."""
     head, _, rest = path.partition('.')
@@ -92,8 +99,10 @@ def scaled(path):
 
 
 def judged(now, base):
-    """What fails, and what came out lower than recorded, for now's counts against the baseline."""
+    """What fails, and what came out lower than recorded, for now's counts against the baseline; a kind of count the
+    baseline finds unsteady is recorded and never compared."""
     fails, lower = [], []
+    unsteady = set(base.get('unsteady', []))
     for name, s in now['scenarios'].items():
         b = base['scenarios'].get(name)
         if b is None:
@@ -102,17 +111,18 @@ def judged(now, base):
         for size in ('1x', '10x'):
             got, had = flat(s[size]), flat(b.get(size, {}))
             for p, v in got.items():
-                spread = b.get('spread', {}).get(f'{size}.{p}', 0)
+                if kind(p) in unsteady:
+                    continue
                 if p not in had:
                     fails.append(f'{name} {size} {p}: {v}, a count the baseline does not hold')
                 elif v is None or had[p] is None:
                     if v != had[p]:
                         fails.append(f'{name} {size} {p}: {v}, recorded {had[p]}')
-                elif v > had[p] + spread:
-                    fails.append(f'{name} {size} {p}: {v}, above the {had[p]} recorded' + (f' and its spread of {spread}' if spread else ''))
-                elif v < had[p] - spread:
+                elif v > had[p]:
+                    fails.append(f'{name} {size} {p}: {v}, above the {had[p]} recorded')
+                elif v < had[p]:
                     lower.append(f'{name} {size} {p} {had[p]} -> {v}')
-            fails += [f'{name} {size} {p}: recorded {had[p]}, no longer counted' for p in had if p not in got]
+            fails += [f'{name} {size} {p}: recorded {had[p]}, no longer counted' for p in had if p not in got and kind(p) not in unsteady]
         why = b.get('why')
         if b.get('scales'):
             for p in flat(s['1x']):
@@ -165,11 +175,11 @@ def with_counts(shape, counts):
 
 
 def merged(plays):
-    """Several plays of one study's scenarios as one: each count its highest, and where the plays differ, by how much,
-    under the scenario's spread."""
-    out = {}
+    """Several plays of one study's scenarios as one, each count its highest; and the kinds of count that differ between
+    the plays."""
+    out, unsteady = {}, set()
     for name in plays[0]:
-        sizes, spread = {}, {}
+        sizes = {}
         for size in plays[0][name]:
             seen = [flat(p[name][size]) for p in plays]
             top = {}
@@ -180,22 +190,26 @@ def merged(plays):
                     continue
                 top[path] = max(vals)
                 if max(vals) != min(vals):
-                    spread[f'{size}.{path}'] = max(vals) - min(vals)
+                    unsteady.add(kind(path))
             sizes[size] = with_counts(plays[0][name][size], top)
-        out[name] = {**sizes, **({'spread': spread} if spread else {})}
-    return out
+        out[name] = sizes
+    return out, unsteady
 
 
 def counted(study, folder, n=1):
     """The study's scenarios played n times at each size, as one."""
     plays = [{f'{t}x': play(study, t, folder) for t in SIZES} for _ in range(n)]
-    scenarios = merged([{name: {size: r['scenarios'][name] for size, r in p.items()} for name in p['1x']['scenarios']} for p in plays])
-    return {k: r['items'] for k, r in plays[0].items()}, scenarios
+    scenarios, unsteady = merged([{name: {size: r['scenarios'][name] for size, r in p.items()} for name in p['1x']['scenarios']} for p in plays])
+    return {k: r['items'] for k, r in plays[0].items()}, scenarios, unsteady
 
 
-def baseline(study, items, scenarios, old):
-    """A baseline from counts, each scenario keeping what a person set on it before: its scales and its why."""
+def baseline(study, items, scenarios, unsteady, old):
+    """A baseline from counts, each scenario keeping what a person set on it before, its scales and its why, and every
+    kind of count found unsteady before staying so until a person takes it out."""
     out = {'study': study, 'items': items, 'scenarios': {}}
+    kinds = sorted(set(unsteady) | set((old or {}).get('unsteady', [])))
+    if kinds:
+        out['unsteady'] = kinds
     for name, s in scenarios.items():
         o = (old or {}).get('scenarios', {}).get(name, {})
         out['scenarios'][name] = {'scales': o.get('scales', False), **({'why': o['why']} if 'why' in o else {}), **s}

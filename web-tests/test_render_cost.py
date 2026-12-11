@@ -1,7 +1,7 @@
 """req/checks/render-cost: what render_cost.judged fails a study's counts on against its baseline, and what it passes."""
 import copy
 
-from render_cost import judged, merged
+from render_cost import baseline, judged, merged
 
 COUNTS = {'draws': {}, 'items': {}, 'mutations': {'layer': 2, 'tasks': 5}, 'canvas2d': {'calls': 40, 'frames': 1},
           'webgl': {'draws': 0, 'uploads': 0, 'frames': 0}, 'layouts': 3, 'recalcs': 6, 'nodes': 0, 'listeners': 0}
@@ -71,24 +71,24 @@ def test_a_scenario_or_count_the_baseline_does_not_hold_fails():
     assert fails == ['verdict 1x mutations.menu: 0, a count the baseline does not hold', 'zoom: a scenario the baseline does not hold']
 
 
-def test_counts_that_differ_between_plays_are_recorded_at_their_highest_with_their_spread():
+def test_counts_that_differ_between_plays_are_recorded_at_their_highest_their_kind_unsteady():
     plays = []
     for recalcs in (6, 8, 7):
         n = now()['scenarios']
         n['verdict']['1x']['recalcs'] = recalcs
         plays.append(n)
-    got = merged(plays)
-    assert got['verdict']['1x']['recalcs'] == 8 and got['verdict']['spread'] == {'1x.recalcs': 2}
-    assert 'spread' not in got['idle'] and got['idle']['1x'] == QUIET
+    got, unsteady = merged(plays)
+    assert got['verdict']['1x']['recalcs'] == 8 and unsteady == {'recalcs'}
+    assert got['idle']['1x'] == QUIET and merged(plays[:1])[1] == set()
 
 
-def test_a_count_recorded_with_a_spread_fails_only_past_it():
+def test_an_unsteady_kind_is_recorded_and_never_compared_and_stays_unsteady():
     b = base()
-    b['scenarios']['verdict']['1x']['recalcs'] = 8
-    b['scenarios']['verdict']['spread'] = {'1x.recalcs': 2}
+    b['unsteady'] = ['recalcs']
 
     def at(v):
-        return lambda s: s['verdict']['1x'].update(recalcs=v)
-    assert judged(now(at(10)), b) == ([], [])
-    assert judged(now(at(11)), b)[0] == ['verdict 1x recalcs: 11, above the 8 recorded and its spread of 2']
-    assert judged(now(at(5)), b)[1] == ['verdict 1x recalcs 8 -> 5']
+        return lambda s: s['verdict']['1x'].update(recalcs=v, layouts=4)
+    assert judged(now(at(60)), b)[0] == ['verdict 1x layouts: 4, above the 3 recorded']
+    assert judged(now(at(1)), b)[1] == []
+    again = baseline('nor', {'1x': 1, '10x': 10}, now()['scenarios'], {'layouts'}, b)
+    assert again['unsteady'] == ['layouts', 'recalcs']

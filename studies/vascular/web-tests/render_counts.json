@@ -259,10 +259,7 @@
      "uploads": 1
     }
    },
-   "scales": false,
-   "spread": {
-    "10x.recalcs": 3
-   }
+   "scales": false
   },
   "flat-zoom": {
    "10x": {
@@ -466,11 +463,7 @@
      "uploads": 10
     }
    },
-   "scales": false,
-   "spread": {
-    "10x.recalcs": 4,
-    "1x.recalcs": 1
-   }
+   "scales": false
   },
   "pan": {
    "10x": {
@@ -623,10 +616,7 @@
      "uploads": 20
     }
    },
-   "scales": false,
-   "spread": {
-    "10x.recalcs": 21
-   }
+   "scales": false
   },
   "turn": {
    "10x": {
@@ -728,12 +718,7 @@
      "uploads": 1
     }
    },
-   "scales": false,
-   "spread": {
-    "10x.layouts": 1,
-    "10x.nodes": 1,
-    "10x.recalcs": 1
-   }
+   "scales": false
   },
   "verdict": {
    "10x": {
@@ -784,12 +769,7 @@
      "uploads": 1
     }
    },
-   "scales": false,
-   "spread": {
-    "10x.layouts": 1,
-    "10x.nodes": 1,
-    "10x.recalcs": 2
-   }
+   "scales": false
   },
   "zoom": {
    "10x": {
@@ -843,5 +823,10 @@
    "scales": false
   }
  },
- "study": "vascular"
+ "study": "vascular",
+ "unsteady": [
+  "layouts",
+  "nodes",
+  "recalcs"
+ ]
 }

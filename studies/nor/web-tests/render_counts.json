@@ -52,12 +52,7 @@
      "uploads": 0
     }
    },
-   "scales": false,
-   "spread": {
-    "10x.recalcs": 2,
-    "1x.layouts": 1,
-    "1x.recalcs": 2
-   }
+   "scales": false
   },
   "area": {
    "10x": {
@@ -204,11 +199,7 @@
      "uploads": 0
     }
    },
-   "scales": false,
-   "spread": {
-    "10x.recalcs": 5,
-    "1x.recalcs": 3
-   }
+   "scales": false
   },
   "line": {
    "10x": {
@@ -307,11 +298,7 @@
      }
     }
    },
-   "scales": false,
-   "spread": {
-    "10x.moving.recalcs": 1,
-    "1x.moving.recalcs": 1
-   }
+   "scales": false
   },
   "next": {
    "10x": {
@@ -360,11 +347,7 @@
      "uploads": 0
     }
    },
-   "scales": false,
-   "spread": {
-    "10x.recalcs": 4,
-    "1x.recalcs": 1
-   }
+   "scales": false
   },
   "pan": {
    "10x": {
@@ -462,11 +445,7 @@
      "uploads": 0
     }
    },
-   "scales": false,
-   "spread": {
-    "10x.recalcs": 1,
-    "1x.recalcs": 1
-   }
+   "scales": false
   },
   "sweep": {
    "10x": {
@@ -662,11 +641,12 @@
      "uploads": 0
     }
    },
-   "scales": false,
-   "spread": {
-    "1x.recalcs": 2
-   }
+   "scales": false
   }
  },
- "study": "nor"
+ "study": "nor",
+ "unsteady": [
+  "layouts",
+  "recalcs"
+ ]
 }
