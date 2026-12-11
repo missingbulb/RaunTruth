@@ -247,6 +247,8 @@ async function install(ctx, world, outside) {
   };
   const newPage = ctx.newPage.bind(ctx);
   ctx.newPage = async () => { const page = await timed("open", newPage); onSitePages(page); ownRoutes(page); crashesHeard(page); ledgered(page); return page; };
+  // a kept context opens with a page of its own, which a driver uses as it is
+  for (const page of ctx.pages()) ledgered(page);
   for (const fake of FAKES) await fake(ctx, world, outside);
   underWork(driveIn(world), "outage", "Drive's outage");
   underWork(driveIn(world), "checksums", "whether Drive gives checksums");
