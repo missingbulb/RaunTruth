@@ -10,12 +10,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def test_watched_state():
-    r = run_driver(os.path.join(HERE, 'test_watched_state.mjs'), timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, 'test_watched_state.mjs'), check=False)
     assert r.returncode == 0, r.stdout + r.stderr
 
 
 def test_watched_state_costs_one_item_per_edit_at_every_size():
-    r = run_driver(os.path.join(HERE, 'watched_state_bench.mjs'), 'count', timeout=120, check=False)
+    r = run_driver(os.path.join(HERE, 'watched_state_bench.mjs'), 'count', check=False)
     assert r.returncode == 0, r.stdout + r.stderr
     line = next(l for l in r.stdout.splitlines() if l.startswith('watched-state: '))
     got = json.loads(line[len('watched-state: '):])
