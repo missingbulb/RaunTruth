@@ -21,13 +21,14 @@ for (const key of Object.keys(PALETTES)) for (let k = 0; k <= 100; k++) carried.
 for (const c of study.channels ?? []) if (c.colour) carried.push([`channel ${c.id ?? c.name}`, rgb(c.colour)]);
 const stack = [...carried];
 // the model's lines: the overlay's own colour
-const OVERLAY = /const OVERLAY = '(#[0-9a-f]{6})'/i.exec(fs.readFileSync(new URL('../web/model-view-layer/model_view.js', here), 'utf8'))?.[1];
+const DRAWING = 'model/drawing.js';
+const OVERLAY = /const OVERLAY = '(#[0-9a-f]{6})'/i.exec(fs.readFileSync(new URL(`../web/${DRAWING}`, here), 'utf8'))?.[1];
 assert.ok(OVERLAY, 'the model view names the colour its lines are drawn in');
 let drawn = 0;
-for (const file of ['model-view-layer/model_view.js', 'ground-truth-tasks/widths.js']) {
+for (const file of [DRAWING, 'model-view-layer/model_canvas.js', 'model-view-layer/widths_look.js']) {
   for (const hex of new Set(fs.readFileSync(new URL(`../web/${file}`, here), 'utf8').match(/#[0-9a-f]{6}\b/gi) ?? [])) {
     if (/^#0{6}$/.test(hex)) continue; // black has no hue to mistake
-    if (file === 'model-view-layer/model_view.js' && hex.toLowerCase() === OVERLAY.toLowerCase()) continue;
+    if (file === DRAWING && hex.toLowerCase() === OVERLAY.toLowerCase()) continue;
     carried.push([`${hex} of ${file}`, rgb(hex)]); drawn++;
   }
 }
@@ -41,7 +42,7 @@ assert.ok(lines[0][0] < APART, `the model's lines are too near ${lines[0][1]}: $
 console.log(`ok the model's lines are apart from all ${stack.length} colours of the stack: nearest ${lines[0][1]}, ${lines[0][0].toFixed(3)}`);
 // over a channel coloured by depth, the lines take that palette's own colour, apart from every colour of the palette
 // and from the marks drawn with them over the stack (req/vascular/model/view, owner 2026-11-29)
-const byPalette = /const OVERLAY_BY_PALETTE = (\{[^}]*\})/.exec(fs.readFileSync(new URL('../web/model-view-layer/model_view.js', here), 'utf8'))?.[1];
+const byPalette = /const OVERLAY_BY_PALETTE = (\{[^}]*\})/.exec(fs.readFileSync(new URL(`../web/${DRAWING}`, here), 'utf8'))?.[1];
 assert.ok(byPalette, 'the model view names a colour for its lines over each depth palette');
 const perPalette = JSON.parse(byPalette.replace(/(\w+):/g, '"$1":').replace(/'/g, '"'));
 assert.deepEqual(Object.keys(perPalette).sort(), Object.keys(PALETTES).sort(), 'one line colour for each depth palette');

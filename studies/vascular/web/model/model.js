@@ -400,7 +400,7 @@ export function toJSON(m, extra = {}) {
 // For each segment, the points either side of it along its edge (null at an edge's end), cached
 // per model since a model is never changed in place.
 const around = new WeakMap();
-function neighbourhood(m) {
+export function neighbourhood(m) {
   if (around.has(m)) return around.get(m);
   const inc = incidence(m), out = m.segments.map((s, i) => {
     const beyond = (n) => { const l = throughPoint(m, inc, n); if (!l) return null; const t = m.segments[l[0] === i ? l[1] : l[0]]; return t.a === n ? t.b : t.a; };

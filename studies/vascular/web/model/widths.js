@@ -1,6 +1,11 @@
-// A vessel's width at one of its points read from the stack's own pixels (req/vascular/truth/widths): the brightness
-// across the vessel there, read in the slices at its depth, between slices, averaged over a short stretch about the
-// point; and the width where that brightness crosses half its height.
+// A vessel's width, as the tasks and the views write it and step it, and as read from the stack's own pixels at one of
+// its points (req/vascular/truth/widths): the brightness across the vessel there, read in the slices at its depth, between
+// slices, averaged over a short stretch about the point; and the width where that brightness crosses half its height.
+
+// a width as the step and the box write it: to the hundredth, a whole tenth with one place
+export const umText = (um) => `${um.toFixed(2).replace(/0$/, '')} µm`;
+// a step narrower or wider, in µm
+export const STEP_UM = .25;
 
 // along the vessel and across it, µm between samples; across it, µm each way, and at least this many of its own widths
 const ALONG_UM = .25, ACROSS_UM = .25, HALF_UM = 6, WIDTHS = 3;
