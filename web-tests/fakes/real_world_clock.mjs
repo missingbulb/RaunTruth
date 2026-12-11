@@ -1,0 +1,59 @@
+// The real world's clock, as the page's quiet spells read it: the page's pacing (web/shared/pacing.js) as the site serves
+// it, its settle() alone running on a clock of the test's, so no test waits out a debounce (req/checks/test-waits). The
+// page's own pacing file is the one run, twice: its every, within and after as they are, its settle with setTimeout and
+// clearTimeout taken from the clock below; both import the one pending.js, so the page counts its work as ever.
+// A held settle is work under way, as the real one is: the test's waits (idle(), until(), waitForFunction,
+// waitForSelector) let the clock run while they wait (wait_ledger.mjs waitedOn), so what a quiet spell sets off happens
+// as the test waits for it, and a burst of input before the wait is still one quiet spell. A test checking a delay
+// itself moves the clock by hand, between waits:
+//   await realWorldClock(page).tick(399);     the clock 399 ms on, what falls due run
+//   await realWorldClock(page).waiting();     how many of the page's quiet spells are held
+// A release's own files (/app/, offline.json's hashes) are the site's, on real time.
+
+// In each page, before the page's own code: the clock. Held timers fire in due order; while flow() is up, each fires
+// on the page's next task, the clock moved to it.
+export const CLOCK = () => {
+  const native = setTimeout.bind(globalThis), timers = new Map();
+  let now = 0, seq = 0, flowing = 0, pumping = false;
+  const next = () => { let best = null; for (const [id, t] of timers) if (!best || t.at < best[1].at || (t.at === best[1].at && id < best[0])) best = [id, t]; return best; };
+  const fire = ([id, t]) => { timers.delete(id); now = Math.max(now, t.at); t.fn(...t.args); };
+  const pump = () => {
+    if (pumping || !flowing || !timers.size) return;
+    pumping = true;
+    native(() => { pumping = false; const due = flowing && next(); if (due) fire(due); pump(); });
+  };
+  window.realWorldClock = {
+    setTimeout(fn, ms = 0, ...args) { const id = ++seq; timers.set(id, { at: now + Math.max(0, Number(ms) || 0), fn, args }); pump(); return id; },
+    clearTimeout(id) { timers.delete(id); },
+    tick(ms) {
+      const until = now + ms;
+      for (let due = next(); due && due[1].at <= until; due = next()) fire(due);
+      now = until;
+    },
+    flow(by) { flowing = Math.max(0, flowing + by); pump(); },
+    get waiting() { return timers.size; },
+  };
+};
+
+const PACING = "**/web/shared/pacing.js*";
+const HELD = "const { setTimeout, clearTimeout } = globalThis.realWorldClock ?? { setTimeout: globalThis.setTimeout.bind(globalThis), clearTimeout: globalThis.clearTimeout.bind(globalThis) };\n";
+
+export async function fakeRealWorldClock(ctx, world, outside) {
+  await ctx.addInitScript(CLOCK);
+  outside.route(PACING, async (route) => {
+    const q = new URL(route.request().url()).search;
+    if (q === "?real") return route.fallback();
+    if (q === "?held") {
+      const site = await route.fetch();
+      if (!site.ok) return route.fulfill({ response: site });
+      return route.fulfill({ contentType: "text/javascript", body: HELD + (await site.text()) });
+    }
+    return route.fulfill({ contentType: "text/javascript", body: 'export { every, within, after } from "./pacing.js?real";\nexport { settle } from "./pacing.js?held";\n' });
+  });
+}
+
+// the clock of the page, for a test that checks a delay itself
+export const realWorldClock = (page) => ({
+  tick: (ms) => page.evaluate((ms) => window.realWorldClock.tick(ms), ms),
+  waiting: () => page.evaluate(() => window.realWorldClock.waiting),
+});

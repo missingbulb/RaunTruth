@@ -29,6 +29,8 @@
 //     what each said as given (title, stage, description), a study left out saying nothing known: the page asks Drive for none of them
 //   const device = w.visitorWithLink(cache);              a device no one is signed in on, on a deploy with the site's
 //     Google key and no client, the Drive dialog's link to the folder kept from before
+//   await realWorldClock(page).tick(300)                the page's quiet spells' clock moved on, for a case that checks a
+//     delay itself; a test's waits run it (fakes/real_world_clock.mjs)
 // A device, unless told: no one signed in, the opening popup answered (google signed in, else anonymous), the site's
 // worker gone, 1400x900, and a page that waits until the study says Ready. opens() alone is the site's own address.
 // The page's actions each end once the page has ended the work they set off (page_acts.mjs).
@@ -37,6 +39,7 @@ import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
 import { githubIn } from "./fakes/github_repo.mjs";
+export { realWorldClock } from "./fakes/real_world_clock.mjs";
 import { pw, keptContext, worldOf, atRest } from "./harness.mjs";
 import { BOOT, STEP } from "./deadlines.mjs";
 import { settle } from "./page_acts.mjs";

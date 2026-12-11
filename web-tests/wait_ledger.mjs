@@ -14,7 +14,7 @@ const started = performance.now();
 export const REASONS = ["node-start", "launch", "load", "sleep", "poll", "debounce", "frames", "idle-other", "page-wait", "steps"];
 export const spent = (reason, t) => {
   if (!REASONS.includes(reason) && !/^(work|justified):[\w.-]+$/.test(reason)) throw new Error(`no such wait reason: ${reason}`);
-  if (t > 0) ms[reason] = (ms[reason] || 0) + t;
+  if (t > 0) { ms[reason] = (ms[reason] || 0) + t; within += t; }
 };
 export const counted = (what, k = 1) => { n[what] = (n[what] || 0) + k; };
 // what fn's promise gives, its time told as reason
@@ -68,24 +68,28 @@ export const PAGE_LEDGER = () => {
     },
   };
 };
-// what fn gives, a wait on the page, its time split by what the page did meanwhile: debounce and work by the page's
-// own split, frames as framed() tells, the rest as rest; a wait within another is told by the outer one alone
-let depth = 0;
+// What fn gives, a wait on the page: its time split by what the page did meanwhile (debounce and work by the page's
+// own split, frames as framing() tells, what the wait itself told, the rest as rest), a wait within another on the
+// same page told by the outer one alone. While it waits, the page's real-world clock runs (fakes/real_world_clock.mjs):
+// a test's wait is time passing.
+const depth = new WeakMap();
+let within = 0;
 export async function waitedOn(page, rest, fn) {
-  if (depth) return fn(() => {});
-  depth++;
-  const t0 = performance.now(), mark = await pageMark(page);
+  const outer = !depth.get(page);
+  depth.set(page, (depth.get(page) || 0) + 1);
+  const t0 = performance.now(), told0 = within;
+  const mark = await page.evaluate((mark) => { window.realWorldClock?.flow(1); return mark ? window.waitLedger?.now() ?? null : null; }, outer).catch(() => null);
   let framed = 0;
   try { return await fn((t) => { framed += t; }); } finally {
-    depth--;
-    const split = await pageSplit(page, mark), all = performance.now() - t0;
-    let told = framed;
-    for (const [why, t] of Object.entries(split)) if (why !== "quiet") { spent(why, t); told += t; }
-    spent("frames", framed); spent(rest, all - told);
+    depth.set(page, depth.get(page) - 1);
+    const split = await page.evaluate((t) => { window.realWorldClock?.flow(-1); return t === null ? {} : window.waitLedger?.split(t) ?? {}; }, mark).catch(() => ({}));
+    if (outer) {
+      let told = framed + (within - told0);
+      for (const [why, t] of Object.entries(split)) if (why !== "quiet") { spent(why, t); told += t; }
+      spent("frames", framed); spent(rest, performance.now() - t0 - told);
+    }
   }
 }
-export const pageMark = (page) => page.evaluate(() => window.waitLedger?.now() ?? null).catch(() => null);
-export const pageSplit = (page, t0) => (t0 === null ? Promise.resolve({}) : page.evaluate((t) => window.waitLedger?.split(t) ?? {}, t0).catch(() => ({})));
 
 // one line for this driver, as it exits
 export function writeLedger() {

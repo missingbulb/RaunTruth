@@ -3,7 +3,8 @@ import { spent, counted, waitedOn } from "./wait_ledger.mjs";
 // Waits until fn, run in the page with arg, resolves to something truthy, and gives what it resolved to, for the check
 // after it to read the value the wait saw rather than read the page again. page.waitForFunction cannot do this for an
 // async fn: it takes the promise fn returns as the truthy value, and resolves at once, on every engine.
-export async function until(page, fn, arg, { timeout = 10000, every = 100 } = {}) {
+export const until = (page, fn, arg, o) => waitedOn(page, "page-wait", () => polled(page, fn, arg, o));
+async function polled(page, fn, arg, { timeout = 10000, every = 100 } = {}) {
   const end = Date.now() + timeout;
   let threw;
   for (;;) {
