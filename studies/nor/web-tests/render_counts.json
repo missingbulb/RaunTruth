@@ -3,7 +3,7 @@
   "10x": 1700,
   "1x": 170
  },
- "recorded": "claude/clever-edison-5if33d 6b8c4769",
+ "recorded": "mig-nor edfd26ef",
  "scenarios": {
   "add": {
    "10x": {
@@ -11,18 +11,49 @@
      "calls": 4,
      "frames": 1
     },
-    "draws": {},
-    "items": {},
-    "layouts": 28,
-    "listeners": 5,
-    "mutations": {
-     "layer": 1713,
-     "menu": 31,
-     "summary": 14,
-     "tasks": 696
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
     },
-    "nodes": 214,
-    "recalcs": 59,
+    "items": {
+     "model-view-layer/added": {
+      "enter": 1,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 26,
+    "listeners": 5,
+    "loops": 0,
+    "mutations": {
+     "layer": 9,
+     "menu": 31,
+     "summary": 12,
+     "tasks": 146
+    },
+    "nodes": 215,
+    "recalcs": 54,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -34,25 +65,57 @@
      "calls": 4,
      "frames": 1
     },
-    "draws": {},
-    "items": {},
-    "layouts": 28,
-    "listeners": 5,
-    "mutations": {
-     "layer": 183,
-     "menu": 31,
-     "summary": 14,
-     "tasks": 696
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
     },
-    "nodes": 214,
-    "recalcs": 60,
+    "items": {
+     "model-view-layer/added": {
+      "enter": 1,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 26,
+    "listeners": 5,
+    "loops": 0,
+    "mutations": {
+     "layer": 9,
+     "menu": 31,
+     "summary": 12,
+     "tasks": 146
+    },
+    "nodes": 215,
+    "recalcs": 56,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": false,
+   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
   },
   "area": {
    "10x": {
@@ -60,15 +123,46 @@
      "calls": 4,
      "frames": 1
     },
-    "draws": {},
-    "items": {},
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
     "layouts": 7,
     "listeners": 3,
+    "loops": 0,
     "mutations": {
-     "layer": 1711,
+     "layer": 8,
      "menu": 0,
-     "summary": 14,
-     "tasks": 675
+     "summary": 12,
+     "tasks": 145
     },
     "nodes": 39,
     "recalcs": 9,
@@ -83,15 +177,46 @@
      "calls": 4,
      "frames": 1
     },
-    "draws": {},
-    "items": {},
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
     "layouts": 7,
     "listeners": 3,
+    "loops": 0,
     "mutations": {
-     "layer": 181,
+     "layer": 8,
      "menu": 0,
-     "summary": 14,
-     "tasks": 675
+     "summary": 12,
+     "tasks": 145
     },
     "nodes": 39,
     "recalcs": 9,
@@ -101,7 +226,8 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": false,
+   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
   },
   "idle": {
    "10x": {
@@ -109,10 +235,41 @@
      "calls": 0,
      "frames": 0
     },
-    "draws": {},
-    "items": {},
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
     "layouts": 0,
     "listeners": 0,
+    "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
@@ -132,10 +289,41 @@
      "calls": 0,
      "frames": 0
     },
-    "draws": {},
-    "items": {},
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
     "layouts": 0,
     "listeners": 0,
+    "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
@@ -150,26 +338,57 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": true
   },
   "leak": {
    "10x": {
     "canvas2d": {
-     "calls": 36,
-     "frames": 9
+     "calls": 0,
+     "frames": 0
     },
-    "draws": {},
-    "items": {},
-    "layouts": 85,
+    "draws": {
+     "ground-truth-tasks/card": 10,
+     "ground-truth-tasks/counts": 10,
+     "ground-truth-tasks/frame": 10,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 10,
+     "ground-truth-tasks/open": 14,
+     "ground-truth-tasks/ready": 10,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 10,
+     "model-view-layer/candidates": 10,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 9,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 10
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 10
+     }
+    },
+    "layouts": 68,
     "listeners": 0,
+    "loops": 0,
     "mutations": {
-     "layer": 17170,
+     "layer": 77,
      "menu": 0,
-     "summary": 140,
-     "tasks": 6898
+     "summary": 120,
+     "tasks": 1859
     },
     "nodes": 0,
-    "recalcs": 219,
+    "recalcs": 162,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -178,21 +397,52 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 36,
-     "frames": 9
+     "calls": 0,
+     "frames": 0
     },
-    "draws": {},
-    "items": {},
-    "layouts": 85,
+    "draws": {
+     "ground-truth-tasks/card": 10,
+     "ground-truth-tasks/counts": 10,
+     "ground-truth-tasks/frame": 10,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 10,
+     "ground-truth-tasks/open": 14,
+     "ground-truth-tasks/ready": 10,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 10,
+     "model-view-layer/candidates": 10,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 9,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 10
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 10
+     }
+    },
+    "layouts": 68,
     "listeners": 0,
+    "loops": 0,
     "mutations": {
-     "layer": 1870,
+     "layer": 77,
      "menu": 0,
-     "summary": 140,
-     "tasks": 6898
+     "summary": 120,
+     "tasks": 1859
     },
     "nodes": 0,
-    "recalcs": 218,
+    "recalcs": 160,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -208,10 +458,41 @@
       "calls": 0,
       "frames": 0
      },
-     "draws": {},
-     "items": {},
+     "draws": {
+      "ground-truth-tasks/card": 0,
+      "ground-truth-tasks/counts": 0,
+      "ground-truth-tasks/frame": 0,
+      "ground-truth-tasks/keys": 0,
+      "ground-truth-tasks/map": 0,
+      "ground-truth-tasks/open": 0,
+      "ground-truth-tasks/ready": 0,
+      "ground-truth-tasks/rows": 0,
+      "ground-truth-tasks/selected": 0,
+      "ground-truth-tasks/settle": 0,
+      "model-view-layer/added": 0,
+      "model-view-layer/candidates": 0,
+      "model-view-layer/overlay": 0,
+      "model-view-layer/ring": 0,
+      "model-view-layer/show": 0,
+      "page/steps": 0,
+      "page/tables": 0,
+      "summary-box/summary": 0
+     },
+     "items": {
+      "model-view-layer/added": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      },
+      "model-view-layer/candidates": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      }
+     },
      "layouts": 0,
      "listeners": 0,
+     "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
@@ -231,58 +512,41 @@
       "calls": 0,
       "frames": 0
      },
-     "draws": {},
-     "items": {},
+     "draws": {
+      "ground-truth-tasks/card": 0,
+      "ground-truth-tasks/counts": 0,
+      "ground-truth-tasks/frame": 0,
+      "ground-truth-tasks/keys": 0,
+      "ground-truth-tasks/map": 0,
+      "ground-truth-tasks/open": 0,
+      "ground-truth-tasks/ready": 0,
+      "ground-truth-tasks/rows": 0,
+      "ground-truth-tasks/selected": 0,
+      "ground-truth-tasks/settle": 0,
+      "model-view-layer/added": 0,
+      "model-view-layer/candidates": 0,
+      "model-view-layer/overlay": 0,
+      "model-view-layer/ring": 0,
+      "model-view-layer/show": 0,
+      "page/steps": 0,
+      "page/tables": 0,
+      "summary-box/summary": 0
+     },
+     "items": {
+      "model-view-layer/added": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      },
+      "model-view-layer/candidates": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      }
+     },
      "layouts": 1,
      "listeners": 0,
-     "mutations": {
-      "layer": 0,
-      "menu": 0,
-      "summary": 0,
-      "tasks": 1
-     },
-     "nodes": -4,
-     "recalcs": 37,
-     "webgl": {
-      "draws": 0,
-      "frames": 0,
-      "uploads": 0
-     }
-    }
-   },
-   "1x": {
-    "drop": {
-     "canvas2d": {
-      "calls": 0,
-      "frames": 0
-     },
-     "draws": {},
-     "items": {},
-     "layouts": 0,
-     "listeners": 0,
-     "mutations": {
-      "layer": 0,
-      "menu": 0,
-      "summary": 0,
-      "tasks": 0
-     },
-     "nodes": 0,
-     "recalcs": 2,
-     "webgl": {
-      "draws": 0,
-      "frames": 0,
-      "uploads": 0
-     }
-    },
-    "moving": {
-     "canvas2d": {
-      "calls": 0,
-      "frames": 0
-     },
-     "draws": {},
-     "items": {},
-     "layouts": 1,
-     "listeners": 0,
+     "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
@@ -298,26 +562,168 @@
      }
     }
    },
-   "scales": false
+   "1x": {
+    "drop": {
+     "canvas2d": {
+      "calls": 0,
+      "frames": 0
+     },
+     "draws": {
+      "ground-truth-tasks/card": 0,
+      "ground-truth-tasks/counts": 0,
+      "ground-truth-tasks/frame": 0,
+      "ground-truth-tasks/keys": 0,
+      "ground-truth-tasks/map": 0,
+      "ground-truth-tasks/open": 0,
+      "ground-truth-tasks/ready": 0,
+      "ground-truth-tasks/rows": 0,
+      "ground-truth-tasks/selected": 0,
+      "ground-truth-tasks/settle": 0,
+      "model-view-layer/added": 0,
+      "model-view-layer/candidates": 0,
+      "model-view-layer/overlay": 0,
+      "model-view-layer/ring": 0,
+      "model-view-layer/show": 0,
+      "page/steps": 0,
+      "page/tables": 0,
+      "summary-box/summary": 0
+     },
+     "items": {
+      "model-view-layer/added": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      },
+      "model-view-layer/candidates": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      }
+     },
+     "layouts": 0,
+     "listeners": 0,
+     "loops": 0,
+     "mutations": {
+      "layer": 0,
+      "menu": 0,
+      "summary": 0,
+      "tasks": 0
+     },
+     "nodes": 0,
+     "recalcs": 2,
+     "webgl": {
+      "draws": 0,
+      "frames": 0,
+      "uploads": 0
+     }
+    },
+    "moving": {
+     "canvas2d": {
+      "calls": 0,
+      "frames": 0
+     },
+     "draws": {
+      "ground-truth-tasks/card": 0,
+      "ground-truth-tasks/counts": 0,
+      "ground-truth-tasks/frame": 0,
+      "ground-truth-tasks/keys": 0,
+      "ground-truth-tasks/map": 0,
+      "ground-truth-tasks/open": 0,
+      "ground-truth-tasks/ready": 0,
+      "ground-truth-tasks/rows": 0,
+      "ground-truth-tasks/selected": 0,
+      "ground-truth-tasks/settle": 0,
+      "model-view-layer/added": 0,
+      "model-view-layer/candidates": 0,
+      "model-view-layer/overlay": 0,
+      "model-view-layer/ring": 0,
+      "model-view-layer/show": 0,
+      "page/steps": 0,
+      "page/tables": 0,
+      "summary-box/summary": 0
+     },
+     "items": {
+      "model-view-layer/added": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      },
+      "model-view-layer/candidates": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      }
+     },
+     "layouts": 1,
+     "listeners": 0,
+     "loops": 0,
+     "mutations": {
+      "layer": 0,
+      "menu": 0,
+      "summary": 0,
+      "tasks": 1
+     },
+     "nodes": -4,
+     "recalcs": 39,
+     "webgl": {
+      "draws": 0,
+      "frames": 0,
+      "uploads": 0
+     }
+    }
+   },
+   "scales": false,
+   "why": "the dragged end moves on its own card, which is in the tasks box (H.3: the drag stays local to the card); and every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
   },
   "next": {
    "10x": {
     "canvas2d": {
-     "calls": 4,
-     "frames": 1
+     "calls": 0,
+     "frames": 0
     },
-    "draws": {},
-    "items": {},
-    "layouts": 4,
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 3,
     "listeners": 0,
+    "loops": 0,
     "mutations": {
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 220
+     "tasks": 120
     },
     "nodes": 0,
-    "recalcs": 16,
+    "recalcs": 14,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -326,28 +732,60 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 4,
-     "frames": 1
+     "calls": 0,
+     "frames": 0
     },
-    "draws": {},
-    "items": {},
-    "layouts": 4,
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 3,
     "listeners": 0,
+    "loops": 0,
     "mutations": {
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 220
+     "tasks": 120
     },
     "nodes": 0,
-    "recalcs": 15,
+    "recalcs": 14,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": false,
+   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
   },
   "pan": {
    "10x": {
@@ -355,10 +793,41 @@
      "calls": 0,
      "frames": 0
     },
-    "draws": {},
-    "items": {},
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
     "layouts": 57,
     "listeners": 0,
+    "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
@@ -378,10 +847,41 @@
      "calls": 0,
      "frames": 0
     },
-    "draws": {},
-    "items": {},
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
     "layouts": 57,
     "listeners": 0,
+    "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
@@ -396,7 +896,8 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": false,
+   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
   },
   "select": {
    "10x": {
@@ -404,38 +905,46 @@
      "calls": 4,
      "frames": 1
     },
-    "draws": {},
-    "items": {},
-    "layouts": 16,
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 15,
     "listeners": 3,
+    "loops": 0,
     "mutations": {
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 220
-    },
-    "nodes": 36,
-    "recalcs": 31,
-    "webgl": {
-     "draws": 0,
-     "frames": 0,
-     "uploads": 0
-    }
-   },
-   "1x": {
-    "canvas2d": {
-     "calls": 4,
-     "frames": 1
-    },
-    "draws": {},
-    "items": {},
-    "layouts": 16,
-    "listeners": 3,
-    "mutations": {
-     "layer": 7,
-     "menu": 0,
-     "summary": 0,
-     "tasks": 220
+     "tasks": 120
     },
     "nodes": 36,
     "recalcs": 30,
@@ -445,26 +954,112 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "1x": {
+    "canvas2d": {
+     "calls": 4,
+     "frames": 1
+    },
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 15,
+    "listeners": 3,
+    "loops": 0,
+    "mutations": {
+     "layer": 7,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 120
+    },
+    "nodes": 36,
+    "recalcs": 29,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false,
+   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
   },
   "sweep": {
    "10x": {
     "canvas2d": {
-     "calls": 152,
-     "frames": 20
+     "calls": 72,
+     "frames": 18
     },
-    "draws": {},
-    "items": {},
-    "layouts": 182,
-    "listeners": 57,
+    "draws": {
+     "ground-truth-tasks/card": 20,
+     "ground-truth-tasks/counts": 20,
+     "ground-truth-tasks/frame": 20,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 20,
+     "ground-truth-tasks/open": 20,
+     "ground-truth-tasks/ready": 20,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 20,
+     "model-view-layer/candidates": 20,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 20,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 20
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 20
+     }
+    },
+    "layouts": 142,
+    "listeners": 54,
+    "loops": 0,
     "mutations": {
-     "layer": 34340,
+     "layer": 160,
      "menu": 0,
-     "summary": 280,
-     "tasks": 13780
+     "summary": 240,
+     "tasks": 2840
     },
-    "nodes": 683,
-    "recalcs": 565,
+    "nodes": 648,
+    "recalcs": 445,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -473,28 +1068,60 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 152,
-     "frames": 20
+     "calls": 72,
+     "frames": 18
     },
-    "draws": {},
-    "items": {},
-    "layouts": 182,
-    "listeners": 57,
+    "draws": {
+     "ground-truth-tasks/card": 20,
+     "ground-truth-tasks/counts": 20,
+     "ground-truth-tasks/frame": 20,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 20,
+     "ground-truth-tasks/open": 20,
+     "ground-truth-tasks/ready": 20,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 20,
+     "model-view-layer/candidates": 20,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 20,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 20
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 20
+     }
+    },
+    "layouts": 142,
+    "listeners": 54,
+    "loops": 0,
     "mutations": {
-     "layer": 3740,
+     "layer": 160,
      "menu": 0,
-     "summary": 280,
-     "tasks": 13780
+     "summary": 240,
+     "tasks": 2840
     },
-    "nodes": 683,
-    "recalcs": 565,
+    "nodes": 648,
+    "recalcs": 445,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": false,
+   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
   },
   "undo": {
    "10x": {
@@ -502,18 +1129,49 @@
      "calls": 0,
      "frames": 0
     },
-    "draws": {},
-    "items": {},
-    "layouts": 5,
-    "listeners": -3,
-    "mutations": {
-     "layer": 1710,
-     "menu": 0,
-     "summary": 14,
-     "tasks": 470
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
     },
-    "nodes": -35,
-    "recalcs": 9,
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 1
+     }
+    },
+    "layouts": 4,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 1,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 131
+    },
+    "nodes": 0,
+    "recalcs": 4,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -525,44 +1183,107 @@
      "calls": 0,
      "frames": 0
     },
-    "draws": {},
-    "items": {},
-    "layouts": 5,
-    "listeners": -3,
-    "mutations": {
-     "layer": 180,
-     "menu": 0,
-     "summary": 14,
-     "tasks": 470
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
     },
-    "nodes": -35,
-    "recalcs": 9,
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 1
+     }
+    },
+    "layouts": 4,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 1,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 131
+    },
+    "nodes": 0,
+    "recalcs": 4,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": false,
+   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
   },
   "verdict": {
    "10x": {
     "canvas2d": {
-     "calls": 8,
+     "calls": 4,
      "frames": 1
     },
-    "draws": {},
-    "items": {},
-    "layouts": 9,
-    "listeners": 6,
-    "mutations": {
-     "layer": 1717,
-     "menu": 0,
-     "summary": 14,
-     "tasks": 692
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
     },
-    "nodes": 71,
-    "recalcs": 29,
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 1
+     }
+    },
+    "layouts": 7,
+    "listeners": 3,
+    "loops": 0,
+    "mutations": {
+     "layer": 8,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 143
+    },
+    "nodes": 36,
+    "recalcs": 23,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -571,28 +1292,60 @@
    },
    "1x": {
     "canvas2d": {
-     "calls": 8,
+     "calls": 4,
      "frames": 1
     },
-    "draws": {},
-    "items": {},
-    "layouts": 9,
-    "listeners": 6,
-    "mutations": {
-     "layer": 187,
-     "menu": 0,
-     "summary": 14,
-     "tasks": 692
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
     },
-    "nodes": 71,
-    "recalcs": 29,
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 1
+     }
+    },
+    "layouts": 7,
+    "listeners": 3,
+    "loops": 0,
+    "mutations": {
+     "layer": 8,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 143
+    },
+    "nodes": 36,
+    "recalcs": 23,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": false,
+   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
   },
   "zoom": {
    "10x": {
@@ -600,10 +1353,41 @@
      "calls": 0,
      "frames": 0
     },
-    "draws": {},
-    "items": {},
-    "layouts": 12,
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 13,
     "listeners": 0,
+    "loops": 0,
     "mutations": {
      "layer": 6,
      "menu": 0,
@@ -623,10 +1407,41 @@
      "calls": 0,
      "frames": 0
     },
-    "draws": {},
-    "items": {},
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
     "layouts": 12,
     "listeners": 0,
+    "loops": 0,
     "mutations": {
      "layer": 6,
      "menu": 0,
@@ -641,12 +1456,14 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": false,
+   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
   }
  },
  "study": "nor",
  "unsteady": [
   "layouts",
+  "nodes",
   "recalcs"
  ]
 }
