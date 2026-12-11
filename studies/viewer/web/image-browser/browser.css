@@ -1,7 +1,11 @@
-/* the Image Viewer's own browser in the Open Image dialog (req/viewer/image-browser): the link box, then Up and the trail */
+/* the Image Viewer's own browser in the Open Image dialog (req/viewer/image-browser): the link box, then the folder path: ..\ up, then the trail */
 #viewer-link { flex: 1; min-width: 0; }
 #viewer-path { font-size: 13px; height: 1.8em; }
 #viewer-path[hidden] { display: none; }
+#viewer-path { gap: 0; }
+#viewer-up { flex: none; font-size: inherit; }
+#viewer-up::after { content: "/"; margin: 0 4px; color: var(--dim); }
 #viewer-trail { flex: 1; min-width: 0; white-space: nowrap; overflow-x: auto; overflow-y: hidden; }
+#viewer-trail .link { font-size: inherit; }
 #viewer-trail .link + .link::before { content: "/"; margin: 0 4px; color: var(--dim); }
 #remote-dlg.throttled #viewer-path { display: none; }
