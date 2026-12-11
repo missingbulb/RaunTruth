@@ -3936,8 +3936,10 @@ starting the longest of its tests first on two workers per core (set by the owne
   hand: while `TEST_READS` names a folder, a test's own Python, each Python it starts and each Node `run_driver`
   starts write there the files of the repo they open, import and list (`reads.py`, `reads_recorder.mjs`), and
   `reads.py fold` makes the map of it, adding each test file's imports as its text names them and, for a file the
-  session's build wrote, what the build read to write it. The nightly Full tests run records and uploads it, and the
-  weekly `test-balance` task takes it in with the tests' times (`reads.py measure`); `reads.py record` makes it from a
+  session's build wrote, what the build read to write it. The nightly Full tests run records and uploads it as the
+  `test-reads` artifact, and the weekly `test-balance` task downloads it through `gh` and takes it in with the tests'
+  times (`reads.py measure`), its agent landing both every week (the upload, the download and the weekly hand-off each
+  approved by the owner on 2026-12-11); `reads.py record` makes it from a
   run here. The map in the repo keeps the long tests alone, the ones a change picks among. The change is what differs from where the branch left main, committed or not, and the files not yet
   tracked. A changed file reaches the tests that read it or that read a file importing it now; a new file, those that
   listed its folder, and failing those, the readers of its nearest neighbours; a changed test file, its own tests; a
