@@ -1,0 +1,500 @@
+{
+ "items": {
+  "10x": 2000,
+  "1x": 200
+ },
+ "recorded": "claude/clever-edison-5if33d 6b8c4769",
+ "scenarios": {
+  "area": {
+   "10x": {
+    "canvas2d": {
+     "calls": 3,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 7,
+    "listeners": 0,
+    "mutations": {
+     "layer": 10,
+     "menu": 0,
+     "summary": 16,
+     "tasks": 58
+    },
+    "nodes": 14,
+    "recalcs": 12,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 3,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 7,
+    "listeners": 0,
+    "mutations": {
+     "layer": 10,
+     "menu": 0,
+     "summary": 16,
+     "tasks": 58
+    },
+    "nodes": 14,
+    "recalcs": 12,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "idle": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 0,
+    "listeners": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 0,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 0,
+    "listeners": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 0,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "leak": {
+   "10x": {
+    "canvas2d": {
+     "calls": 60,
+     "frames": 15
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 65,
+    "listeners": 0,
+    "mutations": {
+     "layer": 100,
+     "menu": 0,
+     "summary": 160,
+     "tasks": 630
+    },
+    "nodes": 0,
+    "recalcs": 116,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 60,
+     "frames": 15
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 65,
+    "listeners": 0,
+    "mutations": {
+     "layer": 100,
+     "menu": 0,
+     "summary": 160,
+     "tasks": 630
+    },
+    "nodes": 0,
+    "recalcs": 116,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "next": {
+   "10x": {
+    "canvas2d": {
+     "calls": 3,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 3,
+    "listeners": 0,
+    "mutations": {
+     "layer": 6,
+     "menu": 0,
+     "summary": 4,
+     "tasks": 26
+    },
+    "nodes": 0,
+    "recalcs": 5,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 3,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 3,
+    "listeners": 0,
+    "mutations": {
+     "layer": 6,
+     "menu": 0,
+     "summary": 4,
+     "tasks": 26
+    },
+    "nodes": 0,
+    "recalcs": 5,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "pan": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 0,
+    "listeners": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 2,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 0,
+    "listeners": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 2,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "select": {
+   "10x": {
+    "canvas2d": {
+     "calls": 3,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 3,
+    "listeners": 0,
+    "mutations": {
+     "layer": 6,
+     "menu": 0,
+     "summary": 4,
+     "tasks": 26
+    },
+    "nodes": 0,
+    "recalcs": 5,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 3,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 3,
+    "listeners": 0,
+    "mutations": {
+     "layer": 6,
+     "menu": 0,
+     "summary": 4,
+     "tasks": 26
+    },
+    "nodes": 0,
+    "recalcs": 5,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "sweep": {
+   "10x": {
+    "canvas2d": {
+     "calls": 120,
+     "frames": 20
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 101,
+    "listeners": 2,
+    "mutations": {
+     "layer": 200,
+     "menu": 0,
+     "summary": 320,
+     "tasks": 1260
+    },
+    "nodes": 17,
+    "recalcs": 201,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 120,
+     "frames": 20
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 101,
+    "listeners": 2,
+    "mutations": {
+     "layer": 200,
+     "menu": 0,
+     "summary": 320,
+     "tasks": 1260
+    },
+    "nodes": 17,
+    "recalcs": 201,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "undo": {
+   "10x": {
+    "canvas2d": {
+     "calls": 3,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 4,
+    "listeners": -2,
+    "mutations": {
+     "layer": 4,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 37
+    },
+    "nodes": -17,
+    "recalcs": 7,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 3,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 4,
+    "listeners": -2,
+    "mutations": {
+     "layer": 4,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 37
+    },
+    "nodes": -17,
+    "recalcs": 7,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "verdict": {
+   "10x": {
+    "canvas2d": {
+     "calls": 6,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 6,
+    "listeners": 2,
+    "mutations": {
+     "layer": 10,
+     "menu": 0,
+     "summary": 16,
+     "tasks": 65
+    },
+    "nodes": 17,
+    "recalcs": 12,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 6,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 6,
+    "listeners": 2,
+    "mutations": {
+     "layer": 10,
+     "menu": 0,
+     "summary": 16,
+     "tasks": 65
+    },
+    "nodes": 17,
+    "recalcs": 12,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  },
+  "zoom": {
+   "10x": {
+    "canvas2d": {
+     "calls": 3,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 6,
+    "listeners": 0,
+    "mutations": {
+     "layer": 7,
+     "menu": 0,
+     "summary": 4,
+     "tasks": 26
+    },
+    "nodes": 0,
+    "recalcs": 13,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 3,
+     "frames": 1
+    },
+    "draws": {},
+    "items": {},
+    "layouts": 6,
+    "listeners": 0,
+    "mutations": {
+     "layer": 7,
+     "menu": 0,
+     "summary": 4,
+     "tasks": 26
+    },
+    "nodes": 0,
+    "recalcs": 13,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": false
+  }
+ },
+ "study": "microglia"
+}
