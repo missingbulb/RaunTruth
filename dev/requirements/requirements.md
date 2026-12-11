@@ -3693,9 +3693,10 @@ nobody has decided: what the page does there is not a requirement yet.
   snapshot before anything is drawn, and a watch is drawn only when what it selected is no longer the same;
   a list is drawn item by item, only the items that entered, changed or left. A canvas and the 3D view still
   paint once a frame at most. A watch ends with the study, or with the signal it was given. The shell counts
-  every draw by its watch's name, which the tests read. A study is drawn this way once its page module declares
-  its view state; until then it keeps the shell as before. Test: `web-tests/test_watched_state_js.py`,
-  `web-tests/test_watched_page.py`.
+  every draw by its watch's name, which the tests read. Every study's page module declares its view state (`{}`
+  where it keeps none); one that declares none is refused, with a warning, as a part with no slot is, and the study
+  opens with no page code of its own. Test: `web-tests/test_watched_state_js.py`, `web-tests/test_watched_page.py`,
+  `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`.
   </details>
 
 - `req/shell/summary/download` Download Summary, a download icon on the Summary box's header, saves the study's summary as one standard CSV.
