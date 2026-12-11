@@ -3,7 +3,7 @@
   "10x": 2120,
   "1x": 212
  },
- "recorded": "claude/clever-edison-5if33d 95aabf91",
+ "recorded": "claude/clever-edison-5if33d 5e6b3ec0",
  "scenarios": {
   "drag": {
    "10x": {
@@ -265,7 +265,7 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": true
   },
   "flat-pan": {
    "10x": {
@@ -352,7 +352,7 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": true
   },
   "flat-verdict": {
    "10x": {
@@ -379,7 +379,7 @@
      "summary-box/numbers": 1
     },
     "items": {},
-    "layouts": 9,
+    "layouts": 8,
     "listeners": 6,
     "loops": 0,
     "mutations": {
@@ -387,10 +387,10 @@
      "menu": 0,
      "minimap": 33,
      "summary": 764,
-     "tasks": 76
+     "tasks": 74
     },
-    "nodes": 42,
-    "recalcs": 24,
+    "nodes": 41,
+    "recalcs": 10,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -421,7 +421,7 @@
      "summary-box/numbers": 1
     },
     "items": {},
-    "layouts": 9,
+    "layouts": 8,
     "listeners": 6,
     "loops": 0,
     "mutations": {
@@ -429,10 +429,10 @@
      "menu": 0,
      "minimap": 33,
      "summary": 98,
-     "tasks": 76
+     "tasks": 74
     },
-    "nodes": 42,
-    "recalcs": 24,
+    "nodes": 41,
+    "recalcs": 10,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -526,7 +526,7 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": true
   },
   "hover": {
    "10x": {
@@ -613,7 +613,7 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": true
   },
   "idle": {
    "10x": {
@@ -700,7 +700,7 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": true
   },
   "leak": {
    "10x": {
@@ -727,7 +727,7 @@
      "summary-box/numbers": 10
     },
     "items": {},
-    "layouts": 90,
+    "layouts": 85,
     "listeners": 0,
     "loops": 0,
     "mutations": {
@@ -735,10 +735,10 @@
      "menu": 0,
      "minimap": 340,
      "summary": 7640,
-     "tasks": 750
+     "tasks": 740
     },
     "nodes": 0,
-    "recalcs": 198,
+    "recalcs": 156,
     "webgl": {
      "draws": 10,
      "frames": 15,
@@ -769,7 +769,7 @@
      "summary-box/numbers": 10
     },
     "items": {},
-    "layouts": 90,
+    "layouts": 85,
     "listeners": 0,
     "loops": 0,
     "mutations": {
@@ -777,10 +777,10 @@
      "menu": 0,
      "minimap": 340,
      "summary": 980,
-     "tasks": 750
+     "tasks": 740
     },
     "nodes": 0,
-    "recalcs": 226,
+    "recalcs": 156,
     "webgl": {
      "draws": 10,
      "frames": 15,
@@ -874,7 +874,7 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": true
   },
   "select": {
    "10x": {
@@ -988,7 +988,7 @@
      "summary-box/numbers": 20
     },
     "items": {},
-    "layouts": 180,
+    "layouts": 160,
     "listeners": 6,
     "loops": 0,
     "mutations": {
@@ -996,10 +996,10 @@
      "menu": 0,
      "minimap": 680,
      "summary": 15280,
-     "tasks": 1520
+     "tasks": 1480
     },
-    "nodes": 42,
-    "recalcs": 463,
+    "nodes": 41,
+    "recalcs": 280,
     "webgl": {
      "draws": 20,
      "frames": 20,
@@ -1030,7 +1030,7 @@
      "summary-box/numbers": 20
     },
     "items": {},
-    "layouts": 180,
+    "layouts": 160,
     "listeners": 6,
     "loops": 0,
     "mutations": {
@@ -1038,10 +1038,10 @@
      "menu": 0,
      "minimap": 680,
      "summary": 1960,
-     "tasks": 1520
+     "tasks": 1480
     },
-    "nodes": 42,
-    "recalcs": 560,
+    "nodes": 41,
+    "recalcs": 280,
     "webgl": {
      "draws": 20,
      "frames": 20,
@@ -1135,7 +1135,7 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": true
   },
   "undo": {
    "10x": {
@@ -1162,7 +1162,7 @@
      "summary-box/numbers": 1
     },
     "items": {},
-    "layouts": 8,
+    "layouts": 7,
     "listeners": -2,
     "loops": 0,
     "mutations": {
@@ -1170,10 +1170,10 @@
      "menu": 0,
      "minimap": 34,
      "summary": 764,
-     "tasks": 67
+     "tasks": 66
     },
-    "nodes": -22,
-    "recalcs": 14,
+    "nodes": -17,
+    "recalcs": 13,
     "webgl": {
      "draws": 1,
      "frames": 1,
@@ -1214,7 +1214,7 @@
      "summary": 98,
      "tasks": 66
     },
-    "nodes": -18,
+    "nodes": -17,
     "recalcs": 13,
     "webgl": {
      "draws": 1,
@@ -1249,7 +1249,7 @@
      "summary-box/numbers": 1
     },
     "items": {},
-    "layouts": 8,
+    "layouts": 7,
     "listeners": 2,
     "loops": 0,
     "mutations": {
@@ -1257,10 +1257,10 @@
      "menu": 0,
      "minimap": 34,
      "summary": 764,
-     "tasks": 68
+     "tasks": 66
     },
-    "nodes": 18,
-    "recalcs": 28,
+    "nodes": 17,
+    "recalcs": 14,
     "webgl": {
      "draws": 1,
      "frames": 1,
@@ -1291,7 +1291,7 @@
      "summary-box/numbers": 1
     },
     "items": {},
-    "layouts": 8,
+    "layouts": 7,
     "listeners": 2,
     "loops": 0,
     "mutations": {
@@ -1299,10 +1299,10 @@
      "menu": 0,
      "minimap": 34,
      "summary": 98,
-     "tasks": 68
+     "tasks": 66
     },
-    "nodes": 18,
-    "recalcs": 28,
+    "nodes": 17,
+    "recalcs": 14,
     "webgl": {
      "draws": 1,
      "frames": 1,
@@ -1396,13 +1396,8 @@
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": true
   }
  },
- "study": "vascular",
- "unsteady": [
-  "layouts",
-  "nodes",
-  "recalcs"
- ]
+ "study": "vascular"
 }
