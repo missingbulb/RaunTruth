@@ -398,8 +398,7 @@ def record():
     import shard
     with tempfile.TemporaryDirectory() as out:
         env = {**os.environ, 'TEST_READS': out, 'PYTHONPATH': os.pathsep.join(p for p in (HERE, os.environ.get('PYTHONPATH')) if p)}
-        ran = subprocess.run([sys.executable, '-m', 'pytest', '-p', 'shard', '-p', 'reads', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal'], cwd=ROOT, env=env)
-        if ran.returncode:
+        if shard.run([sys.executable, '-m', 'pytest', '-p', 'shard', '-p', 'reads', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal'], env, cwd=ROOT):
             sys.exit('the run failed: a map of it would hold the reads of tests that stopped early')
         fold_here(out)
     long_only()

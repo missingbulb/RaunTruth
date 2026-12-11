@@ -260,8 +260,8 @@ def run_tests(named, every, more):
         json.dump({'run': run, 'left': left}, f)
     env = {**os.environ, 'QUICK_PLAN': f.name, 'PYTHONPATH': os.pathsep.join(p for p in (HERE, os.environ.get('PYTHONPATH')) if p)}
     try:
-        return subprocess.run([sys.executable, '-m', 'pytest', '-p', 'quick', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal', *more],
-                              cwd=reads.ROOT, env=env).returncode
+        return shard.run([sys.executable, '-m', 'pytest', '-p', 'quick', '-p', 'shard', *shard.SET, '-q', '-n', str(shard.workers()), '--dist', 'worksteal', *more],
+                         env, cwd=reads.ROOT)
     finally:
         os.unlink(f.name)
 

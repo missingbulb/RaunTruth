@@ -108,3 +108,30 @@ def test_the_longest_tests_start_first_and_the_rest_keep_their_order():
 def test_a_run_starts_two_workers_a_core_since_the_browser_tests_mostly_wait(monkeypatch):
     monkeypatch.setattr(os, 'cpu_count', lambda: 4)
     assert shard.workers() == 8
+
+
+class Item:
+    def __init__(self, nodeid, *marks):
+        self.nodeid, self.marks = nodeid, marks
+
+    def get_closest_marker(self, name):
+        return name if name in self.marks else None
+
+
+def test_a_test_timed_against_a_bound_runs_apart_from_the_parallel_run_and_only_there():
+    items = [Item('a.py::t'), Item('b.py::fast', 'alone'), Item('c.py::t', 'full')]
+    assert [i.nodeid for i in shard.apart(items, alone=False)] == ['a.py::t', 'c.py::t']
+    assert [i.nodeid for i in shard.apart(items, alone=True)] == ['b.py::fast']
+
+
+def test_a_run_is_the_parallel_set_then_the_tests_timed_alone_on_one_worker(monkeypatch):
+    ran = []
+    answers = iter([1, 0])
+    monkeypatch.setattr(shard.subprocess, 'run', lambda args, env=None, **k: ran.append((args, env.get('ALONE'))) or shard.subprocess.CompletedProcess(args, next(answers)))
+    assert shard.run(['pytest', 'tests', '-n', '8'], {}) == 1
+    assert ran == [(['pytest', 'tests', '-n', '8'], None), (['pytest', 'tests', '-n', '0'], '1')]
+
+
+def test_a_run_that_finds_no_test_in_one_part_is_judged_by_the_other():
+    assert shard.verdict(5, 0) == 0 and shard.verdict(0, 5) == 0 and shard.verdict(5, 1) == 1 and shard.verdict(2, 5) == 2
+    assert shard.verdict(5, 5) == 5 and shard.verdict(1, 0) == 1 and shard.verdict(0, 0) == 0

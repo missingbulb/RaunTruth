@@ -140,11 +140,13 @@ by `test_reads.GENERATED.json`, the files each test read when the nightly Full t
 page's libraries and Chromium; where none is installed, `python3 -m pytest web-tests studies -m "not full"` runs the
 tests that need neither. Neither replaces the full set before a push.
 
-The full set (`PYTHONPATH=dev/tools/test-image python3 -m pytest -p shard $(python3 dev/tools/test-image/shard.py paths)
--n $(python3 dev/tools/test-image/shard.py workers) --dist worksteal`) also needs Node, the page's libraries
-(`python3 web-tests/page_libraries.py`) and Playwright's Chromium. It runs as CI does: two pytest-xdist workers per
-core, since the browser tests mostly wait on the page, the longest tests first, and `worksteal` hands a worker that
-is done another's waiting tests, so one long file does not hold the run. Every failure is printed with its traceback the moment it fails, not only in the summary at the end
+The full set (`PYTHONPATH=dev/tools/test-image python3 dev/tools/test-image/shard.py run -p shard
+$(python3 dev/tools/test-image/shard.py paths) -n $(python3 dev/tools/test-image/shard.py workers) --dist worksteal`)
+also needs Node, the page's libraries (`python3 web-tests/page_libraries.py`) and Playwright's Chromium. It runs as CI
+does: two pytest-xdist workers per core, since the browser tests mostly wait on the page, the longest tests first, and
+`worksteal` hands a worker that is done another's waiting tests, so one long file does not hold the run; then the tests
+marked `alone`, which time code against a bound, on one worker with nothing beside them. A test that asserts how long
+something takes carries that mark. Every failure is printed with its traceback the moment it fails, not only in the summary at the end
 (`dev/tools/build/pytest_ci.py`), so a session runs the set in the background, its output in a log, and watches that
 log with Monitor for `FAILED` and `ERROR` lines, starting on the first while the rest still runs; a foreground run of
 many tests is refused (`suite-in-background`). Each test keeps its files under its own `tmp_path`; the one writing into the tree, the offline test's build,

@@ -4389,7 +4389,9 @@ nobody has decided: what the page does there is not a requirement yet.
   groups as near each other in time as their files allow (named groups set by the owner on 2026-12-01;
   `dev/tools/test-image/groups.json`, read by `shard.py`, whose `totals` adds each group's time from `long_test_durations.json`,
   written by `durations.py` from a run with `--durations=0`; test `dev/tools/test-image/test_shard.py`), each runner
-starting the longest of its tests first on two workers per core (set by the owner on 2026-12-11), and every push to main runs it again, so it has run on
+starting the longest of its tests first on two workers per core (set by the owner on 2026-12-11), then running
+the tests timed against a bound, marked `alone`, on their own (set by the owner on 2026-12-11, once a bound failed
+beside another worker; `shard.py run`), and every push to main runs it again, so it has run on
   anything a release can ship: a green run on main wakes the site release (`.github/workflows/tests-full.yml`). The
   nightly run also runs it on Firefox and WebKit (`req/checks/other-engines`). The `full` mark still names the tests that
   drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` runs where neither is installed

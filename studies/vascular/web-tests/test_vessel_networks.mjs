@@ -1,7 +1,6 @@
 // The Summary's three levels over a vessel model (web/summary-box/networks.js): the whole image, each sub-network (a connected
 // component of the confirmed vessels inside the volume) and each branch. Run: node tests/test_vessel_networks.mjs
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import * as Mo from '../web/model/model.js';
 import { networks } from '../web/summary-box/networks.js';
 import { summarize, nearestVessel } from '../web/summary-box/summary.js';
@@ -97,13 +96,6 @@ const tests = {
     assert.ok(d.med <= d.p90 && d.p90 <= d.p95 && d.p95 <= d.max, `${d.med} ${d.p90} ${d.p95} ${d.max}`);
     near(d.beyond(0), 1, 1e-9, 'every point outside the vessels is beyond 0');
     near(d.beyond(d.max), 0, 1e-9, 'none beyond the farthest');
-  },
-  'the sub-networks of a whole stack\'s model take under 20 ms'() {
-    const m = Mo.parse(JSON.parse(fs.readFileSync(new URL('fixtures/cd31_frontal_x20_r_1_slices1-12.vessels.json', import.meta.url))));
-    for (let i = 0; i < 10; i++) networks(m, { zStepUm: 1 });
-    const ms = Array.from({ length: 31 }, () => { const t = performance.now(); networks(m, { zStepUm: 1 }); return performance.now() - t; }).sort((a, b) => a - b);
-    assert.ok(ms[15] < 20, `the median run took ${ms[15].toFixed(2)} ms`);
-    console.log(`  networks: median ${ms[15].toFixed(2)} ms, ${networks(m, { zStepUm: 1 }).components.length} sub-networks`);
   },
 };
 
