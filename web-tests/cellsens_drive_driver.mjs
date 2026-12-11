@@ -1,7 +1,7 @@
 // Drives the page (web/) in headless Chromium on TestStudy, made to open cellSens images, against the
 // Google fakes as stand_in_drive.mjs sets them up, serving ROOT, which holds one cellSens pair: scan.vsi and its folder
-// _scan_/stack1/frame_t_0.ets. Checks req/shell/image/cellsens: the Google Drive dialog lists the pair as one image row
-// and not its folder, and opening that row shows the image whole, its slices and its channels; and so does the row of a
+// _scan_/stack1/frame_t_0.ets. Checks req/shell/image/cellsens: the Open Image dialog lists the pair as one image row
+// and not its folder, and opening that row shows the image whole, its slices and its channels: the row of a
 // study index naming the .vsi alone, as Study Setup wrote one before it named the .ets, and the image chosen from the recently
 // opened, with no copy kept on this device or with the .vsi alone kept there, as the page kept one before #1365; Study Setup's index now names the
 // pair's .ets and keeps its folder out of the study's folders, and its row opens with no lookup of the .vsi's folder. From
@@ -38,10 +38,6 @@ async function opensWhole(page, how) {
   check(im.W === 32 && im.H === 32 && im.Z === 3, `${how}: the pair opens whole, 32 × 32 px and 3 slices (${JSON.stringify(im)})`);
   check(im.spacing === 1 && im.names?.join() === "DAPI,Iba1", `${how}: with its z-step and its channels' names (${JSON.stringify(im)})`);
 }
-
-const listed = await open(false, STUDY);
-await pressDrive(listed);
-await opensWhole(listed, "a folder listed");
 
 // the study index as Study Setup wrote it before it named the .ets: the .vsi alone
 const vsi = FILES.find((f) => f.parent === ROOT && f.name === "scan.vsi");

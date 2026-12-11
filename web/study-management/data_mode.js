@@ -286,9 +286,10 @@ export function dataMode(ctx) {
   function drawStudySet(ix) {
     $("#study-set").hidden = !place.root(); $("#study-set").removeAttribute("data-waiting");
     const names = multiNames(ix?.images || []), sel = $("#study-group");
-    const want = [FOLDER, ...new Set([...names, ...(look.group && look.group !== FOLDER ? [look.group] : [])])];
-    sel.replaceChildren(...want.map((v) => Object.assign(document.createElement("option"), { value: v, textContent: v })));
-    sel.value = look.group || FOLDER;
+    // no grouping tag lists the images flat (req/shell/load/study-images)
+    const want = ["", ...new Set([...names, ...(look.group && look.group !== FOLDER ? [look.group] : [])])];
+    sel.replaceChildren(...want.map((v) => Object.assign(document.createElement("option"), { value: v, textContent: v || "No grouping" })));
+    sel.value = look.group && look.group !== FOLDER ? look.group : "";
     $("#study-hide-list").replaceChildren(...look.hide.map((t) => {
       const b = Object.assign(document.createElement("span"), { className: "tag-chip" }); b.textContent = t; b.dataset.tag = t;
       const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", textContent: "×" }); x.dataset.help = `Stop hiding images tagged ${t}`;
@@ -310,7 +311,7 @@ export function dataMode(ctx) {
     msg($("#study-msg"), "");
     await index(epoch);
   });
-  $("#study-group").onchange = () => setLook({ group: $("#study-group").value === FOLDER ? null : $("#study-group").value });
+  $("#study-group").onchange = () => setLook({ group: $("#study-group").value || null });
   const hideAdd = () => {
     const got = parseTag($("#study-hide-add").value);
     if (got.error) return msg($("#study-msg"), got.error, true);

@@ -188,9 +188,8 @@
 <dialog id="remote-dlg">
   <form method="dialog">
     <h2 id="remote-title"></h2>
-    <p class="hint" id="remote-hint"></p>
-    <div class="dlg-row" id="remote-link-row"><input id="remote-link" type="text" autocomplete="off"><button id="remote-go" type="button" data-needs-network>Go</button></div>
-    <div id="remote-path"></div>
+    <slot-here data-slot-for="image-browser"></slot-here>
+    <div id="remote-chips" role="group" aria-label="Show only the images with these tags"></div>
     <div id="remote-list" data-log-as="an item in the remote list"></div>
     <div id="remote-throttle" hidden><p id="remote-throttle-say"></p><div id="remote-clock">15:00</div></div>
     <div class="dlg-row end"><span id="remote-msg" class="hint"></span><button value="close">Cancel</button><button id="remote-open" class="primary" type="button" disabled autocomplete="off">Open</button></div>

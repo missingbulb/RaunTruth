@@ -1,7 +1,6 @@
-// Drives the Google Drive dialog (web/) in headless Chromium against a stand-in Drive API that serves
-// IMAGE... (each given the id the test gave its ready-made thumbnail, dialogfile<k>) and one image the lab's list lacks from a folder, with one
-// subfolder holding the first image again: a click only selects a row, Open loads the selection, a double
-// click enters a folder, and thumbnails come from the study's ready-made ones (served from THUMBS, a
+// Drives the Open Image dialog (web/) in headless Chromium against a stand-in Drive API that serves
+// IMAGE... (each given the id the test gave its ready-made thumbnail, dialogfile<k>) and one image the lab's list lacks from NoR's
+// folder, all in its index: a click only selects a row, Open loads the selection, and thumbnails come from the study's ready-made ones (served from THUMBS, a
 // stand-in driveThumbs folder) or one saved when an image was opened, never from Drive, and not at all
 // while Show thumbnails, in Settings, is off.
 // Prints what it measured; exits 1 when something is wrong, 2 when it cannot run. With SHOT, also saves a
@@ -11,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { frames } from "../../../web-tests/page_frames.mjs";
-import { until } from "../../../web-tests/page_until.mjs";
+import { until, orMissed } from "../../../web-tests/page_until.mjs";
 import { pw, launch } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
@@ -32,13 +31,14 @@ w.studies.edit("nor", (m) => ({ ...m, driveThumbs: "ready-thumbs/" }));
 // the deploy with a Google key
 w.site.withoutGoogleClient();
 const done = async (code, why) => { if (why) console.error(why); await browser.close(); server.close(); process.exit(code); };
-// the browser's Drive, every context's: a subfolder holding the first image too, the lab's images and one it lacks
+// the browser's Drive, every context's: the lab's images and one it lacks, in NoR's index
 const { drive } = w;
-const slides = w.folder("Slides").public(), more = slides.folder("More slides"), at = { createdTime: "2026-10-01T10:00:00Z" };
+const slides = w.folder("Slides").public(), at = { createdTime: "2026-10-01T10:00:00Z" };
 w.studies.rootedAt("nor", slides);
 const files = images.map((p, k) => slides.holds({ name: path.basename(p), mimeType: "image/tiff", bytes: fs.readFileSync(p) },
-  { id: `dialogfile${String(k).padStart(10, "0")}`, ...at, ...(k ? {} : { alsoIn: [more] }) }));
+  { id: `dialogfile${String(k).padStart(10, "0")}`, ...at }));
 const stranger = slides.holds({ name: "Not in the lab's list.tif", mimeType: "image/tiff", bytes: files[0].bytes }, at);
+slides.indexes([...files, stranger].map((f) => ({ id: f.id, name: f.name, folder: slides.id, path: ["Slides"], size: f.bytes.length, sha: null, modified: null })));
 // what the page took from Drive: per file, how often the whole file and how often a piece of it
 const asked = (id) => { const c = drive.calls.filter((x) => x.kind === "download" && x.id === id); return { whole: c.filter((x) => !x.range).length, pieces: c.filter((x) => x.range).length }; };
 // resolves once the whole file is asked for, or rejects after ms
@@ -56,15 +56,16 @@ async function start({ keys = {}, thumbs = [] } = {}) {
 }
 const page = await start();
 await page.click("#load-remote");
+await orMissed(page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, files.length + 1));
 const rows = await page.$$eval("#remote-list .item", (b) => b.map((e) => e.querySelector(".name").textContent));
 console.log("rows:", rows.join(" | "));
-if (rows.length !== files.length + 2) await done(1, `expected ${files.length + 2} rows`);
+if (rows.length !== files.length + 1) await done(1, `expected ${files.length + 1} rows`);
 
 // the lab's images show the site's thumbnails, the other none, and nothing is read from Drive
 await page.waitForFunction((n) => document.querySelectorAll("#remote-list .item .pic img").length === n, files.length);
-const pics = await page.$$eval("#remote-list .item .pic", (ps) => ps.map((p) => (p.querySelector("img") ? p.querySelector("img").naturalWidth : 0)));
+const pics = await page.$$eval("#remote-list .item", (rs) => rs.map((r) => [r.dataset.id, r.querySelector(".pic img")?.naturalWidth || 0]));
 console.log("thumbnail widths:", JSON.stringify(pics));
-if (pics[pics.length - 1]) await done(1, "an image the lab's list lacks has a thumbnail");
+if (pics.find(([id]) => id === stranger.id)[1]) await done(1, "an image the lab's list lacks has a thumbnail");
 if ([...files, stranger].some((f) => asked(f.id).whole)) await done(1, "thumbnails were read from Drive");
 // a colour thumbnail: its three colours differ
 const colour = await page.$eval("#remote-list .item .pic img", (i) => {
@@ -84,18 +85,12 @@ if (selected.join() !== rows.map((_, k) => String(k === 1)).join()) await done(1
 if (!(await page.$eval("#remote-dlg", (d) => d.open)) || asked(files[0].id).whole) await done(1, "a click loaded the image");
 if (shot && shot !== "-") await page.locator("#remote-dlg").screenshot({ path: shot });
 
-// a double click enters a folder, and its thumbnail is kept from before
-const served = thumbsServed;
-await page.dblclick("#remote-list .item:nth-child(1)");
-if (!(await page.evaluate(() => document.querySelector("#remote-path").textContent.includes("More slides") && document.querySelectorAll("#remote-list .item").length === 1))) await done(1, "a double click on a folder did not open it");
-await page.waitForSelector("#remote-list .item .pic img");
-if (thumbsServed !== served) await done(1, "a thumbnail was fetched again");
 // Open loads the selected image
-await page.click("#remote-list .item");
+await page.click(`#remote-list .item[data-id="${files[0].id}"]`);
 await page.click("#remote-open");
 if (await page.evaluate(() => document.querySelector("#remote-dlg").open)) await done(1, "Open left the dialog open");
 if (!(await askedWhole(files[0].id, 5000).then(() => true, () => false))) await done(1, "Open did not load the image");
-console.log("select, double click and Open all work");
+console.log("select and Open work");
 
 // an opened image keeps its thumbnail in the browser, shown next time without a download
 await page.evaluate((id) => { st.W = 8; st.H = 8; const v = (k) => Uint8Array.from({ length: 64 }, (_, i) => (i * k) % 256); st.img = { planes: Uint8Array.from([...v(3), ...v(5), ...v(7)]), n: 3 }; shellForTests.saveThumb(id); }, stranger.id);
@@ -116,7 +111,7 @@ const before = thumbsServed;
 let thumbsAsked = 0;
 fresh.on("request", (q) => { if (/\/ready-thumbs\/.*\.jpg$/.test(q.url())) thumbsAsked++; });
 await fresh.click("#load-remote");
-await fresh.waitForSelector("#remote-list .item:last-child .pic img");
+await fresh.waitForSelector(`#remote-list .item[data-id="${stranger.id}"] .pic img`);
 // the dialog starts its thumbnails' fetches in the frame after it lists the rows: two frames on, none was asked for
 await frames(fresh);
 const shown = await fresh.$$eval("#remote-list .item .pic img", (is) => is.length);

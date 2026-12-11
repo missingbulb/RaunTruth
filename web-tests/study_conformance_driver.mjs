@@ -1,8 +1,8 @@
 // Drives every real study (studies/*) in headless Chromium against the stand-in Google of stand_in_drive.mjs serving
 // ROOT, which holds one drawn sample of each format a study may accept (study_samples.py, its expectations in SAMPLES).
 // For each study and each format it accepts, a visitor not signed in, each time in a fresh browser context, opens the
-// sample the ways a visitor reaches an image (req/shell/load/from): from the Open Image dialog's folder listing, before
-// Study Setup has built the study's index; from the dialog's index row, once it has; from the recently opened, with no
+// sample the ways a visitor reaches an image (req/shell/load/from), once Study Setup has built the study's index: from the
+// Open Image dialog's index row; from the recently opened, with no
 // copy kept on this device; from an address naming it by its number; and offline, from the copy this device kept. Each must
 // show the image whole: its name, its size and, for a stack, its slices. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/study_conformance_driver.mjs ANSWERS STUDIES ROOT SAMPLES [STUDY ...]
@@ -59,16 +59,10 @@ for (const { id, m } of real) {
     try { got = await go(s); } catch (e) { got = { failed: e.message.split("\n")[0] }; }
     check(got && whole(got, s), `${id}: ${s.name} opens whole ${how}`, got);
   };
-  // before Study Setup has built the index, the root holding no index file: the dialog lists the study's folder
+  // Study Setup builds the index afresh, as the study's owner opens it, the root holding none before
   const built = FILES.find((f) => f.parent === ROOT && f.name === "RaunTruth-images.json");
   if (built) w.removeFile(built);
   studyFile({ index: undefined, index_file: undefined });
-  for (const ext of cases) await opens("from the Open Image dialog's folder listing", ext, async (s) => {
-    const page = await open(false, { id });
-    await fromDialog(page, s);
-    const got = await shown(page, s.name); await page.context().close(); return got;
-  });
-  // Study Setup builds the index, as the study's owner opens it
   const setup = await open(true, { id });
   await dataManagement(setup);
   await setup.waitForFunction(() => !document.querySelector("#data-tree.busy") && /^Study index/.test(document.querySelector("#data-index").textContent), null, { timeout: STEP * 4 });

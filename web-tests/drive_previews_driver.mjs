@@ -17,6 +17,7 @@ import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { orMissed, untilHeard } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
+import { folderImages } from "./folder_index.mjs";
 
 const [images, shots] = process.argv.slice(2);
 const PREVIEWS = "RaunTruth-previews.tiff";
@@ -154,6 +155,9 @@ try {
     const old = decoy ? root.folder("Previews").public() : null;
     const former = old?.holds({ name: `${data.id}.tiff`, bytes: pvFile });
     root.saysStudy({ folders: [data.id] });
+    // the study's index of the folder's images, and its previews file named in the study file, as Study Setup writes them
+    root.indexes(folderImages(drive.files, data.id, "Data"));
+    if (beside) root.namesPreviews(data, beside);
     w.studies.rootedAt("teststudy", root.id);
     w.studies.edit("teststudy", (own) => ({ ...own, files: { ...own.files, accept: ".tif,.tiff,.png" } }));
     const own = w.device(), p = await own.opens("teststudy", { until: "title" }), from = drive.calls.length;

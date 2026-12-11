@@ -39,7 +39,7 @@ const downloads = () => kinds().filter((c) => c === "download").length;
 // opens a.png from the Drive dialog, or from the recents, and waits until the page holds it
 const fromDialog = async (p = page) => {
   await pressDrive(p);
-  if (await p.inputValue("#remote-link") !== FOLDER) { await p.fill("#remote-link", FOLDER); await p.click("#remote-go"); }
+  if (await p.inputValue("#viewer-link") !== FOLDER) { await p.fill("#viewer-link", FOLDER); await p.click("#viewer-go"); }
   await p.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1);
   await p.evaluate(() => { st.fileName = ""; st.sha = ""; });
   await p.dblclick("#remote-list .item");
@@ -48,8 +48,8 @@ const fromDialog = async (p = page) => {
 const fromLink = async () => {
   await pressDrive(page);
   await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1);
-  await page.evaluate((id) => { st.fileName = ""; st.sha = ""; $("#remote-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
-  await page.click("#remote-go");
+  await page.evaluate((id) => { st.fileName = ""; st.sha = ""; document.querySelector("#viewer-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
+  await page.click("#viewer-go");
   check(await page.evaluate(() => st.fileName === "a.png"), "a.png opens from its link");
 };
 const fromRecents = async () => {
@@ -120,8 +120,8 @@ try {
   drive.checksums = true; drive.outage = "details"; calls.length = 0;
   await expecting(/ERR_FAILED/, async () => {
     await pressDrive(page);
-    await page.evaluate((id) => { st.fileName = ""; st.sha = ""; $("#remote-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
-    await page.click("#remote-go");
+    await page.evaluate((id) => { st.fileName = ""; st.sha = ""; document.querySelector("#viewer-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
+    await page.click("#viewer-go");
   });
   check(await page.evaluate(() => !st.fileName && $("#remote-msg").classList.contains("err")), `with the file's details unreachable, the kept copy does not open, and the dialog shows the error: "${await page.textContent("#remote-msg")}"`);
   await page.click("#remote-dlg button[value=close]");

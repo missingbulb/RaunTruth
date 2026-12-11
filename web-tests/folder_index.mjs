@@ -13,7 +13,8 @@ export function holdImages(folder, paths) {
 }
 
 export function folderImages(files, folder, name = "Study folder") {
-  return files.filter((f) => f.parent === folder && !f.folder && IMAGE.test(f.name))
+  // the files the page keeps beside the images are never indexed (req/shell/data/hidden-files)
+  return files.filter((f) => f.parent === folder && !f.folder && IMAGE.test(f.name) && !/^rauntruth-/i.test(f.name))
     .map((f) => ({ id: f.id, name: f.name, folder, path: [name], size: f.bytes.length, sha: createHash("sha256").update(f.bytes).digest("hex"), modified: null }));
 }
 

@@ -70,7 +70,7 @@ await frames(page);
 await check(indexes.length === before, "an index the same as the one there is not written again", indexes.length - before);
 await page.context().close();
 
-// a viewer's Load: the index's images, grouped by folder, the listed folders' order kept
+// a viewer's Load: the index's images, one flat list by name where the study groups by no tag (req/shell/load/study-images)
 page = await open(false);
 // what the page counts as its work the moment the dialog opens with its list not drawn yet: the listing itself
 await page.evaluate(() => new MutationObserver((_, o) => {
@@ -80,30 +80,24 @@ await page.evaluate(() => new MutationObserver((_, o) => {
 await page.click("#load-remote");
 check((await page.evaluate(() => window.listingWhile || [])).length > 0, "the dialog's listing counts as the page's work from its opening", await page.evaluate(() => window.listingWhile));
 const listed = await page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent : e.querySelector(".name").textContent)));
-await check(JSON.stringify(listed) === JSON.stringify(["# Data", "acme.png", "# Data / sub", "beta.png", "# Elsewhere", "delta.png"]), "Load study images lists the index's images, a group per folder", listed);
-const dialog = await page.evaluate(() => ({ title: document.querySelector("#remote-title").textContent, path: document.querySelector("#remote-path").checkVisibility() ? document.querySelector("#remote-path").textContent : "" }));
-await check(dialog.title === "Open Image" && dialog.path === "", "the dialog is titled Open Image, with no line naming the study's images over the list", dialog);
-const heads = () => page.evaluate(() => [...document.querySelectorAll("#remote-list .group")].map((g) => ({ open: g.getAttribute("aria-expanded"), folder: !!g.querySelector("svg.folder-icon"), count: g.querySelector(".group-count").textContent })));
-const showing = () => page.evaluate(() => [...document.querySelectorAll("#remote-list .item")].filter((e) => e.checkVisibility()).map((e) => e.querySelector(".name").textContent));
-await check((await heads()).every((h) => h.open === "false" && h.folder && h.count === "(1)") && !(await showing()).length,
-  "each group is folded at first, under a folder with its number of images in brackets", { heads: await heads(), showing: await showing() });
+await check(JSON.stringify(listed) === JSON.stringify(["acme.png", "beta.png", "delta.png"]), "Load study images lists the index's images, one list by name, with no group by folder", listed);
+const dialog = await page.evaluate(() => ({ title: document.querySelector("#remote-title").textContent, path: !!document.querySelector("#remote-path") }));
+await check(dialog.title === "Open Image" && !dialog.path, "the dialog is titled Open Image, with no folder trail", dialog);
 await shoot("#remote-dlg", "load-study-images.png");
-await page.click('#remote-list .group:has(.group-name:text-is("Data / sub"))');
-await check(JSON.stringify(await showing()) === '["beta.png"]' && (await heads())[1].open === "true", "a click on a group unfolds its images, and no other's", { heads: await heads(), showing: await showing() });
 const reads = writes.length;
 await page.dblclick('#remote-list .item:has(.name:text-is("beta.png"))');
 await check(await page.evaluate(() => st.fileName === "beta.png") && writes.length === reads, "an image chosen there opens", await page.evaluate(() => st.fileName));
 
-// offline, the index kept on this device lists the same groups; only an image kept here opens
+// offline, the index kept on this device lists the same images; only an image kept here opens
 // what the page still asks of the network fails as it would, when it asks anything then
 await expecting(NETWORK_GONE, async () => {
   await page.context().setOffline(true);
   await page.waitForFunction(() => document.documentElement.classList.contains("offline"));
   await page.evaluate(() => document.querySelector("#load-remote").click());
   await orMissed(page.waitForFunction(() => document.querySelector("#remote-dlg").open && document.querySelectorAll("#remote-list .item").length === 3 && document.querySelectorAll("#remote-list .item:disabled").length > 0, null, { timeout: 10000 }));
-  const offline = await page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => (e.classList.contains("group") ? "# " + e.querySelector(".group-name").textContent : `${e.querySelector(".name").textContent}${e.disabled ? " (greyed)" : ""}`)));
-  await check(JSON.stringify(offline) === JSON.stringify(["# Data", "acme.png (greyed)", "# Data / sub", "beta.png", "# Elsewhere", "delta.png (greyed)"]),
-    "offline, the kept index lists the same groups, an image not kept here greyed", offline);
+  const offline = await page.evaluate(() => [...document.querySelectorAll("#remote-list > *")].map((e) => `${e.querySelector(".name").textContent}${e.disabled ? " (greyed)" : ""}`));
+  await check(JSON.stringify(offline) === JSON.stringify(["acme.png (greyed)", "beta.png", "delta.png (greyed)"]),
+    "offline, the kept index lists the same images, an image not kept here greyed", offline);
   await page.context().close();
 }, { maybe: true });
 

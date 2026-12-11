@@ -1,15 +1,15 @@
-// Opens an image in a study that opens from Google Drive (req/shell/load/from) the way a user does, through the
-// Google Drive dialog, from the Drive fake, on a deploy with a Google key (the World's w.site.withGoogle() or
-// withoutGoogleClient()): openFromDrive puts each file it is handed at Drive's top, listed in whichever folder the
-// dialog shows while it is being opened.
+// Opens an image in a study that opens from Google Drive (req/shell/load/from) the way a user does, through the Open Image
+// dialog, from the Drive fake, on a deploy with a Google key (the World's w.site.withGoogle() or withoutGoogleClient()).
 // openFromDrive(page, file, { in: folder }) takes a path or {name, mimeType, buffer}, as setInputFiles does, the same name and bytes
-// again being the same file on Drive, in folder (a folder handle or id) where that is given, else at Drive's top; it pastes the file's link where the dialog takes one (req/shell/drive/dialog),
-// else opens it from the study's first folder, and returns once it is downloading.
+// again being the same file on Drive, in folder (a folder handle or id) where that is given, else at Drive's top. In a study with a
+// root it puts the file in the study's index (req/shell/drive/dialog) and opens it from the list; in the Image Viewer it pastes
+// the file's link into the viewer's own browser (req/viewer/image-browser). It returns once the file is downloading.
 import fs from "node:fs";
 import path from "node:path";
 import { click } from "./page_click.mjs";
 import { siteSettings } from "./fakes/site_settings.mjs";
 import { world } from "./world.mjs";
+import { createHash } from "node:crypto";
 
 // per context, the files handed over: {name, buffer, id}
 const handed = new WeakMap();
@@ -29,32 +29,32 @@ export async function openFromDrive(page, file, { in: folder } = {}) {
   else if (again) f.id = again.id;
   else if (folder) f.id = w.of(folder).holds({ name: f.name, mimeType: f.mimeType, bytes: f.buffer }).id;
   else { f.id = w.file({ name: f.name, mimeType: f.mimeType, bytes: f.buffer }).id; mine.push(f); }
-  drive.offered.add(f.id);
-  try {
-    // the Image box may be folded: the button is pressed where it is
-    await page.evaluate(() => document.querySelector("#load-remote").click());
-    await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
-    if (await page.evaluate(() => document.querySelector("#remote-link").checkVisibility())) {
-      await page.fill("#remote-link", `https://drive.google.com/file/d/${f.id}/view`);
-      await page.click("#remote-go");
-    } else {
-      const row = `#remote-list .item[data-id="${f.id}"]`;
-      // the study's folders listed to choose from: the first. The dialog may redraw meanwhile, moving into the
-      // folder it opened last, so what is listed is read again until the file's row is there, a folder opened between
-      // the readings, as many as a study's folders nest
-      for (let opened = 0; opened <= 4; opened++) {
-        // a string: a predicate's element would come back as a handle that keeps it alive
-        const shown = await (await page.waitForFunction((r) => (document.querySelector(r) ? "row" : document.querySelector("#remote-list .item.folder:not(:disabled)") ? "folder" : ""), row)).jsonValue();
-        if (shown === "row") break;
-        await page.dblclick("#remote-list .item.folder", { timeout: 2000 }).catch(() => {});
-      }
-      await unfoldTo(page, row);
-      await page.dblclick(row);
-    }
-    // the dialog closes once the download starts; a folder it listed first may have left an error showing meanwhile
-    await page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: 15000 })
-      .catch(async () => { throw new Error("the Drive dialog did not open the file: " + (await page.textContent("#remote-msg"))); });
-  } finally { drive.offered.delete(f.id); }
+  // the study's root as the site serves its study.json, none for the Image Viewer
+  const root = await page.evaluate(async () => {
+    const id = location.pathname.split("/").filter(Boolean).at(-1);
+    if (!id || ["web", "app"].includes(id)) return null;
+    const r = await fetch(new URL(`../studies/${id}/study.json`, location.href)).catch(() => null);
+    return (r?.ok ? (await r.json()).root?.match(/\/folders\/([\w-]+)/)?.[1] : null) ?? null;
+  });
+  if (root) {
+    const parent = drive.get(f.id).parent, name = parent ? drive.get(parent)?.name ?? "Folder" : "My Drive";
+    w.of(root).alsoIndexes([{ id: f.id, name: f.name, folder: parent, path: [name], size: f.buffer.length, sha: createHash("sha256").update(f.buffer).digest("hex"), modified: null }]);
+  }
+  // the Image box may be folded: the button is pressed where it is
+  await page.evaluate(() => document.querySelector("#load-remote").click());
+  await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
+  if (!root) {
+    await page.waitForSelector("#viewer-link");
+    await page.fill("#viewer-link", `https://drive.google.com/file/d/${f.id}/view`);
+    await page.click("#viewer-go");
+  } else {
+    const row = `#remote-list .item[data-id="${f.id}"]`;
+    await unfoldTo(page, row);
+    await page.dblclick(row);
+  }
+  // the dialog closes once the download starts; a folder it listed first may have left an error showing meanwhile
+  await page.waitForFunction(() => !document.querySelector("#remote-dlg").open, null, { timeout: 15000 })
+    .catch(async () => { throw new Error("the Drive dialog did not open the file: " + (await page.textContent("#remote-msg"))); });
 }
 
 // a row of the dialog's list in view, once it is listed: the group holding it unfolded, as a user unfolds it with a

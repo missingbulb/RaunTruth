@@ -14,7 +14,7 @@
 //     (req/shell/annotate/no-save): the site deployed with Google, TAGGER named Acme Tagger, annotating those studies
 //     (every study's with none named), their Drive holding no settings of the site's yet, whatever an earlier visit saved
 //   w.folder("Root C").public().saysStudy({ stage: "Public" })   a root's study file, as Study Setup left it; .study() reads it back
-//     .indexes([images]) writes its index file and names it in the study file; .namesPreviews(folder, file) and
+//     .indexes([images]) writes its index file and names it in the study file, .alsoIndexes([images]) adds to it; .namesPreviews(folder, file) and
 //     .namesSummary(folder, file) name a data folder's previews file and model summary there
 //   const cache = w.folder("Cache").public();             a Drive folder, its sharing said as a test means it
 //   const a = cache.holds(image.png("a.png"));            what it holds (images.mjs), a.id its Drive id
@@ -103,6 +103,17 @@ export function foldersOn(drive) {
         const bytes = Buffer.from(JSON.stringify(doc)), had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE);
         if (had) had.bytes = bytes; else f.holds({ name: IMAGES_FILE, bytes }, { bySite: true });
         return f.saysStudy({ index_file: (had ?? drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE)).id });
+      },
+      // the index file holding these images too, beside those it holds, each by its id once (req/shell/data/index)
+      alsoIndexes(images) {
+        const had = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE), doc = had ? JSON.parse(had.bytes.toString()) : {};
+        const held = doc.images ?? [], more = images.filter((i) => !held.some((h) => h.id === i.id));
+        if (had && !more.length) return f;
+        const folders = [...(doc.folders ?? []), ...[...new Set(more.map((i) => i.folder))].filter((id) => !(doc.folders ?? []).some((g) => g.id === id))
+          .map((id) => ({ id, name: more.find((i) => i.folder === id).path?.at(-1) ?? id }))];
+        f.indexes([...held.map(({ n, ...i }) => i), ...more], { folders });
+        if (doc.tags) { const now = drive.files.find((g) => g.parent === record.id && g.name === IMAGES_FILE); now.bytes = Buffer.from(JSON.stringify({ ...JSON.parse(now.bytes.toString()), tags: doc.tags })); }
+        return f;
       },
       // a data folder's previews file and its model summary, named in the study file by their ids (req/shell/study/reads)
       namesPreviews: (folder, file) => f.saysStudy({ previews: { ...f.study()?.previews, [folder.id ?? folder]: file.id ?? file } }),

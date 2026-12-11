@@ -319,6 +319,14 @@ export const remote = (() => {
     return (await batched(ids.map((id) => `files/${encodeURIComponent(id)}?fields=name`))).map((a) => (a?.status === 200 ? a.body?.name ?? null : null));
   }
 
+  // the folder holding a file or a folder, its id, or null where Drive names none to whoever asks (it names none to the site's key)
+  async function parent(id) {
+    need();
+    const r = await get(`${API}/${encodeURIComponent(id)}?fields=parents`);
+    if (!r.ok) throw refused(r, "folder");
+    return (await r.json()).parents?.[0] ?? null;
+  }
+
   // a file's or a folder's name
   async function name(id) {
     need();
@@ -434,7 +442,7 @@ export const remote = (() => {
         named: ["sharing-named.svg", "Drive's Share dialog: General access set to Restricted, the named people kept"],
         editor: ["sharing-editor.svg", "Drive's Share dialog: a person's email added as an Editor"] },
     },
-    use: (s) => { signIn = s; }, watched: (w) => { watch = w; }, signedIn, parse, file, indexed, head, checksum, list, all, named, namedQuery, namedEntries, batched, batch, name, names, permissions, publicly, canWrite, writer, study,
+    use: (s) => { signIn = s; }, watched: (w) => { watch = w; }, signedIn, parse, file, indexed, head, checksum, list, all, named, namedQuery, namedEntries, batched, batch, name, parent, names, permissions, publicly, canWrite, writer, study,
     ready: !!key, received: () => received,
     // an image from the store, as a source records it; whether a source is one
     source: (id, more = {}) => ({ kind: KIND, id, ...more }),
@@ -442,5 +450,5 @@ export const remote = (() => {
     // what a document records of where an image from the store is: the id field it carries, and its full location
     cite: (src) => ({ drive_id: src.id }),
     locate: (src) => ({ source: KIND, drive_id: src.id, url: `https://drive.google.com/file/d/${src.id}/view` }),
-  }, ["file", "head", "checksum", "list", "all", "named", "batched", "batch", "name", "names", "permissions", "publicly", "canWrite"], "store read");
+  }, ["file", "head", "checksum", "list", "all", "named", "batched", "batch", "name", "parent", "names", "permissions", "publicly", "canWrite"], "store read");
 })();

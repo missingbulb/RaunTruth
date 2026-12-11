@@ -1,6 +1,7 @@
 // What the GT history drivers share: TestStudy opened in annotation mode on the stand-in Drive, marks counted and
 // dragged, the device's drafts read, a page opened on a device keeping some, and a question the page asks answered.
-import { until } from "./page_until.mjs";
+import { until, idle } from "./page_until.mjs";
+import { pressDrive } from "./drive_open.mjs";
 import { fromScratch } from "./annotating.mjs";
 import { storedDrafts, seedDrafts } from "./device_storage.mjs";
 
@@ -8,7 +9,9 @@ export function kit({ drive, png }) {
   const { open } = drive;
   const ready = (page) => page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready"));
   const openImage = async (page) => {
-    await page.click("#load-remote");
+    // an image the page reopens by itself after a reload folds the Image box and closes the dialog as it opens
+    await idle(page);
+    await pressDrive(page);
     await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
     await page.dblclick(`#remote-list .item[data-id="${png.id}"]`);
     await page.waitForFunction((n) => st.fileName === n && !$("#run").disabled, png.name);

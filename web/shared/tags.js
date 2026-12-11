@@ -38,23 +38,30 @@ export function effective(own, inherited = []) {
 // whether hide's rules hide an image carrying tags: a rule names a tag, a value, or a multi-value tag's every value
 export const isHidden = (tags, hide = []) => hide.some((r) => tags.includes(r) || (!r.includes(":") && tags.some((t) => nameOf(t) === r)));
 
-// the multi-value tags the images carry, by name, sorted
-export const multiNames = (images) => [...new Set(images.flatMap((i) => (i.tags || []).map(nameOf).filter(Boolean)))].sort();
+// the multi-value tags the images carry, by name, their folder's apart, sorted
+export const multiNames = (images) => [...new Set(images.flatMap((i) => (i.tags || []).map(nameOf).filter((n) => n && n !== FOLDER)))].sort();
 
-// [{label, folder, items}] the images in groups: by folder (by null or FOLDER), a group per folder headed by its path,
-// in the images' order; by a multi-value tag, a group per value, sorted, then those with none
+// [{label, flat, items}] the images in groups: with no grouping tag (null, or FOLDER, which groups no more), one flat group of
+// them all by name; by a multi-value tag, a group per value, sorted, then those with none
 export function groupsOf(images, by) {
-  const groups = new Map();
-  const put = (key, label, folder, im) => { if (!groups.has(key)) groups.set(key, { label, folder, items: [] }); groups.get(key).items.push(im); };
-  if (!by || by === FOLDER) {
-    for (const im of images) put(im.folder, im.path.join(" / "), im.folder, im);
-    return [...groups.values()];
-  }
-  const none = [];
+  if (!by || by === FOLDER) return images.length ? [{ label: "All images", flat: true, items: [...images].sort((a, b) => a.name.localeCompare(b.name)) }] : [];
+  const groups = new Map(), none = [];
   for (const im of images) {
     const t = (im.tags || []).find((x) => nameOf(x) === by);
-    if (t) put(t, `${by}: ${t.slice(by.length + 1)}`, null, im); else none.push(im);
+    if (!t) { none.push(im); continue; }
+    if (!groups.has(t)) groups.set(t, { label: `${by}: ${t.slice(by.length + 1)}`, flat: false, items: [] });
+    groups.get(t).items.push(im);
   }
   const out = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, g]) => g);
-  return none.length ? [...out, { label: `No ${by}`, folder: null, items: none }] : out;
+  return none.length ? [...out, { label: `No ${by}`, flat: false, items: none }] : out;
+}
+
+// the tags the images carry that a filter chip stands for, every one but their folder's, sorted
+export const chipTags = (images) => [...new Set(images.flatMap((i) => (i.tags || []).filter((t) => nameOf(t) !== FOLDER)))].sort();
+
+// whether an image carrying tags passes the chips on: of each multi-value tag on, any of its values; of each word on, that word
+export function passes(tags, on) {
+  const by = new Map();
+  for (const t of on) { const k = nameOf(t) ?? t; by.set(k, [...(by.get(k) ?? []), t]); }
+  return [...by.values()].every((any) => any.some((t) => tags.includes(t)));
 }
