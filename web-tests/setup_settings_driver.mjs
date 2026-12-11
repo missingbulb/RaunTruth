@@ -14,6 +14,7 @@ import { idle } from "./page_until.mjs";
 import { held } from "./held.mjs";
 import { aspect } from "./setup_page.mjs";
 import { unsettled } from "./page_acts.mjs";
+import { realWorldClock } from "./world.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, ROOT, EMAIL, studyFile, open, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -144,6 +145,7 @@ await section("Image View Defaults", async () => {
   before = study();
   await page.locator("[data-panel=view_defaults] .channel").first().locator("input.white").focus();
   for (let k = 0; k < 3; k++) await unsettled(page).keyboard.press("ArrowLeft");
+  await realWorldClock(page).past();
   await write.asked;
   await check(drive.calls.filter((c) => c.kind === "write").length === n + 1, "dragging a white point asks the store for one write, after the drag", drive.calls.filter((c) => c.kind === "write").length - n);
   write.release(); drive.hold = () => null; await idle(page);
@@ -161,6 +163,7 @@ await section("Image View Defaults", async () => {
   let once = true;
   drive.hold = (c) => (c.kind === "write" && once ? ((once = false), first.hold()) : null);
   await unsettled(page).keyboard.press("ArrowLeft");
+  await realWorldClock(page).past();
   await first.asked;
   await page.evaluate(() => { const i = document.querySelector('[data-panel=view_defaults] input[aria-label="Name of channel 2"]'); i.value = "Gamma"; i.dispatchEvent(new Event("change", { bubbles: true })); });
   first.release(); drive.hold = () => null; await idle(page);

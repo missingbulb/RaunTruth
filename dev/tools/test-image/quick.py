@@ -20,6 +20,10 @@ import subprocess
 import sys
 import tempfile
 
+# loaded as a plugin, quick imports shard ahead of shard's own loading, which rewrites its asserts only where that
+# first import is announced; run as a script there is no pytest to announce it to
+if 'pytest' in sys.modules:
+    sys.modules['pytest'].register_assert_rewrite('shard')
 import reads
 import shard
 

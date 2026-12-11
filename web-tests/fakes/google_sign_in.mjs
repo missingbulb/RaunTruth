@@ -97,7 +97,8 @@ function makeSignIn() {
     answersAs({ email, name = email, picture = null }) { google.account = { ...google.account, sub: `sub-${email}`, email, name, picture }; },
     savedSettings(email, record) {
       const kept = google.settings.find((f) => f.owner === email);
-      if (record === null) { if (kept) google.settings.splice(google.settings.indexOf(kept), 1); return; }
+      // none: every one, where two devices each made one at once
+      if (record === null) { for (let k = google.settings.length - 1; k >= 0; k--) if (google.settings[k].owner === email) google.settings.splice(k, 1); return; }
       if (kept) { kept.body = JSON.stringify(record); return; }
       google.settings.push({ id: `appdatafile${String(google.settings.length + 1).padStart(8, "0")}`, owner: email, name: "rauntruth-settings.json", parents: [APP], body: JSON.stringify(record) });
     },

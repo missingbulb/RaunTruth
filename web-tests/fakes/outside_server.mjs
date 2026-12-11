@@ -23,7 +23,7 @@ import tls from "node:tls";
 // an address off this machine
 export const offSite = (u) => /^https?:/.test(u.href) && !/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(u.href);
 // the site's own addresses a fake answers
-export const FAKED = /^\/(web\/config\.js|web\/studies\.json|studies\/[\w-]+\/study\.json)$/;
+export const FAKED = /^\/(web\/config\.js|web\/studies\.json|web\/shared\/pacing\.js|studies\/[\w-]+\/study\.json)$/;
 
 // The certificate the server shows for every https host it stands in for, made once per machine: the browser is told
 // to take it (contextOptions), since no authority signed it.
