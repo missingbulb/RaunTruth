@@ -83,6 +83,15 @@ def test_a_study_lists_its_parts_in_its_page_module(path):
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_studys_page_module_declares_its_view_state(path):
+    """req/shell/study/watched: every study's page module declares its view state, `{}` where it keeps none; the shell
+    refuses one that declares none."""
+    m, base = manifest(path), os.path.dirname(path)
+    page = open(os.path.join(base, m['page']), encoding='utf8').read()
+    assert re.search(r'^export const viewState = ', page, re.M), m['page']
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_names_files_that_exist(path):
     m, base = manifest(path), os.path.dirname(path)
     for key in ('title', 'files', 'channels'):
