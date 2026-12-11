@@ -4,6 +4,7 @@ it. Loaded with pytest -p shard; with no GROUP, every test runs. Run from the re
 
   python3 dev/tools/test-image/shard.py names     the groups' names, as JSON, for the workflow's runners
   python3 dev/tools/test-image/shard.py paths     the folders the test set is collected from
+  python3 dev/tools/test-image/shard.py workers   how many pytest-xdist workers a run starts
   python3 dev/tools/test-image/shard.py totals    each group's time, by what each test last took (long_test_durations.json)
   python3 dev/tools/test-image/shard.py measure OWNER/REPO
                                                   long_test_durations.json from main's last green Full tests run (through gh)
@@ -92,17 +93,32 @@ def names():
     return json.dumps([g['name'] for g in groups()])
 
 
+def longest_first(ids, took):
+    """ids reordered so the tests that took longest start first, and no worker is left running one alone at the end."""
+    return sorted(ids, key=lambda i: -took.get(i, 0))
+
+
+def workers():
+    # the browser tests spend most of their time waiting on the page, so twice the cores keeps them busy
+    return 2 * (os.cpu_count() or 1)
+
+
 def pytest_collection_modifyitems(config, items):
-    if not os.environ.get('GROUP'):
-        return
-    keep = set(mine([item.nodeid for item in items], os.environ['GROUP'], groups()))
-    config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in keep])
-    items[:] = [item for item in items if item.nodeid in keep]
+    if os.environ.get('GROUP'):
+        keep = set(mine([item.nodeid for item in items], os.environ['GROUP'], groups()))
+        config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in keep])
+        items[:] = [item for item in items if item.nodeid in keep]
+    with open(TOOK, encoding='utf-8') as f:
+        took = json.load(f)
+    order = {i: n for n, i in enumerate(longest_first([item.nodeid for item in items], took))}
+    items.sort(key=lambda item: order[item.nodeid])
 
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['names']:
         print(names())
+    elif sys.argv[1:] == ['workers']:
+        print(workers())
     elif sys.argv[1:] == ['paths']:
         print(' '.join(SET))
     elif sys.argv[1:] in (['totals'], ['check']):

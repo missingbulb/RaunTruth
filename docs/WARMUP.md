@@ -130,10 +130,11 @@ The build assembles under `dev/build/site/` exactly what is published (req/shell
 site's pages at the top, the app under `app/` and the studies under `studies/`, as rauntruth.com serves
 them (req/shell/site/app-address); serving the repo root instead and
 opening `/web/` shows the page with every file of every study reachable.
-The full set (`python3 -m pytest web-tests studies -n auto --dist worksteal`) also needs Node, the page's libraries
-(`python3 web-tests/page_libraries.py`) and Playwright's Chromium. `-n auto` runs one pytest-xdist worker per core,
-as CI does, and `worksteal` hands a worker that is done another's waiting tests, so one long file does not hold the
-run. Every failure is printed with its traceback the moment it fails, not only in the summary at the end
+The full set (`PYTHONPATH=dev/tools/test-image python3 -m pytest -p shard $(python3 dev/tools/test-image/shard.py paths)
+-n $(python3 dev/tools/test-image/shard.py workers) --dist worksteal`) also needs Node, the page's libraries
+(`python3 web-tests/page_libraries.py`) and Playwright's Chromium. It runs as CI does: two pytest-xdist workers per
+core, since the browser tests mostly wait on the page, the longest tests first, and `worksteal` hands a worker that
+is done another's waiting tests, so one long file does not hold the run. Every failure is printed with its traceback the moment it fails, not only in the summary at the end
 (`dev/tools/build/pytest_ci.py`), so a session runs the set in the background, its output in a log, and watches that
 log with Monitor for `FAILED` and `ERROR` lines, starting on the first while the rest still runs; a foreground run of
 many tests is refused (`suite-in-background`). Each test keeps its files under its own `tmp_path`; the one writing into the tree, the offline test's build,

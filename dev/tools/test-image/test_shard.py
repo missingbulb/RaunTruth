@@ -96,3 +96,15 @@ def test_a_log_with_colour_codes_is_read_where_gh_would_refuse_it(monkeypatch):
     monkeypatch.setattr(subprocess, 'run', run)
     assert shard.gh('repos/o/r/actions/jobs/1/logs') == 'log'
     assert '--allow-escape-sequences' in calls[-1]
+
+
+def test_the_longest_tests_start_first_and_the_rest_keep_their_order():
+    took = {'web-tests/test_a_page.py::t': 30.0, 'studies/nor/web-tests/test_b_page.py::t': 90.0}
+    assert shard.longest_first(IDS, took) == ['studies/nor/web-tests/test_b_page.py::t', 'web-tests/test_a_page.py::t',
+                                              'web-tests/test_units.py::t[1]', 'dev/tools/test-image/test_x.py::t',
+                                              'web-tests/explore/test_e.py::t']
+
+
+def test_a_run_starts_two_workers_a_core_since_the_browser_tests_mostly_wait(monkeypatch):
+    monkeypatch.setattr(os, 'cpu_count', lambda: 4)
+    assert shard.workers() == 8
