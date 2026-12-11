@@ -87,6 +87,19 @@ owner's decisions on the stacks and the vessel model, are
   truth's excluded areas out. Test: `studies/vascular/algorithm-tests/test_vascular_damaged.py`, `studies/vascular/web-tests/test_vessel_summary.mjs`.
   </details>
 
+- `req/vascular/model/edits-share` An edit returns a new model that shares every point and segment it did not change, and never writes the model it was given; a segment is replaced whenever a point at its end moves or changes width.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313): a trivial cost per edit, and layers easily reasoned
+  about. An edit copies the lists that hold the points and the segments and the items it changes, so it costs what the
+  edit touches rather than the size of the model, and the model given stays as it was, for the action log to keep. A
+  segment is also replaced when a point its curve bends towards moves (one past a point inside its edge), so a drawing
+  kept per segment is drawn again exactly when it changes. Every edit gives what it gave before it shared: the same
+  model, written out to the same bytes. A file whose point ids are not whole numbers is read and edited as before (owner,
+  2026-12-11). Test: `studies/vascular/web-tests/test_model_shares.mjs`, `studies/vascular/web-tests/test_model_equivalence.mjs`,
+  `studies/vascular/web-tests/test_vessel_model_edits.mjs`, `studies/vascular/web-tests/test_gt_actions.mjs`.
+  </details>
+
 - `req/vascular/model/every-width` Every vessel of the model has a width from the moment it exists, a drawn one too.
   <details>
 
