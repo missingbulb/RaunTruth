@@ -72,6 +72,14 @@ export async function open(browser, times, [studies]) {
 export const regions = { layer: "#overlay", tasks: "#tasks-box", summary: "#summary-box", menu: "#point-menu", minimap: "#minimap" };
 
 const undo = (page, n = 1) => presses(page, "Control+z", n);
+// the task card's slide over, the one it replaced gone with it: three frames in a row with nothing in the box moving, as
+// page_motions.mjs atRest has it for one element
+const still = (page) => page.waitForFunction(() => {
+  const moving = $("#task-stage").getAnimations({ subtree: true }).length;
+  window.stillFrames = moving ? 0 : (window.stillFrames || 0) + 1;
+  if (window.stillFrames < 3) return false;
+  window.stillFrames = 0; return true;
+}, null, { polling: "raf" });
 // the 3D view as the walk opened it on the first area, its first item the one asked
 const home = async (page) => {
   if (await page.evaluate(() => window.vascular.tasks().area !== 0)) await tap(page, await centreOf(page, '#minimap-areas button[data-area="0"]'));
@@ -79,6 +87,7 @@ const home = async (page) => {
     Object.assign(v.S, { rot: h.rot.map((r) => [...r]), dist: h.dist, pivot: [...h.pivot], clip: h.clip && [...h.clip] }); v.redraw(); });
   await idle(page);
   await frames(page);
+  await still(page);
 };
 const dim = async (page, d) => {
   await page.evaluate(() => { $("#show").open = true; });
@@ -112,6 +121,7 @@ const flatEmpty = (page) => page.evaluate(([x, y, um]) => { const r = $("#base")
 const hover = async (page, from) => { for (let k = 0; k < 30; k++) await page.mouse.move(from[0] + k * 4, from[1] + k * 2); await page.mouse.move(...REST); };
 const wheel = async (page, at, dy) => { await page.mouse.move(...at); await page.mouse.wheel(0, dy); await page.mouse.move(...REST); };
 
+// each counted to the end of the card's slide, which the action set off
 export const scenarios = [
   // the walk's item said yes to with its key, the walk moving on
   { name: "verdict", before: home, act: (page) => page.keyboard.press("KeyF"), after: (page) => undo(page) },
@@ -137,4 +147,4 @@ export const scenarios = [
   { name: "flat-pan", before: async (page) => { await in2d(page); return flatEmpty(page); }, act: (page, at) => drag(page, at, [-60, -40]), after: back },
   { name: "idle", before: home, act: (page) => frames(page, 10) },
   { name: "leak", before: home, act: async (page) => { for (let k = 0; k < 5; k++) { await home(page); await presses(page, "KeyF"); await undo(page); } } },
-];
+].map((s) => ({ ...s, act: async (page, ...rest) => { await s.act(page, ...rest); await idle(page); await still(page); } }));
