@@ -16,6 +16,21 @@ from drivers import run_driver
 WALK_SECONDS = 300
 
 
+@pytest.fixture(scope='session', autouse=True)
+def worlds_prepared_once(tmp_path_factory):
+    """Every walk of this run takes what prepare.py made for its world's Drive tree from one folder of the run's own
+    temporary directory, the workers of a run sharing it: made anew each run, so nothing a change touched outlives it."""
+    base = tmp_path_factory.getbasetemp()
+    folder = (base.parent if os.environ.get('PYTEST_XDIST_WORKER') else base) / 'explore-prepared'
+    before = os.environ.get('EXPLORE_PREPARED')
+    os.environ['EXPLORE_PREPARED'] = str(folder)
+    yield folder
+    if before is None:
+        del os.environ['EXPLORE_PREPARED']
+    else:
+        os.environ['EXPLORE_PREPARED'] = before
+
+
 def explore(out, *args):
     r = run_driver(os.path.join(HERE, 'explore.mjs'), '--out', str(out), '--quiet', *args, timeout=WALK_SECONDS, check=False)
     if r.returncode == 2:
@@ -29,7 +44,7 @@ def walked(run):
     return [{k: v for k, v in s['action'].items() if k != 'said'} for s in run['steps']]
 
 
-def test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again(tmp_path):
+def test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again(tmp_path, worlds_prepared_once):
     first = explore(tmp_path / 'one', '--world', 'visitor', '--seed', '7', '--steps', '12')
     assert len(first['steps']) == 12
     assert os.path.exists(tmp_path / 'one' / 'summary.md') and os.path.exists(tmp_path / 'one' / first['finalShot'])
@@ -41,6 +56,9 @@ def test_a_seed_walks_the_same_steps_and_a_replay_takes_them_again(tmp_path):
     assert walked(other) != walked(first)
     replayed = explore(tmp_path / 'four', '--replay', str(tmp_path / 'one' / 'steps.json'))
     assert walked(replayed) == walked(first)
+    # the repo's worlds are of one Drive tree: these walks, and every other of the run, took the one making of it
+    made = [d for d in os.listdir(worlds_prepared_once) if os.path.exists(worlds_prepared_once / d / 'prepared.json')]
+    assert len(made) == 1 and not os.path.exists(tmp_path / 'one' / 'world'), made
 
 
 def test_a_control_that_throws_is_found(tmp_path):
@@ -298,3 +316,26 @@ def test_the_images_a_world_draws_of_one_sample_differ(tmp_path):
     acme = tmp_path / 'acme'
     prepare.tree([{'name': f'slide {k}.png', 'sample': 'png'} for k in range(3)], str(acme))
     assert len({hashlib.sha256(p.read_bytes()).hexdigest() for p in acme.iterdir()}) == 3
+
+
+def a_world(at, names):
+    at.write_text(json.dumps({'drive': {'tree': [{'name': n, 'sample': 'png'} for n in names]}}), encoding='utf-8')
+    return str(at)
+
+
+def test_a_world_kept_is_prepared_once_and_one_of_another_tree_apart(tmp_path):
+    import sys
+    sys.path.insert(0, HERE)
+    import prepare
+    kept = tmp_path / 'kept'
+    first = prepare.kept(a_world(tmp_path / 'acme.json', ['slide.png']), str(kept))
+    assert sorted(os.listdir(first['rootDir'])) == ['slide.png'] and os.path.exists(first['answers'])
+    # not made again: what the first making drew, taken away, stays away
+    os.remove(first['files']['photo'])
+    again = prepare.kept(a_world(tmp_path / 'acme again.json', ['slide.png']), str(kept))
+    assert again == first and not os.path.exists(first['files']['photo'])
+    # a world of another tree is made on its own, the first one's left as it was
+    other = prepare.kept(a_world(tmp_path / 'other.json', ['slide.png', 'scan.png']), str(kept))
+    assert sorted(os.listdir(other['rootDir'])) == ['scan.png', 'slide.png'] and os.path.exists(other['files']['photo'])
+    assert sorted(os.listdir(first['rootDir'])) == ['slide.png']
+

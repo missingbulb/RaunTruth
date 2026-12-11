@@ -3,7 +3,13 @@ folder, each file drawn here from the sample it names, and what the stand-in wor
 shell-states paths walk (test_shell_states_page.own_answers). Prints {answers, studies, rootDir, files}, files the
 samples a person loads from their computer.
     python3 web-tests/explore/prepare.py WORLD.json OUT_DIR
+With EXPLORE_PREPARED naming a folder, it is made there in place of OUT_DIR, once for every world of the same Drive
+tree, and each later call prints what the first made, which nothing may write to. The folder is the caller's to
+give anew whenever anything read here may have changed (the studies, the shell-states paths, this file): a test
+run's own temporary folder, never one kept between runs.
 """
+import fcntl
+import hashlib
 import json
 import os
 import pathlib
@@ -67,12 +73,16 @@ def tree(entries, at):
             SAMPLES[e['sample']](p)
 
 
-def main(world_path, out):
+def drive_tree(world_path):
+    """All that is read of a world."""
     with open(world_path, encoding='utf-8') as f:
-        world = json.load(f)
+        return json.load(f)['drive']['tree']
+
+
+def prepare(world_path, out):
     out = pathlib.Path(out)
     root = out / 'drive'
-    tree(world['drive']['tree'], root)
+    tree(drive_tree(world_path), root)
     own = out / 'samples'
     own.mkdir(parents=True, exist_ok=True)
     files = {}
@@ -84,8 +94,25 @@ def main(world_path, out):
     from test_shell_states_page import own_answers
     answers, studies = write_answers(files['png'], own)
     answers = own_answers(answers, files['png'], files['tif'], files['stack'], own / 'answers-all.json')
-    print(json.dumps({'answers': answers, 'studies': studies, 'rootDir': str(root), 'files': files}))
+    return {'answers': answers, 'studies': studies, 'rootDir': str(root), 'files': files}
+
+
+def kept(world_path, folder):
+    """What prepare gives for the world, made in folder by the first to ask for its Drive tree and given as made to
+    each one after, those asking meanwhile waiting for it."""
+    at = pathlib.Path(folder) / hashlib.sha256(json.dumps(drive_tree(world_path), sort_keys=True).encode()).hexdigest()[:16]
+    at.mkdir(parents=True, exist_ok=True)
+    done = at / 'prepared.json'
+    with open(at / 'making', 'w') as making:
+        fcntl.flock(making, fcntl.LOCK_EX)
+        if not done.exists():
+            # under another name until whole: one cut short is made again, not read
+            (at / 'prepared.part').write_text(json.dumps(prepare(world_path, at)), encoding='utf-8')
+            os.replace(at / 'prepared.part', done)
+        return json.loads(done.read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:3])
+    world_path, out = sys.argv[1:3]
+    folder = os.environ.get('EXPLORE_PREPARED')
+    print(json.dumps(kept(world_path, folder) if folder else prepare(world_path, out)))
