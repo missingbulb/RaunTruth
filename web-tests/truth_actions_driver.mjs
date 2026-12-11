@@ -415,4 +415,23 @@ const counting = () => { const c = { runs: 0 }; return { c, study: { ...fx, run:
     replayed: same(ta.replay(rounding, log.actions).model, log.model), asHanded: plain.actions.at(-1).to };
 }
 
+// 25. an undo hands back the model's items it did not touch as the same objects, from a run's model or a base's
+{
+  const log = fresh();
+  const ran = log.model;
+  log.act({ type: "move-mark", mark: "m1", to: [12, 13] });
+  const moved = log.model;
+  log.act({ type: "move-mark", mark: "m2", to: [52, 53] });
+  log.undo();
+  const one = { m2: log.model.marks[1] === moved.marks[1] };
+  log.undo();
+  one.whole = log.model === ran;
+  const based = ta.actionLog(fx);
+  based.load([{ type: "open", at: "2026-01-01T00:00:00Z" }, { type: "base", at: "2026-01-01T00:00:00Z", model: fx.document(fx.start(runOf(TWO).output)) }]);
+  const loaded = based.model;
+  based.act({ type: "delete-mark", mark: "m1" });
+  based.undo();
+  out.shares = { ...one, base: based.model === loaded };
+}
+
 console.log(JSON.stringify(out));
