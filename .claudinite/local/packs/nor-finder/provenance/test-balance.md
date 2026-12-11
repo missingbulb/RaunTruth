@@ -30,3 +30,17 @@
   the nightly Full tests run uploads.
 - **Rejected:** the worker opening the pull request itself in an even week (a path no run here has
   exercised).
+
+## 2026-12-11 · policy-changed · the weekly run also takes out the waits of a page test waiting over a fifth of its time
+- **Source:** the owner: "a mechanism in our testing that identifies we have tests that waste time on
+  waiting ... on a weekly run ... tests that spend more than 20% of their run time on wait", then, of
+  where it runs: "the nightly runs do measurements ... and the weekly run does improvements? I want to
+  avoid duplication of responsibilities between the solutions."
+- **Reason:** the nightly Full tests run already prints every test's time, which this task reads; the
+  wait ledger rides that same output (`req/checks/test-waits`), so one weekly run judges both.
+- **Actor:** @missingbulb (owner), who approved the rule: over 20% and at least 0.5 s of debounce,
+  sleep and poll, a declared unavoidable sleep apart; the agent fixes, an issue for what it cannot.
+- **Mechanism:** code-work runs `waits.py measure` beside the times and hands its report to the agent
+  with them.
+- **Rejected:** a weekly task of its own (a second reader of the same run, owning half the same
+  question).

@@ -76,8 +76,8 @@ def gh(*args):
     return done.stdout
 
 
-def measure(repo):
-    """long_test_durations.json from the tests job of main's last green Full tests run, which prints every test's time."""
+def full_run_log(repo):
+    """main's last green Full tests run and its tests job's log, every line's timestamp taken off"""
     run = json.loads(gh(f'repos/{repo}/actions/workflows/tests-full.yml/runs?branch=main&event=push&status=success&per_page=1'))['workflow_runs'][0]
     jobs = json.loads(gh(f'repos/{repo}/actions/runs/{run["id"]}/jobs?per_page=100'))['jobs']
     job = next(j for j in jobs if j['name'] == 'tests')
@@ -85,7 +85,14 @@ def measure(repo):
     # pytest heads the list "slowest durations" only when it prints every test's, not the slowest N
     if ' slowest durations ' not in log:
         sys.exit(f'{run["html_url"]}: its tests job printed the slowest tests alone, not every test\'s time')
-    took = took_from_log(log)
+    return run, [re.sub(r'^\S+Z ', '', line) for line in log.splitlines()]
+
+
+def measure(repo):
+    """long_test_durations.json from the tests job of main's last green Full tests run, which prints every test's time."""
+    import durations
+    run, lines = full_run_log(repo)
+    took = durations.took(lines)
     with open(TOOK, 'w', encoding='utf-8') as f:
         json.dump({i: round(s, 1) for i, s in sorted(took.items())}, f, indent=0, sort_keys=True)
     print(f'{len(took)} tests timed, from {run["html_url"]}')

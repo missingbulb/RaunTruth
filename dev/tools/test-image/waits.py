@@ -4,6 +4,7 @@ req/checks/test-waits).
     python3 dev/tools/test-image/waits.py report run.txt            the tests waiting most, and the time by test length
     python3 dev/tools/test-image/waits.py check run.txt             exits 1 naming each test waiting more than it may
     python3 dev/tools/test-image/waits.py compare before.txt after.txt
+    python3 dev/tools/test-image/waits.py measure OWNER/NAME        check on main's last green full run, with its report
 A test waits more than it may where its waiting (WAITING below, never a sleep its site declares unavoidable) is over
 SHARE of its time and at least FLOOR seconds."""
 import json
@@ -117,8 +118,15 @@ def report(seconds, ledger):
 
 
 def main(argv):
-    if not argv or argv[0] not in ('report', 'check', 'compare'):
+    if not argv or argv[0] not in ('report', 'check', 'compare', 'measure'):
         sys.exit(__doc__)
+    if argv[0] == 'measure':
+        from shard import full_run_log
+        run, lines = full_run_log(argv[1])
+        seconds, ledger = parse(lines)
+        print(f'From {run["html_url"]}:')
+        report(seconds, ledger)
+        return 1 if over(seconds, ledger) else 0
     read = lambda p: parse(open(p, encoding='utf-8')) if p != '-' else parse(sys.stdin)
     if argv[0] == 'compare':
         for name, path in (('before', argv[1]), ('after', argv[2])):

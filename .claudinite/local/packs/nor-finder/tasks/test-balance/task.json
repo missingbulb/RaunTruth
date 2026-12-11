@@ -1,6 +1,6 @@
 {
   "id": "test-balance",
-  "description": "Refreshes each test's time from main's last green full run and the map of what each test read, which the quick loop picks tests by; where a runner's group takes more than a fifth over the groups' average, regroups the tests into even groups named for what they cover.",
+  "description": "Refreshes each test's time and the map of what each test read from main's last green full run; regroups uneven runners into even groups named for what they cover, and takes out the waits of each page test spending over a fifth of its time waiting.",
   "trigger": "schedule",
   "preconditions": [
     "schedule:at-most-weekly",
