@@ -8,7 +8,6 @@
 - **Reason:** basics' naming-file-module rules out mechanism names but says nothing of a name that
   is about responsibility yet reads only to someone holding the whole project.
 - **Actor:** @missingbulb (owner).
-- **Model:** claude-opus-5-5
 - **Mechanism:** prose; whether a path reads is a judgment no check over the tree can make.
 - **Rejected:** a rename sweep of every failing file (the owner chose new and touched files plus one
   batch of the worst); a check flagging one-word basenames, which a specific folder makes right.
