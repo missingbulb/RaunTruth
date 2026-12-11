@@ -40,6 +40,10 @@ await check(JSON.stringify(await rows(page)) === '["/Sub","x.png"]', "a folder l
 await page.dblclick('#remote-list .item.folder:has(.name:text-is("Sub"))');
 await listing(page, ["deep.png"]);
 await check((await trail(page)).split(" / ").length === 2, "down into a subfolder, the trail names both", await trail(page));
+const upLook = await page.evaluate(() => { const u = document.querySelector("#viewer-up"), t = document.querySelector("#viewer-trail");
+  return { text: u.textContent, link: getComputedStyle(u).color === getComputedStyle(t.querySelector("button")).color && getComputedStyle(u).borderStyle === "none",
+    first: u.parentElement.firstElementChild === u && !!(u.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) }; });
+await check(upLook.text === "..\\" && upLook.link && upLook.first, "Up is a ..\\ link, drawn as the trail's links, heading the folder path", upLook);
 let from = w.drive.calls.length;
 await page.click("#viewer-up");
 await listing(page, ["/Sub", "x.png"]);

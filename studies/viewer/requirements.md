@@ -17,11 +17,11 @@ follows too: tags, their order, **Tentative** and **Undecided**.
   the viewer opens (its `files.accept`), each row as the shell's dialog draws one, its thumbnail from the folder's
   previews file where it has one, else Drive's own small picture of it, never a TIFF's. A click selects a row; Open,
   a double click or Enter opens it: an image loads, a folder lists its contents. Over the list a trail names the
-  folders from the one the link gave down to the one listed, each a button back to it, and Up lists the listed
-  folder's parent: within the trail with no request, and above the pasted folder by one request to Drive for the
-  folder's parent (approved by the owner on 2026-12-10); a folder whose parent the user may not read says so and
-  stays. The dialog opens on the link last pasted (`nor-drive-link`, which follows a signed-in user,
-  `req/shell/account/sign-in`), and lists a folder link at once; opening on a link is not pasting it. Tentative:
+  folders from the one the link gave down to the one listed, each a link back to it, headed by a `..\` link, drawn
+  like them, that lists the listed folder's parent: within the trail with no request, and above the pasted folder by
+  one request to Drive for the folder's parent (approved by the owner on 2026-12-10); a folder whose parent the user
+  may not read says so and stays. The dialog opens on the link last pasted (`nor-drive-link`, which follows a
+  signed-in user, `req/shell/account/sign-in`), and lists a folder link at once; opening on a link is not pasting it. Tentative:
   offline, it lists the images kept on this device (`req/shell/offline/default`); no folder listing is kept. While
   Drive asks the site to wait (`req/shell/drive/throttle`) the box and Go are disabled, and the link is listed again
   once the wait ends. Test: `studies/viewer/web-tests/test_image_browser.py`.
