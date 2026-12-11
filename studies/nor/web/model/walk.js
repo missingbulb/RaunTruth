@@ -76,6 +76,13 @@ export function place(w, on, { task, area, selected }) {
   if (on && cur && !w.some((x) => x.key === cur)) return { cur: "a:" + area, t: "missed", area, sel: null };
   return { cur, t: cur === undefined ? null : typeOf(cur), area, sel: selected };
 }
+const placed = last((w, on, task, area, selected) => Object.freeze(place(w, on, { task, area, selected })));
+// a snapshot of the page's watched state walked by the shell's areas: grid, its areas; w, its steps; p, where it stands
+// (place(), walked while annotating once there is a run)
+export function walkOf(s, areas) {
+  const im = s.page.image, grid = gridOf(areas, s.ui.areas, im?.W, im?.H), w = walk(s.model, s.study.run, grid);
+  return { grid, w, p: placed(w, s.ui.tagging && !!s.study.run, s.ui.task, s.ui.area, s.ui.selected) };
+}
 // the view state that puts the walk where place() says it stands, or null when it is there
 export function settled(p, { task, area, selected }) {
   const now = { task: p.cur === undefined ? null : p.cur === null ? "submit" : p.cur, area: p.area, selected: p.sel };

@@ -1,18 +1,26 @@
 // The NoR Finder's cards (req/shell/study/parts, the ground-truth tasks): one per candidate, as a task's item and, in view mode,
-// as the selected candidate's card over the image's corner, and the cards' Options menu, remembered in this browser.
-// What they need of the study's page is the page module's shared, to which they add the card, the selection and its
-// steps.
-export function cards(shell, n) {
-  const { $, writeJSON } = shell, st = shell.state, truth = () => shell.makesTruth;
+// as the selected candidate's card over the image's corner, its measuring lines' ends dragged on its crop
+// (req/nor/cards/adjusters), and the cards' Options menu, remembered in this browser. Each card is drawn from the shell's
+// watched state; a line's drag stays on its card until it is dropped, one GT action.
+import * as C from "../model/candidates.js";
+import * as W from "../model/walk.js";
+import { dragLines, movedLines } from "../model/lines.js";
+
+export function cards(shell, { CARDS, CARD_DEFAULTS }) {
+  const { $, writeJSON } = shell, w = shell.watched, st = shell.state, el = shell.svg;
+  const walked = () => { const s = w.get(); return { s, ...W.walkOf(s, shell.tasks.areas) }; };
 
   // ---------- cards: one per candidate, as the selection and as a task's item ----------
   // The crop, turned so the NoR lies level when "align to horizon" is on, with its outlines, bars and
-  // length handles drawn over it. Cached until the options or the candidate's lengths change.
-  function crop(c, size) {
-    const o = st.opt, key = JSON.stringify([size, o, (c.added ? c.lines : st.edits.get(c.i)) || null, st.show.passC, st.show.failC, n.result(c.i) === null]);
-    const hit = st.crops.get(c.i + "|" + size);
+  // length handles drawn over it. Cached for the run until the options or the candidate's lengths change.
+  let crops = new Map(), cropsOf = null;
+  function crop(c, size, s) {
+    if (cropsOf !== s.study.run) { crops = new Map(); cropsOf = s.study.run; }
+    const m = s.model, o = s.study.opt, show = s.study.show, r = C.result(m, c.i);
+    const key = JSON.stringify([size, o, (c.added ? c.lines : C.edits(m).get(c.i)) || null, show.passC, show.failC, r === null]);
+    const hit = crops.get(c.i + "|" + size);
     if (hit && hit.key === key) return hit.node;
-    const L = n.linesOf(c), pad = o.pad;
+    const L = C.linesOf(m, c), pad = o.pad;
     let th = 0, cx = (c.bb[0] + c.bb[2]) / 2, cy = (c.bb[1] + c.bb[3]) / 2;
     if (L) {
       const [[a, b], [p, q]] = L.length; cx = (a + p) / 2; cy = (b + q) / 2;
@@ -28,24 +36,65 @@ export function cards(shell, n) {
     if (!c.blk.length) for (const p of [[c.bb[0], c.bb[1]], [c.bb[2], c.bb[1]], [c.bb[0], c.bb[3]], [c.bb[2], c.bb[3]]]) take(p);
     if (L) for (const k of ["length", "red", "width"]) L[k].forEach(take);
     u0 -= pad; u1 += pad; v0 -= pad; v1 += pad;
-    const uw = u1 - u0, vw = v1 - v0, s = Math.max(2, Math.min(size / 10, size / Math.max(uw, vw))), dpr = devicePixelRatio || 1;
-    const cv = document.createElement("canvas"); cv.width = Math.round(uw * s * dpr); cv.height = Math.round(vw * s * dpr);
-    cv.style.width = uw * s + "px";
+    const uw = u1 - u0, vw = v1 - v0, sc = Math.max(2, Math.min(size / 10, size / Math.max(uw, vw))), dpr = devicePixelRatio || 1;
+    const cv = document.createElement("canvas"); cv.width = Math.round(uw * sc * dpr); cv.height = Math.round(vw * sc * dpr);
+    cv.style.width = uw * sc + "px";
     const ctx = cv.getContext("2d"); ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0); ctx.translate(-u0, -v0);
+    ctx.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0); ctx.translate(-u0, -v0);
     ctx.transform(ax[0], nv[0], ax[1], nv[1], 0, 0); ctx.translate(-cx, -cy);
     const R = Math.ceil(Math.hypot(uw, vw) / 2) + 2, sx = Math.max(0, Math.floor(cx - R)), sy = Math.max(0, Math.floor(cy - R));
     const sw = Math.min(st.W, Math.ceil(cx + R)) - sx, sh = Math.min(st.H, Math.ceil(cy + R)) - sy;
     ctx.drawImage(st.plain, sx, sy, sw, sh, sx, sy, sw, sh);
     if (o.borders) {
-      ctx.lineWidth = 1 / s; ctx.strokeStyle = n.result(c.i) === null ? st.show.passC : st.show.failC;
-      for (const [val, alpha] of [[1, 0.5], [2, 0.7]]) { ctx.globalAlpha = alpha; ctx.stroke(new Path2D(n.outline(c, c.blk, val))); }
+      ctx.lineWidth = 1 / sc; ctx.strokeStyle = r === null ? show.passC : show.failC;
+      for (const [val, alpha] of [[1, 0.5], [2, 0.7]]) { ctx.globalAlpha = alpha; ctx.stroke(new Path2D(C.outline(c, c.blk, val))); }
       ctx.globalAlpha = 1;
     }
     const node = document.createElement("div"); node.className = "crop"; node.append(cv);
-    if (L && (o.bars || o.lenImg || o.adjust)) node.append(n.cropMarks(c, L, { s, u0, v0, uw, vw, toUV, toXY, ax }));
-    st.crops.set(c.i + "|" + size, { key, node }); return node;
+    if (L && (o.bars || o.lenImg || o.adjust)) node.append(cropMarks(c, L, { s: sc, u0, v0, uw, vw, toUV, toXY, ax }, o, r));
+    crops.set(c.i + "|" + size, { key, node }); return node;
+  }
+
+  // bars, length labels and draggable ends over a crop, in its own turned coordinates; a handle dragged moves the lines
+  // on this crop alone, and its drop is the one GT action
+  function cropMarks(c, L, g, o, r) {
+    const f = st.um || 1, svg = el("svg", { class: "marks", viewBox: `${g.u0} ${g.v0} ${g.uw} ${g.vw}`, width: g.uw * g.s, height: g.vw * g.s });
+    const px = 1 / g.s, line = (k, cls) => { const [[a, b], [p, q]] = L[k].map(g.toUV); return el("line", { x1: a, y1: b, x2: p, y2: q, class: cls }); };
+    const draw = () => {
+      svg.replaceChildren();
+      if (o.bars) svg.append(line("length", "bar"), line("width", "bar"), line("red", "bar r"));
+      if (o.lenImg) {
+        for (const [k, cls, dy] of [["length", "", -5], ["red", "r", 11]]) {
+          const [[a, b], [p, q]] = L[k].map(g.toUV), t = el("text", { x: (a + p) / 2, y: Math.min(b, q) + dy * px, class: cls, "font-size": 10 * px, "stroke-width": 2 * px });
+          t.textContent = C.fmt(C.dist(L[k]) * f, 1); svg.append(t);
+        }
+      }
+      if (o.adjust && (shell.makesTruth || r === null)) for (const k of ["length", "red", "width"]) L[k].forEach((p, j) => {
+        const [u, v] = g.toUV(p), h = el("circle", { cx: u, cy: v, r: 4 * px, class: "handle" + (k === "red" ? " r" : k === "width" ? " w" : ""), "stroke-width": px });
+        h.dataset.k = k; h.dataset.j = j; svg.append(h);
+      });
+    };
+    draw();
+    // a handle goes wherever it is dragged; the result is kept in image coordinates
+    svg.addEventListener("pointerdown", (e) => {
+      const h = e.target.closest(".handle"); if (!h) return;
+      e.preventDefault(); e.stopPropagation();
+      const k = h.dataset.k, j = +h.dataset.j, from = L;
+      const move = (ev) => {
+        const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+        const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+        L = dragLines(from, k, j, g.toXY([q.x, q.y])); draw();
+      };
+      const drop = () => {
+        if (L === from) return;
+        // only the lines that moved are the action's
+        const moved = movedLines(from, L);
+        if (Object.keys(moved).length) shell.gt.act({ type: "set-lines", cand: c.id, lines: moved });
+      };
+      shell.drag(svg, e, { move, drop, cancel: () => { L = from; draw(); } });
+    });
+    return svg;
   }
 
   // thumbs up and down (paths from Lucide, ISC licence): the user's own verdict on a candidate
@@ -55,37 +104,46 @@ export function cards(shell, n) {
   // settings (Lucide, ISC licence)
   const COG = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`;
   const GOTO = `<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" class="dot"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>`;
-  function card(c, where) {
-    const r = n.result(c.i), f = n.verdictOf(c), d = document.createElement("div");
+  // after a verdict on a task's card, the walk's next step not done
+  const moveOn = () => { const { s, w: steps, p } = walked(); w.set(W.moveOn(steps, p, s.study)); };
+  // thumbing an added NoR down removes it, as its card's Remove does
+  const removeAdded = (id) => { if (w.get().ui.selected === id) w.set({ selected: null }); shell.gt.act({ type: "delete", cand: id }); };
+  const focusOn = (c) => shell.viewer.focus(c.cx, c.cy);
+  function card(c, where, s) {
+    const m = s.model, run = s.study.run, r = C.result(m, c.i), f = C.verdictOf(m, c), d = document.createElement("div"), no = C.numOf(run, c);
     d.className = "card " + (r === null ? "pass" : "fail") + (f === "in" ? " approved" : f === "out" ? " byyou" : "") + (c.added ? " added" : "");
     d.dataset.i = c.i;
     const state = r === null ? "Finalist" : "Rejected by you";
-    const num = c.added ? `<span class="num added" data-help="Added by you" aria-label="Added by you, #${n.numOf(c)}">${ADD_ICON}#${n.numOf(c)}</span>` : `<span class="num">#${n.numOf(c)}</span>`;
+    const num = c.added ? `<span class="num added" data-help="Added by you" aria-label="Added by you, #${no}">${ADD_ICON}#${no}</span>` : `<span class="num">#${no}</span>`;
     d.innerHTML = `<div class="head">${num}<span class="state">${state}</span>
       <span class="verdict" role="group" aria-label="Your verdict"></span></div>`;
     const acts = d.querySelector(".verdict");
-    const btn = (cls, on, title, fn) => {
+    const btn = (cls, on, title, d_) => {
       const b = document.createElement("button"); b.type = "button"; b.className = cls + (on ? " on" : ""); b.innerHTML = THUMB;
       b.dataset.help = title; b.setAttribute("aria-label", title); b.setAttribute("aria-pressed", on);
       // on a task's card, a verdict moves on to the task's next candidate
-      b.onclick = (e) => { e.stopPropagation(); st.sel = c.i; fn(); if (where === "task" && n.verdictOf(c)) n.moveOn(); }; acts.append(b);
+      b.onclick = (e) => {
+        e.stopPropagation(); w.set({ selected: c.i });
+        const run = w.get().study.run, cc = C.candOf(w.get().model, run, c.i);
+        if (cc) shell.gt.act(C.verdictAction(cc, d_));
+        const m = w.get().model, now = C.candOf(m, run, c.i);
+        if (where === "task" && now && C.verdictOf(m, now)) moveOn();
+      }; acts.append(b);
     };
-    const say = (v) => n.decide(c.i, v);
     btn("up", f === "in", f === "in" ? "You said this is a NoR. Click to undo" : "A NoR: keep it, with its lengths as shown (saved as ground truth)",
-      () => say(f === "in" ? null : "approve"));
+      f === "in" ? null : "approve");
     btn("down", f === "out", f === "out" ? "You said this is not a NoR. Click to undo" : c.added ? "Not a NoR: remove it" : "Not a NoR: reject it (saved as ground truth)",
-      () => say(f === "out" ? null : "reject"));
+      f === "out" ? null : "reject");
     if (c.added) {
       acts.insertAdjacentHTML("beforeend", `<button type="button" class="remove" data-help="Remove this NoR you added" aria-label="Remove this NoR you added">×</button>`);
-      acts.lastChild.onclick = (e) => { e.stopPropagation(); n.removeAdded(c.k); };
+      acts.lastChild.onclick = (e) => { e.stopPropagation(); removeAdded(c.id); };
     }
     const wrap = document.createElement("div"); wrap.className = "crop-wrap";
     // a task's crop takes the box's whole width
-    wrap.append(crop(c, where === "task" ? Math.max(160, Math.round($("#gt-tasks").clientWidth || 280)) : 320));
-    const show = () => { select(c.i); n.focusOn(c); };
+    wrap.append(crop(c, where === "task" ? Math.max(160, Math.round($("#gt-tasks").clientWidth || 280)) : 320, s));
     if (where !== "task") {
       wrap.insertAdjacentHTML("beforeend", `<button class="goto" data-help="Show it on the image" aria-label="Show it on the image">${GOTO}</button>`);
-      wrap.querySelector(".goto").onclick = show;
+      wrap.querySelector(".goto").onclick = () => { w.set({ selected: c.i }); focusOn(c); };
     }
     d.append(wrap);
     // a task's card: the crop, the thumbs under it; no number or state
@@ -94,56 +152,81 @@ export function cards(shell, n) {
       row.className = "task-row"; side.className = "side"; side.append(acts);
       d.querySelector(".head").remove(); row.append(wrap, side); d.prepend(row); d.classList.add("task");
     }
-    if (st.opt.lenCard && c.m) {
+    if (s.study.opt.lenCard && c.m) {
       const t = document.createElement("table");
-      t.innerHTML = n.measures(c).map(([l, v]) => `<tr><td>${l}</td><td>${n.fmt(v)}</td></tr>`).join("");
+      t.innerHTML = C.measures(m, c, st.um).map(([l, v]) => `<tr><td>${l}</td><td>${C.fmt(v)}</td></tr>`).join("");
       d.append(t);
     }
     return d;
   }
+  // a card's look: the candidate, the model's own of it, its number, the options and the colours
+  const looks = (s, c) => ({ c, mc: c && !c.added ? C.modelCand(s.model, c.i) : null, n: c ? C.numOf(s.study.run, c) : null,
+    opt: s.study.opt, passC: s.study.show.passC, failC: s.study.show.failC });
 
   // ---------- selection ----------
-  function select(i) {
-    st.sel = i; renderSelected(); n.placeRing();
-  }
-  // the selected candidate's card over the image's corner, shown only while one is selected, its previous and
-  // next buttons over the bottom of its crop
-  function renderSelected() {
-    const c = truth() ? null : n.candOf(st.sel);
+  // the selected candidate's card over the image's corner, shown only while one is selected and the study does not make
+  // ground truth, its previous and next buttons over the bottom of its crop
+  w.watch("selected", (s) => {
+    const { p } = W.walkOf(s, shell.tasks.areas), c = s.ui.tagging ? null : C.candOf(s.model, s.study.run, p.sel);
+    return { ...looks(s, c), some: !!s.study.run?.order.length || !!s.model?.added.length };
+  }, ({ c, some }, _was, s) => {
     $("#selected-box").hidden = !c;
     $("#selected-box").append($("#sel-step")); // out of the card it is in before that card goes
-    $("#selected").replaceChildren(...(c ? [card(c, "selected")] : []));
+    $("#selected").replaceChildren(...(c ? [card(c, "selected", s)] : []));
     if (c) $("#selected .crop-wrap").append($("#sel-step"));
-    $("#sel-prev").disabled = $("#sel-next").disabled = !st.order.length && !st.added.length;
-  }
+    $("#sel-prev").disabled = $("#sel-next").disabled = !some;
+  }, { same: w.shallow });
   // the next candidate by number among those on show
   function stepSelected(dir) {
-    const list = [...n.addedCands(), ...st.order].filter((c) => (n.result(c.i) === null ? st.show.pass : st.show.fails));
+    const s = w.get(), m = s.model, show = s.study.show, run = s.study.run;
+    const list = [...C.addedCands(m), ...(run?.order ?? [])].filter((c) => (C.result(m, c.i) === null ? show.pass : show.fails));
     if (!list.length) return;
-    const k = list.findIndex((c) => c.i === st.sel);
+    const k = list.findIndex((c) => c.i === s.ui.selected);
     const c = list[k < 0 ? (dir > 0 ? 0 : list.length - 1) : (k + dir + list.length) % list.length];
-    select(c.i); n.focusOn(c);
+    w.set({ selected: c.i }); focusOn(c);
   }
-  $("#sel-prev").onclick = () => n.step(-1);
-  $("#sel-next").onclick = () => n.step(1);
+
+  // ---------- the task's card ----------
+  // the open step's candidate on its card, sliding in over the last one's, which slides out the other way
+  w.watch("card", (s) => {
+    const { p } = W.walkOf(s, shell.tasks.areas), c = s.study.run && s.ui.tagging && p.sel != null ? C.candOf(s.model, s.study.run, p.sel) : null;
+    return { ...looks(s, c), went: s.study.went };
+  }, ({ c, went }, was, s) => {
+    $("#card-menu").hidden = !c; $("#task-now").hidden = !c;
+    const old = $("#task-card .card"), fresh = c ? card(c, "task", s) : null;
+    $("#task-card").replaceChildren(...(fresh ? [fresh] : []));
+    if (old && fresh && old.dataset.i !== fresh.dataset.i) slideIn(old, fresh, went !== was?.went ? s.study.dir : 1);
+  }, { same: w.shallow });
+  function slideIn(was, fresh, dir) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    $("#task-stage").querySelectorAll(".leaving").forEach((e) => e.remove());
+    const out = document.createElement("div"); out.className = "leaving"; out.setAttribute("aria-hidden", "true"); out.inert = true;
+    out.append(was); $("#task-stage").append(out);
+    const t = { duration: 220, easing: "cubic-bezier(.2,.7,.3,1)" };
+    out.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 60}%)`, opacity: 0 }], t).finished.then(() => out.remove(), () => out.remove());
+    fresh.animate([{ transform: `translateX(${dir * 60}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], t);
+  }
 
   // ---------- the cards' Options menu, remembered in this browser ----------
   {
     const opts = { "opt-align": "align", "opt-borders": "borders", "opt-bars": "bars", "opt-len-img": "lenImg", "opt-len-card": "lenCard", "opt-adjust": "adjust" };
-    const changed = () => {
-      writeJSON(n.CARDS, { pass: Object.fromEntries(Object.entries(st.opt).filter(([k, v]) => v !== n.CARD_DEFAULTS[k])) });
-      if (st.meta) renderSelected();
+    const changed = (k, v) => {
+      const o = Object.freeze({ ...w.get().study.opt, [k]: v });
+      writeJSON(CARDS, { pass: Object.fromEntries(Object.entries(o).filter(([key, x]) => x !== CARD_DEFAULTS[key])) });
+      w.set({ opt: o });
     };
-    for (const [id, k] of Object.entries(opts)) { const inp = $("#" + id); inp.checked = st.opt[k]; inp.onchange = () => { st.opt[k] = inp.checked; changed(); }; }
+    const o = w.get().study.opt;
+    for (const [id, k] of Object.entries(opts)) { const inp = $("#" + id); inp.checked = o[k]; inp.onchange = () => changed(k, inp.checked); }
     // an empty box puts the default padding back
     const pad = $("#opt-pad");
-    pad.value = st.opt.pad; pad.placeholder = n.CARD_DEFAULTS.pad;
-    pad.oninput = () => { const v = parseInt(pad.value, 10); st.opt.pad = isFinite(v) && v >= 0 ? v : n.CARD_DEFAULTS.pad; changed(); };
+    pad.value = o.pad; pad.placeholder = CARD_DEFAULTS.pad;
+    pad.oninput = () => { const v = parseInt(pad.value, 10); changed("pad", isFinite(v) && v >= 0 ? v : CARD_DEFAULTS.pad); };
     // the options open from a cogwheel
     const sum = $("#card-menu summary");
     sum.innerHTML = COG; sum.dataset.help = "Card options"; sum.setAttribute("aria-label", "Card options");
-
   }
 
-  Object.assign(n, { card, select, renderSelected, stepSelected });
+  // for the study's page tests, which drive it from outside: a candidate's card as the page makes it
+  if (window.nor) window.nor.card = (c, where) => card(c, where, w.get());
+  return { stepSelected };
 }

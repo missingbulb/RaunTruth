@@ -52,7 +52,7 @@ async function found(width, stage) {
   await page.waitForFunction(() => !document.querySelector("#run").disabled);
   await annotateIfAsked(page, "#run");
   if (await page.isVisible("#run")) await page.click("#run");
-  await page.waitForFunction(() => st.passes && $("#busy").hidden);
+  await page.waitForFunction(() => window.nor?.state.passes && $("#busy").hidden);
   // and what the run set off drawn: the cards, and the ground truth's walk, which a click before them would be lost to
   await idle(page);
   return { device, page };

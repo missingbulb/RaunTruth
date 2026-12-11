@@ -32,6 +32,7 @@ const tests = {
     assert.ok(C.aligned(m, run), 'the model of the run holds its candidates');
     const other = frozen(N.load({ image: IMAGE, nodes: [[1, 10, 50, 20, 50, 13, 49, 17, 51], [2, 10, 20, 20, 20, 13, 19, 17, 21]] }));
     assert.ok(!C.aligned(other, run), 'one of another run does not');
+    assert.ok(C.aligned(frozen(N.load(N.blank(IMAGE))), null) && !C.aligned(other, null), 'with no run, a model of no candidate is the page\'s, one of some is not');
     const took = C.adopted(other);
     assert.ok(took.meta.drafted && C.aligned(other, took));
     assert.deepEqual(took.order.map((c) => [c.i, took.numbers.get(c.i)]), [[1, 1], [0, 2]], 'numbered top to bottom as the model has them');

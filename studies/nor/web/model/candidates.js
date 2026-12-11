@@ -94,8 +94,10 @@ export function adopted(m) {
   return frozen({ meta: { finder: m.meta.finder, drafted: true }, seg: null, cands,
     order: [...all].sort((a, b) => a.n - b.n).map((c) => cands[c.i]), numbers: new Map(all.map((c) => [c.i, c.n])) });
 }
-// whether the run's candidates are those the model holds
-export const aligned = (m, run) => !!run && N.holds(m, run.order.map((c) => ({ i: c.i, id: c.id, x: c.cx, y: c.cy })));
+// whether the run's candidates are those the model holds; with no run, whether the model holds none
+export const aligned = (m, run) => N.holds(m, (run?.order ?? []).map((c) => ({ i: c.i, id: c.id, x: c.cx, y: c.cy })));
+// the action of a verdict on a candidate: "approve", "reject" (taken out of the candidates that remain) or null (none)
+export const verdictAction = (c, d) => ({ type: d === "approve" ? "approve" : d === "reject" ? "delete" : "undecide", cand: c.id });
 // the run as the log keeps it: the numbered NoRs, each with its place, box and lines
 export function outputOf(run, image) {
   const cands = [...run.order].sort((a, b) => a.i - b.i).map((c) => ({ i: c.i, n: run.numbers.get(c.i), x: c.cx, y: c.cy, bb: c.bb, ...(c.lines ? { lines: c.lines, m: c.m } : {}) }));

@@ -28,7 +28,7 @@ const press = async () => {
 const late = held();
 drive.python.hold = () => late.hold();
 await press();
-await page.waitForFunction(() => st.running, null, { polling: "raf" });
+await page.waitForFunction(() => window.nor?.state.running, null, { polling: "raf" });
 await page.evaluate(() => document.querySelector('#study-list a[data-id="viewer"]').click());
 await page.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready") && !document.querySelector("#run")?.classList.contains("working"));
 await check(!errors.length, "a study left while its run is on is no uncaught error", errors);
@@ -39,7 +39,7 @@ await page.waitForFunction(() => document.querySelector("#status").textContent.s
 // the run they left answers now, on another image: its answer is for a study that is gone
 drive.python.hold = () => null; late.release();
 await idle(page);
-await check(await page.evaluate(() => document.querySelector("#status").textContent.startsWith("Image loaded") && !st.running && !st.passes),
+await check(await page.evaluate(() => document.querySelector("#status").textContent.startsWith("Image loaded") && !nor.state.running && !nor.state.passes),
   "the answer to a run the person left, come once they are back in the study, is not taken", await page.textContent("#status"));
 // the button's wait warns of the failure when it still waits as the failure comes, and not when the failure came first
 await expecting(/Traceback|3-channel/, async () => {

@@ -4,10 +4,6 @@
 studies/microglia/web/ground-truth-tasks/tasks.js : writes-shared
 studies/microglia/web/model-edit-layer/edit.js : writes-shared
 studies/microglia/web/model-view-layer/layer.js : writes-shared
-studies/nor/web/ground-truth-tasks/tasks.js : writes-shared
-studies/nor/web/model-edit-layer/lines.js : writes-shared
-studies/nor/web/model-view-layer/layer.js : writes-shared
-studies/nor/web/summary-box/summary.js : writes-shared
 studies/shelves/web/ground-truth-tasks/tasks.js -> studies/shelves/web/services/reading.js
 studies/shelves/web/ground-truth-tasks/tasks.js : writes-shared
 studies/shelves/web/model-edit-layer/edit.js : writes-shared
