@@ -64,7 +64,7 @@ const next = (action) => page.evaluate((action) => new Promise((ok) => {
   };
   if (st.worker) hook(st.worker); else window.addEventListener("worker-made", (e) => hook(e.detail), { once: true });
 }), action);
-const settled = () => page.waitForFunction(() => !st.running && $("#busy").hidden);
+const settled = () => page.waitForFunction(() => !window.nor?.state.running && $("#busy").hidden);
 
 let opened = 0;
 const slide = fs.readFileSync(image);
@@ -72,7 +72,7 @@ async function open() {
   // two images by turns, each the same file on Drive every time, so the image selector lists the same two
   const name = `corner ${(++opened % 2) + 1}.tif`;
   await openFromDrive(page, { name, mimeType: "image/tiff", buffer: slide });
-  if (!(await page.evaluate((n) => shellForTests.page.get("image")?.name === n && !st.running && $("#busy").hidden, name))) await fail(`${name} did not open, or something still runs`);
+  if (!(await page.evaluate((n) => shellForTests.page.get("image")?.name === n && !nor.state.running && $("#busy").hidden, name))) await fail(`${name} did not open, or something still runs`);
 }
 // finding, twice over
 async function find() {
