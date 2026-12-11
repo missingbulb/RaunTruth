@@ -4632,3 +4632,11 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   `within`) and a release's own files keep real time. Test: `web-tests/test_study_request_page.py`,
   `web-tests/test_real_world_clock.py`.
   </details>
+- `req/checks/test-waits/motion` The page's motions play 20 times faster in a Chromium page test.
+  <details>
+
+  Set by the owner on 2026-12-11. Every CSS transition and animation, view transition and scripted animation of a
+  Chromium page test's page plays at 20 times a person's pace (`web-tests/fakes/motion_pace.mjs`), so no action waits
+  for a moving target to come to rest at a person's pace. Each motion still starts, runs and ends, with its events;
+  Firefox and WebKit play them at a person's pace. Test: `web-tests/test_motion_pace.py`.
+  </details>
