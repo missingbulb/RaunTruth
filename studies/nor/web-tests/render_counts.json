@@ -3,7 +3,7 @@
   "10x": 1700,
   "1x": 170
  },
- "recorded": "mig-nor edfd26ef",
+ "recorded": "nor-steady f1fef044",
  "scenarios": {
   "add": {
    "10x": {
@@ -43,17 +43,17 @@
       "update": 0
      }
     },
-    "layouts": 26,
+    "layouts": 25,
     "listeners": 5,
     "loops": 0,
     "mutations": {
      "layer": 9,
      "menu": 31,
      "summary": 12,
-     "tasks": 146
+     "tasks": 143
     },
-    "nodes": 215,
-    "recalcs": 54,
+    "nodes": 218,
+    "recalcs": 36,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -97,25 +97,24 @@
       "update": 0
      }
     },
-    "layouts": 26,
+    "layouts": 25,
     "listeners": 5,
     "loops": 0,
     "mutations": {
      "layer": 9,
      "menu": 31,
      "summary": 12,
-     "tasks": 146
+     "tasks": 143
     },
-    "nodes": 215,
-    "recalcs": 56,
+    "nodes": 218,
+    "recalcs": 36,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false,
-   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
+   "scales": true
   },
   "area": {
    "10x": {
@@ -226,8 +225,7 @@
      "uploads": 0
     }
    },
-   "scales": false,
-   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
+   "scales": true
   },
   "idle": {
    "10x": {
@@ -378,17 +376,17 @@
       "update": 10
      }
     },
-    "layouts": 68,
+    "layouts": 59,
     "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 77,
      "menu": 0,
      "summary": 120,
-     "tasks": 1859
+     "tasks": 1837
     },
     "nodes": 0,
-    "recalcs": 162,
+    "recalcs": 80,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -432,35 +430,35 @@
       "update": 10
      }
     },
-    "layouts": 68,
+    "layouts": 59,
     "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 77,
      "menu": 0,
      "summary": 120,
-     "tasks": 1859
+     "tasks": 1837
     },
     "nodes": 0,
-    "recalcs": 160,
+    "recalcs": 80,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false
+   "scales": true
   },
   "line": {
    "10x": {
     "drop": {
      "canvas2d": {
-      "calls": 0,
-      "frames": 0
+      "calls": 4,
+      "frames": 1
      },
      "draws": {
-      "ground-truth-tasks/card": 0,
-      "ground-truth-tasks/counts": 0,
+      "ground-truth-tasks/card": 1,
+      "ground-truth-tasks/counts": 1,
       "ground-truth-tasks/frame": 0,
       "ground-truth-tasks/keys": 0,
       "ground-truth-tasks/map": 0,
@@ -469,14 +467,14 @@
       "ground-truth-tasks/rows": 0,
       "ground-truth-tasks/selected": 0,
       "ground-truth-tasks/settle": 0,
-      "model-view-layer/added": 0,
-      "model-view-layer/candidates": 0,
+      "model-view-layer/added": 1,
+      "model-view-layer/candidates": 1,
       "model-view-layer/overlay": 0,
       "model-view-layer/ring": 0,
       "model-view-layer/show": 0,
       "page/steps": 0,
       "page/tables": 0,
-      "summary-box/summary": 0
+      "summary-box/summary": 1
      },
      "items": {
       "model-view-layer/added": {
@@ -487,20 +485,20 @@
       "model-view-layer/candidates": {
        "enter": 0,
        "exit": 0,
-       "update": 0
+       "update": 1
       }
      },
-     "layouts": 0,
+     "layouts": 3,
      "listeners": 0,
      "loops": 0,
      "mutations": {
-      "layer": 0,
+      "layer": 1,
       "menu": 0,
-      "summary": 0,
-      "tasks": 0
+      "summary": 10,
+      "tasks": 27
      },
-     "nodes": 0,
-     "recalcs": 2,
+     "nodes": 164,
+     "recalcs": 5,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -544,17 +542,17 @@
        "update": 0
       }
      },
-     "layouts": 1,
+     "layouts": 61,
      "listeners": 0,
      "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
       "summary": 0,
-      "tasks": 1
+      "tasks": 600
      },
-     "nodes": -4,
-     "recalcs": 39,
+     "nodes": 2,
+     "recalcs": 61,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -565,12 +563,12 @@
    "1x": {
     "drop": {
      "canvas2d": {
-      "calls": 0,
-      "frames": 0
+      "calls": 4,
+      "frames": 1
      },
      "draws": {
-      "ground-truth-tasks/card": 0,
-      "ground-truth-tasks/counts": 0,
+      "ground-truth-tasks/card": 1,
+      "ground-truth-tasks/counts": 1,
       "ground-truth-tasks/frame": 0,
       "ground-truth-tasks/keys": 0,
       "ground-truth-tasks/map": 0,
@@ -579,14 +577,14 @@
       "ground-truth-tasks/rows": 0,
       "ground-truth-tasks/selected": 0,
       "ground-truth-tasks/settle": 0,
-      "model-view-layer/added": 0,
-      "model-view-layer/candidates": 0,
+      "model-view-layer/added": 1,
+      "model-view-layer/candidates": 1,
       "model-view-layer/overlay": 0,
       "model-view-layer/ring": 0,
       "model-view-layer/show": 0,
       "page/steps": 0,
       "page/tables": 0,
-      "summary-box/summary": 0
+      "summary-box/summary": 1
      },
      "items": {
       "model-view-layer/added": {
@@ -597,20 +595,20 @@
       "model-view-layer/candidates": {
        "enter": 0,
        "exit": 0,
-       "update": 0
+       "update": 1
       }
      },
-     "layouts": 0,
+     "layouts": 3,
      "listeners": 0,
      "loops": 0,
      "mutations": {
-      "layer": 0,
+      "layer": 1,
       "menu": 0,
-      "summary": 0,
-      "tasks": 0
+      "summary": 10,
+      "tasks": 27
      },
-     "nodes": 0,
-     "recalcs": 2,
+     "nodes": 164,
+     "recalcs": 5,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -654,17 +652,17 @@
        "update": 0
       }
      },
-     "layouts": 1,
+     "layouts": 61,
      "listeners": 0,
      "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
       "summary": 0,
-      "tasks": 1
+      "tasks": 600
      },
-     "nodes": -4,
-     "recalcs": 39,
+     "nodes": 2,
+     "recalcs": 61,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -673,7 +671,7 @@
     }
    },
    "scales": false,
-   "why": "the dragged end moves on its own card, which is in the tasks box (H.3: the drag stays local to the card); and every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
+   "why": "the dragged end moves on its own card, which is in the tasks box (H.3: the drag stays local to the card)"
   },
   "next": {
    "10x": {
@@ -713,17 +711,17 @@
       "update": 0
      }
     },
-    "layouts": 3,
+    "layouts": 2,
     "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 120
+     "tasks": 118
     },
     "nodes": 0,
-    "recalcs": 14,
+    "recalcs": 4,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -767,25 +765,24 @@
       "update": 0
      }
     },
-    "layouts": 3,
+    "layouts": 2,
     "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 120
+     "tasks": 118
     },
     "nodes": 0,
-    "recalcs": 14,
+    "recalcs": 4,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false,
-   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
+   "scales": true
   },
   "pan": {
    "10x": {
@@ -835,7 +832,7 @@
      "tasks": 0
     },
     "nodes": 0,
-    "recalcs": 67,
+    "recalcs": 68,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -889,15 +886,14 @@
      "tasks": 0
     },
     "nodes": 0,
-    "recalcs": 67,
+    "recalcs": 68,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false,
-   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
+   "scales": true
   },
   "select": {
    "10x": {
@@ -937,17 +933,17 @@
       "update": 0
      }
     },
-    "layouts": 15,
+    "layouts": 14,
     "listeners": 3,
     "loops": 0,
     "mutations": {
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 120
+     "tasks": 118
     },
-    "nodes": 36,
-    "recalcs": 30,
+    "nodes": 35,
+    "recalcs": 18,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -991,25 +987,24 @@
       "update": 0
      }
     },
-    "layouts": 15,
+    "layouts": 14,
     "listeners": 3,
     "loops": 0,
     "mutations": {
      "layer": 7,
      "menu": 0,
      "summary": 0,
-     "tasks": 120
+     "tasks": 118
     },
-    "nodes": 36,
-    "recalcs": 29,
+    "nodes": 35,
+    "recalcs": 18,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false,
-   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
+   "scales": true
   },
   "sweep": {
    "10x": {
@@ -1049,17 +1044,17 @@
       "update": 20
      }
     },
-    "layouts": 142,
+    "layouts": 122,
     "listeners": 54,
     "loops": 0,
     "mutations": {
      "layer": 160,
      "menu": 0,
      "summary": 240,
-     "tasks": 2840
+     "tasks": 2800
     },
-    "nodes": 648,
-    "recalcs": 445,
+    "nodes": 630,
+    "recalcs": 163,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1103,25 +1098,24 @@
       "update": 20
      }
     },
-    "layouts": 142,
+    "layouts": 122,
     "listeners": 54,
     "loops": 0,
     "mutations": {
      "layer": 160,
      "menu": 0,
      "summary": 240,
-     "tasks": 2840
+     "tasks": 2800
     },
-    "nodes": 648,
-    "recalcs": 445,
+    "nodes": 630,
+    "recalcs": 163,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false,
-   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
+   "scales": true
   },
   "undo": {
    "10x": {
@@ -1232,8 +1226,7 @@
      "uploads": 0
     }
    },
-   "scales": false,
-   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
+   "scales": true
   },
   "verdict": {
    "10x": {
@@ -1273,17 +1266,17 @@
       "update": 1
      }
     },
-    "layouts": 7,
+    "layouts": 6,
     "listeners": 3,
     "loops": 0,
     "mutations": {
      "layer": 8,
      "menu": 0,
      "summary": 12,
-     "tasks": 143
+     "tasks": 141
     },
-    "nodes": 36,
-    "recalcs": 23,
+    "nodes": 35,
+    "recalcs": 9,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1327,25 +1320,24 @@
       "update": 1
      }
     },
-    "layouts": 7,
+    "layouts": 6,
     "listeners": 3,
     "loops": 0,
     "mutations": {
      "layer": 8,
      "menu": 0,
      "summary": 12,
-     "tasks": 143
+     "tasks": 141
     },
-    "nodes": 36,
-    "recalcs": 23,
+    "nodes": 35,
+    "recalcs": 9,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false,
-   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
+   "scales": true
   },
   "zoom": {
    "10x": {
@@ -1385,17 +1377,17 @@
       "update": 0
      }
     },
-    "layouts": 13,
+    "layouts": 11,
     "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 6,
      "menu": 0,
      "summary": 0,
-     "tasks": 1
+     "tasks": 0
     },
-    "nodes": -4,
-    "recalcs": 20,
+    "nodes": 0,
+    "recalcs": 17,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1439,31 +1431,25 @@
       "update": 0
      }
     },
-    "layouts": 12,
+    "layouts": 11,
     "listeners": 0,
     "loops": 0,
     "mutations": {
      "layer": 6,
      "menu": 0,
      "summary": 0,
-     "tasks": 1
+     "tasks": 0
     },
-    "nodes": -4,
-    "recalcs": 23,
+    "nodes": 0,
+    "recalcs": 17,
     "webgl": {
      "draws": 0,
      "frames": 0,
      "uploads": 0
     }
    },
-   "scales": false,
-   "why": "every count it holds but its layouts and style recalculations is equal at 1x and 10x; those two differ between plays (unsteady), and the scaling rule compares them"
+   "scales": true
   }
  },
- "study": "nor",
- "unsteady": [
-  "layouts",
-  "nodes",
-  "recalcs"
- ]
+ "study": "nor"
 }
