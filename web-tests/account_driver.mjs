@@ -308,6 +308,29 @@ try {
     await after.ctx.close();
   }
 
+  // a user whose Drive holds no settings file yet: the first sync's save making it is slow, and a setting changed
+  // meanwhile is saved into the file that save makes, not into a second one of its own
+  {
+    const bea = w.user("bea@acme.example").named("Bea");
+    const files = () => google.settings.filter((f) => f.owner === "bea@acme.example");
+    const gates = [], writes = [];
+    google.hold = ({ method }) => { writes.push(method); return new Promise((ok) => gates.push(ok)); };
+    const d = await device(w.device().keepsStudyDirectory().welcomed("google").signedInAs(bea));
+    await until(() => gates.length > 0);
+    await unsettled(d.page).click("#theme");
+    await realWorldClock(d.page).past();
+    // what the second save asks of Drive meanwhile, asked
+    await frames(d.page);
+    google.hold = ({ method }) => { writes.push(method); return null; };
+    for (const ok of gates.splice(0)) ok();
+    const theme = await local(d.page, "nor-theme");
+    await until(() => files().some((f) => JSON.parse(f.body)["nor-theme"] === theme));
+    await idle(d.page);
+    check(files().length === 1 && writes.filter((m) => m === "POST").length === 1, "two saves begun before the settings file exists make one file between them", { files: files().map((f) => f.id), writes });
+    google.hold = () => null;
+    await d.ctx.close();
+  }
+
   // a site with no Google client
   w.site.withoutGoogleClient();
   const loads = google.scriptLoads;
