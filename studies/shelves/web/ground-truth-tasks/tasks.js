@@ -183,7 +183,9 @@ export function mount(shell, { FIELD }) {
   function paint(cv, b) {
     if (!st.plain) { cv.hidden = true; return; }
     const up = rotate(picture(st.plain, b.corners), b.turn || 0), g = cv.getContext("2d");
-    cv.width = up.width; cv.height = up.height; g.putImageData(new ImageData(up.data, up.width, up.height), 0, 0);
+    if (cv.width !== up.width) cv.width = up.width;
+    if (cv.height !== up.height) cv.height = up.height;
+    g.putImageData(new ImageData(up.data, up.width, up.height), 0, 0);
     // where the reader read each field, in its colour, dark under light so it shows on any cover, its letter on its corner
     const lw = Math.max(2, Math.round(Math.max(cv.width, cv.height) / 160)), focused = document.activeElement?.dataset?.field;
     for (const [k, r] of Object.entries(b.regions ?? {})) {
