@@ -1,4 +1,4 @@
-"""req/checks/render-cost: The Bookshelf Reader's page held to the counts of what its actions redraw, at the usual size and ten
+"""req/checks/render-cost and req/shelves/truth/corner-preview (its drag scenario): the Bookshelf Reader's page held to the counts of what its actions redraw, at the usual size and ten
 times it (render_cost.mjs, web-tests/render_cost.py), against render_counts.json."""
 import os
 import sys

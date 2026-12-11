@@ -44,6 +44,14 @@ export function opening(books, id) {
   return { selected: b ? b.id : null, selectFor: b && b.verdict !== "right" ? b.id : null };
 }
 
+// the book before this one along the shelves, or none
+export function previousOf(books, id) {
+  const all = walk(books);
+  return all[all.findIndex((b) => b.id === id) - 1]?.id ?? null;
+}
+
+// how much of the view a book framed in it fills
+export const FRAMED = 0.7;
 // a book's box on the photo: [x0, y0, x1, y1]
 export function bounds(b) {
   const xs = b.corners.map((p) => p[0]), ys = b.corners.map((p) => p[1]);

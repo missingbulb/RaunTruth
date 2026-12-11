@@ -53,6 +53,11 @@ const tests = {
     assert.equal(B.stepFrom(m.books, null, -1), 3);
     assert.equal(B.stepFrom([], null, 1), null);
   },
+  'the book before one along the walk, and none before the first'() {
+    const m = model();
+    assert.equal(B.previousOf(m.books, 1), 2);
+    assert.equal(B.previousOf(m.books, 2), null);
+  },
   'a book opened: it is the one selected, and its title selected to retype unless it is approved'() {
     const m = approved(model(), 1);
     assert.deepEqual(B.opening(m.books, 2), { selected: 2, selectFor: 2 });

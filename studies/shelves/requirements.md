@@ -202,6 +202,18 @@ read for a title matcher; matching the titles is not part of it.
   (`req/shell/summary/download`). Test: `studies/shelves/web-tests/test_shelves_page.py`.
   </details>
 
+- `req/shelves/truth/corner-preview` While a book's corner is dragged its outline and its card's picture follow; its text is read again on drop.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313), with the shell's drag preview
+  (`req/shell/study/drag-preview`): the book shows as the drop would leave it, its outline, its handles and its
+  picture in the task following the pointer, while the Summary and the task's count wait for the drop, which is one
+  GT action and the reading after it another. The picture is the dragged book's own, so it follows rather than
+  settling on drop. A reading of another book that lands while a corner is dragged waits for the drop, or for the drag
+  let go, so the drag goes on as it was. Test: `studies/shelves/web-tests/test_shelves_page.py`,
+  `studies/shelves/web-tests/test_shelves_render_cost_page.py` (its `drag` scenario).
+  </details>
+
 - `req/shelves/truth/fields` A book's text is set field by field: Title and Author always, Publisher, Volume and Library mark when used.
   <details>
 
