@@ -180,8 +180,14 @@ def test_the_maps_age_is_counted_from_the_day_its_commit_was_made():
 
 def test_the_short_tests_time_is_what_the_times_file_gives_those_of_at_most_three_seconds():
     assert quick.short_seconds({'a': 3.0, 'b': 0.5, 'c': 3.1}) == 3.5
-    assert not quick.over_budget({'a': 3.0} | {f't{n}': 3.0 for n in range(49)})
-    assert quick.over_budget({'a': 3.0, 'more': 0.3} | {f't{n}': 3.0 for n in range(49)})
+
+
+def test_the_short_tests_are_over_budget_once_their_seconds_shared_among_a_runners_workers_pass_it():
+    # the times file is measured on a four-core runner, on two workers a core: eight share the seconds
+    assert quick.wall({f't{n}': 2.0 for n in range(8)}) == 2.0
+    at = {f't{n}': 3.0 for n in range(int(quick.BUDGET * 8 / 3))}
+    assert not quick.over_budget(at)
+    assert quick.over_budget(at | {'more': 0.3})
 
 
 def _collected(ids, run):

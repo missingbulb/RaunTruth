@@ -31,8 +31,11 @@ QUICK = 3.0
 FOCUS = 40.0
 # a changed file read by this many long tests at most is one whose tests the change is about
 FEW = 5
-# the most the short tests may take in all, in the seconds long_test_durations.json gives, before check fails
-BUDGET = 150.0
+# the longest the short tests may take, shared among the workers that measured them, before check fails: with the
+# tests marked alone and pytest's start, the quick loop stays under a minute
+BUDGET = 45.0
+# the cores of the runner long_test_durations.json is measured on, GitHub's standard Linux runner
+RUNNER_CORES = 4
 # past this share of the long tests' time, the tests a change reaches are the whole set
 MOST = 0.8
 # how old the map may grow, in days, before check says so
@@ -187,8 +190,12 @@ def short_seconds(took):
     return sum(s for s in took.values() if s <= QUICK)
 
 
+def wall(took):
+    return short_seconds(took) / (shard.PER_CORE * RUNNER_CORES)
+
+
 def over_budget(took):
-    return short_seconds(took) > BUDGET
+    return wall(took) > BUDGET
 
 
 def age(found, today=None):
@@ -288,7 +295,7 @@ def listing():
 
 def check():
     found, took = reads.load(), took_here()
-    print(f'the short tests take {short_seconds(took):.0f} s summed, of {BUDGET:g} allowed')
+    print(f'the short tests take {short_seconds(took):.0f} s summed, about {wall(took):.0f} s on a runner, of {BUDGET:g} allowed')
     # warnings, not failures: an old map, or one without a long test, widens what a change reaches and breaks nothing
     lost = unmapped(found, took, set(reads.git('diff', '--name-only', '-z', found['recorded']['commit']).split('\0')) | set(change()))
     if lost:

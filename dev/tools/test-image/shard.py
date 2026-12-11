@@ -100,9 +100,12 @@ def longest_first(ids, took):
     return sorted(ids, key=lambda i: -took.get(i, 0))
 
 
+# the browser tests spend most of their time waiting on the page, so twice the cores keeps them busy
+PER_CORE = 2
+
+
 def workers():
-    # the browser tests spend most of their time waiting on the page, so twice the cores keeps them busy
-    return 2 * (os.cpu_count() or 1)
+    return PER_CORE * (os.cpu_count() or 1)
 
 
 def apart(items, alone):

@@ -4471,8 +4471,9 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   to 40 summed seconds of them; `--with PATTERN` adds the long tests whose name holds it, however long. It ends by
   saying how many long tests the change reaches that it left out, which `quick.py affected` runs with the short
   ones, in the background; `quick.py list` says what each would run and why, and runs nothing. Neither replaces the
-  whole set before a push. `quick.py check` fails once the short tests sum past 150 s in that file, so the loop
-  cannot grow slow unnoticed. Test: `dev/tools/test-image/test_quick.py`.
+  whole set before a push. `quick.py check` fails once the short tests' seconds in that file, shared among the
+  eight workers of the four-core runner that measured them, pass 45 s, so the loop cannot grow past a minute
+  unnoticed. Test: `dev/tools/test-image/test_quick.py`.
   </details>
 
 - `req/checks/quick-loop/guards` CI says when the map misses: a failed test the change would not have been picked for is named on the run.
