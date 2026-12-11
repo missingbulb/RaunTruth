@@ -13,4 +13,4 @@ def test_gt_actions():
 
 def test_walk():
     """req/microglia/truth/walk-pure: where the walk stands next, from the model and the view state alone (test_walk.mjs)."""
-    run_driver(os.path.join(HERE, 'test_walk.mjs'), timeout=60)
+    run_driver(os.path.join(HERE, 'test_walk.mjs'))
