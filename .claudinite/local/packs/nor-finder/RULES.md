@@ -114,6 +114,22 @@ not belong here — propose it to the Claudinite canon instead, where every repo
 
 ## The tests' speed
 
+- **Running tests while working on a change** - run the quick loop, naming with `--with` the long tests of the
+  scenario being changed, until it is green; only then every test the change reaches, or the whole set, in the
+  background, never as the loop. (quick-loop-while-working)
+
+  ```
+  python3 dev/tools/test-image/quick.py --with PATTERN
+  ```
+
+  ```
+  python3 dev/tools/test-image/quick.py affected
+  ```
+
+- **Writing or changing a test that takes over a second** - shorten it until it takes under three and runs in the
+  quick loop (a smaller world, one page for several cases, a Node unit under the page test), or say on its line
+  why it cannot. (long-test-shortened)
+
 - **Starting or finishing work on how long the tests take** - refresh `dev/tools/test-image/long_test_durations.json`:
   first from main's last full run, to see where the time goes; last from the pull request's own run, with
   `--durations=0` set in `dev/tools/test-image/inside.sh` for that one commit and its runners' logs fed to

@@ -38,7 +38,7 @@ import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
 import { githubIn } from "./fakes/github_repo.mjs";
 import { pw, keptContext, worldOf, atRest } from "./harness.mjs";
-import { STEP } from "./deadlines.mjs";
+import { BOOT, STEP } from "./deadlines.mjs";
 import { settle } from "./page_acts.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -51,7 +51,7 @@ export const TAGGER = "tagger@acme.example";
 const STUDY_FILE = "rauntruth-study.json", IMAGES_FILE = "RaunTruth-images.json";
 // what a page waits on before a test goes on: the study's Python ready, the page's title drawn, or nothing
 const UNTIL = {
-  ready: (page) => page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready")),
+  ready: (page) => page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready"), null, { timeout: BOOT }),
   title: (page) => page.waitForFunction(() => document.querySelector("#title")?.textContent),
   none: async () => {},
 };

@@ -384,7 +384,7 @@
       {
         "tool": "Bash",
         "inputField": "command",
-        "match": "/(^|[;&|(]\\s*|\\n\\s*)((python3?\\s+-m\\s+)?pytest\\b[^;&|\\n]*\\s(-n\\s|(web-tests|studies|lab)\\/?(\\s|$))|sh\\s+\\S*test-image\\/run\\.sh\\b)/",
+        "match": "/(^|[;&|(]\\s*|\\n\\s*)((python3?\\s+-m\\s+)?pytest\\b[^;&|\\n]*\\s(-n\\s|(web-tests|studies|lab)\\/?(\\s|$))|sh\\s+\\S*test-image\\/run\\.sh\\b|python3?\\s+\\S*quick\\.py\\b[^;&|\\n]*\\saffected\\b)/",
         "what": "a run of many tests in the foreground: \"{match}\"",
         "fix": "run it with run_in_background into a log, and arm Monitor on that log for its FAILED and ERROR lines and its end, to start on each failure while the rest runs",
         "unlessInputMatches": "/\"run_in_background\":\\s*true|-m\\s+[\\\\]?[\"']not full|\\btest_\\w*\\.py\\b/"

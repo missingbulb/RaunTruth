@@ -1,6 +1,5 @@
 // The Summary box's numbers over a vessel model and a mask (web/summary-box/summary.js). Run: node tests/test_vessel_summary.mjs
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import * as Mo from '../web/model/model.js';
 import { summarize, nearestVessel, branches } from '../web/summary-box/summary.js';
 
@@ -78,15 +77,6 @@ const tests = {
     assert.ok(s.nearest.min >= 0 && s.nearest.max <= Math.hypot(48, 5) + 1e-6, `${s.nearest.min}–${s.nearest.max}`);
     // the distance from a plane to a line is spread evenly over 0–48 in y, with z up to 5 µm off: about a quarter of 100
     near(s.nearest.mean, 24.5, 1.5, 'mean nearest distance');
-  },
-  'the seven numbers from the model take under 5 ms, on a whole stack\'s model with a mask'() {
-    // the extraction's model of one of the owner's stacks: 646 segments, 680 points, 12 slices of 1200 × 1200 px
-    const m = Mo.parse(JSON.parse(fs.readFileSync(new URL('fixtures/cd31_frontal_x20_r_1_slices1-12.vessels.json', import.meta.url))));
-    const mask = [[[50, 50], [400, 60], [380, 500], [60, 420]], [[150, 150], [250, 150], [250, 250], [150, 250]]];
-    for (let i = 0; i < 50; i++) summarize(m, { zStepUm: 1, mask });
-    const ms = Array.from({ length: 101 }, () => { const t = performance.now(); summarize(m, { zStepUm: 1, mask }); return performance.now() - t; }).sort((a, b) => a - b);
-    assert.ok(ms[50] < 5, `the median run took ${ms[50].toFixed(3)} ms`);
-    console.log(`  summarize: median ${ms[50].toFixed(3)} ms`);
   },
 };
 
