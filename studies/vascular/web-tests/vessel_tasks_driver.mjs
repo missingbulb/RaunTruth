@@ -371,6 +371,23 @@ try {
 
   // the area's doubts first (req/vascular/truth/tasks), each rejected here, then its junctions, one at a time
   check((await tasks()).step === "doubts", `the area opens on its doubts: ${(await tasks()).step}`);
+  // the next doubt's card slides in over the last; with the page's animations turned off
+  // (req/shell/resources-dialog/animations) it comes in at once, nothing sliding
+  {
+    const reject = () => page.evaluate(async () => {
+      const was = window.vascular.tasks().key;
+      document.querySelector("#task-card .verdict .no").click();
+      await new Promise((ok) => requestAnimationFrame(ok));
+      return { moved: window.vascular.tasks().key !== was, anims: $("#task-stage").getAnimations({ subtree: true }).length, leaving: document.querySelectorAll("#task-stage .leaving").length };
+    });
+    const moving = await reject();
+    await page.waitForFunction(() => !document.querySelector("#task-stage .leaving") && !$("#task-stage").getAnimations({ subtree: true }).length);
+    await page.evaluate(() => $("#motion").click());
+    const cut = await reject();
+    await page.evaluate(() => $("#motion").click());
+    check(moving.moved && moving.anims > 0 && moving.leaving === 1 && cut.moved && cut.anims === 0 && cut.leaving === 0,
+      `a doubt's card slides in over the last, and at once with animations off: ${JSON.stringify({ moving, cut })}`);
+  }
   await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "doubts"; k++) document.querySelector("#task-card .verdict .no").click(); });
   t = await tasks();
   const js = t.junctions;
