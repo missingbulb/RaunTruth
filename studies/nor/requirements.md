@@ -406,8 +406,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   cogwheel that opens the cards' options as a popup (`req/nor/cards/options`), a small Back link and
   a small Skip link; under it, its candidate's card (`req/nor/candidates/decide`),
   no number, state, separator or go-to button: the crop across the box's whole width, with big
-  thumbs up and down side by side under it. A verdict or a skip slides the next card in over the last one (no motion when the user asks
-  for reduced motion): the walk's next item not done, and once none is left Submit. Back, set by the
+  thumbs up and down side by side under it. A verdict or a skip slides the next card in over the last one (no motion with the page's animations off,
+  `req/shell/resources-dialog/animations`, or reduced motion asked for): the walk's next item not done, and once none is left Submit. Back, set by the
   owner on 2026-11-04, returns to the item the user was on before, as often as they like, to change
   a verdict, a skip or the measurements; it slides the other way. Entering an area frames it on the
   image, filling 0.6 of the view (`req/shell/image/frame`); inside an area the image pans to
