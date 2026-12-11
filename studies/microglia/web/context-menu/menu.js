@@ -1,7 +1,7 @@
 // The Microglia Finder's right-click menu (req/shell/image/menu): while annotating, adding a cell at the point, removing
 // the added one under it, the verdicts on the finder's cell under it and its area's check, each the GT action its task
 // control makes; the walk stays where it is, unless the verdict is on the walk's own cell.
-import * as G from "../ground-truth-tasks/gt_actions.js";
+import * as G from "../model/gt_actions.js";
 
 export function mount(shell, mg) {
   const st = shell.state;

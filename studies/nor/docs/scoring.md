@@ -47,7 +47,7 @@ file, they describe how a file of before is read into a model.
 with `fail` None. A failed candidate is an implementation detail, not part of the answer.
 
 **The ground truth**: no file a person submitted exists yet for NoR (its Drive folder is empty), so the /3 shape was
-read from the page's writer (`studies/nor/web/ground-truth-tasks/gt_actions.js`) and the test fixture, not from a real file; the only
+read from the page's writer (`studies/nor/web/model/gt_actions.js`) and the test fixture, not from a real file; the only
 real file is the lab's own `lab/truth/claude_v1.json` (/2 shape: 200 points, 72 NoR, 93 not, 35 undecided).
 
 | what the file holds | its state | scored as |

@@ -163,9 +163,9 @@ func TestAListedLayerCrossingPassesAndOneNoLongerMadeIsFound(t *testing.T) {
 
 func TestTheTestStudyIsHeldToTheSameLayers(t *testing.T) {
 	got := studyLayerFindings(t, with(cleanStudy("web-tests/studies/teststudy/web/"), map[string]string{
-		"web-tests/studies/teststudy/web/teststudy.js":                     "export const parts = {};\n",
-		"web-tests/studies/teststudy/web/summary-box/summary.js":           "import { a } from \"../ground-truth-tasks/tasks.js\";\nexport function mount(shell, fx) {}\n",
-		"web-tests/studies/teststudy/web/ground-truth-tasks/gt_actions.js": "export const blank = () => ({});\n",
+		"web-tests/studies/teststudy/web/teststudy.js":               "export const parts = {};\n",
+		"web-tests/studies/teststudy/web/summary-box/summary.js":     "import { a } from \"../ground-truth-tasks/tasks.js\";\nexport function mount(shell, fx) {}\n",
+		"web-tests/studies/teststudy/web/ground-truth-tasks/rows.js": "export const blank = () => ({});\n",
 	}))
 	want(t, got,
 		`^web-tests/studies/teststudy/web/summary-box/summary\.js:1 .*imports \.\./ground-truth-tasks/tasks\.js`,

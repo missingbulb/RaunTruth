@@ -1,6 +1,6 @@
 // The Microglia Finder's model view layer (req/shell/study/parts): each cell a thin ring at its soma over the image, the
 // walk's cell ringed, the Model menu's look of these, a click on a cell, and a curated ground truth's cells.
-import * as G from "../ground-truth-tasks/gt_actions.js";
+import * as G from "../model/gt_actions.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const style = "layer.css";
 // the viewers it draws on (req/shell/study/viewer-choice)

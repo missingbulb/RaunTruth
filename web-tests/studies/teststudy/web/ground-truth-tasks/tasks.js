@@ -1,7 +1,7 @@
 // TestStudy's ground-truth controls: its tasks, checking the count and its marks, each mark an item of the second
 // (req/shell/ground-truth/selection), the open one the tagger's choice, else the first not done, open once there is a
 // count and the tagger tags; the count's tick; and the count with no mark, before any run.
-import { final, document as docOf } from "./gt_actions.js";
+import { final, document as docOf } from "../model/gt_actions.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "tasks.html";
 

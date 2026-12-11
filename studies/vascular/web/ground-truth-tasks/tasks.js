@@ -10,7 +10,7 @@ import * as MV from '../model-view-layer/model_view.js';
 import { build, junctionPicture, junctionArms, vesselPicture } from './item_pictures.js';
 import { umText } from './widths.js';
 import { widthAt } from './width_card.js';
-import { STEP, STEPS_BEFORE, hundredths, within } from './gt_actions.js';
+import { STEP, STEPS_BEFORE, hundredths, within } from '../model/gt_actions.js';
 
 const $ = (id) => document.getElementById(id);
 // an area done: every one of these points across it, each way, lies in a box kept for it

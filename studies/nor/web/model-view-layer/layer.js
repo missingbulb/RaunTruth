@@ -2,7 +2,7 @@
 // image, the NoRs added by hand, the selection ring, a candidate's tip under the pointer, the Show menu's look of all
 // these, and a curated ground truth's NoRs. What it needs of the study's page is the page module's shared, to which it
 // adds what the page and the other parts draw with.
-import * as N from "../ground-truth-tasks/gt_actions.js";
+import * as N from "../model/gt_actions.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const style = "layer.css";
 

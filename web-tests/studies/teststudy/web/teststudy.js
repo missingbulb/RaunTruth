@@ -1,5 +1,5 @@
 // TestStudy's page: the shell's two algorithms run at a fixed threshold, and the count; the count and its marks
-// are its ground truth, kept as GT actions (ground-truth-tasks/gt_actions.js). Its UI parts draw the rest (req/shell/study/parts);
+// are its ground truth, kept as GT actions (model/gt_actions.js). Its UI parts draw the rest (req/shell/study/parts);
 // this module holds what they share: the selection, the counted pixels, and draws, which each part adds its drawing to
 // and which run, in the parts' order, after each change of the shell's log.
 // the grey level the count is above: the algorithm's own, never a setting on the page

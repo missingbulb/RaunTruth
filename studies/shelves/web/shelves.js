@@ -6,8 +6,8 @@
 // algorithm and the readers, and holds what the parts share: the books and the page's state over them, and the steps
 // of the walk more than one part takes.
 import { engineSet, reader, services, READERS, MODELS, WORDS } from "./services/reading.js";
-import { clockwise, inPlace, nextAdded, blank, reading, run as change } from "./ground-truth-tasks/gt_actions.js";
-import { oldDraft } from "./ground-truth-tasks/old_draft.js";
+import { clockwise, inPlace, nextAdded, blank, reading, run as change } from "./model/gt_actions.js";
+import { oldDraft } from "./services/old_draft.js";
 import { straighten as cut } from "./ground-truth-tasks/straighten.js";
 import { label as fieldsOf } from "./ground-truth-tasks/fields.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";

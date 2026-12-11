@@ -3319,6 +3319,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
   <details>
 
+  Changed by the owner on 2026-12-11 (missingbulb/RaunTruth#1313): the study's actions live in `web/model/`, the
+  folder of its pure model code (`req/shell/study/layers`).
+
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study that keeps a development
   history keeps it in `web/development_history.json` (`req/setup/algorithm/history`), one more place the layout file
   fixes.
@@ -3326,7 +3329,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-07, to keep `study.json` to what the study decides. A study's id is its folder's name; its
   icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`; a study that runs Python keeps
   it in `algorithm/`, its list of algorithms in `web/algorithms.json` and their numbers in `web/algorithm_metrics.json`,
-  and its ground truth's pure actions in `web/ground-truth-tasks/gt_actions.js`. The places are one file's,
+  and its ground truth's pure actions in `web/model/gt_actions.js`. The places are one file's,
   `web/shared/study_layout.json`, which the page, the build and the lab read alike. The toolbar's Model menu is
   `modelMenu` in `study.json`. Test: `web-tests/test_study_contract.py`.
   </details>

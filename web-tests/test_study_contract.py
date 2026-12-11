@@ -54,6 +54,16 @@ def test_a_study_names_nothing_its_folder_fixes(path):
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_studys_gt_actions_sit_with_its_model_code(path):
+    """req/shell/study/layout, req/shell/study/layers: a study keeping GT actions keeps them where the layout says, which is
+    among its pure model code in web/model/, the one folder its parts and services all reach."""
+    base = os.path.dirname(path)
+    kept = sorted(os.path.relpath(f, base) for f in glob.glob(os.path.join(base, 'web', '**', 'gt_actions.js'), recursive=True))
+    assert kept in ([], [build.study_layout.LAYOUT['truthActions']]), kept
+    assert all(f.split(os.sep)[:2] == ['web', 'model'] for f in kept), kept
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_lists_its_parts_in_its_page_module(path):
     """req/shell/study/parts: the page module lists the study's parts, each a module in its part's own folder, and every
     panel and stylesheet under its web/ is one a module names, in its own folder."""

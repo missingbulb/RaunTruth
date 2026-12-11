@@ -2,8 +2,8 @@
 // model.js's; an action names a point and a segment by its id, a whole number that stays its own through every edit, so it
 // means the same item after the model is saved and read again. An action is recorded in the image's own units, pixels
 // and slices to the thousandth, as its file is (`recorded`); the page hands one in µm, as the model is in the page.
-import * as Mo from '../model/model.js';
-import { build, inBox } from '../model/model_items.js';
+import * as Mo from './model.js';
+import { build, inBox } from './model_items.js';
 
 // the columns the common actions are written by in a history
 export const COLUMNS = { move: ['node', 'x', 'y', 'z'], attach: ['node', 'x', 'y', 'z', 'onto'], connect: ['from', 'to'], draw: ['from', 'to'],

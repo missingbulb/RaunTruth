@@ -2,7 +2,7 @@
 // the book under a point, a click opening it and a double-click its text, and the curated ground truth's final results.
 // What it needs of the page, and what it adds for the others, is the page module's shared.
 import { lines as textOf, placement, backing } from "./book_text.js";
-import { joined, pictured, shape } from "../ground-truth-tasks/gt_actions.js";
+import { joined, pictured, shape } from "../model/gt_actions.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const style = "layer.css";
 

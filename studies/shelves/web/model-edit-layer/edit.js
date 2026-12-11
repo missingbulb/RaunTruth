@@ -1,7 +1,7 @@
 // The Bookshelf Reader's model edit layer: the open book's corners and the book being drawn, over the photo; the pointer
 // dragging a corner or clicking a missed book's four; and a book's text edited in place on the photo. What it needs of
 // the page, and what it adds for the others, is the page module's shared.
-import { FIELDS } from "../ground-truth-tasks/gt_actions.js";
+import { FIELDS } from "../model/gt_actions.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const style = "edit.css";
 

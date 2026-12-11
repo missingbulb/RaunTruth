@@ -2,7 +2,7 @@
 // bar, one cell at a time, area by area, the walk's area framed on the image and its areas on the minimap, how finished
 // the ground truth is, its Save, and the image with no cell before the finder has run. It adds the walk to the page
 // module's shared, which the other parts move along.
-import * as G from "./gt_actions.js";
+import * as G from "../model/gt_actions.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "tasks.html", style = "tasks.css";
 

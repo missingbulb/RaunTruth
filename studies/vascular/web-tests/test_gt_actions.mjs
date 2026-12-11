@@ -1,8 +1,8 @@
-// The vessel model's ids, and the study's GT actions (web/ground-truth-tasks/gt_actions.js), on small drawn models, under Node.
+// The vessel model's ids, and the study's GT actions (web/model/gt_actions.js), on small drawn models, under Node.
 // Run: node tests/test_gt_actions.mjs
 import assert from 'node:assert/strict';
 import * as Mo from '../web/model/model.js';
-import * as S from '../web/ground-truth-tasks/gt_actions.js';
+import * as S from '../web/model/gt_actions.js';
 import { build } from '../web/model/model_items.js';
 import { actionLog, replay, readHistory, writeHistory } from '../../../web/shared/truth_actions.js';
 

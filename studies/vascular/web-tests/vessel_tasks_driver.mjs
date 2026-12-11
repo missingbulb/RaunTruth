@@ -20,7 +20,7 @@ import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { parseModel } from "../../../web/shared/model_file.js";
 import { readHistory } from "../../../web/shared/truth_actions.js";
-import { COLUMNS } from "../web/ground-truth-tasks/gt_actions.js";
+import { COLUMNS } from "../web/model/gt_actions.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);

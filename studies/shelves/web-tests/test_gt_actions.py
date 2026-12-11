@@ -1,4 +1,4 @@
-"""req/shelves/truth/task: the study's GT actions (web/ground-truth-tasks/gt_actions.js) on small hand-built books, and the colour of Edit History's ring against the photo's channels and what the page draws, run under Node.
+"""req/shelves/truth/task: the study's GT actions (web/model/gt_actions.js) on small hand-built books, and the colour of Edit History's ring against the photo's channels and what the page draws, run under Node.
 req/shell/study/model-schema: the file the page writes is a model of model.schema.json, the same model the scorer reads and the algorithm's model() makes."""
 import copy
 import json

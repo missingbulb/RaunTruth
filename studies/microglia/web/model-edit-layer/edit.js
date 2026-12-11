@@ -1,6 +1,6 @@
 // The Microglia Finder's model edit layer (req/shell/study/parts): a cell the finder missed added where the tagger clicks,
 // in the walk's area, and a cell's verdict, each a GT action; what the tasks and the right-click menu edit with.
-import * as G from "../ground-truth-tasks/gt_actions.js";
+import * as G from "../model/gt_actions.js";
 // the viewers it draws on (req/shell/study/viewer-choice)
 export const on2d = true;
 export const on3d = false;
