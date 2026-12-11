@@ -34,7 +34,7 @@ export function mount(shell) {
   let into = null, entering = [], current = null;
   w.watchEach("books", books, (b) => b.id, {
     enter: (b, i) => entering.push([b, i]),
-    update: (b) => { const was = drawn.get(b.id); if (!was) return; const k = book(b, current); was.replaceWith(k); drawn.set(b.id, k); fitText(k); },
+    update: (b) => { const was = drawn.get(b.id); if (!was) return; const k = book(b, current); was.replaceWith(k); drawn.set(b.id, k); },
     exit: (b) => { drawn.get(b.id)?.remove(); drawn.delete(b.id); },
     done: (items) => {
       if (!into?.isConnected && !items.length) { into = null; drawn.clear(); entering = []; return; }
@@ -42,8 +42,7 @@ export function mount(shell) {
       if (g !== into) {
         into = g; drawn.clear();
         g.replaceChildren(...items.map((b) => { const k = book(b, current); drawn.set(b.id, k); return k; }));
-        fitText(g);
-      } else for (const [b, i] of entering) { const k = book(b, current); drawn.set(b.id, k); g.insertBefore(k, g.children[i] ?? null); fitText(k); }
+      } else for (const [b, i] of entering) { const k = book(b, current); drawn.set(b.id, k); g.insertBefore(k, g.children[i] ?? null); }
       entering = [];
     },
   });
@@ -77,20 +76,33 @@ export function mount(shell) {
     p.lines.forEach((line, i) => {
       const t = el("text", { y: (i - (p.lines.length - 1) / 2) * p.step, "font-size": p.size, fill: ink, ...(i ? {} : { class: "first" }), "data-room": p.width - p.size * 0.3 });
       t.textContent = line;
+      fit(t);
       g.append(t);
     });
     return g;
   }
-  // a line longer than its backing, the font's letters wider than the layout took them to be, pressed to fit it
+  // a line longer than its backing, the font's letters wider than the layout took them to be, pressed to fit it before
+  // its book is drawn: each size, weight and text measured once, in a text of the labels' style the page never shows
   const lengths = new Map();
-  function fitText(g) {
-    for (const t of g.querySelectorAll(".bs-label text")) {
-      const key = `${t.getAttribute("font-size")}|${t.getAttribute("class")}|${t.textContent}`;
-      // a layer not shown has no length to measure: measured once it is
-      if (!lengths.has(key)) { const n = t.getComputedTextLength(); if (n > 0) lengths.set(key, n); }
-      const room = +t.dataset.room;
-      if (lengths.get(key) > room) { t.setAttribute("textLength", room); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+  let probe = null;
+  function fit(t) {
+    const key = `${t.getAttribute("font-size")}|${t.getAttribute("class")}|${t.textContent}`;
+    if (!lengths.has(key)) {
+      if (!probe?.isConnected) probe = document.querySelector("#bs-measure text");
+      if (!probe) {
+        const box = el("svg", { id: "bs-measure", "aria-hidden": "true", style: "position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden" });
+        const g = el("g", { class: "bs-label" });
+        probe = el("text");
+        g.append(probe); box.append(g); document.body.append(box);
+      }
+      probe.setAttribute("font-size", t.getAttribute("font-size"));
+      probe.setAttribute("class", t.getAttribute("class") ?? "");
+      probe.textContent = t.textContent;
+      const n = probe.getComputedTextLength();
+      if (n > 0) lengths.set(key, n);
     }
+    const room = +t.dataset.room;
+    if (lengths.get(key) > room) { t.setAttribute("textLength", room); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
   }
 
   return {
