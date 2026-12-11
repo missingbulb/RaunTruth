@@ -202,35 +202,35 @@
  "vascular": {
   "approve": {
    "changed": {
-    "10x": 13261,
-    "1x": 1327,
-    "40x": 53041
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
    },
-   "scales": false
+   "scales": true
   },
   "decline": {
    "changed": {
-    "10x": 13260,
-    "1x": 1326,
-    "40x": 53040
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
    },
-   "scales": false
+   "scales": true
   },
   "delete-segment": {
    "changed": {
-    "10x": 13260,
-    "1x": 1326,
-    "40x": 53040
+    "10x": 6461,
+    "1x": 647,
+    "40x": 25841
    },
    "scales": false
   },
   "move": {
    "changed": {
-    "10x": 13260,
-    "1x": 1326,
-    "40x": 53040
+    "10x": 3,
+    "1x": 3,
+    "40x": 3
    },
-   "scales": false
+   "scales": true
   },
   "review": {
    "changed": {
@@ -238,15 +238,15 @@
     "1x": 19,
     "40x": 19
    },
-   "scales": false
+   "scales": true
   },
   "undecide": {
    "changed": {
-    "10x": 13260,
-    "1x": 1326,
-    "40x": 53040
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
    },
-   "scales": false
+   "scales": true
   }
  }
 }
