@@ -74,6 +74,20 @@ jobs:
           persist-credentials: false
       - id: names
         run: echo "names=$(python3 dev/tools/test-image/shard.py names)" >> "$GITHUB_OUTPUT"
+  # the quick loop kept quick, and its map of what the tests read whole (req/checks/quick-loop/guards)
+  quick:
+    name: Quick loop
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 dev/tools/test-image/quick.py check
   # every test, on Chromium, before the pull request can merge (req/checks/ci-sets), in the test image, with no way off the
   # machine: a group of them by what they cover on each runner, side by side
   shard:
@@ -102,3 +116,7 @@ jobs:
         env:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
           GROUP: ${{ matrix.group }}
+      # a failed test the map would not have picked for this change, said on the run; it fails nothing (req/checks/quick-loop/guards)
+      - name: Name the failed tests the change would not have reached
+        if: failure()
+        run: python3 dev/tools/test-image/quick.py missed .pytest_cache/v/cache/lastfailed
