@@ -3,7 +3,7 @@
   "10x": 600,
   "1x": 60
  },
- "recorded": "mig-shelves 195047d9",
+ "recorded": "HEAD 33e9e971",
  "scenarios": {
   "drag": {
    "10x": {
@@ -44,17 +44,17 @@
        "update": 2
       }
      },
-     "layouts": 18,
+     "layouts": 19,
      "listeners": -16,
      "loops": 0,
      "mutations": {
       "layer": 2,
       "menu": 0,
-      "summary": 22,
-      "tasks": 48
+      "summary": 24,
+      "tasks": 52
      },
      "nodes": -65,
-     "recalcs": 24,
+     "recalcs": 25,
      "webgl": {
       "draws": 0,
       "frames": 0,
@@ -154,17 +154,17 @@
        "update": 2
       }
      },
-     "layouts": 18,
+     "layouts": 19,
      "listeners": -16,
      "loops": 0,
      "mutations": {
       "layer": 2,
       "menu": 0,
-      "summary": 22,
-      "tasks": 48
+      "summary": 24,
+      "tasks": 52
      },
      "nodes": -65,
-     "recalcs": 24,
+     "recalcs": 25,
      "webgl": {
       "draws": 0,
       "frames": 0,
