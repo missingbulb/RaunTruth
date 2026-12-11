@@ -17,6 +17,7 @@ import { outsideServer, offSite, FAKED } from "./fakes/outside_server.mjs";
 import { COPY } from "./page_pixels.mjs";
 import { STEP } from "./deadlines.mjs";
 import { idle } from "./page_until.mjs";
+import { PAGE_LEDGER, timed, waitedOn, writeLedger } from "./wait_ledger.mjs";
 import { driveIn } from "./fakes/google_drive.mjs";
 import { signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
@@ -245,7 +246,7 @@ async function install(ctx, world, outside) {
     outside.offline = on;
   };
   const newPage = ctx.newPage.bind(ctx);
-  ctx.newPage = async () => { const page = await newPage(); onSitePages(page); ownRoutes(page); crashesHeard(page); return page; };
+  ctx.newPage = async () => { const page = await newPage(); onSitePages(page); ownRoutes(page); crashesHeard(page); ledgered(page); return page; };
   for (const fake of FAKES) await fake(ctx, world, outside);
   underWork(driveIn(world), "outage", "Drive's outage");
   underWork(driveIn(world), "checksums", "whether Drive gives checksums");
@@ -254,6 +255,7 @@ async function install(ctx, world, outside) {
   await ctx.addInitScript(COPY);
   await ctx.addInitScript(ON_THE_WIRE);
   await ctx.addInitScript(NO_NATIVE_TOOLTIP);
+  await ctx.addInitScript(PAGE_LEDGER);
   ownRoutes(ctx);
   ctx.on("console", (m) => {
     if ((m.type() !== "warning" && m.type() !== "error") || ofWorker(m)) return note(`${m.type()}: ${m.text()}`);
@@ -283,6 +285,18 @@ async function install(ctx, world, outside) {
   return ctx;
 }
 
+// a page's loads and sleeps told in the run's wait ledger (wait_ledger.mjs)
+function ledgered(page) {
+  for (const [name, reason] of [["goto", "load"], ["reload", "load"], ["goBack", "load"], ["goForward", "load"], ["waitForTimeout", "sleep"]]) {
+    const f = page[name].bind(page);
+    page[name] = (...a) => timed(reason, () => f(...a));
+  }
+  for (const name of ["waitForFunction", "waitForSelector"]) {
+    const f = page[name].bind(page);
+    page[name] = (...a) => waitedOn(page, "page-wait", () => f(...a));
+  }
+}
+
 // a page whose process died: said as it happens, where a later step only finds the page gone
 const crashesHeard = (page) => page.on("crash", () => said("crash", "the page's process died", page.url()));
 
@@ -295,7 +309,7 @@ const launching = (options = {}) => ({ ...LAUNCH, ...options, args: [...(LAUNCH.
 const opening = () => outsideServer({ left: (href) => said("request", "left this machine: " + href), cutAs: (href, name) => cuts.set(href, name) });
 
 export async function launch(pw, options = {}) {
-  const browser = await pw[ENGINE].launch(launching(options)), world = {};
+  const browser = await timed("launch", () => pw[ENGINE].launch(launching(options))), world = {};
   worlds.set(browser, world);
   const newContext = browser.newContext.bind(browser);
   const opened = [];
@@ -325,7 +339,7 @@ export const siteOf = (browser) => ({ settings: settingsIn(worlds.get(browser)),
 // of its own unless given one (world.mjs gives its own)
 export const keptContext = async (pw, options, world = {}) => {
   const outside = await opening();
-  return install(await pw[ENGINE].launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), "kept-")), { ...launching(options), ...outside.contextOptions }), world, outside);
+  return install(await timed("launch", () => pw[ENGINE].launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), "kept-")), { ...launching(options), ...outside.contextOptions })), world, outside);
 };
 
 // What the browser and the page say of a request the network does not carry, offline: the browser's line for the
@@ -436,6 +450,7 @@ export async function expecting(pattern, during, { maybe = false } = {}) {
 process.on("SIGTERM", () => { console.error("stopped by its test, still running"); process.exit(1); });
 
 process.on("exit", (code) => {
+  writeLedger();
   for (const e of [...reading]) { reading.delete(e); e.late(); }
   if (unexpected.length) {
     process.stderr.write(`\n${unexpected.length} warning(s) or error(s) no case expected:\n` + [...new Set(unexpected)].map((l) => "  " + l).join("\n") + "\n");
