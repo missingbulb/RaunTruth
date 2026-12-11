@@ -39,7 +39,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
 - `article` — optional, a link to the study's article, which the header shows beside its name (`req/shell/study/article`).
 - Fixed places, which `study.json` never names (`req/shell/study/layout`, `web/shared/study_layout.json`): the id is the folder's
   name, the page module `web/<id>.js`, the icon `web/icon.svg`, the poster `web/poster.jpg`, the Python `algorithm/`, the
-  algorithms `web/algorithms.json` and `web/algorithm_metrics.json`, the GT actions `web/ground-truth-tasks/gt_actions.js`.
+  algorithms `web/algorithms.json` and `web/algorithm_metrics.json`, the GT actions `web/model/gt_actions.js`.
 - `icon`, `poster` and `description` — its tab icon (an SVG), its shared link's preview (a 1200 × 630 JPEG), both
   at those places, and in `study.json` one line of at most 160 characters for that preview. Required of every study under
   `studies/` (`req/shell/site/icons`); a poster is a screenshot of the study's page at work under a banner with

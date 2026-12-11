@@ -1,4 +1,4 @@
-"""req/microglia/truth/actions: the study's GT actions (web/ground-truth-tasks/gt_actions.js) on a small hand-built run,
+"""req/microglia/truth/actions: the study's GT actions (web/model/gt_actions.js) on a small hand-built run,
 replayed by the shell's action log, run under Node (test_gt_actions.mjs)."""
 import os
 

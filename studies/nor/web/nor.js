@@ -4,8 +4,8 @@
 // measurements and makes the cards. It runs in the shell's page (web/study/shell.js), which hands it the services below, and
 // then mounts the study's UI parts (req/shell/study/parts), each handed this module's shared, to which each adds what
 // the page and the others call once all are mounted.
-import * as N from "./ground-truth-tasks/gt_actions.js";
-import { oldMarks, OLD_KEYS } from "./ground-truth-tasks/old_marks.js";
+import * as N from "./model/gt_actions.js";
+import { oldMarks, OLD_KEYS } from "./services/old_marks.js";
 import * as channelDisplay from "./channel-display/channels.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
 import * as modelEditLayer from "./model-edit-layer/lines.js";

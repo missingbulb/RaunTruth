@@ -2,7 +2,7 @@
 // left bar, one item at a time, area by area, the walk's area framed on the image and its areas on the minimap, how
 // finished the ground truth is, its Submit, and the image with no candidate before any finder has run. What it needs of the study's page is the page module's
 // shared, to which it adds the walk the page and the other parts move along.
-import * as N from "./gt_actions.js";
+import * as N from "../model/gt_actions.js";
 import { cards } from "./cards.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "tasks.html", style = "tasks.css";

@@ -27,7 +27,7 @@ import { serveSite } from "../../../web-tests/site_server.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
 import { readHistory as readLines, writeHistory, canonical } from "../../../web/shared/truth_actions.js";
-import { COLUMNS } from "../web/ground-truth-tasks/gt_actions.js";
+import { COLUMNS } from "../web/model/gt_actions.js";
 const readHistory = (h) => readLines(h, { columns: COLUMNS });
 import { parseModel } from "../../../web/shared/model_file.js";
 import { unsettled } from "../../../web-tests/page_acts.mjs";

@@ -5,7 +5,7 @@
 import * as MV from "./model-view-layer/model_view.js";
 import * as tasks from "./ground-truth-tasks/tasks.js";
 import * as summary from "./summary-box/summary_view.js";
-import { oldEdits } from "./ground-truth-tasks/old_edits.js";
+import { oldEdits } from "./services/old_edits.js";
 import * as channelDisplay from "./channel-display/channel_order.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
 import * as modelEditLayer from "./model-edit-layer/edit.js";

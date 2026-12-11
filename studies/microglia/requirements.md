@@ -58,7 +58,7 @@ volume wait for z-stacks (`docs/STATE.md`).
   <details>
 
   Asked by the owner on 2026-12-08 ("the basic work for GT tagging controls"). **Tentative**: built before the owner
-  walked it. `web/ground-truth-tasks/gt_actions.js`: the finder's cells keep its ids (c1, c2, …), a cell the tagger adds is
+  walked it. `web/model/gt_actions.js`: the finder's cells keep its ids (c1, c2, …), a cell the tagger adds is
   u1, u2, …, approved as it is added, and their no removes it; a no on a finder's cell leaves it out of the file (the
   history keeps it). The model is final (`req/shell/ground-truth/final`) once every finder's cell has a verdict and every
   pixel of the image is checked for missed cells, whatever the areas. Test: `web-tests/test_microglia_gt_actions.py`.

@@ -1,7 +1,7 @@
-// req/microglia/truth/actions: the Microglia Finder's GT actions (web/ground-truth-tasks/gt_actions.js) on a small hand-built
+// req/microglia/truth/actions: the Microglia Finder's GT actions (web/model/gt_actions.js) on a small hand-built
 // run, replayed by the shell's action log, under Node.
 import assert from "node:assert/strict";
-import * as G from "../web/ground-truth-tasks/gt_actions.js";
+import * as G from "../web/model/gt_actions.js";
 import { actionLog } from "../../../web/shared/truth_actions.js";
 
 const DAY = "2026-12-08T10:00:00.000Z";

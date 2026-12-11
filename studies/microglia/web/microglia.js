@@ -1,7 +1,7 @@
 // The Microglia Finder's page module: its lifecycle and what its parts share. The finder (the study's Python) proposes
 // cells, each a soma's centre; the tagger's verdicts, the cells they add and the areas they check are GT actions in the
-// shell's log (ground-truth-tasks/gt_actions.js), which the parts draw after each change, in the parts' order.
-import * as G from "./ground-truth-tasks/gt_actions.js";
+// shell's log (model/gt_actions.js), which the parts draw after each change, in the parts' order.
+import * as G from "./model/gt_actions.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
 import * as modelEditLayer from "./model-edit-layer/edit.js";
 import * as groundTruthTasks from "./ground-truth-tasks/tasks.js";

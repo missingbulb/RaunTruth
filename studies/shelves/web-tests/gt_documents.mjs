@@ -1,7 +1,7 @@
 // The Bookshelf Reader's files as the page writes them, printed as JSON for test_gt_actions.py to hold to the study's model
 // schema and scorer: {output, runs: {name: {doc, again, work}}, old: [{file, doc, work}]}, `again` being the document of the file
 // read back and `work` what the tagger did on the model, which no file holds.
-import * as S from '../web/ground-truth-tasks/gt_actions.js';
+import * as S from '../web/model/gt_actions.js';
 
 const at = '2026-11-17T10:00:00.000Z';
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];

@@ -1,7 +1,7 @@
 // The NoR Finder's model edit layer (req/shell/study/parts): a NoR added by hand where the finder proposed none, or removed,
 // and the measuring lines' ends dragged on a card's crop, each a GT action. What it needs of the study's page is the page
 // module's shared, to which it adds what the cards and the right-click menu edit with.
-import * as N from "../ground-truth-tasks/gt_actions.js";
+import * as N from "../model/gt_actions.js";
 
 // The measuring lines after a handle (line k, end j) is dragged to P. The two green ends and the two red
 // ends stay on one straight axis, in order and at least a pixel apart. A red end only slides along it. A

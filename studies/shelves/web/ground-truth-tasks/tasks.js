@@ -1,7 +1,7 @@
 // The Bookshelf Reader's ground-truth controls: one task, every book in the order they stand, then the missed ones,
 // then Submit. The book open shows its picture, Flip, its fields and the verdict; with none open, the tools for the
 // missed books. What it needs of the page, and what it adds for the others, is the page module's shared.
-import { FIELDS, final, turned } from "./gt_actions.js";
+import { FIELDS, final, turned } from "../model/gt_actions.js";
 import { homography } from "./straighten.js";
 import { rotate } from "../services/reading.js";
 

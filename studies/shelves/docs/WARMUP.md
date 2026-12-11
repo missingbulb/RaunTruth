@@ -24,8 +24,8 @@ algorithm/               the study's algorithm, the only Python the page loads; 
 web/algorithms.json      the page's list of versions, one marked `default`, the one the page runs: each one's title, icon and steps
 web/algorithm_metrics.json  each version's precision and recall, written by `python3 lab/run.py shelves --write`
 web/shelves.js           the page: Find books (one run), Read titles, the titles in Summary, the ground-truth task and its pictures
-web/ground-truth-tasks/gt_actions.js        the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: each book has an id (b1, b2, … the finder's, u1, u2, … the tagger's), never shown
-web/ground-truth-tasks/old_draft.js         the draft kept before Edit History, offered once through shell.gt.legacy
+web/model/gt_actions.js        the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: each book has an id (b1, b2, … the finder's, u1, u2, … the tagger's), never shown
+web/services/old_draft.js         the draft kept before Edit History, offered once through shell.gt.legacy
 web/services/reading.js           the page's engines: the services the run asks for, and the tagger's three readers
 web/words/names.txt      Hebrew Wikipedia titles' words the readings are spelled by after the subtitle list (CC BY-SA 4.0, names.py)
 web/tessdata/            Tesseract's Hebrew and English (4.0.0_best_int, from @tesseract.js-data/*@1.0.0, MIT): served by the site, pinned
