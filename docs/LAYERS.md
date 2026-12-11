@@ -45,10 +45,40 @@ the shell between them (`req/shell/study/layers`, `req/shell/study/watched`):
 8. **A new study file goes in exactly one of**: a part folder, `model/`, `services/`, or a data folder holding no
    scripts. A check refuses anything else, and refuses an import that crosses these lines.
 
-A study is drawn this way once its page module declares `export const viewState = {...}` (`{}` where it keeps no key
-of its own): then its parts receive the shell narrowed (no `gt.on`, `shell.state` read-only, `shared` frozen) and
-`shell.watched`. Code that acts and then needs the page drawn in the same function (to focus or measure what the
-draw makes) moves that work into the watch that draws it, or calls `shell.watched.flush()` first.
+Every study's page module declares `export const viewState = {...}`, its own keys and their first values (`{}` where it
+keeps none); the shell refuses a study whose page module declares none, with a warning, and opens it with no page code
+of its own. Its page module and parts receive the shell narrowed: `shell.state` read-only, `shared` frozen, and for a
+part no `gt.on`. Nothing acts without a model: the shell does not make one on a first action, and a study's add or menu
+with no model does nothing.
+
+## The watched state in brief
+
+`shell.watched` (`web/study/watched_state.js`; `req/shell/study/watched`):
+
+- `get()` the snapshot `{ model, shown, why, action, ui, study, page }`: `shown` is the model as a drag previews it,
+  `ui` the shell's keys (`selected`, `hover`, `task`, `area`, `preview`, `tagging`, `areas`, `mask`, `zoom`), `study`
+  the keys the page module declared.
+- `set(patch)` writes view-state keys; one nobody declared, or one the writer may not write, throws.
+- `watch(name, select, draw, { same })` draws once at the end of the event, when `select(snapshot)` is no longer
+  `same` as last time (`shallow` for an object of several values).
+- `watchEach(name, list, idOf, { enter, update, exit, done })` draws a list item by item: only what entered, changed
+  or left.
+- `memo(fn)` caches a selector on its arguments; `flush()` draws now, for code that must measure or focus what a draw
+  made in the same function.
+- `stats` counts every draw by watch name, which the tests read.
+
+## Where a new study's code goes
+
+| it is | it goes in | it may import |
+|---|---|---|
+| the study's lifecycle: opening, running its algorithm, results; `viewState`; the only `gt.on` | `web/<id>.js` | everything below |
+| a corner of the page it draws and listens to | `web/<part>/` (`model-view-layer`, `model-edit-layer`, `ground-truth-tasks`, `context-menu`, `toolbar-controls`, `summary-box`, `channel-display`, `image-browser`) | its own folder, `model/` |
+| actions, `run`, what is computed from a model | `web/model/` (`gt_actions.js` among it) | `model/` |
+| an engine, a worker, a download, storage | `web/services/` | its own folder, `model/` |
+| data, no script | any other folder | - |
+
+The `study-layers-apart` check refuses a file or an import outside this table. Its list of allowed crossings,
+`.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, is empty and only ever shrinks.
 
 ## Rendering cost: the baselines and how they move
 
@@ -61,7 +91,7 @@ usual size and on one ten times larger, against its `web-tests/render_counts.jso
 above its baseline fails; a count below it passes and the run says `render cost improved`. A recording plays the
 page three times and keeps each count's highest; a kind of count that differs between the plays (a frame's timing
 decides whether two style changes share a recalculation) is named under `unsteady` and recorded, never compared, and
-stays so until a person takes it out.
+stays so until a person takes it out; no study's baseline has one now.
 
 A baseline is rewritten only when asked. On a change that moves a count, record the study's counts and read the diff:
 
@@ -73,16 +103,21 @@ RENDER_COUNTS=update python3 -m pytest -q studies/nor/web-tests/test_nor_render_
 MODEL_EDIT_COUNTS=update python3 -m pytest -q web-tests/test_model_edit_cost.py
 ```
 
+The model-edit bench (`web-tests/model_edit_bench.mjs`) runs one GT action of each type on a frozen model 1, 10 and 40
+times the usual size: `count` the items an action hands back as new objects (what the baseline holds), `time` their
+medians in ms, never gated.
+
 Each records from the run and fails, so the new file is read before the next run passes. Run it twice: the two
 files may differ only in an `unsteady` kind's counts. A pull request that raises any count says why in its body; a scenario
 whose count stays high by design says so in its `why` beside the count. `scales: true` on a scenario holds its
-counts equal at both sizes, and is set by hand once the page earns it.
+counts equal at both sizes, and is set by hand once the page earns it. Read a failure as `<scenario> <size>
+<count>: now, above the recorded`; `mutations.<region>` names the part of the page that was rewritten.
 
 Time and memory are a trend, never a gate. After a change that claims or fears a rendering cost, append a row per
 study to `dev/tools/perf/render_timings.json`, naming what was measured:
 
 ```
-RENDER_WHAT="before layers" python3 web-tests/render_cost.py record
+RENDER_WHAT="after layers" python3 web-tests/render_cost.py record
 ```
 
 The watched state's own cost, apart from any drawing, on lists of 272 to 27,200 items: its counts are held by
