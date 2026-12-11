@@ -3,8 +3,9 @@ import { cdnFile } from "../../../web-tests/fakes/cdn.mjs";
 // A stand-in Tesseract for the Bookshelf Reader's page tests, and the reader it is kept as: the real one comes from a
 // CDN the tests do not reach. It reads the BMP's own width and height: "Title <w>x<h>", 90% sure across, 20% sure up
 // or down. It counts what it is asked in window.tess: the languages each worker was made for, and the crops read; with
-// tess.hold set, a read waits in tess.held until tess.release() lets every one waiting go.
-export const TESSERACT = `const tess = (globalThis.tess = { langs: [], reads: 0, hold: false, held: [], release: () => { for (const go of tess.held.splice(0)) go(); } });
+// tess.hold set, a read waits in tess.held until tess.release() lets every one waiting go, a hold set before the reader
+// is first loaded kept.
+export const TESSERACT = `const tess = (globalThis.tess = { langs: [], reads: 0, hold: globalThis.tess?.hold === true, held: [], release: () => { for (const go of tess.held.splice(0)) go(); } });
 export default { createWorker: async (langs) => (tess.langs.push(langs.join("+")), {
   setParameters: async () => {},
   recognize: async (b) => { tess.reads++; if (tess.hold) await new Promise((go) => tess.held.push(go));

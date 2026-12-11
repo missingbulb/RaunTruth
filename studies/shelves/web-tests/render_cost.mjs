@@ -8,7 +8,9 @@ import { fromScratch } from "../../../web-tests/annotating.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
-import { centreOf, screenOf, drag, presses, tap, truthActionsOf } from "../../../web-tests/page_counts.mjs";
+import { centreOf, screenOf, drag, presses, tap, truthActionsOf, REST } from "../../../web-tests/page_counts.mjs";
+import { unsettled } from "../../../web-tests/page_acts.mjs";
+import { realWorldClock } from "../../../web-tests/fakes/real_world_clock.mjs";
 import { prepare } from "./reader_stand_in.mjs";
 
 export const id = "shelves";
@@ -93,6 +95,21 @@ const right = (page) => centreOf(page, '.bs-item [data-do="right"]');
 // the open book's top-left corner, its handle on the photo
 const corner = (page) => { const [x, y] = booksOf(1)[0].corners[0]; return screenOf(page, x, y); };
 
+// the open book's corner dragged and dropped, and the reading the drop sets off answered once the draft's quiet spell
+// has passed, as the page's reader, loaded for its first reading, answers: held, the spell passed, then let go
+async function dragRead(page, [x, y], phase) {
+  await page.evaluate(() => { (globalThis.tess ??= {}).hold = true; });
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let k = 1; k <= 60; k++) await page.mouse.move(x + (6 * k) / 60, y + (4 * k) / 60);
+  await phase("moving");
+  await unsettled(page).mouse.up();
+  await page.waitForFunction(() => globalThis.tess?.held?.length > 0);
+  await realWorldClock(page).past();
+  await page.evaluate(() => { tess.hold = false; tess.release(); });
+  await page.mouse.move(...REST);
+}
+
 export const scenarios = [
   // the open book approved, the walk moving on
   { name: "verdict", before: async (page) => { await home(page); return right(page); }, act: (page, at) => tap(page, at), after: (page) => undo(page) },
@@ -100,7 +117,7 @@ export const scenarios = [
   // another book picked on the photo, which opens its card
   { name: "select", before: async (page) => { await home(page); return bookAt(page, 2); }, act: (page, at) => tap(page, at) },
   // the open book's corner dragged, its card open
-  { name: "drag", last: "drop", before: async (page) => { await home(page); return corner(page); }, act: (page, at, phase) => drag(page, at, [6, 4], phase),
+  { name: "drag", last: "drop", before: async (page) => { await home(page); return corner(page); }, act: dragRead,
     // the move and the reading it set off
     after: (page) => undo(page, 2) },
   { name: "sweep", before: async (page) => { await home(page); return right(page); },
