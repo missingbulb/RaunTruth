@@ -36,7 +36,10 @@ export const CLOCK = () => {
 };
 
 const PACING = "**/web/shared/pacing.js*";
-const HELD = "const { setTimeout, clearTimeout } = globalThis.realWorldClock ?? { setTimeout: globalThis.setTimeout.bind(globalThis), clearTimeout: globalThis.clearTimeout.bind(globalThis) };\n";
+// what the page's pacing exports: settle on the test's clock, the rest as they are
+export const HELD = ["settle"], REAL = ["every", "within", "after"];
+const WRAPPER = `export { ${REAL.join(", ")} } from "./pacing.js?real";\nexport { ${HELD.join(", ")} } from "./pacing.js?held";\n`;
+export const PRELUDE = "const { setTimeout, clearTimeout } = globalThis.realWorldClock ?? { setTimeout: globalThis.setTimeout.bind(globalThis), clearTimeout: globalThis.clearTimeout.bind(globalThis) };\n";
 
 export async function fakeRealWorldClock(ctx, world, outside) {
   await ctx.addInitScript(CLOCK);
@@ -46,9 +49,9 @@ export async function fakeRealWorldClock(ctx, world, outside) {
     if (q === "?held") {
       const site = await route.fetch();
       if (!site.ok) return route.fulfill({ response: site });
-      return route.fulfill({ contentType: "text/javascript", body: HELD + (await site.text()) });
+      return route.fulfill({ contentType: "text/javascript", body: PRELUDE + (await site.text()) });
     }
-    return route.fulfill({ contentType: "text/javascript", body: 'export { every, within, after } from "./pacing.js?real";\nexport { settle } from "./pacing.js?held";\n' });
+    return route.fulfill({ contentType: "text/javascript", body: WRAPPER });
   });
 }
 
