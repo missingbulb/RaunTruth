@@ -4611,7 +4611,8 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   Set by the owner on 2026-12-11. Each page test's driver tells where its time went, by reason, in the run's wait
   ledger (`web-tests/wait_ledger.mjs`, `dev/tools/build/wait_ledger.py`): Node's start and the browser's launch, a
   page's loads, the page's own work by the file that began it, a debounce the page held while nothing else ran, a
-  sleep, a poll's interval, frames, and the driver's own steps. A run printing every test's time (`--durations=0`,
+  sleep, a poll's interval, frames, the driver's actions and its calls into the page, pages opened and closed, and the
+  driver's own steps between them. A run printing every test's time (`--durations=0`,
   as the nightly Full tests run does) prints a `WAITS` line per passed page test beside it, and
   `dev/tools/test-image/waits.py report` reads that output into the tests waiting most and the time by test length
   and reason. A test waits more than it may where its debounces, sleeps and polls together are over 20% of its time

@@ -11,7 +11,7 @@ import path from "node:path";
 const ms = {}, n = {};
 const started = performance.now();
 // the reasons a driver's time is told by: a reason out of this list is a bug in whoever told it
-export const REASONS = ["node-start", "launch", "load", "sleep", "poll", "debounce", "frames", "idle-other", "page-wait", "steps"];
+export const REASONS = ["node-start", "launch", "open", "load", "act", "evaluate", "sleep", "poll", "debounce", "frames", "idle-other", "page-wait", "steps"];
 export const spent = (reason, t) => {
   if (!REASONS.includes(reason) && !/^(work|justified):[\w.-]+$/.test(reason)) throw new Error(`no such wait reason: ${reason}`);
   if (t > 0) { ms[reason] = (ms[reason] || 0) + t; within += t; }
@@ -19,6 +19,10 @@ export const spent = (reason, t) => {
 export const counted = (what, k = 1) => { n[what] = (n[what] || 0) + k; };
 // what fn's promise gives, its time told as reason
 export const timed = async (reason, fn) => { const t = performance.now(); try { return await fn(); } finally { spent(reason, performance.now() - t); } };
+// as timed, for a step on a page, told only where no wait on that page is under way: a wait tells its own time
+export const stepped = (page, reason, fn) => ((depth.get(page) || 0) ? fn() : timed(reason, fn));
+// the page's own evaluate, under whatever a test wrapped it in: the ledger's calls are none of the driver's steps
+const evaluate = (page, ...a) => Object.getPrototypeOf(page).evaluate.call(page, ...a);
 
 // In each page, before the page's own code: the page's work (web/shared/pending.js, reached as shellForTests.work)
 // remembered as spans, each by the file that began it, read off the stack; a span begun in the page's pacing
@@ -75,12 +79,12 @@ export const PAGE_LEDGER = () => {
 const depth = new WeakMap();
 let within = 0;
 // the page's clock runs while any wait on it is under way, in whatever document it holds by then
-const running = (page, n) => page.evaluate((n) => window.realWorldClock?.flow(n), n).catch(() => {});
+const running = (page, n) => evaluate(page, (n) => window.realWorldClock?.flow(n), n).catch(() => {});
 export async function waitedOn(page, rest, fn) {
   const n = (depth.get(page) || 0) + 1, outer = n === 1;
   depth.set(page, n);
   const t0 = performance.now(), told0 = within;
-  const mark = await page.evaluate(([n, mark]) => { window.realWorldClock?.flow(n); return mark ? window.waitLedger?.now() ?? null : null; }, [n, outer]).catch(() => null);
+  const mark = await evaluate(page, ([n, mark]) => { window.realWorldClock?.flow(n); return mark ? window.waitLedger?.now() ?? null : null; }, [n, outer]).catch(() => null);
   const again = () => running(page, depth.get(page));
   page.on("domcontentloaded", again);
   let framed = 0;
@@ -88,7 +92,7 @@ export async function waitedOn(page, rest, fn) {
     page.off("domcontentloaded", again);
     const left = depth.get(page) - 1;
     depth.set(page, left);
-    const split = await page.evaluate(([n, t]) => { window.realWorldClock?.flow(n); return t === null ? {} : window.waitLedger?.split(t) ?? {}; }, [left, mark]).catch(() => ({}));
+    const split = await evaluate(page, ([n, t]) => { window.realWorldClock?.flow(n); return t === null ? {} : window.waitLedger?.split(t) ?? {}; }, [left, mark]).catch(() => ({}));
     if (outer) {
       let told = framed + (within - told0);
       for (const [why, t] of Object.entries(split)) if (why !== "quiet") { spent(why, t); told += t; }

@@ -18,8 +18,10 @@ SHARE, FLOOR = 0.20, 0.5
 WAITING = ('debounce', 'sleep', 'poll')
 # the reasons a test's time is told by, in the order a table shows them, each from the ledger's reasons
 KINDS = {
-    'start': ('node-start', 'launch'),
+    'start': ('node-start', 'launch', 'open'),
     'load': ('load',),
+    'actions': ('act',),
+    'page calls': ('evaluate',),
     'page work': ('work:',),
     'debounce': ('debounce',),
     'sleep': ('sleep',),

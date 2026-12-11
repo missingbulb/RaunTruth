@@ -17,7 +17,7 @@ import { outsideServer, offSite, FAKED } from "./fakes/outside_server.mjs";
 import { COPY } from "./page_pixels.mjs";
 import { STEP } from "./deadlines.mjs";
 import { idle } from "./page_until.mjs";
-import { PAGE_LEDGER, timed, waitedOn, writeLedger } from "./wait_ledger.mjs";
+import { PAGE_LEDGER, stepped, timed, waitedOn, writeLedger } from "./wait_ledger.mjs";
 import { driveIn } from "./fakes/google_drive.mjs";
 import { signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
@@ -246,7 +246,7 @@ async function install(ctx, world, outside) {
     outside.offline = on;
   };
   const newPage = ctx.newPage.bind(ctx);
-  ctx.newPage = async () => { const page = await newPage(); onSitePages(page); ownRoutes(page); crashesHeard(page); ledgered(page); return page; };
+  ctx.newPage = async () => { const page = await timed("open", newPage); onSitePages(page); ownRoutes(page); crashesHeard(page); ledgered(page); return page; };
   for (const fake of FAKES) await fake(ctx, world, outside);
   underWork(driveIn(world), "outage", "Drive's outage");
   underWork(driveIn(world), "checksums", "whether Drive gives checksums");
@@ -285,16 +285,18 @@ async function install(ctx, world, outside) {
   return ctx;
 }
 
-// a page's loads and sleeps told in the run's wait ledger (wait_ledger.mjs)
+// a page's loads, sleeps, actions and calls into it told in the run's wait ledger (wait_ledger.mjs)
+const ACTS = ["click", "dblclick", "fill", "press", "check", "uncheck", "setInputFiles", "selectOption", "tap", "type", "hover", "dragAndDrop", "focus"];
 function ledgered(page) {
-  for (const [name, reason] of [["goto", "load"], ["reload", "load"], ["goBack", "load"], ["goForward", "load"], ["waitForTimeout", "sleep"]]) {
-    const f = page[name].bind(page);
-    page[name] = (...a) => timed(reason, () => f(...a));
-  }
-  for (const name of ["waitForFunction", "waitForSelector"]) {
-    const f = page[name].bind(page);
-    page[name] = (...a) => waitedOn(page, "page-wait", () => f(...a));
-  }
+  const as = (target, names, how) => { for (const name of names) { const f = target[name].bind(target); target[name] = (...a) => how(name, () => f(...a)); } };
+  as(page, ["goto", "reload", "goBack", "goForward"], (_, f) => timed("load", f));
+  as(page, ["waitForTimeout"], (_, f) => timed("sleep", f));
+  as(page, ["waitForFunction", "waitForSelector"], (_, f) => waitedOn(page, "page-wait", f));
+  as(page, ACTS, (_, f) => stepped(page, "act", f));
+  as(page.mouse, ["click", "dblclick", "down", "up", "move", "wheel"], (_, f) => stepped(page, "act", f));
+  as(page.keyboard, ["press", "type", "insertText", "down", "up"], (_, f) => stepped(page, "act", f));
+  as(page, ["evaluate", "evaluateHandle", "$eval", "$$eval", "screenshot"], (_, f) => stepped(page, "evaluate", f));
+  as(page, ["close"], (_, f) => timed("open", f));
 }
 
 // a page whose process died: said as it happens, where a later step only finds the page gone
@@ -313,7 +315,7 @@ export async function launch(pw, options = {}) {
   worlds.set(browser, world);
   const newContext = browser.newContext.bind(browser);
   const opened = [];
-  browser.newContext = async (o) => { const outside = await opening(), ctx = await install(await newContext({ ...o, ...outside.contextOptions }), world, outside); opened.push(ctx); return ctx; };
+  browser.newContext = async (o) => { const outside = await opening(), ctx = await install(await timed("open", () => newContext({ ...o, ...outside.contextOptions })), world, outside); opened.push(ctx); return ctx; };
   closesHeard(browser);
   const shut = browser.close.bind(browser);
   browser.close = (...a) => { for (const ctx of opened) { closing.add(ctx); for (const page of ctx.pages()) leaving.add(page); } return shut(...a); };
