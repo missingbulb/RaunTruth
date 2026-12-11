@@ -3,7 +3,7 @@
   "10x": 2120,
   "1x": 212
  },
- "recorded": "claude/clever-edison-5if33d caee73bf",
+ "recorded": "claude/clever-edison-5if33d bf3ceb03",
  "scenarios": {
   "drag": {
    "10x": {
@@ -995,7 +995,7 @@
      "layer": 0,
      "menu": 0,
      "minimap": 680,
-     "summary": 255,
+     "summary": 251,
      "tasks": 1480
     },
     "nodes": 40,
@@ -1048,8 +1048,7 @@
      "uploads": 20
     }
    },
-   "scales": false,
-   "why": "the three longest sub-networks take their own colours, and at 10x the tiles' copies of the first tile's longest differ in length only by rounding, so the first tile's lies fifth among them, grey, and an edit to it moves it past the others and back, recolouring them, where at 1x it stays the longest"
+   "scales": true
   },
   "turn": {
    "10x": {

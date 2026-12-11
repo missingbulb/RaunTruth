@@ -21,17 +21,20 @@ const fixture = JSON.parse(fs.readFileSync(path.join(here, "fixtures", "cd31_fro
 const TILES = 4;
 export const items = (times) => fixture.edges.length * times;
 
-// the fixture's vessels on `times` tiles of a field four by four of its own, each tile's ids counted on past the one before
+// the fixture's vessels on `times` tiles of a field four by four of its own, each tile's ids counted on past the one before;
+// its positions and the tiles' offsets on a grid of 1/64 µm, so every sum stays exact and each tile's copy of a vessel is
+// as long as the first's to the last bit, and the copies tie
+const GRID = 64, onGrid = (v) => Math.round(v * GRID) / GRID;
 export function docOf(times) {
-  const [W, H] = fixture.size_px.map((p) => p * fixture.um_per_px);
+  const [W, H] = fixture.size_px.map((p) => Math.floor(p * fixture.um_per_px * GRID) / GRID);
   const top = (xs) => Math.max(...xs);
   const [N, E, V] = [top(fixture.nodes.map((n) => n.id)), top(fixture.edges.map((e) => e.id)), top(fixture.edges.map((e) => e.vessel))];
   const nodes = [], edges = [];
   for (let t = 0; t < times; t++) {
     const [dx, dy] = [(t % TILES) * W, Math.floor(t / TILES) * H];
-    for (const n of fixture.nodes) nodes.push({ ...n, id: n.id + N * t, x: n.x + dx, y: n.y + dy });
+    for (const n of fixture.nodes) nodes.push({ ...n, id: n.id + N * t, x: onGrid(n.x) + dx, y: onGrid(n.y) + dy });
     for (const e of fixture.edges) edges.push({ ...e, id: e.id + E * t, a: e.a + N * t, b: e.b + N * t, vessel: e.vessel + V * t,
-      via: e.via.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })) });
+      via: e.via.map((p) => ({ ...p, x: onGrid(p.x) + dx, y: onGrid(p.y) + dy })) });
   }
   return { ...fixture, size_px: fixture.size_px.map((p) => p * TILES), nodes, edges };
 }
