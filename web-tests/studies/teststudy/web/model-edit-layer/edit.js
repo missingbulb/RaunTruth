@@ -30,6 +30,7 @@ export function mount(shell) {
 
   $("#fx-add").onclick = () => {
     const { W, H } = shell.state, m = w.get().model;
+    if (!m) return;
     w.set({ selected: null });
     shell.gt.act({ type: "add-mark", mark: "m" + m.next, to: [Math.round(W / 2), Math.round(H / 2)] });
   };
