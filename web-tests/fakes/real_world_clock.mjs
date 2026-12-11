@@ -33,8 +33,9 @@ export const CLOCK = () => {
       pump();
     });
   };
+  const hold = (fn, ms = 0, ...args) => { const id = ++seq; timers.set(id, { at: now + Math.max(0, Number(ms) || 0), fn, args }); pump(); return id; };
   window.realWorldClock = {
-    setTimeout(fn, ms = 0, ...args) { const id = ++seq; timers.set(id, { at: now + Math.max(0, Number(ms) || 0), fn, args }); pump(); return id; },
+    setTimeout: hold,
     clearTimeout(id) { timers.delete(id); },
     tick(ms) {
       const until = now + ms;
