@@ -5,12 +5,6 @@ studies/nor/web/ground-truth-tasks/tasks.js : writes-shared
 studies/nor/web/model-edit-layer/lines.js : writes-shared
 studies/nor/web/model-view-layer/layer.js : writes-shared
 studies/nor/web/summary-box/summary.js : writes-shared
-studies/shelves/web/ground-truth-tasks/tasks.js -> studies/shelves/web/services/reading.js
-studies/shelves/web/ground-truth-tasks/tasks.js : writes-shared
-studies/shelves/web/model-edit-layer/edit.js : writes-shared
-studies/shelves/web/model-view-layer/layer.js : writes-shared
-studies/shelves/web/shelves.js : uses-part-inside
-studies/shelves/web/summary-box/summary.js : writes-shared
 studies/vascular/web/context-menu/menu.js -> studies/vascular/web/model-view-layer/model_view.js
 studies/vascular/web/ground-truth-tasks/controls.js -> studies/vascular/web/model-view-layer/model_view.js
 studies/vascular/web/ground-truth-tasks/controls.js -> studies/vascular/web/summary-box/summary_view.js

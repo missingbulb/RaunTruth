@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import * as S from '../web/model/gt_actions.js';
 import { actionLog, check, readHistory, writeHistory, withWork } from '../../../web/shared/truth_actions.js';
-import { straighten } from '../web/ground-truth-tasks/straighten.js';
-import { rotate } from '../web/services/reading.js';
+import { straighten } from '../web/model/straighten.js';
+import { rotate } from '../web/model/rotate.js';
 
 const DAY = '2026-11-17T10:00:00.000Z';
 const act = (a) => ({ at: DAY, ...a });
