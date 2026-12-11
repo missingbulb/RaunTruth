@@ -3,6 +3,7 @@
 // lassoed on the stack seen from straight above and runs through every slice (req/shell/summary/mask).
 import { summarize, nearestVessel } from './summary.js';
 import { networks } from './networks.js';
+import * as Mo from '../model/model.js';
 
 const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–');
 const pct = (v, d = 0) => (Number.isFinite(v) ? `${fmt(100 * v, d)}%` : '–');
@@ -10,24 +11,22 @@ const pct = (v, d = 0) => (Number.isFinite(v) ? `${fmt(100 * v, d)}%` : '–');
 const COLOURED = 3;
 const tone = (id) => (id <= COLOURED ? `c${id}` : 'c0');
 
-let V, shell, model = () => null, mask = [], damaged = [], timer = 0, last = null, net = null, near = null;
+let V, shell, model = () => null, mask = [], damaged = [], last = null, net = null, near = null;
 // what a person chose in the box, kept across redraws: the table's order, the sub-network picked, the distance asked of
 let sortBy = 'lengthUm', sortDown = true, picked = null, farUm = 30;
 const $ = (id) => document.getElementById(id);
 
-export function init(view, sh, current) {
-  V = view; shell = sh; model = current;
-  V.onSpacing(later, shell.signal);
-  // a redraw asked for as the study leaves is the study's no longer
-  shell.signal.addEventListener('abort', () => { cancelAnimationFrame(timer); timer = 0; });
-  // the shell's outlines are in the image's pixels; the model's, in µm
-  const read = () => {
-    const um = shell.page.get('image')?.um || 1, toUm = (p) => p.map(([x, y]) => [x * um, y * um]);
-    // the image's damaged areas, whatever model is shown (req/vascular/model/damaged)
-    mask = shell.mask.polygons().map(toUm); damaged = shell.mask.damaged().map(toUm); later();
-  };
-  shell.mask.on(read, shell.signal);
-  read();
+// sh: the study's shell; current(s): the model a snapshot of its watched state adds up. The numbers follow that model and
+// the shell's mask, drawn once however many changes come in one event, and never for a drag's preview.
+export function init(sh, current) {
+  shell = sh; V = sh.viewer.three; model = () => current(sh.watched.get());
+  V.onSpacing(render, shell.signal);
+  sh.watched.watch('numbers', (s) => ({ m: current(s), mask: s.ui.mask }), render, { same: sh.watched.shallow });
+  // the model in a line, over the box; with none, once a stack is open, how to get one
+  sh.watched.watch('facts', (s) => ({ m: current(s), edits: sh.gt.count(), image: s.page.image }), ({ m, edits, image }, was) => {
+    if (m) $('model-facts').textContent = facts(m, edits);
+    else if (was?.m || image) $('model-facts').textContent = 'No vessel model yet: Run algorithm draws one.';
+  }, { same: sh.watched.shallow });
   const box = $('vm-summary');
   box.addEventListener('click', clicked);
   box.addEventListener('input', (e) => { if (e.target.id === 'vm-far') { farUm = Math.max(0, +e.target.value || 0); farLine(); } });
@@ -35,14 +34,32 @@ export function init(view, sh, current) {
   box.addEventListener('pointerleave', () => focus(picked));
 }
 
-export function changed() { later(); }
 export const inspect = () => ({ mask, summary: last, networks: net && { ...net, components: net.components.map(({ branchList: _b, longestPath: _p, ...c }) => c) } });
 
-// ---------- the numbers, once a frame however many changes come in it ----------
-function later() { if (!timer) timer = requestAnimationFrame(() => { timer = 0; render(); }); }
+// a model's counts, its vessels to review, its dense and damaged areas, and the edits made to it
+function facts(m, edits) {
+  const s = Mo.stats(m), v = Mo.pieceCounts(m);
+  return `${m.status === 'corrected' ? 'Corrected' : 'Draft'} model of ${m.source}: ` +
+    `${v.vessel + v.accepted} vessel edges, ${s.junctions} junctions, ${s.tips} tips, ${m.slices} slices. ` +
+    (v.candidate || v.accepted || v.rejected ? `${v.candidate} low-confidence vessel${v.candidate === 1 ? '' : 's'} to review` +
+      `${s.pendingJunctions ? ` (they would add up to ${s.pendingJunctions} junctions)` : ''}, ${v.accepted} approved, ${v.rejected} declined. ` : '') +
+    (m.dense_regions?.length ? `${m.dense_regions.length} area${m.dense_regions.length === 1 ? '' : 's'} with far more junctions ` +
+      'than the rest of the stack, likely traced wrong, outlined in amber. ' : '') +
+    (m.excluded_regions?.length ? `${m.excluded_regions.length} damaged area${m.excluded_regions.length === 1 ? '' : 's'} ` +
+      `(${(100 * Mo.excludedFraction(m)).toFixed(1)}% of the field, hatched) left out of the analysis, with the ${v.excluded} ` +
+      `vessel edge${v.excluded === 1 ? '' : 's'} in ${m.excluded_regions.length === 1 ? 'it' : 'them'}. ` : '') +
+    (edits ? `${edits} edit${edits === 1 ? '' : 's'} so far.` : 'No edits yet.');
+}
+
+// ---------- the numbers ----------
+// the shell's outlines are in the image's pixels; the model's, in µm
+function read() {
+  const um = shell.page.get('image')?.um || 1, toUm = (p) => p.map(([x, y]) => [x * um, y * um]);
+  // the image's damaged areas, whatever model is shown (req/vascular/model/damaged)
+  mask = shell.mask.polygons().map(toUm); damaged = shell.mask.damaged().map(toUm);
+}
 function render() {
-  // a change heard before the summary box is mounted waits for its first draw
-  if (!shell) return;
+  read();
   const m = model(), box = $('vm-summary');
   if (!m) { last = net = near = null; box.replaceChildren(); shell.summary.set(null); return; }
   const o = { mask, damaged, zStepUm: V.S.zs };
