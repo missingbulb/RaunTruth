@@ -58,10 +58,77 @@ function read() {
   // the image's damaged areas, whatever model is shown (req/vascular/model/damaged)
   mask = shell.mask.polygons().map(toUm); damaged = shell.mask.damaged().map(toUm);
 }
+// the box's frame, made once a model is there: what every redraw writes into, the sub-networks' rows and their places
+// on the map kept from one redraw to the next
+let frame = null;
+function framed(box) {
+  if (frame) return frame;
+  box.innerHTML = `<p class="note"></p>
+    <h4>Whole image</h4>
+    <div class="vm-tiles"></div>
+    <h4>Sub-networks <span class="dim">connected inside the imaged volume</span></h4>
+    <div data-s="nets"><svg id="vm-net-map" class="vm-map" role="img" aria-label="The sub-networks from above" data-help="Point at a sub-network, here or in the table, to see its longest shortest path; click to keep it">
+      <rect class="field" x="0" y="0"/><path class="route" d=""/></svg><div data-s="shares"></div>
+      <div class="vm-table-wrap"><table id="vm-net-table" class="vm-table"><thead></thead><tbody></tbody></table></div><div data-s="paths"></div></div>
+    <div data-s="none"></div>
+    <div data-s="rest"></div>
+    <p class="vm-far">Tissue farther than <input id="vm-far" type="number" min="0" step="5" value="${farUm}"> µm from a vessel: <b id="vm-far-out"></b></p>
+    <div data-s="heat"></div>
+    <p class="vm-downloads">Download <button type="button" class="link" data-dl="networks">Sub-networks CSV</button> · <button type="button" class="link" data-dl="branches">Branches CSV</button></p>`;
+  const q = (sel) => box.querySelector(sel), svg = q('#vm-net-map'), route = q('.route');
+  // a sub-network's place on the map held by its paths, so one whose number alone moved keeps them
+  const groups = kept(svg, (g) => parsed(`<svg>${group(g)}</svg>`).firstChild, () => route,
+    (n, g, was) => { for (const k of ['data-c', 'class', 'data-help']) if (g[k] !== was[k]) n.setAttribute(k, g[k]); });
+  frame = {
+    note: q('.note'), tiles: q('.vm-tiles'), nets: q('[data-s="nets"]'), svg, field: q('.field'), route, shares: q('[data-s="shares"]'),
+    head: q('thead'), paths: q('[data-s="paths"]'), none: q('[data-s="none"]'), rest: q('[data-s="rest"]'), heat: q('[data-s="heat"]'),
+    groups, rows: kept(q('tbody'), (h) => parsed(`<table><tbody>${h}</tbody></table>`).querySelector('tr'), () => null),
+    masks: kept(svg, (h) => parsed(`<svg>${h}</svg>`).firstChild, () => groups.first() ?? route),
+  };
+  return frame;
+}
+let tpl = null;
+const parsed = (html) => { (tpl ||= document.createElement('template')).innerHTML = html; return tpl.content.firstChild; };
+// el's markup written only where it is not the same
+const wrote = new WeakMap();
+const write = (el, html) => { if (wrote.get(el) !== html) { wrote.set(el, html); el.innerHTML = html; } };
+const attr = (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+
+// The children of parent made from a list of items, one each, in its order, before anchor(): an item is its markup, or
+// {key, ...} where refresh(node, item, was) brings a child up to the item held under the same key. A child whose item is
+// in the new list stays, one whose item is not is removed, and an item new to the list is made into a child, so a
+// change to one item rewrites that item alone.
+function kept(parent, make, anchor, refresh) {
+  let order = [], byKey = new Map();
+  const keyOf = (it) => (typeof it === 'string' ? it : it.key);
+  return {
+    first: () => order[0]?.node,
+    set(items) {
+      const next = new Map(), want = items.map((it) => {
+        const k = keyOf(it), had = byKey.get(k);
+        let node = had?.node;
+        if (!node) node = make(it);
+        else if (refresh && had.it !== it) refresh(node, it, had.it);
+        const e = { node, it }; next.set(k, e); return e;
+      });
+      for (const [k, e] of byKey) if (next.get(k)?.node !== e.node) e.node.remove();
+      const live = order.map((e) => e.node).filter((n) => n.isConnected), placed = new Set();
+      let j = 0;
+      for (const { node } of want) {
+        while (j < live.length && placed.has(live[j])) j++;
+        if (live[j] === node) j++;
+        else parent.insertBefore(node, live[j] ?? anchor());
+        placed.add(node);
+      }
+      order = want; byKey = next;
+    },
+  };
+}
+
 function render() {
   read();
   const m = model(), box = $('vm-summary');
-  if (!m) { last = net = near = null; box.replaceChildren(); shell.summary.set(null); return; }
+  if (!m) { last = net = near = null; frame = null; box.replaceChildren(); shell.summary.set(null); return; }
   const o = { mask, damaged, zStepUm: V.S.zs };
   const s = { ...summarize(m, o), nearest: nearestVessel(m, o) };
   net = networks(m, o); near = s.nearest;
@@ -70,30 +137,29 @@ function render() {
   const where = mask.length ? `inside the mask (${mask.length} area${mask.length === 1 ? '' : 's'})` : 'over the whole field';
   const dmg = m.excluded_regions?.length || damaged.length ? ', damaged areas left out' : '';
   shell.summary.set({ over: `${mask.length ? `a mask of ${mask.length} area${mask.length === 1 ? '' : 's'}` : 'the whole field'}${dmg}`, rows: rows(s, net) });
-  const C = net.components, big = C[0], border = C.filter((c) => c.touchesBorder).length;
-  box.innerHTML = `<p class="note">Confirmed vessels ${where}${dmg}: ${fmt(s.tissueMm3 * 1e9 / 1e6, 2)} × 10⁶ µm³ of tissue, all ${m.slices} slices at ${fmt(V.S.zs, 2)} µm.</p>
-    <h4>Whole image</h4>
-    <div class="vm-tiles">
+  const C = net.components, big = C[0], border = C.filter((c) => c.touchesBorder).length, f = framed(box);
+  write(f.note, `Confirmed vessels ${where}${dmg}: ${fmt(s.tissueMm3 * 1e9 / 1e6, 2)} × 10⁶ µm³ of tissue, all ${m.slices} slices at ${fmt(V.S.zs, 2)} µm.`);
+  write(f.tiles, `
       ${tile('Vascular volume fraction', pct(s.volumeFraction, 2), '', 'the model\'s tubes, πr² along each vessel')}
       ${tile('Vessel length density', fmt(s.lengthDensity, 0), 'mm/mm³', `${fmt(s.lengthUm / 1000, 2)} mm in all`)}
       ${tile('Junction density', fmt(s.junctionDensity, 0), '/mm³', `${s.junctions} junctions · ${fmt(s.junctionsPerMm, 1)} per mm of vessel`)}
       ${tile('Branch density', fmt(s.branchDensity, 0), '/mm³', `${s.branches} branches`)}
       ${tile('Mean branch length', fmt(s.branchLength.mean), 'µm', `junction to junction, n ${s.branchLength.n}`)}
-      ${tile('Sub-networks', String(C.length), '', big ? `the largest holds ${pct(big.share)} of the length · ${border} touch the border` : 'none')}
-    </div>
-    <h4>Sub-networks <span class="dim">connected inside the imaged volume</span></h4>
-    ${C.length ? `${map(m)}${shares(C)}<div class="vm-table-wrap">${table(C)}</div>
-    ${hist('Longest shortest path per sub-network, µm', stats(C.map((c) => c.longestPathUm)), { d: 0, unit: 'sub-networks' })}` : '<p class="dim">No confirmed vessels to group.</p>'}
-    <h4>Junctions and branching</h4>
+      ${tile('Sub-networks', String(C.length), '', big ? `the largest holds ${pct(big.share)} of the length · ${border} touch the border` : 'none')}`);
+  if (f.nets.hidden !== !C.length) f.nets.hidden = !C.length;
+  write(f.none, C.length ? '' : '<p class="dim">No confirmed vessels to group.</p>');
+  map(m, f);
+  write(f.shares, C.length ? shares(C) : '');
+  table(C, f);
+  write(f.paths, C.length ? hist('Longest shortest path per sub-network, µm', stats(C.map((c) => c.longestPathUm)), { d: 0, unit: 'sub-networks' }) : '');
+  write(f.rest, `<h4>Junctions and branching</h4>
     ${degreeChart(net.degrees)}
     ${hist('3D branching angle between branches at a junction, °', net.angles, { d: 0, lo: 0, hi: 180, bins: 18, unit: 'pairs' })}
     <h4>Per branch</h4>
     ${hist('Branch length, junction to junction, µm', s.branchLength)}${hist('Vessel diameter, µm', s.diameter)}${hist('Vessel tortuosity (length ÷ end-to-end)', s.tortuosity, { d: 2 })}
     <h4>Tissue to the nearest vessel</h4>
-    ${hist(`Nearest-vessel distance, to the nearest wall, µm, from tissue points ${fmt(s.nearest.spacingUm)} µm apart`, s.nearest, { marks: [['median', s.nearest.med], ['90th', s.nearest.p90], ['95th', s.nearest.p95]], unit: 'points' })}
-    <p class="vm-far">Tissue farther than <input id="vm-far" type="number" min="0" step="5" value="${farUm}"> µm from a vessel: <b id="vm-far-out"></b></p>
-    ${heat(net.grid)}
-    <p class="vm-downloads">Download <button type="button" class="link" data-dl="networks">Sub-networks CSV</button> · <button type="button" class="link" data-dl="branches">Branches CSV</button></p>`;
+    ${hist(`Nearest-vessel distance, to the nearest wall, µm, from tissue points ${fmt(s.nearest.spacingUm)} µm apart`, s.nearest, { marks: [['median', s.nearest.med], ['90th', s.nearest.p90], ['95th', s.nearest.p95]], unit: 'points' })}`);
+  write(f.heat, heat(net.grid));
   farLine(); focus(picked);
 }
 const strip = ({ v: _v, beyond: _b, ...rest }) => rest;
@@ -101,12 +167,13 @@ const stats = (xs) => { const v = xs.filter(Number.isFinite).sort((a, b) => a - 
 
 function farLine() {
   const out = $('vm-far-out'); if (!out || !near) return;
-  out.textContent = near.n ? `${pct(near.beyond(farUm), 1)} of it` : '–';
+  const text = near.n ? `${pct(near.beyond(farUm), 1)} of it` : '–';
+  if (out.textContent !== text) out.textContent = text;
 }
 
 function clicked(e) {
   const h = e.target.closest('th[data-sort]');
-  if (h) { const k = h.dataset.sort; sortDown = sortBy === k ? !sortDown : true; sortBy = k; $('vm-net-table').outerHTML = table(net.components); focus(picked); return; }
+  if (h) { const k = h.dataset.sort; sortDown = sortBy === k ? !sortDown : true; sortBy = k; table(net.components, frame); focus(picked); return; }
   const dl = e.target.closest('[data-dl]');
   if (dl) { download(dl.dataset.dl); return; }
   const c = e.target.closest('[data-c]');
@@ -119,22 +186,23 @@ function focus(id) {
   svg.classList.toggle('focus', !!id);
   for (const g of svg.querySelectorAll('g[data-c]')) g.classList.toggle('on', +g.dataset.c === id);
   for (const r of document.querySelectorAll('#vm-net-table tr[data-c]')) { r.classList.toggle('on', +r.dataset.c === id); r.classList.toggle('picked', +r.dataset.c === picked); }
-  const c = net.components.find((x) => x.id === id), path = svg.querySelector('.route');
-  path.setAttribute('d', c?.longestPath.length ? 'M' + c.longestPath.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') : '');
+  const c = net.components.find((x) => x.id === id);
+  attr(svg.querySelector('.route'), 'd', c?.longestPath.length ? 'M' + c.longestPath.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') : '');
 }
 // a sub-network's figures, the tooltip of its place on the map
 const about = (c) => `#${c.id}: ${fmt(c.lengthUm, 0)} µm of vessel (${pct(c.share, 1)}), ${c.junctions} junctions, ${c.tips} tips${c.borderTips ? ` (${c.borderTips} at the border)` : ''}; longest shortest path ${fmt(c.longestPathUm, 0)} µm, dashed; longest trail, no segment twice, ${c.trailExact ? '' : 'at least '}${fmt(c.longestTrailUm, 0)} µm`;
 
 const tile = (label, value, unit, sub) => `<div class="vm-tile"><div class="k">${label}</div><div class="v"><b>${value}</b> ${unit}</div><div class="dim">${sub}</div></div>`;
 
-// the counted network from straight above, each sub-network in its colour
-function map(m) {
-  const W = m.size_px[0] * m.um_per_px, H = m.size_px[1] * m.um_per_px;
-  const gs = net.components.slice().reverse().map((c) => `<g data-c="${c.id}" class="${tone(c.id)}" data-help="${about(c)}">${c.branchList.map((b) => `<path d="M${b.path.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L')}"/>`).join('')}</g>`).join('');
-  const outline = mask.map((p) => `<path class="mask" d="M${p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}Z"/>`).join('');
-  return `<svg id="vm-net-map" class="vm-map" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" role="img" aria-label="The sub-networks from above" data-help="Point at a sub-network, here or in the table, to see its longest shortest path; click to keep it">
-    <rect class="field" x="0" y="0" width="${W.toFixed(1)}" height="${H.toFixed(1)}"/>${outline}${gs}<path class="route" d=""/></svg>`;
+// the counted network from straight above, each sub-network in its colour, the largest drawn last
+function map(m, f) {
+  const W = (m.size_px[0] * m.um_per_px).toFixed(1), H = (m.size_px[1] * m.um_per_px).toFixed(1);
+  attr(f.svg, 'viewBox', `0 0 ${W} ${H}`); attr(f.field, 'width', W); attr(f.field, 'height', H);
+  f.masks.set(mask.map((p) => `<path class="mask" d="M${p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}Z"/>`));
+  f.groups.set(net.components.slice().reverse().map((c) => ({ key: c.branchList.map((b) => `<path d="M${b.path.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L')}"/>`).join(''),
+    'data-c': String(c.id), class: tone(c.id), 'data-help': about(c) })));
 }
+const group = (g) => `<g data-c="${g['data-c']}" class="${g.class}" data-help="${g['data-help']}">${g.key}</g>`;
 
 // how the vessel length shares out between the sub-networks: one bar, the coloured ones and the rest
 function shares(C) {
@@ -160,10 +228,11 @@ const COLS = [
   ['touchesBorder', 'Border', (c) => (c.touchesBorder ? (c.touchesSide ? 'side' : 'top/bottom') : '–')],
 ];
 const key = (c, k) => ({ medBranch: c.branchLength.med, medDiameter: c.diameter.med, meanTortuosity: c.tortuosity.mean, touchesBorder: c.touchesBorder ? 1 : 0 })[k] ?? c[k];
-function table(C) {
+// the sub-networks' table in the order a person chose, a row each
+function table(C, f) {
   const order = C.slice().sort((a, b) => { const x = key(a, sortBy), y = key(b, sortBy), u = Number.isFinite(x) ? x : -Infinity, w = Number.isFinite(y) ? y : -Infinity; return sortDown ? w - u : u - w; });
-  return `<table id="vm-net-table" class="vm-table"><thead><tr>${COLS.map(([k, t]) => `<th data-sort="${k}"${k === sortBy ? ` class="sorted ${sortDown ? 'down' : 'up'}"` : ''}>${t}</th>`).join('')}</tr></thead>
-    <tbody>${order.map((c) => `<tr data-c="${c.id}">${COLS.map(([, , f]) => `<td>${f(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  write(f.head, C.length ? `<tr>${COLS.map(([k, t]) => `<th data-sort="${k}"${k === sortBy ? ` class="sorted ${sortDown ? 'down' : 'up'}"` : ''}>${t}</th>`).join('')}</tr>` : '');
+  f.rows.set(order.map((c) => `<tr data-c="${c.id}">${COLS.map(([, , g]) => `<td>${g(c)}</td>`).join('')}</tr>`));
 }
 
 // how many confirmed vessels meet at each point: tips, points along a vessel, junctions of three and of four or more
