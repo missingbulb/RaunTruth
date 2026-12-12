@@ -1,0 +1,134 @@
+name: Release
+# A push to main released once its tree has passed Tests at release depth (req/checks/ci-sets/release-gate), and the
+# released site checked as a visitor meets it (req/checks/live-site); the release task owns the deploy.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['.github/workflows/release.yml']
+  # nightly, best-effort: GitHub may fire it late or drop a night; a failed night mails whoever last changed this line
+  schedule:
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+# bash, so a piped step fails with the command that failed in it
+defaults:
+  run:
+    shell: bash
+jobs:
+  # a run that already tested this tree at release depth or deeper, whose record has not expired (tested.py)
+  tested:
+    name: Find a test run of this tree
+    # and on a pull request changing this workflow, to see the lookup answer
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: dev/tools/test-image
+          persist-credentials: false
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(python3 dev/tools/test-image/tested.py "$GITHUB_REPOSITORY" "$(git rev-parse 'HEAD^{tree}')")
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          if [ "$run" = none ]; then echo "No run tested this tree; testing it now." >> "$GITHUB_STEP_SUMMARY"
+          else echo "Tested by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  tests:
+    name: Tests
+    needs: tested
+    if: github.event_name == 'push' && needs.tested.outputs.run == 'none'
+    uses: ./.github/workflows/tests.yml
+    with:
+      depth: release
+    permissions:
+      contents: read
+      packages: write
+
+  release:
+    name: Wake the site release
+    needs: [tested, tests]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.tested.result == 'success' && (needs.tested.outputs.run != 'none' || needs.tests.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    outputs:
+      ships: ${{ steps.ships.outputs.ships }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # the release's own precondition, asked here: a push that ships nothing wakes no release, and no live check waits for one
+      - name: Ask whether anything is left for the release to ship
+        id: ships
+        run: |
+          said=$(node .claudinite/local/packs/nor-finder/release/ships.mjs "$GITHUB_SHA")
+          echo "$said" >> "$GITHUB_STEP_SUMMARY"
+          echo "ships=${said%%:*}" >> "$GITHUB_OUTPUT"
+      - name: Wake the site release
+        if: steps.ships.outputs.ships == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run claudinite-scheduler.yml -R "$GITHUB_REPOSITORY" -f wake=cloudflare-site/site-release
+
+  # the test image, which the live check runs in, after any Tests run here has loaded it
+  image:
+    name: Load tests image
+    needs: tests
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    uses: ./.github/workflows/test-image.yml
+    with:
+      engines: chromium
+    permissions:
+      contents: read
+      packages: write
+
+  # The released site checked as a visitor meets it, the real Google and CDNs under it (req/checks/live-site): after
+  # each push to main that ships something, once the site serves a release holding it, whichever run woke that release,
+  # and nightly on what it serves
+  live:
+    name: Check the live site
+    needs: [image, release]
+    if: ${{ !cancelled() && needs.image.result == 'success' && ((needs.release.result == 'success' && needs.release.outputs.ships == 'yes') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Wait for a release holding this commit to be served
+        id: released
+        if: needs.release.result == 'success'
+        run: |
+          said=$(sh dev/tools/live-site/released.sh "$GITHUB_SHA" "https://$(jq -r '.routes[0].pattern' wrangler.json)/")
+          echo "$said" >> "$GITHUB_STEP_SUMMARY"
+          # a release that parks or fails leaves the site as it was checked
+          case "$said" in none*) echo "none=1" >> "$GITHUB_OUTPUT" ;; esac
+      - if: steps.released.outputs.none != '1'
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin && docker pull -q "$IMAGE"
+        env:
+          TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.image.outputs.image }}-chromium
+      - name: Check every study on the released site
+        if: steps.released.outputs.none != '1'
+        run: docker run --rm -v "$PWD:/repo" -w /repo -v "$GITHUB_STEP_SUMMARY:/summary.md" -e GITHUB_STEP_SUMMARY=/summary.md "$IMAGE" node dev/tools/live-site/check_site.mjs "https://$(jq -r '.routes[0].pattern' wrangler.json)" live-site
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}-chromium
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.released.outputs.none != '1' }}
+        with:
+          name: live-site
+          path: live-site

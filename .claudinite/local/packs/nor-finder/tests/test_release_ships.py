@@ -1,5 +1,5 @@
 """Whether a push to main has anything for the site release to ship, asked of the release's own decision (release/ships.mjs):
-Full tests wakes the release, and waits to check the released site, only when it does (req/checks/live-site).
+The Release workflow wakes the release, and waits to check the released site, only when it does (req/checks/live-site).
 
     python3 -m pytest .claudinite/local/packs/nor-finder/tests
 """
