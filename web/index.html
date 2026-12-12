@@ -211,7 +211,7 @@
   <h2 id="batch-run-title">Batch run</h2>
   <div id="batch-run-list" data-log-as="an image picked for the batch run"></div>
   <p id="batch-run-msg" class="hint" role="status"></p>
-  <div class="dlg-row end"><span class="grow"></span><button id="batch-run-go" type="button" class="primary" data-needs-network disabled>Run</button><button id="batch-run-close" type="button">Close</button></div>
+  <div class="dlg-row end"><span class="grow"></span><button id="batch-run-go" type="button" class="primary" data-needs-network disabled autocomplete="off">Run</button><button id="batch-run-close" type="button">Close</button></div>
 </dialog>
 <dialog id="gt-dlg" aria-labelledby="gt-dlg-title">
   <h2 id="gt-dlg-title">Upload Analysis</h2>
@@ -232,7 +232,7 @@
       <li data-line="summary" class="inside"><label class="line-name" for="request-summary"><svg class="item-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M5.5 8h5M5.5 10.5h5"/></svg>Study summary<span class="help" tabindex="0" data-help-side="below" data-help="A document describing the scientific study, the hypothesis, biological manipulations, technical microscopy details, and desired numeric analysis of the images/models.">?</span></label><span class="mark"></span><input id="request-summary" type="text" autocomplete="off" spellcheck="false"><span class="verdict"></span></li>
     </ul>
     <p id="request-msg" role="status"></p>
-    <div class="dlg-row end"><button value="close">Cancel</button><span class="grow"></span><button id="request-send" type="button" class="primary" data-needs-network data-help="Saves a starter study file in the root folder, then opens an email to ariel@rauntruth.com asking to add the study" disabled>Send Request Email</button></div>
+    <div class="dlg-row end"><button value="close">Cancel</button><span class="grow"></span><button id="request-send" type="button" class="primary" data-needs-network data-help="Saves a starter study file in the root folder, then opens an email to ariel@rauntruth.com asking to add the study" disabled autocomplete="off">Send Request Email</button></div>
   </form>
 </dialog>
 <dialog id="report-dlg" aria-labelledby="report-title">
