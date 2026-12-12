@@ -4588,7 +4588,8 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   fails the night as any other test does. A test that needs what only Playwright's Chromium offers is marked
   `chromium_only` and left out of those runs: the page's memory, read through Chromium's DevTools, and working
   offline, whose stand-in Google Drive answers the service worker's requests, which Playwright routes in Chromium only; and a check of that kind inside another test (the listeners a
-  study leaves, the page's own thread's load) is made in Chromium only. Each page test's driver launches the engine `PW_ENGINE` names, so the
+  study leaves, the page's own thread's load) is made in Chromium only. A test timed against a bound (marked `alone`) is left out
+  too: the Chromium runs time it with nothing else on the CPU, where in these runs every test shares it. Each page test's driver launches the engine `PW_ENGINE` names, so the
   same run can be made by hand: `python3 dev/tools/build/other_engines.py firefox`. Test:
   `web-tests/test_other_engines.py`.
   </details>

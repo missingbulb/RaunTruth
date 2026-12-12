@@ -54,7 +54,7 @@ def census(root, paths, other_paths=None):
     """The tests under paths, and those of them the other engines run too (under other_paths, all of paths when none)."""
     tests = listed(root, paths)
     under = lambda t: other_paths is None or any(t['test'].startswith(p.rstrip('/') + '/') for p in other_paths)
-    again = [t for t in tests if 'full' in t['marks'] and 'chromium_only' not in t['marks'] and under(t)]
+    again = [t for t in tests if 'full' in t['marks'] and 'chromium_only' not in t['marks'] and 'alone' not in t['marks'] and under(t)]
     postponed = {e: len(again) for e in ENGINES}
     reached, timed = (sum(m in t['marks'] for t in tests) for m in ('reached', 'alone'))
     return {
