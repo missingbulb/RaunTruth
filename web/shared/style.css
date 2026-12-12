@@ -1320,8 +1320,11 @@ html:not(.offline) #welcome-offline { display: none; }
 .tag-chip .untag { border: 0; background: transparent; padding: 0 3px; color: var(--dim); font-size: 13px; line-height: 1; }
 .tag-chip .untag:hover { color: var(--err); }
 /* Owner's Annotations: the image's tags as one field, its chips and the text to add one inside it, its Add showing once there is
-   text to add; under it a row per kind of area, its name over its count, Clear and Mark at its right */
-#areas { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+   text to add; under it a row per kind of area on one grid, so the rows line up: its eye, its name over its count, Add Area, and
+   its bin at the right */
+#areas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 8px; align-items: center;
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+#areas > :not(.areas-row) { grid-column: 1 / -1; }
 #areas[hidden] { display: none; }
 #areas h3 { margin: 0 0 8px; font-size: 13px; }
 .tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 8px; padding: 0 8px 0 4px;
@@ -1335,13 +1338,18 @@ html:not(.offline) #welcome-offline { display: none; }
 .tag-field .tag-chip .untag { font-size: 15px; padding: 0 4px; }
 .tag-field input { flex: 1 0 7em; min-width: 0; border: 0; outline: 0; box-shadow: none; padding-left: 4px; }
 #file-tags-add:placeholder-shown + #file-tags-go { visibility: hidden; }
-.areas-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; padding: 6px 0; }
+.areas-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 6px 0; }
 .areas-row + .areas-row { border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
-.areas-label { grid-area: 1 / 1; display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; cursor: pointer; }
-.areas-label input { flex: none; margin: 0; }
-.areas-row .hint { grid-area: 2 / 1; margin: 0 0 0 23px; font-variant-numeric: tabular-nums; }
-.areas-row .link { grid-area: 1 / 2 / 3; }
-.areas-row button:not(.link) { grid-area: 1 / 3 / 3; }
+.areas-row > * { grid-row: 1; }
+.areas-row .eye { grid-column: 1; display: grid; place-items: center; padding: 0; }
+.areas-row .eye[data-shown=false] { color: var(--dim); }
+.areas-what { grid-column: 2; display: flex; flex-direction: column; min-width: 0; }
+.areas-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.areas-what .hint { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.areas-row [id$=-mark] { grid-column: 3; font-size: 13px; padding-inline: 10px; }
+.areas-row [id$=-clear] { grid-column: 4; display: grid; place-items: center; padding: 0; }
+.areas-row [id$=-clear]:not(:disabled):hover { color: var(--err); }
+.areas-row [id$=-clear][hidden] { display: none; }
 #areas-hint { margin: 6px 0 0; }
 #study-set { padding: 8px 4px 0; border-top: 1px solid var(--line); margin-top: 8px; font-size: 13px; }
 #study-set h3 { font-size: 12px; margin: 0 0 6px; color: var(--dim); font-weight: 600; }

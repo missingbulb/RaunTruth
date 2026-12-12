@@ -171,6 +171,7 @@
                 },
                 {"name": "Image's areas", "select": "#areas", "unwalked": "the Image box folds as an image of the store opens, and no path unfolds it", "req": "req/shell/data/annotations",
                   "rule": [
+                    {"when": {"owns": [false]}, "is": "hidden", "about": "the study's owner's alone, while the stage lets the study's data change"},
                     {"when": {"image": ["none", "local"]}, "is": "hidden", "approval": "tentative", "about": "an image of the study's store"}
                   ],
                   "children": [

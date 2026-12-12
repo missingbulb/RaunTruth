@@ -48,7 +48,7 @@ async function opened(page, name) {
   await page.click("#load-remote");
   await unfoldTo(page, `#remote-list .item:has(.name:text-is("${name}"))`);
   await page.dblclick(`#remote-list .item:has(.name:text-is("${name}"))`);
-  await page.waitForFunction((n) => st.fileName === n && !!shellForTests.page.get("image") && !$("#areas").hidden, name);
+  await page.waitForFunction((n) => st.fileName === n && !!shellForTests.page.get("image") && shellForTests.page.get("tags")?.of === st.source?.id, name);
   await idle(page);
   await unfold(page);
   await idle(page);
@@ -57,8 +57,9 @@ async function opened(page, name) {
 // order of the box's parts, and the areas drawn on the image
 const box = (page) => page.evaluate(() => {
   const shows = (s) => !!document.querySelector(s)?.checkVisibility();
-  const row = (k) => ({ ticked: $(`#areas-${k}-show`).checked, greyed: $(`#areas-${k}-show`).disabled, count: $(`#areas-${k}-count`).textContent,
-    mark: shows(`#areas-${k}-mark`), markable: shows(`#areas-${k}-mark`) && !$(`#areas-${k}-mark`).disabled, clear: shows(`#areas-${k}-clear`) });
+  const row = (k) => ({ ticked: $(`#areas-${k}-show`).dataset.shown === "true", greyed: $(`#areas-${k}-show`).disabled, count: $(`#areas-${k}-count`).textContent,
+    eye: $(`#areas-${k}-show`).dataset.help, mark: shows(`#areas-${k}-mark`) && $(`#areas-${k}-mark`).textContent,
+    markable: shows(`#areas-${k}-mark`) && !$(`#areas-${k}-mark`).disabled, clear: shows(`#areas-${k}-clear`) && $(`#areas-${k}-clear`).dataset.help });
   return {
     tags: [...document.querySelectorAll("#file-tags .tag-chip")].map((c) => ({ tag: c.firstChild.textContent, x: !!c.querySelector(".untag"), dashed: c.classList.contains("inherited") })),
     edited: [...document.querySelectorAll("#areas .tag-chip")].filter((c) => c.checkVisibility()).map((c) => ({ tag: c.firstChild.textContent, x: !!c.querySelector(".untag"), dashed: c.classList.contains("inherited") })),
@@ -72,8 +73,11 @@ const box = (page) => page.evaluate(() => {
 });
 // what the summary counts at points in the area of interest, in the damaged area and outside both
 const counted = (page) => page.evaluate(() => ({ middle: shellForTests.mask.inside(40, 40), damaged: shellForTests.mask.inside(10, 10), out: shellForTests.mask.inside(62, 62) }));
-// a checkbox of the Annotations ticked or not, as a click on it does
-const tick = async (page, k, on) => { await page.setChecked(`#areas-${k}-show`, on); await idle(page); };
+// a kind of area shown or hidden by its eye, as a click on it does
+const tick = async (page, k, on) => {
+  if ((await page.getAttribute(`#areas-${k}-show`, "data-shown")) !== String(on)) await page.click(`#areas-${k}-show`);
+  await idle(page);
+};
 // a lasso around the image's part from (x0, y0) to (x1, y1), in its pixels
 async function lasso(page, x0, y0, x1, y1) {
   const pts = await page.evaluate(([x0, y0, x1, y1]) => {
@@ -94,13 +98,13 @@ async function answered(page, accept, act) {
   return asked;
 }
 
-// someone not the study's owner: every tag, the Annotations counted, nothing to edit
+// someone not the study's owner: every tag, and no Owner's Annotations; the areas drawn and counted all the same
 let page = await open(true, { email: OTHER, name: "Someone", study: masked });
 await opened(page, "acme.png");
 let b = await box(page);
 check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: false }, { tag: "slide-one", x: false, dashed: false }]),
   "to someone not the study's owner, the Image box shows every tag the image carries, its folder's and its own, none with a ×", b.tags);
-check(b.annotations === "Owner's Annotations" && !b.hint && !b.edited.length, "and its Owner's Annotations, with no tags to edit", b);
+check(!b.annotations && !b.adds, "and no Owner's Annotations at all", b);
 check(b.order, "the Image box runs: the image picked, its tags, its channels, its details, then Owner's Annotations", b);
 // req/shell/image/download: Download Image, on the box's header at its right, saves the file as it was opened, asking where first
 const dl = await page.evaluate(() => ({ shown: $("#image-dl").checkVisibility(), help: $("#image-dl").dataset.help,
@@ -116,33 +120,9 @@ const [saved] = await Promise.all([page.waitForEvent("download"), page.click("#i
 check(saved.suggestedFilename() === "mine.png" && fs.readFileSync(await saved.path()).equals(fileOf("acme.png").bytes),
   "and saves the image's own bytes under the name the person gives", saved.suggestedFilename());
 picker.savesAs(null);
-check(!b.adds, "and no field to add a tag", b);
-check(b.damaged.count === "1 damaged area" && b.interest.count === "1 area" && b.damaged.ticked && b.interest.ticked && !b.damaged.greyed && !b.interest.greyed,
-  "each kind of area counted, its checkbox ticked as the image opens", b);
-check(!b.damaged.mark && !b.damaged.clear && !b.interest.mark && !b.interest.clear, "with no Mark or Clear", b);
 check(b.drawn.damaged === 1 && b.drawn.interest === 1, "both areas drawn on the image", b.drawn);
 const counts = await counted(page);
 check(counts.middle && !counts.damaged && !counts.out, "the summary counts inside the area of interest, the damaged area left out", counts);
-await tick(page, "damaged", false);
-b = await box(page);
-check(b.drawn.damaged === 0 && b.drawn.interest === 1 && !b.damaged.ticked, "ticked off, Damaged areas are drawn no more, the area of interest still is", b.drawn);
-check(JSON.stringify(await counted(page)) === JSON.stringify(counts), "and the summary counts as before", await counted(page));
-await tick(page, "interest", false);
-b = await box(page);
-check(b.drawn.damaged === 0 && b.drawn.interest === 0, "ticked off, Area of interest is drawn no more", b.drawn);
-check(JSON.stringify(await counted(page)) === JSON.stringify(counts), "and the summary still counts as before", await counted(page));
-await tick(page, "damaged", true);
-b = await box(page);
-check(b.drawn.damaged === 1 && b.drawn.interest === 0, "ticked on again, Damaged areas are drawn again", b.drawn);
-// beta.png has none: its rows say so, greyed
-await opened(page, "beta.png");
-b = await box(page);
-check(b.damaged.count === "none" && b.interest.count === "none" && b.damaged.greyed && b.interest.greyed, "an image with no areas says none, each checkbox greyed", b);
-check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: false }]), "and shows the tag its folder gives it", b.tags);
-// acme.png again, the area of interest left unticked before: each image opens with both ticked (tentative)
-await opened(page, "acme.png");
-b = await box(page);
-check(b.damaged.ticked && b.interest.ticked && b.drawn.damaged === 1 && b.drawn.interest === 1, "an image opens with both kinds ticked and drawn, whatever was hidden before", b);
 await page.context().close();
 
 // the study's owner: the image's own tags carry a ×, its folder's dashed; tags added and removed, areas marked and cleared
@@ -154,7 +134,35 @@ check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: fa
 check(JSON.stringify(b.edited) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: true }, { tag: "slide-one", x: true, dashed: false }]) && b.addIn,
   "and in Owner's Annotations, the image's own tag carries a ×, the one its folder gives it shows dashed, beside the field to add one", b);
 check(b.adds && b.damaged.markable && b.interest.markable && b.damaged.clear && b.interest.clear && !b.hint,
-  "with Add a tag, and Mark and Clear on each kind of area, the image itself open", b);
+  "with Add a tag, and Add Area and the bin on each kind of area, the image itself open", b);
+// each kind counted, its eye showing it as the image opens; the eye hides it from view only
+check(b.damaged.count === "1 damaged area" && b.interest.count === "1 area" && b.damaged.ticked && b.interest.ticked && !b.damaged.greyed && !b.interest.greyed,
+  "each kind of area counted, its eye open as the image opens", b);
+check(b.damaged.eye === "Hide the damaged areas on the image; the summary and analysis still leave them out"
+  && b.interest.eye === "Hide the area of interest on the image; the summary still counts inside it"
+  && b.damaged.mark === "Add Area" && b.damaged.clear === "Remove the damaged areas" && b.interest.clear === "Remove the area of interest",
+  "the eye says it only hides; Add Area marks; the bin removes", b);
+check(b.drawn.damaged === 1 && b.drawn.interest === 1, "both areas drawn on the image", b.drawn);
+await tick(page, "damaged", false);
+b = await box(page);
+check(b.drawn.damaged === 0 && b.drawn.interest === 1 && !b.damaged.ticked && /^Show the damaged areas/.test(b.damaged.eye),
+  "its eye shut, Damaged areas are drawn no more, the area of interest still is", b);
+check(JSON.stringify(await counted(page)) === JSON.stringify(counts), "and the summary counts as before", await counted(page));
+await tick(page, "interest", false);
+b = await box(page);
+check(b.drawn.damaged === 0 && b.drawn.interest === 0, "its eye shut, Area of interest is drawn no more", b.drawn);
+check(JSON.stringify(await counted(page)) === JSON.stringify(counts), "and the summary still counts as before", await counted(page));
+await tick(page, "damaged", true);
+b = await box(page);
+check(b.drawn.damaged === 1 && b.drawn.interest === 0, "its eye open again, Damaged areas are drawn again", b.drawn);
+// beta.png has none: its rows say so, the eyes greyed
+await opened(page, "beta.png");
+b = await box(page);
+check(b.damaged.count === "none" && b.interest.count === "none" && b.damaged.greyed && b.interest.greyed && !b.damaged.clear, "an image with no areas says none, each eye greyed, no bin", b);
+// acme.png again, the area of interest hidden before: each image opens with both shown (tentative)
+await opened(page, "acme.png");
+b = await box(page);
+check(b.damaged.ticked && b.interest.ticked && b.drawn.damaged === 1 && b.drawn.interest === 1, "an image opens with both kinds shown and drawn, whatever was hidden before", b);
 
 let w0 = studyWrites();
 await page.fill("#file-tags-add", "Batch 2");
@@ -214,9 +222,8 @@ studyFile({ stage: "Review" });
 page = await open(true, { study: masked });
 await opened(page, "acme.png");
 b = await box(page);
-check(b.tags.length === 2 && b.tags.every((t) => !t.x && !t.dashed) && !b.damaged.mark && !b.damaged.clear && !b.interest.mark && !b.interest.clear && !b.hint,
-  "in Review, the owner is shown the image's tags and Annotations with no ×, Mark or Clear", b);
-check(!b.adds, "and no field to add a tag", b);
+check(b.tags.length === 2 && b.tags.every((t) => !t.x && !t.dashed) && !b.annotations && !b.adds,
+  "in Review, the owner is shown the image's tags, read only, and no Owner's Annotations", b);
 await page.context().close();
 
 // req/shell/image/address: the study page's address naming an image by its number in the study index opens it

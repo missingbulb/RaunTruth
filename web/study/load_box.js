@@ -61,7 +61,7 @@ export function loadBox(shell) {
   // control to load with filled until an image is open and plain after, and Unload once one is
   function imageBox() {
     const opening = page.get("opening"), im = page.get("image"), name = opening?.name || im?.name, remoteOn = fromRemote();
-    $("#file-name").textContent = remoteOn && name ? "Details" : name || ""; $("#file-box").hidden = !name;
+    $("#file-name").textContent = remoteOn && name ? "Image Properties..." : name || ""; $("#file-box").hidden = !name;
     fileInfo(opening ? null : im?.info || null, im?.more || []);
     $("#load").classList.toggle("done", !!im); $("#unload").hidden = !im;
     // Download Image saves the file opened, never a preview of it (req/shell/image/download)

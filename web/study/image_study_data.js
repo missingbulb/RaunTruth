@@ -1,8 +1,8 @@
 // What the study keeps of the image open from its store, in the Image box (req/shell/data/annotations): its tags
 // (req/shell/data/tags), shown to all, and its Owner's Annotations, the study owner's damaged areas (req/shell/data/damaged) and area
-// of interest (req/shell/data/area-of-interest), each counted and shown or hidden on the image by whoever views it. The
-// study's owner, while the stage lets the study's data change, also adds and removes the image's own tags and marks and clears
-// its areas, these on the image itself, never on its preview; every removal is asked first.
+// of interest (req/shell/data/area-of-interest), there only for the study's owner while the stage lets the study's data change:
+// each kind counted, shown or hidden on the image, marked on the image itself, never on its preview, and cleared; and the image's
+// own tags added and removed; every removal is asked first.
 // shell: $, st, page, remote, place, account, owner() (the store lets the signed-in user write the study's root), editable()
 // (the stage lets the study's data change), mask (the summary's mask, which draws the areas), calls, work, status, log, ask(text)
 // (whether the user agrees).
@@ -18,11 +18,19 @@ const ASK = { damaged: "Remove the damaged areas of this image?", interest: "Rem
 const LASSO = { damaged: "Drag around the damaged area", interest: "Drag around the area of interest" };
 const ONE = { damaged: "damaged area", interest: "area" };
 const NAMED = { damaged: "damaged areas", interest: "area of interest" };
+// what each kind's eye says it does: it only hides the areas from view, never from what is counted
+const HIDE = { damaged: "Hide the damaged areas on the image; the summary and analysis still leave them out",
+  interest: "Hide the area of interest on the image; the summary still counts inside it" };
+const CLEAR = { damaged: "Remove the damaged areas", interest: "Remove the area of interest" };
+const EYE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_SHUT = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.6A10.4 10.4 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.6 17.6 0 0 1-3.2 3.9M6.6 6.7C3.7 8.5 2 12 2 12s3.6 6.5 10 6.5c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 
 export function imageStudyData({ $, st, page, remote, place, account, owner, editable, mask, calls, work, status, log, ask = (t) => confirm(t) }) {
   // the image the study's data is of, by its store id; its areas as the study index gave them; its own tags as the study file
   // holds them, null until read (and for one who may not change them)
   let of = null, areas = { damaged: [], interest: [] }, own = null;
+  // whether each kind's areas show on the image
+  const shown = { damaged: true, interest: true };
   const sd = remote.writer(account);
   const stored = () => !!st.source?.id && remote.owns(st.source) && !!page.get("image") && st.source.id === of;
   const open = () => stored() && st.source.kind !== "preview";
@@ -50,24 +58,29 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
     }));
     $("#file-tags-add-row").hidden = !edits;
   }
+  // Owner's Annotations, there only for one who may change them
   function drawAreas() {
-    $("#areas").hidden = !stored();
-    if (!stored()) return;
-    const ours = may(), orig = open();
+    $("#areas").hidden = !may();
+    if (!may()) return;
+    const orig = open();
     for (const k of KINDS) {
       const n = areas[k].length;
       $(`#areas-${k}-count`).textContent = !n ? "none" : n === 1 ? `1 ${ONE[k]}` : `${n} ${ONE[k]}s`;
-      $(`#areas-${k}-show`).disabled = !n;
+      const eye = $(`#areas-${k}-show`), says = shown[k] ? HIDE[k] : HIDE[k].replace(/^Hide/, "Show");
+      eye.disabled = !n; eye.dataset.shown = String(shown[k]); eye.innerHTML = shown[k] ? EYE : EYE_SHUT;
+      eye.dataset.help = says; eye.setAttribute("aria-label", says);
       const mark = $(`#areas-${k}-mark`);
-      mark.hidden = !ours; mark.disabled = !orig;
+      mark.disabled = !orig;
       mark.dataset.help = orig ? HELP[k] : "Load Original first: areas are marked on the image itself, not its preview";
-      $(`#areas-${k}-clear`).hidden = !ours || !n;
+      const clear = $(`#areas-${k}-clear`);
+      clear.hidden = !n; clear.dataset.help = CLEAR[k]; clear.setAttribute("aria-label", CLEAR[k]);
     }
-    $("#areas-hint").hidden = !ours || orig;
+    $("#areas-hint").hidden = orig;
   }
   function draw() { drawTags(); drawAreas(); }
   page.watch("image", draw); page.watch("opening", draw); page.watch("tags", draw);
-  for (const k of KINDS) $(`#areas-${k}-show`).onchange = (e) => { mask.show(k, e.target.checked); log.add(`${e.target.checked ? "Showed" : "Hid"} the ${NAMED[k]}`); };
+  function show(k, on) { shown[k] = on; mask.show(k, on); drawAreas(); }
+  for (const k of KINDS) $(`#areas-${k}-show`).onclick = () => { show(k, !shown[k]); log.add(`${shown[k] ? "Showed" : "Hid"} the ${NAMED[k]}`); };
 
   // one change of the image's record written to the study file and its index: change(record) as it is to be, entry(entry, was,
   // now) its index entry; shown at once, put back where the write fails
@@ -153,7 +166,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
       const again = id === of;
       of = id; areas = { damaged, interest };
       // a new image opens with both kinds shown, whatever was hidden on the one before
-      if (!again) { own = null; for (const k of KINDS) { $(`#areas-${k}-show`).checked = true; mask.show(k, true); } }
+      if (!again) { own = null; for (const k of KINDS) { shown[k] = true; mask.show(k, true); } }
       draw();
       if (own == null) readOwn(id);
     },
