@@ -5,7 +5,7 @@ Node run_driver starts. fold() turns a recording into the map, test_reads.GENERA
 
   python3 dev/tools/test-image/reads.py record             the map from a run of every test here, recording
   python3 dev/tools/test-image/reads.py fold DIR [RUN]     the map from the recording a run left in DIR
-  python3 dev/tools/test-image/reads.py measure OWNER/REPO the map from main's last recorded Full tests run (through gh)
+  python3 dev/tools/test-image/reads.py measure OWNER/REPO the map from main's last recorded nightly Tests run (through gh)
   python3 dev/tools/test-image/reads.py prune              the map without the files and tests the tree no longer holds
 
 What a recording cannot see: a module a test imports that an earlier test of its worker already imported opens nothing,
@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 MAP = os.path.join(HERE, 'test_reads.GENERATED.json')
 CHILD = os.path.join(HERE, 'reads_child')
-# the artifact the Full tests run uploads the map as
+# the artifact the nightly Tests run uploads the map as
 ARTIFACT = 'test-reads'
 # a listing of every file there is, by git: a test that asks for one reads the whole repo
 EVERYWHERE = '**'
@@ -405,7 +405,7 @@ def record():
 
 
 def measure(repo):
-    """The map the newest recorded Full tests run on main uploaded."""
+    """The map the newest recorded nightly Tests run on main uploaded."""
     import shard
     found = json.loads(shard.gh(f'repos/{repo}/actions/artifacts?name={ARTIFACT}&per_page=20'))['artifacts']
     mains = [a for a in found if not a['expired'] and a['workflow_run']['head_branch'] == 'main']

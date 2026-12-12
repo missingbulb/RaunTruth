@@ -4503,14 +4503,16 @@ nobody has decided: what the page does there is not a requirement yet.
   written by `durations.py` from a run with `--durations=0`; test `dev/tools/test-image/test_shard.py`), each runner
 starting the longest of its tests first on two workers per core (set by the owner on 2026-12-11), then running
 the tests timed against a bound, marked `alone`, on their own (set by the owner on 2026-12-11, once a bound failed
-beside another worker; `shard.py run`), and every push to main runs it again, so it has run on
-  anything a release can ship: a green run on main wakes the site release (`.github/workflows/tests-full.yml`). The
-  nightly run also runs it on Firefox and WebKit (`req/checks/other-engines`). Two kinds of test run on fewer pull
-  requests (set by the owner on 2026-12-12): a test marked `reached` (each study's render-cost test,
-  `req/checks/render-cost`) runs on a pull request only where the change reaches it, by the map of what each test read
-  (`req/checks/quick-loop/reads`), and on every push to main and every night; a test timed against a bound (marked
-  `alone`) runs only on the nightly and hand-started Full tests runs, on its own after the rest, where `TIMED` is set
-  (`shard.py run`). The `full` mark still names the tests that
+beside another worker; `shard.py run`). One workflow runs every test run there is (set by the owner on 2026-12-12, in
+  place of a second Full tests workflow running the same set unsplit), at one of three depths its graph shows: `pr`, each
+  pull request's; `release`, the gate of a push to main (`req/checks/ci-sets/release-gate`); `nightly`, its own
+  schedule's and by hand. Every depth runs the Claudinite checks and the five groups; `pr` adds the quick loop's
+  guards; `release` and `nightly` print every test's time; `nightly` adds the tests timed against a bound, records what
+  each test read, runs the set on Firefox and WebKit (`req/checks/other-engines`) and prunes the images. Two kinds of
+  test run on fewer pull requests (set by the owner on 2026-12-12): a test marked `reached` (each study's render-cost
+  test, `req/checks/render-cost`) runs on a pull request only where the change reaches it, by the map of what each test
+  read (`req/checks/quick-loop/reads`), and at release and nightly depth in full; a test timed against a bound (marked
+  `alone`) runs only at nightly depth, on its own after the rest, where `TIMED` is set (`shard.py run`). The `full` mark still names the tests that
   drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` runs where neither is installed
   (`web-tests/test_ci_split.py`); the loop a session works in is `req/checks/quick-loop`. The repo's Claudinite checks run on every PR and every push to main, in a job of
   their own (set by the owner on 2026-11-16), so a PR breaking one is red before it merges.
@@ -4531,6 +4533,19 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   than 14 days and neither main's nor a cache tag, are deleted (set by the owner on 2026-11-21;
   `dev/tools/test-image/prune.py`, test `dev/tools/test-image/test_prune.py`); each run pulls it and runs the tests in it on a network with no way off
   the machine (`dev/tools/test-image/run.sh`), so a test that downloads anything fails rather than slowing every run. Test: `dev/tools/test-image/test_inputs.py`.
+  </details>
+
+- `req/checks/ci-sets/release-gate` A push to main wakes the site release only once its tree has passed the tests at release depth or deeper, by an earlier run of that tree or one the push starts.
+  <details>
+
+  Set by the owner on 2026-12-12. The Release workflow (`.github/workflows/release.yml`) first looks for a Tests run at
+  release or nightly depth that passed the Claudinite checks and every group on the same tree, the files themselves
+  rather than the commit, since a squash merge makes a new commit of a tree a run may already have tested: each such run
+  records an artifact named for its depth and tree, kept 30 days, and `dev/tools/test-image/tested.py` asks for one.
+  Where none is found it calls Tests at release depth and waits for it; a pull request's own run is at `pr` depth and
+  never counts. The release workflow keeps what follows the gate: whether anything is left to ship, the wake, and the
+  live-site check (`req/checks/live-site`); the release task still owns the deploy. Test:
+  `dev/tools/test-image/test_tested.py`.
   </details>
 
 - `req/checks/clean-console` A page test fails on any warning or error its case did not declare, and the outside systems the page reaches are faked once, in every test.
@@ -4559,7 +4574,7 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   It is read-only: a write to Google is refused, and the site's visit counting is never loaded. A study that fails is
   tried once more and fails the run only when both attempts do. An attempt that met Google refusing for load or a CDN
   failing is inconclusive, and a study whose folder a visitor not signed in cannot see is unchecked; neither fails the
-  run. Check: `dev/tools/live-site/check_site.mjs`, which the Full tests workflow runs in the test image. Test:
+  run. Check: `dev/tools/live-site/check_site.mjs`, which the Release workflow runs in the test image, nightly on its own schedule too. Test:
   `dev/tools/live-site/test_released.py`, `.claudinite/local/packs/nor-finder/tests/test_release_ships.py`.
   </details>
 
@@ -4612,7 +4627,7 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   hand: while `TEST_READS` names a folder, a test's own Python, each Python it starts and each Node `run_driver`
   starts write there the files of the repo they open, import and list (`reads.py`, `reads_recorder.mjs`), and
   `reads.py fold` makes the map of it, adding each test file's imports as its text names them and, for a file the
-  session's build wrote, what the build read to write it. The nightly Full tests run records and uploads it as the
+  session's build wrote, what the build read to write it. The nightly Tests run records it, each group apart, folds the groups' records into one map and uploads it as the
   `test-reads` artifact, and the weekly `test-balance` task downloads it through `gh` and takes it in with the tests'
   times (`reads.py measure`), its agent landing both every week (the upload, the download and the weekly hand-off each
   approved by the owner on 2026-12-11); `reads.py record` makes it from a
@@ -4729,7 +4744,7 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   page's loads, the page's own work by the file that began it, a debounce the page held while nothing else ran, a
   sleep, a poll's interval, frames, the driver's actions and its calls into the page (through DevTools too), pages opened and closed, and the
   driver's own steps between them. A run printing every test's time (`--durations=0`,
-  as the nightly Full tests run does) prints a `WAITS` line per passed page test beside it, and
+  as the release and nightly Tests runs do) prints a `WAITS` line per passed page test beside it, and
   `dev/tools/test-image/waits.py report` reads that output into the tests waiting most and the time by test length
   and reason. A test waits more than it may where its debounces, sleeps and polls together are over 20% of its time
   and at least 0.5 s; a sleep whose site declares it unavoidable counts apart. The weekly `test-balance` task runs
