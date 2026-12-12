@@ -4687,14 +4687,14 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   Set by the owner on 2026-12-11. Each page test's driver tells where its time went, by reason, in the run's wait
   ledger (`web-tests/wait_ledger.mjs`, `dev/tools/build/wait_ledger.py`): Node's start and the browser's launch, a
   page's loads, the page's own work by the file that began it, a debounce the page held while nothing else ran, a
-  sleep, a poll's interval, frames, the driver's actions and its calls into the page, pages opened and closed, and the
+  sleep, a poll's interval, frames, the driver's actions and its calls into the page (through DevTools too), pages opened and closed, and the
   driver's own steps between them. A run printing every test's time (`--durations=0`,
   as the nightly Full tests run does) prints a `WAITS` line per passed page test beside it, and
   `dev/tools/test-image/waits.py report` reads that output into the tests waiting most and the time by test length
   and reason. A test waits more than it may where its debounces, sleeps and polls together are over 20% of its time
   and at least 0.5 s; a sleep whose site declares it unavoidable counts apart. The weekly `test-balance` task runs
   `waits.py check` on main's last full run, and its agent replaces each such wait with the event or the clock it
-  stands for, in the week's pull request, filing an issue for one it cannot. Test: `dev/tools/test-image/test_waits.py`.
+  stands for, in the week's pull request, filing an issue for one it cannot. Test: `dev/tools/test-image/test_waits.py`, `web-tests/test_wait_ledger.py`.
   </details>
 
 - `req/checks/test-waits/clock` The page's quiet spells run on the test's clock, moved by the test's waits or by hand.
