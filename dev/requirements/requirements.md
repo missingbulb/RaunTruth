@@ -4710,7 +4710,8 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   counted as the page's work, until the test waits (`idle()`, `until()`, `waitForFunction`, `waitForSelector`), when
   the clock runs and the spell ends at once, a burst of input before the wait still one spell. A case checking a
   delay moves the clock itself, `realWorldClock(page).tick(ms)`. The page's other timers (`every`, `after`,
-  `within`) and a release's own files keep real time. Test: `web-tests/test_study_request_page.py`,
+  `within`) and a release's own files keep real time; a test counting what an action alone draws holds the page's
+  cadences (`every`) still on that clock instead, `realWorldClock(page).stillCadences()` (`req/checks/render-cost`). Test: `web-tests/test_study_request_page.py`,
   `web-tests/test_real_world_clock.py`.
   </details>
 
