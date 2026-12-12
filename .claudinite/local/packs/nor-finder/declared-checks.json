@@ -390,5 +390,21 @@
         "unlessInputMatches": "/\"run_in_background\":\\s*true|-m\\s+[\\\\]?[\"']not full|\\btest_\\w*\\.py\\b/"
       }
     ]
+  },
+  {
+    "id": "rerun-is-not-a-fix",
+    "on_fail": "advise",
+    "since": "2026-12-12",
+    "scope": "action",
+    "failureMessage": "a failed test that passes when run again has turned flaky, and its pull request does not merge on the green re-run",
+    "guardToolCalls": [
+      {
+        "tool": "Bash",
+        "inputField": "command",
+        "match": "/(^|[;&|(]\\s*|\\n\\s*)gh\\s+(api\\b[^\\n;&|]*actions\\/(runs|jobs)\\/\\d+\\/rerun|run\\s+rerun\\b)/",
+        "what": "a CI re-run: \"{match}\"",
+        "fix": "find why the test failed and fix it, then show the test stable under load before the pull request merges (rule merge-not-flaky)"
+      }
+    ]
   }
 ]
