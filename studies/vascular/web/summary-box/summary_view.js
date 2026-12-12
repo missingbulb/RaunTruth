@@ -5,7 +5,9 @@ import { summarize, nearestVessel } from './summary.js';
 import { networks } from './networks.js';
 import * as Mo from '../model/model.js';
 
-const fmt = (v, d = 1) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–');
+const formats = new Map();
+const format = (d) => formats.get(d) || formats.set(d, new Intl.NumberFormat('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })).get(d);
+const fmt = (v, d = 1) => (Number.isFinite(v) ? format(d).format(v) : '–');
 const pct = (v, d = 0) => (Number.isFinite(v) ? `${fmt(100 * v, d)}%` : '–');
 // the sub-networks drawn in a colour of their own; the rest share one
 const COLOURED = 3;

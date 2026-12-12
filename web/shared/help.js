@@ -30,6 +30,10 @@ export function helps($) {
     popup(box, el.closest("#statusbar") ? { anchor: el, side: "top", gap: 6 } : el.dataset.helpSide === "below" ? { anchor: el, side: "bottom", gap: 8 }
       : { anchor: el, side: "right", gap: 8, row: () => rowOf(el) }).place();
   };
+  // the box is shared (a study's own tip under the pointer shows in it too): hidden by another, or given its text, it
+  // shows the help no more
+  new MutationObserver(() => { if (owner && (box.hidden || box.textContent !== owner.dataset.help)) { stay(); owner = null; resting = false; } })
+    .observe(box, { attributes: true, attributeFilter: ["hidden"], childList: true, characterData: true, subtree: true });
   // over the box, or the gap between it and its element
   const onBox = (e) => {
     if (box.hidden) return false;

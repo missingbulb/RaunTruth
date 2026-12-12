@@ -116,6 +116,9 @@ jobs:
         env:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
           GROUP: ${{ matrix.group }}
+          # the render-cost tests where the change reaches them; the tests timed against a bound run only nightly
+          # (req/checks/ci-sets)
+          REACHED: 1
       # a failed test the map would not have picked for this change, said on the run; it fails nothing (req/checks/quick-loop/guards)
       - name: Name the failed tests the change would not have reached
         if: failure()

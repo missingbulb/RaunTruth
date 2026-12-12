@@ -69,6 +69,19 @@ await mustHold(await tip() === help, "hovered again, it shows again", await tip(
 await page.keyboard.press("Escape");
 await mustHold(await tip() === null, "Escape closes it without the pointer moving", await tip());
 await page.mouse.move(2, 2); await idle(page);
+// the box hidden by another of the page's users of it (a study's own tip under the pointer) is no help showing: a
+// hover then waits its moment, as with none shown
+await page.keyboard.press("Shift");
+await page.focus("#zoom-in");
+await mustHold(await tip() === "Zoom in", "a control given the keyboard's focus shows its help", await tip());
+await page.evaluate(() => { document.querySelector("#tip").hidden = true; });
+const hiddenBy = await page.evaluate((s) => {
+  document.querySelector(s).dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+  return document.querySelector("#tip").checkVisibility();
+}, MARK);
+await mustHold(!hiddenBy, "a help the box no longer shows does not make the next hover's show at once", hiddenBy);
+await page.evaluate((s) => document.querySelector(s).dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse" })), MARK);
+await page.keyboard.press("Escape"); await page.mouse.move(2, 2); await idle(page);
 // a tap shows it, and the next tap elsewhere closes it
 const tap = (sel) => page.evaluate((s) => {
   const el = typeof s === "string" ? document.querySelector(s) : document.body, r = el.getBoundingClientRect();

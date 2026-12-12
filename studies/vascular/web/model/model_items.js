@@ -29,14 +29,28 @@ export function build(m, zum) {
       width: rs.length ? rs.reduce((a, b) => a + b) / rs.length : null, wmin: rs.length ? Math.min(...rs) : null, wmax: rs.length ? Math.max(...rs) : null,
       ends: [end(e.ids[0]), end(e.ids.at(-1))] };
   });
+  const nb = neighboursOf(m);
   const junctions = [...all].filter(([, d]) => d >= 3).map(([id, d]) => {
     const n = m.nodes.get(id), confirmedDeg = deg.get(id) || 0;
     return { id, x: n.x, y: n.y, z: n.z, r: n.r, branches: d, pending: confirmedDeg < 3 || confirmedDeg !== d,
-      neighbours: Mo.neighbours(m, id) };
+      neighbours: nb.get(id) || [] };
   });
   // how crowded each junction's surroundings are: many junctions close together hints the trace went wrong there
-  for (const j of junctions) j.crowd = junctions.filter((o) => o !== j && Math.hypot(o.x - j.x, o.y - j.y) < CROWD_UM).length;
+  const cell = (v) => Math.floor(v / CROWD_UM), grid = new Map(), at = (cx, cy) => `${cx},${cy}`;
+  for (const j of junctions) { const k = at(cell(j.x), cell(j.y)); grid.has(k) ? grid.get(k).push(j) : grid.set(k, [j]); }
+  for (const j of junctions) {
+    let crowd = 0;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++)
+      for (const o of grid.get(at(cell(j.x) + dx, cell(j.y) + dy)) || []) if (o !== j && Math.hypot(o.x - j.x, o.y - j.y) < CROWD_UM) crowd++;
+    j.crowd = crowd;
+  }
   return { junctions, vessels };
+}
+// every point's Mo.neighbours at once
+function neighboursOf(m) {
+  const nb = new Map(), add = (id, k) => (nb.has(id) ? nb.get(id).push(k) : nb.set(id, [k]));
+  for (const s of m.segments) if (Mo.live(s)) { add(s.a, s.b); if (s.b !== s.a) add(s.b, s.a); }
+  return nb;
 }
 
 // whether a point of the model lies in an area's box (µm): lower edges in, upper edges out, and a side of the box on the

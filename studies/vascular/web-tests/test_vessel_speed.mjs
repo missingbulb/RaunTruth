@@ -1,4 +1,4 @@
-// How long the Summary's numbers take on a whole stack's model (web/summary-box/summary.js, networks.js), each against
+// How long the Summary's numbers and the vessels' counts take on a whole stack's model (web/summary-box/summary.js, networks.js), each against
 // its bound, so this runs on its own, with nothing else sharing the CPU. Run: node tests/test_vessel_speed.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,6 +17,13 @@ const tests = {
     const ms = Array.from({ length: 101 }, () => { const t = performance.now(); summarize(m, { zStepUm: 1, mask }); return performance.now() - t; }).sort((a, b) => a - b);
     assert.ok(ms[50] < 5, `the median run took ${ms[50].toFixed(3)} ms`);
     console.log(`  summarize: median ${ms[50].toFixed(3)} ms`);
+  },
+  'the vessels counted by state take under 3 ms, on a whole stack\'s model'() {
+    const m = stack();
+    for (let i = 0; i < 10; i++) Mo.pieceCounts(m);
+    const ms = Array.from({ length: 31 }, () => { const t = performance.now(); Mo.pieceCounts(m); return performance.now() - t; }).sort((a, b) => a - b);
+    assert.ok(ms[15] < 3, `the median run took ${ms[15].toFixed(2)} ms`);
+    console.log(`  pieceCounts: median ${ms[15].toFixed(2)} ms`);
   },
   'the sub-networks of a whole stack\'s model take under 20 ms'() {
     const m = stack();

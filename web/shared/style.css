@@ -236,35 +236,37 @@ body.resizing #layout { transition: none; }
 #analysis-dl-menu[hidden] { display: none; }
 .box.foldable > .sec-head h2 { margin-right: auto; }
 /* the image's tags in the study, over its details; a value the details name without spelling its bytes out */
-#file-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+#file-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: -2px 0 10px; }
 #file-tags[hidden] { display: none; }
-#file-tags .tag-chip { font-size: 11px; padding: 0 6px; }
+#file-tags .tag-chip { font-size: 12.5px; padding: 2px 9px; }
 #file-box dd.unsaid { color: var(--dim); font-style: italic; }
-#file-box { margin: 0 0 10px; }
-#file-name { display: flex; align-items: center; gap: 7px; word-break: break-all; font-size: 13px; cursor: pointer; list-style: none; }
+#file-box { margin: 10px 0 0; }
+#file-name { display: flex; align-items: center; gap: 0; word-break: break-all; font-size: 13px; cursor: pointer; list-style: none; }
 #file-name::-webkit-details-marker { display: none; }
-#file-name::before { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px;
+/* its triangle centred under the eyes above it, its words where the rows' names begin */
+#file-name::before { content: ""; flex: none; width: 0; height: 0; margin: 0 12px 0 7px; border-style: solid; border-width: 5px 0 5px 7px;
   border-color: transparent transparent transparent var(--dim); transition: transform .15s; }
 #file-box[open] > #file-name::before { transform: rotate(90deg); }
 #file-box.empty > #file-name { cursor: default; pointer-events: none; }
 #file-box.empty > #file-name::before { display: none; }
-#file-info, #file-more-list { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0 13px; font-size: 12px; }
+#file-info, #file-more-list { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0 26px; font-size: 12px; }
 #file-info dt, #file-more-list dt { color: var(--dim); }
 #file-info dd, #file-more-list dd { margin: 0; overflow-wrap: anywhere; }
-#file-more { margin: 6px 0 0 13px; font-size: 12px; }
+#file-more { margin: 6px 0 0 26px; font-size: 12px; }
 #file-more > summary { color: var(--dim); cursor: pointer; }
 #file-more-list { margin-left: 13px; }
-/* a row per channel, on one line: its checkbox, its name, its description behind a (?), the file's own name
+/* a row per channel, on one line: its eye (a checkbox drawn as one), its name, its description behind a (?), the file's own name
    for it, one slider holding its black and white points over a ramp from black to white, and its colour
    picker, the one part in the channel's colour */
 :root { --channel-tracks: auto minmax(0, max-content) minmax(60px, 1fr) auto; }
-#channels { display: grid; grid-template-columns: var(--channel-tracks); gap: 6px; font-size: 13px; }
+/* ruled off from what the image is, above them: its name, tags and areas */
+#channels { display: grid; grid-template-columns: var(--channel-tracks); gap: 6px; font-size: 13px; border-top: 1px solid var(--line); padding-top: 10px; }
 #channels:empty { display: none; }
 .channel { display: grid; grid-column: 1 / -1; grid-template-columns: var(--channel-tracks); column-gap: 6px; align-items: center; }
 #channels > .channel { grid-template-columns: subgrid; }
 .channel .ch-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .channel label { flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; cursor: pointer; white-space: nowrap; }
-.channel input[type=checkbox] { flex: none; width: 15px; height: 15px; margin: 0; cursor: pointer; }
+.channel input[type=checkbox]:not(.eye-check) { flex: none; width: 15px; height: 15px; margin: 0; cursor: pointer; }
 /* the colour picker: a swatch a little wider than tall in a thick frame, lit from the top left like a picture's; its colour, at
    the centre, a little lighter towards the top left and darker towards the bottom right */
 /* each row's last control at the box's right edge, so the slider before it takes the room */
@@ -1319,14 +1321,53 @@ html:not(.offline) #welcome-offline { display: none; }
 .tag-chip.inherited { color: var(--dim); border-style: dashed; padding-right: 7px; }
 .tag-chip .untag { border: 0; background: transparent; padding: 0 3px; color: var(--dim); font-size: 13px; line-height: 1; }
 .tag-chip .untag:hover { color: var(--err); }
-.tags-add-row { display: flex; gap: 6px; margin: 4px 0; }
-.tags-add-row[hidden] { display: none; }
-.tags-add-row input { flex: 1; min-width: 0; }
-#areas { margin-top: 8px; } #areas h3 { margin: 0 0 2px; font-size: 13px; }
+/* the image's tags and areas, under the image picked: for its owner, its tags as one field, its chips and the text to add one
+   inside it, its Add showing once there is text to add; then a row per kind of area, its columns those of the channels' rows
+   below, so that eyes, names and right edges line up down the box: its eye, its name and its count, and at the right a large +
+   and the bin, icons free of a button's frame as a tag's × is */
+#areas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 6px; align-items: center;
+  margin: -2px 0 10px; font-size: 13px; }
+#areas > :not(.areas-row) { grid-column: 1 / -1; }
 #areas[hidden] { display: none; }
-.areas-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 13px; }
-.areas-label { min-width: 7.5em; }
-.areas-row .hint { flex: 1; }
+.tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 6px; padding: 0 8px 0 calc(var(--field-pad) - 1px);
+  border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); cursor: text; }
+.tag-field:focus-within { border-color: var(--accent); }
+.tag-field[hidden] { display: none; }
+#areas-tags { display: contents; }
+.tag-field .tag-chip { font-size: 12.5px; padding: 2px 3px 2px 9px; background: var(--panel); }
+.tag-field .tag-chip { margin: 3px 0; }
+.tag-field .tag-chip.inherited { padding-right: 9px; background: none; }
+.tag-field .tag-chip .untag { font-size: 15px; padding: 0 4px; }
+.tag-field input { flex: 1 0 7em; min-width: 0; border: 0; outline: 0; box-shadow: none; padding-left: 0; }
+#file-tags-add:placeholder-shown + #file-tags-go { visibility: hidden; }
+.areas-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 2px 0; }
+.areas-row > * { grid-row: 1; }
+.areas-row[hidden] { display: none; }
+.areas-row .eye-check { grid-column: 1; }
+.areas-what { grid-column: 2; display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; }
+.areas-name { overflow: hidden; text-overflow: ellipsis; }
+.areas-what .hint { flex: none; margin: 0; font-size: inherit; font-variant-numeric: tabular-nums; }
+.areas-row .row-act { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--r-chip);
+  background: none; color: var(--dim); }
+.areas-row .row-act:not(:disabled):hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.areas-row [id$=-mark] { grid-column: 3; }
+.areas-row [id$=-clear] { grid-column: 4; }
+.areas-row [id$=-clear]:not(:disabled):hover { color: var(--err); background: color-mix(in srgb, var(--err) 12%, transparent); }
+.areas-row .row-act[hidden] { display: none; }
+#areas-hint { margin: 6px 0 0; }
+/* a checkbox that shows or hides something, drawn as an eye, open and in the accent colour while it shows and struck through and
+   dim while hidden, as a password field's show toggle is: an area's, a channel's */
+input.eye-check { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 4px;
+  background: var(--accent); cursor: pointer;
+  -webkit-mask: var(--eye-open) center / 18px 18px no-repeat; mask: var(--eye-open) center / 18px 18px no-repeat; }
+input.eye-check:not(:checked) { background: var(--dim); -webkit-mask-image: var(--eye-shut); mask-image: var(--eye-shut); }
+input.eye-check:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 75%, var(--text)); }
+input.eye-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input.eye-check:disabled { opacity: .3; cursor: default; }
+:root {
+  --eye-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+  --eye-shut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l18 18M10.6 5.6A10.4 10.4 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17.6 17.6 0 0 1-3.2 3.9M6.6 6.7C3.7 8.5 2 12 2 12s3.6 6.5 10 6.5c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2'/%3E%3C/svg%3E");
+}
 #study-set { padding: 8px 4px 0; border-top: 1px solid var(--line); margin-top: 8px; font-size: 13px; }
 #study-set h3 { font-size: 12px; margin: 0 0 6px; color: var(--dim); font-weight: 600; }
 .study-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
