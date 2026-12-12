@@ -53,19 +53,19 @@ async function opened(page, name) {
   await unfold(page);
   await idle(page);
 }
-// the Image box's study data as it shows: the tags' chips under the image's name, those Owner's Annotations edits, its rows, the
+// the Image box's study data as it shows: the tags' chips read only, those the owner's tag field edits, the areas' rows, the
 // order of the box's parts, and the areas drawn on the image
 const box = (page) => page.evaluate(() => {
   const shows = (s) => !!document.querySelector(s)?.checkVisibility();
-  const row = (k) => ({ ticked: $(`#areas-${k}-show`).dataset.shown === "true", greyed: $(`#areas-${k}-show`).disabled, count: $(`#areas-${k}-count`).textContent,
+  const row = (k) => ({ row: shows(`#areas-${k}-show`), ticked: $(`#areas-${k}-show`).checked, greyed: $(`#areas-${k}-show`).disabled, count: $(`#areas-${k}-count`).textContent,
     eye: $(`#areas-${k}-show`).dataset.help, mark: shows(`#areas-${k}-mark`) && $(`#areas-${k}-mark`).textContent,
     markable: shows(`#areas-${k}-mark`) && !$(`#areas-${k}-mark`).disabled, clear: shows(`#areas-${k}-clear`) && $(`#areas-${k}-clear`).dataset.help });
   return {
     tags: [...document.querySelectorAll("#file-tags .tag-chip")].map((c) => ({ tag: c.firstChild.textContent, x: !!c.querySelector(".untag"), dashed: c.classList.contains("inherited") })),
     edited: [...document.querySelectorAll("#areas .tag-chip")].filter((c) => c.checkVisibility()).map((c) => ({ tag: c.firstChild.textContent, x: !!c.querySelector(".untag"), dashed: c.classList.contains("inherited") })),
-    order: ["#load", "#file-tags", "#channels", "#file-box", "#areas"].map((s) => document.querySelector(s)).every((e, i, all) => !i || !!(all[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    order: ["#load", "#file-tags", "#areas", "#channels", "#file-box"].map((s) => document.querySelector(s)).every((e, i, all) => !i || !!(all[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)),
     addIn: !!document.querySelector("#areas #file-tags-add-row"),
-    adds: shows("#file-tags-add-row"), annotations: shows("#areas") && $("#areas h3").textContent, hint: shows("#areas-hint"),
+    adds: shows("#file-tags-add-row"), annotations: shows("#areas"), title: !!document.querySelector("#areas h3"), topTags: shows("#file-tags"), hint: shows("#areas-hint"),
     damaged: row("damaged"), interest: row("interest"),
     drawn: { damaged: document.querySelectorAll('#overlay g[data-layer="study-areas"] path.damaged').length,
       interest: document.querySelectorAll('#overlay g[data-layer="study-areas"] path.interest:not(.under)').length },
@@ -98,14 +98,16 @@ async function answered(page, accept, act) {
   return asked;
 }
 
-// someone not the study's owner: every tag, and no Owner's Annotations; the areas drawn and counted all the same
+// someone not the study's owner: every tag, read only, and a row with its eye alone for each kind of area the image has
 let page = await open(true, { email: OTHER, name: "Someone", study: masked });
 await opened(page, "acme.png");
 let b = await box(page);
 check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: false }, { tag: "slide-one", x: false, dashed: false }]),
   "to someone not the study's owner, the Image box shows every tag the image carries, its folder's and its own, none with a ×", b.tags);
-check(!b.annotations && !b.adds, "and no Owner's Annotations at all", b);
-check(b.order, "the Image box runs: the image picked, its tags, its channels, its details, then Owner's Annotations", b);
+check(!b.adds && b.damaged.row && b.interest.row && b.damaged.ticked && b.interest.ticked && b.damaged.count === "1 damaged area"
+  && !b.damaged.mark && !b.damaged.clear && !b.interest.mark && !b.interest.clear && !b.hint,
+  "and a row for each kind of area the image has, counted, with its eye open and no Add Area or bin", b);
+check(b.order && !b.title, "the Image box runs: the image picked, its tags and areas, untitled, its channels, then its details", b);
 // req/shell/image/download: Download Image, on the box's header at its right, saves the file as it was opened, asking where first
 const dl = await page.evaluate(() => ({ shown: $("#image-dl").checkVisibility(), help: $("#image-dl").dataset.help,
   last: $("#image-box > .sec-head").lastElementChild === $("#image-dl") }));
@@ -123,16 +125,22 @@ picker.savesAs(null);
 check(b.drawn.damaged === 1 && b.drawn.interest === 1, "both areas drawn on the image", b.drawn);
 const counts = await counted(page);
 check(counts.middle && !counts.damaged && !counts.out, "the summary counts inside the area of interest, the damaged area left out", counts);
+await tick(page, "damaged", false);
+b = await box(page);
+check(b.drawn.damaged === 0 && !b.damaged.ticked, "its eye shut, the damaged area is drawn no more for them too", b);
+// beta.png has no areas and no tag of its own: its folder's tag, and no row
+await opened(page, "beta.png");
+b = await box(page);
+check(!b.annotations && b.tags.length === 1, "an image with no areas shows its tags and no area row", b);
 await page.context().close();
 
 // the study's owner: the image's own tags carry a ×, its folder's dashed; tags added and removed, areas marked and cleared
 page = await open(true, { study: masked });
 await opened(page, "acme.png");
 b = await box(page);
-check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: false }, { tag: "slide-one", x: false, dashed: false }]),
-  "to the study's owner too, the tags under the image's name are read only", b.tags);
+check(!b.topTags, "to the study's owner, the tags show in their field alone, not again read only", b);
 check(JSON.stringify(b.edited) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: true }, { tag: "slide-one", x: true, dashed: false }]) && b.addIn,
-  "and in Owner's Annotations, the image's own tag carries a ×, the one its folder gives it shows dashed, beside the field to add one", b);
+  "where the image's own tag carries a ×, the one its folder gives it shows dashed, beside the field to add one", b);
 check(b.adds && b.damaged.markable && b.interest.markable && b.damaged.clear && b.interest.clear && !b.hint,
   "with Add a tag, and Add Area and the bin on each kind of area, the image itself open", b);
 // each kind counted, its eye showing it as the image opens; the eye hides it from view only
@@ -173,7 +181,7 @@ check(JSON.stringify(record().tags) === JSON.stringify(["batch-2", "slide-one"])
 check(JSON.stringify(entry().tags) === JSON.stringify(["batch-2", "group:wild-type", "slide-one"]) && studyWrites() - w0 === 1,
   "and into the image's index entry, its folder's kept, in one write", { entry: entry(), writes: studyWrites() - w0 });
 b = await box(page);
-check(b.edited.some((t) => t.tag === "batch-2" && t.x) && b.tags.some((t) => t.tag === "batch-2" && !t.x), "the added tag shows at once, with its × in Owner's Annotations", b);
+check(b.edited.some((t) => t.tag === "batch-2" && t.x) && b.tags.some((t) => t.tag === "batch-2" && !t.x), "the added tag shows at once, with its × in the tag field", b);
 
 const untag = (t) => page.click(`#areas .tag-chip:has-text("${t}") .untag`);
 w0 = studyWrites();
@@ -222,8 +230,8 @@ studyFile({ stage: "Review" });
 page = await open(true, { study: masked });
 await opened(page, "acme.png");
 b = await box(page);
-check(b.tags.length === 2 && b.tags.every((t) => !t.x && !t.dashed) && !b.annotations && !b.adds,
-  "in Review, the owner is shown the image's tags, read only, and no Owner's Annotations", b);
+check(b.tags.length === 2 && b.tags.every((t) => !t.x && !t.dashed) && !b.adds && !b.damaged.mark && !b.damaged.clear && b.damaged.row,
+  "in Review, the owner sees what anyone does: the tags read only, the areas' rows with their eyes alone", b);
 await page.context().close();
 
 // req/shell/image/address: the study page's address naming an image by its number in the study index opens it
