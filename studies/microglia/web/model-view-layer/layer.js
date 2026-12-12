@@ -1,8 +1,11 @@
-// The Microglia Finder's model view layer (req/shell/study/parts): each cell a thin ring at its soma over the image,
-// numbered by its place in the model and drawn alone as it enters, changes or leaves; the walk's cell ringed; the Model
+// The Microglia Finder's model view layer (req/shell/study/parts): each cell its outline over the image, the pixels of
+// its soma and every process it reaches (a thin ring at its soma where it has none), and its nucleus, numbered by its
+// place in the model and drawn alone as it enters, changes or leaves; the walk's cell's outline in magenta; the Model
 // menu's look of these; a click on a cell; and a curated ground truth's cells.
 import * as G from "../model/gt_actions.js";
 import { radius, cell, cellAt, cellsOf } from "../model/cells.js";
+import { decode } from "../model/masks.js";
+import { outlineImage } from "./outline_image.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const style = "layer.css";
 // the viewers it draws on (req/shell/study/viewer-choice)
@@ -17,12 +20,17 @@ export function mount(shell) {
   const drawing = () => shell.viewer.layer("mg", "model");
 
   // a cell's state as the overlay styles it: the tagger's verdict, or todo; added by the tagger, or the finder's
-  const kind = (c) => ["cell", G.isAdded(c.id) ? "added" : "found", c.verdict === "yes" ? "yes" : c.verdict === "no" ? "no" : "todo"].join(" ");
-  // a cell's ring and its number, the number its place in the model
+  const kind = (c) => ["cell", G.isAdded(c.id) ? "added" : "found", c.verdict === "yes" ? "yes" : c.verdict === "no" ? "no" : "todo", c.mask ? "outlined" : ""].join(" ").trim();
+  // an outline's colour, which its image is drawn in: white, grey once rejected, magenta for a cell the tagger added
+  const colourOf = (c) => (G.isAdded(c.id) ? "#ff00ff" : c.verdict === "no" ? "#9aa0a6" : "#ffffff");
+  const outline = (c) => (c.mask ? outlineImage(el, decode(c.mask), colourOf(c)) : null);
+  const dot = (c) => (c.nucleus ? el("circle", { class: "mg-nucleus", cx: c.nucleus[0] + 0.5, cy: c.nucleus[1] + 0.5, r: 1.2 }) : null);
+  // a cell's outline (a ring where it has none), its nucleus and its number, the number its place in the model
   const make = (c) => {
     const g = el("g", { class: kind(c), "data-cell": c.id }), ring = el("circle", { cx: c.x, cy: c.y, r: radius(c) }), t = el("text", { x: c.x + radius(c) + 1, y: c.y - radius(c) });
-    g.append(ring, t);
-    return { g, ring, t, n: 0 };
+    const shape = outline(c), n = dot(c);
+    g.append(...[shape, n, ring, t].filter(Boolean));
+    return { g, ring, t, n: 0, shape, nucleus: n };
   };
   const number = (d, n) => { if (d.n !== n) { d.t.textContent = n; d.n = n; } };
 
@@ -35,6 +43,12 @@ export function mount(shell) {
       const d = drawn.get(c.id);
       if (!d) return;
       if (kind(c) !== kind(was)) d.g.setAttribute("class", kind(c));
+      if (c.mask !== was.mask || colourOf(c) !== colourOf(was)) {
+        const next = outline(c);
+        if (d.shape) d.shape.remove();
+        if (next) d.g.prepend(next);
+        d.shape = next;
+      }
       if (c.x !== was.x || c.y !== was.y || radius(c) !== radius(was)) {
         for (const [k, v] of Object.entries({ cx: c.x, cy: c.y, r: radius(c) })) d.ring.setAttribute(k, v);
         d.t.setAttribute("x", c.x + radius(c) + 1); d.t.setAttribute("y", c.y - radius(c));
@@ -54,11 +68,12 @@ export function mount(shell) {
     },
   });
 
-  // the walk's cell, or the one picked, ringed
+  // the walk's cell, or the one picked: its outline in magenta, else a ring
   let ring = null;
   w.watch("ring", (s) => ({ c: cell(s.shown, s.ui.selected), zoom: s.ui.zoom }), ({ c, zoom }) => {
     if (!c) { ring?.remove(); ring = null; return; }
-    const next = el("circle", { class: "mg-ring", cx: c.x, cy: c.y, r: radius(c) + 4 / zoom });
+    const next = c.mask ? el("g", { class: "mg-ring mg-ring-outline" }) : el("circle", { class: "mg-ring", cx: c.x, cy: c.y, r: radius(c) + 4 / zoom });
+    if (c.mask) next.append(outlineImage(el, decode(c.mask), "#ff00ff", { edge: 1, fill: 0.18 }));
     if (ring?.isConnected) ring.replaceWith(next); else if (into?.isConnected) into.after(next); else drawing().append(next);
     ring = next;
   }, { same: w.shallow });
@@ -81,7 +96,7 @@ export function mount(shell) {
       m.cells.forEach((c, k) => {
         const t = el("text", { x: c.x + radius(c) + 1, y: c.y - radius(c) });
         t.textContent = k + 1;
-        g.append(el("circle", { cx: c.x, cy: c.y, r: radius(c) }), t);
+        g.append(c.mask ? outlineImage(el, decode(c.mask), "#ff00ff") : el("circle", { cx: c.x, cy: c.y, r: radius(c) }), t);
       });
       drawing().append(g);
       const added = m.cells.filter((c) => G.isAdded(c.id)).length;

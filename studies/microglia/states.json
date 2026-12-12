@@ -32,6 +32,14 @@
             "children": [
               {"name": "The microglia task's card", "select": "#mg-task-card", "req": "req/microglia/truth/tasks"}
             ]
+          },
+          {"name": "The outline tools", "select": "#mg-outline-tools", "req": "req/microglia/truth/outline-tools",
+            "children": [
+              {"name": "Outline Grow", "select": "#mg-tool-grow", "control": true, "req": "req/microglia/truth/outline-tools"},
+              {"name": "Outline Brush", "select": "#mg-tool-brush", "control": true, "req": "req/microglia/truth/outline-tools"},
+              {"name": "Outline Erase", "select": "#mg-tool-erase", "control": true, "req": "req/microglia/truth/outline-tools"},
+              {"name": "Brush size", "select": "#mg-brush", "control": true, "req": "req/microglia/truth/outline-tools"}
+            ]
           }
         ]
       }

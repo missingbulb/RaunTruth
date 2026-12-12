@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Microglia model",
-  "description": "The microglia on one image (one focal plane): each cell's soma centre and, where known, its soma radius. A finder's output, a ground truth and an analysis are all models of this one format. Places and radii are in image pixels.",
+  "description": "The microglia on one image (one focal plane): each cell's soma centre, its nucleus and its outline (the soma and every process it reaches), and, where known, its soma radius. A finder's output, a ground truth and an analysis are all models of this one format. Places, radii and outlines are in image pixels.",
   "type": "object",
   "required": ["format", "cells"],
   "properties": {
@@ -17,6 +17,15 @@
           "x": { "description": "Its soma's centre, across.", "type": "number" },
           "y": { "description": "Its soma's centre, down.", "type": "number" },
           "r": { "description": "Its soma's radius, where measured.", "type": "number" },
+          "nucleus": { "description": "Its DAPI nucleus's centre [x, y]: a microglia has one at its soma's centre.", "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+          "mask": {
+            "description": "Its outline, the pixels of the cell: its box [x0, y0, x1, y1] (x1 and y1 not in it) and the runs of its pixels row by row through the box, off first, then on, then off and so on; the last run to the box's end may be left out.",
+            "type": "object", "required": ["box", "runs"],
+            "properties": {
+              "box": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "integer" } },
+              "runs": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+            }
+          },
           "checked": { "description": "Whether a person approved the cell. In a ground truth a cell not checked is undecided, and is scored neither for nor against.", "type": "boolean" }
         }
       }
@@ -31,7 +40,7 @@
     {
       "format": "microglia-model/1",
       "cells": [
-        { "id": "c1", "x": 120, "y": 88, "r": 9, "checked": true },
+        { "id": "c1", "x": 120, "y": 88, "r": 9, "checked": true, "nucleus": [121, 87], "mask": { "box": [110, 80, 130, 96], "runs": [25, 6, 12, 9] } },
         { "id": "u1", "x": 300, "y": 412, "checked": true }
       ],
       "checked_areas": [[0, 0, 512, 512]]

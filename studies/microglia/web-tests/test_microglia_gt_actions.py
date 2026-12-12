@@ -14,3 +14,9 @@ def test_gt_actions():
 def test_walk():
     """req/microglia/truth/walk-pure: where the walk stands next, from the model and the view state alone (test_walk.mjs)."""
     run_driver(os.path.join(HERE, 'test_walk.mjs'))
+
+
+def test_outline_tools_and_cd68_tally():
+    """req/microglia/truth/outline-tools, req/microglia/truth/summary: the outlines' runs, the brush, the eraser's cut,
+    Grow's levels and the CD68 tally, page-free (test_outline_tools.mjs)."""
+    run_driver(os.path.join(HERE, 'test_outline_tools.mjs'))

@@ -1,5 +1,12 @@
-/* The Microglia Finder's cells over the image: thin rings at the somata, in magenta, which the image's own green Iba1 and
-   red CD68 never carry; numbers beside them while viewing. */
+/* The Microglia Finder's cells over the image: each cell's outline (an image of its edge pixels, drawn pixel for pixel),
+   a thin ring at a soma with none, in magenta or white, which the image's own green Iba1 and yellow CD68 never carry;
+   numbers beside them while viewing. */
+#overlay .mg-outline { image-rendering: pixelated; pointer-events: none; }
+#overlay .mg-cells .outlined > circle:not(.mg-nucleus) { display: none; }
+#overlay .mg-cells .mg-outline { opacity: .75; }
+#overlay .mg-cells .no .mg-outline { opacity: .45; }
+#overlay .mg-cells .cell circle.mg-nucleus { fill: #fff; stroke: #000; stroke-width: .4; stroke-opacity: 1; stroke-dasharray: none; vector-effect: non-scaling-stroke; pointer-events: none; }
+#overlay .mg-ring-outline .mg-outline { opacity: 1; }
 #overlay { --mg-c: #ff00ff; }
 #overlay .mg-cells circle, #overlay .mg-truth circle, #overlay .mg-ring { fill: none; vector-effect: non-scaling-stroke; }
 #overlay .mg-cells circle { stroke: var(--mg-c); stroke-width: 1px; stroke-opacity: .85; }
@@ -15,8 +22,13 @@
 #overlay.mg-gt .mg-cells text { display: none; }
 #overlay.mg-gt .mg-cells .found.todo circle { stroke: #fff; stroke-opacity: .7; }
 #overlay.mg-gt .mg-cells .found.yes circle, #overlay.mg-gt .mg-cells .found.no circle { display: none; }
+#overlay.mg-gt .mg-cells .found.yes .mg-outline { opacity: .4; }
+#overlay.mg-gt .mg-cells .found.no .mg-outline { display: none; }
 #overlay.mg-gt .mg-cells .added circle { stroke: var(--mg-c); stroke-dasharray: none; }
 #overlay.mg-gt.no-gt-cands .mg-cells .found, #overlay.mg-gt.no-gt-added .mg-cells .added { display: none; }
 #overlay.mg-gt .mg-ring { stroke: var(--mg-c); stroke-width: 2; }
 #overlay .mg-frame { fill: none; stroke: var(--mg-c); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
 #overlay.no-gt-frame .mg-frame { display: none; }
+/* the brush under the pointer while Brush or Erase is on */
+#overlay .mg-brush { fill: none; stroke: #ff00ff; stroke-width: 1px; vector-effect: non-scaling-stroke; pointer-events: none; }
+#overlay .mg-brush.erase { stroke: #fff; stroke-dasharray: 3 2; }

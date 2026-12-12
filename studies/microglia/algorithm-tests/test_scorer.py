@@ -76,3 +76,21 @@ def test_cells_in_a_damaged_area_are_left_out_on_both_sides():
 def test_an_empty_answer_misses_every_cell():
     assert counts(model(), TRUTH) == (0, 0, 3)
     assert counts(TRUTH, model()) == (0, 3, 0)
+
+
+def box_mask(x0, y0, x1, y1):
+    """An outline filling its whole box."""
+    return dict(box=[x0, y0, x1, y1], runs=[0, (x1 - x0) * (y1 - y0)])
+
+
+def test_paired_outlines_are_scored_by_their_overlap_and_not_in_the_counts():
+    truth = model((100, 100, {'r': 10, 'mask': box_mask(90, 90, 110, 110)}))
+    same = model((101, 100, {'mask': box_mask(90, 90, 110, 110)}))
+    half = model((101, 100, {'mask': box_mask(90, 90, 100, 110)}))
+    assert scorer.score(same, truth)['outline_iou'] == 1.0
+    assert scorer.score(half, truth)['outline_iou'] == 0.5
+    assert counts(half, truth) == counts(same, truth) == (1, 0, 0)
+
+
+def test_cells_without_outlines_have_no_overlap():
+    assert scorer.score(model((100, 100)), TRUTH)['outline_iou'] is None

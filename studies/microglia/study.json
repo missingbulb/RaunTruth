@@ -1,6 +1,6 @@
 {
   "title": "Microglia Finder",
-  "description": "Microglia found in Iba1 fluorescence sections of the hippocampus, each cell's soma marked, counted and reviewed one by one.",
+  "description": "Microglia in Iba1 hippocampal sections, each outlined round its DAPI nucleus, its processes measured, and CD68 inside the cells set against outside.",
   "stage": "Develop",
   "summary": {"mask": true},
   "results": {"measures": [{"key": "cells", "title": "Microglia", "count": ["cells"]}]},
@@ -38,7 +38,12 @@
     {"id": "no", "label": "Not a microglia", "keys": ["KeyJ"], "kind": "press", "legend": false, "control": "#mg-task-card .verdict .down", "when": ["tagging", "step"]},
     {"id": "none-missed", "label": "No missed microglia here", "keys": ["Space"], "kind": "press", "legend": false, "control": "#mg-area-ok", "when": ["tagging", "step"]},
     {"id": "back", "label": "Back", "keys": ["Backspace"], "kind": "press", "legend": false, "control": "#mg-task-back", "when": ["tagging", "step"]},
-    {"id": "skip", "label": "Skip", "keys": ["KeyS"], "kind": "press", "legend": false, "control": "#mg-task-skip", "when": ["tagging", "step"]}
+    {"id": "skip", "label": "Skip", "keys": ["KeyS"], "kind": "press", "legend": false, "control": "#mg-task-skip", "when": ["tagging", "step"]},
+    {"id": "grow", "label": "Grow", "keys": ["KeyG"], "kind": "toggle", "legend": false, "control": "#mg-tool-grow", "when": ["tagging", "step"]},
+    {"id": "brush", "label": "Brush", "keys": ["KeyB"], "kind": "toggle", "legend": false, "control": "#mg-tool-brush", "when": ["tagging", "step"]},
+    {"id": "erase", "label": "Erase", "keys": ["KeyE"], "kind": "toggle", "legend": false, "control": "#mg-tool-erase", "when": ["tagging", "step"]},
+    {"id": "brush-smaller", "label": "Smaller brush", "keys": ["BracketLeft"], "kind": "press", "legend": false, "when": ["tagging", "step"]},
+    {"id": "brush-larger", "label": "Larger brush", "keys": ["BracketRight"], "kind": "press", "legend": false, "when": ["tagging", "step"]}
   ],
   "modelMenu": [
     {"kind": "toggle", "key": "mg-show-cells", "label": "Cells", "on": true, "shows": "viewing"},

@@ -3,13 +3,13 @@
   "key": "blobs",
   "title": "soma blobs",
   "icon": "🫧",
-  "about": "- Blur the Iba1 channel at a cell body's size, and subtract a blur twice as wide\n  - what stays bright is a round blob a few µm across: a cell body\n  - thin branches and haze cancel out\n- Mark each blob that stands well clear of the image's own spread, six times its typical wobble\n  - two marks closer than a cell body's radius are one cell\n- Measure each cell body's radius where it is above half its height"
+  "about": "- Find each cell body: blur the Iba1 channel at a cell body's size, subtract a blur twice as wide, keep the blobs standing six times the image's typical wobble clear of it\n- Keep only the bodies with a DAPI nucleus at their centre\n- Outline each cell: its Iba1 above the image's background, thin processes included, grown out from its body and shared with no other cell\n- Measure each cell: its processes, tips and branch points, concentric circles round its nucleus, and the branches met along its own paths\n- Find the CD68 puncta, for CD68 inside the cells against outside them"
  },
  {
   "key": "bright",
   "default": true,
   "title": "bright somata",
   "icon": "💡",
-  "about": "- Run the soma blobs algorithm\n- Keep only the blobs standing eight times the image's typical wobble clear of it\n  - fewer cells, more of them sharp and in focus"
+  "about": "- Run the soma blobs algorithm\n- Keep only the bodies standing eight times the image's typical wobble clear of it\n  - fewer cells, more of them sharp and in focus"
  }
 ]

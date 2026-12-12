@@ -1,7 +1,14 @@
 <template data-slot="tasks">
     <div id="mg-tasks">
       <span id="mg-task-tools" hidden><button id="mg-task-back" class="link" type="button" data-help="The one you were on before, to change your mind" disabled>‹ Back</button><button id="mg-task-skip" class="link" type="button" data-help="The next one, leaving this one for later">Skip ›</button></span>
-      <div id="mg-task-now" hidden><div id="mg-task-stage"><div id="mg-task-card"></div></div></div>
+      <div id="mg-task-now" hidden><div id="mg-task-stage"><div id="mg-task-card"></div></div>
+        <div id="mg-outline-tools" role="group" aria-label="Outline tools">
+          <button id="mg-tool-grow" type="button" data-tool="grow" aria-pressed="false" data-help="Grow: click a process on the image to pull it into this cell, with everything brighter between it and the soma">Grow</button>
+          <button id="mg-tool-brush" type="button" data-tool="brush" aria-pressed="false" data-help="Brush: paint pixels into this cell's outline">Brush</button>
+          <button id="mg-tool-erase" type="button" data-tool="erase" aria-pressed="false" data-help="Erase: paint pixels out of this cell's outline; what is cut off from the soma goes with them">Erase</button>
+          <input id="mg-brush" type="range" min="0.2" max="4" step="0.1" value="0.7" aria-label="Brush size" data-help="The brush's radius, in µm">
+        </div>
+      </div>
       <div id="mg-area-check" hidden><button id="mg-area-ok" class="primary" type="button">No missed microglia here</button></div>
     </div>
 </template>
