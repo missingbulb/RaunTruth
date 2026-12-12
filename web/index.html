@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>rauntruth.com app</title>
-<meta name="version" id="site-version" title="version 0.11212.228">
+<meta name="version" id="site-version" title="version 0.11212.229">
 <meta name="description" content="Image studies that run in your browser: find, count and measure in microscopy images, then review every result. Online or offline.">
 <link rel="icon" id="favicon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -61,7 +61,7 @@
 <div id="layout">
   <aside id="left">
     <section class="box foldable" id="image-box" data-folds="load">
-      <div class="sec-head"><h2>Image</h2><button id="unload" class="link" type="button" hidden data-help="Close the image and clear the page">Unload image</button></div>
+      <div class="sec-head"><h2>Image</h2><button id="unload" class="link" type="button" hidden data-help="Close the image and clear the page">Unload image</button><button id="image-dl" class="head-icon" type="button" hidden data-help="Download Image: the file as it was opened" aria-label="Download Image"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg></button></div>
       <div id="load">
         <details class="menu" id="image-menu"><summary id="image-pick" aria-label="Recently Opened" data-log-as="the image selector"><span class="pick-name">Recently Opened</span><span class="caret"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z"/></svg></span></summary>
           <div class="pop" role="dialog" aria-label="Images opened lately"><div id="recent" role="listbox" data-log-as="a recent image"></div></div>
@@ -70,15 +70,14 @@
         <button id="load-remote" type="button"><svg class="remote-logo" aria-hidden="true"><use href="#remote-logo"/></svg></button>
       </div>
       <div id="file-tags" aria-label="The image's tags" hidden></div>
-      <div class="tags-add-row" id="file-tags-add-row" hidden><input id="file-tags-add" type="text" spellcheck="false" autocomplete="off" placeholder="Add a tag" aria-label="A tag to add" data-log-as="a tag typed to add to the image" data-needs-network><button id="file-tags-go" type="button" data-needs-network>Add</button></div>
-      <details id="file-box" class="empty" data-fold hidden><summary id="file-name" data-log-as="the image's name"></summary><dl id="file-info"></dl><details id="file-more" hidden><summary data-log-as="the details' More details">More details (<span id="file-more-n"></span>)</summary><dl id="file-more-list"></dl></details></details>
-      <div id="channels"></div>
       <div id="areas" hidden>
-        <h3>Annotations</h3>
-        <div class="areas-row"><label class="areas-label"><input id="areas-damaged-show" type="checkbox" checked autocomplete="off"> Damaged areas</label><span id="areas-damaged-count" class="hint"></span><button id="areas-damaged-mark" type="button" data-needs-network data-help="Lasso a damaged part of the image: no algorithm reads it and every viewer sees it marked">Mark</button><button id="areas-damaged-clear" type="button" class="link" data-needs-network hidden>Clear</button></div>
-        <div class="areas-row"><label class="areas-label"><input id="areas-interest-show" type="checkbox" checked autocomplete="off"> Area of interest</label><span id="areas-interest-count" class="hint"></span><button id="areas-interest-mark" type="button" data-needs-network data-help="Lasso the part of the image the summary counts">Mark</button><button id="areas-interest-clear" type="button" class="link" data-needs-network hidden>Clear</button></div>
+        <div class="tag-field" id="file-tags-add-row" hidden><div id="areas-tags" aria-label="The image's tags to edit"></div><input id="file-tags-add" type="text" spellcheck="false" autocomplete="off" placeholder="Add a tag" aria-label="A tag to add" data-log-as="a tag typed to add to the image" data-needs-network><button id="file-tags-go" class="link" type="button" data-needs-network>Add</button></div>
+        <div class="areas-row"><input id="areas-damaged-show" class="eye-check" type="checkbox" checked autocomplete="off"><div class="areas-what"><span class="areas-name">Damaged areas</span><span id="areas-damaged-count" class="hint"></span></div><button id="areas-damaged-mark" class="row-act" type="button" aria-label="Add Area" data-needs-network data-help="Lasso a damaged part of the image: no algorithm reads it and every viewer sees it marked"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg></button><button id="areas-damaged-clear" class="row-act" type="button" data-needs-network hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>
+        <div class="areas-row"><input id="areas-interest-show" class="eye-check" type="checkbox" checked autocomplete="off"><div class="areas-what"><span class="areas-name">Area of interest</span><span id="areas-interest-count" class="hint"></span></div><button id="areas-interest-mark" class="row-act" type="button" aria-label="Add Area" data-needs-network data-help="Lasso the part of the image the summary counts"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg></button><button id="areas-interest-clear" class="row-act" type="button" data-needs-network hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>
         <p id="areas-hint" class="hint">Load Original to mark the image's areas: they are drawn on the image itself.</p>
       </div>
+      <div id="channels"></div>
+      <details id="file-box" class="empty" data-fold hidden><summary id="file-name" data-log-as="the image's name"></summary><dl id="file-info"></dl><details id="file-more" hidden><summary data-log-as="the details' More details">More details (<span id="file-more-n"></span>)</summary><dl id="file-more-list"></dl></details></details>
       <div id="image-foot">
         <button id="load-original" class="primary" type="button" hidden>Load Original</button>
         <input id="file" type="file" hidden>

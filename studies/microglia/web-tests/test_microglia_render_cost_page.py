@@ -8,7 +8,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'web-tests'))
 from render_cost import holds
 
-pytestmark = [pytest.mark.full, pytest.mark.chromium_only]
+pytestmark = [pytest.mark.full, pytest.mark.chromium_only, pytest.mark.reached]
 
 
 # over 3 s: every scenario played on a page of each size, each action let end before the next, and the counts are

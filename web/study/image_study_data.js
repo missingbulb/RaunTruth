@@ -1,8 +1,8 @@
-// What the study keeps of the image open from its store, in the Image box (req/shell/data/annotations): its tags
-// (req/shell/data/tags), shown to all, and its Annotations, the study owner's damaged areas (req/shell/data/damaged) and area
-// of interest (req/shell/data/area-of-interest), each counted and shown or hidden on the image by whoever views it. The
-// study's owner, while the stage lets the study's data change, also adds and removes the image's own tags and marks and clears
-// its areas, these on the image itself, never on its preview; every removal is asked first.
+// What the study keeps of the image open from its store, in the Image box under the image picked (req/shell/data/annotations):
+// its tags (req/shell/data/tags), its damaged areas (req/shell/data/damaged) and area of interest
+// (req/shell/data/area-of-interest), each kind it has counted and shown or hidden on the image by whoever views it. The study's
+// owner, while the stage lets the study's data change, also adds and removes the image's own tags and marks and clears its
+// areas, these on the image itself, never on its preview; every removal is asked first.
 // shell: $, st, page, remote, place, account, owner() (the store lets the signed-in user write the study's root), editable()
 // (the stage lets the study's data change), mask (the summary's mask, which draws the areas), calls, work, status, log, ask(text)
 // (whether the user agrees).
@@ -16,13 +16,18 @@ const MARKED = { damaged: "Damaged area marked.", interest: "Area of interest ma
 const REMOVED = { damaged: "Removed the damaged areas from the study.", interest: "Removed the area of interest from the study." };
 const ASK = { damaged: "Remove the damaged areas of this image?", interest: "Remove the area of interest of this image?" };
 const LASSO = { damaged: "Drag around the damaged area", interest: "Drag around the area of interest" };
-const ONE = { damaged: "damaged area", interest: "area" };
 const NAMED = { damaged: "damaged areas", interest: "area of interest" };
+// what each kind's eye says it does: it only hides the areas from view, never from what is counted
+const HIDE = { damaged: "Hide the damaged areas on the image; the summary and analysis still leave them out",
+  interest: "Hide the area of interest on the image; the summary still counts inside it" };
+const CLEAR = { damaged: "Remove the damaged areas", interest: "Remove the area of interest" };
 
 export function imageStudyData({ $, st, page, remote, place, account, owner, editable, mask, calls, work, status, log, ask = (t) => confirm(t) }) {
   // the image the study's data is of, by its store id; its areas as the study index gave them; its own tags as the study file
   // holds them, null until read (and for one who may not change them)
   let of = null, areas = { damaged: [], interest: [] }, own = null;
+  // whether each kind's areas show on the image
+  const shown = { damaged: true, interest: true };
   const sd = remote.writer(account);
   const stored = () => !!st.source?.id && remote.owns(st.source) && !!page.get("image") && st.source.id === of;
   const open = () => stored() && st.source.kind !== "preview";
@@ -30,14 +35,18 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
   // what Mark says once the image itself is open, as the page has it
   const HELP = Object.fromEntries(KINDS.map((k) => [k, $(`#areas-${k}-mark`).dataset.help]));
 
-  // the image's tags in the study: all of them; for its owner, its own with a way to remove each, those its folders give it dimmed
+  // the image's tags in the study: all of them under the image picked, read only; for its owner, in their field instead, its own
+  // with a way to remove each, those its folders give it dimmed, and a field to add one
   function drawTags() {
     const opening = page.get("opening"), im = page.get("image"), tagged = page.get("tags");
     const tags = !opening && im && tagged && tagged.of === st.source?.id ? tagged.tags : [];
     const edits = may() && own != null;
-    $("#file-tags").replaceChildren(...tags.map((t) => {
-      const c = Object.assign(document.createElement("span"), { className: "tag-chip", textContent: t });
-      if (!edits) return c;
+    const chip = (t) => Object.assign(document.createElement("span"), { className: "tag-chip", textContent: t });
+    $("#file-tags").replaceChildren(...tags.map(chip));
+    // the owner's tags show in their field alone
+    $("#file-tags").hidden = !tags.length || edits;
+    $("#areas-tags").replaceChildren(...(edits ? tags : []).map((t) => {
+      const c = chip(t);
       if (!own.includes(t)) { c.classList.add("inherited"); return c; }
       const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", textContent: "×" });
       x.dataset.help = `Remove the tag ${t}`; x.setAttribute("aria-label", `Remove the tag ${t}`); x.dataset.needsNetwork = "";
@@ -45,27 +54,34 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
       c.append(x);
       return c;
     }));
-    $("#file-tags").hidden = !tags.length;
     $("#file-tags-add-row").hidden = !edits;
   }
+  // the image's areas: for one who may change them, a row per kind with its eye, Add Area and bin; for anyone else, a row per kind
+  // the image has, with its eye alone, and nothing for an image with none
   function drawAreas() {
-    $("#areas").hidden = !stored();
-    if (!stored()) return;
     const ours = may(), orig = open();
+    let rows = 0;
     for (const k of KINDS) {
-      const n = areas[k].length;
-      $(`#areas-${k}-count`).textContent = !n ? "none" : n === 1 ? `1 ${ONE[k]}` : `${n} ${ONE[k]}s`;
-      $(`#areas-${k}-show`).disabled = !n;
+      const n = stored() ? areas[k].length : 0, row = $(`#areas-${k}-show`).closest(".areas-row");
+      row.hidden = !ours && !n; if (!row.hidden) rows++;
+      $(`#areas-${k}-count`).textContent = `(${n})`;
+      const eye = $(`#areas-${k}-show`), says = shown[k] ? HIDE[k] : HIDE[k].replace(/^Hide/, "Show");
+      eye.disabled = !n; eye.checked = shown[k];
+      eye.dataset.help = says; eye.setAttribute("aria-label", says);
       const mark = $(`#areas-${k}-mark`);
       mark.hidden = !ours; mark.disabled = !orig;
       mark.dataset.help = orig ? HELP[k] : "Load Original first: areas are marked on the image itself, not its preview";
-      $(`#areas-${k}-clear`).hidden = !ours || !n;
+      const clear = $(`#areas-${k}-clear`);
+      clear.hidden = !ours || !n; clear.dataset.help = CLEAR[k]; clear.setAttribute("aria-label", CLEAR[k]);
     }
+    $("#areas").hidden = !rows && !(ours && own != null);
     $("#areas-hint").hidden = !ours || orig;
   }
   function draw() { drawTags(); drawAreas(); }
   page.watch("image", draw); page.watch("opening", draw); page.watch("tags", draw);
-  for (const k of KINDS) $(`#areas-${k}-show`).onchange = (e) => { mask.show(k, e.target.checked); log.add(`${e.target.checked ? "Showed" : "Hid"} the ${NAMED[k]}`); };
+  for (const k of KINDS) $(`#areas-${k}-show`).onchange = (e) => {
+    shown[k] = e.target.checked; mask.show(k, shown[k]); drawAreas(); log.add(`${shown[k] ? "Showed" : "Hid"} the ${NAMED[k]}`);
+  };
 
   // one change of the image's record written to the study file and its index: change(record) as it is to be, entry(entry, was,
   // now) its index entry; shown at once, put back where the write fails
@@ -133,6 +149,8 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
     writeTags(own.filter((x) => x !== t), "Removed the tag from the study.");
   }
   $("#file-tags-go").onclick = tag;
+  // the tag field reads as one input: a click on it anywhere but a chip's × goes to its text
+  $("#file-tags-add-row").onclick = (e) => { if (!e.target.closest("button")) $("#file-tags-add").focus(); };
   $("#file-tags-add").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); tag(); } };
 
   // the image's own tags, read from the study file for one who may change them
@@ -149,7 +167,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
       const again = id === of;
       of = id; areas = { damaged, interest };
       // a new image opens with both kinds shown, whatever was hidden on the one before
-      if (!again) { own = null; for (const k of KINDS) { $(`#areas-${k}-show`).checked = true; mask.show(k, true); } }
+      if (!again) { own = null; for (const k of KINDS) { shown[k] = true; mask.show(k, true); } }
       draw();
       if (own == null) readOwn(id);
     },

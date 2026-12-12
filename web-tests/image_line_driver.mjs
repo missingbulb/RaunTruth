@@ -213,7 +213,7 @@ try {
   const [p2, d2, l2] = [await box("#image-menu"), await box("#load-remote"), await box("#load")];
   check(await page.evaluate(() => $("#unload").parentElement.matches("#image-box > .sec-head") && $("#unload").textContent.trim() === "Unload image"), "as a link on the box's header");
   check(p2.w === pick.w && d2.x === driveButton.x && d2.w === driveButton.w && l2.w === lineBefore.w && l2.h === lineBefore.h, "the selector's line keeps its controls where they were before the image", { pick, p2, driveButton, d2 });
-  check(await page.evaluate(() => $("#file-name").textContent.trim() === "Details"), "the details below are titled Details");
+  check(await page.evaluate(() => $("#file-name").textContent.trim() === "Image Properties..."), "the details below are titled Image Properties...");
   await shot("loaded", "#image-box");
   await page.click("#unload");
   check(await page.evaluate(() => !window.st.img && /Recently Opened/.test($("#image-pick").textContent)), "Unload clears the image");

@@ -44,6 +44,8 @@ jobs:
           IMAGE: ${{ needs.image.outputs.image }}-chromium
           # every test's time, which the weekly test-balance task reads (shard.py measure)
           DURATIONS: 0
+          # the tests timed against a bound, nightly and by hand, never on the push a release waits on (req/checks/ci-sets)
+          TIMED: ${{ github.event_name != 'push' && '1' || '' }}
           # what each test read (req/checks/quick-loop/reads), on every run but a push's, which a release waits on
           TEST_READS: ${{ github.event_name != 'push' && '.pytest_cache/test-reads' || '' }}
       - name: Fold what the tests read into the map
