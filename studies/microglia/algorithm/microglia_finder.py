@@ -1,53 +1,94 @@
-"""The Microglia Finder study's algorithm, as the page and the lab run it (lab/README.md): a cellSens image's
-microglia found, one per soma.
+"""The Microglia Finder study's algorithm, as the page and the lab run it (lab/README.md): a cellSens image's microglia
+found, each a soma with a DAPI nucleus at its centre and its outline over the Iba1 it reaches, measured; and the
+image's CD68 puncta, which the page counts inside and outside the cells.
 
-  read(path)                       the image's Iba1 plane and its pixel size, from the page's stored pair or a .vsi
+  read(path)                       the image's DAPI, Iba1 and CD68 planes and its pixel size, from the page's stored
+                                   pair or a .vsi
   VERSIONS[key](image, damaged=()) the cells a version finds, leaving out those in the damaged areas
+  STAGES['measure'](image, answer, cells=[...])  the shape and CD68 of cells as a person outlined them
   model(answer)                    an answer as the model the page saves of it (model.schema.json)
 
-An answer is {format, cells, um, level, seconds}: each cell {id, x, y, r, checked, strength} in the image's pixels,
-strength in robust sigmas of the plane's blob response; r is left out where it was not measured.
+An answer is {format, cells, um, level, seconds, cd68_sigma, cd68, iba1}: each cell {id, x, y, r, checked, strength,
+nucleus, mask, shape} in the image's pixels, strength in robust sigmas of the plane's blob response, r left out where
+it was not measured; cd68 the plane's CD68 puncta (masks.py, cd68.py: uint16 over the background, 0 off a punctum) and
+iba1 its Iba1 foreground (uint8, 1 on it), both [H, W], which travel to the page as bytes.
 """
 import functools
 import os
 import time
 
+import numpy as np
+
+import cd68
 import cellsens
+import masks
+import morphology
+import outlines
 import somata
 
 FORMAT = 'microglia-model/1'
 # the channel each of the study's planes is, by place, as study.json lists them and the files store them
-IBA1 = 1
+DAPI, IBA1, CD68 = 0, 1, 2
 
 
 def read(path):
     pixels, um = cellsens.read(path)
-    if pixels.shape[2] <= IBA1:
-        raise ValueError(f'This image has {pixels.shape[2]} channel(s); the study reads Iba1 from channel {IBA1 + 1}.')
-    return dict(iba1=pixels[:, :, IBA1].copy(), um=um, name=os.path.basename(path))
+    if pixels.shape[2] <= CD68:
+        raise ValueError(f'This image has {pixels.shape[2]} channel(s); the study reads DAPI, Iba1 and CD68 from the '
+                         f'first three.')
+    return dict(dapi=pixels[:, :, DAPI].copy(), iba1=pixels[:, :, IBA1].copy(), cd68=pixels[:, :, CD68].copy(),
+                um=um, name=os.path.basename(path))
+
+
+def shape_of(cell, image, signal):
+    """A cell's shape and CD68, from its mask: morphology.measure, its soma the half-maximum Iba1 region about its
+    centre, and its CD68 puncta's area and share of it."""
+    (x0, y0, x1, y1), m = masks.decode(cell['mask'])
+    um = image['um']
+    centre = cell.get('nucleus') or [cell['x'], cell['y']]
+    soma = somata.half_height(image['iba1'], um, cell['x'], cell['y'], (x0, y0, x1, y1))
+    s = morphology.measure(m, um, (centre[0] - x0, centre[1] - y0), soma)
+    c = cd68.inside(signal, (x0, y0, x1, y1), m)
+    s['cd68_area'] = round(c['area_px'] * um * um, 2)
+    s['cd68_fraction'] = round(c['area_px'] / max(1, int(m.sum())), 4)
+    return s
 
 
 def run(level, image, damaged=()):
-    """The cells whose blob response stands `level` robust sigmas above the plane's."""
+    """The cells whose soma's blob response stands `level` robust sigmas above the plane's and that hold a nucleus."""
     if not image['um']:
         raise ValueError('The file records no pixel size, which every size the finder looks for is measured in.')
-    t = time.time()
-    found = somata.find(image['iba1'], image['um'], level, damaged)
+    t, um = time.time(), image['um']
+    found, fg = outlines.find([image['dapi'], image['iba1']], um, level, damaged)
+    signal, sigma = cd68.positive(image['cd68'], um)
     cells = []
     for n, c in enumerate(found):
-        cell = dict(id=f'c{n + 1}', x=c['x'], y=c['y'], checked=False, strength=c['strength'])
+        cell = dict(id=f'c{n + 1}', x=c['x'], y=c['y'], checked=False, strength=c['strength'], nucleus=c['nucleus'],
+                    mask=masks.encode(c['box'], c['mask']))
         if c['r'] is not None:
             cell['r'] = c['r']
+        cell['shape'] = shape_of(cell, image, signal)
         cells.append(cell)
-    return dict(format=FORMAT, cells=cells, um=image['um'], level=level, seconds=round(time.time() - t, 2))
+    return dict(format=FORMAT, cells=cells, um=um, level=level, seconds=round(time.time() - t, 2),
+                cd68_sigma=round(sigma, 2), cd68=signal, iba1=fg.astype(np.uint8))
 
 
-# key: the level a version keeps peaks at, in robust sigmas (docs/ALGORITHM.md, M1)
+def measure(image, answer, cells=()):
+    """Each cell's shape and CD68 as a person outlined it: [{id, shape}] for the cells given ({id, x, y, nucleus?,
+    mask}), on the CD68 puncta of the last run, else of the image."""
+    signal = answer['cd68'] if answer and 'cd68' in answer else cd68.positive(image['cd68'], image['um'])[0]
+    return dict(cells=[dict(id=c.get('id'), shape=shape_of(c, image, signal)) for c in cells if c.get('mask')])
+
+
+# key: the level a version keeps somata at, in robust sigmas (docs/ALGORITHM.md, M1 and M2)
 LEVELS = {'blobs': 6.0, 'bright': 8.0}
 VERSIONS = {k: functools.partial(run, v) for k, v in LEVELS.items()}
+STAGES = {'measure': measure}
 
 
 def model(answer):
-    """An answer as the model the page saves: its cells, none checked, without the finder's strength."""
-    keep = ('id', 'x', 'y', 'r', 'checked')
-    return dict(format=FORMAT, cells=[{k: c[k] for k in keep if k in c} for c in answer['cells']], checked_areas=[])
+    """An answer as the model the page saves: its cells and their outlines, none checked, without the finder's
+    strength or the cells' measured shape."""
+    keep = ('id', 'x', 'y', 'r', 'checked', 'nucleus', 'mask')
+    return dict(format=FORMAT, cells=[{k: c[k] for k in keep if c.get(k) is not None} for c in answer['cells']],
+                checked_areas=[])

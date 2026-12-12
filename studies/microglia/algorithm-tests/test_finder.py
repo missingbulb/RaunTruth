@@ -20,8 +20,13 @@ SIDE = 150.0
 NEAR = 0.5 * SOMA_UM * np.sqrt(2 * np.log(2))
 
 
-def image(at, um=UM, seed=0):
-    return dict(iba1=planes(at, side_um=SIDE, um=um, seed=seed)[1], um=um, name='drawn')
+def image(at, um=UM, seed=0, **kw):
+    dapi, iba1, cd68 = planes(at, side_um=SIDE, um=um, seed=seed, **kw)
+    return dict(dapi=dapi, iba1=iba1, cd68=cd68, um=um, name='drawn')
+
+
+def turned(im, f):
+    return {k: (np.ascontiguousarray(f(v)) if k in ('dapi', 'iba1', 'cd68') else v) for k, v in im.items()}
 
 
 def found_um(answer, um):
@@ -70,7 +75,7 @@ def test_a_turned_image_gives_the_same_cells_turned(turn):
     n = im['iba1'].shape[0]
     a = found_um(mf.VERSIONS['blobs'](im), 1.0)
     f = {'rot90': np.rot90, 'flip': np.fliplr, 'transpose': np.transpose}[turn]
-    b = found_um(mf.VERSIONS['blobs'](dict(im, iba1=np.ascontiguousarray(f(im['iba1'])))), 1.0)
+    b = found_um(mf.VERSIONS['blobs'](turned(im, f)), 1.0)
     # each found place mapped back: rot90 sends (x, y) to (y, n-1-x); fliplr (x, y) to (n-1-x, y); transpose swaps
     back = {'rot90': lambda p: np.column_stack([n - 1 - p[:, 1], p[:, 0]]),
             'flip': lambda p: np.column_stack([n - 1 - p[:, 0], p[:, 1]]),
@@ -106,7 +111,7 @@ def test_an_image_with_no_pixel_size_says_why_it_cannot_run():
 
 def test_a_flat_image_has_no_cells():
     flat = np.full((200, 200), 900, np.uint16)
-    assert mf.VERSIONS['blobs'](dict(iba1=flat, um=UM, name='flat'))['cells'] == []
+    assert mf.VERSIONS['blobs'](dict(dapi=flat, iba1=flat, cd68=flat, um=UM, name='flat'))['cells'] == []
 
 
 def test_the_answer_is_saved_as_a_model_of_the_study():

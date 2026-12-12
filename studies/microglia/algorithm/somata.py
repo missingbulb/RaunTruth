@@ -73,6 +73,27 @@ def radii(iba1, um, at):
     return out
 
 
+def half_height(iba1, um, x, y, box):
+    """The soma's half-maximum region, within box [x0, y0, x1, y1]: the pixels joined to its centre standing above
+    half its height over the local background (as radii measures it), a bool array of the box's size."""
+    x0, y0, x1, y1 = box
+    H, W = iba1.shape
+    pad = int(np.ceil(BACKGROUND_UM / um))
+    X0, Y0, X1, Y1 = max(0, x0 - pad), max(0, y0 - pad), min(W, x1 + pad), min(H, y1 + pad)
+    a = iba1[Y0:Y1, X0:X1].astype(np.float32)
+    profile = ndi.gaussian_filter(a, PROFILE_UM / um)
+    background = ndi.gaussian_filter(a, BACKGROUND_UM / um)
+    cy, cx = int(round(y)) - Y0, int(round(x)) - X0
+    cy, cx = min(max(cy, 0), a.shape[0] - 1), min(max(cx, 0), a.shape[1] - 1)
+    top, bg = float(profile[cy, cx]), float(background[cy, cx])
+    out = np.zeros((y1 - y0, x1 - x0), bool)
+    if top <= bg:
+        return out
+    lab, _ = ndi.label(profile >= bg + (top - bg) / 2)
+    region = lab == lab[cy, cx]
+    return region[y0 - Y0:y1 - Y0, x0 - X0:x1 - X0]
+
+
 def inside(poly, x, y):
     """Whether the point lies inside the polygon [[x, y], ...] (even-odd rule)."""
     q = np.asarray(poly, float)
