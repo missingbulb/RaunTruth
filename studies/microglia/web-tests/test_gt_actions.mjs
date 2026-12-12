@@ -69,4 +69,20 @@ assert.deepEqual(G.document(l.model).cells.map((c) => c.id), ["c1", "c3", "u1"])
 assert.equal(G.describe({ type: "add", to: [120.4, 70] }), "Added a cell at 120, 70");
 assert.deepEqual(G.where({ type: "approve", cell: "c1" }, l.model), [11, 11, 29, 29], "an action's place is its cell's soma");
 assert.equal(G.where({ type: "approve", cell: "c2" }, l.model)[0], 142);
+
+// outlines: the finder's travel into the model and the file; a tool's outline replaces the cell's, and replays
+const OUT = { box: [10, 12, 14, 15], runs: [1, 3, 1, 3, 1, 3] };
+const drawn = G.start({ image: IMAGE, cells: [{ id: "c1", x: 12, y: 13, nucleus: [12, 13], mask: OUT }] });
+assert.deepEqual(G.document(drawn).cells[0].mask, OUT, "the finder's outline is the file's");
+assert.deepEqual(G.document(drawn).cells[0].nucleus, [12, 13], "and so is its nucleus");
+const NEW = { box: [9, 12, 15, 16], runs: [0, 24] };
+const redrawn = run(drawn, { type: "outline", cell: "c1", mask: NEW, tool: "brush" });
+assert.deepEqual(G.document(redrawn).cells[0].mask, NEW, "an outline action replaces the cell's outline");
+assert.ok(!redrawn.cells[0].verdict, "and leaves its verdict to the tagger");
+assert.deepEqual(G.document(G.load(G.document(redrawn))), G.document(redrawn), "an outline read back is the same");
+assert.ok(run(drawn, { type: "outline", cell: "c9", mask: NEW }).skip, "an outline for a cell not there is skipped");
+assert.deepEqual(G.where({ type: "outline", cell: "c1", mask: NEW }, redrawn), [9, 12, 15, 16], "an outline's place is its box");
+assert.equal(G.describe({ type: "outline", cell: "c1", tool: "erase" }, 1, redrawn), "Erased the outline of #1");
+const addedWith = run(drawn, { type: "add", cell: "u1", to: [30, 30], mask: NEW });
+assert.deepEqual(G.document(addedWith).cells.at(-1).mask, NEW, "a cell added with an outline keeps it");
 console.log("ok");

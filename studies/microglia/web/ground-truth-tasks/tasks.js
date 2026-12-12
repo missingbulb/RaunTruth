@@ -4,6 +4,7 @@
 // shell's view state, moved by the patches model/walk.js works out; each control here draws its own share of it.
 import * as G from "../model/gt_actions.js";
 import { radius, fieldOf, imageOf, verdict, checked } from "../model/cells.js";
+import { decode } from "../model/masks.js";
 import { walk, nextOpen, goTo, moveOn, skip, back, goArea, goAreaStep, settle, areas, progress, restart } from "../model/walk.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const panels = "tasks.html", style = "tasks.css";
@@ -90,7 +91,9 @@ export function mount(shell) {
     const d = document.createElement("div");
     d.className = "mg-card"; d.dataset.cell = c.id;
     // wider than tall, so the verdicts under it stay in view: the soma and the processes either side of it
-    const r = radius(c), halfH = Math.max(24, Math.ceil(r * 3)), halfW = 2 * halfH, width = Math.max(160, Math.round($("#gt-tasks").clientWidth || 280));
+    // the crop holds the cell's whole outline where it has one, else three soma radii about it
+    const r = radius(c), box = c.mask?.box, reachOf = box ? Math.max(c.x - box[0], box[2] - c.x, 2 * (c.y - box[1]), 2 * (box[3] - c.y)) / 2 : 0;
+    const halfH = Math.max(24, Math.ceil(r * 3), Math.ceil(reachOf) + 4), halfW = 2 * halfH, width = Math.max(160, Math.round($("#gt-tasks").clientWidth || 280));
     const sx = Math.round(c.x - halfW), sy = Math.round(c.y - halfH), s = width / (2 * halfW), dpr = devicePixelRatio || 1;
     const cv = document.createElement("canvas");
     cv.width = Math.round(width * dpr); cv.height = Math.round(2 * halfH * s * dpr);
@@ -99,8 +102,14 @@ export function mount(shell) {
     ctx.setTransform(s * dpr, 0, 0, s * dpr, -sx * s * dpr, -sy * s * dpr);
     const cx0 = Math.max(0, sx), cy0 = Math.max(0, sy), cw = Math.min(st.W, sx + 2 * halfW) - cx0, ch = Math.min(st.H, sy + 2 * halfH) - cy0;
     if (st.plain && cw > 0 && ch > 0) ctx.drawImage(st.plain, cx0, cy0, cw, ch, cx0, cy0, cw, ch);
-    ctx.lineWidth = 1.5 / s; ctx.strokeStyle = "#ff00ff";
-    ctx.beginPath(); ctx.arc(c.x, c.y, r + 2 / s, 0, 2 * Math.PI); ctx.stroke();
+    ctx.lineWidth = 1.5 / s; ctx.strokeStyle = ctx.fillStyle = "#ff00ff";
+    const o = c.mask ? decode(c.mask) : null;
+    if (o) {
+      // the outline's edge pixels, each a pixel of the crop
+      const on = (x, y) => x >= 0 && y >= 0 && x < o.w && y < o.h && o.on[y * o.w + x] === 1;
+      for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++)
+        if (on(x, y) && (!on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1))) ctx.fillRect(o.x0 + x, o.y0 + y, 1, 1);
+    } else { ctx.beginPath(); ctx.arc(c.x, c.y, r + 2 / s, 0, 2 * Math.PI); ctx.stroke(); }
     const v = document.createElement("div");
     v.className = "verdict"; v.setAttribute("role", "group"); v.setAttribute("aria-label", "Your verdict");
     const added = G.isAdded(c.id);
@@ -165,6 +174,18 @@ export function mount(shell) {
     return { image: !!s.page.image, state: p.state, title: (open.length ? open.map((t) => t.text + ".").join(" ") : "Every task is done.") + " Click to export or submit." };
   }, ({ image, state, title }) => shell.tasks.ready(image, image ? state : undefined, title), { same: w.shallow });
   w.watch("report", (s) => ({ tagging: s.ui.tagging, step: !!s.ui.task }), (r) => shell.actions.report(r), { same: w.shallow });
+
+  // the outline tools: one on at a time, its button pressed again turning it off; the brush's size, its slider and keys
+  const toolButtons = [...document.querySelectorAll("#mg-outline-tools [data-tool]")];
+  for (const b of toolButtons) b.onclick = () => { const t = b.dataset.tool; w.set({ tool: w.get().study.tool === t ? null : t }); };
+  const size = $("#mg-brush");
+  size.oninput = () => w.set({ brush: +size.value });
+  const sized = (d) => () => { const v = Math.min(+size.max, Math.max(+size.min, w.get().study.brush + d)); w.set({ brush: v }); };
+  shell.actions.handle({ "brush-smaller": sized(-0.5), "brush-larger": sized(0.5) });
+  w.watch("tools", (s) => ({ tool: s.study.tool, brush: s.study.brush }), ({ tool, brush }) => {
+    for (const b of toolButtons) b.setAttribute("aria-pressed", String(b.dataset.tool === tool));
+    if (+size.value !== brush) size.value = brush;
+  }, { same: w.shallow });
 
   $("#mg-task-skip").onclick = () => move(skip);
   $("#mg-task-back").onclick = () => move(back);

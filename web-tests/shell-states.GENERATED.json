@@ -2181,6 +2181,41 @@
     "parent": "The microglia task's stage"
    },
    {
+    "name": "The outline tools",
+    "select": "#mg-outline-tools",
+    "control": false,
+    "box": false,
+    "parent": "The microglia task now"
+   },
+   {
+    "name": "Outline Grow",
+    "select": "#mg-tool-grow",
+    "control": true,
+    "box": false,
+    "parent": "The outline tools"
+   },
+   {
+    "name": "Outline Brush",
+    "select": "#mg-tool-brush",
+    "control": true,
+    "box": false,
+    "parent": "The outline tools"
+   },
+   {
+    "name": "Outline Erase",
+    "select": "#mg-tool-erase",
+    "control": true,
+    "box": false,
+    "parent": "The outline tools"
+   },
+   {
+    "name": "Brush size",
+    "select": "#mg-brush",
+    "control": true,
+    "box": false,
+    "parent": "The outline tools"
+   },
+   {
     "name": "Drafts offered",
     "select": "#gt-offers",
     "control": false,
@@ -30481,6 +30516,11 @@
       "The microglia task now": "gone",
       "The microglia task's stage": "gone",
       "The microglia task's card": "gone",
+      "The outline tools": "gone",
+      "Outline Grow": "gone",
+      "Outline Brush": "gone",
+      "Outline Erase": "gone",
+      "Brush size": "gone",
       "Drafts offered": "gone",
       "Load earlier edits": "gone",
       "Tasks' list": "gone",
@@ -30709,6 +30749,11 @@
       "The microglia task now": "gone",
       "The microglia task's stage": "gone",
       "The microglia task's card": "gone",
+      "The outline tools": "gone",
+      "Outline Grow": "gone",
+      "Outline Brush": "gone",
+      "Outline Erase": "gone",
+      "Brush size": "gone",
       "Drafts offered": "gone",
       "Load earlier edits": "gone",
       "Tasks' list": "gone",

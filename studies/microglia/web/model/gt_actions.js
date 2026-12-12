@@ -2,8 +2,9 @@
 // named by its id, which the model and the file keep: the finder's are c1, c2, … in the order it lists them, and a cell
 // the tagger adds is u1, u2, …, an id no later one reuses.
 //
-// A run's output is {image: {name, sha256, width, height, um_per_px}, cells: [{id?, x, y, r?}]}, a microglia model's cells
-// as candidates. The model is {image, size: [W, H], cells: [{id, x, y, r?, verdict?}], checked: [box], nextU}: a verdict is
+// A run's output is {image: {name, sha256, width, height, um_per_px}, cells: [{id?, x, y, r?, nucleus?, mask?}]}, a
+// microglia model's cells as candidates, each with its nucleus and outline (model.schema.json). The model is {image,
+// size: [W, H], cells: [{id, x, y, r?, nucleus?, mask?, verdict?}], checked: [box], nextU}: a verdict is
 // "yes" or "no", none while undecided; a cell the tagger adds is "yes" from the start, and their no removes it. A box is
 // [x0, y0, x1, y1] in whole image pixels, x1 and y1 not in it; `checked` covers the pixels checked for missed cells.
 // The file is a model of the study's schema (model.schema.json): a person's no is the history's, not the file's.
@@ -14,7 +15,8 @@ const GONE = { skip: "its cell is gone" }, SAME = { skip: "nothing to change" },
 
 const number = (id) => +String(id).slice(1);
 const mine = (id) => String(id)[0] === "u";
-const cellOf = ({ id, x, y, r }) => ({ id, x, y, ...(r != null ? { r } : {}) });
+const cellOf = ({ id, x, y, r, nucleus, mask }) => ({ id, x, y, ...(r != null ? { r } : {}), ...(nucleus ? { nucleus: [...nucleus] } : {}),
+  ...(mask ? { mask: { box: [...mask.box], runs: [...mask.runs] } } : {}) });
 const sizeOf = (image) => [image?.width ?? null, image?.height ?? null];
 
 // the algorithm's output as a model: its cells undecided, each with its id, c1, c2, … where it gave none
@@ -91,7 +93,15 @@ function apply(m, a) {
     }
     case "add": {
       if (a.cell !== `u${m.nextU}` || at(m, a.cell) >= 0) return TAKEN;
-      return { ...m, cells: [...m.cells, { id: a.cell, x: a.to[0], y: a.to[1], verdict: "yes" }], nextU: m.nextU + 1 };
+      const c = cellOf({ id: a.cell, x: a.to[0], y: a.to[1], mask: a.mask });
+      return { ...m, cells: [...m.cells, { ...c, verdict: "yes" }], nextU: m.nextU + 1 };
+    }
+    case "outline": {
+      // the cell's outline as a tool left it; none takes it away
+      const k = at(m, a.cell);
+      if (k < 0) return GONE;
+      const { mask: _, ...rest } = m.cells[k];
+      return swap(m, k, a.mask ? { ...rest, mask: { box: [...a.mask.box], runs: [...a.mask.runs] } } : rest);
     }
     case "check-area": {
       const b = a.box;
@@ -124,6 +134,8 @@ export function numberOf(m, id) {
   const k = at(m, id);
   return k < 0 ? null : k + 1;
 }
+// what each of the outline tools did, as the history says it
+const TOOL_DID = { grow: "Grew", brush: "Painted", erase: "Erased" };
 export function describe(a, count = 1, model = null) {
   const n = model && a.cell != null ? numberOf(model, a.cell) : null, who = n != null ? `#${n}` : mine(a.cell ?? "") ? "an added cell" : "a cell";
   const many = (one, more) => (count > 1 ? more : one);
@@ -133,6 +145,7 @@ export function describe(a, count = 1, model = null) {
     case "reject": return many(mine(a.cell ?? "") ? `Removed ${who}` : `Rejected ${who}`, `Rejected ${count} cells`);
     case "undecide": return many(`Took back the verdict on ${who}`, `Took back ${count} verdicts`);
     case "add": return many(`Added a cell at ${Math.round(a.to[0])}, ${Math.round(a.to[1])}`, `Added ${count} cells`);
+    case "outline": return many(`${TOOL_DID[a.tool] ?? "Changed"} the outline of ${who}`, `Changed ${count} outlines`);
     case "check-area": return count > 1 ? `Judged ${count} areas` : a.on ? `No missed microglia in area ${a.area + 1}` : `Took back no missed microglia in area ${a.area + 1}`;
     default: return a.type;
   }
@@ -143,9 +156,11 @@ export const SOMA = 12;
 // the item's box in image pixels, [x0, y0, x1, y1], from the model as it stands: null when what it names is not there
 export function where(a, m) {
   if (a.type === "check-area") return a.box;
-  if (a.type === "add") return [a.to[0] - SOMA, a.to[1] - SOMA, a.to[0] + SOMA, a.to[1] + SOMA];
+  if (a.type === "add") return a.mask ? [...a.mask.box] : [a.to[0] - SOMA, a.to[1] - SOMA, a.to[0] + SOMA, a.to[1] + SOMA];
+  if (a.type === "outline" && a.mask) return [...a.mask.box];
   const c = a.cell != null ? m.cells[at(m, a.cell)] : null;
   if (!c) return null;
+  if (c.mask) return [...c.mask.box];
   const r = c.r ?? SOMA;
   return [c.x - r, c.y - r, c.x + r, c.y + r];
 }
