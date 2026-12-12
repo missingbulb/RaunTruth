@@ -1978,19 +1978,6 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_cellsens.py`.
   </details>
 
-- `req/shell/image/edits` Every edit a study's tasks can make can be made from the image too, at least from its right-click menu, in edit mode; in view mode the menu offers none of them.
-  <details>
-
-  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the tasks guide the user
-  through the edits; they are not the only place an edit can be made. Each study lists its model edits as its GT
-  actions, and each one its tasks make is offered on the image as well, in edit mode (`req/shell/analysis/modes`),
-  performing that same GT action, one row of Edit History: no edit is reached only from a task. The menu is the shell's
-  (`req/shell/image/menu`), in the 2D viewer and the 3D view alike. Each study says
-  which items it offers: Shelves' `req/shelves/truth/menu`, NoR's `req/nor/truth/menu` and Vascular's
-  `req/vascular/truth/menu`. Test: `studies/shelves/web-tests/test_shelves_page.py`,
-  `studies/nor/web-tests/test_gt_actions_page.py`, `studies/vascular/web-tests/test_vessel_menu_page.py`.
-  </details>
-
 - `req/shell/image/download` Download Image, a download icon at the Image box header's right, saves the image's file; every Download asks where to save first.
   <details>
 
@@ -2003,6 +1990,19 @@ nobody has decided: what the page does there is not a requirement yet.
   Safari), or where it refuses to show one, the file downloads as before, the browser's own settings saying where. Test:
   `web-tests/test_image_study_data_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/study_page_driver.mjs`
   (`web-tests/test_study_runs.py`).
+  </details>
+
+- `req/shell/image/edits` Every edit a study's tasks can make can be made from the image too, at least from its right-click menu, in edit mode; in view mode the menu offers none of them.
+  <details>
+
+  Set by the owner on 2026-11-29 (`docs/future-directions/analysis-modes/README.md`, §3): the tasks guide the user
+  through the edits; they are not the only place an edit can be made. Each study lists its model edits as its GT
+  actions, and each one its tasks make is offered on the image as well, in edit mode (`req/shell/analysis/modes`),
+  performing that same GT action, one row of Edit History: no edit is reached only from a task. The menu is the shell's
+  (`req/shell/image/menu`), in the 2D viewer and the 3D view alike. Each study says
+  which items it offers: Shelves' `req/shelves/truth/menu`, NoR's `req/nor/truth/menu` and Vascular's
+  `req/vascular/truth/menu`. Test: `studies/shelves/web-tests/test_shelves_page.py`,
+  `studies/nor/web-tests/test_gt_actions_page.py`, `studies/vascular/web-tests/test_vessel_menu_page.py`.
   </details>
 
 - `req/shell/image/file-info` The image's name unfolds what the file says about the image, and nothing it does not say; its tags in the study show over that.

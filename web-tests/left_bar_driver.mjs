@@ -93,7 +93,7 @@ const slides = await page.evaluate(() => !!document.startViewTransition && CSS.s
 const slid = slides ? await moved(page, before, /^drawer-/) : null;
 await mustHold(!slides || (!slid.missing && slid.groups.filter((g) => g.startsWith("drawer-")).length >= 2), slides ? "a drawer slides open, and the drawers below it slide down" : "a browser without the view transitions the slide takes: the drawers change at once", slid);
 await boxes(["Image open", "Analysis open", "Summary folded waits"], "its title opens a folded drawer");
-await mustHold((await beside(0)).join() === "unload", "open, the Load drawer's header carries unload image", await beside(0));
+await mustHold((await beside(0)).join() === "unload,image-dl", "open, the Load drawer's header carries unload image and Download Image", await beside(0));
 await title(0);
 await boxes(["Image folded", "Analysis open", "Summary folded waits"], "and folds it again");
 // a folded drawer opens from anywhere on it, not only its title: a click at the far end of its row; an open one folds
