@@ -4,11 +4,20 @@
 // VOLATILE of page_snapshot.mjs leaves out is left out here too, with the empty view's plug, whose size is chosen afresh.
 // A value equal to what the same tag computes in a page with no stylesheet is left out of its element's lines and
 // kept once in `plain`, so a reading of a whole page stays small; a value that moves from or to it still shows.
-//   const { plain, elements } = await styles(page);   elements: { path: { "": [...], "::before": [...] } }
+// Read once still(page) holds: a motion under way reads differently each time.
+//   await still(page); const { plain, elements } = await styles(page);   elements: { path: { "": [...], "::before": [...] } }
 import { VOLATILE } from "./page_snapshot.mjs";
 
 export const SKIPPED = [...VOLATILE.subtrees, "#empty"];
 
+// nothing running that ends, over three frames in a row: an animation held at its end, or paused out of view, is still
+export const still = (page) => page.waitForFunction(() => {
+  const moving = document.getAnimations().some((a) => a.playState === "running" && a.effect?.getComputedTiming().endTime !== Infinity);
+  window.stillFrames = moving ? 0 : (window.stillFrames || 0) + 1;
+  if (window.stillFrames < 3) return false;
+  window.stillFrames = 0;
+  return true;
+}, null, { polling: "raf" });
 // the browser's own look of each tag, read once a run in a page of its own holding no stylesheet
 const PLAIN = {};
 async function plainOf(page, tags) {

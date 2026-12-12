@@ -14,7 +14,7 @@ import path from "node:path";
 import { standIn } from "./stand_in_drive.mjs";
 import { studies as studiesOf } from "./fakes/studies.mjs";
 import { snapshot, differ } from "./page_snapshot.mjs";
-import { styles } from "./page_styles.mjs";
+import { styles, still } from "./page_styles.mjs";
 import { frames } from "./page_frames.mjs";
 import { fallsTo } from "./shards.mjs";
 import { idle, orMissed } from "./page_until.mjs";
@@ -305,6 +305,7 @@ const walk = async (k, p) => {
     }
     const file = `${String(k + 1).padStart(2, "0")}-${i}-${s.label.replace(/[^A-Za-z]+/g, "-").toLowerCase().replace(/^-|-$/g, "")}`;
     if (looks) {
+      await still(page);
       fs.mkdirSync(path.join(looks, file), { recursive: true });
       fs.writeFileSync(path.join(looks, file, "styles.json"), JSON.stringify(await styles(page)));
       fs.writeFileSync(path.join(looks, file, "dom.txt"), (await snapshot(page)).join("\n") + "\n");

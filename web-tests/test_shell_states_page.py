@@ -3,7 +3,9 @@ each opens against a stand-in Google (shell_states_driver.mjs), each element wha
 worker answers for each study what its own Python answers on loading and on opening the image. The pictures of the
 states go to SHELL_STATES_RENDERS when it is set, else to the test's own temporary directory. The paths are walked in
 shards side by side, one browser each; with SHELL_STATES_RENDERS set, in one, so its index.html shows every path. With
-SHELL_STATES_STYLES set, each state's computed styles and DOM are written under it, for dev/tools/build/style_diff.py."""
+SHELL_STATES_STYLES set, each state's computed styles and DOM are written under it, for dev/tools/build/style_diff.py,
+in one shard too: a path's page differs with the paths its browser walked before it, so only the whole walk in one
+order records the same each time."""
 import importlib
 import importlib.util
 import json
@@ -23,7 +25,7 @@ import study_layout  # noqa: E402  (the lab's, which knows where a study keeps i
 pytestmark = pytest.mark.full
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXPECT = os.path.join(HERE, 'shell-states.GENERATED.json')
-SHARDS = 1 if os.environ.get('SHELL_STATES_RENDERS') else 6
+SHARDS = 1 if os.environ.get('SHELL_STATES_RENDERS') or os.environ.get('SHELL_STATES_STYLES') else 6
 
 
 def samples(i, d, out):
