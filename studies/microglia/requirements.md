@@ -25,24 +25,6 @@ are the study's results, so the outlines must be exact and the page gives tools 
   null. Test: `algorithm-tests/test_finder_bridge.py`.
   </details>
 
-- `req/microglia/algorithm/outlines` Each version outlines every cell it finds, soma and processes, one cell per DAPI nucleus inside an Iba1 soma, no two outlines sharing a pixel.
-  <details>
-
-  Asked by the owner on 2026-12-12; `docs/ALGORITHM.md`, M2. A soma with no DAPI nucleus in the plane is not a cell.
-  Iba1 foreground by hysteresis with a ridge term for thin processes, split between cells by a level-ordered grow
-  from their somata, each cell kept within 40 µm of its soma. Test: `algorithm-tests/test_outlines.py`.
-  </details>
-
-- `req/microglia/algorithm/morphology` Each cell's morphology is measured from its outline: its processes counted at the soma, its tips, branch points and process length, the classic concentric-circles (Sholl) profile, and a path-distance shell profile.
-  <details>
-
-  Asked by the owner on 2026-12-12. The classic Sholl: circles 1 µm apart round the nucleus, from just past the
-  soma, each process crossing counted once (`docs/research/morphology.md` §1). The path-distance shells, the better
-  measure proposed: the branches met at each 1 µm of distance along the cell from the soma's edge, so a process
-  bending back is not counted twice and one running along a circle is not missed (§3.3, a hypothesis until there is
-  ground truth). Sizes in µm from the file's pixel size. Test: `algorithm-tests/test_morphology.py`.
-  </details>
-
 - `req/microglia/algorithm/cd68` The finder finds the CD68 puncta in the plane, and the Summary box gives the share of CD68 inside the cells' outlines against outside them.
   <details>
 
@@ -58,6 +40,24 @@ are the study's results, so the outlines must be exact and the page gives tools 
   None on the processes, and none in the image's damaged areas (`req/shell/data/damaged`); every size in µm, from the
   file's own pixel size. On drawn cells: it says nothing of the finder's quality on the sections. Test:
   `algorithm-tests/test_finder.py`.
+  </details>
+
+- `req/microglia/algorithm/morphology` Each cell's morphology is measured from its outline: its processes counted at the soma, its tips, branch points and process length, the classic concentric-circles (Sholl) profile, and a path-distance shell profile.
+  <details>
+
+  Asked by the owner on 2026-12-12. The classic Sholl: circles 1 µm apart round the nucleus, from just past the
+  soma, each process crossing counted once (`docs/research/morphology.md` §1). The path-distance shells, the better
+  measure proposed: the branches met at each 1 µm of distance along the cell from the soma's edge, so a process
+  bending back is not counted twice and one running along a circle is not missed (§3.3, a hypothesis until there is
+  ground truth). Sizes in µm from the file's pixel size. Test: `algorithm-tests/test_morphology.py`.
+  </details>
+
+- `req/microglia/algorithm/outlines` Each version outlines every cell it finds, soma and processes, one cell per DAPI nucleus inside an Iba1 soma, no two outlines sharing a pixel.
+  <details>
+
+  Asked by the owner on 2026-12-12; `docs/ALGORITHM.md`, M2. A soma with no DAPI nucleus in the plane is not a cell.
+  Iba1 foreground by hysteresis with a ridge term for thin processes, split between cells by a level-ordered grow
+  from their somata, each cell kept within 40 µm of its soma. Test: `algorithm-tests/test_outlines.py`.
   </details>
 
 - `req/microglia/algorithm/reads-the-pair` The finder reads a cellSens image in plain numpy, from the pair the page keeps as one file and from a `.vsi` with its folder beside it alike.
