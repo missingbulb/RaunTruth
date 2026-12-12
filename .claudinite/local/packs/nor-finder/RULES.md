@@ -34,6 +34,16 @@ not belong here — propose it to the Claudinite canon instead, where every repo
   about it to the shell; never write study code that builds or draws what the shell could own once.
   (study-contributes-data)
 
+## Naming
+
+- **Naming a file or folder** - make the whole path tell a reviewer who never opened the file what
+  it is responsible for: split a crowded folder into subfolders that carry that context, and let the
+  file name add the rest as a noun phrase (a verb phrase for a script), never an abbreviation, a bare
+  verb or how it works, but a fake's variation. (path-reads-aloud)
+
+- **Naming an exported function, class or constant** - name it to read where it is imported, with
+  its file closed; one word serves only where that word is the whole subject. (symbol-reads-at-import)
+
 ## Production and its tests
 
 - **A test needing the page to behave otherwise than it does on the live site** — change the
