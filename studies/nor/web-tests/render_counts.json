@@ -3,7 +3,7 @@
   "10x": 1700,
   "1x": 170
  },
- "recorded": "nor-steady f1fef044",
+ "recorded": "claude/flakes-zoom-previews-1797074109 68645942",
  "scenarios": {
   "add": {
    "10x": {
@@ -1377,7 +1377,7 @@
       "update": 0
      }
     },
-    "layouts": 11,
+    "layouts": 3,
     "listeners": 0,
     "loops": 0,
     "mutations": {
@@ -1387,7 +1387,7 @@
      "tasks": 0
     },
     "nodes": 0,
-    "recalcs": 17,
+    "recalcs": 9,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -1431,7 +1431,7 @@
       "update": 0
      }
     },
-    "layouts": 11,
+    "layouts": 3,
     "listeners": 0,
     "loops": 0,
     "mutations": {
@@ -1441,7 +1441,7 @@
      "tasks": 0
     },
     "nodes": 0,
-    "recalcs": 17,
+    "recalcs": 9,
     "webgl": {
      "draws": 0,
      "frames": 0,
