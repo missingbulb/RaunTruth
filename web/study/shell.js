@@ -767,7 +767,8 @@ function restudy(again = true) {
 }
 // The study mounted again, on the image open or (again false) with none, the page held on screen as it is until it is back
 // (req/shell/annotate/held): the browser keeps showing what it showed while the change is made, where it can
-function restudyHeld(again = true) {
+function restudyHeld(again = true) { return work.during(restudyHeldNow(again), "the study started over"); }
+function restudyHeldNow(again) {
   if (!document.startViewTransition) return restudy(again);
   const root = document.documentElement;
   root.dataset.held = "";
