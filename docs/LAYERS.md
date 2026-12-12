@@ -120,6 +120,10 @@ study to `dev/tools/perf/render_timings.json`, naming what was measured:
 RENDER_WHAT="after layers" python3 web-tests/render_cost.py record
 ```
 
+A row compares only with rows recorded on the same test harness: the tests' own fakes run in the page and move its
+time and heap with no change to the page. The rows from "after layers, with the tests' clock and motion fakes" on are
+recorded with the page's quiet spells on the test's clock and its motions played faster (`req/checks/test-waits`).
+
 The watched state's own cost, apart from any drawing, on lists of 272 to 27,200 items: its counts are held by
 `web-tests/test_watched_state_js.py`, and its times printed by
 

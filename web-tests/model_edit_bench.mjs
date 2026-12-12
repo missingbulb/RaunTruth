@@ -48,16 +48,17 @@ export async function bench(mode) {
     const study = await import(pathToFileURL(moduleOf(id)).href), actions = await truthActionsOf(id);
     out[id] = {};
     for (const t of SIZES) {
-      const size = `${t}x`;
-      for (const [type, a] of keyed(study.actionsOf(study.sized(t).model))) {
+      const size = `${t}x`, { model: given } = study.sized(t);
+      // frozen once for every action: a write throws before it changes anything
+      const model = mode === "time" ? given : frozen(given);
+      for (const [type, a] of keyed(study.actionsOf(model))) {
         const row = (out[id][type] ??= {});
         if (mode === "time") {
-          const model = study.sized(t).model, ms = [];
+          const ms = [];
           for (let k = 0; k < 200; k++) { const t0 = performance.now(); actions.run(model, a); ms.push(performance.now() - t0); }
           (row.ms ??= {})[size] = +median(ms).toFixed(4);
           continue;
         }
-        const model = frozen(study.sized(t).model);
         try { (row.changed ??= {})[size] = changed(model, actions.run(model, a)); }
         catch (e) { if (!(e instanceof TypeError)) throw e; row.changed[size] = null; row.writes_input = true; }
       }

@@ -1,6 +1,6 @@
 """req/checks/test-waits/clock: the page's pacing on the test's clock (fakes/real_world_clock.mjs), under Node: the fake
-serves every name the page's pacing exports, and a held quiet spell answers a burst once, when the clock reaches its
-end, counted as the page's work until then."""
+serves every name the page's pacing exports, a held quiet spell answers a burst once, when the clock reaches its
+end, counted as the page's work until then, and a cadence keeps real time until a test holds it still."""
 import json
 import os
 import shutil
@@ -35,7 +35,21 @@ realWorldClock.tick(499);
 const before = { calls: calls.length, pending: work.pending };
 realWorldClock.tick(1);
 await null; await null;
-console.log(JSON.stringify({ exported, served: [...HELD, ...REAL].sort(), before, calls, pending: work.pending }));
+const { every } = await import(pathToFileURL(held));
+globalThis.document = { hidden: false, addEventListener() {}, removeEventListener() {} };
+const native = globalThis.setInterval, beats = [];
+globalThis.setInterval = (fn, ms, ...a) => { beats.push(fn); return native(fn, ms, ...a); };
+let ticks = 0, ticked;
+const first = new Promise((ok) => { ticked = ok; });
+const stop = every(10, () => { ticks++; ticked(); });
+await first;
+const ticking = ticks;
+realWorldClock.stillCadences();
+for (const beat of beats) beat();
+stop();
+globalThis.setInterval = native;
+const cadence = { ticking: ticking > 0, beats: beats.length > 0, still: ticks - ticking };
+console.log(JSON.stringify({ exported, served: [...HELD, ...REAL].sort(), before, calls, pending: work.pending, cadence }));
 """
 
 
@@ -55,3 +69,7 @@ def test_the_fake_serves_every_name_the_pages_pacing_exports(out):
 def test_a_burst_is_answered_once_when_the_clock_reaches_its_last_calls_rest(out):
     assert out['before'] == {'calls': 0, 'pending': 1}
     assert out['calls'] == ['c'] and out['pending'] == 0
+
+
+def test_a_cadence_keeps_real_time_and_ticks_no_more_once_held_still(out):
+    assert out['cadence'] == {'ticking': True, 'beats': True, 'still': 0}

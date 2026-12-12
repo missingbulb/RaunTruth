@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { idle } from "./page_until.mjs";
 import { frames } from "./page_frames.mjs";
+import { realWorldClock } from "./fakes/real_world_clock.mjs";
 import { studyDir } from "./repo_file.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -35,12 +36,6 @@ export function install() {
     wrap(gl?.prototype, ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"], () => c.webgl.draws++);
     wrap(gl?.prototype, ["bufferData", "bufferSubData", "texImage2D", "texSubImage2D", "texImage3D", "texSubImage3D"], () => c.webgl.uploads++);
   }
-  // the page's cadences (pacing.js every()) held still from the first reset on: what a tick redraws (the status bar's
-  // numbers each second) is the clock's, not an action's, and lands in a scenario or not by chance
-  const interval = window.setInterval;
-  window.setInterval = function (fn, ms, ...a) {
-    return interval.call(window, (...b) => { if (!c.quiet && typeof fn === "function") fn(...b); }, ms, ...a);
-  };
   // a frame in which a canvas drew: one whose start finds the calls risen since the frame before
   let seen = 0;
   const tick = () => {
@@ -63,6 +58,9 @@ export async function counting(page, regions) {
 }
 
 export async function resetCounts(page) {
+  // the page's cadences held still from the first reset on: what a tick redraws (the status bar's numbers each second)
+  // is the clock's, not an action's, and lands in a scenario or not by chance
+  await realWorldClock(page).stillCadences();
   await page.evaluate(() => {
     const c = window.__counts;
     for (const o of c.observers ?? []) o.observer.disconnect();
@@ -81,7 +79,6 @@ export async function resetCounts(page) {
     const three = window.shellForTests?.viewer?.three;
     if (three && c.three !== three) { c.three = three; three.onDraw(() => c.webgl.frames++); }
     c.zero();
-    c.quiet = true;
     window.shellForTests?.watched?.stats.reset();
   });
 }

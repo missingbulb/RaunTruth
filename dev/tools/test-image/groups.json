@@ -6,7 +6,8 @@
    "web-tests/test_popups_page.py",
    "web-tests/test_left_bar_page.py",
    "web-tests/test_fold_motion_page.py",
-   "web-tests/explore/*"
+   "web-tests/explore/*",
+   "studies/vascular/web-tests/test_vascular_render_cost_page.py"
   ]
  },
  {
@@ -16,7 +17,8 @@
    "web-tests/test_annotate_mode_page.py",
    "web-tests/test_extractions_page.py",
    "studies/nor/web-tests/test_*_page.py",
-   "web-tests/test_study_conformance_page.py"
+   "web-tests/test_study_conformance_page.py",
+   "studies/vascular/web-tests/test_model_js.py"
   ]
  },
  {
