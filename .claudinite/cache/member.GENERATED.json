@@ -26,14 +26,6 @@
               },
               "value": "web-tests/studies",
               "what": "where the tests' own studies live: the build's Python (TEST_STUDIES in dev/tools/build/build.py, which the Python tests and the states tree read) and the page tests' Node (TEST_STUDIES in web-tests/repo_file.mjs, which their servers and fakes read); two languages, so no shared import"
-            },
-            {
-              "counts": {
-                ".github/workflows/tests-full.yml": 1,
-                "dev/tools/test-image/shard.py": 1
-              },
-              "value": "Every test on chromium",
-              "what": "the Full tests job whose log prints every test's time: its name in the workflow (.github/workflows/tests-full.yml) and the one shard.py measure looks its log up by, which GitHub's jobs API gives as the only handle on a job; YAML and Python, so no shared import"
             }
           ]
         }

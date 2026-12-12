@@ -10,7 +10,7 @@ the change reaches it (quick.py). Run from the repo root:
   python3 dev/tools/test-image/shard.py run ARGS  pytest ARGS, then the tests marked alone on their own (-n 0)
   python3 dev/tools/test-image/shard.py totals    each group's time, by what each test last took (long_test_durations.json)
   python3 dev/tools/test-image/shard.py measure OWNER/REPO
-                                                  long_test_durations.json from main's last green Full tests run (through gh)
+                                                  long_test_durations.json from main's last nightly Tests run (through gh)
   python3 dev/tools/test-image/shard.py check     exits 1 when a group runs more than 20% over the groups' average
 """
 import fnmatch
@@ -23,8 +23,6 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOK = os.path.join(HERE, 'long_test_durations.json')
 GROUPS = os.path.join(HERE, 'groups.json')
-# the Full tests job that prints every test's time
-FULL_JOB = 'Every test on chromium'
 # how far over the groups' average one may run before they are grouped again
 OVER = 0.2
 SET = ('web-tests', 'studies', 'lab', 'dev/tools/trick_pool', 'dev/tools/recipe_book', 'dev/tools/improvement', 'dev/tools/storage-migration', 'dev/tools/test-image', '.claudinite/local/packs/nor-finder/tests')
@@ -80,19 +78,24 @@ def gh(*args):
 
 
 def full_run_log(repo):
-    """main's last green Full tests run and its tests job's log, every line's timestamp taken off"""
-    run = json.loads(gh(f'repos/{repo}/actions/workflows/tests-full.yml/runs?branch=main&event=push&status=success&per_page=1'))['workflow_runs'][0]
-    jobs = json.loads(gh(f'repos/{repo}/actions/runs/{run["id"]}/jobs?per_page=100'))['jobs']
-    job = next(j for j in jobs if j['name'] == FULL_JOB)
-    log = gh(f'repos/{repo}/actions/jobs/{job["id"]}/logs')
+    """main's last nightly Tests run whose every group passed, and its groups' logs, every line's timestamp taken off"""
+    names = {g['name'] for g in groups()}
+    runs = json.loads(gh(f'repos/{repo}/actions/workflows/tests.yml/runs?branch=main&event=schedule&status=completed&per_page=10'))['workflow_runs']
+    for run in runs:
+        jobs = [j for j in json.loads(gh(f'repos/{repo}/actions/runs/{run["id"]}/jobs?per_page=100'))['jobs'] if j['name'] in names]
+        if {j['name'] for j in jobs} == names and all(j['conclusion'] == 'success' for j in jobs):
+            break
+    else:
+        sys.exit(f'none of main\'s last {len(runs)} nightly Tests runs passed in every group')
+    log = '\n'.join(gh(f'repos/{repo}/actions/jobs/{j["id"]}/logs') for j in jobs)
     # pytest heads the list "slowest durations" only when it prints every test's, not the slowest N
-    if ' slowest durations ' not in log:
-        sys.exit(f'{run["html_url"]}: its tests job printed the slowest tests alone, not every test\'s time')
+    if log.count(' slowest durations ') < len(names):
+        sys.exit(f'{run["html_url"]}: a group printed the slowest tests alone, not every test\'s time')
     return run, [re.sub(r'^\S+Z ', '', line) for line in log.splitlines()]
 
 
 def measure(repo):
-    """long_test_durations.json from the tests job of main's last green Full tests run, which prints every test's time."""
+    """long_test_durations.json from main's last nightly Tests run, whose groups print every test's time."""
     import durations
     run, lines = full_run_log(repo)
     took = durations.took(lines)

@@ -167,3 +167,26 @@ def test_a_run_asked_for_the_reached_tests_alone_hands_its_parts_what_the_change
 def test_a_run_that_finds_no_test_in_one_part_is_judged_by_the_other():
     assert shard.verdict(5, 0) == 0 and shard.verdict(0, 5) == 0 and shard.verdict(5, 1) == 1 and shard.verdict(2, 5) == 2
     assert shard.verdict(5, 5) == 5 and shard.verdict(1, 0) == 1 and shard.verdict(0, 0) == 0
+
+
+def test_every_groups_log_of_the_last_nightly_whose_groups_all_passed_is_read(monkeypatch):
+    names = [g['name'] for g in shard.groups()]
+    runs = {'workflow_runs': [{'id': 2, 'html_url': 'u2'}, {'id': 1, 'html_url': 'u1'}]}
+    jobs = {2: [{'id': 20 + i, 'name': n, 'conclusion': 'failure' if i == 0 else 'success'} for i, n in enumerate(names)],
+            1: [{'id': 10 + i, 'name': n, 'conclusion': 'success'} for i, n in enumerate(names)]
+               + [{'id': 99, 'name': 'Every test on firefox', 'conclusion': 'failure'}]}
+    asked = []
+
+    def gh(path):
+        asked.append(path)
+        if '/workflows/' in path:
+            return json.dumps(runs)
+        if path.endswith('/jobs?per_page=100'):
+            return json.dumps({'jobs': jobs[int(path.split('/runs/')[1].split('/')[0])]})
+        job = path.split('/jobs/')[1].split('/')[0]
+        return f'2026-12-01T03:22:01.1234567Z ===== slowest durations =====\n2026-12-01T03:22:01.1234567Z 1.00s call  t_{job}.py::t'
+    monkeypatch.setattr(shard, 'gh', gh)
+    run, lines = shard.full_run_log('acme/repo')
+    assert run['id'] == 1
+    assert 'workflows/tests.yml/runs?branch=main&event=schedule' in asked[0]
+    assert sorted(l.split()[-1] for l in lines if l.endswith('::t')) == sorted(f't_{10 + i}.py::t' for i in range(len(names)))

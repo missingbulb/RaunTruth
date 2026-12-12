@@ -15,11 +15,6 @@ packs:
             counts:
               dev/tools/build/build.py: 1
               web-tests/repo_file.mjs: 1
-          - what: "the Full tests job whose log prints every test's time: its name in the workflow (.github/workflows/tests-full.yml) and the one shard.py measure looks its log up by, which GitHub's jobs API gives as the only handle on a job; YAML and Python, so no shared import"
-            value: "Every test on chromium"
-            counts:
-              .github/workflows/tests-full.yml: 1
-              dev/tools/test-image/shard.py: 1
     - "claudinite-lifecycle"
     - "git-github"
     - id: "claude-code-web-users-support"
