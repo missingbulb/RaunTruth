@@ -2,7 +2,7 @@
 // GT actions make, printed as JSON for test_nor_model.py, each beside the run's output and the file the page saved of the
 // same model before the schema (norfinder-ground-truth/4), which the study's scorer reads as a model.
 import assert from 'node:assert/strict';
-import * as N from '../web/ground-truth-tasks/gt_actions.js';
+import * as N from '../web/model/gt_actions.js';
 import { canonical } from '../../../web/shared/truth_actions.js';
 
 const DAY = '2026-12-07T10:00:00.000Z';

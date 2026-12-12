@@ -1,0 +1,115 @@
+// Drives TestStudy's page, drawn from the shell's watched state (req/shell/study/watched, req/shell/study/drag-preview),
+// in headless Chromium: what each action draws, by the watches' own counts; a drag shown as a preview, the Summary and
+// the tasks' counts untouched until the drop and the model untouched by an Escape; the page drawn as soon as an action
+// returns, with no wait; and a part's shell narrowed: no gt.on, shared frozen, the shell's state read-only, a key
+// nobody declared refused. Exits 1 on a failed check, 2 when it cannot run.
+//   node web-tests/watched_page_driver.mjs STUDIES
+import fs from "node:fs";
+import path from "node:path";
+import { launch, pw } from "./harness.mjs";
+import { studyDir } from "./repo_file.mjs";
+import { idle } from "./page_until.mjs";
+import { tap, REST, centreOf } from "./page_counts.mjs";
+import * as teststudy from "./teststudy_render_cost.mjs";
+
+const [studies] = process.argv.slice(2);
+if (!studies) { console.error("usage: node web-tests/watched_page_driver.mjs STUDIES"); process.exit(2); }
+let failed = 0;
+const check = (ok, what, seen) => { if (ok) console.log(`ok   ${what}`); else { failed++; console.log(`FAIL ${what}: ${JSON.stringify(seen)}`); } };
+
+// what the model view layer's part was handed, as it mounts: read through a copy of the part served with a line ahead of its own
+const LAYER = path.join(studyDir(path.join(import.meta.dirname, ".."), "teststudy"), "web", "model-view-layer", "layer.js");
+const saw = (ctx) => ctx.route("**/teststudy/web/model-view-layer/layer.js", async (route) => {
+  const body = fs.readFileSync(LAYER, "utf8").replace(/export function mount\([^)]*\) \{/, (m) => `${m}
+    window.partSaw = { on: typeof arguments[0].gt.on, frozen: Object.isFrozen(arguments[1]),
+      state: (() => { try { arguments[0].state.W = 1; return "written"; } catch (e) { return e.message; } })() };`);
+  await route.fulfill({ contentType: "text/javascript", body });
+});
+
+const browser = await launch(pw);
+const { page, close } = await teststudy.open(browser, 1, [studies], { prepare: saw });
+
+const reset = () => page.evaluate(() => window.shellForTests.watched.stats.reset());
+const stats = () => page.evaluate(() => window.shellForTests.watched.stats.read());
+const markAt = (id) => page.evaluate((id) => { const r = document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
+const marks = (s) => s.items["model-view-layer/marks"];
+// what the page shows against what the model holds, read at once
+const drawnNow = () => page.evaluate(() => ({
+  circles: [...document.querySelectorAll("#fx-marks circle")].map((c) => [c.dataset.mark, +c.getAttribute("cx"), +c.getAttribute("cy")]).join(";"),
+  model: window.teststudy.model().marks.map((k) => [k.id, k.x, k.y]).join(";") }));
+
+const part = await page.evaluate(() => window.partSaw);
+check(part?.on === "undefined", "a part's shell.gt has no on", part);
+check(part?.frozen === true, "what a part is handed as shared is frozen", part);
+check(/read-only/.test(part?.state ?? ""), "a part writing the shell's state is refused", part);
+const refused = await page.evaluate(() => { try { window.shellForTests.watched.set({ nope: 1 }); return null; } catch (e) { return e.message; } });
+check(/"nope" is not declared/.test(refused ?? ""), "a view-state key nobody declared is refused", refused);
+
+// a pick: the ring and the open task, no mark
+await tap(page, await markAt("m1"));
+await idle(page);
+await reset();
+await tap(page, await markAt("m2"));
+let s = await stats();
+check(s.draws["model-edit-layer/ring"] === 1 && marks(s).enter + marks(s).update + marks(s).exit === 0 && !s.draws["summary-box/counts"],
+  "a mark picked draws the ring alone, no mark and no summary", s);
+
+// a verdict, the mark picked deleted: one mark drawn away, the page drawn with no wait
+await reset();
+await tap(page, await centreOf(page, "#fx-del"));
+const now = await drawnNow();
+s = await stats();
+check(now.circles === now.model, "the page is drawn as the action returns", now);
+check(JSON.stringify(marks(s)) === JSON.stringify({ enter: 0, update: 0, exit: 1 }) && s.draws["ground-truth-tasks/counts"] === 1 && !s.draws["summary-box/counts"],
+  "a mark deleted draws that mark away, the tasks' counts once and no summary", s);
+await reset();
+await page.keyboard.press("Control+z");
+s = await stats();
+check(JSON.stringify(marks(s)) === JSON.stringify({ enter: 1, update: 0, exit: 0 }), "its undo draws that mark back alone", s);
+check((await drawnNow()).circles === (await drawnNow()).model, "and in its place among the others", await drawnNow());
+await idle(page);
+
+// a drag of 20 moves: one mark drawn per move, the summary and the tasks' counts not at all until the drop
+const from = await markAt("m3"), before = await page.evaluate(() => window.teststudy.model().marks[2]);
+await page.mouse.move(...from);
+await page.mouse.down();
+await idle(page);
+await reset();
+for (let k = 1; k <= 20; k++) await page.mouse.move(from[0] + 2 * k, from[1] + k);
+s = await stats();
+check(marks(s).update === 20 && marks(s).enter + marks(s).exit === 0, "each of 20 moves draws the dragged mark alone", s);
+check(!s.draws["summary-box/counts"] && !s.draws["ground-truth-tasks/counts"], "the summary and the tasks' counts are not drawn while it moves", s);
+check(await page.evaluate((b) => window.teststudy.model().marks[2] === window.teststudy.model().marks[2] && window.teststudy.model().marks[2].x === b.x, before),
+  "the model is untouched while it moves", before);
+const ringMoved = await page.evaluate(() => { const r = document.querySelector("#overlay circle[data-selected]"), c = document.querySelector('#fx-marks circle[data-mark="m3"]'); return r && r.getAttribute("cx") === c.getAttribute("cx"); });
+check(ringMoved, "the ring follows the dragged mark", ringMoved);
+await reset();
+await page.mouse.up();
+await page.mouse.move(...REST);
+s = await stats();
+const after = await page.evaluate(() => window.teststudy.model().marks[2]);
+check(after.x !== before.x && marks(s).update === 1 && marks(s).enter + marks(s).exit === 0, "the drop moves the mark in the model, one mark drawn", { s, after });
+check(await page.evaluate(() => window.shellForTests.watched.get().ui.preview === null), "and ends the preview");
+await reset();
+await page.keyboard.press("Control+z");
+s = await stats();
+check(marks(s).update === 1 && (await page.evaluate(() => window.teststudy.model().marks[2].x)) === before.x, "its undo draws the mark back alone", s);
+await idle(page);
+
+// Escape mid-drag: the mark back where it was, nothing logged
+const at = await markAt("m4"), held = await page.evaluate(() => window.teststudy.model());
+await page.mouse.move(...at);
+await page.mouse.down();
+for (let k = 1; k <= 5; k++) await page.mouse.move(at[0] + 3 * k, at[1]);
+await page.keyboard.press("Escape");
+await page.mouse.up();
+await page.mouse.move(...REST);
+const esc = await page.evaluate((m) => ({ preview: window.shellForTests.watched.get().ui.preview, x: window.teststudy.model().marks[3].x, was: m.marks[3].x }), held);
+check(esc.preview === null && esc.x === esc.was, "Escape ends the drag with the model as it was", esc);
+const drawn = await drawnNow();
+check(drawn.circles === drawn.model, "and the mark drawn back where it was", drawn);
+check((await stats()).loops === 0, "no watch drew again in its own flush", await stats());
+
+await close();
+await browser.close();
+if (failed) { console.log(`${failed} check(s) failed`); process.exit(1); }

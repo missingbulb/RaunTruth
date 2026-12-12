@@ -5,7 +5,7 @@
 //   nor-added-v1:<file name>           [{lines, verdict: "in" | "out" | null}]: the NoRs the tagger added
 //   nor-missing-v1:<file name>         [[x, y]]: what an older page kept in place of the added NoRs
 //   nor-areas-v1:<file name>           [area]: the areas checked for missed NoRs
-import * as N from "./gt_actions.js";
+import * as N from "../model/gt_actions.js";
 
 const MARKS = "nor-marks-v1:", EDITS = "nor-edits-v1:", ADDED = "nor-added-v1:", MISSING = "nor-missing-v1:", AREAS = "nor-areas-v1:";
 // each kind of key: its prefix, what it holds in a few words, and whether a finder's name ends it

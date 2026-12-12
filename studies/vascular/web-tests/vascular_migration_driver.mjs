@@ -1,6 +1,6 @@
 // The migration of the Vascular study's stored files (dev/tools/model-migration/), on hand-built files of each form the
 // store holds, printed as JSON for test_vascular_migration.py: per case, the new file and what reading it gives.
-import * as S from "../web/ground-truth-tasks/gt_actions.js";
+import * as S from "../web/model/gt_actions.js";
 import * as Mo from "../web/model/model.js";
 import { migrate } from "../../../dev/tools/model-migration/migrate.mjs";
 import * as how from "../../../dev/tools/model-migration/vascular.mjs";

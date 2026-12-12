@@ -27,7 +27,7 @@ import { serveSite } from "../../../web-tests/site_server.mjs";
 import { STEP } from "../../../web-tests/deadlines.mjs";
 import { storedDrafts } from "../../../web-tests/device_storage.mjs";
 import { readHistory as readLines, writeHistory, canonical } from "../../../web/shared/truth_actions.js";
-import { COLUMNS } from "../web/ground-truth-tasks/gt_actions.js";
+import { COLUMNS } from "../web/model/gt_actions.js";
 const readHistory = (h) => readLines(h, { columns: COLUMNS });
 import { parseModel } from "../../../web/shared/model_file.js";
 import { unsettled } from "../../../web-tests/page_acts.mjs";
@@ -440,8 +440,8 @@ try {
     await page.click('.bs-tools [data-do="back"]');
     check((await rows())[0] === "1/3 Books" && await value() === "הארי פוטר" && await page.$eval('.bs-verdicts [data-do="right"]', (b) => b.getAttribute("aria-pressed")) === "true",
       "Back goes to the book left of this one, its verdict kept and shown", await rows());
-    // the same verdict again changes nothing, which the page notes as an action not recorded
-    await expecting(/not recorded/, () => page.click('.bs-verdicts [data-do="right"]'));
+    // the same verdict again changes nothing, so the page acts nothing: no action goes to the log to be refused there
+    await page.click('.bs-verdicts [data-do="right"]');
     check((await rows())[0] === "1/3 Books" && await value() === "Title 240x35", "a verdict given again there moves on to the next book still open", await value());
     await page.click('.bs-verdicts [data-do="right"]');
     check((await rows())[0] === "2/3 Books" && await value() === "Title 180x180" && await cut() === 0, "the next verdict moves on along the shelf, and still nothing is cut out");
@@ -656,6 +656,44 @@ try {
     const stepped = await page.evaluate(() => shellForTests.steps.filter((p) => p.key === "find" || p.key === "read").map((p) => p.done));
     check((await books(page)).length === 0 && stepped.join() === "true,true",
       "a draft of a photo with no book and none missed, continued, has Find books and Read titles done", [await books(page), stepped]);
+    await page.context().close();
+
+    // req/shelves/truth/corner-preview: a corner dragged shows the book as the drop would leave it, its outline following
+    // and the Summary as it was; a reading that lands mid-drag waits for the drop, the drag going on as it was
+    page = await open("tagger", KEPT);
+    await page.waitForFunction(() => $("#status").textContent.startsWith("Titles read") && !!$(".bs-item canvas"));
+    await idle(page);
+    // the whole photo in view, a book added at its right and read again, its reading held: the page is never idle
+    // while it is, so each step after waits for what it draws
+    for (let i = 0; i < 4; i++) await page.click("#zoom-out");
+    await page.evaluate(() => { tess.hold = true; });
+    await page.mouse.click(...(await toScreenOf(page, 350, 150)), { button: "right" });
+    await unsettled(page).click('#point-menu .item:text-is("Add a book here")');
+    await page.waitForFunction(() => tess.held.length > 0);
+    await unsettled(page).click('.bs-item [data-do="next"]');
+    await page.waitForFunction(() => /^Title /.test($(".bs-item input")?.value) && document.querySelectorAll("#overlay .bs-corner").length === 4);
+    const handles = () => page.$$eval("#overlay .bs-corner", (cs) => cs.map((c) => [+c.getAttribute("cx"), +c.getAttribute("cy")]).join(" "));
+    const outline = () => page.$eval("#overlay g.bs-book.current .over", (p) => p.getAttribute("points"));
+    // the book added, listed last in the Summary
+    const added = () => page.evaluate(() => [...document.querySelectorAll("#bs-list li")].at(-1)?.textContent);
+    const [resting, shape] = [await handles(), await outline()];
+    const grip = await page.$eval("#overlay .bs-corner", (c) => { const r = c.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; });
+    await page.evaluate(() => { window.summed = 0; new MutationObserver((r) => { summed += r.length; }).observe($("#summary-box"), { subtree: true, childList: true, attributes: true, characterData: true }); });
+    const held = unsettled(page);
+    await held.mouse.move(...grip); await held.mouse.down(); await held.mouse.move(grip[0] - 30, grip[1] - 20, { steps: 4 });
+    await framesOf(page);
+    const [moving, moved] = [await handles(), await outline()];
+    check(moving !== resting && moved !== shape && await page.evaluate(() => summed) === 0,
+      "a corner dragged moves the book's handles and outline, the Summary as it was", { resting, moving, shape, moved, summed: await page.evaluate(() => summed) });
+    // the stand-in answers at once, every read of the book's lines after: their answer is read into fields within the frame
+    await page.evaluate(() => { tess.hold = false; tess.release(); });
+    await framesOf(page, 5);
+    check(await handles() === moving && await added() === "", "a reading that lands mid-drag waits, the drag going on as it was", [await handles(), await added()]);
+    await held.mouse.up();
+    await idle(page);
+    const landed = await history(page);
+    check(/^Title /.test(await added()) && /^Read (a title|\d titles) again$/.test(landed[0]) && landed[1] === "Moved a book's corner",
+      "the reading held lands once the corner is dropped, after the move", [await added(), landed]);
     await page.context().close();
 
     // a draft kept before Edit History, under its own key: offered once after Find books, as a base, and forgotten once a draft holds it

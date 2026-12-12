@@ -13,8 +13,9 @@ export const firstOpen = (items) => items.find((e) => !e.done) ?? items[0] ?? nu
 // started(): whether the study's first step is done; until it is, Submit stays off whatever the study says; heardBy(on):
 // the shell's own listener, told as the study is each time tagging starts or stops; restated(): told each time the study
 // says again how far its ground truth has got; changed(): whether the model differs from the store's copy, Update Common Model off where not;
-// locked(): whether the image's model is locked (req/shell/extractions/lock), Update Common Model off while it is
-export function truthTasks({ $, icon, started, heardBy, restated, changed, locked = () => false }) {
+// locked(): whether the image's model is locked (req/shell/extractions/lock), Update Common Model off while it is;
+// held(patch): told each time tagging starts or stops, {tagging}, and the areas' count changes, {areas}
+export function truthTasks({ $, icon, started, heardBy, restated, changed, locked = () => false, held = () => {} }) {
   let pick = null, submit = null, heard = null, untick = null, wants = false, on = false;
   // the study's items on the image (req/shell/ground-truth/selection): itemsOf(thing), go(item), current(); listed, whether
   // it has said its tasks
@@ -22,7 +23,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
   // the areas each way the study's walk takes, null for a study not walked by areas; who hears each change of it
   let n = null, moved = [];
   $("#gt-areas").replaceChildren(...Areas.COUNTS.map((k) => new Option(countLabel(k), String(k))));
-  $("#gt-areas").onchange = (e) => { n = +e.target.value; for (const fn of moved) fn(n); };
+  $("#gt-areas").onchange = (e) => { n = +e.target.value; held({ areas: n }); for (const fn of moved) fn(n); };
   const rows = () => [...$("#gt-tasks").children].filter((li) => li.dataset.task !== "submit");
   const counter = (key) => [...$("#gt-counters").children].find((b) => b.dataset.task === key);
   const row = (key) => rows().find((li) => li.dataset.task === key) || null;
@@ -131,7 +132,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
       if (now === undefined) return on;
       now = !!now;
       if (now === on) return on;
-      on = now; tagged(on); heardBy?.(on); heard?.(on);
+      on = now; held({ tagging: on }); tagged(on); heardBy?.(on); heard?.(on);
       if (on && listed && !(itemsOf && go && current)) console.error("the study's tasks name no items on the image: it gives no itemsOf, go and current (req/shell/ground-truth/selection)");
       return on;
     },
@@ -162,7 +163,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     },
     // the study arriving: start, the count it starts at from its study.json, or none
     mount(start) {
-      n = start ?? null; moved = [];
+      n = start ?? null; moved = []; held({ areas: n });
       $("#gt-areas-row").hidden = n == null;
       if (n != null) $("#gt-areas").value = String(n);
     },
@@ -180,7 +181,7 @@ export function truthTasks({ $, icon, started, heardBy, restated, changed, locke
     // the study leaving: its tasks go
     leave() {
       api.tagging(false);
-      pick = submit = heard = untick = itemsOf = go = current = null; listed = false; n = null; moved = []; $("#gt-areas-row").hidden = true; $("#gt-areas").selectedIndex = 0;
+      pick = submit = heard = untick = itemsOf = go = current = null; listed = false; n = null; held({ areas: n }); moved = []; $("#gt-areas-row").hidden = true; $("#gt-areas").selectedIndex = 0;
       for (const li of rows()) li.remove();
       $("#gt-bar").replaceChildren(); $("#gt-counters").replaceChildren(); $("#gt-list").hidden = true; api.ready(false);
     },

@@ -49,7 +49,8 @@ export function rulerMarks(svg, [x1, y1], [x2, y2], text, under = () => []) {
   label.setAttribute("x", (x1 + x2) / 2 + nx * off * s); label.setAttribute("y", (y1 + y2) / 2 + ny * off * s);
 }
 
-export function viewer(shell) {
+// zoomed(zoom): told each time the zoom changes
+export function viewer(shell, { zoomed = () => {} } = {}) {
   const { $, state: st, page } = shell;
   // what an image changes on the page, as it loaded: put back when none is open
   const asBuilt = asLoaded(["#stage", "#minimap .mm-body", "#zoom-label"].map((s) => $(s)));
@@ -227,6 +228,7 @@ export function viewer(shell) {
   function setZoom(z, at) {
     const sc = $("#scroller"), old = st.zoom, r = sc.getBoundingClientRect();
     st.zoom = Math.max(0.1, Math.min(16, z));
+    zoomed(st.zoom);
     const ax = at ? at.clientX - r.left : sc.clientWidth / 2, ay = at ? at.clientY - r.top : sc.clientHeight / 2;
     const b = $("#base").getBoundingClientRect(), ix = (ax - b.left + r.left) / old, iy = (ay - b.top + r.top) / old;
     const w = st.W * st.zoom, h = st.H * st.zoom;

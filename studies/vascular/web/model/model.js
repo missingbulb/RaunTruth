@@ -21,6 +21,10 @@
 // the owner drew has none. The study's saved file is a model of model.schema.json, the graph of the vessels there:
 // every point a node [id, x, y, z, width], in pixels and slices, and every stretch between two points a link [a, b]
 // (graph writes it, parse reads it back). It holds none of these states, and nothing a person did on it.
+//
+// No function here writes the model it is given: an edit returns a new model holding every point and segment it did
+// not change as the same object (req/vascular/model/edits-share), and a segment as a new one whenever a point its
+// curve passes through or bends towards moves, or a point at its end changes width.
 
 export const FORMAT = 'vessel-model/2';
 // the model as a file held it before the graph: the vessels that are there, each checked once a person accepted it
@@ -34,12 +38,96 @@ export const live = (s) => s.state !== 'rejected';
 
 export class ModelError extends Error {}
 
+// Where a point's slot is kept: a whole-number id in an array of CHUNK ids, one of a Map of them, so an edit copies the
+// Map and the arrays it writes, however far apart the ids; any other id a file gives in a Map beside.
+const CHUNK = 1024, indexed = Number.isSafeInteger, chunkOf = (id) => Math.floor(id / CHUNK), inChunk = (id) => ((id % CHUNK) + CHUNK) % CHUNK;
+// The model's points, read as a Map (get, has, size, keys, values, entries, forEach, each in the order the points were
+// added) and written only by an edit here, through edit(). They are kept as arrays, so an edit copies two arrays and the
+// points it changes, never every point.
+class Points extends Map {
+  #slots; #at; #odd; #size;
+  constructor(slots = [], at = new Map(), odd = null, size = 0) { super(); this.#slots = slots; this.#at = at; this.#odd = odd; this.#size = size; }
+  static from(entries) { const w = new Points().edit(); for (const [id, n] of entries) w.set(id, n); return w.done(); }
+  #slot(id) { return indexed(id) ? this.#at.get(chunkOf(id))?.[inChunk(id)] : this.#odd?.get(id); }
+  get(id) { const k = this.#slot(id); return k === undefined ? undefined : this.#slots[k]; }
+  has(id) { return this.#slot(id) !== undefined; }
+  get size() { return this.#size; }
+  *values() { for (const n of this.#slots) if (n !== undefined) yield n; }
+  *keys() { for (const n of this.#slots) if (n !== undefined) yield n.id; }
+  *entries() { for (const n of this.#slots) if (n !== undefined) yield [n.id, n]; }
+  [Symbol.iterator]() { return this.entries(); }
+  forEach(f, self) { for (const n of this.#slots) if (n !== undefined) f.call(self, n, n.id, this); }
+  set() { throw new TypeError('a model\'s points change only by an edit, which returns a new model'); }
+  delete() { this.set(); }
+  clear() { this.set(); }
+  // a writer over these points that copies an array on its first write to it; done() gives the points it leaves, these
+  // same points when it wrote none
+  edit() {
+    const base = this;
+    let slots = this.#slots, at = this.#at, odd = this.#odd, size = this.#size, own = false, ownAt = null, ownOdd = false;
+    const slot = (id) => (indexed(id) ? at.get(chunkOf(id))?.[inChunk(id)] : odd?.get(id));
+    const mine = () => { if (!own) { slots = slots.slice(); own = true; } return slots; };
+    const place = (id, k) => {
+      if (indexed(id)) {
+        if (!ownAt) { at = new Map(at); ownAt = new Set(); }
+        const c = chunkOf(id);
+        if (!ownAt.has(c)) { at.set(c, at.get(c)?.slice() ?? []); ownAt.add(c); }
+        at.get(c)[inChunk(id)] = k;
+        return;
+      }
+      if (!ownOdd) { odd = new Map(odd); ownOdd = true; }
+      if (k === undefined) odd.delete(id); else odd.set(id, k);
+    };
+    return {
+      get: (id) => { const k = slot(id); return k === undefined ? undefined : slots[k]; },
+      has: (id) => slot(id) !== undefined,
+      set(id, n) {
+        const k = slot(id);
+        if (k !== undefined) { mine()[k] = n; return; }
+        mine().push(n); place(id, slots.length - 1); size++;
+      },
+      delete(id) { const k = slot(id); if (k === undefined) return; mine()[k] = undefined; place(id, undefined); size--; },
+      *keys() { for (const n of slots) if (n !== undefined) yield n.id; },
+      done() {
+        if (!own) return base;
+        // the gaps points deleted leave, closed once they outnumber the points
+        if (slots.length > 2 * size + 64) return Points.from((function* () { for (const n of slots) if (n !== undefined) yield [n.id, n]; })());
+        return new Points(slots, at, odd, size);
+      },
+    };
+  }
+}
+
+// One edit's working copy of model m: d.model is the new model, its fields m's until the edit writes one. A point or a
+// segment is copied on the edit's first write to it (node, segment), the arrays that hold them on their first change;
+// done() gives the new model.
+function draft(m) {
+  const o = { ...m }, points = m.nodes.edit(), mine = new Set();
+  let own = false;
+  const segments = () => { if (!own) { o.segments = m.segments.slice(); own = true; } return o.segments; };
+  return {
+    model: o, points, segments,
+    node(id) {
+      const n = points.get(id);
+      if (n === undefined || mine.has(n)) return n;
+      const c = { ...n }; mine.add(c); points.set(id, c); return c;
+    },
+    segment(k) {
+      const s = o.segments[k];
+      if (s === undefined || mine.has(s)) return s;
+      const c = { ...s }; mine.add(c); segments()[k] = c; return c;
+    },
+    keep(keep) { o.segments = o.segments.filter(keep); own = true; },
+    done() { o.nodes = points.done(); return o; },
+  };
+}
+
 // Every point and every segment has an id, a whole number that stays its own through edits: a run's are numbered in the
 // order its output lists them, and a new one's is one more than the largest the model has had (`last` for points,
 // `lastSeg` for segments), so none is given twice. A run that follows a person's own points and segments is numbered
 // after them (`held`, the span of ids that are the run's, which a new id steps over).
-const nextId = (m, key, taken, floor = 0) => {
-  let id = (m[key] ?? floor) + 1;
+const nextId = (m, key, taken, floor = () => 0) => {
+  let id = (m[key] ?? floor()) + 1;
   const span = m.held?.[key];
   if (span && id >= span[0] && id <= span[1]) id = span[1] + 1;
   while (taken(id)) id++;
@@ -67,7 +155,7 @@ export function parse(j) {
     if (![n.x, n.y, n.z].every(Number.isFinite)) throw new ModelError(`point ${n.id} has no position`);
     m.nodes.set(n.id, pt(n.id, n));
   }
-  let next = newId(m);
+  let next = newId(m.nodes);
   const seen = new Set();
   // the ids the file gives: a curve point's own, when it is a whole number no other point holds, and an edge's segment_ids,
   // when it names one segment of its edge each and none another edge has
@@ -118,8 +206,7 @@ export function parse(j) {
       throw new ModelError('an excluded area has no outline of at least three points');
   }
   m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = Math.max(0, ...claimed);
-  prune(m);
-  return m;
+  return pruned(m);
 }
 
 // ---------- the model as its file holds it ----------
@@ -166,14 +253,13 @@ function fromGraph(j) {
     m.segments.push(seg(a, b, { id: m.segments.length + 1, state: approved.has(key(a, b)) ? 'accepted' : 'vessel', proposed: 'vessel', confidence }));
   }
   m.last = Math.max(0, ...m.nodes.keys()); m.lastSeg = m.segments.length;
-  prune(m);
-  return m;
+  return pruned(m);
 }
 // A run's model numbered after a person's own points and segments, the first `points` and `segs` ids: its ids moved up
 // past them, and the ids below left for the actions that made theirs to give again as they are replayed on it.
 export function after(m, points, segs) {
   if (!points && !segs) return m;
-  const o = { ...m, nodes: new Map([...m.nodes.values()].map((n) => [n.id + points, { ...n, id: n.id + points }])),
+  const o = { ...m, nodes: Points.from([...m.nodes.values()].map((n) => [n.id + points, { ...n, id: n.id + points }])),
     segments: m.segments.map((s) => ({ ...s, id: s.id + segs, a: s.a + points, b: s.b + points })),
     held: { last: [points + 1, points + (m.last ?? 0)], lastSeg: [segs + 1, segs + (m.lastSeg ?? 0)] }, last: 0, lastSeg: 0 };
   for (const k of ['checked_junctions', 'unclear_junctions']) if (m[k]) o[k] = m[k].map((id) => id + points);
@@ -281,9 +367,10 @@ export function widthPoints(m, segs) {
 export const widthAt = (m, id) => m.nodes.get(id)?.width ?? null;
 // the points given each their width ([id, width] pairs), or none with width null
 export function setWidths(m, pairs) {
-  const o = clone(m);
-  for (const [id, w] of pairs) { const n = o.nodes.get(id); if (!n) continue; delete n.width; if (w) n.width = w; }
-  return o;
+  const d = draft(m), set = new Set();
+  for (const [id, w] of pairs) { const n = d.node(id); if (!n) continue; delete n.width; if (w) n.width = w; set.add(id); }
+  m.segments.forEach((s, k) => { if (set.has(s.a) || set.has(s.b)) d.segment(k); });
+  return d.done();
 }
 // a vessel from a junction to a junction with no point of its own between: one at its middle, which takes its width there
 export function midpoint(m, segs) {
@@ -313,7 +400,7 @@ export function toJSON(m, extra = {}) {
 // For each segment, the points either side of it along its edge (null at an edge's end), cached
 // per model since a model is never changed in place.
 const around = new WeakMap();
-function neighbourhood(m) {
+export function neighbourhood(m) {
   if (around.has(m)) return around.get(m);
   const inc = incidence(m), out = m.segments.map((s, i) => {
     const beyond = (n) => { const l = throughPoint(m, inc, n); if (!l) return null; const t = m.segments[l[0] === i ? l[1] : l[0]]; return t.a === n ? t.b : t.a; };
@@ -364,6 +451,7 @@ export const sampleSegment = (m, i, n) => Array.from({ length: n + 1 }, (_, k) =
 // The model with every segment that has no id, or repeats one an earlier segment has, given the next one; the model
 // itself when none needs one.
 export function identify(m) {
+  if (identified(m.segments)) return m;
   const seen = new Set(), taken = new Set(m.segments.map((s) => s.id));
   const o = { lastSeg: m.lastSeg ?? Math.max(0, ...m.segments.map((s) => s.id).filter(Number.isInteger)), held: m.held };
   let changed = false;
@@ -376,7 +464,17 @@ export function identify(m) {
   return changed ? { ...m, segments, lastSeg: o.lastSeg } : m;
 }
 
-export const clone = (m) => ({ ...m, nodes: new Map([...m.nodes].map(([k, n]) => [k, { ...n }])), segments: m.segments.map((s) => ({ ...s })) });
+// whether every segment's id is a whole number no other segment holds, told by marks in an array as long as the ids
+// reach, which an edit can afford where a Set of every id it cannot; false too when the ids reach far past the segments
+function identified(segs) {
+  const seen = new Uint8Array(4 * segs.length + 1024);
+  for (const s of segs) {
+    const id = s.id;
+    if (!(Number.isInteger(id) && id >= 0 && id < seen.length) || seen[id]) return false;
+    seen[id] = 1;
+  }
+  return true;
+}
 
 // How many segments meet at each point: confirmed vessels by default, or those `which` picks.
 export function degrees(m, which = confirmed) {
@@ -387,19 +485,39 @@ export function degrees(m, which = confirmed) {
 export const neighbours = (m, id) => m.segments.filter((s) => live(s) && (s.a === id || s.b === id)).map((s) => (s.a === id ? s.b : s.a));
 const between = (m, a, b) => m.segments.find((s) => live(s) && key(s.a, s.b) === key(a, b));
 
-function prune(m) {
+// a file's model, read into a Map, with no point that no segment reaches, its points as an edit keeps them
+function pruned(m) {
   const d = degrees(m, () => true);
   for (const id of [...m.nodes.keys()]) if (!d.get(id)) m.nodes.delete(id);
+  m.nodes = Points.from(m.nodes);
+  return m;
 }
-function newId(m) { let k = 0; for (const id of m.nodes.keys()) if (id > k) k = id; return k + 1; }
-function addNode(m, p) { const id = nextId(m, 'last', (k) => m.nodes.has(k), newId(m) - 1); m.nodes.set(id, pt(id, p)); return id; }
+// of the points ids, those no segment reaches any more taken out of the draft; a model has no other such point
+function prune(d, ids) {
+  const left = new Set(ids);
+  for (const s of d.model.segments) { left.delete(s.a); left.delete(s.b); if (!left.size) return; }
+  for (const id of left) d.points.delete(id);
+}
+function newId(points) { let k = 0; for (const id of points.keys()) if (id > k) k = id; return k + 1; }
+function addNode(d, p) {
+  const id = nextId(d.model, 'last', (k) => d.points.has(k), () => newId(d.points) - 1);
+  d.points.set(id, pt(id, p));
+  return id;
+}
 const DRAWN = { state: 'vessel' };
-function link(m, a, b, like = DRAWN) {
+function link(d, a, b, like = DRAWN) {
   if (a === b) return false;
-  const old = m.segments.findIndex((s) => key(s.a, s.b) === key(a, b));
-  if (old >= 0 && live(m.segments[old])) return false;
-  if (old >= 0) m.segments.splice(old, 1);   // drawn again where a rejected candidate lay: the owner has changed their mind
-  m.segments.push(seg(a, b, like)); return true;
+  const old = d.model.segments.findIndex((s) => key(s.a, s.b) === key(a, b));
+  if (old >= 0 && live(d.model.segments[old])) return false;
+  if (old >= 0) d.segments().splice(old, 1);   // drawn again where a rejected candidate lay: the owner has changed their mind
+  d.segments().push(seg(a, b, like)); return true;
+}
+// the ends of the segments that the draft takes out with keep
+function dropped(d, keep) {
+  const ends = [];
+  for (const s of d.model.segments) if (!keep(s)) ends.push(s.a, s.b);
+  d.keep(keep);
+  return ends;
 }
 // the less certain of two segments' states, for a segment that replaces both
 const merged = (p, q) => (p.state === 'candidate' ? p : q.state === 'candidate' ? q : confirmed(p) ? p : q);
@@ -407,15 +525,33 @@ const merged = (p, q) => (p.state === 'candidate' ? p : q.state === 'candidate' 
 // Each edit returns a new model and leaves the one it was given unchanged.
 
 export function moveNode(m, id, p) {
-  const o = clone(m); Object.assign(o.nodes.get(id), { x: p.x, y: p.y, z: p.z }); return o;
+  const d = draft(m);
+  Object.assign(d.node(id), { x: p.x, y: p.y, z: p.z });
+  shaped(d, id);
+  return d.done();
+}
+// the draft's segments whose curve point id shapes copied: those ending there and, past a point inside an edge, the next
+// one along it, whose curve bends towards id
+function shaped(d, id) {
+  const segs = d.model.segments, far = [];
+  for (let k = 0; k < segs.length; k++) { const s = segs[k]; if (s.a === id || s.b === id) { d.segment(k); far.push(s.a === id ? s.b : s.a); } }
+  if (!far.length) return;
+  const at = far.map(() => []);
+  for (let k = 0; k < segs.length; k++) for (let j = 0; j < far.length; j++) if (segs[k].a === far[j] || segs[k].b === far[j]) at[j].push(k);
+  for (const l of at) if (l.length === 2 && sameEdge(segs[l[0]], segs[l[1]])) l.forEach((k) => d.segment(k));
 }
 
 export function deleteSegment(m, i) {
-  const o = clone(m); o.segments.splice(i, 1); prune(o); return o;
+  const d = draft(m), s = m.segments[i];
+  d.segments().splice(i, 1);
+  if (s) prune(d, [s.a, s.b]);
+  return d.done();
 }
 
 export function deleteNode(m, id) {
-  const o = clone(m); o.segments = o.segments.filter((s) => !live(s) || (s.a !== id && s.b !== id)); prune(o); return o;
+  const d = draft(m);
+  prune(d, dropped(d, (s) => !live(s) || (s.a !== id && s.b !== id)));
+  return d.done();
 }
 
 // A curve point taken out: the curve runs on from one neighbour to the other.
@@ -423,19 +559,20 @@ export function removeBend(m, id) {
   const nb = neighbours(m, id);
   if (nb.length !== 2) return m;
   const p = between(m, id, nb[0]), q = between(m, id, nb[1]), here = from(p, nb[0]), there = from(q, nb[1]);
-  const o = deleteNode(m, id);
-  for (const n of nb) if (!o.nodes.has(n)) o.nodes.set(n, { ...m.nodes.get(n) });
-  link(o, nb[0], nb[1], { ...bare(merged(p, q)), ...flowing({ out: here.out ?? (there.out == null ? null : !there.out) }) });
-  return o;
+  const d = draft(m);
+  prune(d, dropped(d, (s) => !live(s) || (s.a !== id && s.b !== id)));
+  for (const n of nb) if (!d.points.has(n)) d.points.set(n, m.nodes.get(n));
+  link(d, nb[0], nb[1], { ...bare(merged(p, q)), ...flowing({ out: here.out ?? (there.out == null ? null : !there.out) }) });
+  return d.done();
 }
 
 // A point placed on the curve of segment i at fraction t from its first end, so the curve and its width keep their
 // shape until the point is moved; returns [model, new point id].
 export function splitSegment(m, i, t) {
-  const o = clone(m), s = o.segments[i], p = curvePoint(m, i, t);
-  const id = addNode(o, p);
-  o.segments.splice(i, 1, seg(s.a, id, s), seg(id, s.b, s));
-  return [o, id];
+  const d = draft(m), s = m.segments[i], p = curvePoint(m, i, t);
+  const id = addNode(d, p);
+  d.segments().splice(i, 1, seg(s.a, id, s), seg(id, s.b, s));
+  return [d.done(), id];
 }
 
 // Segment i cut in two between fractions ta < tb along it: each half ends in a tip of its own, on the curve where it
@@ -443,9 +580,9 @@ export function splitSegment(m, i, t) {
 export function cutSegment(m, i, ta, tb) {
   const s = m.segments[i];
   if (!s || !(0 < ta && ta < tb && tb < 1)) return m;
-  const o = clone(m), p = curvePoint(m, i, ta), q = curvePoint(m, i, tb), pa = addNode(o, p), qb = addNode(o, q);
-  o.segments.splice(i, 1, seg(s.a, pa, s), seg(qb, s.b, s));
-  return o;
+  const d = draft(m), p = curvePoint(m, i, ta), q = curvePoint(m, i, tb), pa = addNode(d, p), qb = addNode(d, q);
+  d.segments().splice(i, 1, seg(s.a, pa, s), seg(qb, s.b, s));
+  return d.done();
 }
 
 // The junction is wrong: its vessels pass each other instead of meeting. The branches are paired off
@@ -468,9 +605,9 @@ export function splitJunction(m, id, zScale = 1) {
   }
   for (const i of left) groups.push([i]);
   const like = nb.map((k) => between(m, id, k));
-  const o = clone(m);
-  o.segments = o.segments.filter((s) => !live(s) || (s.a !== id && s.b !== id));
-  if (!o.segments.some((s) => s.a === id || s.b === id)) o.nodes.delete(id);
+  const d = draft(m);
+  d.keep((s) => !live(s) || (s.a !== id && s.b !== id));
+  if (!d.model.segments.some((s) => s.a === id || s.b === id)) d.points.delete(id);
   for (const g of groups) {
     const ps = g.map((i) => m.nodes.get(nb[i]));
     const p = g.length === 2
@@ -479,11 +616,11 @@ export function splitJunction(m, id, zScale = 1) {
     // no longer a junction, the point takes the width its vessels had there
     const rs = g.map((i) => curvePoint(m, m.segments.indexOf(like[i]), like[i].a === id ? 0 : 1).r).filter(Number.isFinite);
     if (rs.length) p.r = rs.reduce((a, b) => a + b) / rs.length; else if (Number.isFinite(N.r)) p.r = N.r;
-    const nid = addNode(o, p);
+    const nid = addNode(d, p);
     // the pair is one vessel running through
-    for (const i of g) { if (!o.nodes.has(nb[i])) o.nodes.set(nb[i], { ...m.nodes.get(nb[i]) }); link(o, nid, nb[i], { ...bare(like[i]), vessel: like[g[0]].vessel, ...flowing(from(like[i], id)) }); }
+    for (const i of g) { if (!d.points.has(nb[i])) d.points.set(nb[i], m.nodes.get(nb[i])); link(d, nid, nb[i], { ...bare(like[i]), vessel: like[g[0]].vessel, ...flowing(from(like[i], id)) }); }
   }
-  return o;
+  return d.done();
 }
 
 // Two parts of one vessel joined. Each end is {node: id} or {segment: i, t}, a point on a segment.
@@ -497,14 +634,15 @@ export function attach(m, id, to) {
   if (own.length !== 1) return m;
   const i = own[0], s = m.segments[i], nb = s.a === id ? s.b : s.a;
   if (to.node != null ? to.node === id || to.node === nb || !m.nodes.has(to.node) : !m.segments[to.segment]) return m;
-  let o = clone(m), at = to.node;
-  if (at == null) [o, at] = splitSegment(o, to.segment, to.t);
+  let o = m, at = to.node;
+  if (at == null) [o, at] = splitSegment(m, to.segment, to.t);
   if (between(o, nb, at)) return m;
-  const k = o.segments.findIndex((x) => live(x) && (x.a === id || x.b === id)), x = o.segments[k];
-  o.segments[k] = { ...x, ...(x.a === id ? { a: at } : { b: at }) };
-  prune(o);
-  const d = degrees(o, live);
-  if (d.get(at) >= 3 && d.get(nb) >= 3) [o] = splitSegment(o, k, .5);
+  const d = draft(o), k = o.segments.findIndex((x) => live(x) && (x.a === id || x.b === id)), x = o.segments[k];
+  d.segments()[k] = { ...x, ...(x.a === id ? { a: at } : { b: at }) };
+  prune(d, [id]);
+  o = d.done();
+  const deg = degrees(o, live);
+  if (deg.get(at) >= 3 && deg.get(nb) >= 3) [o] = splitSegment(o, k, .5);
   return o;
 }
 
@@ -522,24 +660,28 @@ function join(m, from, to) {
   const ends = [from, to].map((e, k) => ({ ...e, k })).sort((p, q) => (q.segment ?? -1) - (p.segment ?? -1));
   for (const e of ends) {
     if (e.node != null) { ids[e.k] = e.node; continue; }
-    if (e.point) { if (o === m) o = clone(m); ids[e.k] = addNode(o, e.point); continue; }
+    if (e.point) { const d = draft(o); ids[e.k] = addNode(d, e.point); o = d.done(); continue; }
     [o, ids[e.k]] = splitSegment(o, e.segment, e.t);
   }
   if (ids[0] === ids[1]) return [m, ids];
-  if (o === m) o = clone(m);
   const joined = [from, to].map((e, k) => (e.point ? null : radiusAt(o, ids[k])));
   const lone = joined[0] ?? joined[1] ?? meanRadius(m), [ra, rb] = joined.map((r) => r ?? lone);
-  // the curve and its junctions are kept per model, which is never changed once read: the segment goes on a copy
-  o = clone(o);
-  if (!link(o, ids[0], ids[1], DRAWN)) return [m, ids];
-  [ra, rb].forEach((r, k) => { const n = o.nodes.get(ids[k]); if (Number.isFinite(r) && !Number.isFinite(n.r)) n.r = r; });
+  const d = draft(o);
+  if (!link(d, ids[0], ids[1], DRAWN)) return [m, ids];
+  [ra, rb].forEach((r, k) => { if (Number.isFinite(r) && !Number.isFinite(d.points.get(ids[k]).r)) radiusTo(d, ids[k], r); });
+  o = d.done();
   // between two junctions the drawn vessel has a point of its own, at the width between its ends'
-  const i = o.segments.length - 1, d = degrees(o, live);
-  if (d.get(ids[0]) >= 3 && d.get(ids[1]) >= 3) {
+  const i = o.segments.length - 1, deg = degrees(o, live);
+  if (deg.get(ids[0]) >= 3 && deg.get(ids[1]) >= 3) {
     let mid; [o, mid] = splitSegment(o, i, .5);
-    if (Number.isFinite(ra) && Number.isFinite(rb)) o.nodes.get(mid).r = (ra + rb) / 2;
+    if (Number.isFinite(ra) && Number.isFinite(rb)) { const e = draft(o); radiusTo(e, mid, (ra + rb) / 2); o = e.done(); }
   }
   return [o, ids];
+}
+// point id given radius r in the draft, with the segments ending there, whose width it sets
+function radiusTo(d, id, r) {
+  d.node(id).r = r;
+  d.model.segments.forEach((s, k) => { if (s.a === id || s.b === id) d.segment(k); });
 }
 // the width of the model's vessels at a point: the radius their segments have where they end there, else the point's
 // own; null when unknown
@@ -579,18 +721,18 @@ export function piece(m, i) {
 // The owner's verdict on a candidate: the whole vessel it belongs to is accepted or rejected.
 export function review(m, i, verdict) {
   if (m.segments[i]?.state !== 'candidate' || !['accepted', 'rejected'].includes(verdict)) return m;
-  const o = clone(m);
-  for (const k of piece(m, i)) o.segments[k].state = verdict;
-  return o;
+  const d = draft(m);
+  for (const k of piece(m, i)) d.segment(k).state = verdict;
+  return d.done();
 }
 
 // The owner's verdict on a vessel the extractor drew, confident or not: each of the segments `segs` accepted or
 // rejected, or, with verdict null, back to the state the extractor proposed.
 export function decide(m, segs, verdict) {
   if (![null, 'accepted', 'rejected'].includes(verdict) || !segs.some((i) => m.segments[i]?.proposed)) return m;
-  const o = clone(m);
-  for (const i of segs) if (o.segments[i]?.proposed) o.segments[i].state = verdict || o.segments[i].proposed;
-  return o;
+  const d = draft(m);
+  for (const i of segs) if (m.segments[i]?.proposed) { const s = d.segment(i); s.state = verdict || s.proposed; }
+  return d.done();
 }
 export const decided = (s) => !!s.proposed && (s.state === 'accepted' || s.state === 'rejected');
 
@@ -604,7 +746,7 @@ function mark(m, key, other, id, on) {
   const now = new Set(m[key] || []), was = new Set(m[other] || []);
   on ? now.add(id) : now.delete(id);
   if (on) was.delete(id);
-  const o = { ...clone(m), [key]: [...now].sort((a, b) => a - b) };
+  const o = { ...m, [key]: [...now].sort((a, b) => a - b) };
   if (m[other]) o[other] = [...was].sort((a, b) => a - b);
   return o;
 }

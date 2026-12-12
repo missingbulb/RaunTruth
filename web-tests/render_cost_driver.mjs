@@ -1,0 +1,96 @@
+// Plays a study's render-cost scenarios on its page and prints what each cost (req/checks/render-cost), as one line
+// "render-cost: {json}" for render_cost.py to judge. The study's module (its render_cost.mjs) says how its page opens on a
+// model `times` the usual size, the regions of the page to watch, and the scenarios; this driver counts each the same way:
+// `before` sets it up, the page comes to rest, the counts are zeroed, `act` plays it, and the counts are read once the
+// page has drawn. A scenario's act may close a phase of it (`phase("moving")`), counted apart from the rest
+// (`last` names the rest). `after` puts the page back as `before` found it, so every scenario starts from the same page.
+// In record mode each scenario is played 15 times, and the median of its script, layout and style time, the heap
+// after a collection and the time of a fixed loop in the same page are printed instead: a trend, never a gate.
+//   node web-tests/render_cost_driver.mjs STUDY_MODULE TIMES count|record [ARGS...]
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { launch, pw } from "./harness.mjs";
+import { idle } from "./page_until.mjs";
+import { counting, resetCounts, counts, cdpOf, metrics, REST } from "./page_counts.mjs";
+
+const [modulePath, timesArg, mode = "count", ...args] = process.argv.slice(2);
+const times = Number(timesArg), record = mode === "record";
+if (!modulePath || !(times > 0) || !["count", "record"].includes(mode)) {
+  console.error("usage: node web-tests/render_cost_driver.mjs STUDY_MODULE TIMES count|record [ARGS...]");
+  process.exit(2);
+}
+const study = await import(pathToFileURL(path.resolve(modulePath)).href);
+const REPEATS = 15;
+
+const browser = await launch(pw);
+const { page, close } = await study.open(browser, times, args);
+await counting(page, study.regions);
+const cdp = await cdpOf(page);
+
+const settled = async () => { await idle(page); await page.mouse.move(...REST); await idle(page); };
+
+const shape = (c, m0, m1) => ({
+  draws: c.watch?.draws ?? {}, items: c.watch?.items ?? {}, ...(c.watch ? { loops: c.watch.loops } : {}),
+  mutations: c.mutations, canvas2d: c.canvas2d, webgl: c.webgl,
+  layouts: m1.layouts - m0.layouts, recalcs: m1.recalcs - m0.recalcs, nodes: m1.nodes - m0.nodes, listeners: m1.listeners - m0.listeners,
+});
+
+async function counted(s) {
+  const ctx = s.before ? await s.before(page) : undefined;
+  await settled();
+  await resetCounts(page);
+  let m0 = await metrics(cdp);
+  const take = async () => {
+    const c = await counts(page), m1 = await metrics(cdp), r = shape(c, m0, m1);
+    await resetCounts(page);
+    m0 = await metrics(cdp);
+    return r;
+  };
+  const parts = {};
+  await s.act(page, ctx, async (name) => { parts[name] = await take(); });
+  const last = await take();
+  if (s.after) await s.after(page, ctx);
+  await settled();
+  return Object.keys(parts).length ? { ...parts, [s.last ?? "rest"]: last } : last;
+}
+
+const median = (xs) => { const a = [...xs].sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
+async function timed(s) {
+  const ms = [];
+  for (let k = 0; k < REPEATS; k++) {
+    const ctx = s.before ? await s.before(page) : undefined;
+    await settled();
+    const m0 = await metrics(cdp, { timing: true });
+    await s.act(page, ctx, async () => {});
+    await idle(page);
+    const m1 = await metrics(cdp, { timing: true });
+    ms.push(1000 * (m1.scriptS - m0.scriptS + m1.layoutS - m0.layoutS + m1.recalcS - m0.recalcS));
+    if (s.after) await s.after(page, ctx);
+  }
+  await settled();
+  const heap = (await metrics(cdp, { timing: true })).heap;
+  return { ms: median(ms), heapKB: Math.round(heap / 1024) };
+}
+// a fixed pure loop's time in this page, the yardstick a scenario's time is divided by
+const yardstick = () => page.evaluate(() => {
+  const runs = [];
+  for (let r = 0; r < 7; r++) {
+    const t = performance.now();
+    let x = 0;
+    for (let i = 0; i < 2e6; i++) x = (x + Math.sqrt(i)) % 1e9;
+    runs.push(performance.now() - t + (x < 0 ? 1 : 0));
+  }
+  return runs.sort((a, b) => a - b)[3];
+});
+
+const out = { study: study.id, times, items: study.items(times), scenarios: {} };
+if (record) out.loopMs = await yardstick();
+for (const s of study.scenarios) {
+  if (record) {
+    const t = await timed(s);
+    out.scenarios[s.name] = { ms: +t.ms.toFixed(2), ratio: +(t.ms / out.loopMs).toFixed(3), heapKB: t.heapKB };
+  } else out.scenarios[s.name] = await counted(s);
+}
+console.log("render-cost: " + JSON.stringify(out));
+await close?.();
+await browser.close();

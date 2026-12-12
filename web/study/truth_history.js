@@ -46,7 +46,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   const lookup = (state) => { document.documentElement.dataset.gtLookup = state; };
   const rooted = () => !!log && active().some((a) => a.type === "run" || a.type === "base");
 
-  const notify = (model, why) => { for (const l of [...listeners]) l.fn(model, why); };
+  const notify = (model, why, action) => { for (const l of [...listeners]) l.fn(model, why, action); };
   const active = () => (log ? log.actions : []);
   const userCount = (list) => list.filter(isUser).length;
   // how many actions a draft holds: as it says, or for one kept before it said, counted in its log
@@ -84,7 +84,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     goto: (n) => session.api.goto(n), clearAll: () => clearAll() });
 
   // the edits kept as the device's draft once they rest, while the user annotates
-  const mutated = (why) => { paint(); notify(log.model, why); if (why !== "open" && makesTruth()) autosave(); };
+  const mutated = (why, action) => { paint(); notify(log.model, why, action); if (why !== "open" && makesTruth()) autosave(); };
 
   // the work in hand written as the device's draft of the image, taken as it stands now, before anything is awaited, so
   // that leaving the image straight after keeps what was on it
@@ -267,7 +267,7 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
         let r;
         try { r = log.act(action); } catch (e) { console.warn("shell.gt.act:", e.message); return null; }
         if (r.skip) { console.warn("a GT action was not recorded:", r.skip); return null; }
-        mutated("act");
+        mutated("act", action);
         return r.model;
       },
       ran(run) {
@@ -279,7 +279,8 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       blank: () => !!log && active().findLast((a) => a.type === "run" || a.type === "base")?.from?.blank === true,
       document: () => (log?.model ? module.document(log.model) : null),
       count: () => log?.count ?? 0,
-      // fn(model, why) after each change, why one of open, run, act, undo, redo, goto, load, clear; until signal ends it
+      // fn(model, why, action) after each change, why one of open, run, act, undo, redo, goto, load, clear, action the
+      // one acted where why is act; until signal ends it
       on(fn, signal) {
         const l = { fn };
         listeners.add(l);

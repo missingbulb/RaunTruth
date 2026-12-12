@@ -3313,6 +3313,17 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_members_page.py`.
   </details>
 
+- `req/shell/study/drag-preview` While an item is dragged only it and its layer follow the pointer; the Summary and the tasks' counts change on drop.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). A study's edit layer shows a drag as a preview: the
+  model the drop would make, built by the study's own `run` and held in the watched state's `preview`, nothing
+  logged. What draws the model over the image shows the preview; what counts or summarizes the model shows the
+  model, so it changes once, on drop. Any change to the log ends the preview in the same draw, so a drop never
+  shows the earlier model; Escape ends it with nothing changed. Test: `web-tests/test_watched_page.py` on
+  TestStudy, and each study's render-cost test (its `drag` scenario).
+  </details>
+
 - `req/shell/study/folder-and-address` A study is a folder, and the app runs the one its address names: rauntruth.com/app/<id>.
   <details>
 
@@ -3334,8 +3345,25 @@ nobody has decided: what the page does there is not a requirement yet.
   and the shell's page tests run on TestStudy, which shares none of them.
   </details>
 
+- `req/shell/study/layers` A study's page code sits in three layers, model, parts and services, and an import may cross them one way only.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). Under a study's `web/`: `model/` holds its pure
+  code, the actions, their `run` and what is computed from a model, importing only `model/` and touching no page,
+  timer or network; each part's folder (`req/shell/study/parts`) imports only itself and `model/`; `services/`
+  holds what reaches an engine, a worker or the network, imports only itself and `model/`, and is started by the
+  page module alone; the page module may import all three, a part only to list it in `parts`. Any other folder
+  holds data and no script. Only the page module listens to the log (`gt.on`), and only to start work on a
+  logged action, never to draw. A crossing kept while a study is brought over is listed in
+  `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that only shrinks. `docs/LAYERS.md`
+  pictures it. Test: the `study-layers-apart` check (`req/checks/study-layers`).
+  </details>
+
 - `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
   <details>
+
+  Changed by the owner on 2026-12-11 (missingbulb/RaunTruth#1313): the study's actions live in `web/model/`, the
+  folder of its pure model code (`req/shell/study/layers`).
 
   Changed by the owner on 2026-12-09 (missingbulb/RaunTruth#1370). A study that keeps a development
   history keeps it in `web/development_history.json` (`req/setup/algorithm/history`), one more place the layout file
@@ -3344,7 +3372,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-07, to keep `study.json` to what the study decides. A study's id is its folder's name; its
   icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`; a study that runs Python keeps
   it in `algorithm/`, its list of algorithms in `web/algorithms.json` and their numbers in `web/algorithm_metrics.json`,
-  and its ground truth's pure actions in `web/ground-truth-tasks/gt_actions.js`. The places are one file's,
+  and its ground truth's pure actions in `web/model/gt_actions.js`. The places are one file's,
   `web/shared/study_layout.json`, which the page, the build and the lab read alike. The toolbar's Model menu is
   `modelMenu` in `study.json`. Test: `web-tests/test_study_contract.py`.
   </details>
@@ -3436,8 +3464,12 @@ nobody has decided: what the page does there is not a requirement yet.
   (`export const panels = "tasks.html", style = "tasks.css"`); `study.json` names none of them (owner, 2026-12-07). The
   shell adds the page module's panels and style, then each part's in the parts' order, before any module mounts;
   the shell mounts the page module first, then each part into its slot, in a fixed order (channel display, model view
-  layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box, image browser), handing each what the page module shares (its hooks' `shared`), to
-  which a part may add what the page module and the other parts call once all are mounted. The shell takes a slot's
+  layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box, image browser), handing each what the page module shares (its hooks' `shared`), which
+  holds constants and pure functions only and is frozen before the first part mounts: no part adds to it (changed by
+  the owner on 2026-12-11, missingbulb/RaunTruth#1313). Parts do not call each other: a part imports only its own
+  folder and the study's `model/` (`req/shell/study/layers`), changes the model only through `gt.act`, and learns of
+  every change through the shell's watched state (`req/shell/study/watched`). A part receives the shell narrowed to
+  that: no `gt.on`, a read-only `state`. The shell takes a slot's
   hooks from its part alone, never from the page module: how the image is read and previewed (`order`, `painter`)
   are the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
   `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
@@ -3448,7 +3480,7 @@ nobody has decided: what the page does there is not a requirement yet.
   and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
   running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
   `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on TestStudy,
-  whose page is split into every part.
+  whose page is split into every part; `web-tests/test_watched_page.py`; the `study-layers-apart` check.
   </details>
 
 - `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage goes out at once: the settings file names each file by id, and no read waits on what another read holds.
@@ -3678,6 +3710,24 @@ nobody has decided: what the page does there is not a requirement yet.
   out, it says the study is "not open right now". Either way the study's own code is not fetched, and the Image Viewer
   opens instead. Where Drive cannot be asked (offline, the token run out with nothing learned), the study opens.
   Test: `web-tests/test_study_members_page.py`, `web-tests/test_study_contract.py`.
+  </details>
+
+- `req/shell/study/watched` A study's controls are drawn from the shell's watched state: each names what it shows and is redrawn once, at the end of the event, only when that changed.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). The shell keeps, beside the model its log holds,
+  the view state of the study's page: its own keys (`selected`, `hover`, `task`, `area`, `preview`, `tagging`,
+  `areas`, `mask`, `zoom`) and the keys the study's page module declares (`export const viewState = {…}`, each
+  with its first value); writing a key nobody declared is refused. A part registers a watch under a name: what it
+  selects from one snapshot (`model`, `shown`, the view state, the page's state) and how it draws it. A change to
+  the log or to the view state is drawn at the end of the event it happened in, every selection made on the same
+  snapshot before anything is drawn, and a watch is drawn only when what it selected is no longer the same;
+  a list is drawn item by item, only the items that entered, changed or left. A canvas and the 3D view still
+  paint once a frame at most. A watch ends with the study, or with the signal it was given. The shell counts
+  every draw by its watch's name, which the tests read. Every study's page module declares its view state (`{}`
+  where it keeps none); one that declares none is refused, with a warning, as a part with no slot is, and the study
+  opens with no page code of its own. Test: `web-tests/test_watched_state_js.py`, `web-tests/test_watched_page.py`,
+  `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`.
   </details>
 
 - `req/shell/summary/download` Download Summary, a download icon on the Summary box's header, saves the study's summary as one standard CSV.
@@ -4539,6 +4589,23 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   Test: `dev/tools/test-image/test_reads_map.py`, `dev/tools/test-image/test_quick.py`.
   </details>
 
+- `req/checks/render-cost` Each study's page is held to counts of what one action redraws, the same for a model ten times larger, and none may rise unseen.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). For each study a test plays a fixed set of actions
+  (a verdict, its undo, a selection, a drag, a run of verdicts, a zoom, a pan, standing idle, and what the study adds)
+  on a model of the usual size and on one ten times larger, in the 2D view and, where the study has one, the 3D view,
+  and counts: the draws of each watch, the changes to each region of the page, the canvas and 3D drawing calls and
+  frames, the browser's layouts and style recalculations, and the nodes and listeners left after an edit and its
+  undo. Every count is at most the one recorded in the study's `web-tests/render_counts.json`, but for a kind of
+  count the baseline names unsteady, having seen it differ between plays of the same page, which it only records; for an action
+  recorded as scaling, the counts are equal at both sizes; idle counts nothing; an edit and its undo leave nothing
+  behind. A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
+  it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
+  `MODEL_EDIT_COUNTS=update`, as `docs/LAYERS.md` says), which fails so the change is read. Time and memory are
+  recorded beside the counts in `dev/tools/perf/render_timings.json`, as a trend that fails nothing. Test: each
+  study's `web-tests/test_<study>_render_cost_page.py`, `web-tests/test_teststudy_render_cost_page.py`,
+  `web-tests/test_render_cost.py`, `web-tests/test_model_edit_cost.py`.
 - `req/checks/shell-states` A tree of the shell's elements says what each shows in every state its paths reach; the matrix is generated from it, and a browser walks the paths to check it.
   <details>
 
@@ -4605,6 +4672,15 @@ beside another worker; `shard.py run`), and every push to main runs it again, so
   `web-tests/test_shell_states.py`.
   </details>
 
+- `req/checks/study-layers` A check refuses a study file outside its layer's place and an import that crosses the layers.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). The check reads every script under a study's
+  `web/`, the test study's included, and fails on: a script outside the page module, a part's folder, `model/`
+  and `services/`; an import `req/shell/study/layers` does not allow; page, timer or network use in `model/`; a
+  part listening to the log or writing to `shared`; the page module using a part other than by listing it. A
+  crossing on the kept list passes, and an entry of that list that matches nothing fails. Test:
+  `.claudinite/local/packs/nor-finder/checks/study_layers_test.go`.
 - `req/checks/test-waits` No test waits out a delay the page keeps; a test spending over a fifth of its time waiting is named weekly, and fixed.
   <details>
 

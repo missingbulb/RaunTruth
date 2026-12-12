@@ -1,0 +1,252 @@
+{
+ "microglia": {
+  "add": {
+   "changed": {
+    "10x": 2,
+    "1x": 2,
+    "40x": 2
+   },
+   "scales": false
+  },
+  "approve": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "check-area": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "reject": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "undecide": {
+   "changed": {
+    "10x": 6,
+    "1x": 6,
+    "40x": 6
+   },
+   "scales": false
+  }
+ },
+ "nor": {
+  "add": {
+   "changed": {
+    "10x": 2,
+    "1x": 2,
+    "40x": 2
+   },
+   "scales": false
+  },
+  "approve": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "check-area": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "reject": {
+   "changed": {
+    "10x": 10,
+    "1x": 10,
+    "40x": 10
+   },
+   "scales": false
+  },
+  "set-lines": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "undecide": {
+   "changed": {
+    "10x": 10,
+    "1x": 10,
+    "40x": 10
+   },
+   "scales": false
+  }
+ },
+ "shelves": {
+  "add": {
+   "changed": {
+    "10x": 2,
+    "1x": 2,
+    "40x": 2
+   },
+   "scales": false
+  },
+  "approve": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "delete": {
+   "changed": {
+    "10x": 600,
+    "1x": 60,
+    "40x": 2400
+   },
+   "scales": false
+  },
+  "flip": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "move-corners": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "none-missed": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "set-fields": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "set-text": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "unapprove": {
+   "changed": {
+    "10x": 10,
+    "1x": 10,
+    "40x": 10
+   },
+   "scales": false
+  }
+ },
+ "teststudy": {
+  "add-mark": {
+   "changed": {
+    "10x": 3,
+    "1x": 3,
+    "40x": 3
+   },
+   "scales": false
+  },
+  "check": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": false
+  },
+  "delete-mark": {
+   "changed": {
+    "10x": 1000,
+    "1x": 100,
+    "40x": 4000
+   },
+   "scales": false
+  },
+  "move-mark": {
+   "changed": {
+    "10x": 2,
+    "1x": 2,
+    "40x": 2
+   },
+   "scales": false
+  }
+ },
+ "vascular": {
+  "approve": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": true
+  },
+  "decline": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": true
+  },
+  "delete-segment": {
+   "changed": {
+    "10x": 6461,
+    "1x": 647,
+    "40x": 25841
+   },
+   "scales": false
+  },
+  "move": {
+   "changed": {
+    "10x": 3,
+    "1x": 3,
+    "40x": 3
+   },
+   "scales": true
+  },
+  "review": {
+   "changed": {
+    "10x": 19,
+    "1x": 19,
+    "40x": 19
+   },
+   "scales": true
+  },
+  "undecide": {
+   "changed": {
+    "10x": 1,
+    "1x": 1,
+    "40x": 1
+   },
+   "scales": true
+  }
+ }
+}

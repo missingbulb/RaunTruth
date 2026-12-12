@@ -50,13 +50,15 @@ its precision and recall, scored by the top-level `scorer.py` on two models of `
 drawn models. The left bar is the shell's (`req/shell/left-bar/shells`): `web/ground-truth-tasks/tasks.html` and `web/summary-box/summary.html` fill its
 Ground Truth Tasks and Summary boxes; Processing and how the model shows are the shell's (`req/shell/processing/runner`,
 `req/shell/image/toolbar`). `web/vascular.js` mounts Processing, the vessel model over or beside the stack
-(`web/model-view-layer/model_view.js`, drawing through the 3D viewer's `three`, whose Colour by depth it follows; `req/vascular/model/view`,
+(`web/model-view-layer/layer.js` and `model_canvas.js`, drawing through the 3D viewer's `three`, whose Colour by depth it follows, the widths in 2D
+`widths_look.js`; `req/vascular/model/view`,
 `req/vascular/model/correct`), its edits (`web/model-edit-layer/edit.js`: the drags, connecting, drawing a missed vessel, the
 model edit layer's marks), its right-click items on the shell's menu (`web/context-menu/menu.js`, `menu3d.js`), the Ground Truth Tasks while the study makes ground
-truth (`web/ground-truth-tasks/tasks.js`; `req/vascular/truth/tasks`, `req/vascular/truth/order`, `req/vascular/truth/marks`; the pictures on its cards `web/ground-truth-tasks/item_pictures.js`), Summary's eight numbers over a lassoed mask (`web/summary-box/summary_view.js`, the numbers `web/summary-box/summary.js`; `req/vascular/summary/metrics`, `req/vascular/summary/mask`) and Submit Ground Truth (`req/vascular/model/ground-truth`). Every edit is a GT action of the shell's log
-(`shell.gt`): `web/ground-truth-tasks/gt_actions.js` holds the pure functions the shell replays (the items it reads are `web/model/model_items.js`),
-`web/model-view-layer/model_view.js` draws whatever model the shell hands it, and the edits kept before the log under `mv-model:` are
-`web/ground-truth-tasks/old_edits.js`, offered once through `shell.gt.legacy`. Tests:
+truth (`web/ground-truth-tasks/tasks.js`, the walk itself `web/model/walk.js`; `req/vascular/truth/tasks`, `req/vascular/truth/order`, `req/vascular/truth/marks`; the pictures on its cards `web/ground-truth-tasks/item_pictures.js`), Summary's eight numbers over a lassoed mask (`web/summary-box/summary_view.js`, the numbers `web/summary-box/summary.js`; `req/vascular/summary/metrics`, `req/vascular/summary/mask`) and Submit Ground Truth (`req/vascular/model/ground-truth`). Every edit is a GT action of the shell's log
+(`shell.gt`): `web/model/gt_actions.js` holds the pure functions the shell replays (the items it reads are `web/model/model_items.js`),
+each part draws from the shell's watched state (`req/shell/study/watched`), the study's own keys declared in `web/vascular.js`, what
+the parts share of the model's drawing being `web/model/drawing.js` and of the model shown `web/model/seen.js`; the edits kept before the log under `mv-model:` are
+`web/services/old_edits.js`, offered once through `shell.gt.legacy`. Tests:
 `web-tests/test_model_page.py` (Review: views and cards), `web-tests/test_vessel_tasks_page.py` (Develop: Execute
 and the tasks), `web-tests/test_vessel_gt_actions_page.py` (the GT actions in the page), all against the stand-in worker in `web-tests/stand_in.mjs`, and
 `algorithm-tests/test_extract_bridge.py` (the real Python in Pyodide). The model's format and edits are

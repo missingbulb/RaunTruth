@@ -3,7 +3,7 @@
 // `recorded` says each one, on the model the action was made on. No such file was in the store when this was written
 // (2026-12-08): it is here for one that turns up on somebody's computer.
 import { canonical } from "../../../web/shared/truth_actions.js";
-import { recorded } from "../../../studies/nor/web/ground-truth-tasks/gt_actions.js";
+import { recorded } from "../../../studies/nor/web/model/gt_actions.js";
 
 export const upgrade = (a, model) => (model ? recorded(model, a) : a);
 

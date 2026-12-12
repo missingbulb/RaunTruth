@@ -260,3 +260,8 @@ def test_an_action_is_kept_as_its_study_records_it(out):
     assert r['kept'] == [12, 14] and r['replayed']
     # a study that names no recorded form keeps the action as it was handed
     assert r['asHanded'] == [12.4, 13.6]
+
+
+def test_an_undo_keeps_what_it_did_not_touch(out):
+    # req/shell/study/watched: a list drawn item by item is drawn again only where an undo changed it
+    assert out['shares'] == {'m2': True, 'whole': True, 'base': True}

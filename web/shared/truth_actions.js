@@ -281,13 +281,18 @@ export function actionLog(study, { now = () => new Date().toISOString(), author 
   let actions = [], undone = [], cur = initial(), session = null;
   const snaps = new Map();
 
-  const snap = () => { if (actions.length % EVERY === 0) snaps.set(actions.length, copy(cur)); };
+  // a state kept every EVERY actions, and after each run or base, which an undo starts from: what it then replays
+  // shares every item those actions did not touch
+  const snap = () => { const a = actions.at(-1); if (actions.length % EVERY === 0 || a?.type === "run" || a?.type === "base") snaps.set(actions.length, copy(cur)); };
   const rebuild = () => {
     const base = lastBase(actions, actions.length);
     let from = 0;
     for (const k of snaps.keys()) if (k <= actions.length && k > from && k > base) from = k;
     cur = from ? copy(snaps.get(from)) : initial();
-    for (let i = from || base; i < actions.length; i++) { step(study, cur, actions[i], i); if ((i + 1) % EVERY === 0) snaps.set(i + 1, copy(cur)); }
+    for (let i = from || base; i < actions.length; i++) {
+      step(study, cur, actions[i], i);
+      if ((i + 1) % EVERY === 0 || actions[i].type === "run" || actions[i].type === "base") snaps.set(i + 1, copy(cur));
+    }
   };
   // a snapshot of a state still on the redo list stays valid; one a new action diverges from does not
   const diverge = () => { undone = []; for (const k of [...snaps.keys()]) if (k > actions.length) snaps.delete(k); };

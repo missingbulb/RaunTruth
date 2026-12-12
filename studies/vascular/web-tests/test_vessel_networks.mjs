@@ -23,7 +23,7 @@ const tests = {
     const n = networks(H(), { zStepUm: 1 });
     assert.equal(n.components.length, 2);
     const [h, island] = n.components;
-    assert.deepEqual([h.id, h.junctions, h.tips, h.nodes, h.branches], [1, 2, 4, 6, 5]);
+    assert.deepEqual([h.id, h.junctions, h.tips, h.nodes, h.branches], ['1', 2, 4, 6, 5]);
     near(h.lengthUm, 100, 1e-6, 'the H');
     near(h.share, 100 / 130, 1e-9, 'its share of all the length');
     near(h.branchLength.mean, 20, 1e-6, 'its mean branch length, every branch');
@@ -31,7 +31,7 @@ const tests = {
     near(h.diameter.med, 4, 1e-6, 'its median diameter');
     near(h.tortuosity.mean, 1, 1e-6, 'straight');
     near(h.junctionsPerMm, 20, 1e-6, 'two junctions over 0.1 mm');
-    assert.deepEqual([island.id, island.junctions, island.tips, island.branches], [2, 0, 2, 1]);
+    assert.deepEqual([island.id, island.junctions, island.tips, island.branches], ['8', 0, 2, 1]);
   },
   'the longest shortest path runs along the vessels, in µm'() {
     const [h, island] = networks(H(), { zStepUm: 1 }).components;
@@ -72,7 +72,26 @@ const tests = {
   'every branch carries its sub-network'() {
     const n = networks(H(), { zStepUm: 1 });
     assert.equal(n.branches.length, 6);
-    assert.deepEqual(n.branches.map((b) => b.component).sort(), [1, 1, 1, 1, 1, 2]);
+    assert.deepEqual(n.branches.map((b) => b.component).sort(), ['1', '1', '1', '1', '1', '8']);
+  },
+  'a sub-network is named by its smallest point id, which stays when another one passes it in length'() {
+    const before = networks(H(), { zStepUm: 1 }).components;
+    // the island drawn on to 150 µm, past the H
+    const m = H({ nodes: [...H().nodes.values(), { id: 10, x: 30, y: 130, z: 5, r: 1 }].map((p) => (p.id === 9 ? { ...p, y: 10 } : p)), size_px: [100, 200],
+      edges: [{ id: 1, a: 1, b: 3, state: 'vessel', via: [] }, { id: 2, a: 3, b: 2, state: 'vessel', via: [] },
+        { id: 3, a: 1, b: 4, state: 'vessel', via: [] }, { id: 4, a: 1, b: 5, state: 'vessel', via: [] },
+        { id: 5, a: 2, b: 6, state: 'vessel', via: [] }, { id: 6, a: 2, b: 7, state: 'vessel', via: [] },
+        { id: 8, a: 8, b: 9, state: 'vessel', via: [] }, { id: 9, a: 9, b: 10, state: 'vessel', via: [] }] });
+    const after = networks(m, { zStepUm: 1 }).components;
+    assert.deepEqual(before.map((c) => [c.id, c.rank]), [['1', 1], ['8', 2]]);
+    assert.deepEqual(after.map((c) => [c.id, c.rank]), [['8', 1], ['1', 2]], 'the longest first, each keeping its name');
+  },
+  'a model whose point ids are not numbers names its sub-networks by them, as text'() {
+    const m = Mo.parse({ format: 'vessel-model/2', source: 's.tif', slices: 10, size_px: [100, 100], um_per_px: 1,
+      nodes: [{ id: 'p-b', x: 40, y: 50, z: 5, r: 1 }, { id: 'p-a', x: 60, y: 50, z: 5, r: 1 }],
+      edges: [{ id: 1, a: 'p-b', b: 'p-a', state: 'vessel', via: [] }] });
+    const n = networks(m, { zStepUm: 1 });
+    assert.deepEqual([n.components[0].id, n.branches[0].component], ['p-a', 'p-a']);
   },
   'the mask keeps only the sub-networks of the branches inside it'() {
     const n = networks(H(), { zStepUm: 1, mask: [[[0, 0], [100, 0], [100, 42], [0, 42]]] });

@@ -60,7 +60,7 @@ export async function migrate(id, study, text, { upgrade = (a) => a, history, di
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [id, from, to, flag] = process.argv.slice(2);
-  const study = await import(path.join(HERE, "..", "..", "..", "studies", id, "web", "ground-truth-tasks", "gt_actions.js"));
+  const study = await import(path.join(HERE, "..", "..", "..", "studies", id, "web", "model", "gt_actions.js"));
   const how = await import(path.join(HERE, `${id}.mjs`));
   fs.mkdirSync(to, { recursive: true });
   for (const name of fs.readdirSync(from).filter((n) => n.endsWith(".json")).sort()) {

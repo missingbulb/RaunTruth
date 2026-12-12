@@ -1,6 +1,6 @@
 // The NoR Finder's files of before nor/2 written again as files of now (dev/tools/model-migration/), on files made here
 // as the page of each format wrote them; printed as JSON for test_nor_migration.py.
-import * as N from '../web/ground-truth-tasks/gt_actions.js';
+import * as N from '../web/model/gt_actions.js';
 import * as how from '../../../dev/tools/model-migration/nor.mjs';
 import { migrate } from '../../../dev/tools/model-migration/migrate.mjs';
 import { check, readHistory, replay, withWork, writeHistory, modelOf } from '../../../web/shared/truth_actions.js';

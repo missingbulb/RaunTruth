@@ -17,6 +17,9 @@ Working on a study? Read its own warm-up next: [NoR Finder](../studies/nor/docs/
 | Study: its panels, its flow, its Python | `studies/<id>/` | `/app/<id>` (rauntruth.com/app/nor) |
 | The site's own pages around the app: the landing page, privacy, terms, license, icons, poster, the retired root service worker | `site/` | — |
 
+A study's own page code is layered too, model, parts and services, its parts drawn from the shell's watched state:
+[`docs/LAYERS.md`](LAYERS.md) pictures it.
+
 The 3D viewer keeps the 2D viewer's interface and adds a 3D view beside it; a method shared by
 several studies (the NoR study's candidates-then-filters flow, say) is lifted out of its study once a
 second study needs it, not before.
@@ -33,13 +36,15 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   and style beside it, mounted and added by the shell into its slot (`req/shell/study/parts`): `channel-display/` (how its images are read or previewed),
   `model-view-layer/` (what it draws over the image), `model-edit-layer/`, `ground-truth-tasks/` (its GT actions, the left bar's tasks
   and what they show), `context-menu/`, `toolbar-controls/` (a control of its own in the toolbar) and `summary-box/`; beside them
-  `services/` (what its algorithm asks the page for) and `model/` (page-free logic the parts share).
+  `services/` (what its algorithm asks the page for) and `model/` (page-free logic the parts share). The page module also
+  declares `viewState`, its own view-state keys (`{}` where none; a study declaring none is refused); its parts draw
+  from the shell's watched state and change the model only by `shell.gt.act` ([`docs/LAYERS.md`](LAYERS.md)).
 - `algorithm-tests/` and `web-tests/` — its tests, split by what they check: `algorithm-tests/` the Python algorithm's
   answers (its bridge tests too, which check them in the page's Python), `web-tests/` the page and the study's `web/` code.
 - `article` — optional, a link to the study's article, which the header shows beside its name (`req/shell/study/article`).
 - Fixed places, which `study.json` never names (`req/shell/study/layout`, `web/shared/study_layout.json`): the id is the folder's
   name, the page module `web/<id>.js`, the icon `web/icon.svg`, the poster `web/poster.jpg`, the Python `algorithm/`, the
-  algorithms `web/algorithms.json` and `web/algorithm_metrics.json`, the GT actions `web/ground-truth-tasks/gt_actions.js`.
+  algorithms `web/algorithms.json` and `web/algorithm_metrics.json`, the GT actions `web/model/gt_actions.js`.
 - `icon`, `poster` and `description` — its tab icon (an SVG), its shared link's preview (a 1200 × 630 JPEG), both
   at those places, and in `study.json` one line of at most 160 characters for that preview. Required of every study under
   `studies/` (`req/shell/site/icons`); a poster is a screenshot of the study's page at work under a banner with
@@ -82,7 +87,7 @@ A study is a folder with a `study.json`, and a `requirements.md` for what its pa
   ground truth as GT actions: `start`, `run`, `describe`, `where`, `document`, `load`) and optionally its `ring`
   colour. Its folders are made by Study Setup's Set up extractions, under the root; the layout and the reader's
   rule are `web/shared/truth_folders.js`'s. Every study records what its tagger does through `shell.gt` (`act`, `ran`, `model`,
-  `on`, and `legacy` for a store from before the log): the log, Undo and Redo, Save Draft and Load draft, the Edit
+  `on`, the page module's alone, and `legacy` for a store from before the log): the log, Undo and Redo, Save Draft and Load draft, the Edit
   History window, the file's `history` and the tagger's own submission offered back from Drive are the shell's
   (`req/shell/ground-truth/history` and its neighbours, `web/shared/truth_actions.js`, `web/study/truth_history.js`,
   `web/study/edit_history.js`); the study draws the model it is handed.

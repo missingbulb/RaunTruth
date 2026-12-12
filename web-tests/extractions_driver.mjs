@@ -20,7 +20,7 @@ import { modelName } from "../web/shared/image_names.js";
 import { folderImages, holdImages } from "./folder_index.mjs";
 import * as ta from "../web/shared/truth_actions.js";
 import { modelText, parseModel } from "../web/shared/model_file.js";
-import * as fx from "./studies/teststudy/web/ground-truth-tasks/gt_actions.js";
+import * as fx from "./studies/teststudy/web/model/gt_actions.js";
 
 const [answers, studies, rootDir, image, second] = process.argv.slice(2);
 const { w, drive, ROOT, root, studyFile, writes, keptForever, open, check, done } = await standIn({ answers, studies, rootDir, rooted: true });

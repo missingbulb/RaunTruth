@@ -104,16 +104,29 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     if (me === who) me.fileId = id;
     return id;
   }
+  // the user's file, looked up and, where there is none, made holding body: one lookup at a time, which a save begun
+  // meanwhile waits on rather than making a file of its own; made says whether body went into a new file
+  let finding = null;
+  function fileFor(body) {
+    const who = me;
+    if (finding?.who === who) return finding.answer.then(({ id }) => ({ id, made: false }));
+    const answer = (async () => {
+      const found = await fileId();
+      if (found) return { id: found, made: false };
+      const upload = await multipart({ name: FILE_NAME, parents: ["appDataFolder"] }, body, "application/json");
+      const id = (await (await google(`${UPLOAD}?uploadType=multipart&fields=id`, { method: "POST", ...upload })).json()).id;
+      if (me === who) me.fileId = id;
+      return { id, made: true };
+    })();
+    finding = { who, answer };
+    answer.finally(() => { if (finding?.answer === answer) finding = null; }).catch(() => {});
+    return answer;
+  }
   // what Drive answers for a user who has since signed out, or been replaced, is theirs no more: nothing of it is kept
   async function save() {
-    const who = me, sent = here(), body = JSON.stringify(sent), id = await fileId();
-    if (id) await google(`${UPLOAD}/${id}?uploadType=media`, { method: "PATCH", headers: { "content-type": "application/json" }, body });
-    else {
-      const upload = await multipart({ name: FILE_NAME, parents: ["appDataFolder"] }, body, "application/json");
-      const made = (await (await google(`${UPLOAD}?uploadType=multipart&fields=id`, { method: "POST", ...upload })).json()).id;
-      if (me !== who) return;
-      me.fileId = made;
-    }
+    const who = me, sent = here(), body = JSON.stringify(sent);
+    const { id, made } = me.fileId ? { id: me.fileId, made: false } : await fileFor(body);
+    if (!made) await google(`${UPLOAD}/${id}?uploadType=media`, { method: "PATCH", headers: { "content-type": "application/json" }, body });
     if (me !== who) return;
     // a setting changed again while this was on its way is still this device's to save
     const now = here();
