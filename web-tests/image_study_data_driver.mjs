@@ -11,6 +11,8 @@ import { standIn } from "./stand_in_drive.mjs";
 import { unfoldTo, unfold } from "./drive_open.mjs";
 import { idle } from "./page_until.mjs";
 import { check } from "./checks.mjs";
+import { filePicker } from "./fakes/file_picker.mjs";
+import fs from "node:fs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { FILES, ROOT, writes, studyFile, settings, open, origin, done } = await standIn({ answers, studies, rootDir });
@@ -100,6 +102,20 @@ check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: fa
   "to someone not the study's owner, the Image box shows every tag the image carries, its folder's and its own, none with a ×", b.tags);
 check(b.annotations === "Owner's Annotations" && !b.hint && !b.edited.length, "and its Owner's Annotations, with no tags to edit", b);
 check(b.order, "the Image box runs: the image picked, its tags, its channels, its details, then Owner's Annotations", b);
+// req/shell/image/download: Download Image, on the box's header at its right, saves the file as it was opened, asking where first
+const dl = await page.evaluate(() => ({ shown: $("#image-dl").checkVisibility(), help: $("#image-dl").dataset.help,
+  last: $("#image-box > .sec-head").lastElementChild === $("#image-dl") }));
+check(dl.shown && dl.last && dl.help === "Download Image: the file as it was opened", "Download Image is the Image box header's last control", dl);
+const picker = filePicker(page.context());
+picker.cancelsSave();
+let downloads = 0; page.on("download", () => downloads++);
+await page.click("#image-dl"); await idle(page);
+check(picker.saving.shown === 1 && picker.saving.offered === "acme.png" && downloads === 0, "Download Image asks where to save, offering the image's name; closed unanswered, it saves nothing", { saving: picker.saving, downloads });
+picker.savesAs("mine.png");
+const [saved] = await Promise.all([page.waitForEvent("download"), page.click("#image-dl")]);
+check(saved.suggestedFilename() === "mine.png" && fs.readFileSync(await saved.path()).equals(fileOf("acme.png").bytes),
+  "and saves the image's own bytes under the name the person gives", saved.suggestedFilename());
+picker.savesAs(null);
 check(!b.adds, "and no field to add a tag", b);
 check(b.damaged.count === "1 damaged area" && b.interest.count === "1 area" && b.damaged.ticked && b.interest.ticked && !b.damaged.greyed && !b.interest.greyed,
   "each kind of area counted, its checkbox ticked as the image opens", b);

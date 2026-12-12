@@ -1991,6 +1991,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `studies/nor/web-tests/test_gt_actions_page.py`, `studies/vascular/web-tests/test_vessel_menu_page.py`.
   </details>
 
+- `req/shell/image/download` Download Image, a download icon at the Image box header's right, saves the image's file; every Download asks where to save first.
+  <details>
+
+  Set by the owner on 2026-12-12, for uniformity with Download Analysis (`req/shell/extractions/save`) and Download Summary
+  (`req/shell/summary/download`): once an image is open, the Image box's header carries Download Image after Unload image, a
+  download icon alone, its tooltip "Download Image: the file as it was opened" (approved by the owner on 2026-12-12). It saves
+  the file's own bytes under its own name, as they were opened, and is not there while only an image's preview shows, before
+  Load Original. Each of the three downloads opens the browser's Save as dialog, its file's name offered, saving where and
+  under the name the person picks and nothing when they close it; in a browser with no such dialog to offer (Firefox and
+  Safari), or where it refuses to show one, the file downloads as before, the browser's own settings saying where. Test:
+  `web-tests/test_image_study_data_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/study_page_driver.mjs`
+  (`web-tests/test_study_runs.py`).
+  </details>
+
 - `req/shell/image/file-info` The image's name unfolds what the file says about the image, and nothing it does not say; its tags in the study show over that.
   <details>
 

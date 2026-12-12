@@ -112,6 +112,11 @@
                     {"when": {"image": ["none"]}, "is": "hidden"}
                   ]
                 },
+                {"name": "Download Image", "select": "#image-dl", "control": true, "req": "req/shell/image/download",
+                  "rule": [
+                    {"when": {"image": ["none"]}, "is": "hidden"}
+                  ]
+                },
                 {"name": "Image's tags", "select": "#file-tags", "req": "req/shell/image/file-info", "steady": "shows only on an image the study's index gives tags, which no image walked here has",
                   "rule": [
                     {"is": "hidden", "approval": "tentative"}

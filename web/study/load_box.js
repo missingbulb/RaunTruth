@@ -64,6 +64,8 @@ export function loadBox(shell) {
     $("#file-name").textContent = remoteOn && name ? "Details" : name || ""; $("#file-box").hidden = !name;
     fileInfo(opening ? null : im?.info || null, im?.more || []);
     $("#load").classList.toggle("done", !!im); $("#unload").hidden = !im;
+    // Download Image saves the file opened, never a preview of it (req/shell/image/download)
+    $("#image-dl").hidden = !im || !st.kept || st.source?.kind === "preview";
     const listed = remoteOn && recentAll().length > 0;
     $("#image-pick .pick-name").textContent = name || (listed ? "Recently Opened" : "No image opened here yet");
     $("#image-pick").classList.toggle("dim", !name);
