@@ -184,7 +184,8 @@ export function mount(shell) {
       const base = m, id = h.node, ndcZ = at.view.pts.get(id)[3], tip = Mo.neighbours(base, id).length === 1, r = at.cv.getBoundingClientRect();
       // moved: the point has been dragged; to: where it was last, which the log hears only at the drop
       let moved = false, to = null;
-      const done = () => { V.S.spot = null; w.set({ moving: null, preview: null, ...(tip && { hover: null }) }); };
+      // a tip's hover is where a drag showed it would attach: a press let go where it was keeps the point's own
+      const done = () => { V.S.spot = null; w.set({ moving: null, preview: null, ...(tip && moved && { hover: null }) }); };
       return {
         move(ev) {
           const { view, cam } = seen(), x = ev.clientX - r.left, y = ev.clientY - r.top;

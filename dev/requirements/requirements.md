@@ -80,7 +80,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Google still remembers the consent; any other click opens nothing. Whenever
   the page has a token it syncs: the file's settings replace this device's, the theme at once, except
   each one this device changed since it last synced, which is kept and saved over the file's; with no
-  file yet, this device's start it. While it has a token,
+  file yet, this device's start it; a file deleted in Drive while the page knew it (the app's hidden data cleared) is
+  looked up again, or made, by the next sync or save, with no warning. While it has a token,
   each change to a setting that follows the user saves the whole file. Sign out forgets the user and
   the token on this device and leaves its settings as they are. A visitor who never signs in is asked
   once on opening the page (`req/shell/account/welcome`) and loads no script or account detail from Google for it; the one
@@ -4588,7 +4589,8 @@ beside another worker; `shard.py run`). One workflow runs every test run there i
   fails the night as any other test does. A test that needs what only Playwright's Chromium offers is marked
   `chromium_only` and left out of those runs: the page's memory, read through Chromium's DevTools, and working
   offline, whose stand-in Google Drive answers the service worker's requests, which Playwright routes in Chromium only; and a check of that kind inside another test (the listeners a
-  study leaves, the page's own thread's load) is made in Chromium only. Each page test's driver launches the engine `PW_ENGINE` names, so the
+  study leaves, the page's own thread's load) is made in Chromium only. A test timed against a bound (marked `alone`) is left out
+  too: the Chromium runs time it with nothing else on the CPU, where in these runs every test shares it. Each page test's driver launches the engine `PW_ENGINE` names, so the
   same run can be made by hand: `python3 dev/tools/build/other_engines.py firefox`. Test:
   `web-tests/test_other_engines.py`.
   </details>

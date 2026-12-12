@@ -11,7 +11,7 @@ import { standIn } from "./stand_in_drive.mjs";
 import { unfoldTo, unfold } from "./drive_open.mjs";
 import { idle } from "./page_until.mjs";
 import { check } from "./checks.mjs";
-import { filePicker } from "./fakes/file_picker.mjs";
+import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";
 import fs from "node:fs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
@@ -113,15 +113,21 @@ const dl = await page.evaluate(() => ({ shown: $("#image-dl").checkVisibility(),
   last: $("#image-box > .sec-head").lastElementChild === $("#image-dl") }));
 check(dl.shown && dl.last && dl.help === "Download Image: the file as it was opened", "Download Image is the Image box header's last control", dl);
 const picker = filePicker(page.context());
-picker.cancelsSave();
-let downloads = 0; page.on("download", () => downloads++);
-await page.click("#image-dl"); await idle(page);
-check(picker.saving.shown === 1 && picker.saving.offered === "acme.png" && downloads === 0, "Download Image asks where to save, offering the image's name; closed unanswered, it saves nothing", { saving: picker.saving, downloads });
-picker.savesAs("mine.png");
-const [saved] = await Promise.all([page.waitForEvent("download"), page.click("#image-dl")]);
-check(saved.suggestedFilename() === "mine.png" && fs.readFileSync(await saved.path()).equals(fileOf("acme.png").bytes),
-  "and saves the image's own bytes under the name the person gives", saved.suggestedFilename());
-picker.savesAs(null);
+if (await asksWhereToSave(page)) {
+  picker.cancelsSave();
+  let downloads = 0; page.on("download", () => downloads++);
+  await page.click("#image-dl"); await idle(page);
+  check(picker.saving.shown === 1 && picker.saving.offered === "acme.png" && downloads === 0, "Download Image asks where to save, offering the image's name; closed unanswered, it saves nothing", { saving: picker.saving, downloads });
+  picker.savesAs("mine.png");
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.click("#image-dl")]);
+  check(saved.suggestedFilename() === "mine.png" && fs.readFileSync(await saved.path()).equals(fileOf("acme.png").bytes),
+    "and saves the image's own bytes under the name the person gives", saved.suggestedFilename());
+  picker.savesAs(null);
+} else {
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.click("#image-dl")]);
+  check(saved.suggestedFilename() === "acme.png" && fs.readFileSync(await saved.path()).equals(fileOf("acme.png").bytes),
+    "where the browser has no save dialog, Download Image saves the image's own bytes under its name", saved.suggestedFilename());
+}
 check(b.drawn.damaged === 1 && b.drawn.interest === 1, "both areas drawn on the image", b.drawn);
 const counts = await counted(page);
 check(counts.middle && !counts.damaged && !counts.out, "the summary counts inside the area of interest, the damaged area left out", counts);
@@ -183,6 +189,8 @@ check(JSON.stringify(entry().tags) === JSON.stringify(["batch-2", "group:wild-ty
 b = await box(page);
 check(b.edited.some((t) => t.tag === "batch-2" && t.x) && b.tags.some((t) => t.tag === "batch-2" && !t.x), "the added tag shows at once, with its × in the tag field", b);
 
+// the tip to load recent files, under Load study images, lies over the tag row: closed, as a person would
+await page.click('.tip-bubble[data-tip="recent-files"] .x');
 const untag = (t) => page.click(`#areas .tag-chip:has-text("${t}") .untag`);
 w0 = studyWrites();
 let asked = await answered(page, false, () => untag("slide-one"));

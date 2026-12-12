@@ -37,6 +37,10 @@ def test_render_cost(): pass
 
 @pytest.mark.alone
 def test_speed(): pass
+
+@pytest.mark.full
+@pytest.mark.alone
+def test_page_speed(): pass
 '''
 
 
@@ -50,13 +54,14 @@ def drawn(tmp_path):
 def test_every_test_is_counted_once_on_chromium_and_the_full_ones_again_on_each_other_engine(tmp_path):
     c = drawn(tmp_path)
     assert c['chromium'] == 6
+    # a full test timed against a bound runs on Chromium alone (other_engines.py)
     assert c['postponed'] == {'firefox': 4, 'webkit': 4}
-    assert c['all'] == 16
+    assert c['all'] == 17
 
 
 def test_a_test_run_where_a_change_reaches_it_and_one_timed_against_a_bound_are_counted_apart(tmp_path):
     c = drawn(tmp_path)
-    assert c['reached'] == 1 and c['timed'] == 1
+    assert c['reached'] == 1 and c['timed'] == 2
 
 def test_a_test_ignored_under_a_flaky_mark_is_counted_where_it_is_ignored_with_its_issue(tmp_path):
     assert drawn(tmp_path)['ignored'] == [{'test': 'acme/test_acme.py::test_now_and_then', 'issue': 7, 'engines': ['webkit']}]
@@ -64,8 +69,8 @@ def test_a_test_ignored_under_a_flaky_mark_is_counted_where_it_is_ignored_with_i
 
 def test_the_line_says_all_of_them(tmp_path):
     line = test_census.said(drawn(tmp_path))
-    assert '16 tests' in line and '6 ' in line and '8 postponed' in line and '#7' in line, line
-    assert '1 more on a pull request whose change reaches it' in line and '1 timed against a bound, only on the nightly' in line, line
+    assert '17 tests' in line and '6 ' in line and '8 postponed' in line and '#7' in line, line
+    assert '1 more on a pull request whose change reaches it' in line and '2 timed against a bound, only on the nightly' in line, line
 
 
 def test_the_paths_chromium_runs_are_read_off_the_test_image_as_folders_there_are():

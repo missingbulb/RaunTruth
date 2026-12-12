@@ -14,6 +14,7 @@ import { helpTip } from "./help_tip.mjs";
 
 import { record } from "./page_motions.mjs";
 import { pw, launch, mustHold } from "./harness.mjs";
+import { unsettled } from "./page_acts.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { studyDir } from "./repo_file.mjs";
@@ -248,7 +249,10 @@ await mustHold(more.shown && !more.open && more.n === more.rows && more.names.in
 await page.focus("#unload");
 // each time the keyboard leaves Load while the study starts over
 await page.evaluate(() => { window.leftLoad = 0; document.querySelector("#load-main").addEventListener("blur", () => { window.leftLoad++; }); });
-await page.keyboard.press("Enter");
+await unsettled(page).keyboard.press("Enter");
+// what Unload sets off is the page's work from the press on, which a settled press waits for
+await mustHold(await page.evaluate(() => window.shellForTests.work.pending > 0), "Unload's work is the page's from the press");
+await idle(page);
 await mustHold(await page.evaluate(() => document.querySelector("#file-box").hidden && !!document.querySelector("#fx-result") && document.querySelector("#status").textContent.startsWith("Ready")), "Enter on Unload unloads the image", await page.textContent("#status"));
 const clear = await page.evaluate(() => ({ stage: document.querySelector("#stage").hidden, empty: !document.querySelector("#empty").hidden,
   minimap: !!document.querySelector("#minimap").offsetParent, unload: !!document.querySelector("#unload").offsetParent, img: !!st.img,

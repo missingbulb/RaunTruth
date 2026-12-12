@@ -119,7 +119,16 @@ export const scenarios = [
   // the walk's item said yes to with its key, the walk moving on
   { name: "verdict", before: home, act: (page) => page.keyboard.press("KeyF"), after: (page) => undo(page) },
   { name: "undo", before: async (page) => { await home(page); await presses(page, "KeyF"); }, act: (page) => page.keyboard.press("Control+z") },
-  { name: "select", before: async (page) => { await home(page); return pointAt(page, await first(page)); }, act: (page, at) => tap(page, at), after: home },
+  // the pointer brought onto the point, redrawing its hover, then the press that picks it, each counted on its own
+  { name: "select", last: "press", before: async (page) => { await home(page); return pointAt(page, await first(page)); },
+    act: async (page, at, phase) => {
+      await page.mouse.move(...at);
+      await idle(page);
+      await frames(page);
+      await phase("hover");
+      await page.mouse.down();
+      await page.mouse.up();
+    }, after: async (page) => { await page.mouse.move(...REST); await home(page); } },
   // a handle of the first vessel's end dragged across the picture
   { name: "drag", last: "drop", before: async (page) => { await home(page); return pointAt(page, await first(page)); },
     act: (page, at, phase) => drag(page, at, [12, 8], phase), after: (page) => undo(page) },

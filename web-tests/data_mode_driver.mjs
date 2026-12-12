@@ -58,8 +58,12 @@ const visitAgain = async () => {
   await page.waitForFunction(() => document.querySelectorAll("#setup-rail [data-folder]").length === 2);
   await idle(page);
 };
+// a visit after the previews file the settings file names is deleted: the page asks for it, unless it finds the copy it
+// keeps (Chromium does here, WebKit not), and takes the store's 404 as no previews
+const visitGone = () => expecting(/status of 404 .*\/files\/\w+\?alt=media/, visitAgain, { maybe: true });
+await idle(page);
 FILES.splice(FILES.findIndex((f) => f.name === OURS), 1);
-await visitAgain();
+await visitGone();
 await check((await summary()).previews === 1, "the file deleted in Drive, the folder's previews are the photo's alone", await summary());
 // what the page counts as its work the moment the button shows it is at work: the button's action itself
 await page.evaluate(() => { const b = document.querySelector("#images-rows .folder-rows .update-previews"); new MutationObserver((_, o) => {
@@ -92,7 +96,7 @@ await check(/1 preview made, 2 kept/.test(await folderMsg()) && JSON.stringify(w
   "a changed image: the page's own file is replaced, the rest kept, and the settings file holds its new SHA-256 in the same act", writes);
 // the page's own file deleted in Drive, the settings file still naming it: the page starts over
 FILES.splice(FILES.findIndex((f) => f.name === OURS), 1);
-await visitAgain();
+await visitGone();
 await check((await summary()).previews === 1, "the page's own file deleted in Drive, the folder's previews are the photo's alone", await summary());
 await page.click(`${FIRST} .update-previews`);
 const again = FILES.find((f) => f.name === OURS);

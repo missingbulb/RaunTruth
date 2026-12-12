@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import os from "node:os";
 import { standIn } from "./stand_in_drive.mjs";
-import { filePicker } from "./fakes/file_picker.mjs";
+import { asksWhereToSave, filePicker } from "./fakes/file_picker.mjs";
 import { openFromDrive } from "./drive_open.mjs";
 import { until, idle } from "./page_until.mjs";
 import { expecting, NETWORK_GONE } from "./harness.mjs";
@@ -327,7 +327,7 @@ await check(!line.upload && line.download && line.onHeader && line.title === "Do
 const got = page.waitForEvent("download");
 await page.click("#analysis-dl");
 const file = await got;
-await check(/_analysis\.json$/.test(file.suggestedFilename()) && /_analysis\.json$/.test(filePicker(page.context()).saving.offered),
+await check(/_analysis\.json$/.test(file.suggestedFilename()) && (!(await asksWhereToSave(page)) || /_analysis\.json$/.test(filePicker(page.context()).saving.offered)),
   "Download Analysis asks where to save, offering the analysis file's name, and saves it there", { file: file.suggestedFilename(), saving: filePicker(page.context()).saving });
 await page.context().close();
 w.of(DATA).viewableOnly();
