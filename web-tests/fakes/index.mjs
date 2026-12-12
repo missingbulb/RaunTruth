@@ -1,6 +1,6 @@
 // The systems the page reaches beyond its own code, each faked once, for every page test's browser context
 // (harness.mjs), on the context's outside server (outside_server.mjs): the CDN, Google's sign-in and Drive, the
-// deploy's variables, the studies the site publishes, GitHub's new-issue page, the repo's public files, the browser's own file picker and the real world's clock, as the
+// deploy's variables, the studies the site publishes, GitHub's new-issue page, the repo's public files, the browser's own file pickers and the real world's clock, as the
 // page's quiet spells, its cadences and its motions read it. In this order: a fake set later answers first, so the
 // sign-in's app folder is asked before the rest of Drive. A new one is the owner's call (nor-finder's
 // fakes-for-outside-systems).

@@ -11,7 +11,7 @@ export function channelRows({ host, channels, onChange = () => {}, help = (e, te
   host.replaceChildren(...channels.flatMap((c, k) => {
     const row = html("div", { className: "channel" + (c.on ? "" : " off") });
     row.dataset.colour = c.colour; row.style.setProperty("--ch", c.colour);
-    const box = html("input", { type: "checkbox", id: `${idPrefix}show-${k}`, checked: c.on });
+    const box = html("input", { type: "checkbox", className: "eye-check", id: `${idPrefix}show-${k}`, checked: c.on });
     const pick = html("input", { type: "color", value: c.colour, help: "The colour " + c.name + " is shown in" });
     pick.setAttribute("aria-label", c.name + " colour");
     const name = html("span", { className: "ch-name" });

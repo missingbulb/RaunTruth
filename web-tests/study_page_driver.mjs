@@ -25,6 +25,7 @@ import { held as holding } from "./held.mjs";
 import { NAME } from "../web/shared/stages.js";
 import { pw, launch, expecting, NETWORK_GONE } from "./harness.mjs";
 import { world } from "./world.mjs";
+import { filePicker } from "./fakes/file_picker.mjs";
 import { serveSite, AS_SERVED } from "./site_server.mjs";
 import { orMissed } from "./page_until.mjs";
 import { STEP } from "./deadlines.mjs";
@@ -162,6 +163,7 @@ try {
     const csv = fs.readFileSync(await dl.path(), "utf8").trim().split("\n");
     console.log(dl.suggestedFilename(), csv);
     if (dl.suggestedFilename() !== path.basename(image).replace(/\.[^.]*$/, "") + "_summary.csv") problems.push("the summary's file is named " + dl.suggestedFilename());
+    if (filePicker(page.context()).saving.offered !== dl.suggestedFilename()) problems.push("Download Summary did not ask where to save, offering its name: " + JSON.stringify(filePicker(page.context()).saving));
     if (csv[0] !== "image,study,counted_over,measurement,unit,value,n,mean,sd,median,min,max") problems.push("the summary's columns are " + csv[0]);
     const name = path.basename(image);
     if (!csv.includes(`${name},TestStudy,the whole image,Pixels above the threshold,pixels,400,,,,,,`)) problems.push("the summary holds no row for the count: " + csv.slice(1));

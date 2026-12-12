@@ -469,7 +469,8 @@ nobody has decided: what the page does there is not a requirement yet.
   `study.json`; the brightest projection and whether a study hides the rows (`view`) stay `study.json`'s.
 
   Set by the owner on 2026-10-31; one line per row, a colour picker, triangle points and a value bubble
-  on 2026-11-03. One row per channel of the image, all on one line: a checkbox that shows or hides it,
+  on 2026-11-03. One row per channel of the image, all on one line: a checkbox that shows or hides it, drawn
+  since 2026-12-12 as an eye, open or struck through, as the areas' eyes are (`req/shell/data/annotations`),
   its name, a (?) whose hover shows the study's description of it (at most 100 words), the file's own
   name for it when the study names it otherwise, one slider holding two points, and right of the slider
   a colour picker, a swatch a little wider than tall in a thick frame, like a picture's, its colour
@@ -503,7 +504,8 @@ nobody has decided: what the page does there is not a requirement yet.
   of icon button and three looks of text field. The stylesheet names the sizes once (`--ctl-h`, 32 px; `--bar-h`, 28 px;
   `--field-pad`) and every control takes them. A button with words is 32 px tall where it stands in a panel or a dialog,
   and 28 px where it sits in a bar or in a row among other things: the toolbar, a box's header, the stage band, an
-  image's tile or row. A button of an icon alone is a square of its place's height with the controls' corners, bordered;
+  image's tile or row. A button of an icon alone is a square of its place's height with the controls' corners, bordered
+  (but for a row's own small actions, a tag's × and an area row's + and bin, frameless by the owner's call of 2026-12-12);
   the header's dark and light switch too. A text field or a menu is 32 px tall with one padding and one background.
   A link, the page's own or one leading away, has the accent colour and is underlined only under the pointer. Every
   control's words begin with a capital. A status is a pill and an action is a button, never alike. In a dialog the
@@ -513,26 +515,40 @@ nobody has decided: what the page does there is not a requirement yet.
   rank and keep their own looks. Test: `web-tests/test_control_styles_page.py`.
   </details>
 
-- `req/shell/data/annotations` The Image box shows what the study keeps of the image open: its tags and its Annotations, the owner's areas, each shown or hidden; the study's owner edits them there.
+- `req/shell/data/annotations` Under the image picked, the Image box shows the image's tags and areas; the study's owner edits them there, and an image with neither adds nothing for anyone else.
   <details>
 
   Set by the owner on 2026-12-08 (missingbulb/RaunTruth#1320, step 2), in place of Study Setup's image dialog (`req/setup/image`):
   the areas are marked on the study page, in the Image box, and the box also shows every tag the image carries in the study,
-  its own and those its folders give it (`req/shell/data/tags`). For an image opened from the study's store, under the image's
-  tags and channels, Annotations lists Damaged areas (`req/shell/data/damaged`) and Area of interest
-  (`req/shell/data/area-of-interest`), each with its count and a checkbox, ticked as the image opens, that shows or hides those
-  areas on the image; hiding one draws it no more and changes nothing the summary counts; a row with none has its checkbox
-  greyed. For the study's owner (the store lets them write the study's root), while the stage lets the study's data change
-  (`req/shell/study/stage`), the image's own tags carry a × and those its folders give it show dashed, an Add a tag field and Add
-  under them add one of the image's own, and each area's row carries Mark, which lassoes one on the image itself, never on its
-  preview ("Load Original to mark the image's areas: they are drawn on the image itself." says so while a preview shows), and
-  Clear while it has any. Every removal, a tag's × or an area's Clear, asks first, and does nothing unless the user agrees:
-  "Remove the tag <tag> from this image?", "Remove the damaged areas of this image?", "Remove the area of interest of this
-  image?" (approved by the owner on 2026-12-08; Study Setup's own removals do not ask). Each
-  change is written into the study file's tags and into the image's entry in its study index in one write (an image's own
-  value of a multi-value tag taken off leaves the index without the one its folder gives until Study Setup writes the index
-  again), shown at once and put back where the write fails. Tentative: the checkboxes are not kept; each image opens with both
-  ticked. Test: `web-tests/test_image_study_data_page.py`.
+  its own and those its folders give it (`req/shell/data/tags`). Changed by the owner on 2026-12-12: the box runs, top to
+  bottom, the image picked, then, untitled, its tags and areas, then a rule, for everyone, then its channels, then its Image
+  Properties...
+  (`req/shell/image/file-info`). For an image opened from the study's store:
+
+  - To the study's owner (the store lets them write the study's root), while the stage lets the study's data change
+    (`req/shell/study/stage`): the tags as one field, the only place they show and are edited: the image's own carry a ×,
+    those its folders give it show dashed, and the field's text, Add a tag, adds one of the image's own on Enter or on its
+    Add, shown once there is text to add. Under it a row each for Damaged areas (`req/shell/data/damaged`) and Area of
+    interest (`req/shell/data/area-of-interest`), low, their parts in the channels' columns below so that eyes, names and right
+    edges line up down the box: its eye; the kind's name with its count after it, "Damaged areas (2)" (the owner's call of 2026-12-12); a large +, named Add Area, which lassoes one on
+    the image itself, never on its preview ("Load Original to mark the image's areas: they are drawn on the image itself." says
+    so while a preview shows); and at the right, while it has any, a bin, "Remove the damaged areas" or "Remove the area of
+    interest" (approved by the owner on 2026-12-12). The + and the bin are icons free of a button's frame, as a tag's × is.
+  - To anyone else, and to the owner in a stage that freezes the data: the tags read only, a little larger than the box's
+    small print, and a row only for each kind the image has, with its eye, name and count and no + or bin; an image
+    with no tags and no areas adds no control at all.
+
+  The eye is a checkbox drawn as an eye, open and in the accent blue while the areas show and struck through and dim while hidden, as a password field's show
+  toggle is, the same control as each channel's (`req/shell/channels/rows`); ticked as the image opens, greyed while the row has
+  none, it hides or shows those areas on the image and says it changes nothing counted ("Hide the damaged areas on the image;
+  the summary and analysis still leave them out", "Hide the area of interest on the image; the summary still counts inside
+  it", Show in place of Hide while hidden; approved by the owner on 2026-12-12). Every removal, a tag's × or an area's bin,
+  asks first, and does nothing unless the user agrees: "Remove the tag <tag> from this image?", "Remove the damaged areas of
+  this image?", "Remove the area of interest of this image?" (approved by the owner on 2026-12-08; Study Setup's own removals
+  do not ask). Each change is written into the study file's tags and into the image's entry in its study index in one write
+  (an image's own value of a multi-value tag taken off leaves the index without the one its folder gives until Study Setup
+  writes the index again), shown at once and put back where the write fails. Tentative: the eyes are not kept; each image opens
+  with both open. Test: `web-tests/test_image_study_data_page.py`.
   </details>
 
 - `req/shell/data/area-of-interest` A study owner marks an image's area of interest; the summary counts inside it, and a viewer's own area comes with a warning.
@@ -1976,6 +1992,20 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_cellsens.py`.
   </details>
 
+- `req/shell/image/download` Download Image, a download icon at the Image box header's right, saves the image's file; every Download asks where to save first.
+  <details>
+
+  Set by the owner on 2026-12-12, for uniformity with Download Analysis (`req/shell/extractions/save`) and Download Summary
+  (`req/shell/summary/download`): once an image is open, the Image box's header carries Download Image after Unload image, a
+  download icon alone, its tooltip "Download Image: the file as it was opened" (approved by the owner on 2026-12-12). It saves
+  the file's own bytes under its own name, as they were opened, and is not there while only an image's preview shows, before
+  Load Original. Each of the three downloads opens the browser's Save as dialog, its file's name offered, saving where and
+  under the name the person picks and nothing when they close it; in a browser with no such dialog to offer (Firefox and
+  Safari), or where it refuses to show one, the file downloads as before, the browser's own settings saying where. Test:
+  `web-tests/test_image_study_data_page.py`, `web-tests/test_annotate_mode_page.py`, `web-tests/study_page_driver.mjs`
+  (`web-tests/test_study_runs.py`).
+  </details>
+
 - `req/shell/image/edits` Every edit a study's tasks can make can be made from the image too, at least from its right-click menu, in edit mode; in view mode the menu offers none of them.
   <details>
 
@@ -2520,7 +2550,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-04, in place of Load and its dropdown (`req/shell/load/from`). The Image box's first
-  line, above the image's details (`req/shell/image/file-info`, titled Details) and its channels, holds a selector
+  line, above the image's details (`req/shell/image/file-info`, titled Image Properties... since 2026-12-12) and its channels, holds a selector
   looking like the header's study switcher: its face names the image open, or, before one, says "Recently
   Opened" (set by the owner on 2026-11-24, in place of "Choose an image"); it opens on the last 30 images opened in the study on show, newest first, the first (the one opened
   last) selected, so Enter opens it (set by the owner on 2026-10-31: an image opened in another study is

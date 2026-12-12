@@ -1050,12 +1050,28 @@ $("#storage-reload").onclick = () => location.reload();
 $("#usage-dlg").addEventListener("close", () => { $("#storage-msg").textContent = ""; });
 
 // ---------- downloads and ground truth ----------
-function saveFile(name, text, type) {
+// a download (req/shell/image/download): where the browser can ask, it asks where to save and under which name, offering name;
+// elsewhere, or where it refuses to ask, the browser saves it as its own settings say
+async function saveFile(name, text, type) {
+  const blob = new Blob([text], type ? { type } : {});
+  if (typeof window.showSaveFilePicker === "function") {
+    const ext = /\.[^.]+$/.exec(name)?.[0];
+    let handle = null;
+    try { handle = await window.showSaveFilePicker({ suggestedName: name, ...(type && ext ? { types: [{ accept: { [type]: [ext] } }] } : {}) }); }
+    catch (e) { if (e?.name === "AbortError") return; }
+    if (handle) {
+      try {
+        await work.during((async () => { const w = await handle.createWritable(); await w.write(blob); await w.close(); })(), `saving ${handle.name}`);
+      } catch (e) { return status(`${handle.name} could not be saved: ${e.message || e}`, true); }
+      return calls.downloaded(handle.name);
+    }
+  }
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
   after(1000, () => URL.revokeObjectURL(a.href));
   calls.downloaded(name);
 }
+$("#image-dl").onclick = () => { if (st.kept) saveFile(st.kept.name, st.kept.bytes); };
 // the shell's icons, by name, as SVG markup: done, part, todo
 const icon = (name) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${$(`#icons .${name}`).innerHTML}</svg>`;
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its

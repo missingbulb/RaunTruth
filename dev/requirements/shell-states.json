@@ -112,30 +112,68 @@
                     {"when": {"image": ["none"]}, "is": "hidden"}
                   ]
                 },
+                {"name": "Download Image", "select": "#image-dl", "control": true, "req": "req/shell/image/download",
+                  "rule": [
+                    {"when": {"image": ["none"]}, "is": "hidden"}
+                  ]
+                },
                 {"name": "Image's tags", "select": "#file-tags", "req": "req/shell/image/file-info", "steady": "shows only on an image the study's index gives tags, which no image walked here has",
                   "rule": [
                     {"is": "hidden", "approval": "tentative"}
                   ]
                 },
-                {"name": "Tag to add to the image", "select": "#file-tags-add-row", "unwalked": "the Image box folds as an image of the store opens, and no path unfolds it", "req": "req/shell/data/annotations",
+                {"name": "Image's areas", "select": "#areas", "unwalked": "the Image box folds as an image of the store opens, and no path unfolds it", "req": "req/shell/data/annotations",
                   "rule": [
-                    {"when": {"owns": [false]}, "is": "hidden", "approval": "tentative", "about": "the study's owner's alone"},
+                    {"when": {"owns": [false]}, "is": "hidden", "about": "for anyone but the study's owner while the stage lets the data change, there only on an image with areas, which no image walked here has"},
                     {"when": {"image": ["none", "local"]}, "is": "hidden", "approval": "tentative", "about": "an image of the study's store"}
                   ],
                   "children": [
-                    {"name": "Image's tag to add", "select": "#file-tags-add", "control": true, "req": "req/shell/data/annotations"},
-                    {"name": "Add the image's tag", "select": "#file-tags-go", "control": true, "req": "req/shell/data/annotations"}
-                  ]
-                },
-                {"name": "File name and info", "select": "#file-box", "req": "req/shell/image/file-info",
-                  "rule": [
-                    {"when": {"image": ["none"]}, "is": "hidden"}
-                  ],
-                  "children": [
-                    {"name": "Image's name", "select": "#file-name", "req": "req/shell/image/file-info"},
-                    {"name": "Image's details", "select": "#file-info", "req": "req/shell/image/file-info", "steady": "opens only from the file's name",
+                    {"name": "Tag to add to the image", "select": "#file-tags-add-row", "unwalked": "the Image box folds as an image of the store opens, and no path unfolds it", "req": "req/shell/data/annotations",
+                      "rule": [
+                        {"when": {"owns": [false]}, "is": "hidden", "approval": "tentative", "about": "the study's owner's alone"},
+                        {"when": {"image": ["none", "local"]}, "is": "hidden", "approval": "tentative", "about": "an image of the study's store"}
+                      ],
+                      "children": [
+                        {"name": "Image's tags to edit", "select": "#areas-tags", "req": "req/shell/data/annotations"},
+                        {"name": "Image's tag to add", "select": "#file-tags-add", "control": true, "req": "req/shell/data/annotations"},
+                        {"name": "Add the image's tag", "select": "#file-tags-go", "control": true, "req": "req/shell/data/annotations"}
+                      ]
+                    },
+                    {"name": "Show damaged areas", "select": "#areas-damaged-show", "control": true, "req": "req/shell/data/annotations",
+                      "rule": [
+                        {"is": "disabled", "approval": "tentative", "about": "greyed while the image has none, and no path marks one"}
+                      ]
+                    },
+                    {"name": "Damaged areas' count", "select": "#areas-damaged-count", "req": "req/shell/data/damaged"},
+                    {"name": "Mark damaged", "select": "#areas-damaged-mark", "control": true, "req": "req/shell/data/annotations",
+                      "rule": [
+                        {"when": {"owns": [false]}, "is": "hidden", "approval": "tentative", "about": "the study's owner's alone"}
+                      ]
+                    },
+                    {"name": "Clear damaged", "select": "#areas-damaged-clear", "control": true, "req": "req/shell/data/damaged", "steady": "shows only once the image has a damaged area, which no path marks",
                       "rule": [
                         {"is": "hidden"}
+                      ]
+                    },
+                    {"name": "Show area of interest", "select": "#areas-interest-show", "control": true, "req": "req/shell/data/annotations",
+                      "rule": [
+                        {"is": "disabled", "approval": "tentative", "about": "greyed while the image has none, and no path marks one"}
+                      ]
+                    },
+                    {"name": "Area of interest's count", "select": "#areas-interest-count", "req": "req/shell/data/area-of-interest"},
+                    {"name": "Mark area of interest", "select": "#areas-interest-mark", "control": true, "req": "req/shell/data/annotations",
+                      "rule": [
+                        {"when": {"owns": [false]}, "is": "hidden", "approval": "tentative", "about": "the study's owner's alone"}
+                      ]
+                    },
+                    {"name": "Clear area of interest", "select": "#areas-interest-clear", "control": true, "req": "req/shell/data/area-of-interest", "steady": "shows only once the image has an area of interest, which no path marks",
+                      "rule": [
+                        {"is": "hidden"}
+                      ]
+                    },
+                    {"name": "Areas' hint", "select": "#areas-hint", "req": "req/shell/data/annotations", "steady": "shows to the study's owner while a preview is open, which no path opens",
+                      "rule": [
+                        {"is": "hidden", "approval": "tentative"}
                       ]
                     }
                   ]
@@ -174,46 +212,15 @@
                     }
                   ]
                 },
-                {"name": "Image's areas", "select": "#areas", "unwalked": "the Image box folds as an image of the store opens, and no path unfolds it", "req": "req/shell/data/annotations",
+                {"name": "File name and info", "select": "#file-box", "req": "req/shell/image/file-info",
                   "rule": [
-                    {"when": {"image": ["none", "local"]}, "is": "hidden", "approval": "tentative", "about": "an image of the study's store"}
+                    {"when": {"image": ["none"]}, "is": "hidden"}
                   ],
                   "children": [
-                    {"name": "Show damaged areas", "select": "#areas-damaged-show", "control": true, "req": "req/shell/data/annotations",
-                      "rule": [
-                        {"is": "disabled", "approval": "tentative", "about": "greyed while the image has none, and no path marks one"}
-                      ]
-                    },
-                    {"name": "Damaged areas' count", "select": "#areas-damaged-count", "req": "req/shell/data/damaged"},
-                    {"name": "Mark damaged", "select": "#areas-damaged-mark", "control": true, "req": "req/shell/data/annotations",
-                      "rule": [
-                        {"when": {"owns": [false]}, "is": "hidden", "approval": "tentative", "about": "the study's owner's alone"}
-                      ]
-                    },
-                    {"name": "Clear damaged", "select": "#areas-damaged-clear", "control": true, "req": "req/shell/data/damaged", "steady": "shows only once the image has a damaged area, which no path marks",
+                    {"name": "Image's name", "select": "#file-name", "req": "req/shell/image/file-info"},
+                    {"name": "Image's details", "select": "#file-info", "req": "req/shell/image/file-info", "steady": "opens only from the file's name",
                       "rule": [
                         {"is": "hidden"}
-                      ]
-                    },
-                    {"name": "Show area of interest", "select": "#areas-interest-show", "control": true, "req": "req/shell/data/annotations",
-                      "rule": [
-                        {"is": "disabled", "approval": "tentative", "about": "greyed while the image has none, and no path marks one"}
-                      ]
-                    },
-                    {"name": "Area of interest's count", "select": "#areas-interest-count", "req": "req/shell/data/area-of-interest"},
-                    {"name": "Mark area of interest", "select": "#areas-interest-mark", "control": true, "req": "req/shell/data/annotations",
-                      "rule": [
-                        {"when": {"owns": [false]}, "is": "hidden", "approval": "tentative", "about": "the study's owner's alone"}
-                      ]
-                    },
-                    {"name": "Clear area of interest", "select": "#areas-interest-clear", "control": true, "req": "req/shell/data/area-of-interest", "steady": "shows only once the image has an area of interest, which no path marks",
-                      "rule": [
-                        {"is": "hidden"}
-                      ]
-                    },
-                    {"name": "Areas' hint", "select": "#areas-hint", "req": "req/shell/data/annotations", "steady": "shows to the study's owner while a preview is open, which no path opens",
-                      "rule": [
-                        {"is": "hidden", "approval": "tentative"}
                       ]
                     }
                   ]
