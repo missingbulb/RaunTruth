@@ -36,16 +36,19 @@ const before = { calls: calls.length, pending: work.pending };
 realWorldClock.tick(1);
 await null; await null;
 const { every } = await import(pathToFileURL(held));
-const sleep = (ms) => new Promise((ok) => globalThis.setTimeout(ok, ms));
 globalThis.document = { hidden: false, addEventListener() {}, removeEventListener() {} };
-let ticks = 0;
-const stop = every(10, () => { ticks++; });
-await sleep(60);
+const native = globalThis.setInterval, beats = [];
+globalThis.setInterval = (fn, ms, ...a) => { beats.push(fn); return native(fn, ms, ...a); };
+let ticks = 0, ticked;
+const first = new Promise((ok) => { ticked = ok; });
+const stop = every(10, () => { ticks++; ticked(); });
+await first;
 const ticking = ticks;
 realWorldClock.stillCadences();
-await sleep(60);
+for (const beat of beats) beat();
 stop();
-const cadence = { ticking: ticking > 0, still: ticks - ticking };
+globalThis.setInterval = native;
+const cadence = { ticking: ticking > 0, beats: beats.length > 0, still: ticks - ticking };
 console.log(JSON.stringify({ exported, served: [...HELD, ...REAL].sort(), before, calls, pending: work.pending, cadence }));
 """
 
@@ -69,4 +72,4 @@ def test_a_burst_is_answered_once_when_the_clock_reaches_its_last_calls_rest(out
 
 
 def test_a_cadence_keeps_real_time_and_ticks_no_more_once_held_still(out):
-    assert out['cadence'] == {'ticking': True, 'still': 0}
+    assert out['cadence'] == {'ticking': True, 'beats': True, 'still': 0}
