@@ -17,7 +17,7 @@ import { held as heldBack } from "./held.mjs";
 import path from "node:path";
 
 import { cutShort } from "./page_errors.mjs";
-import { pw, launch, check } from "./harness.mjs";
+import { pw, launch, check, expecting } from "./harness.mjs";
 import { CLIENT_ID as CLIENT } from "./fakes/site_settings.mjs";
 import { world, realWorldClock } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
@@ -328,6 +328,30 @@ try {
     await idle(d.page);
     check(files().length === 1 && writes.filter((m) => m === "POST").length === 1, "two saves begun before the settings file exists make one file between them", { files: files().map((f) => f.id), writes });
     google.hold = () => null;
+    // the settings file deleted in Drive while the page is open (the app's hidden data cleared): the next save makes
+    // another, with no warning
+    const gone = files()[0].id;
+    bea.savedSettings(null);
+    // Drive's 404 to the save that still names it, which the browser says
+    await expecting(/status of 404/, async () => {
+      await unsettled(d.page).click("#theme");
+      await realWorldClock(d.page).past();
+      const theme = await local(d.page, "nor-theme");
+      await until(() => files().some((f) => JSON.parse(f.body)["nor-theme"] === theme));
+      await idle(d.page);
+    });
+    check(files().length === 1 && files()[0].id !== gone, "a settings file deleted in Drive is made again by the next save", files().map((f) => f.id));
+    // deleted again, and the sync the network's return starts, reading it, finds it gone and makes it again
+    const again = files()[0].id;
+    bea.savedSettings(null);
+    await idle(d.page);
+    await d.ctx.setOffline(true);
+    await expecting(/status of 404/, async () => {
+      await d.ctx.setOffline(false);
+      await until(() => files().length === 1);
+      await idle(d.page);
+    });
+    check(files().length === 1 && files()[0].id !== again, "and by the sync when the network comes back", files().map((f) => f.id));
     await d.ctx.close();
   }
 

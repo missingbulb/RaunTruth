@@ -80,7 +80,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Google still remembers the consent; any other click opens nothing. Whenever
   the page has a token it syncs: the file's settings replace this device's, the theme at once, except
   each one this device changed since it last synced, which is kept and saved over the file's; with no
-  file yet, this device's start it. While it has a token,
+  file yet, this device's start it; a file deleted in Drive while the page knew it (the app's hidden data cleared) is
+  looked up again, or made, by the next sync or save, with no warning. While it has a token,
   each change to a setting that follows the user saves the whole file. Sign out forgets the user and
   the token on this device and leaves its settings as they are. A visitor who never signs in is asked
   once on opening the page (`req/shell/account/welcome`) and loads no script or account detail from Google for it; the one

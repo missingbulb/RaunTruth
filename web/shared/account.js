@@ -93,7 +93,7 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     try { r = await fetch(url, { ...init, headers: { ...init.headers, authorization: "Bearer " + me.token } }); } catch (e) { end(e); throw e; }
     end();
     if (r.status === 401) { me.token = null; keep(); throw new Error("Google refused the token"); }
-    if (!r.ok) throw new Error(`Google answered ${r.status}`);
+    if (!r.ok) throw Object.assign(new Error(`Google answered ${r.status}`), { status: r.status });
     return r;
   }
   async function fileId() {
@@ -122,11 +122,21 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
     answer.finally(() => { if (finding?.answer === answer) finding = null; }).catch(() => {});
     return answer;
   }
+  // the file deleted in Drive since its id was kept (the app's hidden data cleared): the id forgotten, for the file to be
+  // looked up again, or made
+  function gone(e, who, id) {
+    if (e?.status !== 404 || me !== who || me.fileId !== id) return false;
+    me.fileId = null; keep();
+    return true;
+  }
   // what Drive answers for a user who has since signed out, or been replaced, is theirs no more: nothing of it is kept
-  async function save() {
+  async function save(again = true) {
     const who = me, sent = here(), body = JSON.stringify(sent);
     const { id, made } = me.fileId ? { id: me.fileId, made: false } : await fileFor(body);
-    if (!made) await google(`${UPLOAD}/${id}?uploadType=media`, { method: "PATCH", headers: { "content-type": "application/json" }, body });
+    if (!made) {
+      try { await google(`${UPLOAD}/${id}?uploadType=media`, { method: "PATCH", headers: { "content-type": "application/json" }, body }); }
+      catch (e) { if (again && gone(e, who, id)) return save(false); throw e; }
+    }
     if (me !== who) return;
     // a setting changed again while this was on its way is still this device's to save
     const now = here();
@@ -134,10 +144,13 @@ export function account({ keys, menu, clientId = ((window.NOR_CONFIG && window.N
   }
   // Drive's file replaces this device's settings, but for those this device changed since, which are saved over it;
   // with no file, this device's start it
-  async function sync() {
-    const id = await fileId();
+  async function sync(again = true) {
+    const who = me, id = await fileId();
     if (!id) return save();
-    const record = await (await google(`${FILES}/${id}?alt=media`)).json(), mine = here(), changed = me.changed || [];
+    let record;
+    try { record = await (await google(`${FILES}/${id}?alt=media`)).json(); }
+    catch (e) { if (again && gone(e, who, id)) return sync(false); throw e; }
+    const mine = here(), changed = me.changed || [];
     for (const k of changed) { if (k in mine) record[k] = mine[k]; else delete record[k]; }
     apply(record);
     if (changed.length) return save();
