@@ -236,11 +236,11 @@ body.resizing #layout { transition: none; }
 #analysis-dl-menu[hidden] { display: none; }
 .box.foldable > .sec-head h2 { margin-right: auto; }
 /* the image's tags in the study, over its details; a value the details name without spelling its bytes out */
-#file-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+#file-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: -2px 0 10px; }
 #file-tags[hidden] { display: none; }
-#file-tags .tag-chip { font-size: 11px; padding: 0 6px; }
+#file-tags .tag-chip { font-size: 12.5px; padding: 2px 9px; }
 #file-box dd.unsaid { color: var(--dim); font-style: italic; }
-#file-box { margin: 0 0 10px; }
+#file-box { margin: 10px 0 0; }
 #file-name { display: flex; align-items: center; gap: 7px; word-break: break-all; font-size: 13px; cursor: pointer; list-style: none; }
 #file-name::-webkit-details-marker { display: none; }
 #file-name::before { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px;
@@ -1319,14 +1319,30 @@ html:not(.offline) #welcome-offline { display: none; }
 .tag-chip.inherited { color: var(--dim); border-style: dashed; padding-right: 7px; }
 .tag-chip .untag { border: 0; background: transparent; padding: 0 3px; color: var(--dim); font-size: 13px; line-height: 1; }
 .tag-chip .untag:hover { color: var(--err); }
-.tags-add-row { display: flex; gap: 6px; margin: 4px 0; }
-.tags-add-row[hidden] { display: none; }
-.tags-add-row input { flex: 1; min-width: 0; }
-#areas { margin-top: 8px; } #areas h3 { margin: 0 0 2px; font-size: 13px; }
+/* Owner's Annotations: the image's tags as one field, its chips and the text to add one inside it, its Add showing once there is
+   text to add; under it a row per kind of area, its name over its count, Clear and Mark at its right */
+#areas { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
 #areas[hidden] { display: none; }
-.areas-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 13px; }
-.areas-label { min-width: 7.5em; }
-.areas-row .hint { flex: 1; }
+#areas h3 { margin: 0 0 8px; font-size: 13px; }
+.tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 8px; padding: 0 8px 0 4px;
+  border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); cursor: text; }
+.tag-field:focus-within { border-color: var(--accent); }
+.tag-field[hidden] { display: none; }
+#areas-tags { display: contents; }
+.tag-field .tag-chip { font-size: 12.5px; padding: 2px 3px 2px 9px; background: var(--panel); }
+.tag-field .tag-chip { margin: 3px 0; }
+.tag-field .tag-chip.inherited { padding-right: 9px; background: none; }
+.tag-field .tag-chip .untag { font-size: 15px; padding: 0 4px; }
+.tag-field input { flex: 1 0 7em; min-width: 0; border: 0; outline: 0; box-shadow: none; padding-left: 4px; }
+#file-tags-add:placeholder-shown + #file-tags-go { visibility: hidden; }
+.areas-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; padding: 6px 0; }
+.areas-row + .areas-row { border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.areas-label { grid-area: 1 / 1; display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; cursor: pointer; }
+.areas-label input { flex: none; margin: 0; }
+.areas-row .hint { grid-area: 2 / 1; margin: 0 0 0 23px; font-variant-numeric: tabular-nums; }
+.areas-row .link { grid-area: 1 / 2 / 3; }
+.areas-row button:not(.link) { grid-area: 1 / 3 / 3; }
+#areas-hint { margin: 6px 0 0; }
 #study-set { padding: 8px 4px 0; border-top: 1px solid var(--line); margin-top: 8px; font-size: 13px; }
 #study-set h3 { font-size: 12px; margin: 0 0 6px; color: var(--dim); font-weight: 600; }
 .study-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }

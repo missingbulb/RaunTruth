@@ -51,13 +51,17 @@ async function opened(page, name) {
   await unfold(page);
   await idle(page);
 }
-// the Image box's study data as it shows: the tags' chips, the Annotations' rows, and the areas drawn on the image
+// the Image box's study data as it shows: the tags' chips under the image's name, those Owner's Annotations edits, its rows, the
+// order of the box's parts, and the areas drawn on the image
 const box = (page) => page.evaluate(() => {
   const shows = (s) => !!document.querySelector(s)?.checkVisibility();
   const row = (k) => ({ ticked: $(`#areas-${k}-show`).checked, greyed: $(`#areas-${k}-show`).disabled, count: $(`#areas-${k}-count`).textContent,
     mark: shows(`#areas-${k}-mark`), markable: shows(`#areas-${k}-mark`) && !$(`#areas-${k}-mark`).disabled, clear: shows(`#areas-${k}-clear`) });
   return {
     tags: [...document.querySelectorAll("#file-tags .tag-chip")].map((c) => ({ tag: c.firstChild.textContent, x: !!c.querySelector(".untag"), dashed: c.classList.contains("inherited") })),
+    edited: [...document.querySelectorAll("#areas .tag-chip")].filter((c) => c.checkVisibility()).map((c) => ({ tag: c.firstChild.textContent, x: !!c.querySelector(".untag"), dashed: c.classList.contains("inherited") })),
+    order: ["#load", "#file-tags", "#channels", "#file-box", "#areas"].map((s) => document.querySelector(s)).every((e, i, all) => !i || !!(all[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    addIn: !!document.querySelector("#areas #file-tags-add-row"),
     adds: shows("#file-tags-add-row"), annotations: shows("#areas") && $("#areas h3").textContent, hint: shows("#areas-hint"),
     damaged: row("damaged"), interest: row("interest"),
     drawn: { damaged: document.querySelectorAll('#overlay g[data-layer="study-areas"] path.damaged').length,
@@ -94,7 +98,8 @@ await opened(page, "acme.png");
 let b = await box(page);
 check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: false }, { tag: "slide-one", x: false, dashed: false }]),
   "to someone not the study's owner, the Image box shows every tag the image carries, its folder's and its own, none with a ×", b.tags);
-check(b.annotations === "Annotations" && !b.hint, "and its Annotations", b);
+check(b.annotations === "Owner's Annotations" && !b.hint && !b.edited.length, "and its Owner's Annotations, with no tags to edit", b);
+check(b.order, "the Image box runs: the image picked, its tags, its channels, its details, then Owner's Annotations", b);
 check(!b.adds, "and no field to add a tag", b);
 check(b.damaged.count === "1 damaged area" && b.interest.count === "1 area" && b.damaged.ticked && b.interest.ticked && !b.damaged.greyed && !b.interest.greyed,
   "each kind of area counted, its checkbox ticked as the image opens", b);
@@ -128,8 +133,10 @@ await page.context().close();
 page = await open(true, { study: masked });
 await opened(page, "acme.png");
 b = await box(page);
-check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: true }, { tag: "slide-one", x: true, dashed: false }]),
-  "to the study's owner, the image's own tag carries a ×, the one its folder gives it shows dashed", b.tags);
+check(JSON.stringify(b.tags) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: false }, { tag: "slide-one", x: false, dashed: false }]),
+  "to the study's owner too, the tags under the image's name are read only", b.tags);
+check(JSON.stringify(b.edited) === JSON.stringify([{ tag: "group:wild-type", x: false, dashed: true }, { tag: "slide-one", x: true, dashed: false }]) && b.addIn,
+  "and in Owner's Annotations, the image's own tag carries a ×, the one its folder gives it shows dashed, beside the field to add one", b);
 check(b.adds && b.damaged.markable && b.interest.markable && b.damaged.clear && b.interest.clear && !b.hint,
   "with Add a tag, and Mark and Clear on each kind of area, the image itself open", b);
 
@@ -142,9 +149,9 @@ check(JSON.stringify(record().tags) === JSON.stringify(["batch-2", "slide-one"])
 check(JSON.stringify(entry().tags) === JSON.stringify(["batch-2", "group:wild-type", "slide-one"]) && studyWrites() - w0 === 1,
   "and into the image's index entry, its folder's kept, in one write", { entry: entry(), writes: studyWrites() - w0 });
 b = await box(page);
-check(b.tags.some((t) => t.tag === "batch-2" && t.x), "the added tag shows at once, with its ×", b.tags);
+check(b.edited.some((t) => t.tag === "batch-2" && t.x) && b.tags.some((t) => t.tag === "batch-2" && !t.x), "the added tag shows at once, with its × in Owner's Annotations", b);
 
-const untag = (t) => page.click(`#file-tags .tag-chip:has-text("${t}") .untag`);
+const untag = (t) => page.click(`#areas .tag-chip:has-text("${t}") .untag`);
 w0 = studyWrites();
 let asked = await answered(page, false, () => untag("slide-one"));
 check(asked === "Remove the tag slide-one from this image?", "a tag's × asks first", asked);

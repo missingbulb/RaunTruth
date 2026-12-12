@@ -117,29 +117,6 @@
                     {"is": "hidden", "approval": "tentative"}
                   ]
                 },
-                {"name": "Tag to add to the image", "select": "#file-tags-add-row", "unwalked": "the Image box folds as an image of the store opens, and no path unfolds it", "req": "req/shell/data/annotations",
-                  "rule": [
-                    {"when": {"owns": [false]}, "is": "hidden", "approval": "tentative", "about": "the study's owner's alone"},
-                    {"when": {"image": ["none", "local"]}, "is": "hidden", "approval": "tentative", "about": "an image of the study's store"}
-                  ],
-                  "children": [
-                    {"name": "Image's tag to add", "select": "#file-tags-add", "control": true, "req": "req/shell/data/annotations"},
-                    {"name": "Add the image's tag", "select": "#file-tags-go", "control": true, "req": "req/shell/data/annotations"}
-                  ]
-                },
-                {"name": "File name and info", "select": "#file-box", "req": "req/shell/image/file-info",
-                  "rule": [
-                    {"when": {"image": ["none"]}, "is": "hidden"}
-                  ],
-                  "children": [
-                    {"name": "Image's name", "select": "#file-name", "req": "req/shell/image/file-info"},
-                    {"name": "Image's details", "select": "#file-info", "req": "req/shell/image/file-info", "steady": "opens only from the file's name",
-                      "rule": [
-                        {"is": "hidden"}
-                      ]
-                    }
-                  ]
-                },
                 {"name": "Channels", "select": "#channels", "req": "req/shell/channels/rows",
                   "rule": [
                     {"when": {"image": ["none"]}, "is": "hidden"}
@@ -174,11 +151,35 @@
                     }
                   ]
                 },
+                {"name": "File name and info", "select": "#file-box", "req": "req/shell/image/file-info",
+                  "rule": [
+                    {"when": {"image": ["none"]}, "is": "hidden"}
+                  ],
+                  "children": [
+                    {"name": "Image's name", "select": "#file-name", "req": "req/shell/image/file-info"},
+                    {"name": "Image's details", "select": "#file-info", "req": "req/shell/image/file-info", "steady": "opens only from the file's name",
+                      "rule": [
+                        {"is": "hidden"}
+                      ]
+                    }
+                  ]
+                },
                 {"name": "Image's areas", "select": "#areas", "unwalked": "the Image box folds as an image of the store opens, and no path unfolds it", "req": "req/shell/data/annotations",
                   "rule": [
                     {"when": {"image": ["none", "local"]}, "is": "hidden", "approval": "tentative", "about": "an image of the study's store"}
                   ],
                   "children": [
+                    {"name": "Tag to add to the image", "select": "#file-tags-add-row", "unwalked": "the Image box folds as an image of the store opens, and no path unfolds it", "req": "req/shell/data/annotations",
+                      "rule": [
+                        {"when": {"owns": [false]}, "is": "hidden", "approval": "tentative", "about": "the study's owner's alone"},
+                        {"when": {"image": ["none", "local"]}, "is": "hidden", "approval": "tentative", "about": "an image of the study's store"}
+                      ],
+                      "children": [
+                        {"name": "Image's tags to edit", "select": "#areas-tags", "req": "req/shell/data/annotations"},
+                        {"name": "Image's tag to add", "select": "#file-tags-add", "control": true, "req": "req/shell/data/annotations"},
+                        {"name": "Add the image's tag", "select": "#file-tags-go", "control": true, "req": "req/shell/data/annotations"}
+                      ]
+                    },
                     {"name": "Show damaged areas", "select": "#areas-damaged-show", "control": true, "req": "req/shell/data/annotations",
                       "rule": [
                         {"is": "disabled", "approval": "tentative", "about": "greyed while the image has none, and no path marks one"}

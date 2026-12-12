@@ -518,13 +518,15 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-08 (missingbulb/RaunTruth#1320, step 2), in place of Study Setup's image dialog (`req/setup/image`):
   the areas are marked on the study page, in the Image box, and the box also shows every tag the image carries in the study,
-  its own and those its folders give it (`req/shell/data/tags`). For an image opened from the study's store, under the image's
-  tags and channels, Annotations lists Damaged areas (`req/shell/data/damaged`) and Area of interest
+  its own and those its folders give it (`req/shell/data/tags`). The box runs, top to bottom: the image picked, its tags, read
+  only and a little larger than the box's small print, its channels, its Details, then Owner's Annotations (the owner's order of
+  2026-12-12). For an image opened from the study's store, Owner's Annotations lists Damaged areas (`req/shell/data/damaged`) and Area of interest
   (`req/shell/data/area-of-interest`), each with its count and a checkbox, ticked as the image opens, that shows or hides those
-  areas on the image; hiding one draws it no more and changes nothing the summary counts; a row with none has its checkbox
-  greyed. For the study's owner (the store lets them write the study's root), while the stage lets the study's data change
-  (`req/shell/study/stage`), the image's own tags carry a × and those its folders give it show dashed, an Add a tag field and Add
-  under them add one of the image's own, and each area's row carries Mark, which lassoes one on the image itself, never on its
+  areas on the image, its count under its name; hiding one draws it no more and changes nothing the summary counts; a row with
+  none has its checkbox greyed. For the study's owner (the store lets them write the study's root), while the stage lets the
+  study's data change (`req/shell/study/stage`), Owner's Annotations opens with the image's tags as one field, the only place
+  they are edited: the image's own carry a ×, those its folders give it show dashed, and the field's text, Add a tag, adds one of
+  the image's own on Enter or on its Add, shown once there is text to add. Each area's row carries Mark at its right, which lassoes one on the image itself, never on its
   preview ("Load Original to mark the image's areas: they are drawn on the image itself." says so while a preview shows), and
   Clear while it has any. Every removal, a tag's × or an area's Clear, asks first, and does nothing unless the user agrees:
   "Remove the tag <tag> from this image?", "Remove the damaged areas of this image?", "Remove the area of interest of this

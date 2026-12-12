@@ -1,5 +1,5 @@
 // What the study keeps of the image open from its store, in the Image box (req/shell/data/annotations): its tags
-// (req/shell/data/tags), shown to all, and its Annotations, the study owner's damaged areas (req/shell/data/damaged) and area
+// (req/shell/data/tags), shown to all, and its Owner's Annotations, the study owner's damaged areas (req/shell/data/damaged) and area
 // of interest (req/shell/data/area-of-interest), each counted and shown or hidden on the image by whoever views it. The
 // study's owner, while the stage lets the study's data change, also adds and removes the image's own tags and marks and clears
 // its areas, these on the image itself, never on its preview; every removal is asked first.
@@ -30,14 +30,17 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
   // what Mark says once the image itself is open, as the page has it
   const HELP = Object.fromEntries(KINDS.map((k) => [k, $(`#areas-${k}-mark`).dataset.help]));
 
-  // the image's tags in the study: all of them; for its owner, its own with a way to remove each, those its folders give it dimmed
+  // the image's tags in the study: all of them under its name, read only; for its owner, again in Owner's Annotations, its own
+  // with a way to remove each, those its folders give it dimmed, and a field to add one
   function drawTags() {
     const opening = page.get("opening"), im = page.get("image"), tagged = page.get("tags");
     const tags = !opening && im && tagged && tagged.of === st.source?.id ? tagged.tags : [];
     const edits = may() && own != null;
-    $("#file-tags").replaceChildren(...tags.map((t) => {
-      const c = Object.assign(document.createElement("span"), { className: "tag-chip", textContent: t });
-      if (!edits) return c;
+    const chip = (t) => Object.assign(document.createElement("span"), { className: "tag-chip", textContent: t });
+    $("#file-tags").replaceChildren(...tags.map(chip));
+    $("#file-tags").hidden = !tags.length;
+    $("#areas-tags").replaceChildren(...(edits ? tags : []).map((t) => {
+      const c = chip(t);
       if (!own.includes(t)) { c.classList.add("inherited"); return c; }
       const x = Object.assign(document.createElement("button"), { type: "button", className: "untag", textContent: "×" });
       x.dataset.help = `Remove the tag ${t}`; x.setAttribute("aria-label", `Remove the tag ${t}`); x.dataset.needsNetwork = "";
@@ -45,7 +48,6 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
       c.append(x);
       return c;
     }));
-    $("#file-tags").hidden = !tags.length;
     $("#file-tags-add-row").hidden = !edits;
   }
   function drawAreas() {
@@ -133,6 +135,8 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
     writeTags(own.filter((x) => x !== t), "Removed the tag from the study.");
   }
   $("#file-tags-go").onclick = tag;
+  // the tag field reads as one input: a click on it anywhere but a chip's × goes to its text
+  $("#file-tags-add-row").onclick = (e) => { if (!e.target.closest("button")) $("#file-tags-add").focus(); };
   $("#file-tags-add").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); tag(); } };
 
   // the image's own tags, read from the study file for one who may change them
