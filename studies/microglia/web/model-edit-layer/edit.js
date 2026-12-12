@@ -6,7 +6,6 @@
 import { added, cell, cellAt, fieldOf, inArea } from "../model/cells.js";
 import { decode, encode, has, within, joined, stroke } from "../model/masks.js";
 import { pathLevels, at, levelAt, REACH_UM } from "../model/grow.js";
-import { outlineImage } from "../model/outline_image.js";
 // the viewers it draws on (req/shell/study/viewer-choice)
 export const on2d = true;
 export const on3d = false;
@@ -45,24 +44,21 @@ export function mount(shell) {
     if (mask) shell.gt.act({ type: "outline", cell: c.id, mask, tool });
   };
 
-  // the outline being painted, shown over the model until it is let go (req/shell/study/drag-preview)
-  let preview = null;
-  const show = (o) => {
-    preview?.remove(); preview = null;
-    if (!o) return;
-    preview = outlineImage(shell.svg, o, "#ff00ff", { edge: 1, fill: 0.3 });
-    if (preview) shell.viewer.layer("mg-edit", "tools").replaceChildren(preview);
+  // the outline being painted, shown as the model's preview until it is let go (req/shell/study/drag-preview)
+  const show = (c, o) => {
+    const m = w.get().model;
+    w.set({ preview: o ? { ...m, cells: m.cells.map((x) => (x.id === c.id ? { ...x, mask: encode(o) } : x)) } : null });
   };
 
   function paint(e, c, tool) {
     const s = w.get(), r = Math.max(0.5, s.study.brush), reach = REACH_UM / um(), [cx, cy] = centre(c);
     const box = [Math.max(0, Math.floor(cx - reach)), Math.max(0, Math.floor(cy - reach)), Math.min(st.W, Math.ceil(cx + reach)), Math.min(st.H, Math.ceil(cy + reach))];
     const o = within(c.mask ? decode(c.mask) : null, box), points = [shell.viewer.toImage(e)], taken = takenBy(s.model, c.id), v = tool === "brush" ? 1 : 0;
-    stroke(o, points, r, v, taken); show(o);
+    stroke(o, points, r, v, taken); show(c, o);
     shell.drag($("#scroller"), e, {
-      move: (ev) => { const p = shell.viewer.toImage(ev); stroke(o, [points.at(-1), p], r, v, taken); points.push(p); show(o); },
-      drop: () => { show(null); commit(c, o, tool); },
-      cancel: () => show(null),
+      move: (ev) => { const p = shell.viewer.toImage(ev); stroke(o, [points.at(-1), p], r, v, taken); points.push(p); show(c, o); },
+      drop: () => { show(c, null); commit(c, o, tool); },
+      cancel: () => show(c, null),
     });
   }
   function grow(e, c) {

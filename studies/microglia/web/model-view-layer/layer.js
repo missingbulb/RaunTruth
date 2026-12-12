@@ -5,7 +5,7 @@
 import * as G from "../model/gt_actions.js";
 import { radius, cell, cellAt, cellsOf } from "../model/cells.js";
 import { decode } from "../model/masks.js";
-import { outlineImage } from "../model/outline_image.js";
+import { outlineImage } from "./outline_image.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const style = "layer.css";
 // the viewers it draws on (req/shell/study/viewer-choice)

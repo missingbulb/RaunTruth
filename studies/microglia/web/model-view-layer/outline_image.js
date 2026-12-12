@@ -1,5 +1,5 @@
 // An open outline (model/masks.js) drawn as an image to lay over the image at its box, pixel for pixel: its edge
-// pixels in a colour, its inside faintly in the same, nothing else. The view layer and the edit layer's preview share it.
+// pixels in a colour, its inside faintly in the same, nothing else. The view layer's, for the model and its preview alike.
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 
 export function outlineURL(o, colour, { edge = 1, fill = 0.12 } = {}) {
