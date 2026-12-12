@@ -90,6 +90,11 @@ try {
   let rows = await legend();
   check(rows.map((r) => `${r.label} ${r.key}`).join(", ") === "Ruler R, Pins Alt+G" && rows.every((r) => r.faded && r.beside && r.corner && !r.lit),
     "the legend lists the actions that act, in the study's order, at the image's bottom left, each key faded beside its label", rows);
+  const spacing = await page.evaluate(() => {
+    const [a, b] = [...document.querySelectorAll(".keys-legend > .key-row")].filter((r) => r.checkVisibility());
+    return b.getBoundingClientRect().top - a.getBoundingClientRect().bottom;
+  });
+  check(spacing === 6, "the legend's rows stand 6px apart", spacing);
   const hint = await page.evaluate(() => ({ text: $("#ruler-btn kbd")?.textContent, keys: $("#ruler-btn").getAttribute("aria-keyshortcuts") }));
   check(hint.text === "R" && hint.keys === "R", "the Ruler button carries its key", hint);
   const z0 = await page.textContent("#zoom-label");
