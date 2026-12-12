@@ -58,7 +58,7 @@ async function opened(page, name) {
 const box = (page) => page.evaluate(() => {
   const shows = (s) => !!document.querySelector(s)?.checkVisibility();
   const row = (k) => ({ row: shows(`#areas-${k}-show`), ticked: $(`#areas-${k}-show`).checked, greyed: $(`#areas-${k}-show`).disabled, count: $(`#areas-${k}-count`).textContent,
-    eye: $(`#areas-${k}-show`).dataset.help, mark: shows(`#areas-${k}-mark`) && $(`#areas-${k}-mark`).textContent,
+    eye: $(`#areas-${k}-show`).dataset.help, mark: shows(`#areas-${k}-mark`) && $(`#areas-${k}-mark`).getAttribute("aria-label"),
     markable: shows(`#areas-${k}-mark`) && !$(`#areas-${k}-mark`).disabled, clear: shows(`#areas-${k}-clear`) && $(`#areas-${k}-clear`).dataset.help });
   return {
     tags: [...document.querySelectorAll("#file-tags .tag-chip")].map((c) => ({ tag: c.firstChild.textContent, x: !!c.querySelector(".untag"), dashed: c.classList.contains("inherited") })),

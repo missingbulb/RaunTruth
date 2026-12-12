@@ -241,17 +241,18 @@ body.resizing #layout { transition: none; }
 #file-tags .tag-chip { font-size: 12.5px; padding: 2px 9px; }
 #file-box dd.unsaid { color: var(--dim); font-style: italic; }
 #file-box { margin: 10px 0 0; }
-#file-name { display: flex; align-items: center; gap: 7px; word-break: break-all; font-size: 13px; cursor: pointer; list-style: none; }
+#file-name { display: flex; align-items: center; gap: 0; word-break: break-all; font-size: 13px; cursor: pointer; list-style: none; }
 #file-name::-webkit-details-marker { display: none; }
-#file-name::before { content: ""; flex: none; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px;
+/* its triangle centred under the eyes above it, its words where the rows' names begin */
+#file-name::before { content: ""; flex: none; width: 0; height: 0; margin: 0 12px 0 7px; border-style: solid; border-width: 5px 0 5px 7px;
   border-color: transparent transparent transparent var(--dim); transition: transform .15s; }
 #file-box[open] > #file-name::before { transform: rotate(90deg); }
 #file-box.empty > #file-name { cursor: default; pointer-events: none; }
 #file-box.empty > #file-name::before { display: none; }
-#file-info, #file-more-list { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0 13px; font-size: 12px; }
+#file-info, #file-more-list { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0 26px; font-size: 12px; }
 #file-info dt, #file-more-list dt { color: var(--dim); }
 #file-info dd, #file-more-list dd { margin: 0; overflow-wrap: anywhere; }
-#file-more { margin: 6px 0 0 13px; font-size: 12px; }
+#file-more { margin: 6px 0 0 26px; font-size: 12px; }
 #file-more > summary { color: var(--dim); cursor: pointer; }
 #file-more-list { margin-left: 13px; }
 /* a row per channel, on one line: its eye (a checkbox drawn as one), its name, its description behind a (?), the file's own name
@@ -1320,13 +1321,14 @@ html:not(.offline) #welcome-offline { display: none; }
 .tag-chip .untag { border: 0; background: transparent; padding: 0 3px; color: var(--dim); font-size: 13px; line-height: 1; }
 .tag-chip .untag:hover { color: var(--err); }
 /* the image's tags and areas, under the image picked: for its owner, its tags as one field, its chips and the text to add one
-   inside it, its Add showing once there is text to add; then a row per kind of area on one grid, so the rows line up: its eye,
-   its name over its count, Add Area, and its bin at the right */
-#areas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 8px; align-items: center;
-  margin: -2px 0 10px; font-size: 13px; }
+   inside it, its Add showing once there is text to add; then a row per kind of area, its columns those of the channels' rows
+   below, so that eyes, names and right edges line up down the box: its eye, its name over its count, and at the right a large +
+   and the bin, icons free of a button's frame as a tag's × is */
+#areas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 6px; align-items: center;
+  margin: -2px 0 8px; font-size: 13px; }
 #areas > :not(.areas-row) { grid-column: 1 / -1; }
 #areas[hidden] { display: none; }
-.tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 8px; padding: 0 8px 0 4px;
+.tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 6px; padding: 0 8px 0 calc(var(--field-pad) - 1px);
   border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); cursor: text; }
 .tag-field:focus-within { border-color: var(--accent); }
 .tag-field[hidden] { display: none; }
@@ -1335,28 +1337,30 @@ html:not(.offline) #welcome-offline { display: none; }
 .tag-field .tag-chip { margin: 3px 0; }
 .tag-field .tag-chip.inherited { padding-right: 9px; background: none; }
 .tag-field .tag-chip .untag { font-size: 15px; padding: 0 4px; }
-.tag-field input { flex: 1 0 7em; min-width: 0; border: 0; outline: 0; box-shadow: none; padding-left: 4px; }
+.tag-field input { flex: 1 0 7em; min-width: 0; border: 0; outline: 0; box-shadow: none; padding-left: 0; }
 #file-tags-add:placeholder-shown + #file-tags-go { visibility: hidden; }
-.areas-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 6px 0; }
-.areas-row + .areas-row { border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.areas-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 2px 0; }
 .areas-row > * { grid-row: 1; }
 .areas-row[hidden] { display: none; }
 .areas-row .eye-check { grid-column: 1; }
-.areas-what { grid-column: 2; display: flex; flex-direction: column; min-width: 0; }
+.areas-what { grid-column: 2; display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .areas-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.areas-what .hint { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.areas-row [id$=-mark] { grid-column: 3; font-size: 13px; padding-inline: 10px; }
-.areas-row [id$=-clear] { grid-column: 4; display: grid; place-items: center; padding: 0; }
-.areas-row [id$=-clear]:not(:disabled):hover { color: var(--err); }
-.areas-row [id$=-clear][hidden] { display: none; }
+.areas-what .hint { margin: 0; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.areas-row .row-act { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--r-chip);
+  background: none; color: var(--dim); }
+.areas-row .row-act:not(:disabled):hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.areas-row [id$=-mark] { grid-column: 3; }
+.areas-row [id$=-clear] { grid-column: 4; }
+.areas-row [id$=-clear]:not(:disabled):hover { color: var(--err); background: color-mix(in srgb, var(--err) 12%, transparent); }
+.areas-row .row-act[hidden] { display: none; }
 #areas-hint { margin: 6px 0 0; }
-/* a checkbox that shows or hides something, drawn as an eye, open while it shows and struck through while hidden, as a password
-   field's show toggle is: an area's, a channel's */
+/* a checkbox that shows or hides something, drawn as an eye, open and in the accent colour while it shows and struck through and
+   dim while hidden, as a password field's show toggle is: an area's, a channel's */
 input.eye-check { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 4px;
-  background: var(--text); cursor: pointer; opacity: .85;
+  background: var(--accent); cursor: pointer;
   -webkit-mask: var(--eye-open) center / 18px 18px no-repeat; mask: var(--eye-open) center / 18px 18px no-repeat; }
-input.eye-check:not(:checked) { background: var(--dim); opacity: .7; -webkit-mask-image: var(--eye-shut); mask-image: var(--eye-shut); }
-input.eye-check:not(:disabled):hover { opacity: 1; background: var(--accent); }
+input.eye-check:not(:checked) { background: var(--dim); -webkit-mask-image: var(--eye-shut); mask-image: var(--eye-shut); }
+input.eye-check:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 75%, var(--text)); }
 input.eye-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 input.eye-check:disabled { opacity: .3; cursor: default; }
 :root {

@@ -504,7 +504,8 @@ nobody has decided: what the page does there is not a requirement yet.
   of icon button and three looks of text field. The stylesheet names the sizes once (`--ctl-h`, 32 px; `--bar-h`, 28 px;
   `--field-pad`) and every control takes them. A button with words is 32 px tall where it stands in a panel or a dialog,
   and 28 px where it sits in a bar or in a row among other things: the toolbar, a box's header, the stage band, an
-  image's tile or row. A button of an icon alone is a square of its place's height with the controls' corners, bordered;
+  image's tile or row. A button of an icon alone is a square of its place's height with the controls' corners, bordered
+  (but for a row's own small actions, a tag's × and an area row's + and bin, frameless by the owner's call of 2026-12-12);
   the header's dark and light switch too. A text field or a menu is 32 px tall with one padding and one background.
   A link, the page's own or one leading away, has the accent colour and is underlined only under the pointer. Every
   control's words begin with a capital. A status is a pill and an action is a button, never alike. In a dialog the
@@ -527,15 +528,16 @@ nobody has decided: what the page does there is not a requirement yet.
     (`req/shell/study/stage`): the tags as one field, the only place they show and are edited: the image's own carry a ×,
     those its folders give it show dashed, and the field's text, Add a tag, adds one of the image's own on Enter or on its
     Add, shown once there is text to add. Under it a row each for Damaged areas (`req/shell/data/damaged`) and Area of
-    interest (`req/shell/data/area-of-interest`), the rows' parts lined up: its eye; the kind's name with its count under it;
-    Add Area, which lassoes one on the image itself, never on its preview ("Load Original to mark the image's areas: they are
-    drawn on the image itself." says so while a preview shows); and at the right, while it has any, a bin, "Remove the damaged
-    areas" or "Remove the area of interest" (approved by the owner on 2026-12-12).
+    interest (`req/shell/data/area-of-interest`), low, their parts in the channels' columns below so that eyes, names and right
+    edges line up down the box: its eye; the kind's name with its count under it; a large +, named Add Area, which lassoes one on
+    the image itself, never on its preview ("Load Original to mark the image's areas: they are drawn on the image itself." says
+    so while a preview shows); and at the right, while it has any, a bin, "Remove the damaged areas" or "Remove the area of
+    interest" (approved by the owner on 2026-12-12). The + and the bin are icons free of a button's frame, as a tag's × is.
   - To anyone else, and to the owner in a stage that freezes the data: the tags read only, a little larger than the box's
     small print, and a row only for each kind the image has, with its eye, name and count and no Add Area or bin; an image
     with no tags and no areas adds no control at all.
 
-  The eye is a checkbox drawn as an eye, open while the areas show and struck through while hidden, as a password field's show
+  The eye is a checkbox drawn as an eye, open and in the accent blue while the areas show and struck through and dim while hidden, as a password field's show
   toggle is, the same control as each channel's (`req/shell/channels/rows`); ticked as the image opens, greyed while the row has
   none, it hides or shows those areas on the image and says it changes nothing counted ("Hide the damaged areas on the image;
   the summary and analysis still leave them out", "Hide the area of interest on the image; the summary still counts inside
