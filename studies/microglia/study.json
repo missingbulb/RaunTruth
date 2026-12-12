@@ -1,6 +1,6 @@
 {
   "title": "Microglia Finder",
-  "description": "Microglia in Iba1 fluorescence sections of the hippocampus, each cell outlined round its DAPI nucleus, its processes measured, and the CD68 inside the cells set against outside them.",
+  "description": "Microglia in Iba1 hippocampal sections, each outlined round its DAPI nucleus, its processes measured, and CD68 inside the cells set against outside.",
   "stage": "Develop",
   "summary": {"mask": true},
   "results": {"measures": [{"key": "cells", "title": "Microglia", "count": ["cells"]}]},
