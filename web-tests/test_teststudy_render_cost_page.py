@@ -3,7 +3,7 @@ times it (teststudy_render_cost.mjs, render_cost.py), against teststudy_render_c
 import pytest
 from render_cost import holds
 
-pytestmark = [pytest.mark.full, pytest.mark.chromium_only]
+pytestmark = [pytest.mark.full, pytest.mark.chromium_only, pytest.mark.reached]
 
 
 # over 3 s: every scenario played on a page of each size, each action let end before the next, and the counts are

@@ -4505,7 +4505,12 @@ starting the longest of its tests first on two workers per core (set by the owne
 the tests timed against a bound, marked `alone`, on their own (set by the owner on 2026-12-11, once a bound failed
 beside another worker; `shard.py run`), and every push to main runs it again, so it has run on
   anything a release can ship: a green run on main wakes the site release (`.github/workflows/tests-full.yml`). The
-  nightly run also runs it on Firefox and WebKit (`req/checks/other-engines`). The `full` mark still names the tests that
+  nightly run also runs it on Firefox and WebKit (`req/checks/other-engines`). Two kinds of test run on fewer pull
+  requests (set by the owner on 2026-12-12): a test marked `reached` (each study's render-cost test,
+  `req/checks/render-cost`) runs on a pull request only where the change reaches it, by the map of what each test read
+  (`req/checks/quick-loop/reads`), and on every push to main and every night; a test timed against a bound (marked
+  `alone`) runs only on the nightly and hand-started Full tests runs, on its own after the rest, where `TIMED` is set
+  (`shard.py run`). The `full` mark still names the tests that
   drive Node, Pyodide or a browser, or measure speed or memory, so `-m "not full"` runs where neither is installed
   (`web-tests/test_ci_split.py`); the loop a session works in is `req/checks/quick-loop`. The repo's Claudinite checks run on every PR and every push to main, in a job of
   their own (set by the owner on 2026-11-16), so a PR breaking one is red before it merges.
