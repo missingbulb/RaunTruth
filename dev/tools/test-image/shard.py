@@ -1,7 +1,8 @@
 """The tests one runner of several runs (req/checks/ci-sets): GROUP names one of the groups in groups.json, each a part
 of the test set by what it covers, and keeps the tests whose files it names, a file going to the first group naming
 it. Loaded with pytest -p shard; with no GROUP, every test runs. A test marked alone runs only where ALONE is set, which
-`run` sets for a second pass on one worker. Run from the repo root:
+`run` sets for a second pass on one worker where TIMED is set; a test marked reached runs, where REACHED is set, only if
+the change reaches it (quick.py). Run from the repo root:
 
   python3 dev/tools/test-image/shard.py names     the groups' names, as JSON, for the workflow's runners
   python3 dev/tools/test-image/shard.py paths     the folders the test set is collected from
@@ -126,9 +127,38 @@ def verdict(parallel, alone):
     return max(found) if found else 5
 
 
+def reach_plan():
+    """What the change reaches, for reaching: whether every test, the reached tests of the map, the changed test
+    files and the tests the map names."""
+    import quick
+    import reads
+    found = reads.load()
+    reached = quick.reached_here(found)
+    return {'all': reached['all'], 'tests': sorted(reached['tests']), 'test_files': sorted(reached['test_files']), 'mapped': sorted(found['tests'])}
+
+
+def reaching(items, plan):
+    """items but the tests marked reached that the change does not reach; one the map does not name, it cannot tell."""
+    tests, files, mapped = set(plan['tests']), set(plan['test_files']), set(plan['mapped'])
+
+    def reached(item):
+        name = item.nodeid if item.nodeid in mapped else item.nodeid.split('[')[0]
+        return plan['all'] or name not in mapped or name in tests or item.nodeid.split('::')[0] in files
+    return [i for i in items if not i.get_closest_marker('reached') or reached(i)]
+
+
 def run(args, env, cwd=None):
-    """pytest with args, then its tests timed against a bound alone, on one worker, so nothing else shares the CPU."""
+    """pytest with args, then, where TIMED is set, its tests timed against a bound alone, on one worker, so nothing
+    else shares the CPU; where REACHED is set, each part told what the change reaches."""
+    if env.get('REACHED'):
+        path = os.path.join(cwd or '.', '.pytest_cache', 'reached.json')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(reach_plan(), f)
+        env = {**env, 'REACHED_PLAN': os.path.abspath(path)}
     first = subprocess.run(args, env=env, cwd=cwd).returncode
+    if not env.get('TIMED'):
+        return first
     alone = list(args)
     if '-n' in alone:
         alone[alone.index('-n') + 1] = '0'
@@ -141,6 +171,12 @@ def pytest_collection_modifyitems(config, items):
     if len(keep) < len(items):
         config.hook.pytest_deselected(items=[item for item in items if item not in keep])
         items[:] = keep
+    if os.environ.get('REACHED_PLAN'):
+        with open(os.environ['REACHED_PLAN'], encoding='utf-8') as f:
+            keep = reaching(items, json.load(f))
+        if len(keep) < len(items):
+            config.hook.pytest_deselected(items=[item for item in items if item not in keep])
+            items[:] = keep
     if os.environ.get('GROUP'):
         keep = set(mine([item.nodeid for item in items], os.environ['GROUP'], groups()))
         config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in keep])
