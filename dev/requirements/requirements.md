@@ -521,7 +521,8 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-08 (missingbulb/RaunTruth#1320, step 2), in place of Study Setup's image dialog (`req/setup/image`):
   the areas are marked on the study page, in the Image box, and the box also shows every tag the image carries in the study,
   its own and those its folders give it (`req/shell/data/tags`). Changed by the owner on 2026-12-12: the box runs, top to
-  bottom, the image picked, then, untitled, its tags and areas, then its channels, then its Image Properties...
+  bottom, the image picked, then, untitled, its tags and areas, then a rule, for everyone, then its channels, then its Image
+  Properties...
   (`req/shell/image/file-info`). For an image opened from the study's store:
 
   - To the study's owner (the store lets them write the study's root), while the stage lets the study's data change
@@ -529,12 +530,12 @@ nobody has decided: what the page does there is not a requirement yet.
     those its folders give it show dashed, and the field's text, Add a tag, adds one of the image's own on Enter or on its
     Add, shown once there is text to add. Under it a row each for Damaged areas (`req/shell/data/damaged`) and Area of
     interest (`req/shell/data/area-of-interest`), low, their parts in the channels' columns below so that eyes, names and right
-    edges line up down the box: its eye; the kind's name with its count under it; a large +, named Add Area, which lassoes one on
+    edges line up down the box: its eye; the kind's name with its count after it, "Damaged areas (2)" (the owner's call of 2026-12-12); a large +, named Add Area, which lassoes one on
     the image itself, never on its preview ("Load Original to mark the image's areas: they are drawn on the image itself." says
     so while a preview shows); and at the right, while it has any, a bin, "Remove the damaged areas" or "Remove the area of
     interest" (approved by the owner on 2026-12-12). The + and the bin are icons free of a button's frame, as a tag's × is.
   - To anyone else, and to the owner in a stage that freezes the data: the tags read only, a little larger than the box's
-    small print, and a row only for each kind the image has, with its eye, name and count and no Add Area or bin; an image
+    small print, and a row only for each kind the image has, with its eye, name and count and no + or bin; an image
     with no tags and no areas adds no control at all.
 
   The eye is a checkbox drawn as an eye, open and in the accent blue while the areas show and struck through and dim while hidden, as a password field's show

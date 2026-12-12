@@ -259,7 +259,8 @@ body.resizing #layout { transition: none; }
    for it, one slider holding its black and white points over a ramp from black to white, and its colour
    picker, the one part in the channel's colour */
 :root { --channel-tracks: auto minmax(0, max-content) minmax(60px, 1fr) auto; }
-#channels { display: grid; grid-template-columns: var(--channel-tracks); gap: 6px; font-size: 13px; }
+/* ruled off from what the image is, above them: its name, tags and areas */
+#channels { display: grid; grid-template-columns: var(--channel-tracks); gap: 6px; font-size: 13px; border-top: 1px solid var(--line); padding-top: 10px; }
 #channels:empty { display: none; }
 .channel { display: grid; grid-column: 1 / -1; grid-template-columns: var(--channel-tracks); column-gap: 6px; align-items: center; }
 #channels > .channel { grid-template-columns: subgrid; }
@@ -1322,10 +1323,10 @@ html:not(.offline) #welcome-offline { display: none; }
 .tag-chip .untag:hover { color: var(--err); }
 /* the image's tags and areas, under the image picked: for its owner, its tags as one field, its chips and the text to add one
    inside it, its Add showing once there is text to add; then a row per kind of area, its columns those of the channels' rows
-   below, so that eyes, names and right edges line up down the box: its eye, its name over its count, and at the right a large +
+   below, so that eyes, names and right edges line up down the box: its eye, its name and its count, and at the right a large +
    and the bin, icons free of a button's frame as a tag's × is */
 #areas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 6px; align-items: center;
-  margin: -2px 0 8px; font-size: 13px; }
+  margin: -2px 0 10px; font-size: 13px; }
 #areas > :not(.areas-row) { grid-column: 1 / -1; }
 #areas[hidden] { display: none; }
 .tag-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin: 0 0 6px; padding: 0 8px 0 calc(var(--field-pad) - 1px);
@@ -1343,9 +1344,9 @@ html:not(.offline) #welcome-offline { display: none; }
 .areas-row > * { grid-row: 1; }
 .areas-row[hidden] { display: none; }
 .areas-row .eye-check { grid-column: 1; }
-.areas-what { grid-column: 2; display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.areas-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.areas-what .hint { margin: 0; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.areas-what { grid-column: 2; display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; }
+.areas-name { overflow: hidden; text-overflow: ellipsis; }
+.areas-what .hint { flex: none; margin: 0; font-size: inherit; font-variant-numeric: tabular-nums; }
 .areas-row .row-act { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--r-chip);
   background: none; color: var(--dim); }
 .areas-row .row-act:not(:disabled):hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }

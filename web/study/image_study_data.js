@@ -16,7 +16,6 @@ const MARKED = { damaged: "Damaged area marked.", interest: "Area of interest ma
 const REMOVED = { damaged: "Removed the damaged areas from the study.", interest: "Removed the area of interest from the study." };
 const ASK = { damaged: "Remove the damaged areas of this image?", interest: "Remove the area of interest of this image?" };
 const LASSO = { damaged: "Drag around the damaged area", interest: "Drag around the area of interest" };
-const ONE = { damaged: "damaged area", interest: "area" };
 const NAMED = { damaged: "damaged areas", interest: "area of interest" };
 // what each kind's eye says it does: it only hides the areas from view, never from what is counted
 const HIDE = { damaged: "Hide the damaged areas on the image; the summary and analysis still leave them out",
@@ -65,7 +64,7 @@ export function imageStudyData({ $, st, page, remote, place, account, owner, edi
     for (const k of KINDS) {
       const n = stored() ? areas[k].length : 0, row = $(`#areas-${k}-show`).closest(".areas-row");
       row.hidden = !ours && !n; if (!row.hidden) rows++;
-      $(`#areas-${k}-count`).textContent = !n ? "none" : n === 1 ? `1 ${ONE[k]}` : `${n} ${ONE[k]}s`;
+      $(`#areas-${k}-count`).textContent = `(${n})`;
       const eye = $(`#areas-${k}-show`), says = shown[k] ? HIDE[k] : HIDE[k].replace(/^Hide/, "Show");
       eye.disabled = !n; eye.checked = shown[k];
       eye.dataset.help = says; eye.setAttribute("aria-label", says);
