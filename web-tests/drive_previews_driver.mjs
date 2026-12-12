@@ -103,8 +103,10 @@ try {
   await page.hover(stackRow);
   await orMissed(page.waitForFunction((sel) => document.querySelector(sel + " .pic canvas"), stackRow, { timeout: STEP }));
   const f1 = await frame();
-  await orMissed(page.waitForFunction(([sel, f1]) => document.querySelector(sel + " .pic canvas")?.toDataURL() !== f1, [stackRow, f1], { timeout: STEP }));
-  const f2 = await frame();
+  // the picture the wait saw, never the canvas read again: at the tests' motion pace a frame turns the stack by tens of
+  // degrees, and a later read can find f1's picture back
+  const f2 = await orMissed(page.waitForFunction(([sel, f1]) => { const now = document.querySelector(sel + " .pic canvas")?.toDataURL(); return now && now !== f1 && now; },
+    [stackRow, f1], { timeout: STEP }).then((h) => h.jsonValue()));
   check(!!f1 && !!f2 && f1 !== f2, "hovering a stack's row turns it");
   if (shots && f2) fs.writeFileSync(path.join(shots, "turning.png"), Buffer.from(f2.split(",")[1], "base64"));
   await page.mouse.move(5, 5);
