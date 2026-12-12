@@ -2,7 +2,8 @@
 // seeded random runs of every edit on the fixtures, each applied to the model as it stands and, through
 // fixtures/model_before_sharing.js, to the model as the edits kept it before, the two written out the same to the byte
 // after every step, and at the end of one run in ten its counts, the Summary's numbers and its networks too. Files whose point ids are not
-// whole numbers among them. Run: node web-tests/test_model_equivalence.mjs [runs]
+// whole numbers among them. PART/PARTS plays only the runs whose number leaves PART over PARTS, and the fixtures' own cases in
+// part 0 alone, so the parts together play every run once. Run: node web-tests/test_model_equivalence.mjs [runs] [PART/PARTS]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as Mo from '../web/model/model.js';
@@ -10,7 +11,7 @@ import * as Before from './fixtures/model_before_sharing.js';
 import { summarize } from '../web/summary-box/summary.js';
 import { networks } from '../web/summary-box/networks.js';
 
-const RUNS = Number(process.argv[2] ?? 2000);
+const RUNS = Number(process.argv[2] ?? 2000), [PART, PARTS] = (process.argv[3] ?? '0/1').split('/').map(Number);
 const read = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
 const TWELVE = read('cd31_frontal_x20_r_1_slices1-12.vessels.json'), SAMPLE = read('format-v2-sample.vessels.json');
 // a file with its points' ids turned into others of the same file
@@ -62,7 +63,7 @@ const written = (M, m) => JSON.stringify([{ ...m, nodes: [...m.nodes.entries()] 
 const counted = (M, m) => JSON.stringify([M.stats(m), M.pieceCounts(m)]);
 const outcome = (f) => { try { return { model: f() }; } catch (e) { return { threw: `${e.constructor.name}: ${e.message}` }; } };
 
-const tests = {
+const fixtures = {
   'each fixture reads and writes back as before'() {
     for (const [name, j] of Object.entries(FILES)) assert.equal(written(Mo, Mo.parse(j)), written(Before, Before.parse(j)), name);
     for (const j of [TWELVE, SAMPLE]) assert.deepEqual(Mo.toJSON(Mo.parse(j)), Before.toJSON(Before.parse(j)));
@@ -76,9 +77,12 @@ const tests = {
       assert.equal(written(Mo, now), written(Before, was), `after ${k + 1}`);
     }
   },
-  [`${RUNS} seeded runs of random edits write out the same, step by step`]() {
+};
+const tests = {
+  ...(PART === 0 ? fixtures : {}),
+  [`${RUNS} seeded runs of random edits write out the same, step by step${PARTS > 1 ? `, part ${PART} of ${PARTS}` : ''}`]() {
     const files = Object.keys(FILES), seen = {};
-    for (let run = 0; run < RUNS; run++) {
+    for (let run = PART; run < RUNS; run += PARTS) {
       const r = random(run + 1), file = files[run % files.length], adds = file !== 'words';
       let now = Mo.parse(FILES[file]), was = Before.parse(FILES[file]);
       const steps = 1 + Math.floor(r() * 8), done = [];
@@ -103,4 +107,4 @@ const tests = {
 
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { fn(); n++; console.log('ok', name); }
-assert.equal(n, 3);
+assert.equal(n, PART === 0 ? 3 : 1);
