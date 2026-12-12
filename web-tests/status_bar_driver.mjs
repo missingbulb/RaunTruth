@@ -341,7 +341,8 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await mustHold(Object.values(all).every((x) => x.rolled > 0 && x.anim.every((a) => a === "roll")), "the disk, memory, network and CPU each rolled to a new value", all);
   // with reduced motion asked for, a new value changes without rolling
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const before = all["sb-net"].rolled;
+  // counted once reduced motion is on: the bar rolls its values every second, so one may have rolled since `all`
+  const before = await page.evaluate(() => window.seen["sb-net"].rolled);
   await page.evaluate((u) => fetch(u, { cache: "no-store" }).then((r) => r.arrayBuffer()), origin + "/big");
   await orMissed(page.waitForFunction((n) => window.seen["sb-net"].rolled > n, before, { timeout: STEP }));
   const calm = await page.evaluate(() => window.seen["sb-net"]);
