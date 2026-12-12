@@ -180,8 +180,8 @@ export function mount(shell) {
   for (const b of toolButtons) b.onclick = () => { const t = b.dataset.tool; w.set({ tool: w.get().study.tool === t ? null : t }); };
   const size = $("#mg-brush");
   size.oninput = () => w.set({ brush: +size.value });
-  const sized = (d) => () => { const v = Math.min(+size.max, Math.max(+size.min, w.get().study.brush + d)); w.set({ brush: v }); };
-  shell.actions.handle({ "brush-smaller": sized(-0.5), "brush-larger": sized(0.5) });
+  const sized = (d) => () => { const v = Math.round(10 * Math.min(+size.max, Math.max(+size.min, w.get().study.brush + d))) / 10; w.set({ brush: v }); };
+  shell.actions.handle({ "brush-smaller": sized(-0.1), "brush-larger": sized(0.1) });
   w.watch("tools", (s) => ({ tool: s.study.tool, brush: s.study.brush }), ({ tool, brush }) => {
     for (const b of toolButtons) b.setAttribute("aria-pressed", String(b.dataset.tool === tool));
     if (+size.value !== brush) size.value = brush;

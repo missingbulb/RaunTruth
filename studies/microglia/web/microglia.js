@@ -15,8 +15,8 @@ import * as summaryBox from "./summary-box/summary.js";
 export const parts = { "model-view-layer": modelViewLayer, "model-edit-layer": modelEditLayer, "ground-truth-tasks": groundTruthTasks, "context-menu": contextMenu, "summary-box": summaryBox };
 // the study's own view state, the walk's (model/walk.js): whether it has begun, the steps gone through, newest last, how
 // many times the tagger moved it and whether that move frames its area; and the outline tool on (grow, brush, erase or
-// none) and the brush's radius in image pixels
-export const viewState = { started: false, back: Object.freeze([]), moved: 0, frame: false, tool: null, brush: 2 };
+// none) and the brush's radius in µm
+export const viewState = { started: false, back: Object.freeze([]), moved: 0, frame: false, tool: null, brush: 0.7 };
 
 // an array the finder's answer carries, out of the bytes it came with ({$bytes: [offset, length], dtype, shape} in meta)
 const KINDS = { uint8: Uint8Array, uint16: Uint16Array };

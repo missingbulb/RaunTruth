@@ -128,8 +128,9 @@ are the study's results, so the outlines must be exact and the page gives tools 
   Asked by the owner on 2026-12-12: simple tools for exact morphology (`docs/research/tagging.md` §4). Grow: a click
   on a process takes in what the cell's own Iba1 reaches there from its soma, the bottleneck path from the nucleus
   no darker than the clicked pixel; Brush paints, Erase cuts and keeps the part joined to the nucleus; the slider
-  and [ ] set the brush's size, G, B and E pick a tool. Each change is one GT action, `outline`, undone as any other;
-  a cell added by a click is outlined by Grow at once. **Tentative**: the tools' hover help waits for the owner.
+  and [ ] set the brush's radius in µm, G, B and E pick a tool. Each change is one GT action, `outline`, undone as
+  any other; a cell added by a click is outlined by Grow at once. The tools' hover help approved by the owner on
+  2026-12-12, the slider's in µm.
   Tests: `web-tests/test_outline_tools.mjs`, `web-tests/test_gt_actions.mjs`.
   </details>
 

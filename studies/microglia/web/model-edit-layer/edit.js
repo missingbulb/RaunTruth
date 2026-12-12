@@ -51,7 +51,7 @@ export function mount(shell) {
   };
 
   function paint(e, c, tool) {
-    const s = w.get(), r = Math.max(0.5, s.study.brush), reach = REACH_UM / um(), [cx, cy] = centre(c);
+    const s = w.get(), r = Math.max(0.5, s.study.brush / um()), reach = REACH_UM / um(), [cx, cy] = centre(c);
     const box = [Math.max(0, Math.floor(cx - reach)), Math.max(0, Math.floor(cy - reach)), Math.min(st.W, Math.ceil(cx + reach)), Math.min(st.H, Math.ceil(cy + reach))];
     const o = within(c.mask ? decode(c.mask) : null, box), points = [shell.viewer.toImage(e)], taken = takenBy(s.model, c.id), v = tool === "brush" ? 1 : 0;
     stroke(o, points, r, v, taken); show(c, o);
@@ -105,7 +105,7 @@ export function mount(shell) {
     if (!on) { if (cursor) { cursor.remove(); cursor = null; } return; }
     const [x, y] = shell.viewer.toImage(e);
     if (!cursor?.isConnected) { cursor = shell.svg("circle", { class: "mg-brush" }); shell.viewer.layer("mg-cursor", "tools").replaceChildren(cursor); }
-    cursor.setAttribute("cx", x); cursor.setAttribute("cy", y); cursor.setAttribute("r", Math.max(0.5, s.study.brush));
+    cursor.setAttribute("cx", x); cursor.setAttribute("cy", y); cursor.setAttribute("r", Math.max(0.5, s.study.brush / um()));
     cursor.classList.toggle("erase", s.study.tool === "erase");
   }, { signal: shell.signal });
 
