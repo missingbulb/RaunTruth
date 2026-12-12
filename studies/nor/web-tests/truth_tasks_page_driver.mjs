@@ -18,6 +18,8 @@ import { legend, legendRows, keepStudyKeyListeners, studyTakes } from "../../../
 import { pw, launch, check, mustHold } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { frames } from "../../../web-tests/page_frames.mjs";
+import { idle } from "../../../web-tests/page_until.mjs";
+import { record, scripted, animated } from "../../../web-tests/page_motions.mjs";
 
 const [answers, image] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -60,6 +62,7 @@ async function open(stage, more = {}) {
     .keeps({ ["nor-mask-v1:" + path.basename(image)]: JSON.stringify(MASKED) });
   const ctx = await device.context();
   await keepStudyKeyListeners(ctx);
+  await record(ctx);
   ctx.on("request", (q) => { if (q.resourceType() === "image" && !q.url().startsWith(origin) && /^https?:/.test(q.url())) pictures.push(q.url()); });
   const page = await device.opens("nor", { until: "none" });
   await page.waitForFunction(() => !!document.querySelector("#run") && document.querySelector("#status").textContent.startsWith("Ready"));
@@ -276,17 +279,23 @@ mustHold((await now()).cur === skipFrom, "Back returns to the skipped one");
 // (req/shell/resources-dialog/animations) it comes in at once, nothing sliding
 {
   const [one, two] = W.filter((x) => x.t === "pass").slice(0, 2).map((x) => x.key);
+  // the cards' slides as they begin and end (page_motions.mjs): the one leaving and the one coming in, each its own
   const goSee = async (k) => {
-    await page.evaluate((k) => nor.goTo(k), k); await frames(page, 1);
-    return page.evaluate(() => ({ cur: nor.state.cur, anims: $("#task-stage").getAnimations({ subtree: true }).length, leaving: document.querySelectorAll("#task-stage .leaving").length }));
+    const since = await scripted(page);
+    await page.evaluate((k) => nor.goTo(k), k); await idle(page);
+    const slid = await page.evaluate((n) => window.scriptMotions.slice(n).length, since);
+    const out = slid ? await animated(page, since, ".leaving", "transform") : { missing: true };
+    const into = slid ? await animated(page, since, "#task-card .card", "transform") : { missing: true };
+    await cardAtRest();
+    return { cur: await page.evaluate(() => nor.state.cur), slid, out: !out.missing, in: !into.missing, leaving: await page.evaluate(() => document.querySelectorAll("#task-stage .leaving").length) };
   };
-  await goSee(one); await cardAtRest();
-  const moving = await goSee(two); await cardAtRest();
-  await goSee(one); await cardAtRest();
+  await goSee(one);
+  const moving = await goSee(two);
+  await goSee(one);
   await page.evaluate(() => $("#motion").click());
   const cut = await goSee(two), back = await goSee(skipFrom);
   await page.evaluate(() => $("#motion").click());
-  mustHold(moving.cur === two && moving.anims > 0 && moving.leaving === 1 && cut.cur === two && cut.anims === 0 && cut.leaving === 0 && back.cur === skipFrom,
+  mustHold(moving.cur === two && moving.slid === 2 && moving.out && moving.in && cut.cur === two && cut.slid === 0 && cut.leaving === 0 && back.cur === skipFrom,
     "a candidate's card slides in over the last, and at once with animations off", { moving, cut, back });
 }
 

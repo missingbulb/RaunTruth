@@ -16,6 +16,8 @@ import { ENGINE, SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { serve, atStage, ALGORITHMS, drawnStack } from "./stand_in.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames, viewDrawn } from "../../../web-tests/page_frames.mjs";
+import { idle } from "../../../web-tests/page_until.mjs";
+import { record, scripted, animated } from "../../../web-tests/page_motions.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { parseModel } from "../../../web/shared/model_file.js";
@@ -56,6 +58,7 @@ const listed = () => page.evaluate(() => [...document.querySelectorAll("#gt-task
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
 
 try {
+  await record(await device.context());
   page = await device.opens("vascular");
   // the numbers the page shows are the shipped metrics file's, which the lab writes
   const quality = JSON.parse(fs.readFileSync(path.join(repo, "studies", "vascular", "web", "algorithm_metrics.json"), "utf8"));
@@ -374,18 +377,23 @@ try {
   // the next doubt's card slides in over the last; with the page's animations turned off
   // (req/shell/resources-dialog/animations) it comes in at once, nothing sliding
   {
+    // the cards' slides as they begin and end (page_motions.mjs): the one leaving and the one coming in, each its own
     const reject = async () => {
+      const since = await scripted(page);
       const was = await page.evaluate(() => { const k = window.vascular.tasks().key; document.querySelector("#task-card .verdict .no").click(); return k; });
-      await frames(page, 1);
-      return page.evaluate((was) => ({ moved: window.vascular.tasks().key !== was, anims: $("#task-stage").getAnimations({ subtree: true }).length,
-        leaving: document.querySelectorAll("#task-stage .leaving").length }), was);
+      await idle(page);
+      const slid = await page.evaluate((n) => window.scriptMotions.slice(n).length, since);
+      const out = slid ? await animated(page, since, ".leaving", "transform") : { missing: true };
+      const into = slid ? await animated(page, since, "#task-card > *", "transform") : { missing: true };
+      await page.waitForFunction(() => !document.querySelector("#task-stage .leaving") && !$("#task-stage").getAnimations({ subtree: true }).length);
+      return { moved: await page.evaluate((was) => window.vascular.tasks().key !== was, was), slid, out: !out.missing, in: !into.missing,
+        leaving: await page.evaluate(() => document.querySelectorAll("#task-stage .leaving").length) };
     };
     const moving = await reject();
-    await page.waitForFunction(() => !document.querySelector("#task-stage .leaving") && !$("#task-stage").getAnimations({ subtree: true }).length);
     await page.evaluate(() => $("#motion").click());
     const cut = await reject();
     await page.evaluate(() => $("#motion").click());
-    check(moving.moved && moving.anims > 0 && moving.leaving === 1 && cut.moved && cut.anims === 0 && cut.leaving === 0,
+    check(moving.moved && moving.slid === 2 && moving.out && moving.in && cut.moved && cut.slid === 0 && cut.leaving === 0,
       `a doubt's card slides in over the last, and at once with animations off: ${JSON.stringify({ moving, cut })}`);
   }
   await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "doubts"; k++) document.querySelector("#task-card .verdict .no").click(); });
