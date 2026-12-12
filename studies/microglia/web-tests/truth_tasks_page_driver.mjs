@@ -12,20 +12,11 @@ import { world } from "../../../web-tests/world.mjs";
 import { idle } from "../../../web-tests/page_until.mjs";
 import { pw, launch, check, mustHold } from "../../../web-tests/harness.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
+import { finderWorker } from "./finder_stand_in.mjs";
 
 const [studies, png, cellsJson, missedJson, shots] = process.argv.slice(2);
 const CELLS = JSON.parse(cellsJson), MISSED = JSON.parse(missedJson);
-// the study's Python as the bridge runs it: its one run answers the cells given, as the finder's answer carries them
-const WORKER = `
-const CELLS = ${JSON.stringify(CELLS)};
-postMessage({ type: "ready", info: {} });
-onmessage = ({ data: m }) => {
-  if (m.type === "study") postMessage({ type: "ready", info: {} });
-  else if (m.type === "open") postMessage({ type: "held" });
-  else if (m.type === "call" && m.action === "run")
-    postMessage({ type: "result", action: "run", meta: { format: "microglia-model/1", cells: CELLS, um: 0.34, level: 6, seconds: 0 }, bytes: null, echo: m.echo });
-};`;
-const { origin, server } = await serveSite({ "/web/worker.js": WORKER, "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
+const { origin, server } = await serveSite({ "/web/worker.js": finderWorker(CELLS), "/web/vendor/wheels.json": "[]", "/web/studies.json": { file: studies } });
 const browser = await launch(pw), w = world(browser, origin);
 const tagger = w.tagger("microglia");
 let failed = false;
