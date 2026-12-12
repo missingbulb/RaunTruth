@@ -47,9 +47,8 @@ export async function fakeFilePicker(ctx) {
         return { kind: "file", name, createWritable: async () => ({
           write: async (data) => { parts.push(data); },
           close: async () => {
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(new Blob(parts)); a.download = name; a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            const href = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(new Blob(parts)); });
+            Object.assign(document.createElement("a"), { href, download: name }).click();
           },
         }) };
       };
