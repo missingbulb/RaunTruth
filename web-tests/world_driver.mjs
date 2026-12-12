@@ -72,7 +72,8 @@ try {
   const cache = w.folder("Cache").public();
   const aPng = cache.holds(image.png("a.png", { width: 64 }));
   const lister = w.device().remembersDriveLink(cache);
-  const shelf = await lister.opens(undefined, { until: "title" });
+  // ready: the study's own image browser in place, which the Drive dialog lists through
+  const shelf = await lister.opens(undefined);
   await pressDrive(shelf);
   const listed = await shelf.$$eval("#remote-list .item", (rs) => rs.map((r) => [r.dataset.id, r.textContent.trim()]));
   check(listed.length === 1 && listed[0][0] === aPng.id && listed[0][1].includes("a.png"), "a public folder holds the image it was given, and the Drive dialog lists it", listed);
