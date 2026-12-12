@@ -1,0 +1,132 @@
+# Layers
+
+## The layers in one picture
+
+A study's page code (`studies/<id>/web/`, the test study's `web-tests/studies/teststudy/web/`) in three layers, and
+the shell between them (`req/shell/study/layers`, `req/shell/study/watched`):
+
+```
+                 a click, a key, a drag
+                          |
+   +----------------------v------------------------+
+   |  PARTS   one folder per slot of the page      |   draw their own corner of the page,
+   |  model-view-layer   model-edit-layer          |   listen to the person there
+   |  ground-truth-tasks summary-box  context-menu |
+   +------+--------------------------------^-------+
+          |  gt.act(action)                |  watch(name, select, draw)
+          |  watched.set({selected: ...})  |  "tell me when THIS changed"
+   +------v--------------------------------+-------+
+   |  SHELL   the action log (undo, redo, save)    |   one frozen snapshot per event:
+   |          the watched state                    |   { model, shown, ui, study, page }
+   +------+----------------------------------------+
+          |  run(model, action) -> new model       selectors(model) -> numbers, lists
+   +------v----------------------------------------+
+   |  MODEL   studies/<id>/web/model/              |   plain calculation: no page, no shell,
+   |          actions, run, selectors              |   no clock, no network
+   +-----------------------------------------------+
+
+   services/ (engines, downloads)  <-- only the study's page module (studies/<id>/web/<id>.js) starts them
+```
+
+1. **The model changes in one way only**: a part calls `gt.act(action)`; the model layer's `run` returns a new
+   model; the shell's log keeps it. Nothing ever edits a model in place.
+2. **What is on screen but not in the model** (selected, hover, task step, area, a drag's preview, and the keys a
+   study declares) lives in the shell's watched state, written with `watched.set({...})`.
+3. **A control learns of a change by watching**: it names what it shows (`select`) and how to show it (`draw`). The
+   shell calls `draw` once, at the end of the event, and only if what was selected really changed.
+4. **Parts do not call each other and do not share variables.** A part imports only its own folder and `model/`.
+   `shared` is frozen: constants only.
+5. **`model/` imports only `model/`** and touches no page, timer or network. That is what lets it be tested and
+   timed without a browser.
+6. **`services/` is started by the page module only**, which is also the only study file that may listen to the
+   log directly (`gt.on`).
+7. **A drag shows a preview**: only the dragged item and its layer follow the pointer; the Summary and the task
+   counts change on drop.
+8. **A new study file goes in exactly one of**: a part folder, `model/`, `services/`, or a data folder holding no
+   scripts. A check refuses anything else, and refuses an import that crosses these lines.
+
+Every study's page module declares `export const viewState = {...}`, its own keys and their first values (`{}` where it
+keeps none); the shell refuses a study whose page module declares none, with a warning, and opens it with no page code
+of its own. Its page module and parts receive the shell narrowed: `shell.state` read-only, `shared` frozen, and for a
+part no `gt.on`. Nothing acts without a model: the shell does not make one on a first action, and a study's add or menu
+with no model does nothing.
+
+## The watched state in brief
+
+`shell.watched` (`web/study/watched_state.js`; `req/shell/study/watched`):
+
+- `get()` the snapshot `{ model, shown, why, action, ui, study, page }`: `shown` is the model as a drag previews it,
+  `ui` the shell's keys (`selected`, `hover`, `task`, `area`, `preview`, `tagging`, `areas`, `mask`, `zoom`), `study`
+  the keys the page module declared.
+- `set(patch)` writes view-state keys; one nobody declared, or one the writer may not write, throws.
+- `watch(name, select, draw, { same })` draws once at the end of the event, when `select(snapshot)` is no longer
+  `same` as last time (`shallow` for an object of several values).
+- `watchEach(name, list, idOf, { enter, update, exit, done })` draws a list item by item: only what entered, changed
+  or left.
+- `memo(fn)` caches a selector on its arguments; `flush()` draws now, for code that must measure or focus what a draw
+  made in the same function.
+- `stats` counts every draw by watch name, which the tests read.
+
+## Where a new study's code goes
+
+| it is | it goes in | it may import |
+|---|---|---|
+| the study's lifecycle: opening, running its algorithm, results; `viewState`; the only `gt.on` | `web/<id>.js` | everything below |
+| a corner of the page it draws and listens to | `web/<part>/` (`model-view-layer`, `model-edit-layer`, `ground-truth-tasks`, `context-menu`, `toolbar-controls`, `summary-box`, `channel-display`, `image-browser`) | its own folder, `model/` |
+| actions, `run`, what is computed from a model | `web/model/` (`gt_actions.js` among it) | `model/` |
+| an engine, a worker, a download, storage | `web/services/` | its own folder, `model/` |
+| data, no script | any other folder | - |
+
+The `study-layers-apart` check refuses a file or an import outside this table. Its list of allowed crossings,
+`.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, is empty and only ever shrinks.
+
+## Rendering cost: the baselines and how they move
+
+Each study's page is held to counts of what its actions redraw (`req/checks/render-cost`): its
+`web-tests/test_<study>_render_cost_page.py` plays the scenarios its `web-tests/render_cost.mjs` lists, on a model of the
+usual size and on one ten times larger, against its `web-tests/render_counts.json` (TestStudy's are
+`web-tests/test_teststudy_render_cost_page.py`, `web-tests/teststudy_render_cost.mjs` and
+`web-tests/teststudy_render_counts.json`).
+`web-tests/test_model_edit_cost.py` holds every study's GT actions to `web-tests/model_edit_counts.json`. A count
+above its baseline fails; a count below it passes and the run says `render cost improved`. A recording plays the
+page three times and keeps each count's highest; a kind of count that differs between the plays (a frame's timing
+decides whether two style changes share a recalculation) is named under `unsteady` and recorded, never compared, and
+stays so until a person takes it out; no study's baseline has one now.
+
+A baseline is rewritten only when asked. On a change that moves a count, record the study's counts and read the diff:
+
+```
+RENDER_COUNTS=update python3 -m pytest -q studies/nor/web-tests/test_nor_render_cost_page.py
+```
+
+```
+MODEL_EDIT_COUNTS=update python3 -m pytest -q web-tests/test_model_edit_cost.py
+```
+
+The model-edit bench (`web-tests/model_edit_bench.mjs`) runs one GT action of each type on a frozen model 1, 10 and 40
+times the usual size: `count` the items an action hands back as new objects (what the baseline holds), `time` their
+medians in ms, never gated.
+
+Each records from the run and fails, so the new file is read before the next run passes. Run it twice: the two
+files may differ only in an `unsteady` kind's counts. A pull request that raises any count says why in its body; a scenario
+whose count stays high by design says so in its `why` beside the count. `scales: true` on a scenario holds its
+counts equal at both sizes, and is set by hand once the page earns it. Read a failure as `<scenario> <size>
+<count>: now, above the recorded`; `mutations.<region>` names the part of the page that was rewritten.
+
+Time and memory are a trend, never a gate. After a change that claims or fears a rendering cost, append a row per
+study to `dev/tools/perf/render_timings.json`, naming what was measured:
+
+```
+RENDER_WHAT="after layers" python3 web-tests/render_cost.py record
+```
+
+A row compares only with rows recorded on the same test harness: the tests' own fakes run in the page and move its
+time and heap with no change to the page. The rows from "after layers, with the tests' clock and motion fakes" on are
+recorded with the page's quiet spells on the test's clock and its motions played faster (`req/checks/test-waits`).
+
+The watched state's own cost, apart from any drawing, on lists of 272 to 27,200 items: its counts are held by
+`web-tests/test_watched_state_js.py`, and its times printed by
+
+```
+node web-tests/watched_state_bench.mjs time
+```

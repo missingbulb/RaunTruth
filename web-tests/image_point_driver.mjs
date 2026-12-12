@@ -8,7 +8,7 @@
 //   node web-tests/image_point_driver.mjs ANSWERS IMAGE.png STUDIES
 import { EARLY } from "./early_messages.mjs";
 
-import { pw, launch, check } from "./harness.mjs";
+import { pw, launch, check, expecting } from "./harness.mjs";
 import { world } from "./world.mjs";
 import { serveSite } from "./site_server.mjs";
 import { orMissed } from "./page_until.mjs";
@@ -169,4 +169,14 @@ const [bx, by] = await bare.evaluate(() => { const b = $("#base").getBoundingCli
 await bare.mouse.click(bx, by, { button: "right" });
 check(await bare.evaluate(() => { const m = document.querySelector("#point-menu"); return !m || m.hidden; }),
   "a study naming no context-menu part offers no menu, whatever its page module returns");
+
+// ---------- a study whose page module declares no view state is refused, as a part with no slot is (req/shell/study/watched) ----------
+w.studies.withoutViewState("teststudy");
+const stateless = await expecting(/declares no viewState/, async () => {
+  const p = await w.device().with({ viewport: { width: 900, height: 640 } }).opens("teststudy");
+  await p.setInputFiles("#file", image);
+  return p;
+});
+check(await stateless.textContent("#status") === "Image loaded.", "the image opens in a study refused for declaring no view state", await stateless.textContent("#status"));
+check(await stateless.evaluate(() => !window.teststudy && !document.querySelector("[data-study-panel]")), "its page module and parts are not mounted");
 await done(0);

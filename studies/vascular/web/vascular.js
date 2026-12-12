@@ -1,11 +1,11 @@
 // The vascular study's page: the stack in the shell's 3D viewer; Processing runs an extraction algorithm in the page's
 // Python and opens the vessel model it draws over the stack or beside it, to correct. Its UI parts (req/shell/study/parts)
-// draw the model (model-view-layer/), its tasks while it makes ground truth (ground-truth-tasks/) and what the model adds up to
-// (summary-box/); this module runs the algorithm and keeps the study's steps, which the parts share.
-import * as MV from "./model-view-layer/model_view.js";
-import * as tasks from "./ground-truth-tasks/tasks.js";
-import * as summary from "./summary-box/summary_view.js";
-import { oldEdits } from "./ground-truth-tasks/old_edits.js";
+// draw the model (model-view-layer/), the corrections to it (model-edit-layer/), its tasks while it makes ground truth
+// (ground-truth-tasks/) and what the model adds up to (summary-box/), each from the shell's watched state; this module
+// runs the algorithm, keeps the study's steps and declares the view state the parts share.
+import { modelOf } from "./model/seen.js";
+import { fresh, onOf, openList } from "./model/walk.js";
+import { oldEdits } from "./services/old_edits.js";
 import * as channelDisplay from "./channel-display/channel_order.js";
 import * as modelViewLayer from "./model-view-layer/layer.js";
 import * as modelEditLayer from "./model-edit-layer/edit.js";
@@ -18,11 +18,20 @@ export const parts = { "channel-display": channelDisplay, "model-view-layer": mo
 // the panels and stylesheet of the page itself, files beside it
 export const style = "vascular.css";
 
+// The study's own view state (req/shell/study/watched), beside the shell's:
+// walk: the ground-truth tasks' walk through the areas (model/walk.js); truth: the curated ground truth's document shown
+// read-only, or null; showWidths: whether the model's vessels are drawn as tubes of their widths; lit: the vessel the
+// view's menu is open on; menuFor: the vessel a click opens the menu on, in place of what is under the pointer; hover2d:
+// the vessel under the pointer on the 2D widths; drawing: a missed vessel being drawn, {from, to}; rubber: the line of a
+// right-drag connecting two pieces, {from, to} on screen; moving: the point being dragged; rimDrag: the dot on the
+// current vessel's rim being dragged, {id, um}
+const VIEW = { walk: fresh(), truth: null, showWidths: true, lit: null, menuFor: null, hover2d: null, drawing: null, rubber: null, moving: null, rimDrag: null };
+export const viewState = VIEW;
 
 export function mount(shell) {
   // whether the study makes ground truth now (edit mode); the mode changes in place, which the tasks' tagging tells
   // (req/shell/analysis/modes)
-  const V = shell.viewer.three, truth = () => shell.makesTruth;
+  const V = shell.viewer.three, w = shell.watched, truth = () => shell.makesTruth;
   let algorithms = [], ran = null, running = null, zStep = null;
 
   // ---------- the shell's Run algorithm (req/shell/processing/runner): the stack's file and its z-step with the call ----------
@@ -33,25 +42,30 @@ export function mount(shell) {
     return { source: shell.state.fileName, z_step: zStep };
   }
   const chosen = () => algorithms.find((a) => a.key === shell.algorithm.key);
-  shell.algorithm.on(() => steps());
 
   // ---------- the study's steps ----------
-  function steps() {
-    const m = MV.current();
+  function steps(s = w.get()) {
+    const m = modelOf(s);
     shell.step("find", !!m && !shell.gt.blank() && (!ran || ran === shell.algorithm.key));
-    const open = truth() && tasks.open();
+    const open = truth() && openList(m, onOf(shell));
     shell.step("review", !!m && (!truth() || (!!open && open.every((t) => t.ok))));
   }
-  MV.onChange((m) => { shell.tasks.ready(!!m); summary.changed(); if (!m) ran = null; steps(); });
+  shell.algorithm.on(() => steps());
+  w.watch("steps", (s) => ({ m: modelOf(s), tagging: s.ui.tagging, areas: s.ui.areas }), (_, __, s) => steps(s), { same: w.shallow });
+  // the tasks are ready while there is a model to walk, told again as it changes; none forgets which algorithm drew the last
+  w.watch("ready", (s) => modelOf(s), (m) => { shell.tasks.ready(!!m); if (!m) ran = null; });
+  // the curated ground truth shown read-only gives way to whatever the log hands over next
+  shell.gt.on((m, why) => { if (m && why !== "act" && w.get().study.truth) w.set({ truth: null }); }, shell.signal);
 
-  // act: a GT action from a page test; base: a document taken as the log's base
-  window.vascular = { tasks: tasks.inspect, model: MV.inspect, summary: summary.inspect, act: (a) => shell.gt.act(a), base: (doc) => shell.gt.base(doc, { note: "a test" }) };
+  // act: a GT action from a page test; base: a document taken as the log's base; the parts add what they show
+  window.vascular = { ...window.vascular, act: (a) => shell.gt.act(a), base: (doc) => shell.gt.base(doc, { note: "a test" }) };
 
   shell.algorithm.ready.then((list) => { algorithms = list; });
 
   return {
-    shared: { steps },
-    opening() { ran = null; MV.stackOpened(); },
+    shared: {},
+    // another stack opens with no model, and none of what the view state held of the last but how vessels are drawn
+    opening() { const was = w.get().study; ran = null; w.set({ ...VIEW, walk: fresh(was.walk), showWidths: was.showWidths }); },
     opened() { shell.status(truth() ? "Stack loaded. Press Run algorithm to draw its vessel model." : "Stack loaded. Press Start to draw its vessel model."); },
     result(action, meta) {
       if (action !== "run") return;
@@ -61,6 +75,8 @@ export function mount(shell) {
       shell.gt.ran({ algorithm: { key: ran, params: { z_step: zStep } }, output: meta });
       shell.gt.legacy(oldEdits(meta));
       steps();
+      // drawn before the busy veil's lift is heard, so the keyboard falls on the run's model, not the empty one's controls
+      w.flush();
     },
     starting,
     error() { if (running) { running = null; shell.busy(false); } },

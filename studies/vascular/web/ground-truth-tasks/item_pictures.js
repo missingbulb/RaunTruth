@@ -1,8 +1,7 @@
 // The pictures of a junction or a vessel the ground-truth tasks' cards show: the stack around the item, flattened over
-// the shown slices, with the model drawn over it; and the model's items, its junctions and its vessels, by the slice
-// spacing the view draws.
+// the shown slices, with the model drawn over it.
 import * as Mo from '../model/model.js';
-import { build as buildItems, SAMPLES } from '../model/model_items.js';
+import { SAMPLES } from '../model/model_items.js';
 
 // the shell's 3D view (viewer3d.js `three`)
 let V = null;
@@ -14,9 +13,6 @@ const MIN_HALF_UM = 12;        // the least the picture shows around its item, e
 const MODEL = 'rgba(0,255,0,.75)', ITEM = '#fff';
 // how much a low-confidence vessel is faded against a confident one
 const FADED = .4;
-
-// {junctions, vessels} of model m (model_items.js), the slice spacing as the view draws it
-export const build = (m) => buildItems(m, V.S.zs);
 
 // ---------- a card's picture ----------
 // image µm to volume pixels: the model's own size against the volume's, so binning never matters

@@ -1,13 +1,15 @@
 // Drives shell/popups/placement in headless Chromium: on every study's page and Study Setup's, in a small window, every
 // popup the page holds is one the shell places (it carries the side it opened on), and each opens inside the window
 // with what opened it at each corner: an anchored one with its anchor pinned there, one opened where the user points
-// with the point there. Exits 1 on a failed check.
-//   node web-tests/popups_driver.mjs
+// with the point there. SHARD, i/n, opens the popups that fall to it by their place in the sweep's list, on every page
+// all the same, so n runs side by side open them all. Exits 1 on a failed check.
+//   node web-tests/popups_driver.mjs [SHARD]
 import { pw, launch, check, mustHold } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { idle } from "./page_until.mjs";
 import { frames } from "./page_frames.mjs";
+import { fallsTo } from "./shards.mjs";
 
 const VIEW = { width: 640, height: 400 }, MARGIN = 8;
 // what a page holds that pops up over it
@@ -33,6 +35,7 @@ const AT_POINT = ["#point-menu", "#tip", "#stage-pop", ".v3-palettes"];
 const NAMES = [...Object.keys(ANCHORED), ...AT_POINT];
 // the popups the pages hold, the sweep's whole count
 const EVERY = 16;
+const OPENED = NAMES.filter((_, k) => fallsTo(process.argv[2])(k));
 
 const { origin, server } = await serveSite({ "/web/worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
@@ -97,7 +100,7 @@ async function sweep(page, where) {
   const found = await inventory(page);
   check(found.length && found.every((p) => p.placed), `${where}: every popup the page holds is placed by the shell`, found.filter((p) => !p.placed));
   check(found.every((p) => NAMES.includes(p.name)), `${where}: and each is one the sweep knows`, found.map((p) => p.name));
-  for (const name of NAMES.filter((n) => found.some((p) => p.name === n))) {
+  for (const name of OPENED.filter((n) => found.some((p) => p.name === n))) {
     for (const corner of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
       const r = await openAt(page, name, corner);
       if (r.shown === false) break; // a popup in a part this page never shows: Study Setup's left bar
@@ -125,6 +128,6 @@ for (const study of ["teststudy", "nor", "vascular", "shelves", "viewer"]) {
   await sweep(page, "Study Setup");
   await device.close();
 }
-mustHold(covered.size === EVERY && NAMES.length === EVERY, `the sweep opened every popup the pages hold, ${EVERY} of them`, [...covered]);
+mustHold(covered.size === OPENED.length && NAMES.length === EVERY, `the sweep opened every popup of the ${EVERY} the pages hold that falls to it, ${OPENED.length} of them`, [...covered]);
 await browser.close();
 server.close();

@@ -47,6 +47,17 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   current one there. Test: `studies/nor/web-tests/test_ground_truth_page.py`.
   </details>
 
+- `req/nor/candidates/derived-not-mirrored` What the page lists of a model (its candidates, their order and numbers, what is checked) is computed from the model, never kept as a second copy.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). Each candidate's verdict, the lines the tagger moved, the
+  NoRs added and the areas checked are read from the log's model each time the page draws them. The finder's own
+  answer, its outlines and lines, is the run's and not in the log; where the model holds other candidates than the run
+  (a draft, a stored model), the model's own are listed, numbered as it numbers them. Test:
+  `studies/nor/web-tests/test_nor_model_js.py` (`test_candidates.mjs`, and `test_mirrors_equal.mjs` against what the
+  page kept beside the model before).
+  </details>
+
 - `req/nor/candidates/numbering` Each candidate keeps one number for as long as a detection lasts.
   <details>
 
@@ -370,7 +381,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   the area's check for missed NoRs; then the next area. The grid is not drawn on the image; the area being worked
   on is framed (`req/nor/truth/marks`). Set by the owner on 2026-11-24: while the user annotates, the minimap shows the
   areas (`req/shell/ground-truth/area-map`): an area is done once each of its steps is, its check included, and begun
-  once any is; clicking one goes to its first step not done, else to its check. Test: `studies/nor/web-tests/test_truth_tasks_page.py`.
+  once any is; clicking one goes to its first step not done, else to its check. Test: `studies/nor/web-tests/test_truth_tasks_page.py`,
+  `studies/nor/web-tests/test_nor_model_js.py` (`test_walk.mjs`).
   </details>
 
 - `req/nor/truth/tasks` Analysis Tasks shows the open area, its steps at its head; the open step shows one item at a time.
@@ -394,8 +406,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   cogwheel that opens the cards' options as a popup (`req/nor/cards/options`), a small Back link and
   a small Skip link; under it, its candidate's card (`req/nor/candidates/decide`),
   no number, state, separator or go-to button: the crop across the box's whole width, with big
-  thumbs up and down side by side under it. A verdict or a skip slides the next card in over the last one (no motion when the user asks
-  for reduced motion): the walk's next item not done, and once none is left Submit. Back, set by the
+  thumbs up and down side by side under it. A verdict or a skip slides the next card in over the last one (no motion with the page's animations off,
+  `req/shell/resources-dialog/animations`, or reduced motion asked for): the walk's next item not done, and once none is left Submit. Back, set by the
   owner on 2026-11-04, returns to the item the user was on before, as often as they like, to change
   a verdict, a skip or the measurements; it slides the other way. Entering an area frames it on the
   image, filling 0.6 of the view (`req/shell/image/frame`); inside an area the image pans to

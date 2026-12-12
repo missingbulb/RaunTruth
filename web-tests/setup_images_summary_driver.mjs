@@ -33,10 +33,10 @@ const press = async (page) => { await page.click(".folder-rows .update-previews"
 const updateOff = (page) => page.evaluate(() => document.querySelector(".folder-rows .update-previews").disabled);
 const visit = async (options = {}) => { const page = await open(true, { setup: true, study: KINDS, ...options }); await page.waitForFunction(() => document.querySelectorAll("#images-rows .img-row").length === 2); await idle(page); return page; };
 const here = path.dirname(fileURLToPath(import.meta.url));
-const plain = fs.readFileSync(path.join(here, "studies", "teststudy", "web", "ground-truth-tasks", "gt_actions.js"), "utf8").replace(/\/\/ what a thumbnail draws[\s\S]*?\n}\n/, "");
+const plain = fs.readFileSync(path.join(here, "studies", "teststudy", "web", "model", "gt_actions.js"), "utf8").replace(/\/\/ what a thumbnail draws[\s\S]*?\n}\n/, "");
 
 // a study that gives no drawing: its images show the mark that they have a model
-let page = await visit({ prepare: (ctx) => ctx.route("**/studies/teststudy/web/ground-truth-tasks/gt_actions.js", (route) => route.fulfill({ contentType: "text/javascript", body: plain })) });
+let page = await visit({ prepare: (ctx) => ctx.route("**/studies/teststudy/web/model/gt_actions.js", (route) => route.fulfill({ contentType: "text/javascript", body: plain })) });
 let r = await rows(page);
 await check(r["a1.png"].edited === m1.modified && r["a2.png"].edited === m2.modified && r["a1.png"].count === "—" && r["a2.png"].count === "—" && !r["a1.png"].dots && !r["a1.png"].mark,
   "with no summary a row shows the listing's last edit, '—' for the count and neither a drawing nor a mark", r);

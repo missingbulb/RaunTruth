@@ -3,6 +3,8 @@
 import * as imageBrowser from "./image-browser/browser.js";
 
 export const parts = { "image-browser": imageBrowser };
+// it keeps no view state of its own (req/shell/study/watched)
+export const viewState = {};
 export function mount() {
   return {};
 }

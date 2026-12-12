@@ -5,7 +5,7 @@
 // Run: node model_file_driver.mjs
 import fs from 'node:fs';
 import * as Mo from '../web/model/model.js';
-import * as S from '../web/ground-truth-tasks/gt_actions.js';
+import * as S from '../web/model/gt_actions.js';
 
 const HERE = new URL('.', import.meta.url);
 const fixture = (name) => JSON.parse(fs.readFileSync(new URL(`fixtures/${name}`, HERE), 'utf8'));

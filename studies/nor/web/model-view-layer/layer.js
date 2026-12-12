@@ -1,135 +1,181 @@
 // The NoR Finder's model view layer (req/shell/study/parts): the candidates' outlines, numbers and measuring lines over the
 // image, the NoRs added by hand, the selection ring, a candidate's tip under the pointer, the Show menu's look of all
-// these, and a curated ground truth's NoRs. What it needs of the study's page is the page module's shared, to which it
-// adds what the page and the other parts draw with.
-import * as N from "../ground-truth-tasks/gt_actions.js";
+// these, and a curated ground truth's NoRs. Each is drawn from the shell's watched state (req/shell/study/watched), a
+// candidate alone as its verdict or lines change.
+import * as N from "../model/gt_actions.js";
+import * as C from "../model/candidates.js";
+import * as W from "../model/walk.js";
 // the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
 export const style = "layer.css";
 
 // the viewers it draws on (req/shell/study/viewer-choice)
 export const on2d = true;
 export const on3d = false;
-export function mount(shell, n) {
-  const { $, writeJSON } = shell, st = shell.state, el = shell.svg;
-  const truth = () => shell.makesTruth, tagging = () => truth() && shell.tasks.tagging();
+const NONE = Object.freeze([]);
+export function mount(shell, { SHOW }) {
+  const { $, writeJSON } = shell, w = shell.watched, el = shell.svg, st = shell.state;
   // a listener outside the study's own panels lasts only while the study is on show
   const here = { signal: shell.signal };
   // the study's own drawing over the image (req/shell/image/layers): the model, its candidates, added NoRs and the selection ring
   const drawing = () => shell.viewer.layer("nor", "model");
+  const MEASURED = ["length", "width", "red"].map((k) => [k, k === "red" ? "r" : ""]);
+  const lineEls = (L) => MEASURED.map(([k, cls]) => { const [[x1, y1], [x2, y2]] = L[k]; return el("line", { x1, y1, x2, y2, ...(cls ? { class: cls } : {}) }); });
 
-  function buildOverlay() {
-    const svg = drawing(); svg.replaceChildren();
-    const frag = document.createDocumentFragment();
-    for (const c of st.order) {
-      const g = el("g", { "data-i": c.i });
-      g.append(el("path", { class: "red", d: n.outline(c, c.blk, 1) }), el("path", { d: n.outline(c, c.blk, 2) }));
-      c.lineEl = el("g", { class: "lines" }); g.append(c.lineEl);
-      const t = el("text", { x: c.bb[2] + 0.5, y: c.bb[1] });
-      const num = el("tspan", { class: "num" });
-      num.textContent = st.numbers.get(c.i); t.append(num); g.append(t);
-      const [a, b, cc, d] = c.bb; g.append(el("rect", { class: "hit", x: a, y: b, width: cc - a, height: d - b }));
-      c.el = g; c.text = t; frag.append(g); drawLines(c);
-    }
-    st.ring = el("circle", { class: "ring" }); st.ring.style.display = "none";
-    frag.append(st.ring);
-    svg.append(frag);
-  }
-  function drawLines(c) {
-    const L = n.linesOf(c); c.lineEl.replaceChildren();
-    if (!L) return;
-    for (const [k, cls] of [["length", ""], ["width", ""], ["red", "r"]]) {
-      const [[x1, y1], [x2, y2]] = L[k];
-      c.lineEl.append(el("line", { x1, y1, x2, y2, ...(cls ? { class: cls } : {}) }));
-    }
-  }
+  // ---------- the run's candidates ----------
+  // the run's outlines, built again for each run; the ring over them
+  let into = null, ring = null;
+  const drawn = new Map();
+  w.watch("overlay", (s) => s.study.run, () => {
+    const svg = drawing(); svg.replaceChildren(); drawn.clear();
+    ring = el("circle", { class: "ring" }); ring.style.display = "none";
+    svg.append(ring); into = svg;
+  });
+  // a run's candidate as drawn: itself, the model's own of it (its verdict and lines), and the mode
+  const items = new WeakMap();
+  const itemOf = (c, mc, tagging) => {
+    let it = items.get(c);
+    if (!it || it.mc !== mc || it.tagging !== tagging) items.set(c, (it = Object.freeze({ c, mc, tagging })));
+    return it;
+  };
+  const listed = w.memo((m, run, tagging) => (run ? Object.freeze(run.order.map((c) => itemOf(c, C.modelCand(m, c.i), tagging))) : NONE));
   // each candidate as a finalist or rejected by the user, and while the study makes ground truth, as reviewed or not
-  function markResults() {
-    for (const c of st.order) {
-      const cls = n.result(c.i) === null ? "pass" : "fail";
-      c.el.setAttribute("class", cls + (st.forced.has(c.i) ? " forced" : "") + (truth() ? " " + n.reviewed(st.forced.get(c.i)) : ""));
-    }
+  const classOf = (m, c, tagging) => {
+    const v = C.verdicts(m).get(c.i);
+    return (C.result(m, c.i) === null ? "pass" : "fail") + (v ? " forced" : "") + (tagging ? " " + C.reviewed(v) : "");
+  };
+  function made(c, run) {
+    const g = el("g", { "data-i": c.i });
+    g.append(el("path", { class: "red", d: C.outline(c, c.blk, 1) }), el("path", { d: C.outline(c, c.blk, 2) }));
+    const lines = el("g", { class: "lines" }); g.append(lines);
+    const t = el("text", { x: c.bb[2] + 0.5, y: c.bb[1] }), num = el("tspan", { class: "num" });
+    num.textContent = run.numbers.get(c.i); t.append(num); g.append(t);
+    const [a, b, cc, d] = c.bb; g.append(el("rect", { class: "hit", x: a, y: b, width: cc - a, height: d - b }));
+    return { g, lines, cls: null, L: undefined };
   }
-
-  // the NoRs added by hand, on the image: the lines, and until the user decides, the circle, glowing
-  function drawAdded() {
-    $("#overlay").querySelector(".added-marks")?.remove();
-    n.gtButton();
-    if (!st.W) return;
-    const svg = drawing();
-    const g = el("g", { class: "added-marks" });
-    for (const c of n.addedCands()) {
-      const v = st.added[c.k].verdict, a = el("g", { "data-i": c.i, class: "added" + (truth() ? " " + n.reviewed(v) : "") });
-      const t = el("text", { x: c.cx + n.radiusOf(c) + 1, y: c.cy - n.radiusOf(c) }); t.textContent = n.numOf(c);
-      if (!v) a.append(el("circle", { class: "glow", cx: c.cx, cy: c.cy, r: n.radiusOf(c) }));
-      const lines = el("g", { class: "lines" });
-      for (const [k, cls] of [["length", ""], ["width", ""], ["red", "r"]]) {
-        const [[x1, y1], [x2, y2]] = c.lines[k]; lines.append(el("line", { x1, y1, x2, y2, ...(cls ? { class: cls } : {}) }));
+  // a candidate's look and lines, each set where it changed
+  function styled(e, c, s) {
+    const cls = classOf(s.model, c, s.ui.tagging);
+    if (cls !== e.cls) { e.g.setAttribute("class", cls); e.cls = cls; }
+    const L = C.linesOf(s.model, c), key = JSON.stringify(L);
+    if (key !== e.L) { e.lines.replaceChildren(...(L ? lineEls(L) : [])); e.L = key; }
+  }
+  let changed = [];
+  w.watchEach("candidates", (s) => listed(s.model, s.study.run, s.ui.tagging), (it) => it.c.i, {
+    enter: (it) => changed.push(it), update: (it) => changed.push(it),
+    exit: (it) => { drawn.get(it.c.i)?.g.remove(); drawn.delete(it.c.i); },
+    done: (list, s) => {
+      const todo = changed; changed = [];
+      if (!into?.isConnected) return;
+      const run = s.study.run;
+      if (!drawn.size) {
+        const frag = document.createDocumentFragment();
+        for (const { c } of list) { const e = made(c, run); styled(e, c, s); drawn.set(c.i, e); frag.append(e.g); }
+        into.insertBefore(frag, ring);
+        return;
       }
-      a.append(lines, t, el("circle", { class: "hit", cx: c.cx, cy: c.cy, r: n.radiusOf(c) }));
-      g.append(a);
-    }
-    svg.append(g);
-    n.renderTasks();
-  }
+      for (const { c } of todo) {
+        let e = drawn.get(c.i);
+        if (!e) {
+          e = made(c, run); drawn.set(c.i, e);
+          const k = list.findIndex((x) => x.c === c), next = list.slice(k + 1).find((x) => drawn.get(x.c.i)?.g.isConnected);
+          into.insertBefore(e.g, next ? drawn.get(next.c.i).g : ring);
+        }
+        styled(e, c, s);
+      }
+    },
+  });
 
-  function placeRing() {
-    if (!st.ring) return;
-    const c = truth() && !tagging() ? null : n.candOf(st.sel);
-    st.ring.style.display = c ? "" : "none";
+  // the selection ring round the selected candidate, its gap as wide on screen at every zoom
+  w.watch("ring", (s) => {
+    const { p } = W.walkOf(s, shell.tasks.areas);
+    return { c: C.candOf(s.model, s.study.run, p.sel), zoom: s.ui.zoom, run: s.study.run };
+  }, ({ c, zoom }) => {
+    if (!ring) return;
+    ring.style.display = c ? "" : "none";
     if (!c) return;
     const [a, b, cc, d] = c.bb;
-    st.ring.setAttribute("cx", (a + cc) / 2); st.ring.setAttribute("cy", (b + d) / 2);
-    st.ring.setAttribute("r", Math.hypot(cc - a, d - b) / 2 + 4 / st.zoom);
-  }
+    ring.setAttribute("cx", (a + cc) / 2); ring.setAttribute("cy", (b + d) / 2);
+    ring.setAttribute("r", Math.hypot(cc - a, d - b) / 2 + 4 / zoom);
+  }, { same: w.shallow });
 
+  // ---------- the NoRs added by hand, on the image: the lines, and until the user decides, the circle, glowing ----------
+  const addedItems = new WeakMap();
+  const addedItem = (c, tagging, n) => {
+    let it = addedItems.get(c);
+    if (!it || it.tagging !== tagging || it.n !== n) addedItems.set(c, (it = Object.freeze({ c, tagging, n })));
+    return it;
+  };
+  const addedListed = w.memo((m, run, tagging, image) => (image ? Object.freeze(C.addedCands(m).map((c) => addedItem(c, tagging, C.numOf(run, c)))) : NONE));
+  function addedMark({ c, tagging, n }) {
+    const v = c.verdict, r = C.radiusOf(c), a = el("g", { "data-i": c.i, class: "added" + (tagging ? " " + C.reviewed(v) : "") });
+    const t = el("text", { x: c.cx + r + 1, y: c.cy - r }); t.textContent = n;
+    if (!v) a.append(el("circle", { class: "glow", cx: c.cx, cy: c.cy, r }));
+    const lines = el("g", { class: "lines" }); lines.append(...lineEls(c.lines));
+    a.append(lines, t, el("circle", { class: "hit", cx: c.cx, cy: c.cy, r }));
+    return a;
+  }
+  let group = null;
+  const marks = new Map();
+  w.watchEach("added", (s) => addedListed(s.model, s.study.run, s.ui.tagging, s.page.image), (it) => it.c.id, {
+    enter: (it, k) => { if (group?.isConnected) { const a = addedMark(it); marks.set(it.c.id, a); group.insertBefore(a, group.children[k] ?? null); } },
+    update: (it) => { const a = addedMark(it); marks.get(it.c.id)?.replaceWith(a); marks.set(it.c.id, a); },
+    exit: (it) => { marks.get(it.c.id)?.remove(); marks.delete(it.c.id); },
+    done: (list) => {
+      if (group?.isConnected || !list.length) return;
+      $("#overlay").querySelector(".added-marks")?.remove();
+      group = el("g", { class: "added-marks" }); marks.clear();
+      for (const it of list) { const a = addedMark(it); marks.set(it.c.id, a); group.append(a); }
+      drawing().append(group);
+    },
+  });
+
+  // ---------- the tip under the pointer ----------
   function candAt(e) {
-    const g = e.target.closest && e.target.closest("g[data-i]");
-    return g ? n.candOf(g.dataset.i[0] === "u" ? g.dataset.i : +g.dataset.i) : null;
+    const g = e.target.closest && e.target.closest("g[data-i]"), s = w.get();
+    return g ? C.candOf(s.model, s.study.run, g.dataset.i[0] === "u" ? g.dataset.i : +g.dataset.i) : null;
   }
   function tip(e) {
-    const c = candAt(e), t = $("#tip");
+    const c = candAt(e), t = $("#tip"), s = w.get(), run = s.study.run;
     if (!c || $("#scroller").classList.contains("dragging")) { t.hidden = true; return; }
-    const r = n.result(c.i);
-    let s = `${n.nameOf(c)} ` + (c.added ? "added by you, " : "") + (r === null ? "finalist" : n.BY_YOU);
-    if (c.m) s += "\n" + n.measures(c).slice(0, 3).map(([l, v]) => `${l}: ${n.fmt(v)}`).join("\n");
-    t.textContent = s; t.hidden = false;
+    const r = C.result(s.model, c.i);
+    let text = `${C.nameOf(run, c)} ` + (c.added ? "added by you, " : "") + (r === null ? "finalist" : C.BY_YOU);
+    if (c.m) text += "\n" + C.measures(s.model, c, st.um).slice(0, 3).map(([l, v]) => `${l}: ${C.fmt(v)}`).join("\n");
+    t.textContent = text; t.hidden = false;
     shell.popup(t, { anchor: { x: e.clientX, y: e.clientY }, gap: 14 }).place();
   }
   $("#overlay").addEventListener("mousemove", tip, here);
   $("#overlay").addEventListener("mouseleave", () => ($("#tip").hidden = true), here);
 
   // ---------- the Show menu, remembered in this browser ----------
-  function applyShow() {
-    const s = st.show, o = $("#overlay");
-    // the menu switches the tasks' own markings while the study makes ground truth, the finder's while it does not
-    for (const [k, cls] of [["gtPass", "no-gt-pass"], ["gtAdded", "no-gt-added"], ["gtFrame", "no-gt-frame"]]) o.classList.toggle(cls, truth() && !s[k]);
-    for (const [k, cls] of [["pass", "no-pass"], ["fails", "no-fails"], ["nums", "no-nums"], ["lines", "no-lines"]]) o.classList.toggle(cls, !truth() && !s[k]);
-    for (const [k, v] of [["--pass-c", s.passC], ["--fail-c", s.failC], ["--pass-w", s.passW + "px"], ["--fail-w", s.failW + "px"]]) o.style.setProperty(k, v);
-  }
+  // the overlay in the mode the study is in, the tasks' markings while it makes ground truth, the finder's while not:
+  // the menu switches the tasks' own markings then, the finder's otherwise
+  w.watch("show", (s) => ({ show: s.study.show, tagging: s.ui.tagging }), ({ show: v, tagging }) => {
+    const o = $("#overlay");
+    o.classList.toggle("gt", tagging);
+    for (const [k, cls] of [["gtPass", "no-gt-pass"], ["gtAdded", "no-gt-added"], ["gtFrame", "no-gt-frame"]]) o.classList.toggle(cls, tagging && !v[k]);
+    for (const [k, cls] of [["pass", "no-pass"], ["fails", "no-fails"], ["nums", "no-nums"], ["lines", "no-lines"]]) o.classList.toggle(cls, !tagging && !v[k]);
+    for (const [k, x] of [["--pass-c", v.passC], ["--fail-c", v.failC], ["--pass-w", v.passW + "px"], ["--fail-w", v.failW + "px"]]) o.style.setProperty(k, x);
+  }, { same: w.shallow });
   {
     const bind = { "show-gt-pass": "gtPass", "show-gt-added": "gtAdded", "show-gt-frame": "gtFrame", "show-pass": "pass", "show-fails": "fails", "show-nums": "nums", "show-lines": "lines", "pass-w": "passW", "pass-c": "passC", "fail-w": "failW", "fail-c": "failC" };
     // the Model menu holds the controls of viewing or of annotating, as study.json says, and Show the frame
+    const show = w.get().study.show;
     for (const [id, k] of Object.entries(bind)) {
       const inp = $("#" + id);
       if (!inp) continue;
-      inp.type === "checkbox" ? (inp.checked = st.show[k]) : (inp.value = st.show[k]);
+      inp.type === "checkbox" ? (inp.checked = show[k]) : (inp.value = show[k]);
       inp.oninput = () => {
-        st.show[k] = inp.type === "checkbox" ? inp.checked : inp.type === "range" ? +inp.value : inp.value;
-        writeJSON(n.SHOW, st.show); applyShow(); n.tellKeys(); if (/C$/.test(k) && st.meta) { st.crops.clear(); n.renderSelected(); }
+        const now = Object.freeze({ ...w.get().study.show, [k]: inp.type === "checkbox" ? inp.checked : inp.type === "range" ? +inp.value : inp.value });
+        writeJSON(SHOW, now); w.set({ show: now });
       };
     }
   }
-  // the overlay in the mode the study is in: the tasks' markings while it makes ground truth, the finder's while not
-  function markMode() { $("#overlay").classList.toggle("gt", truth()); applyShow(); }
-  markMode();
 
-  Object.assign(n, { buildOverlay, drawLines, drawAdded, markResults, placeRing, candAt, applyShow, markMode });
   return {
     pickAt: candAt,
     // annotating, the shell opens the candidate's step of the walk (req/shell/ground-truth/selection)
-    pick: (c) => { if (!truth()) n.select(c && st.sel !== c.i ? c.i : null); },
-    open: (c) => { if (!truth()) n.select(c.i); },
-    zoomed: placeRing,
+    pick: (c) => { if (!shell.makesTruth) w.set({ selected: c && w.get().ui.selected !== c.i ? c.i : null }); },
+    open: (c) => { if (!shell.makesTruth) w.set({ selected: c.i }); },
     // a curated ground truth's final results (req/shell/ground-truth/view): each NoR it marks, ringed, numbered as in its
     // file, and none of the tasks' marks (no areas, no rejected candidates, nothing blacked out): the NoRs a person approved; a file
     // of labels, its labels marked right, and what it judged not NoRs
@@ -148,7 +194,7 @@ export function mount(shell, n) {
         added = nors.filter((x) => x.added).length; not = labels.filter((x) => x.label === 0).length;
       }
       for (const L of nors) {
-        const r = L.r || n.MISSING_RADIUS, t = el("text", { x: L.x + r + 1, y: L.y - r });
+        const r = L.r || C.MISSING_RADIUS, t = el("text", { x: L.x + r + 1, y: L.y - r });
         t.textContent = L.id ?? "";
         g.append(el("circle", { cx: L.x, cy: L.y, r }), t);
       }

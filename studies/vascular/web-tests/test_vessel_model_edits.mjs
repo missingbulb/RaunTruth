@@ -2,7 +2,10 @@
 // Run: node tests/test_vessel_model_edits.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as Mo from '../web/model/model.js';
+import * as MoModule from '../web/model/model.js';
+import { freezing } from './frozen.mjs';
+// every model handed to an edit frozen, so one written in place throws
+const Mo = freezing(MoModule);
 
 const base = (nodes, segments) => ({ format: 'vessel-model/1', source: 'acme.tif', slices: 4, size_px: [100, 100], um_per_px: 1,
   nodes: nodes.map(([id, x, y, z]) => ({ id, x, y, z })),

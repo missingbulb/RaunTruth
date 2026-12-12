@@ -6,6 +6,7 @@
 import { standIn } from "./stand_in_drive.mjs";
 import { expecting } from "./harness.mjs";
 import { aspect } from "./setup_page.mjs";
+import { idle } from "./page_until.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root: studyRoot, drive, open, check, done, ROOT, studyFile, EMAIL } = await standIn({ answers, studies, rootDir });
@@ -141,12 +142,14 @@ seed({ members: [EMAIL, Y], writers: [Y] });
 page = await open(true, { setup: true });
 await aspect(page, "permissions");
 await checked(page);
+await idle(page);
 
 // the promotion to Review with the root still members-only: the correction appears; the share seeded and Check again pressed, it clears
 studyFile({ stage: "Review" });
 await recheck(page);
 s = await shown(page);
 await check(s.corrections.length === 1 && s.corrections[0].change === "Share the root by link", "promoted to Review with the root members-only: the correction Share the root by link appears", s);
+await idle(page);
 studyRoot.public();
 await recheck(page);
 s = await shown(page);

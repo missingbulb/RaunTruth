@@ -1,0 +1,1455 @@
+{
+ "items": {
+  "10x": 1700,
+  "1x": 170
+ },
+ "recorded": "nor-steady f1fef044",
+ "scenarios": {
+  "add": {
+   "10x": {
+    "canvas2d": {
+     "calls": 4,
+     "frames": 1
+    },
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 1,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 25,
+    "listeners": 5,
+    "loops": 0,
+    "mutations": {
+     "layer": 9,
+     "menu": 31,
+     "summary": 12,
+     "tasks": 143
+    },
+    "nodes": 218,
+    "recalcs": 36,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 4,
+     "frames": 1
+    },
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 1,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 25,
+    "listeners": 5,
+    "loops": 0,
+    "mutations": {
+     "layer": 9,
+     "menu": 31,
+     "summary": 12,
+     "tasks": 143
+    },
+    "nodes": 218,
+    "recalcs": 36,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": true
+  },
+  "area": {
+   "10x": {
+    "canvas2d": {
+     "calls": 4,
+     "frames": 1
+    },
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 7,
+    "listeners": 3,
+    "loops": 0,
+    "mutations": {
+     "layer": 8,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 145
+    },
+    "nodes": 39,
+    "recalcs": 9,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 4,
+     "frames": 1
+    },
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 7,
+    "listeners": 3,
+    "loops": 0,
+    "mutations": {
+     "layer": 8,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 145
+    },
+    "nodes": 39,
+    "recalcs": 9,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": true
+  },
+  "idle": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 0,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 0,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 0,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 0,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": true
+  },
+  "leak": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 10,
+     "ground-truth-tasks/counts": 10,
+     "ground-truth-tasks/frame": 10,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 10,
+     "ground-truth-tasks/open": 14,
+     "ground-truth-tasks/ready": 10,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 10,
+     "model-view-layer/candidates": 10,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 9,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 10
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 10
+     }
+    },
+    "layouts": 59,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 77,
+     "menu": 0,
+     "summary": 120,
+     "tasks": 1837
+    },
+    "nodes": 0,
+    "recalcs": 80,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 10,
+     "ground-truth-tasks/counts": 10,
+     "ground-truth-tasks/frame": 10,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 10,
+     "ground-truth-tasks/open": 14,
+     "ground-truth-tasks/ready": 10,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 10,
+     "model-view-layer/candidates": 10,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 9,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 10
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 10
+     }
+    },
+    "layouts": 59,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 77,
+     "menu": 0,
+     "summary": 120,
+     "tasks": 1837
+    },
+    "nodes": 0,
+    "recalcs": 80,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": true
+  },
+  "line": {
+   "10x": {
+    "drop": {
+     "canvas2d": {
+      "calls": 4,
+      "frames": 1
+     },
+     "draws": {
+      "ground-truth-tasks/card": 1,
+      "ground-truth-tasks/counts": 1,
+      "ground-truth-tasks/frame": 0,
+      "ground-truth-tasks/keys": 0,
+      "ground-truth-tasks/map": 0,
+      "ground-truth-tasks/open": 0,
+      "ground-truth-tasks/ready": 0,
+      "ground-truth-tasks/rows": 0,
+      "ground-truth-tasks/selected": 0,
+      "ground-truth-tasks/settle": 0,
+      "model-view-layer/added": 1,
+      "model-view-layer/candidates": 1,
+      "model-view-layer/overlay": 0,
+      "model-view-layer/ring": 0,
+      "model-view-layer/show": 0,
+      "page/steps": 0,
+      "page/tables": 0,
+      "summary-box/summary": 1
+     },
+     "items": {
+      "model-view-layer/added": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      },
+      "model-view-layer/candidates": {
+       "enter": 0,
+       "exit": 0,
+       "update": 1
+      }
+     },
+     "layouts": 3,
+     "listeners": 0,
+     "loops": 0,
+     "mutations": {
+      "layer": 1,
+      "menu": 0,
+      "summary": 10,
+      "tasks": 27
+     },
+     "nodes": 164,
+     "recalcs": 5,
+     "webgl": {
+      "draws": 0,
+      "frames": 0,
+      "uploads": 0
+     }
+    },
+    "moving": {
+     "canvas2d": {
+      "calls": 0,
+      "frames": 0
+     },
+     "draws": {
+      "ground-truth-tasks/card": 0,
+      "ground-truth-tasks/counts": 0,
+      "ground-truth-tasks/frame": 0,
+      "ground-truth-tasks/keys": 0,
+      "ground-truth-tasks/map": 0,
+      "ground-truth-tasks/open": 0,
+      "ground-truth-tasks/ready": 0,
+      "ground-truth-tasks/rows": 0,
+      "ground-truth-tasks/selected": 0,
+      "ground-truth-tasks/settle": 0,
+      "model-view-layer/added": 0,
+      "model-view-layer/candidates": 0,
+      "model-view-layer/overlay": 0,
+      "model-view-layer/ring": 0,
+      "model-view-layer/show": 0,
+      "page/steps": 0,
+      "page/tables": 0,
+      "summary-box/summary": 0
+     },
+     "items": {
+      "model-view-layer/added": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      },
+      "model-view-layer/candidates": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      }
+     },
+     "layouts": 61,
+     "listeners": 0,
+     "loops": 0,
+     "mutations": {
+      "layer": 0,
+      "menu": 0,
+      "summary": 0,
+      "tasks": 600
+     },
+     "nodes": 2,
+     "recalcs": 61,
+     "webgl": {
+      "draws": 0,
+      "frames": 0,
+      "uploads": 0
+     }
+    }
+   },
+   "1x": {
+    "drop": {
+     "canvas2d": {
+      "calls": 4,
+      "frames": 1
+     },
+     "draws": {
+      "ground-truth-tasks/card": 1,
+      "ground-truth-tasks/counts": 1,
+      "ground-truth-tasks/frame": 0,
+      "ground-truth-tasks/keys": 0,
+      "ground-truth-tasks/map": 0,
+      "ground-truth-tasks/open": 0,
+      "ground-truth-tasks/ready": 0,
+      "ground-truth-tasks/rows": 0,
+      "ground-truth-tasks/selected": 0,
+      "ground-truth-tasks/settle": 0,
+      "model-view-layer/added": 1,
+      "model-view-layer/candidates": 1,
+      "model-view-layer/overlay": 0,
+      "model-view-layer/ring": 0,
+      "model-view-layer/show": 0,
+      "page/steps": 0,
+      "page/tables": 0,
+      "summary-box/summary": 1
+     },
+     "items": {
+      "model-view-layer/added": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      },
+      "model-view-layer/candidates": {
+       "enter": 0,
+       "exit": 0,
+       "update": 1
+      }
+     },
+     "layouts": 3,
+     "listeners": 0,
+     "loops": 0,
+     "mutations": {
+      "layer": 1,
+      "menu": 0,
+      "summary": 10,
+      "tasks": 27
+     },
+     "nodes": 164,
+     "recalcs": 5,
+     "webgl": {
+      "draws": 0,
+      "frames": 0,
+      "uploads": 0
+     }
+    },
+    "moving": {
+     "canvas2d": {
+      "calls": 0,
+      "frames": 0
+     },
+     "draws": {
+      "ground-truth-tasks/card": 0,
+      "ground-truth-tasks/counts": 0,
+      "ground-truth-tasks/frame": 0,
+      "ground-truth-tasks/keys": 0,
+      "ground-truth-tasks/map": 0,
+      "ground-truth-tasks/open": 0,
+      "ground-truth-tasks/ready": 0,
+      "ground-truth-tasks/rows": 0,
+      "ground-truth-tasks/selected": 0,
+      "ground-truth-tasks/settle": 0,
+      "model-view-layer/added": 0,
+      "model-view-layer/candidates": 0,
+      "model-view-layer/overlay": 0,
+      "model-view-layer/ring": 0,
+      "model-view-layer/show": 0,
+      "page/steps": 0,
+      "page/tables": 0,
+      "summary-box/summary": 0
+     },
+     "items": {
+      "model-view-layer/added": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      },
+      "model-view-layer/candidates": {
+       "enter": 0,
+       "exit": 0,
+       "update": 0
+      }
+     },
+     "layouts": 61,
+     "listeners": 0,
+     "loops": 0,
+     "mutations": {
+      "layer": 0,
+      "menu": 0,
+      "summary": 0,
+      "tasks": 600
+     },
+     "nodes": 2,
+     "recalcs": 61,
+     "webgl": {
+      "draws": 0,
+      "frames": 0,
+      "uploads": 0
+     }
+    }
+   },
+   "scales": false,
+   "why": "the dragged end moves on its own card, which is in the tasks box (H.3: the drag stays local to the card)"
+  },
+  "next": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 2,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 7,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 118
+    },
+    "nodes": 0,
+    "recalcs": 4,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 2,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 7,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 118
+    },
+    "nodes": 0,
+    "recalcs": 4,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": true
+  },
+  "pan": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 57,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 68,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 57,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 0,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 68,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": true
+  },
+  "select": {
+   "10x": {
+    "canvas2d": {
+     "calls": 4,
+     "frames": 1
+    },
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 14,
+    "listeners": 3,
+    "loops": 0,
+    "mutations": {
+     "layer": 7,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 118
+    },
+    "nodes": 35,
+    "recalcs": 18,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 4,
+     "frames": 1
+    },
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 14,
+    "listeners": 3,
+    "loops": 0,
+    "mutations": {
+     "layer": 7,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 118
+    },
+    "nodes": 35,
+    "recalcs": 18,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": true
+  },
+  "sweep": {
+   "10x": {
+    "canvas2d": {
+     "calls": 72,
+     "frames": 18
+    },
+    "draws": {
+     "ground-truth-tasks/card": 20,
+     "ground-truth-tasks/counts": 20,
+     "ground-truth-tasks/frame": 20,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 20,
+     "ground-truth-tasks/open": 20,
+     "ground-truth-tasks/ready": 20,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 20,
+     "model-view-layer/candidates": 20,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 20,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 20
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 20
+     }
+    },
+    "layouts": 122,
+    "listeners": 54,
+    "loops": 0,
+    "mutations": {
+     "layer": 160,
+     "menu": 0,
+     "summary": 240,
+     "tasks": 2800
+    },
+    "nodes": 630,
+    "recalcs": 163,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 72,
+     "frames": 18
+    },
+    "draws": {
+     "ground-truth-tasks/card": 20,
+     "ground-truth-tasks/counts": 20,
+     "ground-truth-tasks/frame": 20,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 20,
+     "ground-truth-tasks/open": 20,
+     "ground-truth-tasks/ready": 20,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 20,
+     "model-view-layer/candidates": 20,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 20,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 20
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 20
+     }
+    },
+    "layouts": 122,
+    "listeners": 54,
+    "loops": 0,
+    "mutations": {
+     "layer": 160,
+     "menu": 0,
+     "summary": 240,
+     "tasks": 2800
+    },
+    "nodes": 630,
+    "recalcs": 163,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": true
+  },
+  "undo": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 1
+     }
+    },
+    "layouts": 4,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 1,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 131
+    },
+    "nodes": 0,
+    "recalcs": 4,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 0,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 1
+     }
+    },
+    "layouts": 4,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 1,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 131
+    },
+    "nodes": 0,
+    "recalcs": 4,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": true
+  },
+  "verdict": {
+   "10x": {
+    "canvas2d": {
+     "calls": 4,
+     "frames": 1
+    },
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 1
+     }
+    },
+    "layouts": 6,
+    "listeners": 3,
+    "loops": 0,
+    "mutations": {
+     "layer": 8,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 141
+    },
+    "nodes": 35,
+    "recalcs": 9,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 4,
+     "frames": 1
+    },
+    "draws": {
+     "ground-truth-tasks/card": 1,
+     "ground-truth-tasks/counts": 1,
+     "ground-truth-tasks/frame": 1,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 1,
+     "ground-truth-tasks/open": 1,
+     "ground-truth-tasks/ready": 1,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 1,
+     "model-view-layer/candidates": 1,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 1
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 1
+     }
+    },
+    "layouts": 6,
+    "listeners": 3,
+    "loops": 0,
+    "mutations": {
+     "layer": 8,
+     "menu": 0,
+     "summary": 12,
+     "tasks": 141
+    },
+    "nodes": 35,
+    "recalcs": 9,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": true
+  },
+  "zoom": {
+   "10x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 11,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 6,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 17,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "1x": {
+    "canvas2d": {
+     "calls": 0,
+     "frames": 0
+    },
+    "draws": {
+     "ground-truth-tasks/card": 0,
+     "ground-truth-tasks/counts": 0,
+     "ground-truth-tasks/frame": 0,
+     "ground-truth-tasks/keys": 0,
+     "ground-truth-tasks/map": 0,
+     "ground-truth-tasks/open": 0,
+     "ground-truth-tasks/ready": 0,
+     "ground-truth-tasks/rows": 0,
+     "ground-truth-tasks/selected": 0,
+     "ground-truth-tasks/settle": 0,
+     "model-view-layer/added": 0,
+     "model-view-layer/candidates": 0,
+     "model-view-layer/overlay": 0,
+     "model-view-layer/ring": 1,
+     "model-view-layer/show": 0,
+     "page/steps": 0,
+     "page/tables": 0,
+     "summary-box/summary": 0
+    },
+    "items": {
+     "model-view-layer/added": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     },
+     "model-view-layer/candidates": {
+      "enter": 0,
+      "exit": 0,
+      "update": 0
+     }
+    },
+    "layouts": 11,
+    "listeners": 0,
+    "loops": 0,
+    "mutations": {
+     "layer": 6,
+     "menu": 0,
+     "summary": 0,
+     "tasks": 0
+    },
+    "nodes": 0,
+    "recalcs": 17,
+    "webgl": {
+     "draws": 0,
+     "frames": 0,
+     "uploads": 0
+    }
+   },
+   "scales": true
+  }
+ },
+ "study": "nor"
+}

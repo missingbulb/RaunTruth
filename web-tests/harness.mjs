@@ -17,6 +17,7 @@ import { outsideServer, offSite, FAKED } from "./fakes/outside_server.mjs";
 import { COPY } from "./page_pixels.mjs";
 import { STEP } from "./deadlines.mjs";
 import { idle } from "./page_until.mjs";
+import { PAGE_LEDGER, stepped, timed, waitedOn, writeLedger } from "./wait_ledger.mjs";
 import { driveIn } from "./fakes/google_drive.mjs";
 import { signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
@@ -245,7 +246,10 @@ async function install(ctx, world, outside) {
     outside.offline = on;
   };
   const newPage = ctx.newPage.bind(ctx);
-  ctx.newPage = async () => { const page = await newPage(); onSitePages(page); ownRoutes(page); crashesHeard(page); return page; };
+  ctx.newPage = async () => { const page = await timed("open", newPage); onSitePages(page); ownRoutes(page); crashesHeard(page); ledgered(page); return page; };
+  // a kept context opens with a page of its own, which a driver uses as it is
+  for (const page of ctx.pages()) ledgered(page);
+  devtoolsLedgered(ctx);
   for (const fake of FAKES) await fake(ctx, world, outside);
   underWork(driveIn(world), "outage", "Drive's outage");
   underWork(driveIn(world), "checksums", "whether Drive gives checksums");
@@ -254,6 +258,7 @@ async function install(ctx, world, outside) {
   await ctx.addInitScript(COPY);
   await ctx.addInitScript(ON_THE_WIRE);
   await ctx.addInitScript(NO_NATIVE_TOOLTIP);
+  await ctx.addInitScript(PAGE_LEDGER);
   ownRoutes(ctx);
   ctx.on("console", (m) => {
     if ((m.type() !== "warning" && m.type() !== "error") || ofWorker(m)) return note(`${m.type()}: ${m.text()}`);
@@ -283,6 +288,30 @@ async function install(ctx, world, outside) {
   return ctx;
 }
 
+// a page's loads, sleeps, actions and calls into it told in the run's wait ledger (wait_ledger.mjs)
+const ACTS = ["click", "dblclick", "fill", "press", "check", "uncheck", "setInputFiles", "selectOption", "tap", "type", "hover", "dragAndDrop", "focus"];
+function ledgered(page) {
+  const as = (target, names, how) => { for (const name of names) { const f = target[name].bind(target); target[name] = (...a) => how(name, () => f(...a)); } };
+  as(page, ["goto", "reload", "goBack", "goForward"], (_, f) => timed("load", f));
+  as(page, ["waitForTimeout"], (_, f) => timed("sleep", f));
+  as(page, ["waitForFunction", "waitForSelector"], (_, f) => waitedOn(page, "page-wait", f));
+  as(page, ACTS, (_, f) => stepped(page, "act", f));
+  as(page.mouse, ["click", "dblclick", "down", "up", "move", "wheel"], (_, f) => stepped(page, "act", f));
+  as(page.keyboard, ["press", "type", "insertText", "down", "up"], (_, f) => stepped(page, "act", f));
+  as(page, ["evaluate", "evaluateHandle", "$eval", "$$eval", "screenshot"], (_, f) => stepped(page, "evaluate", f));
+  as(page, ["close"], (_, f) => timed("open", f));
+}
+
+// what a driver asks the browser of a page through DevTools (its metrics, a collection), told as its calls into the page
+function devtoolsLedgered(ctx) {
+  const open = ctx.newCDPSession.bind(ctx);
+  ctx.newCDPSession = async (target) => {
+    const session = await open(target), send = session.send.bind(session);
+    session.send = (...a) => stepped(target, "evaluate", () => send(...a));
+    return session;
+  };
+}
+
 // a page whose process died: said as it happens, where a later step only finds the page gone
 const crashesHeard = (page) => page.on("crash", () => said("crash", "the page's process died", page.url()));
 
@@ -295,11 +324,11 @@ const launching = (options = {}) => ({ ...LAUNCH, ...options, args: [...(LAUNCH.
 const opening = () => outsideServer({ left: (href) => said("request", "left this machine: " + href), cutAs: (href, name) => cuts.set(href, name) });
 
 export async function launch(pw, options = {}) {
-  const browser = await pw[ENGINE].launch(launching(options)), world = {};
+  const browser = await timed("launch", () => pw[ENGINE].launch(launching(options))), world = {};
   worlds.set(browser, world);
   const newContext = browser.newContext.bind(browser);
   const opened = [];
-  browser.newContext = async (o) => { const outside = await opening(), ctx = await install(await newContext({ ...o, ...outside.contextOptions }), world, outside); opened.push(ctx); return ctx; };
+  browser.newContext = async (o) => { const outside = await opening(), ctx = await install(await timed("open", () => newContext({ ...o, ...outside.contextOptions })), world, outside); opened.push(ctx); return ctx; };
   closesHeard(browser);
   const shut = browser.close.bind(browser);
   browser.close = (...a) => { for (const ctx of opened) { closing.add(ctx); for (const page of ctx.pages()) leaving.add(page); } return shut(...a); };
@@ -325,7 +354,7 @@ export const siteOf = (browser) => ({ settings: settingsIn(worlds.get(browser)),
 // of its own unless given one (world.mjs gives its own)
 export const keptContext = async (pw, options, world = {}) => {
   const outside = await opening();
-  return install(await pw[ENGINE].launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), "kept-")), { ...launching(options), ...outside.contextOptions }), world, outside);
+  return install(await timed("launch", () => pw[ENGINE].launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), "kept-")), { ...launching(options), ...outside.contextOptions })), world, outside);
 };
 
 // What the browser and the page say of a request the network does not carry, offline: the browser's line for the
@@ -436,6 +465,7 @@ export async function expecting(pattern, during, { maybe = false } = {}) {
 process.on("SIGTERM", () => { console.error("stopped by its test, still running"); process.exit(1); });
 
 process.on("exit", (code) => {
+  writeLedger();
   for (const e of [...reading]) { reading.delete(e); e.late(); }
   if (unexpected.length) {
     process.stderr.write(`\n${unexpected.length} warning(s) or error(s) no case expected:\n` + [...new Set(unexpected)].map((l) => "  " + l).join("\n") + "\n");

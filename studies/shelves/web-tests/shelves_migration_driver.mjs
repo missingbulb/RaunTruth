@@ -1,6 +1,6 @@
 // The migration of the Bookshelf Reader's stored files (dev/tools/model-migration/), on hand-built files of each form
 // the store holds, printed as JSON for test_shelves_migration.py: per case, the new file and what reading it gives.
-import * as S from "../web/ground-truth-tasks/gt_actions.js";
+import * as S from "../web/model/gt_actions.js";
 import { migrate } from "../../../dev/tools/model-migration/migrate.mjs";
 import { upgrade } from "../../../dev/tools/model-migration/shelves.mjs";
 import { check, readHistory, withWork } from "../../../web/shared/truth_actions.js";

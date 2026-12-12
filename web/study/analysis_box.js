@@ -27,7 +27,7 @@ export function analysisBox(shell) {
   const tasks = truthTasks({ $, icon, started: () => { const first = shell.manifest?.phases[0]?.key; return !first || !!shell.steps.find((p) => p.key === first)?.done; },
     heardBy: (on) => shell.view?.tagged?.(on), restated: () => shell.drawEdges(),
     // Update Common Model has something to send only where the model differs from the store's copy (owner, 2026-11-29)
-    changed: () => !shell.gtSession.on() || shell.gtSession.differsFromStore(), locked: () => !!commonOf()?.locked });
+    changed: () => !shell.gtSession.on() || shell.gtSession.differsFromStore(), locked: () => !!commonOf()?.locked, held: (patch) => shell.held(patch) });
 
   const algorithms = algorithmChoice({ $, outline, status, repo: REPO });
 

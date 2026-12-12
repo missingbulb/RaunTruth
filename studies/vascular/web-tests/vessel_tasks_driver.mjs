@@ -16,11 +16,13 @@ import { ENGINE, SOFTWARE_3D } from "../../../web-tests/engine.mjs";
 import { serve, atStage, ALGORITHMS, drawnStack } from "./stand_in.mjs";
 import { openFromDrive } from "../../../web-tests/drive_open.mjs";
 import { frames, viewDrawn } from "../../../web-tests/page_frames.mjs";
+import { idle } from "../../../web-tests/page_until.mjs";
+import { record, scripted, animated } from "../../../web-tests/page_motions.mjs";
 import { pw, launch, check } from "../../../web-tests/harness.mjs";
 import { world } from "../../../web-tests/world.mjs";
 import { parseModel } from "../../../web/shared/model_file.js";
 import { readHistory } from "../../../web/shared/truth_actions.js";
-import { COLUMNS } from "../web/ground-truth-tasks/gt_actions.js";
+import { COLUMNS } from "../web/model/gt_actions.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), repo = path.resolve(here, "..", "..", "..");
 const [studies] = process.argv.slice(2);
@@ -56,6 +58,7 @@ const listed = () => page.evaluate(() => [...document.querySelectorAll("#gt-task
 const [W, H] = [model.size_px[0] * model.um_per_px, model.size_px[1] * model.um_per_px];
 
 try {
+  await record(await device.context());
   page = await device.opens("vascular");
   // the numbers the page shows are the shipped metrics file's, which the lab writes
   const quality = JSON.parse(fs.readFileSync(path.join(repo, "studies", "vascular", "web", "algorithm_metrics.json"), "utf8"));
@@ -79,8 +82,18 @@ try {
     modes: [...document.querySelectorAll("#model-mode button")].filter((b) => !b.disabled).map((b) => b.dataset.v) }));
   check(!before.model && !before.tasks && before.modes.join() === "", `a stack opens with no model until Execute: ${JSON.stringify(before)}`);
 
+  // what the box shows each time the busy veil lifts, and which of its controls took the keyboard
+  await page.evaluate(() => {
+    window.lifted = []; window.boxFocus = [];
+    new MutationObserver(() => { if ($("#busy").hidden) window.lifted.push({ ok: !!$("#area-ok")?.checkVisibility(), card: !!$("#task-card .task-card") }); })
+      .observe($("#busy"), { attributes: true, attributeFilter: ["hidden"] });
+    addEventListener("focusin", (e) => { if (e.target.closest("#tasks-box")) window.boxFocus.push(e.target.textContent.trim()); });
+  });
   await fromScratch(page, "#run");
   await page.waitForFunction(() => !$("#vm-review").hidden);
+  const lifted = await page.evaluate(() => ({ last: window.lifted.at(-1), focus: window.boxFocus }));
+  check(lifted.last?.card && !lifted.last.ok && !lifted.focus.length,
+    `the run's model is in the tasks box as the busy veil lifts, so the keyboard falls on none of the empty model's controls (req/shell/dialogs/focus-kept): ${JSON.stringify(lifted)}`);
   const ran = await doc();
   check(ran.algorithm === ALGORITHMS[0].name && ran.asked?.algorithm === ALGORITHMS[0].key && ran.asked.z_step === 1 && ran.asked.source === model.source,
     `Run algorithm runs the study's default algorithm on the stack, with the spacing shown: ${JSON.stringify(ran.asked)}`);
@@ -361,6 +374,28 @@ try {
 
   // the area's doubts first (req/vascular/truth/tasks), each rejected here, then its junctions, one at a time
   check((await tasks()).step === "doubts", `the area opens on its doubts: ${(await tasks()).step}`);
+  // the next doubt's card slides in over the last; with the page's animations turned off
+  // (req/shell/resources-dialog/animations) it comes in at once, nothing sliding
+  {
+    // the cards' slides as they begin and end (page_motions.mjs): the one leaving and the one coming in, each its own
+    const reject = async () => {
+      const since = await scripted(page);
+      const was = await page.evaluate(() => { const k = window.vascular.tasks().key; document.querySelector("#task-card .verdict .no").click(); return k; });
+      await idle(page);
+      const slid = await page.evaluate((n) => window.scriptMotions.slice(n).length, since);
+      const out = slid ? await animated(page, since, ".leaving", "transform") : { missing: true };
+      const into = slid ? await animated(page, since, "#task-card > *", "transform") : { missing: true };
+      await page.waitForFunction(() => !document.querySelector("#task-stage .leaving") && !$("#task-stage").getAnimations({ subtree: true }).length);
+      return { moved: await page.evaluate((was) => window.vascular.tasks().key !== was, was), slid, out: !out.missing, in: !into.missing,
+        leaving: await page.evaluate(() => document.querySelectorAll("#task-stage .leaving").length) };
+    };
+    const moving = await reject();
+    await page.evaluate(() => $("#motion").click());
+    const cut = await reject();
+    await page.evaluate(() => $("#motion").click());
+    check(moving.moved && moving.slid === 2 && moving.out && moving.in && cut.moved && cut.slid === 0 && cut.leaving === 0,
+      `a doubt's card slides in over the last, and at once with animations off: ${JSON.stringify({ moving, cut })}`);
+  }
   await page.evaluate(() => { for (let k = 0; k < 200 && window.vascular.tasks().step === "doubts"; k++) document.querySelector("#task-card .verdict .no").click(); });
   t = await tasks();
   const js = t.junctions;

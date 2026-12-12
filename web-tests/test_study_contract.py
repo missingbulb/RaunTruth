@@ -54,6 +54,16 @@ def test_a_study_names_nothing_its_folder_fixes(path):
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_studys_gt_actions_sit_with_its_model_code(path):
+    """req/shell/study/layout, req/shell/study/layers: a study keeping GT actions keeps them where the layout says, which is
+    among its pure model code in web/model/, the one folder its parts and services all reach."""
+    base = os.path.dirname(path)
+    kept = sorted(os.path.relpath(f, base) for f in glob.glob(os.path.join(base, 'web', '**', 'gt_actions.js'), recursive=True))
+    assert kept in ([], [build.study_layout.LAYOUT['truthActions']]), kept
+    assert all(f.split(os.sep)[:2] == ['web', 'model'] for f in kept), kept
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
 def test_a_study_lists_its_parts_in_its_page_module(path):
     """req/shell/study/parts: the page module lists the study's parts, each a module in its part's own folder, and every
     panel and stylesheet under its web/ is one a module names, in its own folder."""
@@ -70,6 +80,15 @@ def test_a_study_lists_its_parts_in_its_page_module(path):
             named.add(os.path.normpath(os.path.join(os.path.dirname(js), name)).replace(os.sep, '/'))
     files = set(build.web_files(base, 'panels')) | set(build.web_files(base, 'style'))
     assert files == named, f'panels and stylesheets no module names: {files - named}; named but missing: {named - files}'
+
+
+@pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))
+def test_a_studys_page_module_declares_its_view_state(path):
+    """req/shell/study/watched: every study's page module declares its view state, `{}` where it keeps none; the shell
+    refuses one that declares none."""
+    m, base = manifest(path), os.path.dirname(path)
+    page = open(os.path.join(base, m['page']), encoding='utf8').read()
+    assert re.search(r'^export const viewState = ', page, re.M), m['page']
 
 
 @pytest.mark.parametrize('path', STUDIES, ids=lambda p: os.path.basename(os.path.dirname(p)))

@@ -85,11 +85,23 @@ try {
     heat: document.querySelectorAll("#vm-summary .vm-heat rect").length }));
   check(levels.n > 1 && levels.groups === levels.n && levels.rows === levels.n && levels.heat > 0,
     `Summary maps and tables every sub-network: ${levels.n} sub-networks, ${levels.groups} on the map, ${levels.rows} rows, ${levels.heat} squares`);
+  // req/vascular/summary/levels: sub-networks carry no number, the table opening longest first, each named apart by its
+  // smallest point id (owner, 2026-12-11)
+  const named = await page.evaluate(() => {
+    const C = window.vascular.summary().networks.components, rows = [...document.querySelectorAll("#vm-net-table tr[data-c]")];
+    return { head: [...document.querySelectorAll("#vm-net-table th")].map((h) => h.textContent), first: rows[0].dataset.c, longest: C[0].id,
+      hash: /#\d/.test([...document.querySelectorAll("#vm-net-table td, #vm-summary .vm-legend, #vm-summary .vm-share")].map((e) => e.textContent).join(" ")
+        + [...document.querySelectorAll("#vm-summary [data-help]")].map((e) => e.dataset.help).join(" ")),
+      swatch: !!rows[0].querySelector("td i.c1"), distinct: new Set(rows.map((r) => r.dataset.c)).size === rows.length };
+  });
+  check(!named.head.includes("#") && named.head[0].startsWith("Length") && named.first === named.longest && named.swatch && named.distinct && !named.hash,
+    `the sub-networks carry no number, the longest first with its colour: ${JSON.stringify(named)}`);
+  const first = named.first;
   const tableTop = () => page.evaluate(() => Math.round($("#vm-net-table").getBoundingClientRect().top + $("#vm-summary").closest(".box, section, div").scrollTop));
   const top0 = await tableTop();
-  await page.dispatchEvent('#vm-net-table tr[data-c="1"]', "pointerover");
+  await page.dispatchEvent(`#vm-net-table tr[data-c="${first}"]`, "pointerover");
   // what pointing says is a tooltip, so nothing under the map moves (owner, 2026-12-08)
-  check(await tableTop() === top0 && await page.evaluate(() => !!$('#vm-net-map g[data-c="1"]').dataset.help),
+  check(await tableTop() === top0 && await page.evaluate((c) => !!$(`#vm-net-map g[data-c="${c}"]`).dataset.help, first),
     `pointing at a sub-network moves nothing under the map, its figures its tooltip on the map: ${top0} → ${await tableTop()}`);
   check(await page.evaluate(() => $("#vm-net-map .route").getAttribute("d").length > 10 && $("#vm-net-map").classList.contains("focus")),
     "pointing at a sub-network's row brings it forward on the map, its longest shortest path drawn");
@@ -97,6 +109,10 @@ try {
   const netCsv = fs.readFileSync(await nets.path(), "utf8").trim().split("\n");
   check(nets.suggestedFilename().endsWith("_subnetworks.csv") && netCsv[0].startsWith("subnetwork,length_um") && netCsv.length === levels.n + 1,
     `Sub-networks CSV saves a row per sub-network: ${nets.suggestedFilename()}, ${netCsv.length - 1} rows`);
+  const [brs] = await Promise.all([page.waitForEvent("download"), page.click('#vm-summary [data-dl="branches"]')]);
+  const named1 = new Set(netCsv.slice(1).map((r) => r.split(",")[0])), brCsv = fs.readFileSync(await brs.path(), "utf8").trim().split("\n").slice(1);
+  check(named1.has(first) && named1.size === levels.n && brCsv.every((r) => named1.has(r.split(",")[0])),
+    `the CSVs name a sub-network by its smallest point id, each branch's joining a sub-network's: ${brCsv.length} branches over ${named1.size}`);
   await page.click("#mask-add");
   check(await page.evaluate(() => $("#v3-stage").classList.contains("lassoing") && !$("#image-hint").hidden && $("#image-hint-text").textContent === "Drag around the area to count" && !$("#image-hint-esc").hidden),
     "Add mask arms the shell's lasso on the stack from straight above, the hint line saying so, with Esc's button");

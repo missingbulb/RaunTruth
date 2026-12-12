@@ -29,6 +29,8 @@
 //     what each said as given (title, stage, description), a study left out saying nothing known: the page asks Drive for none of them
 //   const device = w.visitorWithLink(cache);              a device no one is signed in on, on a deploy with the site's
 //     Google key and no client, the Drive dialog's link to the folder kept from before
+//   await realWorldClock(page).tick(300)                the page's quiet spells' clock moved on, for a case that checks a
+//     delay itself; a test's waits run it (fakes/real_world_clock.mjs)
 // A device, unless told: no one signed in, the opening popup answered (google signed in, else anonymous), the site's
 // worker gone, 1400x900, and a page that waits until the study says Ready. opens() alone is the site's own address.
 // The page's actions each end once the page has ended the work they set off (page_acts.mjs).
@@ -37,9 +39,13 @@ import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
 import { settingsIn } from "./fakes/site_settings.mjs";
 import { studies as studiesOf, studiesIn } from "./fakes/studies.mjs";
 import { githubIn } from "./fakes/github_repo.mjs";
+export { realWorldClock } from "./fakes/real_world_clock.mjs";
 import { pw, keptContext, worldOf, atRest } from "./harness.mjs";
-import { STEP } from "./deadlines.mjs";
+import { BOOT, STEP } from "./deadlines.mjs";
 import { settle } from "./page_acts.mjs";
+import { install as installCounts } from "./page_counts.mjs";
+import { modelText } from "../web/shared/model_file.js";
+import { modelName } from "../web/shared/image_names.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,7 +57,7 @@ export const TAGGER = "tagger@acme.example";
 const STUDY_FILE = "rauntruth-study.json", IMAGES_FILE = "RaunTruth-images.json";
 // what a page waits on before a test goes on: the study's Python ready, the page's title drawn, or nothing
 const UNTIL = {
-  ready: (page) => page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready")),
+  ready: (page) => page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Ready"), null, { timeout: BOOT }),
   title: (page) => page.waitForFunction(() => document.querySelector("#title")?.textContent),
   none: async () => {},
 };
@@ -121,6 +127,13 @@ export function foldersOn(drive) {
       // the study file's record in the fake, or null; and what it says now, as the page left it
       studyFile: () => drive.files.find((g) => g.parent === record.id && g.name === STUDY_FILE) ?? null,
       study: () => { const g = f.studyFile(); return g && JSON.parse(g.bytes.toString()); },
+      // an image and, beside it, its common model, a model's document as the page holds one (web/shared/model_file.js),
+      // in the file Save names for the image; the image's record
+      async holdsWithModel(image, doc) {
+        const held = f.holds(image);
+        f.holds({ name: modelName(image.name), mimeType: "application/json", bytes: Buffer.from(await modelText(doc)) });
+        return held;
+      },
       // an image or file (images.mjs) in it; id, createdTime: Drive's, when the test names them; alsoIn: other
       // folders it is in too, as Drive lets a file sit in several; bySite: one the site made, which it may replace;
       // the fake's record
@@ -219,7 +232,7 @@ export function world(browser, origin) {
     device() {
       const kept = {}, visit = {}, options = { viewport: { width: 1400, height: 900 } };
       const cached = [], served = [];
-      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true;
+      let who = null, left = 3599e3, granted, known, welcome, drafts = [], directory = null, worker = false, profile = false, given = null, held, waiting, remember = true, ctx = null, sizeKeywords = true, counted = false;
       const device = {
         // signed in on the device, Google's token lasting left ms; token: its value, for a test that checks what
         // carried it, else one of the sign-in fake's; unsaved: the settings' keys changed here since Drive last had
@@ -246,6 +259,9 @@ export function world(browser, origin) {
           return device;
         },
         withWorker() { worker = true; return device; },
+        // what its pages draw counted from before their own scripts run (page_counts.mjs), the page's animations off,
+        // as their user may set, so that no transition's frames are counted
+        countsDrawing() { counted = true; kept["nor-motion"] = "false"; return device; },
         // an engine that cannot move a height to a part's own (auto), as Firefox and Safari: CSS.supports says so of
         // interpolate-size, and the stylesheet's asking for it is undone
         withoutSizeKeywordMotion() { sizeKeywords = false; return device; },
@@ -267,6 +283,7 @@ export function world(browser, origin) {
             sheet.replaceSync(":root { interpolate-size: numeric-only !important; }");
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
           });
+          if (counted) await ctx.addInitScript(installCounts);
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
           const seed = { ...kept };
           if (directory) {

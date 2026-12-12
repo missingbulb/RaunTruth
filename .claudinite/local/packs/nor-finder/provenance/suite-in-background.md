@@ -9,3 +9,10 @@
   sessions ran it in the foreground.
 - **Retire when:** the harness streams a foreground command's output to the session as it runs.
 - **Reason:** this session's own calls showed it refusing a few-second -n run over named test files.
+
+## 2026-12-11 · scope-changed · the quick loop's wider run is a suite run too
+- **Reason:** `quick.py affected` runs every test a change reaches, minutes of them, and was matched
+  by no pattern.
+- **Actor:** @missingbulb (owner).
+- **Model:** claude-fable-5-2
+- **Mechanism:** the same action guard, one more command in its pattern.

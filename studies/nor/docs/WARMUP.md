@@ -123,9 +123,9 @@ This study is one of the page's studies; the repo's own map, and what the shell 
 
 ```
 web/         the study's page: panels, script, style, algorithm_metrics.json (the lab's numbers)
-web/ground-truth-tasks/gt_actions.js  the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: a candidate has an id
+web/model/gt_actions.js  the GT actions the shell's log replays (start, run, document, load, describe, where), as pure functions: a candidate has an id
              (c1, c2, … the finder's, kept by place across runs; u1, u2, … the tagger's added NoRs); the file is the study's model (`nor/2`, model.schema.json: `nodes`, each a number, a line and a red rectangle; the ids c… and u… are the page's own, numbers in the file and the history)
-web/ground-truth-tasks/old_marks.js   what the page kept in five browser keys before the log, offered once through shell.gt.legacy as the GT actions it implies
+web/services/old_marks.js   what the page kept in five browser keys before the log, offered once through shell.gt.legacy as the GT actions it implies
 algorithm/   the finders and the page's entry, nor_finder.py: the only Python the page loads, and the code the lab runs
 lab/         the research records: STATE.md, ledger.md, the lab's labels (truth/), browser measurements
 data/        README.md: where the Drive images are and how the lab fetches them (the images stay out of git)

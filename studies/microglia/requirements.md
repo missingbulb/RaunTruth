@@ -58,7 +58,7 @@ volume wait for z-stacks (`docs/STATE.md`).
   <details>
 
   Asked by the owner on 2026-12-08 ("the basic work for GT tagging controls"). **Tentative**: built before the owner
-  walked it. `web/ground-truth-tasks/gt_actions.js`: the finder's cells keep its ids (c1, c2, …), a cell the tagger adds is
+  walked it. `web/model/gt_actions.js`: the finder's cells keep its ids (c1, c2, …), a cell the tagger adds is
   u1, u2, …, approved as it is added, and their no removes it; a no on a finder's cell leaves it out of the file (the
   history keeps it). The model is final (`req/shell/ground-truth/final`) once every finder's cell has a verdict and every
   pixel of the image is checked for missed cells, whatever the areas. Test: `web-tests/test_microglia_gt_actions.py`.
@@ -111,4 +111,13 @@ volume wait for z-stacks (`docs/STATE.md`).
   verdict moves on to the walk's next step not done, and once none is left to Save. The walk's area is framed on the
   image and zoomed to as the walk enters it; a cell clicked on the image opens its step. Test:
   `web-tests/test_microglia_truth_tasks_page.py`.
+  </details>
+
+- `req/microglia/truth/walk-pure` Where the walk stands next is computed from the model and the view state alone.
+  <details>
+
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). The walk's steps, its next step not done, a verdict
+  moving it on, Skip, Back, an area opened and where it stands once its step is gone are each worked out from the
+  model, the field its areas cut and the shell's view state (`req/shell/study/watched`), with no page: the tasks, the
+  right-click menu and the image draw what they say. Test: `web-tests/test_microglia_gt_actions.py` (`test_walk.mjs`).
   </details>

@@ -80,6 +80,8 @@ await atRest(page, "#remote-dlg");
 await held(page, "Open Image");
 await page.keyboard.press("Escape");
 await openFromDrive(page, image);
+// the Open Image dialog's closing over, which left the buttons still shrinking
+await atRest(page, "#remote-dlg");
 await held(page, "image open");
 await fromScratch(page, "#run");
 await held(page, "after a run");

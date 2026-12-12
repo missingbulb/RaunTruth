@@ -4,5 +4,5 @@
   "page": "web/{id}.js",
   "python": {"paths": ["algorithm/"]},
   "algorithms": {"list": "web/algorithms.json", "metrics": "web/algorithm_metrics.json", "history": "web/development_history.json"},
-  "truthActions": "web/ground-truth-tasks/gt_actions.js"
+  "truthActions": "web/model/gt_actions.js"
 }

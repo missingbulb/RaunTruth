@@ -54,10 +54,11 @@ def test_a_declared_warning_of_work_the_case_left_under_way_is_expected_too():
 
 
 def test_a_run_stopped_at_its_bound_says_how_far_it_got_and_what_the_page_did():
+    bound = 5  # the browser's launch and a page's load, with room on a slow runner
     with pytest.raises(pytest.fail.Exception) as stopped:
-        run_driver(os.path.join(HERE, 'harness_driver.mjs'), 'hangs', timeout=15)
+        run_driver(os.path.join(HERE, 'harness_driver.mjs'), 'hangs', timeout=bound)
     said = str(stopped.value)
-    assert 'still running after 15 s' in said and 'ok: a step before the hang' in said, said
+    assert f'still running after {bound} s' in said and 'ok: a step before the hang' in said, said
     assert 'a step the page took' in said.partition('before the run ended')[2], said
 
 

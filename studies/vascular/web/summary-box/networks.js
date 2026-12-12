@@ -49,6 +49,8 @@ function longestTrail(adj, budget = TRAIL_STEPS) {
   for (const u of adj.keys()) { go(u, 0); if (!exact) break; }
   return { length: best, exact };
 }
+// point ids in order: numbers by value, before any other id, those as text
+const before = (a, b) => (typeof a === 'number' ? typeof b !== 'number' || a < b : typeof b !== 'number' && String(a) < String(b));
 // the steps the longest trail's search may take in one sub-network before it gives the longest it found
 const TRAIL_STEPS = 200000;
 
@@ -117,7 +119,14 @@ export function networks(m, { mask = [], damaged = [], zStepUm, cellUm = CELL_UM
       longestPathUm: best.d, longestPath: route, longestTrailUm: trail.length, trailExact: trail.exact,
     };
   }).sort((a, b) => b.lengthUm - a.lengthUm);
-  components.forEach((c, k) => { c.id = k + 1; for (const b of c.branchList) b.component = c.id; });
+  // each named by the smallest id of the model's points in it, as text, so an edit elsewhere leaves its name; ranked by
+  // length, the longest first
+  components.forEach((c, k) => {
+    let least = c.branchList[0].at[0];
+    for (const b of c.branchList) for (const i of b.segs) for (const id of [m.segments[i].a, m.segments[i].b]) if (before(id, least)) least = id;
+    c.rank = k + 1; c.id = String(least);
+    for (const b of c.branchList) b.component = c.id;
+  });
 
   // node degrees: how many confirmed vessels meet at each of the model's points inside the tissue
   const degrees = { 1: 0, 2: 0, 3: 0, '4+': 0 };
