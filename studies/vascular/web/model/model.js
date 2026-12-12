@@ -705,14 +705,24 @@ function meanRadius(m) {
 // The segments of the one vessel segment i belongs to, as far as its state runs: it continues
 // through points where only it and one other segment meet, and stops at a junction, a tip, or where
 // a segment in another state takes over.
-export function piece(m, i) {
-  const state = m.segments[i].state, d = degrees(m, (t) => live(t) || t.state === state), out = new Set([i]), todo = [i];
+export const piece = (m, i) => pieceIn(m, i, pieceDegrees(m, m.segments[i].state), ends(m));
+const pieceDegrees = (m, state) => degrees(m, (t) => live(t) || t.state === state);
+// each point's segments, by their index, in order
+function ends(m) {
+  const at = new Map();
+  m.segments.forEach((s, k) => {
+    for (const n of [s.a, s.b]) { const l = at.get(n); if (!l) at.set(n, [k]); else if (l[l.length - 1] !== k) l.push(k); }
+  });
+  return at;
+}
+function pieceIn(m, i, d, at) {
+  const state = m.segments[i].state, out = new Set([i]), todo = [i];
   while (todo.length) {
     const s = m.segments[todo.pop()];
     for (const n of [s.a, s.b]) {
       if (d.get(n) !== 2) continue;
-      const j = m.segments.findIndex((t, k) => !out.has(k) && t.state === state && (t.a === n || t.b === n));
-      if (j >= 0) { out.add(j); todo.push(j); }
+      const j = at.get(n).find((k) => !out.has(k) && m.segments[k].state === state);
+      if (j !== undefined) { out.add(j); todo.push(j); }
     }
   }
   return [...out].sort((a, b) => a - b);
@@ -757,10 +767,11 @@ export const markUnclear = (m, id, on = true) => mark(m, 'unclear_junctions', 'c
 // How many vessels (junction to junction, not segments between curve points) are in each state, and
 // how many of the live ones lie mostly in an area marked as damaged, counted there instead.
 export function pieceCounts(m) {
-  const n = { ...Object.fromEntries(STATES.map((s) => [s, 0])), excluded: 0 }, seen = new Set();
+  const n = { ...Object.fromEntries(STATES.map((s) => [s, 0])), excluded: 0 }, seen = new Set(), at = ends(m), d = new Map();
   m.segments.forEach((s, i) => {
     if (seen.has(i)) return;
-    const p = piece(m, i);
+    if (!d.has(s.state)) d.set(s.state, pieceDegrees(m, s.state));
+    const p = pieceIn(m, i, d.get(s.state), at);
     for (const k of p) seen.add(k);
     n[live(s) && 2 * p.filter((k) => excluded(m, curvePoint(m, k, .5))).length > p.length ? 'excluded' : s.state]++;
   });
