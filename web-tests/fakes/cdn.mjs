@@ -27,9 +27,14 @@ export function local(href) {
 const extra = new WeakMap();
 export const cdnFile = (ctx, href, body, contentType) => { (extra.get(ctx) || extra.set(ctx, new Map()).get(ctx)).set(href, { body, contentType }); };
 
+// what a test holds back: hold(href) gives a promise the answer waits on, or nothing for one answered at once
+const holds = new WeakMap();
+export const cdnHolds = (ctx, hold) => { holds.set(ctx, hold); };
+
 export async function fakeCdn(ctx, world, outside) {
-  outside.route(CDN + "**", (route) => {
+  outside.route(CDN + "**", async (route) => {
     const href = route.request().url(), made = extra.get(ctx)?.get(href);
+    await holds.get(ctx)?.(href);
     if (made) return route.fulfill({ status: 200, headers: cors, contentType: made.contentType, body: made.body });
     const f = local(href);
     if (!f || !fs.existsSync(f) || !fs.statSync(f).isFile()) return route.fulfill({ status: 404, headers: cors, body: "" });

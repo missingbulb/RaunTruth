@@ -522,7 +522,8 @@ async function start() {
 }
 // Python's own files and the study's packages kept on this device while the page is open, those not there yet, one
 // after another and below everything else, so the first Run only starts Python (req/shell/python/on-run)
-async function keepPython() {
+function keepPython() { return work.during(keepPythonNow(), "Python's files kept"); }
+async function keepPythonNow() {
   // a study with no step to run never starts Python
   if (!manifest?.phases?.length || !("caches" in self)) return;
   const id = manifest.id, python = manifest.python;
