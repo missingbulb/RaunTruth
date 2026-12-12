@@ -434,7 +434,7 @@ Procedure:
 
 1. At C0's commit: record twice → `BASE/a`, `BASE/b` (outside the repo). `style_diff.py BASE/a BASE/b --write-mask BASE/mask.json` — what differs between two runs of the same code is the noise mask (dry run: 5–16 of 800–2300 elements per page: `#empty` sizes with the random plug, status-bar resource colours, in-flight `transform`s). The mask must stay under 1% of elements; a larger one means the page was not at rest when read.
 2. After each CSS commit: record → `NOW/`; `python3 dev/tools/build/style_diff.py BASE/a NOW --mask BASE/mask.json` must print `0 differences`. A difference prints element path, property, before, after.
-3. Second proof, pictures: `SHELL_STATES_RENDERS=BASE/renders` before and `NOW/renders` after; `style_diff.py --pixels BASE/renders NOW/renders` (PIL, exact) on the 125 state pictures.
+3. Pictures are for a person's eye, not a gate: two renders of unchanged code differ in 65 of 125 states (the empty view's random placeholder, spinners, the shine), so `style_diff.py --pixels` is not expected to print 0. The computed-style proof (step 2) is the gate; the reviewer looks at the renders of any state that step flags.
 
 Commands:
 
@@ -496,7 +496,7 @@ disagree with what you find, stop and report rather than follow blindly.
 Repository: /home/user/RaunTruth — a no-build vanilla-JS web app (native ES modules under web/ and studies/*/web/),
 Python + Node/Playwright tests under web-tests/ and studies/*/web-tests/. Your working directory is the worktree
 you were given; use absolute paths.
-The full spec is /home/user/RaunTruth/web-restructure-plan.md (untracked, read it by that absolute path). Read the
+The full spec is /home/user/RaunTruth/web-restructure-plan.md (committed on the PR branch; read it by that absolute path). Read the
 sections your task names before anything else.
 Read first: CLAUDE.md and what it imports, especially .claudinite/local/packs/nor-finder/RULES.md; the skills
 .claudinite/shared/packs/basics/skills/{committing,writing-tests,repo-text-sweeps,file-placement}/SKILL.md; and,
@@ -686,7 +686,7 @@ web/base/dom.js that serves them without changing the DOM any call produces — 
 children and order. Say in your report how each old shape maps.
 A study may not import from web/ (study-layers-apart): the shell lends it. Add el and esc to what web/study/shell.js
 lends a study (beside svg: svgEl, line ~1633), record it in the requirements document where the lent surface is
-listed (dev/requirements/requirements.md, req/shell/study/...), and prove it in the conformance test with the
+listed (dev/requirements/requirements.md, req/shell/study/parts), and prove it in the conformance test with the
 tests' own study (web-tests/studies/teststudy).
 Tests first: web-tests/dom_helper_driver.mjs with its pytest (fails: no module); the conformance assertion (fails:
 not lent); G7, the declared check element-helper-in-one-file with its pack test and provenance (reports the 12
@@ -783,7 +783,7 @@ NOTE: Claude wrote this prompt. Examine it for inconsistencies with the reposito
 rather than follow blindly.
 
 You review one chunk of a restructure of /home/user/RaunTruth. You change nothing: no edits, no commits.
-The spec is /home/user/RaunTruth/web-restructure-plan.md (absolute path; untracked). The chunk's commits are
+The spec is /home/user/RaunTruth/web-restructure-plan.md (absolute path; committed on the PR branch). The chunk's commits are
 BASE_SHA..HEAD_SHA in the worktree WORKTREE (the orchestrator fills these in, with the implementer's report).
 Read CLAUDE.md, .claudinite/local/packs/nor-finder/RULES.md and the plan sections named below first.
 
