@@ -9,6 +9,8 @@ import { idle } from "./page_until.mjs";
 import { image } from "./images.mjs";
 import { unsettled } from "./page_acts.mjs";
 import { held as answerHeld } from "./held.mjs";
+import { CLIPBOARD } from "./engine.mjs";
+import { expecting } from "./harness.mjs";
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, root, drive, FILES, writes, EMAIL, open, check, done } = await standIn({ answers, studies, rootDir, gt: false });
@@ -125,7 +127,7 @@ await check(f.link?.text === "Lock on the study page ↗" && f.link.target === "
 const numberOf = (id) => JSON.parse(FILES.find((f) => f.parent === root.id && f.name === "RaunTruth-images.json").bytes.toString()).images.find((i) => i.id === id)?.n;
 const n = numberOf(rec.a2.id);
 await check(Number.isInteger(n) && new URL(f.link.href).hash === `#${n}+model`, "the lock's link is the image's number with its model, and no id of the store", f.link.href);
-await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+await page.context().grantPermissions(CLIPBOARD);
 const copies = await page.evaluate(() => [...document.querySelectorAll(".img-open a.copy-link")].map((a) => ({ text: a.textContent, hash: new URL(a.href).hash })));
 await check(copies.length === 2 && copies[0].hash === `#${n}` && copies[1].hash === `#${n}+model` && copies.every((c) => c.text.endsWith(c.hash)),
   "the opened row offers a link to the image and one to the image with its model, each showing its address", copies);
@@ -137,10 +139,13 @@ await check((await page.evaluate(() => navigator.clipboard.readText())) === new 
 await page.click('#images-rows .img-row:has(.name:text-is("b1.png")) .name');
 f = await facts();
 await check(f.open.join() === "b1.png" && f.boxes === 1, "clicking another row closes the first: one is open at a time", f);
-await page.click(pick("b2.png"));
+// the selection's bar folds in and out above the list scrolled to the row: where a script draws the fold, frame by
+// frame (fold_motion.js), Firefox takes the scroll's run of small adjustments for a loop and stops anchoring
+const anchoring = (act) => expecting(/Scroll anchoring was disabled/, act, { maybe: true });
+await anchoring(() => page.click(pick("b2.png")));
 f = await facts();
 await check(f.open.join() === "b1.png", "a row's checkbox selects it and opens nothing", f);
-await page.click(pick("b2.png"));
+await anchoring(() => page.click(pick("b2.png")));
 await page.setViewportSize({ width: 600, height: 900 });
 f = await facts();
 await check(f.under === true, "at 600 px the model's facts go under the image's", f);
@@ -280,11 +285,14 @@ const nNew = given.open.slice(1);
 await check(/^\d+$/.test(nNew) && given.lock === null && given.copies.map((c) => c.hash).join() === `#${nNew}` && given.copies.every((c) => c.same) && given.opened === "true",
   "once the index is written the row has its number: Open ↗ and the copy link appear, no lock link nor link with its model as it has none, the copy link's text the address it copies", given);
 
-// a clipboard that refuses is told on the status line as an error
-await fresh.context().clearPermissions();
-await fresh.click(".img-open a.copy-link >> nth=0");
-await fresh.waitForFunction(() => $("#status").textContent === "Could not copy the link." && $("#status").classList.contains("err"));
-await check(true, "a clipboard that refuses is told as an error on the status line: Could not copy the link.");
+// a clipboard that refuses is told on the status line as an error: where the engine refuses a write with its permission
+// taken away (Firefox and WebKit let a click write whatever is granted)
+if (CLIPBOARD.includes("clipboard-write")) {
+  await fresh.context().clearPermissions();
+  await fresh.click(".img-open a.copy-link >> nth=0");
+  await fresh.waitForFunction(() => $("#status").textContent === "Could not copy the link." && $("#status").classList.contains("err"));
+  await check(true, "a clipboard that refuses is told as an error on the status line: Could not copy the link.");
+}
 
 // what is being typed in the row opened stays through the index write an edit just before it set off
 const tagged = answerHeld();

@@ -283,7 +283,8 @@ mustHold((await now()).cur === skipFrom, "Back returns to the skipped one");
   const goSee = async (k) => {
     const since = await scripted(page);
     await page.evaluate((k) => nor.goTo(k), k); await idle(page);
-    const slid = await page.evaluate((n) => window.scriptMotions.slice(n).length, since);
+    // the cards' own: where the engine cannot transition a height, the task bodies' folds are scripted too
+    const slid = await page.evaluate((n) => window.scriptMotions.slice(n).filter((m) => m.target.matches(".leaving, .card.task")).length, since);
     const out = slid ? await animated(page, since, ".leaving", "transform") : { missing: true };
     const into = slid ? await animated(page, since, "#task-card .card", "transform") : { missing: true };
     await cardAtRest();

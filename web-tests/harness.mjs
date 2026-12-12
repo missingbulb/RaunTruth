@@ -283,7 +283,7 @@ async function install(ctx, world, outside) {
   ctx.on("response", (r) => {
     if (r.status() < 400) return;
     note(`answered ${r.status()}: ${r.request().method()} ${r.url()}`);
-    if (SILENT.refused && !byWorker(r.request())) said("error", `Failed to load resource: the server responded with a status of ${r.status()}`, r.url());
+    if (SILENT.refused && !byWorker(r.request())) said("error", `Failed to load resource: the server responded with a status of ${r.status()} (${r.statusText()})`, r.url());
   });
   return ctx;
 }

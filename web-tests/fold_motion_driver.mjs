@@ -113,7 +113,8 @@ for (const [how, opts] of [["animations on", {}], ["animations off", { motion: f
     seen.observe(document.body, { subtree: true, attributeFilter: ["hidden"] });
   });
   await page.keyboard.press("Enter");
-  await mustHold(await page.evaluate(() => $("#file-box").hidden), "a part closed is hidden at once to the page");
+  // Unload closes it once the study has started over, after the press
+  await mustHold(await page.waitForFunction(() => $("#file-box").hidden).then(() => true, () => false), "a part closed is hidden at once to the page");
   if (moves) {
     const closed = await animated(page, n, "#file-box", "height");
     await page.waitForFunction(() => !$("#file-box").checkVisibility());
