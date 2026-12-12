@@ -14,6 +14,7 @@ defaults:
     shell: bash
 jobs:
   image:
+    name: Load tests image
     uses: ./.github/workflows/test-image.yml
     with:
       engines: ${{ github.event_name == 'push' && 'chromium' || 'chromium firefox webkit' }}
@@ -21,6 +22,7 @@ jobs:
       contents: read
       packages: write
   tests:
+    name: Every test on chromium
     needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -58,6 +60,7 @@ jobs:
   # The full set on Firefox and WebKit, nightly or by hand only; it gates no release, and other_engines.py says
   # when an engine's failures fail the night (req/checks/other-engines).
   other-engines:
+    name: Every test on ${{ matrix.engine }}
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: image
     runs-on: ubuntu-latest
@@ -85,6 +88,7 @@ jobs:
 
   # the test images no run needs any more deleted, nightly on main (dev/tools/test-image/prune.py)
   prune:
+    name: Prune unused test images
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     needs: image
     runs-on: ubuntu-latest
@@ -102,6 +106,7 @@ jobs:
           IMAGE: ${{ needs.image.outputs.image }}
 
   release:
+    name: Wake the site release
     needs: tests
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -132,6 +137,7 @@ jobs:
   # each push to main that ships something, once the site serves a release holding it, whichever run woke that release,
   # and nightly on what it serves
   live:
+    name: Check the live site
     needs: [image, release]
     if: ${{ !cancelled() && ((needs.release.result == 'success' && needs.release.outputs.ships == 'yes') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest

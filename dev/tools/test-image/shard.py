@@ -22,6 +22,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOK = os.path.join(HERE, 'long_test_durations.json')
 GROUPS = os.path.join(HERE, 'groups.json')
+# the Full tests job that prints every test's time
+FULL_JOB = 'Every test on chromium'
 # how far over the groups' average one may run before they are grouped again
 OVER = 0.2
 SET = ('web-tests', 'studies', 'lab', 'dev/tools/trick_pool', 'dev/tools/recipe_book', 'dev/tools/improvement', 'dev/tools/storage-migration', 'dev/tools/test-image', '.claudinite/local/packs/nor-finder/tests')
@@ -80,7 +82,7 @@ def full_run_log(repo):
     """main's last green Full tests run and its tests job's log, every line's timestamp taken off"""
     run = json.loads(gh(f'repos/{repo}/actions/workflows/tests-full.yml/runs?branch=main&event=push&status=success&per_page=1'))['workflow_runs'][0]
     jobs = json.loads(gh(f'repos/{repo}/actions/runs/{run["id"]}/jobs?per_page=100'))['jobs']
-    job = next(j for j in jobs if j['name'] == 'tests')
+    job = next(j for j in jobs if j['name'] == FULL_JOB)
     log = gh(f'repos/{repo}/actions/jobs/{job["id"]}/logs')
     # pytest heads the list "slowest durations" only when it prints every test's, not the slowest N
     if ' slowest durations ' not in log:
