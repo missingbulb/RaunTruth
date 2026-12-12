@@ -3,7 +3,7 @@
 Written by Claude (a planning sub-agent) for the session orchestrating the work. Nothing here is implemented.
 Baseline: branch `claude/laughing-clarke-0nttwp` at `7116c34c`; every `file:line` below is of that commit. Since then `main` was merged in (`d6a96983`): under `web/` and `studies/` it changed 9 files and added or removed none (`account.js`, `shell.js`, `offline.js`, both pages by a few lines) — `style.css` and every study stylesheet are untouched, `shell.js` line numbers may be off by up to 6.
 
-**Revision 3 (2026-12-12): the owner's answers to §9 and the correction on study CSS are applied.** Study CSS stays in the studies, wrapped in `@layer studies`; only one generic building block moves to the shell (§3.8, step C2d); marks as data are dropped. The shared-HTML tool is dropped for a drift guard (C6 is gone, G10 joins C0); G1, G4, G7, G8 block and G5, G9 advise. No owner question is open.
+**Revision 3 (2026-12-12): the owner's answers to §9 and the correction on study CSS are applied.** Study CSS stays in the studies, wrapped in `@layer studies`; nothing of a study's moves to the shell in this PR (§3.8); marks as data are dropped. The shared-HTML tool is dropped for a drift guard (C6 is gone, G10 joins C0); G1, G4, G7, G8 block and G5, G9 advise. No owner question is open.
 Scratchpad used by the dry run: `/tmp/claude-0/s/516300386298/scratchpad` (may be cleared; everything needed is in this file).
 
 ## 0. Feasibility verdict
@@ -19,7 +19,7 @@ Scratchpad used by the dry run: `/tmp/claude-0/s/516300386298/scratchpad` (may b
 | F5 | `quick.py affected` after the move reaches "nearly the whole set" (184 long tests, 59 min summed). | `quick.py` last line in the dry run. | Each chunk runs the quick loop with `--with`; the full set runs once per wave, in the background. |
 | F6 | The move script must run **once**; a naive second run corrupted imports (`/base/follows.js` 404). Fixed in §2.2 (`moved_now`). | Caught by loading the page, not by the quick loop's first run. | The script below is the fixed one; second run rewrites 0 files. |
 
-| F7 | Almost nothing in study CSS is generic. Of 397 lines in 16 files, one building block is written alike by the studies that have tasks (the task tools row, 3 of 5) and 7 rules only hide. | Counts in §3.8. | One small step, C2d; no visible change expected. A scratch prototype showed marks could be data (NoR: 308 cases, 0 differ), but the owner dropped it: it is a study's concept, not a shared one. |
+| F7 | Nothing in study CSS meets the owner's bar (at least 4 of 5 studies). Of 397 lines in 16 files, the closest is the task tools row (3 of 5, byte-equal) and 7 rules only hide. | Counts in §3.8. | No study rule moves; the 7 `[hidden]` rules go in C2b. A scratch prototype showed marks could be data (NoR: 308 cases, 0 differ), but the owner dropped it: it is a study's concept, not a shared one. |
 
 Not doable "in one go": nothing structural. The long pole is C2 (CSS), which is serial inside itself.
 
@@ -62,7 +62,7 @@ Not listed = unmoved: everything at `web/` top, all of `web/study-management/**`
 
 New files added by later chunks: `base/dom.js` (C3); `base/tokens.css base/base.css shell/shell.css study/study.css study/image/image.css study/truth/truth.css study/analysis/analysis.css formats/channels.css study-management/setup.css` (C2).
 
-Study files that change (never move): §2.4 for the move; C2 wraps 16 study CSS files in `@layer studies`; C2d adds one class in three studies' `tasks.html`; C3–C5 touch the files the brief names.
+Study files that change (never move): §2.4 for the move; C2 wraps 16 study CSS files in `@layer studies`; C3–C5 touch the files the brief names.
 
 ### 1.3 The layering the tree gives (measured, after the move)
 
@@ -367,7 +367,7 @@ C2a commits the stable partition + layers + `@layer studies` wrap with **no othe
 - `declared-checks.json:209` (`motion-end-with-animations-off`) names `web/shared/style.css` in its `fix`; after C2 it names `web/base/base.css`. `placement.js:164` and a pack test fixture say "in style.css" in a marker comment: reword both.
 - `build.py` `OFFLINE_NOT`: add `study-management/setup.css`; `test_published_site.py:354` (list == disk) keeps both honest.
 
-### 3.8 Study CSS: what moves to the shell, and what stays (step C2d)
+### 3.8 Study CSS: what stays (all of it)
 
 Owner's rule (2026-12-12): the shell takes only **generic building blocks that all or almost all studies use**; a study's own controls keep their CSS, unchanged in look, and the plan makes no decision about how they work. Marks as data, cursor attributes and a palette in `study.json` are **dropped**: each is used by 3 or fewer of the 5 studies and each carries a study's own concept.
 
@@ -376,7 +376,7 @@ Candidates, counted over the 16 study stylesheets (397 lines) and the studies' p
 | Candidate | Studies that write it | Same declarations? | Verdict |
 |---|---|---|---|
 | `[hidden] { display: none }` rules | nor, vascular, microglia, viewer (7 rules, 5 files) | yes | **Goes**: C2b's base rule covers them (already in C2b). |
-| The task tools row: `display: inline-flex; align-items: center; gap: 6px`, its `.link { font-size: 12px; padding: 2px 0; white-space: nowrap }` and `.link:disabled { opacity: .4 }` | nor `#task-tools`, vascular `#task-tools`, microglia `#mg-task-tools` — byte-equal declarations; shelves `.bs-tools` is its own variant (anchors, gap 12 px, .9 em); viewer has no tasks | 3 equal, 1 variant | **Moves** as `.task-tools`, for the three that are equal. 3 of 5, and it still qualifies: every study that has tasks has this row, the shell already knows the element (`style.css:738` names `#task-tools`) and lists the tasks itself. Shelves' variant stays as it is. |
+| The task tools row: `display: inline-flex; align-items: center; gap: 6px`, its `.link { font-size: 12px; padding: 2px 0; white-space: nowrap }` and `.link:disabled { opacity: .4 }` | nor `#task-tools`, vascular `#task-tools`, microglia `#mg-task-tools` — byte-equal declarations; shelves `.bs-tools` is its own variant (anchors, gap 12 px, .9 em); viewer has no tasks | 3 equal, 1 variant | Stays: 3 of 5, under the bar. The shell's own mention of `#task-tools` (`style.css:738`) stays as it is. |
 | Verdict buttons | nor, microglia (thumbs), vascular, shelves (worded) — 4 use the word, in 2 looks and 4 sets of rules | no | Stays: a study's control. |
 | The crop canvas in a card | nor, microglia, vascular; shelves differs | no (background, radius, sizing differ) | Stays. |
 | "Area is right" button, full width | nor, vascular, microglia | one declaration shared, margins differ | Stays. |
@@ -389,11 +389,9 @@ Candidates, counted over the 16 study stylesheets (397 lines) and the studies' p
 | `.col`, `.note`, `.seg`, `.views`, `.check` | vascular | — | Stays. |
 | `.primary`, `.hint`, `.link`, `.dim`, `.menu` | 4, 3, 4, 5, 2 studies use them | — | Nothing to move: already the shell's classes. |
 
-So one building block moves, 9 study lines become 3 shell lines, and about 380 lines of study CSS stay where they are.
+So no study rule moves to the shell in this PR; apart from the 7 hiding rules, the 397 lines stay where they are, each file wrapped in `@layer studies`.
 
-**C2d, the step:** add `.task-tools` (the three declarations above) to `web/study/analysis/analysis.css`; add `class="task-tools"` to the three studies' tools element (ids stay); delete the nine equal lines from the three `tasks.css`. Microglia's `margin-left: auto` and each study's own extras stay in its file. Nothing else moves, whatever else looks shareable.
-
-**Expected visible changes: none.** The moved declarations are byte-equal and the base `[hidden]` rule computes what the deleted rules did. The rule stands: any style difference the proof prints must be a listed row with a before/after picture for the owner — the list is empty, so a difference is a bug to fix, or an inversion to settle by §3.6.
+**Expected visible changes: none.** The base `[hidden]` rule computes what the deleted rules did, and nothing else in a study's CSS changes but the wrap. The rule stands: any style difference the proof prints must be a listed row with a before/after picture for the owner — the list is empty, so a difference is a bug to fix, or an inversion to settle by §3.6.
 
 **The contract is unchanged:** `export const style` stays, the shell loads study stylesheets as today, no test forbids study CSS. One line joins `req/shell/study/parts`: a study's stylesheet is one `@layer studies { … }` block (G2).
 
@@ -412,7 +410,6 @@ So one building block moves, 9 study lines become 3 shell lines, and about 380 l
 | **C2a** split | G2 `web-tests/test_study_contract.py`: every stylesheet under a study's `web/` is one `@layer studies { … }` block. G3 `web-tests/test_published_site.py` (or a new `test_page_sheets.py`): both pages link `base/tokens.css` first; `tokens.css` starts with the `@layer` statement naming exactly the layers used under `web/`; no `@import` under `web/`. | Guards (fail first) | `test_control_styles_page.py`, `test_shell_states_page.py`, `test_popups_page.py`, `test_left_bar_page.py`, `test_setup_*_page.py`, `test_dialog_*`, `test_fold_motion_page.py`, `test_offline_page.py`, studies' page tests + **snapshot identical** |
 | **C2b** hidden | G4 declared check `hidden-rule-in-one-place`: a rule `…[hidden] { display: none; }` in any `.css` under `web/` or a study's `web/` outside `base.css`. Fails first with ~74 findings (67 + 7 in study CSS). The C0 hidden test already passing. | Guard | as C2a + snapshot identical |
 | **C2c** tokens | G5 declared check `raw-design-value`: a hex colour, a `font-size: <n>px`, a `z-index: <n>` outside `web/base/tokens.css` in `web/**/*.css` (not `data:` URLs). Fails first (≈110 + 137 + 23). G6 in `test_page_sheets.py`: the two light blocks declare the same properties with the same values. | Guards | as C2a + snapshot identical, incl. light and no-theme-light |
-| **C2d** tools row | One fail-first in the teststudy conformance: an element with `class="task-tools"` in a study's tasks panel lays its links in a row (computes `display: inline-flex`, `gap: 6px`) with no rule of the study's. | Fail-first | the three studies' task page tests + **snapshot identical** |
 | **C3** helper | `web-tests/dom_helper_driver.mjs` + test (fail-first: module missing): `el(tag, props, ...kids)` assigns props, sets `data-help` from `help`, appends kids skipping falsy; `esc` covers `& < > " '`. G7 declared check `element-helper-in-one-file`: `const (el\|el_\|h\|html\|esc)\s*=\s*\(` in page code outside `web/base/dom.js`/`text.js` — fails first with 12 findings. Conformance (`study_conformance_driver.mjs` + teststudy): a part reaches `shell.el` and `shell.esc` (fail-first). | Fail-first + guard | every page test; DOM recording identical (`dom.txt`) |
 | **C4** templates | `test_page_sheets.py`-style structural test: `setup.html` holds a `<template data-panel-template="X">` for `study view_defaults models algorithm sources` (fail-first). Conformance: a `<template data-template="name">` in a part's panels file is cloned by `shell.template("name")` and leaves with the study (fail-first, teststudy). | Fail-first | `test_setup_settings_page.py`, `test_setup_sources_page.py`, `test_setup_algorithm_page.py`, `test_study_settings_page.py`, `test_viewer3d_page.py`, vascular/nor/shelves page tests; **`dom.txt` identical** for Setup's five panels, `#v3-tools`, `.v3-slices`, the three studies' boxes |
 | **C5** presentation | G8 declared check `display-set-in-script`: `\.style\.(display\|pointerEvents)\s*=` in page code (fails first, 8). G9: `duration: \d+` beside `cubic-bezier` in page code (fails first, 3). Unit-level: `motion.js` `timing("fold")` returns what the tokens say (fail-first, in a page). | Guards + fail-first | `test_image_layers_page.py`, `test_fold_motion_page.py`, `test_dialog_motion_page.py`, `test_keys_page.py`, `test_motion_pace.py`, NoR/vascular/shelves page tests + snapshot identical (computed `display`, `pointer-events`, `stroke`, `fill` unchanged) |
@@ -459,14 +456,14 @@ The sweep opens each study **with a model on screen** (NoR counted and annotatin
 |---|---|---|---|---|
 | C0 | Safety nets + baseline recordings + the shared-markup drift guard (G10) | — | first, on the PR branch | `web-tests/test_shared_page_parts.py`, `web-tests/page_styles.mjs`, `style_sweep_driver.mjs`, `test_style_sweep_page.py`, `dev/tools/build/style_diff.py`, the `STYLES` hook in `shell_states_driver.mjs`/`test_shell_states_page.py`, `dialog_focus_driver.mjs:119` |
 | C1 | The move | C0 | second, on the PR branch, alone | everything the script touches |
-| C2a → C2b → C2c → C2d | CSS split+layers → `[hidden]` → tokens (+ nesting, light guard) → the task tools row (§3.8) | C1 | wave 1, worktree **A**, serial inside | every `.css`; the `<link>` lines of both pages; `build.py` `OFFLINE_NOT`; `test_study_contract.py` (G2); `declared-checks.json` entries G4, G5; for C2d the tools element's `class` in three studies' `tasks.html` |
+| C2a → C2b → C2c | CSS split+layers → `[hidden]` → tokens (+ nesting, light guard) | C1 | wave 1, worktree **A**, serial inside | every `.css`; the `<link>` lines of both pages; `build.py` `OFFLINE_NOT`; `test_study_contract.py` (G2); `declared-checks.json` entries G4, G5 |
 | C3 → C4 | Element helper → templates | C1 | wave 1, worktree **B**, serial inside, **parallel with A** | `web/base/dom.js`, `text.js`, the helper lines of 12 JS files, `shell.js` (what it lends, `mountNow`), `setup.html` `<body>` panels, `panels/*.js`, `index.html` new `<template>`s, `viewer3d.js`, the three studies' JS + panels HTML, teststudy, G7 |
 | C5 | Presentation out of JS | C2, C4 merged | wave 2, worktree **C**, alone | `fold_motion.js`, `dialog_motion.js`, `motion.js`, `viewer2d.js:280–325`, `view_key_icons.js`, the study JS lines the brief names, small additions to the area CSS files, `[data-fold-going]`, G8, G9 |
 | C7 | Final verification | all | orchestrator | — |
 
 Order: **C0 → C1 → wave 1 (A ∥ B) → wave 2 (C5) → C7.**
 
-Conflict notes: A and B overlap only in `index.html`/`setup.html` (A: `<head>` link lines; B: `<body>`), and in `declared-checks.json` (different entries — each appends at the end of the array, so the second to merge rebases a one-line conflict), and in three studies' `tasks.html` (C2d adds one class to one element; C4 may lift a template from the same file — whichever merges second rebases). C5 touches `nor/…/cards.js:205` and `vascular/…/tasks.js:114`, files C4 edited — hence after C4.
+Conflict notes: A and B overlap only in `index.html`/`setup.html` (A: `<head>` link lines; B: `<body>`), and in `declared-checks.json` (different entries — each appends at the end of the array, so the second to merge rebases a one-line conflict). C5 touches `nor/…/cards.js:205` and `vascular/…/tasks.js:114`, files C4 edited — hence after C4.
 
 Worktree setup (learned in the dry run — a fresh worktree lacks four untracked things):
 
@@ -775,28 +772,6 @@ Done when: G8 and G9 silent, the timing test passes, style_diff 0 differences, q
 Not yours: either page's HTML; build.py.
 ```
 
-### 6.9 C2d — the task tools row (last step of worktree A)
-
-```
-{COMMON}
-Task C2d: one generic building block moves from three studies' CSS to the shell; nothing else does. Plan
-section 3.8 (read all of it, the table included), 4.1 (row C2d), 4.2.
-The owner's rule: the shell takes only what all or almost all studies use. A study's own controls keep their
-CSS and their look. You make no decision about how a study's control works or looks.
-Test first (see it fail): the teststudy conformance case of plan 4.1 row C2d.
-Then: add .task-tools with the three declarations of plan 3.8 to web/study/analysis/analysis.css, in its layer;
-add class="task-tools" to the tools element of nor, vascular and microglia (ids stay); delete from each of the
-three tasks.css exactly the lines that the shell's rule now states, and no other. Check first that the three
-studies' declarations really are equal; if one differs, leave that study's lines where they are and report.
-Shelves' .bs-tools is not touched.
-Do NOT move anything else, however shareable it looks (verdicts, cards, histograms, key chips, marks): plan 3.8
-lists each as staying.
-Proof: style_diff against BASE prints 0 differences. A difference is a bug, not a row to add.
-Done when: the test passes, style_diff 0, the three studies' task page tests pass unchanged, quick loop,
-affected in the background, 0 blocking.
-Not yours: any .js; any study rule beyond those nine lines; the shell's other CSS.
-```
-
 ---
 
 ## 7. Reviewer prompts (Fable sub-agents)
@@ -854,7 +829,6 @@ re-run the proof; the chunk merges into the PR branch only after APPROVE.
 | **C3** | For each of the 12 replaced copies, compare the DOM the old and new call produce (attributes vs properties, `data-help` vs `help()`, child order, falsy kids). Is `el`/`esc` lent to studies recorded in the requirements document and exercised by the conformance test? Does any study now import from `web/` (it must not)? `dom.txt` identical. G7 fails first with the 12. |
 | **C4** | Are panel templates cloned at the same moment the DOM was built before (no earlier existence a test's wait could race)? Whitespace text nodes preserved where inline layout depends on them? Per-item data still set in script, nothing data-driven frozen into a template? `shell.template` leaves with the study (switch study and back: `page_snapshot` comparison in the shell-states walk covers it)? `dom.txt` and styles identical. |
 | **C5** | Is any motion's start, end or event order changed (`test_dialog_motion_page`, `test_fold_motion_page`, `page_motions.mjs` users)? Does the fold on an engine without `interpolate-size` still keep the part shown while it goes (read `fold_motion.js` against the new rule; Chromium has `interpolate-size`, so this path is **not** exercised by the local tests — say what evidence there is and flag it for the nightly)? Is a data colour wrongly moved to CSS? `style_diff` 0. G8/G9 fail first. |
-| **C2d** | Plan 3.8. **Reject anything that puts a study-specific concept into the shell**: the only new shell rule may be `.task-tools` with the three declarations the plan names; any other selector, any study id or prefix, any look only one or two studies have, is a blocking finding. Were the deleted study lines byte-equal to the shell's rule (diff them)? Is shelves untouched? Did any other study rule change? `style_diff` 0. |
 
 ---
 
@@ -868,7 +842,7 @@ re-run the proof; the chunk merges into the PR branch only after APPROVE.
 6. Other engines — **merge gate** (F4): `gh workflow run tests.yml --ref <pr-branch> -f depth=nightly`; read the Firefox and WebKit jobs. Layers, nesting and the base `[hidden]` rule have only been seen on Chromium until then.
 7. Tell the run in one line (tests-said-in-full): ran of all, passed, failed, flaky-marked, postponed, then the checks.
 8. Version history: **`Version-history: none`** on every commit — a user sees no change. It becomes a real line only if the owner accepts a visible change (an exception found by the hidden test, Q3).
-9. PR hand-over: the folders-touched box (non-test folders, one line each), the F3 note, the inversions fixed per study (§3.6), and that study CSS stayed the studies' but for the task tools row.
+9. PR hand-over: the folders-touched box (non-test folders, one line each), the F3 note, the inversions fixed per study (§3.6), and that study CSS stayed the studies'.
 
 ---
 
@@ -878,7 +852,7 @@ re-run the proof; the chunk merges into the PR branch only after APPROVE.
 
 | # | Question | Answer |
 |---|---|---|
-| Q1 | Layers and study CSS | Layers, with every study stylesheet one `@layer studies` block; inversions fixed in the study's own CSS; the ~30 gate falls back to files without layers. The shell takes only generic building blocks that all or almost all studies use (§3.8: one). |
+| Q1 | Layers and study CSS | Layers, with every study stylesheet one `@layer studies` block; inversions fixed in the study's own CSS; the ~30 gate falls back to files without layers. The shell takes only generic building blocks that all or almost all studies use (§3.8: none qualifies in this PR). |
 | Q2 | Shared HTML | Keep the duplication; guard it with a drift check only (G10, in C0). No tool-written regions; C6 is dropped. |
 | Q3 | A `hidden` element shown today | Decide per element when found; ask the owner. |
 | Q4 | Motion | Stays in script; only timing values become tokens. |
@@ -903,9 +877,9 @@ Risks without a question:
 | The baseline recordings live in a scratch directory that a reboot clears. | They are reproducible from C0's commit in a worktree. |
 | `fold_motion.js`'s fallback path never runs on Chromium (it has `interpolate-size`). | Reviewed by reading in C5; the nightly Firefox run is the test. |
 | A page test passing only because the page was not at rest when read. | The mask-size bound (under 1%) in C0. |
-| An implementer moves a study's rule into the shell because it looks shareable. | §3.8 lists every candidate with its verdict; the C2a and C2d reviewers reject any study-specific concept in the shell. |
+| An implementer moves a study's rule into the shell because it looks shareable. | §3.8 lists every candidate with its verdict; the C2a and C2b reviewers reject any study-specific concept in the shell. |
 | A study's rules for its cards and marks match nothing on a fresh load, so an inversion there goes unseen. | C0's sweep opens each study with a model on screen. |
-| The PR is large (≈295 files). | One concern per commit, chunk order preserved, the move isolated in one commit whose diff is renames plus import lines. |
+| The PR is large (≈290 files). | One concern per commit, chunk order preserved, the move isolated in one commit whose diff is renames plus import lines. |
 
 ---
 
@@ -918,10 +892,9 @@ Risks without a question:
 | C2a split | ~30 (9 new CSS, 16 study CSS, 7 panel CSS, 2 pages, build, 2 tests) | 1414 moved, +80 | 1 | 1 |
 | C2b hidden | ~14 | −75 / +10 | 1 | 1 |
 | C2c tokens | ~14 | ~300 changed | 1 | 1 |
-| C2d tools row | ~8 | −9 / +12 | 1 | 1 |
 | C3 helper | ~18 | +120 / −30 | 1 | 1 |
 | C4 templates | ~16 | ~250 moved | 1 | 1 |
 | C5 presentation | ~16 | ~120 | 1 | 1 |
-| **Total** | **≈295 distinct** | **≈2,000 lines moved, ≈1,500 changed** | **9** | **9 + re-reviews (expect 4–8)** |
+| **Total** | **≈290 distinct** | **≈2,000 lines moved, ≈1,500 changed** | **8** | **8 + re-reviews (expect 4–8)** |
 
-Agents: 9 implementers + 9 reviewers + re-review rounds ≈ **22–26 agent runs**, at most 2 implementers at once (wave 1), plus the orchestrator's C7. Wall-clock is bounded by C2 (four serial steps, three with a ~10–15 min recording) and by the two full-set runs (~60 min each on 4 cores). C6 is gone; its guard costs C0 one small test; C2d is the smallest step.
+Agents: 8 implementers + 8 reviewers + re-review rounds ≈ **20–24 agent runs**, at most 2 implementers at once (wave 1), plus the orchestrator's C7. Wall-clock is bounded by C2 (three serial sub-chunks, each with a ~10–15 min recording) and by the two full-set runs (~60 min each on 4 cores). C6 is gone; its guard costs C0 one small test.
