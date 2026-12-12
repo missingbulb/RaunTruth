@@ -7,6 +7,6 @@ case "${1:-chromium}" in
   # one group of them where GROUP names it, the longest first, on twice the cores, then those timed against a bound
   # alone (shard.py); every test's time where DURATIONS=0; what each test read, written to the folder TEST_READS names
   # (reads.py)
-  chromium) PYTHONPATH=dev/tools/test-image exec python3 dev/tools/test-image/shard.py run ${TEST_READS:+-p reads} -p shard $(python3 dev/tools/test-image/shard.py paths) -q -n $(python3 dev/tools/test-image/shard.py workers) --dist worksteal --durations=${DURATIONS:-0} ;;
+  chromium) PYTHONPATH=dev/tools/test-image exec python3 dev/tools/test-image/shard.py run ${TEST_READS:+-p reads} -p shard $(python3 dev/tools/test-image/shard.py paths) -q -n $(python3 dev/tools/test-image/shard.py workers) --dist worksteal --durations=${DURATIONS:-10} ;;
   *) exec python3 dev/tools/build/other_engines.py "$1" ;;
 esac

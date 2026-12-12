@@ -25,7 +25,11 @@
   "name": "Studies & algorithms",
   "files": [
    "studies/*",
-   "lab/*"
+   "lab/*",
+   "web-tests/test_study_runs.py",
+   "dev/tools/recipe_book/*",
+   "dev/tools/trick_pool/*",
+   "dev/tools/improvement/*"
   ]
  },
  {
