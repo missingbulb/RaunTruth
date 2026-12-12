@@ -7,9 +7,11 @@ follows too: tags, their order, **Tentative** and **Undecided**.
 ## `req/microglia` The Microglia Finder page: microglia in Iba1 sections, one focal plane
 
 Set by the owner on 2026-12-08: a 2D study of the hippocampal sections in the study's Drive root (`Data/`,
-Olympus cellSens `.vsi` + `.ets`, DAPI / Iba1 / CD68, one widefield plane each). A cell is its soma: the model
-(`model.schema.json`) lists each cell's soma centre and, where measured, its radius. Processes, branching and
-volume wait for z-stacks (`docs/STATE.md`).
+Olympus cellSens `.vsi` + `.ets`, DAPI / Iba1 / CD68, one widefield plane each). Reset by the owner on 2026-12-12:
+a cell is its whole outline, soma and processes, around a DAPI nucleus at its centre; its morphology (processes
+counted and measured, by concentric circles and by a better measure) and CD68 inside the cells against outside them
+are the study's results, so the outlines must be exact and the page gives tools to make them so. The model
+(`model.schema.json`) lists each cell's soma centre, its nucleus, its outline and, where measured, its radius.
 
 - `req/microglia/algorithm` Run algorithm finds the image's microglia in the browser, one cell per soma, with the
   default of the study's algorithms; their precision and recall are unknown until there is ground truth.
@@ -21,6 +23,33 @@ volume wait for z-stacks (`docs/STATE.md`).
   cell's soma centre in the image's pixels, its radius where measured, none checked. `web/algorithms.json` lists
   `bright` (the default, set by the owner on 2026-12-08) and `blobs`; `web/algorithm_metrics.json` records both as unmeasured, precision and recall
   null. Test: `algorithm-tests/test_finder_bridge.py`.
+  </details>
+
+- `req/microglia/algorithm/outlines` Each version outlines every cell it finds, soma and processes, one cell per DAPI nucleus inside an Iba1 soma, no two outlines sharing a pixel.
+  <details>
+
+  Asked by the owner on 2026-12-12; `docs/ALGORITHM.md`, M2. A soma with no DAPI nucleus in the plane is not a cell.
+  Iba1 foreground by hysteresis with a ridge term for thin processes, split between cells by a level-ordered grow
+  from their somata, each cell kept within 40 µm of its soma. Test: `algorithm-tests/test_outlines.py`.
+  </details>
+
+- `req/microglia/algorithm/morphology` Each cell's morphology is measured from its outline: its processes counted at the soma, its tips, branch points and process length, the classic concentric-circles (Sholl) profile, and a path-distance shell profile.
+  <details>
+
+  Asked by the owner on 2026-12-12. The classic Sholl: circles 1 µm apart round the nucleus, from just past the
+  soma, each process crossing counted once (`docs/research/morphology.md` §1). The path-distance shells, the better
+  measure proposed: the branches met at each 1 µm of distance along the cell from the soma's edge, so a process
+  bending back is not counted twice and one running along a circle is not missed (§3.3, a hypothesis until there is
+  ground truth). Sizes in µm from the file's pixel size. Test: `algorithm-tests/test_morphology.py`.
+  </details>
+
+- `req/microglia/algorithm/cd68` The finder finds the CD68 puncta in the plane, and the Summary box gives the share of CD68 inside the cells' outlines against outside them.
+  <details>
+
+  Asked by the owner on 2026-12-12 (`docs/research/cd68.md`). A punctum: CD68 over its 10 µm background by 5 robust
+  sigmas, at least 0.3 µm². The page tallies it over the summary's region in four places, the cells, a 1 µm band
+  round them, Iba1 no cell holds and the rest, so a reader sees where it sits. Tests:
+  `algorithm-tests/test_cd68.py`, `web-tests/test_outline_tools.mjs`.
   </details>
 
 - `req/microglia/algorithm/finds-somata` Each version finds each soma once, at its centre, with its half-height radius, whatever the image's pixel size or orientation.
@@ -39,11 +68,12 @@ volume wait for z-stacks (`docs/STATE.md`).
   `algorithm-tests/test_reader.py`.
   </details>
 
-- `req/microglia/algorithm/scored-by-place` A model is scored against ground truth by pairing cells one-to-one, nearest first, within a soma radius.
+- `req/microglia/algorithm/scored-by-place` A model is scored against ground truth by pairing cells one-to-one, nearest first, within a soma radius, and paired cells' outlines by their overlap.
   <details>
 
   `scorer.py` (`req/shell/study/scorer`). Undecided cells count neither way, and where the truth lists checked areas
-  only cells inside them count. Test: `algorithm-tests/test_scorer.py`.
+  only cells inside them count. Outlines: the mean intersection over union of the pairs both outlined. Test:
+  `algorithm-tests/test_scorer.py`.
   </details>
 
 - `req/microglia/files` The page opens the study's `.vsi` images, from Google Drive and from this computer.
@@ -81,7 +111,7 @@ volume wait for z-stacks (`docs/STATE.md`).
   Test: `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
-- `req/microglia/truth/marks` While annotating, a candidate waiting is a faint white ring, a decided one's ring goes, an added cell keeps a thin magenta ring, and the walk's cell and area are ringed and framed in magenta.
+- `req/microglia/truth/marks` Each cell is drawn as its outline and its nucleus; while annotating, a candidate waiting is faint white, a decided one's outline fades, an added cell's is magenta, and the walk's cell and area are outlined and framed in magenta.
   <details>
 
   **Tentative**. Magenta because the image's own colours, the file's Iba1 green and CD68 yellow, sit farthest from it: on a
@@ -92,12 +122,26 @@ volume wait for z-stacks (`docs/STATE.md`).
   Rejected by you and cell numbers while viewing. Test: `web-tests/test_microglia_truth_tasks_page.py`.
   </details>
 
-- `req/microglia/truth/summary` The Summary box counts the cells inside the summary's mask, those rejected left out, and how many the tagger approved.
+- `req/microglia/truth/outline-tools` While tagging, the walk's cell's outline is corrected with three tools: Grow, Brush and Erase.
   <details>
 
-  **Tentative**. Set by the owner on 2026-12-08: the box shows the count alone, no words with it, and nothing before
-  there are candidates; Download Summary keeps its two rows, the cells and those approved (`req/shell/summary/mask`).
-  The Save popup has no message while nothing is decided. Test: none yet.
+  Asked by the owner on 2026-12-12: simple tools for exact morphology (`docs/research/tagging.md` §4). Grow: a click
+  on a process takes in what the cell's own Iba1 reaches there from its soma, the bottleneck path from the nucleus
+  no darker than the clicked pixel; Brush paints, Erase cuts and keeps the part joined to the nucleus; the slider
+  and [ ] set the brush's size, G, B and E pick a tool. Each change is one GT action, `outline`, undone as any other;
+  a cell added by a click is outlined by Grow at once. **Tentative**: the tools' hover help waits for the owner.
+  Tests: `web-tests/test_outline_tools.mjs`, `web-tests/test_gt_actions.mjs`.
+  </details>
+
+- `req/microglia/truth/summary` The Summary box counts the cells inside the summary's mask, those rejected left out, and the share of the CD68 inside them; Download Summary adds CD68 inside against outside and the cells' morphology.
+  <details>
+
+  **Tentative**. Set by the owner on 2026-12-08: the count, nothing before there are candidates; the CD68 line
+  under it added on 2026-12-12 (`req/microglia/algorithm/cd68`). Download Summary's rows: the cells, those approved
+  and outlined, CD68 inside (by area, with the 1 µm band, by intensity), the inside / outside ratio, the densities
+  and their ratio, and the medians of the finder's measures over the cells whose outline is as found
+  (`req/shell/summary/mask`). The Save popup has no message while nothing is decided. Test:
+  `web-tests/test_microglia_truth_tasks_page.py` (the count).
   </details>
 
 - `req/microglia/truth/tasks` While annotating, the tasks are one walk, area by area, one candidate cell at a time in the left bar, each area ending with its check for missed cells.
